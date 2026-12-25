@@ -2,13 +2,14 @@
 from __future__ import annotations
 
 import pytest
-from test_compute_facts import FAMILY, STUDENT, couple
+from test_compute_facts import FAMILY, STUDENT, alien, couple, plain
 
 from hand_cases import TODAY, load, settle
 from taxfill_core.checkup import checkup_facts
 from taxfill_core.compute.questions import Question
-from taxfill_core.compute_return import all_questions
+from taxfill_core.compute_return import all_questions, compute_return
 from taxfill_core.entered_documents import create_document, delete_document
+from taxfill_core.filed_return import save_filed_return
 from taxfill_core.return_answers import (
     ReturnAnswerError,
     return_questions,
@@ -65,6 +66,19 @@ def test_only_a_question_that_is_asked_and_only_a_fitting_answer(tmp_path):
     assert ws.load_interview() == before
 
 
+@pytest.mark.parametrize("first, second", [("short", "long"), ("long", "short")])
+def test_losses_of_both_terms_are_answered_one_after_the_other(tmp_path, first, second):
+    _, _, ws = settle(load("rw01_single_68000"), tmp_path)
+    say(ws, "other_items", ["capital_loss_carryover"])
+    say(ws, f"capital_loss_carryover_{first}", "1000")
+    assert (q := shown(ws)[f"taxpayer.capital_loss_carryover_{second}"]).needed and q.state == "open"
+    assert not any(q.needed for q in say(ws, f"capital_loss_carryover_{second}", "8000").questions)
+    done = compute_return(checkup_facts(ws, today=TODAY).facts)
+    assert {n: done.forms["sched_d"][n].amount for n in ("6", "14", "16", "21")} == (
+        {"6": 1000, "14": 8000, "16": -9000, "21": 3000} if first == "short" else
+        {"6": 8000, "14": 1000, "16": -9000, "21": 3000})
+
+
 def test_a_change_in_another_window_is_a_conflict(tmp_path):
     _, _, ws = settle(load("rw01_single_68000"), tmp_path)
     old = return_questions(ws, today=TODAY).revision
@@ -92,13 +106,15 @@ def test_a_married_person_chooses_the_filing_status_and_nothing_is_chosen_before
     assert shown(ws)["taxpayer.filing_status"].state == "open"
 
 
-JOINT, *SEPARATE = STATUSES = ["married_filing_jointly", "married_filing_separately", "head_of_household"]
+STATUSES = ["married_filing_jointly", "married_filing_separately", "head_of_household"]
 
 
 @pytest.mark.parametrize("mine, theirs, offered, note", [
     ("citizen", "citizen", STATUSES, None),
     ("citizen", "never here", STATUSES, "joint_return_needs_choice"),   # both sign a statement: IRC 6013(g)
-    (STUDENT, FAMILY, SEPARATE, "joint_return_not_open"),               # nothing opens a joint return to two nonresidents
+    # Instructions for Form 1040-NR (2025), p. 2: "A nonresident alien filing Form 1040-NR cannot have a Married filing jointly
+    # or a Head of household filing status." With the statement there is a joint return, on Form 1040.
+    (STUDENT, "citizen", STATUSES[:2], "joint_return_needs_choice"),
 ])
 def test_the_filing_status_question_says_what_a_joint_return_takes(tmp_path, mine, theirs, offered, note):
     profile, interview = couple(mine, theirs)
@@ -107,10 +123,34 @@ def test_the_filing_status_question_says_what_a_joint_return_takes(tmp_path, min
     create_document(ws, kind="W-2", payer="Example Systems", boxes={"1": "68000.00", "2": "6800.00"})
     q = shown(ws).pop("taxpayer.filing_status")
     assert (q.state, q.value, q.options, q.note) == ("open", None, offered, note)
-    if JOINT not in offered:
+    if STATUSES[2] not in offered:
         with pytest.raises(ReturnAnswerError) as exc:
-            say(ws, "filing_status", JOINT)
+            say(ws, "filing_status", STATUSES[2])
         assert exc.value.code == "answer_not_readable"
+
+
+@pytest.mark.parametrize("chosen", [None, "head_of_household"])  # it may stand there from before the days were entered
+def test_two_nonresidents_have_no_filing_status_to_choose(tmp_path, chosen):
+    """Nothing opens a joint return to them, and nobody of them is head of household."""
+    profile, interview = couple(STUDENT, FAMILY, **({"filing_status": {"value": chosen, "provenance": {"kind": "user_stated"}}} if chosen else {}))
+    ws = Workspace.open(tmp_path, 2025)
+    ws.save_answers(profile=profile, interview=interview, expected_revision=None)
+    create_document(ws, kind="W-2", payer="Example Systems", boxes={"1": "68000.00", "2": "6800.00"})
+    assert "taxpayer.filing_status" not in shown(ws)
+    found = {(p.code, p.params.get("question")) for p in return_questions(ws, today=TODAY).problems}
+    assert ("question_open", "filing_status") not in found and "facts_contradict" not in {code for code, _ in found}
+
+
+def test_a_joint_status_chosen_before_the_days_says_why_it_is_not_open(tmp_path):
+    """"Married filing separately" stands there from before: it stays on show, the only one left, with the reason."""
+    profile, interview = couple(STUDENT, FAMILY, filing_status={"value": "married_filing_separately", "provenance": {"kind": "user_stated"}})
+    ws = Workspace.open(tmp_path, 2025)
+    ws.save_answers(profile=profile, interview=interview, expected_revision=None)
+    create_document(ws, kind="W-2", payer="Example Systems", boxes={"1": "68000.00", "2": "6800.00"})
+    q = shown(ws)["taxpayer.filing_status"]
+    assert (q.state, q.value, q.options, q.note) == ("answered", STATUSES[1], [STATUSES[1]], "joint_return_not_open")
+    say(ws, "filing_status", state="clear")
+    assert "taxpayer.filing_status" not in shown(ws)
 
 
 def test_the_first_year_choice_is_offered_and_never_made_here(tmp_path):
@@ -118,14 +158,42 @@ def test_the_first_year_choice_is_offered_and_never_made_here(tmp_path):
     interview = ws.load_interview()
     interview["presence"]["taxpayer"]["day_counts"] = {"2026": 183}     # the choice waits for the test of 2026
     ws.save_answers(interview=interview)
+    # A return still to be made: the choice is the person's. In a checkup it is behind them: did the return make it?
+    q = next(q for q in return_questions(ws, today=TODAY, sent=False).questions if q.id == "first_year_choice")
+    assert (q.control, q.options, q.value) == ("choice", ["make", "do_not_make"], "make")
     q = shown(ws)["taxpayer.first_year_choice"]
-    assert (q.optional, q.value, q.needed) == (True, "make", False)
+    assert (q.control, q.options, q.optional, q.value, q.needed) == ("yes_no", [], True, True, False)
     after = say(ws, "first_year_choice", state="clear")
     q = next(q for q in after.questions if q.id == "first_year_choice")
     assert (q.state, q.value, q.optional, q.needed) == ("open", None, True, False)
     assert checkup_facts(ws, today=TODAY).first_year_choice is None
+    for value, stored in ((False, "do_not_make"), (True, "make")):
+        say(ws, "first_year_choice", value)
+        assert shown(ws)["taxpayer.first_year_choice"].value is value
+        assert ws.load_interview()["return_answers"]["taxpayer.first_year_choice"] == stored
+        assert checkup_facts(ws, today=TODAY).first_year_choice == stored
+    with pytest.raises(ReturnAnswerError):
+        say(ws, "first_year_choice", "make")
     _, _, ws = settle(load("rw01_single_68000"), tmp_path / "b")
     assert "taxpayer.first_year_choice" not in shown(ws)
+
+
+def test_what_the_return_is_worked_without_is_offered(tmp_path):
+    # Nobody has to decide about a treaty, or say what accounts abroad held, before there are figures.
+    _, _, ws = settle(load("nw03b_china_5000_not_on_1042s"), tmp_path)
+    drop(ws, "taxpayer.treaty_exemption")
+    for state in ("open", "unknown"):
+        q = shown(ws)["taxpayer.treaty_exemption"]
+        assert (q.state, q.optional, q.needed) == (state, True, False) and checkup_facts(ws, today=TODAY).facts is not None
+        say(ws, "treaty_exemption", state="unknown")
+    assert (say(ws, "treaty_exemption", "claim").problems, shown(ws)["taxpayer.treaty_exemption"].optional) == ([], True)
+    _, _, ws = settle(load("rw01_single_68000"), tmp_path / "b")
+    profile = ws.load_profile()
+    profile["income_documents"] = [
+        {**row, "status": "missing"} if "foreign account" in row["kind"] else row for row in profile["income_documents"]]
+    ws.save_answers(profile=profile)
+    q = shown(ws)["taxpayer.foreign_accounts_over_10000"]
+    assert (q.state, q.optional, q.needed, q.control) == ("open", True, False, "yes_no")
 
 
 def test_a_treaty_question_brings_the_treaty_and_the_year(tmp_path):
@@ -135,6 +203,40 @@ def test_a_treaty_question_brings_the_treaty_and_the_year(tmp_path):
     _, _, ws = settle(load("nw12_korea_opt_to_h1b"), tmp_path / "k")
     if "taxpayer.student_arrival_in_time" in shown(ws):
         assert shown(ws)["taxpayer.student_arrival_in_time"].year == 2021    # five taxable years
+
+
+@pytest.mark.parametrize("country, boxes, lines, question", [
+    ("India", {"1": "36400.00", "2": "3100.00", "17": "1300.00"}, {"f1040nr": {"1a": 36400, "12": 15750}}, "treaty_standard_deduction"),
+    ("China", {"1": "14200.00", "2": "980.00"}, {"f1040nr": {"1a": 9200, "1k": 5000}}, "treaty_exemption"),
+    ("China", {"1": "14200.00", "2": "980.00"}, {"f1040nr": {"1a": 14200, "12": 0}, "sched_nec": {"1a.a": 3000}}, "treaty_investment_rates"),
+])
+def test_a_treaty_that_the_return_uses_is_no_offer(tmp_path, country, boxes, lines, question):
+    # The figures are there without an answer, but they cannot be compared with this return: so it is not one to be skipped.
+    profile, interview = plain()
+    alien(profile, interview, [("F-1", "student", "2023-08-15", None)])
+    profile["identity"]["citizenship_country"]["value"] = country
+    interview["return_answers"] = {k: v for k, v in interview["return_answers"].items() if k not in (
+        "taxpayer.blind", "taxpayer.claimed_as_dependent")} | {"taxpayer.dividends_from_us_companies": True}
+    ws = Workspace.open(tmp_path, 2025)
+    ws.save_answers(profile=profile, interview=interview, expected_revision=None)
+    create_document(ws, kind="W-2", payer="Example Systems", boxes=boxes)
+    if question == "treaty_investment_rates":
+        create_document(ws, kind="1099-DIV", payer="Example Broker", boxes={"1a": "3000.00"})
+    before = shown(ws)[f"taxpayer.{question}"]
+    assert (before.state, before.needed, before.optional, before.note) == ("open", False, True, None)
+    save_filed_return(ws, {"form": "1040-NR", "filing_status": "single", "lines": {
+        form: {n: {"state": "amount", "amount": str(a)} if a else {"state": "blank"} for n, a in rows.items()}
+        for form, rows in lines.items()}}, revision=ws.filed_revision())
+    after = shown(ws)
+    used = after[f"taxpayer.{question}"]
+    assert (used.state, used.needed, used.optional, used.note) == ("open", False, False, "used_on_return")
+    # The standard deduction of a student from India takes two more answers, which are asked at the same time.
+    more = {"taxpayer.blind", "taxpayer.claimed_as_dependent"}
+    assert more & after.keys() == (more if question == "treaty_standard_deduction" else set())
+    say(ws, question, "do_not_claim")
+    assert shown(ws)[f"taxpayer.{question}"].note == "used_on_return" and not more & shown(ws).keys()
+    # A return that is still to be made claims nothing yet.
+    assert next(q for q in return_questions(ws, today=TODAY, sent=False).questions if q.id == question).note is None
 
 
 def test_two_papers_that_look_the_same(tmp_path):
@@ -163,7 +265,7 @@ def test_answers_about_dependents_go_when_the_list_changes():
 
 def test_every_question_can_be_shown():
     controls = {q.control for q in all_questions().values() if q.stored}
-    assert controls <= {"yes_no", "money", "choice", "items", "amounts"}
+    assert controls <= {"yes_no", "money", "choice", "items", "amounts", "date"}
     assert all(isinstance(q, Question) for q in all_questions().values())
 
 

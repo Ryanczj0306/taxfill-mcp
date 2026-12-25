@@ -281,3 +281,28 @@ def test_js2b_the_source_probe_covers_the_state_registry(monkeypatch):
     wanted: list[str] = []
     cd._collect_source_urls(states, wanted)
     assert wanted and set(wanted) <= set(seen)
+
+
+def test_a_run_that_reached_almost_nothing_does_not_say_no_drift(monkeypatch, capsys):
+    # 2026-12-23: a Python without certificates turned all 849 sources into "SSL cert (not drift)" warnings, and the
+    # run ended with "No drift", exit 0.
+    import ssl
+
+    def raise_ssl(*a, **k):
+        raise urllib.error.URLError(ssl.SSLCertVerificationError("CERTIFICATE_VERIFY_FAILED"))
+
+    monkeypatch.setattr(cd.urllib.request, "urlopen", raise_ssl)
+    monkeypatch.setattr(cd, "check_form_blanks", lambda: [])
+    monkeypatch.setattr(cd, "check_mailing_addresses", lambda: [])
+    monkeypatch.setattr(cd, "check_source_urls", lambda: cd._probe_urls(["https://a.gov/1", "https://a.gov/2"], "x"))
+    assert cd.main() == 2
+    said = capsys.readouterr().out
+    assert "NOT CHECKED" in said and "2 of 2" in said and "No drift" not in said
+
+    # A few refusals among many answers are the usual picture and stay a pass.
+    answers = iter([raise_ssl, lambda *a, **k: _Resp(200), lambda *a, **k: _Resp(200)])
+    monkeypatch.setattr(cd.urllib.request, "urlopen", lambda *a, **k: next(answers)(*a, **k))
+    monkeypatch.setattr(cd, "check_source_urls",
+                        lambda: cd._probe_urls(["https://a.gov/1", "https://a.gov/2", "https://a.gov/3"], "x"))
+    assert cd.main() == 0
+    assert "No drift" in capsys.readouterr().out

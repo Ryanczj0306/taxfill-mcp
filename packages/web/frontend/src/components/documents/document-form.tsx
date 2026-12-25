@@ -1,8 +1,8 @@
 import { CircleAlert } from "lucide-react";
 import { useRef, useState, type ComponentProps, type FormEvent } from "react";
-import { ErrorNote } from "@/components/common";
+import { ErrorNote, useAfterDraw } from "@/components/common";
 import { Checkbox, Choices, Field, Input, MoneyInput, More, Problem } from "@/components/fields";
-import { Button } from "@/components/ui/button";
+import { SaveBar } from "@/components/save-bar";
 import { keyOr, useI18n } from "@/i18n";
 import { printedName } from "@/i18n/zh/printed";
 import { ApiError, type BoxSpec, type DocumentInput, type DocumentKind, type Note, type Owner, type TaxDocument } from "@/lib/api";
@@ -63,7 +63,6 @@ function read(kind: DocumentKind, draft: FormDraft): { input: DocumentInput; bad
   const payer = draft.payer.trim();
   const named = payerBox(kind.boxes);
   if (named && payer) boxes[named] = payer;
-  if (draft.owner === "") bad.owner = "owner";
   return { input: { owner: draft.owner || "taxpayer", payer, boxes }, bad };
 }
 
@@ -110,8 +109,6 @@ export function OtherVersion({ kind, draft, other }: { kind: DocumentKind; draft
   );
 }
 
-export const FORM_ID = "document-form";
-
 /** One paper form. It is saved with a button, unlike the questions: a half-copied form is not a document. */
 export function DocumentForm({
   kind,
@@ -121,8 +118,7 @@ export function DocumentForm({
   onDraft,
   unsaved,
   onSave,
-  onDiscard,
-  onLeave,
+  ...bar
 }: {
   kind: DocumentKind;
   document?: TaxDocument;
@@ -132,10 +128,9 @@ export function DocumentForm({
   /** Something here differs from what is saved. */
   unsaved: boolean;
   onSave: (input: DocumentInput) => Promise<void>;
-  onDiscard: () => void;
-  onLeave: () => void;
-}) {
+} & Pick<ComponentProps<typeof SaveBar>, "onDiscard" | "saved" | "turn" | "children">) {
   const { t, locale, language } = useI18n();
+  const after = useAfterDraw();
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<unknown>();
   const [tried, setTried] = useState(false);
@@ -143,7 +138,9 @@ export function DocumentForm({
   const summary = useRef<HTMLDivElement>(null);
   const { input, bad } = read(kind, draft);
   const refused = problemsOf(error);
+  // Nobody else can own it once the person is not married, whatever a draft from before leaves open.
   const owners = kind.owners.length > 1 && (married || (document !== undefined && document.owner !== "taxpayer"));
+  if (owners && draft.owner === "") bad.owner = "owner";
 
   // Checks speak about what was saved: they go once the form no longer shows that.
   const clean = document !== undefined && !isChanged(kind, draft, draftFrom(kind, document));
@@ -164,10 +161,7 @@ export function DocumentForm({
     event.preventDefault();
     if (busy) return;
     setTried(true);
-    if (Object.keys(bad).length > 0) {
-      setTimeout(() => summary.current?.focus());
-      return;
-    }
+    if (Object.keys(bad).length > 0) return after(() => summary.current?.focus());
     setBusy(true);
     setError(undefined);
     try {
@@ -175,7 +169,7 @@ export function DocumentForm({
       setTried(false);
     } catch (caught) {
       setError(caught);
-      setTimeout(() => summary.current?.focus());
+      after(() => summary.current?.focus());
     } finally {
       setBusy(false);
     }
@@ -191,7 +185,7 @@ export function DocumentForm({
   const payerProblem = refused.find((p) => p.code === "payer_invalid" || p.params.field === "payer");
 
   return (
-    <form id={FORM_ID} onSubmit={submit} noValidate className="space-y-6">
+    <form onSubmit={submit} noValidate className="space-y-6">
       <div ref={summary} tabIndex={-1} className="outline-none empty:hidden">
         {general && <ErrorNote error={error} title={t("doc.save_failed")} />}
         {(listed.length > 0 || elsewhere.length > 0 || payerProblem) && (
@@ -281,12 +275,7 @@ export function DocumentForm({
                 box={box}
                 value={draft.boxes[box.key]}
                 onChange={(value) => setBox(box.key, value)}
-                onBlur={() => {
-                  setTouched((before) => ({ ...before, [box.key]: true }));
-                  const value = draft.boxes[box.key];
-                  const amount = box.type === "money" && typeof value === "string" ? readMoney(value) : undefined;
-                  if (amount && printMoney(amount) !== value) setBox(box.key, printMoney(amount));
-                }}
+                onBlur={() => setTouched((before) => ({ ...before, [box.key]: true }))}
                 problem={boxProblem(box)}
                 checks={checks.filter((check) => (check.boxes[0] ?? "") === box.key)}
                 missing={clean && document.missing.includes(box.key)}
@@ -301,28 +290,13 @@ export function DocumentForm({
           <CheckNote key={check.code} check={check} />
         ))}
 
-      {kind.kind === "1099-INT" && <p className="text-small">{t("doc.more_boxes")}</p>}
+      {kind.more_boxes && <p className="text-small">{t("doc.more_boxes")}</p>}
       <p className="text-small text-muted">{t("doc.empty_rule")}</p>
       <More summary={t("doc.no_ssn")}>
         <p>{t("doc.no_ssn.body")}</p>
       </More>
 
-      <div className="flex flex-wrap items-center gap-3 border-t border-line pt-6">
-        <Button type="submit" disabled={busy}>
-          {busy ? t("doc.saving") : t("doc.save")}
-        </Button>
-        {unsaved && (
-          <Button variant="outline" onClick={onDiscard} disabled={busy}>
-            {t("doc.discard")}
-          </Button>
-        )}
-        <Button variant="outline" onClick={onLeave} disabled={busy}>
-          {t("doc.back_to_list")}
-        </Button>
-        <p role="status" className="basis-full text-small font-medium empty:hidden">
-          {unsaved && !busy && t("doc.unsaved")}
-        </p>
-      </div>
+      <SaveBar busy={busy} unsaved={unsaved} save={t("doc.save")} {...bar} />
     </form>
   );
 }
@@ -470,9 +444,12 @@ function Box({
             value={text}
             autoComplete="off"
             maxLength={500}
-            inputMode={box.type === "int" ? "numeric" : undefined}
+            inputMode={box.type === "int" ? "numeric" : box.type === "number" ? "decimal" : undefined}
             onChange={(event) => onChange(event.target.value)}
-            className={box.type === "state" || box.type === "code" || box.type === "int" ? "max-w-32" : undefined}
+            className={cn(
+              (box.type === "state" || box.type === "code" || box.type === "int") && "max-w-32",
+              box.type === "number" && "max-w-48 tabular-nums",
+            )}
           />
         )}
       </div>
@@ -514,11 +491,7 @@ function CodeAmount({
         aria-invalid={shared["aria-invalid"]}
         value={amount}
         onValue={(next) => put(code, next)}
-        onBlur={(event) => {
-          shared.onBlur?.(event);
-          const read = readMoney(amount);
-          if (read) put(code, printMoney(read));
-        }}
+        onBlur={shared.onBlur}
       />
     </span>
   );

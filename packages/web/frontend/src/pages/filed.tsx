@@ -1,7 +1,7 @@
-import { ArrowLeft } from "lucide-react";
 import { useCallback, useEffect, useState } from "react";
 import { useApp } from "@/app-context";
-import { ArrowText, ErrorNote, LoadingText, NextPart, PageHeader } from "@/components/common";
+import type { LineRef } from "@/components/checkup/types";
+import { ArrowText, ErrorNote, LoadingText, PageHeader, UpLink, useWay, WayLink } from "@/components/common";
 import { Entered } from "@/components/filed/entered";
 import { HistoryForm } from "@/components/filed/history-form";
 import { ImportPdf } from "@/components/filed/import-pdf";
@@ -15,7 +15,7 @@ import { keyOr, useI18n } from "@/i18n";
 import { formKey } from "@/i18n/lines";
 import { api, ApiError, type FiledRecord } from "@/lib/api";
 import { DRAFT, filedDrafts, historyDrafts, isAnswered, isRead } from "@/lib/filed";
-import { filedPath, Link, navigate, questionsPath } from "@/lib/router";
+import { filedPath, Link, navigate, questionsPath, type Back } from "@/lib/router";
 import { BackToReturn } from "@/pages/interview";
 
 function useFiled(id: string) {
@@ -33,7 +33,7 @@ function useFiled(id: string) {
 }
 
 /** The return that was filed: how to enter it, its lines, and what happened to it afterwards. */
-export function FiledPage({ id, part }: { id: string; part?: "lines" | "history" }) {
+export function FiledPage({ id, part, lines, back }: { id: string; part?: "lines" | "history"; lines?: LineRef[]; back?: Back }) {
   const { t } = useI18n();
   const { returns } = useApp();
   const { record, error, setRecord, reload, load } = useFiled(id);
@@ -62,29 +62,39 @@ export function FiledPage({ id, part }: { id: string; part?: "lines" | "history"
         <Skeleton className="h-64 rounded-2xl" />
       </>
     );
-  else if (part === "lines") page = <LinesForm id={id} year={year} record={record} onRecord={setRecord} reload={reload} />;
-  else if (part === "history") page = <HistoryForm id={id} year={year} record={record} onRecord={setRecord} reload={reload} />;
-  else page = <Start id={id} year={year} record={record} onDeleted={load} />;
+  else if (part === "lines")
+    page = <LinesForm id={id} year={year} record={record} onRecord={setRecord} reload={reload} lines={lines} back={back} />;
+  else if (part === "history") page = <HistoryForm id={id} year={year} record={record} onRecord={setRecord} reload={reload} back={back} />;
+  else page = <Start id={id} year={year} record={record} onDeleted={load} back={back} />;
   return (
     <>
       {part === undefined ? (
-        <BackToReturn id={id} />
+        <BackToReturn id={id} back={back} />
       ) : (
-        <Link
-          to={filedPath(id)}
-          className="mb-4 inline-flex items-center gap-1.5 py-1 text-small text-accent underline-offset-4 hover:underline"
-        >
-          <ArrowLeft aria-hidden="true" className="size-4" />
+        <UpLink id={id} back={back} to={filedPath(id)}>
           {t("checkup.part.filed")}
-        </Link>
+        </UpLink>
       )}
       {page}
     </>
   );
 }
 
-function Start({ id, year, record, onDeleted }: { id: string; year: number; record: FiledRecord; onDeleted: () => void }) {
+function Start({
+  id,
+  year,
+  record,
+  onDeleted,
+  back,
+}: {
+  id: string;
+  year: number;
+  record: FiledRecord;
+  onDeleted: () => void;
+  back?: Back;
+}) {
   const { t } = useI18n();
+  const way = useWay(id, back);
   const [removing, setRemoving] = useState(false);
   const { filed, history } = record;
   const begun = filedDrafts.get(id, DRAFT) !== undefined;
@@ -142,7 +152,7 @@ function Start({ id, year, record, onDeleted }: { id: string; year: number; reco
         </Card>
         {filed && (
           <p>
-            <NextPart to={questionsPath(id)} part="checkup.part.questions" />
+            <WayLink way={way(questionsPath(id), "checkup.part.questions")} />
           </p>
         )}
       </div>

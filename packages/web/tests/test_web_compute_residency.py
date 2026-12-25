@@ -6,7 +6,7 @@ from test_web_interview import random_profile
 
 from taxfill_core.compute.residence import settle
 from taxfill_web.conclusion import conclude
-from taxfill_web.interview import _refresh, count_days
+from taxfill_web.interview import _refresh, count_days, days_onward
 from taxfill_web.questions import Extra, Facts
 
 TODAY = date(2026, 12, 22)
@@ -53,6 +53,7 @@ def test_on_typed_trips():
             assert settle(facts.model(), facts.extra.model_dump(mode="json"), 2025, TODAY)[1]
             continue
         facts.stays = {"taxpayer": count_days(facts, "taxpayer")[0].stays}
+        facts.onward = {"taxpayer": days_onward(facts, "taxpayer")}
         agree(*both(facts), seen)
     assert {"resident", "nonresident", "dual_status", "undetermined", "left"} <= seen
 

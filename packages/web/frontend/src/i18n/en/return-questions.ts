@@ -33,13 +33,13 @@ export const returnQuestions = {
   "q.claimant_has_to_file.why": "If the answer is no, you are not treated as a dependent for some credits.",
   "q.ssn_valid_for_work.name": "Social Security number for work",
   "q.ssn_valid_for_work.prompt":
-    "Did you have a Social Security number that is valid for work by the due date of the {year} return?",
+    "Do you have a Social Security number that is valid for work, issued before the due date of the {year} return?",
   "q.ssn_valid_for_work.prompt.spouse":
-    "Did your spouse have a Social Security number that is valid for work by the due date of the {year} return?",
+    "Does your spouse have a Social Security number that is valid for work, issued before the due date of the {year} return?",
   "q.ssn_valid_for_work.prompt.dependent":
-    "Did {name} have a Social Security number that is valid for work by the due date of the {year} return?",
+    "Does {name} have a Social Security number that is valid for work, issued before the due date of the {year} return?",
   "q.ssn_valid_for_work.help":
-    "A card marked “Valid for work only with DHS authorization” counts while the work permission lasts. A card marked “Not valid for employment” does not. Do not enter the number itself.",
+    "A card marked “Valid for work only with DHS authorization” counts while the work permission lasts. A card marked “Not valid for employment” does not. If the number is still on its way, answer yes only if it will be issued before the due date in April {next}. An extension moves that date. Do not enter the number itself.",
   "q.ssn_valid_for_work.why": "Several credits and deductions need such a number. An ITIN is not enough for them.",
   "q.has_ssn.name": "Social Security number of a dependent",
   "q.has_ssn.prompt": "Does {name} have a Social Security number?",
@@ -58,7 +58,22 @@ export const returnQuestions = {
   "q.main_home_in_us.help":
     "Count the 50 states and the District of Columbia. Puerto Rico and other territories do not count here.",
   "q.main_home_in_us.why":
-    "The earned income credit (EIC), a credit for people who work and earn little, depends on it.",
+    "Page 1 of the return asks for it, and the earned income credit (EIC), a credit for people who work and earn little, depends on it.",
+  "q.citizen_or_work_authorized.name": "Permission to work in the US",
+  "q.citizen_or_work_authorized.prompt":
+    "On the day you file, will you be a US citizen, a US national, or someone who is allowed to work in the US?",
+  "q.citizen_or_work_authorized.prompt.spouse":
+    "On the day you file, will your spouse be a US citizen, a US national, or someone who is allowed to work in the US?",
+  "q.citizen_or_work_authorized.help":
+    "Allowed to work means having a Social Security number that is valid for work, or being able to get one, for example with a green card or a work visa. If you file after the due date, answer for the due date.",
+  "q.citizen_or_work_authorized.why": "Page 1 of the return asks this. The answer changes no amount here.",
+  "q.citizen_or_qualified_alien.name": "Citizen, green card or protected status",
+  "q.citizen_or_qualified_alien.prompt":
+    "On the day you file, will you, or your spouse on a joint return, be a US citizen, a US national or a “qualified alien”?",
+  "q.citizen_or_qualified_alien.help":
+    "Qualified aliens are green card holders, people granted asylum, refugees, people let in on parole for at least a year, Cuban and Haitian entrants, people from Micronesia, the Marshall Islands or Palau who live in the US under the Compact of Free Association, and a few other groups. A visa for work or study, such as H-1B or F-1, is not enough. The instructions for Schedule 3-A have the full list.",
+  "q.citizen_or_qualified_alien.why":
+    "Some credits come to more than your income tax. The IRS pays the part above the tax only to these people.",
   "q.eic_child_of_another.name": "Counting as someone else’s child",
   "q.eic_child_of_another.prompt":
     "For the earned income credit (EIC), do you count as the child of someone else, such as a parent you live with?",
@@ -208,6 +223,8 @@ export const returnQuestions = {
   "q.other_items.option.clergy_or_church_wages": "Pay as clergy or from a church",
   "q.other_items.option.medicaid_waiver_payments": "Medicaid waiver payments for care at home",
   "q.other_items.option.other_income": "Any other income",
+  "q.other_items.option.other_income.hint":
+    "In 2026 also a gain you put off earlier with a qualified opportunity fund (Form 8997), even without a sale.",
   "q.other_items.option.capital_loss_carryover":
     "A loss from selling investments in an earlier year, carried to {year}",
   "q.other_items.option.overtime_pay": "Overtime pay",
@@ -238,7 +255,7 @@ export const returnQuestions = {
   "q.estimated_tax_paid.name": "Federal tax you prepaid",
   "q.estimated_tax_paid.prompt": "How much federal estimated tax did you pay for {year}?",
   "q.estimated_tax_paid.help":
-    "Add up all payments to the IRS for {year}, also the one in January {next}. Leave out state payments and tax held back from pay. Enter 0 if there were none.",
+    "Add up all payments to the IRS for {year}, also the one in January {next}. Leave out state payments and tax withheld from pay. Enter 0 if there were none.",
   "q.estimated_tax_paid.why": "It is tax you already paid, and it counts for you on the return.",
   "q.overpayment_applied.name": "Last year’s refund kept for {year}",
   "q.overpayment_applied.prompt": "How much of last year’s federal refund did you leave with the IRS for {year}?",
@@ -246,14 +263,15 @@ export const returnQuestions = {
   "q.overpayment_applied.why": "It counts as tax already paid for {year}.",
   "q.extension_paid.name": "Paid with the extension",
   "q.extension_paid.prompt": "How much did you pay the IRS when you asked for more time to file for {year}?",
-  "q.extension_paid.help": "Federal only, with Form 4868 or online. Enter 0 if you paid nothing.",
+  "q.extension_paid.help": "Federal only, with Form 4868 or online. Enter 0 if you paid nothing. Do not list it again as a payment with the return.",
   "q.extension_paid.why": "It counts as tax already paid.",
   "q.itemized_amounts.name": "Costs you could itemize",
   "q.itemized_amounts.prompt": "How much did you pay for each of these in {year}?",
   "q.itemized_amounts.help":
     "Leave out amounts someone paid back to you. State tax on your W-2 is already counted. Leave a line empty if there was none.",
   "q.itemized_amounts.none": "None of these",
-  "q.itemized_amounts.why": "Together they can come to more than the standard deduction. TaxFill compares the two.",
+  "q.itemized_amounts.why":
+    "Together they can come to more than the standard deduction. TaxFill compares the two. From 2026 on, gifts of money can also count on top of the standard deduction.",
   "q.itemized_amounts.option.state_local_tax": "State and local income tax not on a W-2 here",
   "q.itemized_amounts.option.real_estate_tax": "Property tax on a home or land in the US",
   "q.itemized_amounts.option.personal_property_tax": "Yearly tax on the value of a car or other property",
@@ -268,17 +286,29 @@ export const returnQuestions = {
     "The limit is $750,000 of debt in total, or $375,000 on a separate return. For a loan from before December 16, 2017 it is higher.",
   "q.mortgage_fully_deductible.why":
     "If not, only part of the interest counts, and TaxFill does not work out that part.",
+  "q.mortgage_insurance_premiums.name": "Mortgage insurance",
+  "q.mortgage_insurance_premiums.prompt": "How much did you pay in {year} for mortgage insurance (PMI or MIP)?",
+  "q.mortgage_insurance_premiums.help":
+    "It protects the lender, and is common after a small down payment. Box 5 of Form 1098 shows it. The insurance must have started after 2006. If you paid for several years at once, enter only the part for {year}. The fee of a VA or USDA loan is an exception and counts in full in its first year. Home insurance does not count. Enter 0 if there was none.",
+  "q.mortgage_insurance_premiums.why":
+    "From 2026 on it counts among the itemized deductions, like the mortgage interest.",
   "q.charity_not_cash.name": "Gifts of things",
   "q.charity_not_cash.prompt": "How much of the gifts you entered was not money, such as clothes or shares?",
   "q.charity_not_cash.help": "Enter what the things were worth when you gave them. Enter 0 if all of it was money.",
   "q.charity_not_cash.why": "Gifts of things go on their own line, and need an extra form above $500.",
+  "q.charity_not_public.name": "Gifts to funds and foundations",
+  "q.charity_not_public.prompt":
+    "How much of the money went to a donor-advised fund, a supporting organization or a private foundation?",
+  "q.charity_not_public.help":
+    "A donor-advised fund is an account from which you give to charities later. Count gifts to a veterans’ post, a lodge or a cemetery here too. Enter 0 if all of it went to churches, schools, hospitals, food banks or other charities that the public supports.",
+  "q.charity_not_public.why": "Gifts to these can count only when you itemize deductions.",
 
   // Pay and new deductions
   "q.qualified_tips.name": "Tips that count",
   "q.qualified_tips.prompt": "How much of your {year} pay was tips that customers chose to give?",
   "q.qualified_tips.prompt.spouse": "How much of your spouse’s {year} pay was tips that customers chose to give?",
   "q.qualified_tips.help":
-    "Count only tips in a job that usually gets tips, and only what is in box 7 of the W-2. Leave out a service charge the business adds to the bill. Enter 0 if there were none.",
+    "Count only tips in a job that usually gets tips, and only what the W-2 shows as tips: box 7, and from 2026 on box 12 with code TP. Leave out a service charge the business adds to the bill. Enter 0 if there were none.",
   "q.qualified_tips.why": "Part of these tips can be deducted on Schedule 1-A.",
   "q.qualified_overtime.name": "The extra part of overtime pay",
   "q.qualified_overtime.prompt": "How much extra did you get for overtime in {year}, above your normal hourly rate?",
@@ -291,7 +321,7 @@ export const returnQuestions = {
   "q.car_loan_interest.prompt":
     "How much interest did you pay in {year} on a loan for a new car that was assembled in the US?",
   "q.car_loan_interest.help":
-    "The loan must have started after 2024, and the car must be for personal use. A lease does not count. Enter 0 if there was none.",
+    "The loan must have started after 2024, and the car must be for personal use. A lease does not count. From 2026 on, the lender sends Form 1098-VLI with the interest if it was $600 or more. Enter 0 if there was none.",
   "q.car_loan_interest.why":
     "Part of it can be deducted on Schedule 1-A. The form also asks for the vehicle number (VIN).",
   "q.traditional_ira.name": "Money put into a traditional IRA",
@@ -328,9 +358,9 @@ export const returnQuestions = {
   "q.sales_adjustments.name": "Special cases of sales",
   "q.sales_adjustments.prompt": "Is there anything special about the investments you sold?",
   "q.sales_adjustments.help":
-    "Answer yes if the cost on Form 1099-B is wrong or missing, or if you sold employer stock (ESPP, RSU or options), something you were given or inherited, or collectibles. For ordinary shares and funds you bought yourself, the answer is no.",
+    "Answer yes if the cost on Form 1099-B is wrong, if it is missing and you do not know what you paid, or if you sold employer stock (ESPP, RSU or options), something you were given or inherited, or collectibles. Answer yes too if you traded futures, options on an index or foreign currency contracts (boxes 8 to 11 of Form 1099-B). For ordinary shares and funds you bought yourself, the answer is no.",
   "q.sales_adjustments.why":
-    "In these cases the gain on the form is often too high, and it has to be worked out by hand.",
+    "In these cases the gain on the form is often too high or is taxed by other rules, and it has to be worked out by hand.",
   "q.capital_loss_carryover_short.name": "Short-term loss from earlier years",
   "q.capital_loss_carryover_short.prompt":
     "How much short-term loss from selling investments did you carry from last year to {year}?",
@@ -494,14 +524,32 @@ export const returnQuestions = {
   "q.treaty_exemption.prompt":
     "Do you want to claim the tax treaty between the US and your country for your pay or scholarship?",
   "q.treaty_exemption.help":
-    "Some treaties leave part of a student’s or scholar’s pay, or a scholarship, untaxed. The China treaty, for example, has $5,000 a year for a student’s work. Whether you meet the conditions is for you to judge. Whether work on OPT after graduation counts as a student’s work is not settled by the treaty or by the IRS publications.",
+    "Some treaties leave part of a student’s or scholar’s pay, or a scholarship, untaxed. Whether you meet the conditions is for you to judge. Whether work on OPT after graduation counts as a student’s work is not settled by the treaty or by the IRS publications. As long as you do not claim it, the figures are worked out without the treaty.",
   "q.treaty_exemption.why": "A treaty is used only when you claim it on the return. TaxFill does not choose for you.",
   "q.treaty_exemption.option.claim": "Claim the treaty",
   "q.treaty_exemption.option.claim.hint":
     "The exempt part is left out of taxed income and named on Schedule OI, which goes with Form 1040-NR. It lowers the tax. You state that you meet the conditions, and may be asked to show it later.",
+  // Pub. 519 (2025), chapter 9, p. 66: "Enter “Exempt income,” the name of the treaty country, and the treaty article".
+  "q.treaty_exemption.option.claim.hint.resident":
+    "The pay stays in full on line 1a of Form 1040, and the exempt part is taken off on Schedule 1, line 8z, as “Exempt income” with the country and the article. It lowers the tax. You state that you meet the conditions, and may be asked to show it later.",
   "q.treaty_exemption.option.do_not_claim": "Do not claim it",
   "q.treaty_exemption.option.do_not_claim.hint":
     "All of it is taxed in the usual way. There is nothing to show. Within the time limit, a claim can still be made later by amending the return.",
+  // When a treaty usually applies, for the countries and people the question can be about. China: Art. 19 and 20 of the
+  // treaty. Korea: Art. 20 and 21(1), as Pub. 901 (Rev. September 2024) has them, pp. 26 and 35. India: Art. 22, and
+  // Pub. 901, p. 26. Canada: Art. XV(2)(a), and Pub. 901, p. 6.
+  "treaty_when.CN.student":
+    "For a student or trainee, usually all of these: you were a tax resident of China just before you came; you are here only to study or train; your studies or training are not finished. It covers up to $5,000 of pay a year, and scholarships from a government, a school or another tax-exempt organization.",
+  "treaty_when.KR.student":
+    "For a student or trainee, usually all of these: you were a tax resident of South Korea when you arrived; you are here mainly to study or train; this is one of your first five tax years here, counting the one you arrived in. It covers up to $2,000 of pay a year, and scholarships from a government, a school or a nonprofit organization.",
+  "treaty_when.CA.pay":
+    "Usually both of these: you are still a tax resident of Canada, as the treaty means the word; all your pay for work in the US came to no more than $10,000 in the year.",
+  "treaty_when.CN.teacher":
+    "For teaching or research, usually all of these: you were a tax resident of China just before you came; you are here mainly to teach, lecture or do research at a university, a school or a research institute; all such stays together are no longer than three years. Research mainly for someone’s private benefit does not count.",
+  "treaty_when.IN.teacher":
+    "For teaching or research, usually all of these: you were a tax resident of India just before you came; you came for no more than two years, to teach or do research at a university, college or other recognized school; the two years are not over. If the stay becomes longer than two years, the exemption is lost for all of it. Research mainly for someone’s private benefit does not count.",
+  "treaty_when.KR.teacher":
+    "For teaching or research, usually all of these: you were a tax resident of South Korea when you arrived; a US school, university or government office invited you for no more than two years; you are here mainly to teach or do research; the two years are not over. Research mainly for someone’s private benefit does not count.",
   "q.treaty_standard_deduction.name": "Standard deduction under the India treaty",
   "q.treaty_standard_deduction.prompt":
     "Do you want to claim the standard deduction under Article 21(2) of the India treaty?",
@@ -563,6 +611,11 @@ export const returnQuestions = {
   "q.first_year_choice.help":
     "Someone who becomes a tax resident in {next} can sometimes choose to count as one for the last part of {year} too. That needs 31 days in a row in the US in {year}, and at least 75% of the days from then to December 31. The choice is made on the {year} return, which may be sent only after the day test for {next} is met. If that is after the due date, an extension (Form 4868) is needed in time. When these steps are not followed, the choice generally does not count.",
   "q.first_year_choice.why": "It is your choice, and it is hard to undo. TaxFill does not choose for you.",
+  // In a checkup the return is already sent: the question is what it says. Pub. 519 (2025), p. 11.
+  "q.first_year_choice.prompt.sent": "Did the return you sent make the First-Year Choice, with the signed statement?",
+  "q.first_year_choice.help.sent":
+    "Someone who becomes a tax resident in {next} can sometimes choose to count as one for the last part of {year} too. The choice is a signed statement that goes with the {year} Form 1040, and that return can be sent only after the day test for {next} is met. If you never heard of it, the answer is probably no. Without a yes here, the figures are those of a nonresident for the whole year.",
+  "q.first_year_choice.why.sent": "It decides whether {year} is worked out in two parts, or as a nonresident’s for the whole year.",
   "q.first_year_choice.option.make": "Make the choice",
   "q.first_year_choice.option.make.hint":
     "From the first resident day you are taxed as a resident: lower rates for most dividends and gains, and more kinds of deductions. But income from the whole world counts from then on, and {year} has no standard deduction. The return goes by paper with a signed statement.",
@@ -575,6 +628,11 @@ export const returnQuestions = {
   "q.first_year_choice_last_year.help":
     "This is called the First-Year Choice. That return had a signed statement about it. If you never heard of it, the answer is probably no.",
   "q.first_year_choice_last_year.why": "If you made it, you were already a tax resident on January 1, {year}.",
+  "q.any_job.name": "A job in {year}",
+  "q.any_job.prompt": "Did you have a job with an employer in {year}?",
+  "q.any_job.help":
+    "Count every job with a paycheck, also one that has ended. The Form W-2 for {year} comes in January {next}. Until then the latest pay stub is enough.",
+  "q.any_job.why": "No Form W-2 or pay stub is entered here, and the pay from a job is where most returns start.",
   "q.any_w2.name": "Form W-2 for {year}",
   "q.any_w2.prompt": "Did you get a Form W-2 for {year}?",
   "q.any_w2.help":
@@ -588,13 +646,13 @@ export const returnQuestions = {
     "How much of your {year} pay in box 1 did you earn before you became a tax resident?",
   "q.nonresident_period_wages.help": "Use the pay stubs. Do not split it by days. Enter 0 if all of it came after.",
   "q.nonresident_period_wages.why": "The two parts of the year are taxed by different rules.",
-  "q.nonresident_period_withholding.name": "Federal tax held back before you became a tax resident",
-  "q.nonresident_period_withholding.prompt": "How much federal income tax was held back from that pay?",
+  "q.nonresident_period_withholding.name": "Federal tax withheld before you became a tax resident",
+  "q.nonresident_period_withholding.prompt": "How much federal income tax was withheld from that pay?",
   "q.nonresident_period_withholding.help":
     "It is the part of box 2 from before you became a tax resident. The last pay stub before that day shows it. Enter 0 if there was none.",
   "q.nonresident_period_withholding.why": "The return shows it separately for the two parts of the year.",
-  "q.nonresident_period_state_tax.name": "State tax held back before you became a tax resident",
-  "q.nonresident_period_state_tax.prompt": "How much state and local income tax was held back from that pay?",
+  "q.nonresident_period_state_tax.name": "State tax withheld before you became a tax resident",
+  "q.nonresident_period_state_tax.prompt": "How much state and local income tax was withheld from that pay?",
   "q.nonresident_period_state_tax.help":
     "It is the part of the state and local tax boxes from before you became a tax resident. Enter 0 if there was none.",
   "q.nonresident_period_state_tax.why": "It can be deducted, in the part of the year it belongs to.",
@@ -614,9 +672,9 @@ export const returnQuestions = {
     "Qualified dividends (box 1b) are the part of box 1a with a lower rate for residents. Enter 0 if there were none.",
   "q.nonresident_period_qualified_dividends.why": "The lower rate applies only to the time as a resident.",
   "q.nonresident_period_other_withholding.name":
-    "Tax held back from interest and dividends before you became a tax resident",
+    "Tax withheld from interest and dividends before you became a tax resident",
   "q.nonresident_period_other_withholding.prompt":
-    "How much federal tax was held back from the interest and dividends you got before you became a tax resident?",
+    "How much federal tax was withheld from the interest and dividends you got before you became a tax resident?",
   "q.nonresident_period_other_withholding.help":
     "It is the part of box 4 on Forms 1099 from that time. Enter 0 if there was none.",
   "q.nonresident_period_other_withholding.why": "The return shows it separately for the two parts of the year.",
@@ -631,4 +689,46 @@ export const returnQuestions = {
   "q.same_document.option.different.hint": "Both are counted.",
   "q.same_document.option.same": "The same one, entered twice",
   "q.same_document.option.same.hint": "You then remove one of them.",
+  "q.taught_or_researched.name": "Teaching or research",
+  "q.taught_or_researched.prompt": "Did you teach or do research at a university or a similar school in {year}?",
+  "q.taught_or_researched.why":
+    "Some tax treaties leave such pay untaxed for a limited time. TaxFill does not work that out, but tells you when it may matter.",
+
+  // A pay stub in place of the W-2 that is still to come
+  "q.same_job.name": "One job or two",
+  "q.same_job.prompt": "Are {document} and {other} about the same job?",
+  "q.same_job.help":
+    "One employer can have two names: one on the pay stubs and its legal name on the W-2. Say no if these are two jobs.",
+  "q.same_job.why": "The same pay on two papers must count only once.",
+  "q.job_goes_on.name": "Whether the job goes on",
+  "q.job_goes_on.prompt": "{document}: do you stay in this job until December 31, {year}?",
+  "q.job_goes_on.help": "Say no if the job has ended, or if you know that it will end before that day.",
+  "q.job_goes_on.why": "Until the W-2 comes, TaxFill adds the pay still to come in {year} to the pay so far.",
+  "q.job_last_day.name": "Last day in the job",
+  "q.job_last_day.prompt": "{document}: what is your last day in this job?",
+  "q.job_last_day.help": "Enter the last day of work, not the day of the last pay.",
+  "q.job_last_day.why": "TaxFill counts pay only up to the pay day for these last days of work.",
+  "q.pay_frequency.name": "How often you are paid",
+  "q.pay_frequency.prompt": "{document}: how often are you paid?",
+  "q.pay_frequency.help": "The pay period on the pay stub shows it: 7 days, 14 days, half a month or a whole month.",
+  "q.pay_frequency.why": "It tells how many pay days are still to come in {year}.",
+  "q.pay_frequency.option.weekly": "Every week",
+  "q.pay_frequency.option.biweekly": "Every two weeks",
+  "q.pay_frequency.option.biweekly.hint": "Always on the same day of the week, 26 times in most years.",
+  "q.pay_frequency.option.semimonthly": "Twice a month, on the 15th and the last day",
+  "q.pay_frequency.option.semimonthly_other": "Twice a month, on two other days",
+  "q.pay_frequency.option.semimonthly_other.hint": "For example on the 1st and the 15th, or on the 5th and the 20th.",
+  "q.pay_frequency.option.monthly": "Once a month",
+  "q.pay_frequency.option.other": "In another way, or not on regular days",
+  "q.usual_gross_pay.name": "Pay on the coming pay days",
+  "q.usual_gross_pay.prompt": "{document}: how much gross pay do you expect on each pay day still to come in {year}?",
+  "q.usual_gross_pay.help":
+    "Gross pay is the pay before tax and other deductions. Leave out a bonus that comes only once. Enter 0 if you get no more pay this year, for example on unpaid leave.",
+  "q.usual_gross_pay.why":
+    "The pay on this pay stub is not close to your average for the year. That can come from a bonus, unpaid leave or a job that began during the year.",
+  "q.last_pay_day.name": "Last pay day of the year",
+  "q.last_pay_day.prompt": "{document}: on which day do you get your last pay in {year}?",
+  "q.last_pay_day.help":
+    "One of your pay days falls close to New Year. If the pay comes on December 31 or before, enter that day. If it comes in January, enter the pay day before it. Your employer’s payroll calendar shows the days.",
+  "q.last_pay_day.why": "Pay counts for the year in which you get it, not for the year in which you worked for it.",
 } as const;

@@ -2,6 +2,7 @@ import { readdirSync } from "node:fs";
 import { join } from "node:path";
 import { expect, type Locator, type Page } from "@playwright/test";
 import type { MessageKey } from "../src/i18n/en";
+import { REFUSED } from "./engines";
 import { h1, printForm, storyTest as test, taxfill } from "./real-server";
 import { LANGUAGES, steps } from "./steps";
 
@@ -29,8 +30,12 @@ import { LANGUAGES, steps } from "./steps";
  *  Social security and Medicare tax, which are no part of that. A nonresident on F-1, OPT included, does not owe them (IRC
  *    3121(b)(19)): January to September, 9 x 7,000 = 63,000. 6.2% is 3,906.00 and 1.45% is 913.50, together 4,819.50. The
  *    W-2 alone has only the whole year, 5,208 + 1,218 = 6,426 at most. The rest needs the pay stubs.
- *  Dates. Due April 15, 2026, with an extension October 15. A return sent early counts as filed on the due date, so three
- *    years end on April 15, 2029, a Sunday. Monday is Emancipation Day in Washington, so April 17, 2029.
+ *  Dates. Due April 15, 2026, and interest on the 2,607 runs from that day. A return sent early counts as filed on the due
+ *    date, so the three years for the other two taxes end on April 15, 2029, a Sunday. Monday is Emancipation Day in
+ *    Washington, so April 17, 2029. No day for a refund of income tax: there is none to claim.
+ *  The draft. The printed sums leave two things open: what stands between the 9,935 on line 16 and on line 24 (lines 17, 21
+ *    and 23), and how the 565 of line 34 was split. "Lines 35a, 36, and 38 must equal line 34" (Instructions for Form 1040, p. 65),
+ *    so 36 and 38 give 35a.
  *
  * TWO: one number copied wrong. "Quillon Zyzzyva", single, H-1B from the first day on, October 1, 2021, never away:
  * 365 + 366 / 3 + 365 / 6 = 365 + 122 + 60 5/6 = 547 5/6 days, not under 183, so a tax resident, Form 1040. W-2: 68,000
@@ -47,8 +52,6 @@ const FIRST = {
   w2: { "1": "84,000.00", "2": "10,500.00", "3": "84,000.00", "4": "5,208.00", "5": "84,000.00", "6": "1,218.00", "15": "CA", "16": "84,000.00", "17": "3,900.00" },
   lines: { "1a": "84000", "9": "84000", "11a": "84000", "12e": "15750", "15": "68250", "16": "9935", "24": "9935", "25a": "10500", "25d": "10500",
     "33": "10500", "34": "565" },
-  // What the draft asks for on top, from the same return.
-  rest: { "18": "9935", "22": "9935", "35a": "565" },
 };
 const SECOND = {
   w2: { "1": "68,000.00", "2": "6,800.00", "3": "68,000.00", "4": "4,216.00", "5": "68,000.00", "6": "986.00" },
@@ -68,6 +71,14 @@ function checkup(page: Page, words: (typeof LANGUAGES)[number][1]) {
     ...go, title, answered, isSaved,
     lineBox: (line: string) => page.locator(`[id="line-f1040-${line}"]`),
     part: (key: MessageKey, params = {}) => page.getByRole("region", { name: t(key, params), exact: true }),
+    /** The first card, and a part of the details, unfolded. */
+    summary: page.locator("section[aria-labelledby=checkup-summary]"),
+    async unfold(key: MessageKey) {
+      const region = page.getByRole("region", { name: t(key), exact: true });
+      const closed = region.locator("h2 button[aria-expanded=false]");
+      if (await closed.count()) await closed.click();
+      return region;
+    },
     async start() {
       await page.getByRole("button", { name: t("home.start_label", { title: t("home.checkup.title") }) }).click();
       await expect(h1(page)).toHaveText(title);
@@ -90,7 +101,7 @@ function checkup(page: Page, words: (typeof LANGUAGES)[number][1]) {
     /** To the results, and from there to a draft, which is worked out only when it is asked for. */
     async askForDraft() {
       await page.getByRole("navigation").getByRole("link", { name: t("checkup.part.results"), exact: true }).click();
-      await page.getByRole("link", { name: t("results.amend.action") }).click();
+      await page.getByRole("link", { name: t("results.next.draft") }).click();
       await expect(h1(page)).toHaveText(t("amendment.title"));
       await expect(page.locator("#amendment-draft")).toHaveCount(0);
       await page.getByRole("button", { name: t("amendment.action") }).click();
@@ -158,11 +169,12 @@ for (const [language, words, locale] of LANGUAGES) {
       await app.kill();
       await page.getByRole("button", { name: t("history.save") }).click();
       await expect(page.getByRole("heading", { name: t("start.stopped.title") })).toBeVisible();
-      expect(problems.filter((text) => !/ERR_CONNECTION_REFUSED/.test(text))).toEqual([]);
-      problems.length = 0;
 
       // Started again: the saved lines are there, and the half-typed answers, never saved, are asked again.
       app = await go.open(folder, servers);
+      // A refused request can be written down after the page has said that the server is gone, so look only now.
+      expect(problems.filter((text) => !REFUSED.test(text))).toEqual([]);
+      problems.length = 0;
       await page.getByRole("main").getByRole("link", { name: go.title }).first().click();
       await expect(h1(page)).toHaveText(go.title);
       await page.getByRole("link", { name: t("return.filed.open") }).click();
@@ -182,18 +194,19 @@ for (const [language, words, locale] of LANGUAGES) {
       await go.answered("history.amended_before", "no");
       await go.saveHistory();
 
-      // Four questions. Two of them are choices the law offers: nothing is ticked for the person.
+      // Three questions. Two of them may stay open: a claim that the law offers, and whether the return that was sent made a
+      // choice. Nothing is ticked for the person. Work abroad is not asked about: the days say that they were here all of 2025.
       await go.onTo("checkup.part.questions");
-      for (const id of ["other_items", "worked_outside_us", "treaty_exemption", "first_year_choice"]) await expect(region(id)).toBeVisible();
+      for (const id of ["other_items", "treaty_exemption", "first_year_choice.sent"]) await expect(region(id)).toBeVisible();
+      await expect(region("worked_outside_us")).toHaveCount(0);
       await expect(page.locator("main input:checked")).toHaveCount(0);
       const isAnswered = (id: string) => expect(region(id).getByText(t("questions.answered"), { exact: true })).toBeVisible();
-      await region("other_items").getByRole("checkbox").last().check();
+      await region("other_items").getByRole("checkbox", { name: t("q.other_items.none") }).check();
       await region("other_items").getByRole("button", { name: t("questions.save_list") }).click();
       await isAnswered("other_items");
       for (const [id, answer] of [
-        ["worked_outside_us", "no"],
         ["treaty_exemption", "q.treaty_exemption.option.do_not_claim"],
-        ["first_year_choice", "q.first_year_choice.option.do_not_make"],
+        ["first_year_choice.sent", "no"],
       ] as [string, MessageKey][]) {
         await pick(id, t(answer));
         await isAnswered(id);
@@ -202,13 +215,16 @@ for (const [language, words, locale] of LANGUAGES) {
 
       // The results: the form, the money, and the other two taxes on their own.
       await page.getByRole("button", { name: t("interview.next", { title: t("checkup.part.results") }) }).click();
-      const summary = part("results.summary.differences_found");
-      await expect(summary).toContainText(t("total.in_the_irs_favour", { difference: "$2,607" }));
-      const form = part("results.form.title");
+      const summary = go.summary;
+      // 565 came back and 2,042 is due: 2,607.
+      const nowDue = t("total.connection.received", { amount: "$565" });
+      await expect(summary).toContainText(nowDue);
+      await expect(summary).toContainText(t("total.connection.owed_more", { owed: "$2,042", amount: "$2,607" }));
+      const form = await go.unfold("results.form.title");
       await expect(form).toContainText(t("form.f1040"));
       await expect(form).toContainText(t("form.f1040nr"));
-      const money = part("results.money.title");
       const moneyIsRight = async () => {
+        const money = await go.unfold("results.money.title");
         expect(await amounts(money.locator("dl").nth(0))).toEqual([
           [t("results.money.total_tax"), "$9,935"], [t("results.money.total_payments"), "$10,500"], [t("results.money.refund"), "$565"],
         ]);
@@ -216,43 +232,36 @@ for (const [language, words, locale] of LANGUAGES) {
           [t("results.money.total_tax"), "$12,542"], [t("results.money.total_payments"), "$10,500"], [t("results.money.owed"), "$2,042"],
         ]);
         expect(await amounts(money.locator("dl").nth(2))).toEqual([[t("results.money.paid"), "$0"], [t("results.money.refunded"), "$565"]]);
-        await expect(money).toContainText(`${t("results.money.owed")} $2,607`);
       };
       await moneyIsRight();
-      const fica = part("results.fica.title");
+      const fica = await go.unfold("results.fica.title");
       await expect(fica).toContainText(t("results.fica.at_most", { amount: "$6,426" }));
       await expect(fica).not.toContainText("$4,819.50");
-      const dates = await part("results.dates.title").locator("time").evaluateAll((all) => all.map((time) => time.getAttribute("datetime")));
-      // Tax is still open, so the day from which interest runs stands there too: the due date.
-      expect(dates).toEqual(["2026-04-15", "2026-04-15", "2026-10-15", "2029-04-17", "2029-04-17"]);
+      const dates = await (await go.unfold("results.dates.title")).locator("time").evaluateAll((all) => all.map((time) => time.getAttribute("datetime")));
+      expect(dates).toEqual(["2026-04-15", "2026-04-15", "2029-04-17"]);
 
-      // The pay stubs say how much of it was held back until September 30.
+      // The pay stubs say how much of it was withheld until September 30.
       await fica.getByRole("link", { name: t("results.go", { place: t("history.title") }) }).click();
       await expect(h1(page)).toHaveText(t("history.title"));
       await page.getByLabel(t("history.fica_parts.social_security")).fill("3906");
       await page.getByLabel(t("history.fica_parts.medicare")).fill("913.50");
       await page.getByLabel(t("history.fica_repaid")).fill("0");
       await go.saveHistory();
-      await go.onTo("checkup.part.results");
-      await expect(summary).toContainText(t("results.answer.fica_found", { amount: "$4,819.50" }));
+      // Opened from the results, the page leads back there.
+      await page.getByRole("link", { name: t("way.back", { place: t("checkup.part.results") }) }).last().click();
+      await expect(h1(page)).toHaveText(t("checkup.part.results"));
+      await expect(summary).toContainText(t("results.first.fica", { amount: "$4,819.50" }));
       expect(await amounts(fica.locator("dl"))).toEqual([
-        [t("history.fica_parts.social_security"), "$3,906"], [t("history.fica_parts.medicare"), "$913.50"], [t("results.fica.amount"), "$4,819.50"],
+        [t("history.fica_parts.social_security"), "$3,906"], [t("history.fica_parts.medicare"), "$913.50"], [t("results.fica.withheld"), "$4,819.50"],
       ]);
       await moneyIsRight();
-      await expect(summary).toContainText(t("total.in_the_irs_favour", { difference: "$2,607" }));
+      await expect(summary).toContainText(nowDue);
 
-      // A draft needs lines that nobody typed. It names them, and the way there has a box for each.
+      // A draft needs lines that nobody typed. It names them, and asks whether they are all blank.
       await go.askForDraft();
-      const missing = part("amendment.missing");
-      await expect(missing).toContainText(/13a[^0-9]+13b[^0-9]+17[^0-9]+18[^0-9]+21[^0-9]+22[^0-9]+23[^0-9]+26/);
-      await missing.getByRole("link").click();
-      await expect(h1(page)).toHaveText(t("filed.typed.title"));
-      await page.locator("main").getByRole("button", { name: t("filed.lines.more", { count: 27 }) }).click();
-      for (const [line, amount] of Object.entries(FIRST.rest)) await lineBox(line).fill(amount);
-      await page.getByRole("button", { name: t("filed.lines.rest_blank") }).click();
-      await go.saveLines();
-
-      await go.askForDraft();
+      const waiting = page.locator("[aria-labelledby=amendment-draft]");
+      for (const line of ["17", "21", "23", "36", "38"]) await expect(waiting).toContainText(t("results.line.number", { line }));
+      await waiting.getByRole("button", { name: t("amendment.open.blank") }).click();
       await expect(page.getByRole("heading", { name: t("amendment.owed", { amount: "$2,607" }) })).toBeVisible();
       const none = t("amendment.no_line");
       expect(await rows(part("amendment.comparison").getByRole("table"))).toEqual([
@@ -296,7 +305,7 @@ for (const [language, words, locale] of LANGUAGES) {
     });
 
     test("TWO: 6,200 on the return and 6,800 on the W-2, from the PDF to the draft", async ({ page, folder, servers, problems }) => {
-      test.skip(!process.env.TAXFILL_BLANKS_CACHE, "needs the official blank forms: set TAXFILL_BLANKS_CACHE");
+      test.skip(!process.env.TAXFILL_BLANKS_CACHE && !process.env.CI, "needs the official blank forms: set TAXFILL_BLANKS_CACHE");
       test.setTimeout(180_000);
       const { t, region, next, part, lineBox, ...go } = checkup(page, words);
       const app = await go.open(folder, servers);
@@ -351,7 +360,8 @@ for (const [language, words, locale] of LANGUAGES) {
       }
       await go.saveLines();
       // Every line has been looked at, and no copy of the PDF was kept.
-      await expect(page.getByText(new RegExp(t("filed.lines.open", { count: "\\d+" })))).toHaveCount(0);
+      await expect(page.getByRole("button", { name: t("filed.ticks.go") })).toHaveCount(0);
+      await expect(page.locator("main [data-tick]:not(:checked)")).toHaveCount(0);
       expect(readdirSync(app.workspace, { recursive: true, encoding: "utf8" }).filter((name) => /\.pdf$/i.test(name) && !name.includes("blanks"))).toEqual([]);
 
       await go.onTo("history.title");
@@ -361,7 +371,9 @@ for (const [language, words, locale] of LANGUAGES) {
       await page.getByRole("radio", { name: t("history.payment.with_return") }).check();
       await page.getByLabel(t("history.payment.amount"), { exact: true }).fill("215");
       await page.getByLabel(t("history.payment.date")).fill("2026-04-10");
-      await page.getByLabel(t("history.refund")).fill("0");
+      // The return has 215 to pay, so nobody is asked for a refund.
+      await expect(page.getByText(t("history.no_refund", { amount: "$215" }))).toBeVisible();
+      await expect(page.getByLabel(t("history.refund"))).toHaveCount(0);
       await go.answered("history.irs_changed", "no");
       await go.answered("history.amended_before", "no");
       await go.saveHistory();
@@ -379,7 +391,7 @@ for (const [language, words, locale] of LANGUAGES) {
         const no = card.getByRole("radio", { name: t("no"), exact: true });
         if (await no.count()) await no.check();
         else {
-          await card.getByRole("checkbox").last().check();
+          await card.getByRole("checkbox").first().check(); // none of these
           await card.getByRole("button", { name: t("questions.save_list") }).click();
         }
         await expect(page.getByRole("region", { name }).getByText(answered, { exact: true })).toBeVisible();
@@ -387,19 +399,18 @@ for (const [language, words, locale] of LANGUAGES) {
       await expect(page.getByText(t("questions.none"))).toBeVisible();
 
       await page.getByRole("button", { name: t("interview.next", { title: t("checkup.part.results") }) }).click();
-      const summary = part("results.summary.differences_found");
+      const summary = go.summary;
       await expect(summary).toContainText(t("formcheck.same_form", { filed: t("form.short.f1040") }));
-      await expect(summary).toContainText(t("total.in_your_favour", { difference: "$600" }));
-      const money = part("results.money.title");
+      await expect(summary).toContainText(t("total.connection.refund_more", { refund: "$385", amount: "$600" }));
+      const money = await go.unfold("results.money.title");
       expect(await amounts(money.locator("dl").nth(0))).toEqual([
         [t("results.money.total_tax"), "$6,415"], [t("results.money.total_payments"), "$6,200"], [t("results.money.owed"), "$215"],
       ]);
       expect(await amounts(money.locator("dl").nth(1))).toEqual([
         [t("results.money.total_tax"), "$6,415"], [t("results.money.total_payments"), "$6,800"], [t("results.money.refund"), "$385"],
       ]);
-      await expect(money).toContainText(`${t("results.money.refund")} $600`);
       // One place where it starts, line 25a, with the box of the W-2 behind it. The other five lines only follow.
-      const lines = part("results.lines.title");
+      const lines = await go.unfold("results.lines.title");
       await expect(lines.getByText(t("results.lines.root"), { exact: true })).toHaveCount(1);
       await expect(lines.getByRole("heading", { level: 3 })).toContainText("25a");
       expect((await amounts(lines.locator("dl").first())).map(([, amount]) => amount)).toEqual(["$6,200", "$6,800", "+$600"]);

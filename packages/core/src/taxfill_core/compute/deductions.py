@@ -1,25 +1,38 @@
 """Adjustments, the standard or itemized deduction, Schedule 1-A, the tax, and the check for alternative minimum tax.
 
 Read 2026-12-22: Instructions for Form 1040 (2025), Lines 12b to 12e, pp. 33-34, Line 16, pp. 36-38, Schedule 1 line 21,
-pp. 98-99, and Schedule 1-A, pp. 101-110; Schedule A and its instructions (2025); Form 6251 and its instructions (2025)."""
+pp. 98-99, and Schedule 1-A, pp. 101-110; Schedule A and its instructions (2025); Form 6251 and its instructions (2025).
+For 2026, read 2026-12-23: Schedule 1-A and Form 6251; the drafts of Schedule A, of its instructions (Dec 8, 2026) and of the
+Instructions for Form 1040 (Nov 24, 2026), Line 12f, p. 37, and Schedule 1-A, pp. 105-111; IRC 68, 170(p), 224 and 225."""
 from __future__ import annotations
 
 import math
+import re
 from decimal import Decimal
 from typing import Any
 
 from taxfill_core import calc
-from taxfill_core.compute import w2
+from taxfill_core.compute import lines, w2
 from taxfill_core.compute.common import SEPARATE, Work
 from taxfill_core.compute.engine import money
 from taxfill_core.compute.household import can_be_claimed, claimed_elsewhere, considered_age, filer_ssn
 from taxfill_core.compute.investments import Sales
-from taxfill_core.compute.shared import born_65, boxes, senior_deduction, standard_deduction
-from taxfill_core.compute.sheet import Sheet, answer, line
-from taxfill_core.schedule_a import schedule_a_deductions
+from taxfill_core.compute.shared import (
+    born_65,
+    boxes,
+    check_box14_state,
+    no_state_tax,
+    no_state_tax_notes,
+    schedule_a_figures,
+    senior_deduction,
+    standard_deduction,
+    state_tax_boxes,
+)
+from taxfill_core.compute.sheet import Sheet, answer, box, line
+from taxfill_core.schedule_a import salt_limit, work_schedule_a
 
-__all__ = ["adjustments", "alternative_minimum_tax", "child_rule", "deduction", "income_tax", "schedule_1a",
-           "tentative_minimum_tax"]
+__all__ = ["adjustments", "alternative_minimum_tax", "child_rule", "deduction", "income_tax", "itemized_limit_box",
+           "schedule_1a", "tentative_minimum_tax"]
 
 
 # ── Schedule 1 Part II ───────────────────────────────────────────────────────
@@ -50,7 +63,7 @@ def adjustments(w: Work) -> None:
                       [*found.inputs, line("f1040", "9")], found.citations)
         elif w.status == SEPARATE:
             w.note("student_loan_interest_not_on_separate_return")
-    if one in s.forms:
+    if s.amount(one, "18") or s.amount(one, "21"):
         s.derive(one, "26")
         s.copy("f1040", "10", one, "26")
 
@@ -74,7 +87,8 @@ def _age_boxes(w: Work) -> list[str]:
 
 
 def deduction(w: Work, items: dict[str, Decimal], w2s: list[Any]) -> None:
-    """Form 1040 line 12e: the standard deduction, or Schedule A when it is larger or when a spouse itemizes."""
+    """Form 1040 line 12e: the standard deduction, or Schedule A when it is larger or when a spouse itemizes. Without Schedule
+    A gifts of money count too from 2026 on, on line 12f."""
     s, f = w.s, "f1040"
     forced = w.status == SEPARATE and bool(w.need("spouse_itemizes"))
     claimed = can_be_claimed(w)
@@ -86,25 +100,53 @@ def deduction(w: Work, items: dict[str, Decimal], w2s: list[Any]) -> None:
     standard, cited = standard_deduction(w.year, w.status, old, blind, claimed=bool(claimed), earned=s.amount(f, "1z"))
     if forced:
         s.tick(f, "12b")
-    if not _itemize(w, items, w2s, 0 if forced else standard, forced):
-        if forced:
-            s.put(f, "12e", 0, "law", "standard_deduction", [answer("taxpayer.spouse_itemizes")], [w.cite("deduction_line")])
-        else:
-            read = [answer(f"{p}.{q}") for p in counted for q in ("birth_date", "blind")]
-            if claimed:
-                read = [line(f, "1z"), *(answer(f"{p}.claimed_as_dependent") for p in claimed), *read]
-            s.put(f, "12e", standard, "law", "standard_deduction", read, [*cited, w.cite("deduction_line")])
+    if _itemize(w, items, w2s, 0 if forced else standard, forced):
+        return
+    if forced:
+        s.put(f, "12e", 0, "law", "standard_deduction", [answer("taxpayer.spouse_itemizes")], [w.cite("deduction_line")])
+    else:
+        read = [answer(f"{p}.{q}") for p in counted for q in ("birth_date", "blind")]
+        if claimed:
+            read = [line(f, "1z"), *(answer(f"{p}.claimed_as_dependent") for p in claimed), *read]
+        s.put(f, "12e", standard, "law", "standard_deduction", read, [*cited, w.cite("deduction_line")])
+    if gifts := _gifts_beside(w, items):
+        told = [answer(f"taxpayer.{q}") for q in ("itemized_amounts", "charity_not_cash", "charity_not_public")]
+        whole = gifts == calc.irs_round(items["charity"] - w.dollars("charity_not_cash") - w.dollars("charity_not_public"))
+        s.put(f, "gifts", gifts, *(("answer", "entered", told) if whole else ("law", "smaller_of", [*told, line(f, "11b")])),
+              [w.law.charitable_contributions.citation])
+
+
+def _gifts_beside(w: Work, items: dict[str, Decimal], needed: Decimal | int = 0) -> int:
+    """Form 1040 line 12f, from 2026 on: gifts of money to public charities without Schedule A, up to $1,000, or $2,000 on a
+    joint return. IRC 170(p) drops the floor of 0.5% and keeps the limit of 60% of the income (170(b)(1)(G)(i)). It leaves
+    out what went to a supporting organization or a donor-advised fund, which is asked only if the line can reach
+    ``needed``."""
+    gifts, rule = items.get("charity", Decimal(0)), w.law.charitable_contributions
+    if not gifts or not w.s.prints("f1040", "gifts"):
+        return 0
+    share = schedule_a_figures(w.year).charitable_cash_limit_rate * max(0, w.s.amount("f1040", "11b"))
+    most = min(rule.nonitemizer.cap.for_status(w.status), calc.irs_round(share))
+    if not most:
+        return 0
+    for question in ("charity_not_cash", "charity_not_public"):
+        gifts -= w.need(question) or 0
+        if gifts < 0:
+            w.check.add("missing", "facts_contradict", questions=["itemized_amounts", question])
+        if (most := max(0, min(most, calc.irs_round(gifts)))) < max(1, needed):
+            break
+    return most
 
 
 def _itemize(w: Work, items: dict[str, Decimal], w2s: list[Any], standard: int, forced: bool) -> bool:
     s, f, form = w.s, "f1040", "sched_a"
-    withheld = boxes(w2s, "17", "19")
-    programs = w2.box14_state_taxes(w2s)
+    withheld = state_tax_boxes(w2s)
     agi = s.amount(f, "11b")
     state = {"itemized_amounts": items.get("state_local_tax", Decimal(0))}
-    local = sum(withheld.values(), Decimal(0)) + programs + state["itemized_amounts"]
+    local = sum(withheld.values(), Decimal(0)) + state["itemized_amounts"]
     gifts = items.get("charity", Decimal(0))
     other = items.get("other", Decimal(0))
+    rule = schedule_a_figures(w.year)
+    within = calc.irs_round(gifts) <= agi * rule.charitable_lowest_limit_rate  # Pub 526's limits
     given: dict[str, Any] = {
         "medical_expenses": items.get("medical", 0), "state_local_income_taxes": local,
         "real_estate_taxes": items.get("real_estate_tax", 0), "personal_property_taxes": items.get("personal_property_tax", 0),
@@ -112,56 +154,84 @@ def _itemize(w: Work, items: dict[str, Decimal], w2s: list[Any], standard: int, 
         "mortgage_all_for_home": True,
     }
     if agi < 0:
-        if other + gifts + sum(items.values(), local) > standard:
+        most = sum(items.values(), local - state["itemized_amounts"])
+        if most <= standard:
+            return False
+        # 7.5% of it is no floor for medical costs, and gifts are over every limit (Pub 526 (2025), p. 27: "if any result is zero
+        # or less, enter -0-"), so they go to later years, which is not covered. No other line reads the income.
+        if items.get("medical") or gifts:
             w.refuse("itemized_deductions_not_covered")
-        return False
+            return False
+    left = gifts + other  # what ``given`` has no place for yet
+    newer = s.prints(form, "8d")
+    if newer:
+        # Where line 18 cuts the total, the income has long taken all of Schedule 1-A. Line 13b is not covered.
+        given |= {"schedule_1a_deduction": 0, "qbi_deduction": 0}
+        if within:  # not all of the gifts count here: 0.5% of the income comes off
+            not_cash = min(gifts, w.dollars("charity_not_cash"))
+            given |= {"gifts_cash": gifts - not_cash, "gifts_noncash": not_cash}
+            left = other
     try:
-        done = schedule_a_deductions(agi, w.status, w.year, standard_deduction_amount=standard, **given)
+        # A higher income leaves nothing of the premiums. From where on, a trial with $1,000 tells.
+        if newer and items.get("mortgage_interest") and work_schedule_a(
+                w.law, agi, w.status, standard_deduction_amount=standard, mortgage_insurance_premiums=1000, **given).lines.get("8d"):
+            given["mortgage_insurance_premiums"] = w.need("mortgage_insurance_premiums") or 0
+        done = work_schedule_a(w.law, agi, w.status, standard_deduction_amount=standard, **given)
     except ValueError:
         w.refuse("itemized_deductions_not_covered")
         return False
-    if done.itemized_total + gifts + other <= standard:
+    most = done.itemized_total + left
+    needed = standard + _gifts_beside(w, items, most - standard)
+    if most + sum(amount for *_, amount in no_state_tax(w2s)) > needed:
+        w.notes += no_state_tax_notes(w2s)
+    if most <= needed:
         return False
     # Schedule A may be the larger one: now what it depends on.
+    check_box14_state(w.check, w2s)
     if other:
         w.refuse("other_itemized_not_covered")
     if items.get("mortgage_interest") and w.need("mortgage_fully_deductible") is False:
         w.refuse("mortgage_interest_limit_not_covered")  # Pub 936's worksheet
     if gifts:
         not_cash = w.need("charity_not_cash") or Decimal(0)
-        rule = w.law.tax.schedule_a
         if not_cash > gifts:
             w.check.add("missing", "facts_contradict", questions=["itemized_amounts", "charity_not_cash"])
             return False
         if not_cash > rule.form_8283_over:  # "You must attach Form 8283 if over $500": Schedule A line 12
             w.refuse("gifts_of_property_not_covered")
-        if calc.irs_round(gifts) > agi * rule.charitable_lowest_limit_rate:  # Pub 526's limits
+        if not within:
             w.refuse("gifts_over_limit_not_covered")
             return False
         given |= {"gifts_cash": gifts - not_cash, "gifts_noncash": not_cash}
-        done = schedule_a_deductions(agi, w.status, w.year, standard_deduction_amount=standard, **given)
+        done = work_schedule_a(w.law, agi, w.status, standard_deduction_amount=standard, **given)
     if done.itemized_total <= standard:
         return False
+    if w.exempt and local:
+        w.refuse("treaty_exempt_pay_not_settled", about="state_tax_deduction")  # compute/resident_treaty.py
     told = answer("taxpayer.itemized_amounts")
     entered = {"1": [told], "5b": [told], "5c": [told], "8a": [told], "11": [told, answer("taxpayer.charity_not_cash")],
                "12": [answer("taxpayer.charity_not_cash")]}
+    explained = _new_lines(w, done.lines, given) if newer else {}
     for name, amount in done.lines.items():
         if isinstance(amount, bool) or not isinstance(amount, int):
             continue
         if name == "5a":
-            w.add(form, "5a", {**withheld, **({(d.id, "14a"): a for d in w2s if (a := w2.box14_state_taxes([d]))})},
-                  {"taxpayer.itemized_amounts": state["itemized_amounts"]}, [done.citation])
+            w.add(form, "5a", withheld, {"taxpayer.itemized_amounts": state["itemized_amounts"]}, [done.citation])
         elif name == "2":
             s.copy(form, "2", f, "11b")
         elif name == "5e":  # the year's limit decides, whether or not it cuts anything off
-            s.put(form, name, amount, "law", "smaller_of", [line(form, "5d"), line(f, "11b")], done.citations)
+            lowered = salt_limit(w.law.tax.salt_cap, agi, w.status)[1]
+            s.put(form, name, amount, "law", "state_tax_limit_reduced" if lowered else "smaller_of",
+                  [line(form, "5d"), line(f, "11b")], done.citations)
         elif name in entered:
             s.put(form, name, amount, "answer", "entered", entered[name], [done.citation])
+        elif name in explained:
+            s.put(form, name, amount, *explained[name], done.citations)
         else:
             s.derive(form, name)
         if s.amount(form, name) != amount:
-            raise ValueError(f"Schedule A line {name}: schedule_a_deductions and the printed arithmetic differ")
-    s.put(f, "12e", done.itemized_total, "calculation", "itemized_deductions", [line(form, "17")], [w.cite("deduction_line")])
+            raise ValueError(f"Schedule A line {name}: work_schedule_a and the printed arithmetic differ")
+    s.put(f, "12e", done.itemized_total, "calculation", "itemized_deductions", [line(form, "total")], [w.cite("deduction_line")])
     if not s.amount(form, "5a"):
         w.note("sales_tax_not_considered")
     if w.status == SEPARATE and not forced:
@@ -169,29 +239,51 @@ def _itemize(w: Work, items: dict[str, Decimal], w2s: list[Any], standard: int, 
     return True
 
 
+def _new_lines(w: Work, amounts: dict[str, Any], given: dict[str, Any]) -> dict[str, tuple[str, str, list[Any]]]:
+    """Kind, step and inputs of the Schedule A lines from 2026 on that are no arithmetic of the face alone: 8d, 15 and 18
+    come from worksheets of the instructions, and line 3 is a rate the pack does not repeat."""
+    s, form, income = w.s, "sched_a", line("f1040", "11b")
+    gifts, total = s.number(form, "gifts"), s.number(form, "total")
+    paid = [answer("taxpayer.mortgage_insurance_premiums")]
+    parts = [n for n in ("4", "7", "10", gifts) if n in amounts]
+    if amounts[total] < sum(amounts[n] for n in parts):  # the cut in the 37% bracket
+        last = "law", "itemized_deductions", [*(line(form, n) for n in parts), income]
+    else:
+        last = "calculation", "add" if len(parts) > 1 else "copy", [line(form, n) for n in parts]
+    whole = amounts.get("8d") == calc.irs_round(given.get("mortgage_insurance_premiums", 0))
+    return {
+        "3": ("calculation", "multiply", [line(form, "2")]),
+        "8d": ("answer", "entered", paid) if whole else ("law", "mortgage_insurance_phaseout", [*paid, income]),
+        gifts: ("law", "gifts_floor", [*(line(form, n) for n in ("11", "12") if n in amounts), income]),
+        total: last,
+    }
+
+
+def itemized_limit_box(w: Work) -> None:
+    """Schedule A line 18 from 2026 on: "Is the amount on Form 1040 or 1040-SR, line 11b, minus the amounts on lines 13a and
+    13b of that form, more than $384,350?" The question comes after Schedule 1-A, and not everybody who answers yes loses
+    something."""
+    s, form = w.s, "sched_a"
+    if form in s.forms and s.prints(form, "18.may_be_limited"):
+        left = s.amount("f1040", "11b") - s.amount("f1040", "schedule_1a")
+        most = w.law.tax.itemized_limitation["schedule_a_screen_over"]
+        s.tick(form, "18.may_be_limited" if left > most else "18.not_limited")
+
+
 # ── Schedule 1-A ─────────────────────────────────────────────────────────────
 def schedule_1a(w: Work, w2s: list[Any]) -> None:
     """Tips and overtime on a Form W-2, car loan interest, and the deduction for people 65 or older. None but the car
     loan is open to a separate return, and each needs a Social Security number valid for work."""
+    s, a = w.s, "sched_1a"
     together = w.status != SEPARATE
+    coded = s.prints(a, "16a.iii")  # a line for each employer, with what stands in box 12 of its Form W-2: from 2026 on
     tipped = {p: [d for d in w2s if d.owner == p and money(d, "7")] for p in w.people}
-    tips, overtime = {}, {}
-    if w.ticked("tip_income") or any(tipped.values()) or any(w.dollars("qualified_tips", p) for p in w.people):
-        tips = {p: a for p in w.people if (a := w.need("qualified_tips", p))}
-    if w.ticked("overtime_pay") or any(w.dollars("qualified_overtime", p) for p in w.people) or any(
-            w2.box14_labels(d) & w2.OVERTIME for d in w2s):
-        overtime = {p: a for p in w.people if (a := w.need("qualified_overtime", p))}
+    tips, overtime = _coded_pay(w, w2s) if coded else _told_pay(w, w2s, tipped)
     car = w.dollars("car_loan_interest")
     if w.ticked("car_loan_interest"):
         car = w.need("car_loan_interest") or Decimal(0)
-    for p, amount in tips.items():
-        if amount > sum(boxes(tipped[p], "7").values(), Decimal(0)):
-            w.refuse("tips_beyond_box_7_not_covered", person=p)  # Form 4070 records or Form 4137
-        if any((money(d, "5") or 0) > w.law.tax.employee_social_security.ss_wage_base for d in tipped[p]):
-            w.refuse("tips_over_wage_base_not_covered", person=p)  # box 7 leaves tips out then (p. 103)
-    for p, amount in overtime.items():
-        if amount > sum(boxes((d for d in w2s if d.owner == p), "1").values(), Decimal(0)):
-            w.check.add("missing", "facts_contradict", questions=["qualified_overtime"], person=p)
+    if not coded:
+        _check_told_pay(w, w2s, tipped, tips, overtime)
     seniors = [p for p in w.people if born_65(w.year, w.says("birth_date", p))]
     if not together:
         if tips or overtime:
@@ -203,40 +295,77 @@ def schedule_1a(w: Work, w2s: list[Any]) -> None:
         seniors = [p for p in seniors if valid[p]]
     if not (tips or overtime or car or seniors):
         return
-    magi = w.s.amount("f1040", "11b")
+    magi = s.amount("f1040", "11b")
     done = calc.schedule_1a_deductions(
         magi, w.status, w.year, qualified_tips=sum(tips.values(), Decimal(0)), car_loan_interest=car,
         qualified_overtime=sum(overtime.values(), Decimal(0)), seniors_qualifying=len(seniors))
     if not done.total_deduction:
-        w.s.blank("sched_1a", ["*"], [line("f1040", "11b")])
+        s.blank(a, ["*"], [line("f1040", "11b")])
         return
     parts, rule = {p.part: p for p in done.parts if p.deduction}, w.law.tax.obbba_schedule_1a
-    s, a = w.s, "sched_1a"
+    employers: list[str] = []
     s.copy(a, "1", "f1040", "11b")
     s.derive(a, "3")
     if "II" in parts:
-        _tips(w, tips, tipped, parts["II"], rule.tips.phaseout, done.citation)
+        if coded:
+            employers += _employers_tips(w, tips, w2s, done.citation)
+        else:
+            _tips(w, tips, tipped, done.citation)
+        s.derive(a, "tips_total")
+        _steps(s, a, parts["II"], "tips", rule.tips.phaseout, done.citation)
     if "III" in parts:
-        w.add(a, "14a", {}, {f"{p}.qualified_overtime": x for p, x in overtime.items()}, [done.citation])
-        s.derive(a, "14c")
-        _steps(s, a, parts["III"], ("14c", "15", "16", "17", "18", "19", "20", "21"), rule.overtime.phaseout, done.citation)
+        if coded:
+            employers += _employers_overtime(w, overtime, w2s, done.citation)
+        else:
+            w.add(a, "14a", {}, {f"{p}.qualified_overtime": x for p, x in overtime.items()}, [done.citation])
+        s.derive(a, "overtime_total")
+        _steps(s, a, parts["III"], "overtime", rule.overtime.phaseout, done.citation)
     if "IV" in parts:
-        w.add(a, "22a.iii", {}, {"taxpayer.car_loan_interest": car}, [done.citation])
-        s.copy(a, "23", a, "22a.iii")
-        _steps(s, a, parts["IV"], ("23", "24", "25", "26", "27", "28", "29", "30"), rule.car_loan_interest.phaseout,
-               done.citation)
-        w.note("vehicle_number_needed")  # line 22 column (i), and a line for each vehicle
+        w.add(a, "car_first", {}, {"taxpayer.car_loan_interest": car}, [done.citation])
+        s.copy(a, "car_total", a, "car_first")
+        for name in ("28a.original_use.yes", "28a.us_final_assembly.yes"):  # the question asks for such a car only
+            if s.prints(a, name):
+                s.tick(a, name)
+        _steps(s, a, parts["IV"], "car", rule.car_loan_interest.phaseout, done.citation)
+        w.note("vehicle_number_needed")  # column (i), and a line for each vehicle
     if "V" in parts:
         senior_deduction(s, w.year, seniors, parts["V"], done.citation)
-    for part, last in (("II", "13"), ("III", "21"), ("IV", "30"), ("V", "37")):
+    if employers:  # column (ii) wants each one's EIN, which is not kept here
+        w.note("employer_number_needed", form=a, lines=[
+            cell for name in employers for cell in (f"{name}.i", f"{name}.ii") if cell not in w.entries[a]])
+    for part, last in (("II", ["tips_left"]), ("III", ["overtime_left"]), ("IV", ["car_left"]),
+                       ("V", ["seniors_you", "seniors_spouse"])):
         if part in {p.part for p in done.parts} - set(parts):  # the income leaves nothing of it
-            s.blank(a, ["36a", "36b"] if part == "V" else [last], [line(a, "3")])
-    if s.derive(a, "38") != done.total_deduction:
+            s.blank(a, last, [line(a, "3")])
+    if s.derive(a, "total") != done.total_deduction:
         raise ValueError("Schedule 1-A: schedule_1a_deductions and the printed steps differ")
-    s.copy("f1040", "13b", a, "38")
+    s.copy("f1040", "schedule_1a", a, "total")
 
 
-def _tips(w: Work, tips: dict[str, Decimal], tipped: dict[str, list[Any]], part: Any, rule: Any, citation: Any) -> None:
+# 2025: the W-2 has no amount of its own for either deduction, so the person gives both.
+def _told_pay(w: Work, w2s: list[Any], tipped: dict[str, list[Any]]) -> tuple[dict[str, Decimal], dict[str, Decimal]]:
+    tips, overtime = {}, {}
+    if w.ticked("tip_income") or any(tipped.values()) or any(w.dollars("qualified_tips", p) for p in w.people):
+        tips = {p: a for p in w.people if (a := w.need("qualified_tips", p))}
+    if w.ticked("overtime_pay") or any(w.dollars("qualified_overtime", p) for p in w.people) or any(
+            w2.box14_labels(d) & w2.OVERTIME for d in w2s):
+        overtime = {p: a for p in w.people if (a := w.need("qualified_overtime", p))}
+    return tips, overtime
+
+
+def _check_told_pay(w: Work, w2s: list[Any], tipped: dict[str, list[Any]], tips: dict[str, Decimal],
+                    overtime: dict[str, Decimal]) -> None:
+    for p, amount in tips.items():
+        if amount > sum(boxes(tipped[p], "7").values(), Decimal(0)):
+            w.refuse("tips_beyond_box_7_not_covered", person=p)  # Form 4070 records or Form 4137
+        if any((money(d, "5") or 0) > w.law.tax.employee_social_security.ss_wage_base for d in tipped[p]):
+            w.refuse("tips_over_wage_base_not_covered", person=p)  # box 7 leaves tips out then (p. 103)
+    for p, amount in overtime.items():
+        if amount > sum(boxes((d for d in w2s if d.owner == p), "1").values(), Decimal(0)):
+            w.check.add("missing", "facts_contradict", questions=["qualified_overtime"], person=p)
+
+
+def _tips(w: Work, tips: dict[str, Decimal], tipped: dict[str, list[Any]], citation: Any) -> None:
     s, a = w.s, "sched_1a"
     told = {f"{p}.qualified_tips": x for p, x in tips.items()}
     if sum(len(tipped[p]) for p in tips) == 1:  # one employer
@@ -244,14 +373,111 @@ def _tips(w: Work, tips: dict[str, Decimal], tipped: dict[str, list[Any]], part:
         s.copy(a, "4c", a, "4a")
     else:  # "enter -0- on lines 4a and 4b", and the total of the worksheet on p. 104 on 4c
         w.add(a, "4c", {}, told, [citation])
-    s.derive(a, "6")
-    _steps(s, a, part, ("6", "7", "8", "9", "10", "11", "12", "13"), rule, citation)
 
 
-def _steps(s: Sheet, a: str, part: Any, names: tuple[str, ...], rule: Any, citation: Any) -> None:
+# From 2026 on an amount counts when it is "included on statements furnished to the individual" (IRC 224(a) and 225(a)):
+# Form W-2 box 12, code TT for overtime and code TP for tips. The schedule has a line for each employer.
+_Paid = list[tuple[str, dict[tuple[str, str], Decimal]]]  # an employer's name, and its boxes with the code
+
+
+def _paid(w2s: list[Any], person: str, code: str) -> _Paid:
+    groups = w2.by_employer([d for d in w2s if d.owner == person]).values()
+    return [(group[0].payer, found) for group in groups if (found := w2.box12_amounts(group, frozenset({code})))]
+
+
+def _tips_paid(w2s: list[Any], person: str) -> _Paid:
+    """Without the tips of an occupation that is not on the list. "If any tips were received in a nonqualifying occupation,
+    then “000” must be input as one of the occupation code(s)": alone it leaves none that count (Instructions for Forms W-2
+    and W-3 (2026), Box 14b, p. 24)."""
+    return _paid([d for d in w2s if set(re.findall(r"[0-9]+", str(d.boxes.get("14b") or ""))) != {"000"}], person, "TP")
+
+
+def _dollars(paid: _Paid) -> list[int]:
+    return [calc.irs_round(sum(found.values())) for _, found in paid]
+
+
+def _coded_pay(w: Work, w2s: list[Any]) -> tuple[dict[str, Decimal], dict[str, Decimal]]:
+    """Whole dollars, employer by employer as the lines have them. Code TT is the overtime that counts. Code TP is every tip in
+    cash, so the person says how much of it customers chose to give, in an occupation on the list."""
+    signs = {
+        "TP": ("tip_income", [d for d in w2s if money(d, "7")], "tips_not_on_the_w2", "tips_on_the_w2_to_come"),
+        "TT": ("overtime_pay", [d for d in w2s if w2.box14_labels(d) & w2.OVERTIME], "overtime_not_on_the_w2",
+               "overtime_on_the_w2_to_come"),
+    }
+    with_code = {code: [d for d in w2s if w2.box12_amounts([d], frozenset({code}))] for code in signs}
+    if w.status == SEPARATE:
+        if any(with_code[code] or shown or w.ticked(item) for code, (item, shown, *_) in signs.items()):
+            w.note("tips_and_overtime_not_on_separate_return")
+        return {}, {}
+    to_come = any(d.projected for d in w2s)  # a pay stub shows no such code
+    for code, (item, shown, left_out, later) in signs.items():
+        if any(d not in with_code[code] for d in shown) or w.ticked(item) and not with_code[code] and not to_come:
+            w.note(left_out)
+        if w.ticked(item) and to_come:
+            w.note(later)
+    tips, overtime = {}, {}
+    for p in w.people:
+        if amount := sum(_dollars(_paid(w2s, p, "TT"))):
+            overtime[p] = Decimal(amount)
+        if paid := _tips_paid(w2s, p):
+            most, said = sum((sum(found.values()) for _, found in paid), Decimal(0)), w.need("qualified_tips", p) or Decimal(0)
+            if said > most:
+                w.refuse("tips_beyond_code_tp_not_covered", person=p)  # Form 4137
+            if amount := sum(_dollars(paid)) if said == most else calc.irs_round(said):
+                tips[p] = Decimal(amount)
+        elif _paid(w2s, p, "TP"):
+            w.note("tips_occupation_not_listed", person=p)
+    return tips, overtime
+
+
+def _employers_overtime(w: Work, overtime: dict[str, Decimal], w2s: list[Any], citation: Any) -> list[str]:
+    """Line 16, and 17 "Add lines 16a through 16e, column (iii)". Returns the lines it used."""
+    rows = [row for p in overtime for row in _paid(w2s, p, "TT")]
+    names = _employer_lines(w, "16", [employer for employer, _ in rows], "overtime_pay")
+    for name, (_, found) in zip(names, rows):
+        w.add("sched_1a", f"{name}.iii", found, citations=[citation])
+    _add_column(w.s, "17", [f"{name}.iii" for name in names], citation)
+    return names
+
+
+def _employers_tips(w: Work, tips: dict[str, Decimal], w2s: list[Any], citation: Any) -> list[str]:
+    """Line 4, and 5 "Add lines 4a through 4e, column (v)". Returns the lines it used."""
+    s, a, rows = w.s, "sched_1a", []
+    for p, amount in tips.items():
+        paid = _tips_paid(w2s, p)
+        if amount != sum(_dollars(paid)) and len(paid) > 1:  # whose tips count only the person can say
+            w.add(a, "5", {}, {f"{x}.qualified_tips": y for x, y in tips.items()}, [citation])
+            w.note("tips_by_employer_needed")
+            return []
+        rows += [(p, employer, found, amount if len(paid) == 1 else one) for (employer, found), one in zip(paid, _dollars(paid))]
+    names = _employer_lines(w, "4", [employer for _, employer, *_ in rows], "tip_income")
+    for name, (p, _, found, amount) in zip(names, rows):
+        s.put(a, f"{name}.iii", int(amount), "answer", "entered", [answer(f"{p}.qualified_tips"), *(box(*key) for key in found)],
+              [citation])
+        s.put(a, f"{name}.iv", 0, "law", "fixed_amount", (), [citation])  # "If Form 4137 is not filed, enter -0-"
+        s.put(a, f"{name}.v", int(amount), "calculation", "larger_of", [line(a, f"{name}.iii"), line(a, f"{name}.iv")], [citation])
+    _add_column(s, "5", [f"{name}.v" for name in names], citation)
+    return names
+
+
+def _employer_lines(w: Work, number: str, employers: list[str], item: str) -> list[str]:
+    """The lines 16a to 16e, or 4a to 4e, that the employers take, with their names in column (i)."""
+    names = [f"{number}{letter}" for letter in "abcde"]
+    if len(employers) > len(names):  # "complete additional Schedule(s) 1-A"
+        w.refuse("too_many_employers_not_covered", item=item)
+    w.entries.setdefault("sched_1a", {}).update((f"{name}.i", employer) for name, employer in zip(names, employers) if employer)
+    return names[:len(employers)]
+
+
+def _add_column(s: Sheet, total: str, cells: list[str], citation: Any) -> None:
+    s.put("sched_1a", total, sum(s.amount("sched_1a", c) for c in cells), "calculation", "add" if len(cells) > 1 else "copy",
+          [line("sched_1a", c) for c in cells], [citation])
+
+
+def _steps(s: Sheet, a: str, part: Any, about: str, rule: Any, citation: Any) -> None:
     """The eight lines Parts II, III and IV share: the cap, the income over the threshold, whole thousands of it, the
     reduction, and what is left."""
-    total, capped, income, threshold, over, thousands, cut, left = names
+    total, capped, income, threshold, over, thousands, cut, left = (f"{about}_{step}" for step in lines.STEPS)
     s.put(a, capped, part.tentative, "calculation" if part.tentative == s.amount(a, total) else "law",
           "copy" if part.tentative == s.amount(a, total) else "smaller_of", [line(a, total)], [citation])
     s.copy(a, income, a, "3")
@@ -338,7 +564,7 @@ def tentative_minimum_tax(rule: Any, rates: Any, status: str, income: int, prefe
 def alternative_minimum_tax(w: Work, found: Sales) -> None:
     """Refuse when Form 6251 would add tax. Nothing here but the deductions changes between the two taxes."""
     s, f = w.s, "f1040"
-    kept = s.amount(f, "14") - s.amount("sched_1a", "37")
+    kept = s.amount(f, "14") - s.amount("sched_1a", "seniors_left")
     back = s.amount("sched_a", "7") if "sched_a" in s.forms else s.amount(f, "12e")
     preferential = s.amount(f, "3a") + found.net_capital_gain
     ordinary = max(0, s.amount(f, "15") - preferential)

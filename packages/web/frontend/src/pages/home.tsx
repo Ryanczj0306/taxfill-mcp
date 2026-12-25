@@ -1,7 +1,7 @@
 import { useState, type ReactNode } from "react";
 import { ArrowText, ErrorNote, LoadingText, PageHeader } from "@/components/common";
-import { canCheck } from "@/components/only-checkup";
-import { CreateReturnDialog, useCreateReturn } from "@/components/return-dialogs";
+import { canCheck, checkupYear } from "@/components/only-checkup";
+import { CreateReturnDialog, ReturnButton, useCreateReturn } from "@/components/return-dialogs";
 import { ReturnList, ReturnListSkeleton } from "@/components/return-list";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -9,7 +9,7 @@ import { Card, CardTitle } from "@/components/ui/card";
 import { useApp, useReturns } from "@/app-context";
 import { useI18n } from "@/i18n";
 import type { ReturnKind } from "@/lib/api";
-import { Link, returnPath } from "@/lib/router";
+import { Link } from "@/lib/router";
 
 function PracticePicture() {
   // A filed form beside its W-2: the third line is the one that does not match.
@@ -31,7 +31,23 @@ function PracticePicture() {
   );
 }
 
-function StartCard({ title, body, badge, later = false, action }: { title: string; body: string; badge?: string; later?: boolean; action: ReactNode }) {
+function StartCard({
+  title,
+  body,
+  ready,
+  badge,
+  later = false,
+  action,
+}: {
+  title: string;
+  body: string;
+  /** What to have at hand. */
+  ready?: string;
+  badge?: string;
+  /** The figures of this kind of return are not worked out yet. */
+  later?: boolean;
+  action: ReactNode;
+}) {
   const { t } = useI18n();
   return (
     <Card className="flex flex-col items-start gap-3">
@@ -40,7 +56,7 @@ function StartCard({ title, body, badge, later = false, action }: { title: strin
         {badge && <Badge>{badge}</Badge>}
       </div>
       <p className="text-small text-muted">{body}</p>
-      {later && <p className="text-small font-medium">{t("home.not_built")}</p>}
+      {(later || ready) && <p className="text-small">{later ? t("home.not_built") : ready}</p>}
       <div className="mt-auto pt-2">{action}</div>
     </Card>
   );
@@ -50,36 +66,28 @@ export function HomePage() {
   const { t } = useI18n();
   const { app } = useApp();
   const { rows, error, reload } = useReturns();
-  const { create, busy, error: createError } = useCreateReturn();
+  const creating = useCreateReturn();
   const [choosing, setChoosing] = useState(false);
+  const amendable = checkupYear(app);
 
-  // A second press goes back to the return already started; My returns can still make another one.
-  const start = (year: number, kind: ReturnKind, title: string) => {
-    const existing = rows?.find((row) => row.year === year && row.kind === kind);
-    return existing ? (
-      <Button asChild variant="outline">
-        <Link to={returnPath(existing.id)} aria-label={t("home.continue_label", { title })}>
-          {t("home.continue")}
-        </Link>
-      </Button>
-    ) : (
-      <Button
-        variant="outline"
-        disabled={busy || (rows === undefined && error === undefined)}
-        aria-label={t("home.start_label", { title })}
-        onClick={() => void create(year, kind)}
-      >
-        {t("home.start")}
-      </Button>
-    );
-  };
+  const start = (year: number, kind: ReturnKind, title: string) => (
+    <ReturnButton
+      year={year}
+      kind={kind}
+      creating={creating}
+      variant="outline"
+      label={(there) => t(there ? "home.continue_label" : "home.start_label", { title })}
+    >
+      {(there) => t(there ? "home.continue" : "home.start")}
+    </ReturnButton>
+  );
 
   return (
     <>
       <PageHeader title={t("home.title")} intro={t("home.intro")} />
-      {createError !== undefined && (
+      {creating.error !== undefined && (
         <div className="mb-6">
-          <ErrorNote error={createError} />
+          <ErrorNote error={creating.error} />
         </div>
       )}
       <div className="grid gap-4 md:grid-cols-3">
@@ -108,12 +116,14 @@ export function HomePage() {
           title={t("home.checkup.title")}
           later={!canCheck(app, { kind: "checkup", year: 2025 })}
           body={t("home.checkup.body")}
+          ready={t("home.checkup.ready")}
           action={start(2025, "checkup", t("home.checkup.title"))}
         />
         <StartCard
           title={t("home.amend.title")}
-          later
+          later={amendable === undefined}
           body={t("home.amend.body")}
+          ready={t("home.amend.use_checkup", { year: amendable ?? "" })}
           action={
             <Button variant="outline" aria-haspopup="dialog" onClick={() => setChoosing(true)}>
               {t("home.choose_year")}

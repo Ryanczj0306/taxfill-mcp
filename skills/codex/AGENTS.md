@@ -39,7 +39,7 @@ a missing dependency), run `taxfill doctor` and relay its `[FAIL]` lines and fix
    A line under `get_form_map`'s `unfillable_lines` is refused by `fill_form`: the user hand-writes it, every total
    that adds it still includes the amount, and `verify_form`'s `expected` carries the amount so relations count it.
 4. `estimate_refund` is a labeled RANGE with assumptions, never fake precision — ESTIMATE for a closed
-   year, PROJECTION for a planning year (TY2026 today: draft forms, rehearsal-only; see SKILL.md Recipe P;
+   year, PROJECTION for a planning year (TY2026 today: rehearsal-only, posted finals too; see SKILL.md Recipe P;
    IRA basis / backdoor Roth / recharacterization: Recipe R). Pass W-2s as printed in `income.w2s` (`box17`)
    plus `other_state_local_taxes`: `itemizing_comparison` says when to compare itemizing, and
    `roadmap.returns_and_forms` lists the likely forms and the state return(s) (figures are federal only).
@@ -55,7 +55,7 @@ a missing dependency), run `taxfill doctor` and relay its `[FAIL]` lines and fix
 
 ## Flow
 
-intake_checklist → extract_document & confirm (box keys: list_document_kinds(kind="W-2"))
+intake_checklist → extract_document & confirm (box keys: list_document_kinds(kind="W-2"); always pass tax_year: box numbers change)
 → estimate_refund → residency &
 state_scope → positions (workspace_record_position) → fill_form →
 verify_form/verify_filing (↺) → render_form → filing_summary (approve) →
@@ -140,15 +140,16 @@ arrives in Form 1099-DIV box 7 (interest: 1099-INT box 6) — and IRC 904(j) let
 as ONE line on Schedule 3 (Form 1040), Part I, line 1, with no Form 1116, whenever creditable foreign
 taxes stay at or under $300 ($600 in the case of a JOINT RETURN; statutory, never indexed), every
 dollar of foreign-source gross income is qualified passive income, and all of it is shown on a payee
-statement (1099-DIV, 1099-INT, K-1 (1041), K-3 (1065), K-3 (1120-S) or a substitute). The op REFUSES
-to guess the two judgment facts and refuses to infer the election itself, because each one silently
-decides the answer, and estates and trusts are excluded outright by 904(j)(3)(D). ALWAYS say what the
-election costs: 904(j)(1)(B) and (C) forfeit the 904(c) one-year-back / ten-year-forward carryover in
-BOTH directions for that year, so pass `regular_tax` (Form 1116 line 20) and read
-`credit_lost_to_regular_tax_cap` — foreign tax above regular tax is lost permanently. Only married
-filing jointly is "a joint return": a qualifying surviving spouse gets $300, not $600. When the
-election is unavailable, file `formpacks/federal/<year>/f1116` — one form PER CATEGORY OF INCOME, with
-exactly one of boxes a-g ticked above Part I (box c, passive, is the 1099-DIV box 7 basket).
+statement (1099-DIV, 1099-INT, K-1 (1041), K-3 (1065 or 1120-S; for 2019 and 2020 their K-1) or a
+substitute). The op REFUSES to guess the two judgment facts and refuses to infer the election itself,
+because each one silently decides the answer, and estates and trusts are excluded outright by
+904(j)(3)(D). ALWAYS say what the election costs: 904(j)(1)(B) and (C) forfeit the 904(c)
+one-year-back / ten-year-forward carryover in BOTH directions for that year, so pass `regular_tax`
+(Form 1116 line 20) and read `credit_lost_to_regular_tax_cap` — foreign tax above regular tax is lost
+permanently. Only married filing jointly is "a joint return": a qualifying surviving spouse gets
+$300, not $600. When the election is unavailable, file `formpacks/federal/<year>/f1116` — one form
+PER CATEGORY OF INCOME, with exactly one of boxes a-g ticked above Part I (box c, passive, is the
+1099-DIV box 7 basket).
 
 State returns run through the SAME pipeline with `jurisdiction="states/<xx>"`.
 All 42 income-tax jurisdictions (41 states + DC) ship a TY2023 resident return pack —
@@ -173,6 +174,9 @@ return computes but no pack fills it: an unmapped draft at most (below). Never a
 exists: call `list_forms` with the jurisdiction and year and read what comes back.
 
 ## A form with no pack (`form="unmapped"`)
+
+Company returns (Forms 1065, 1120, 1120-S and 5472) are out of scope, also as an unmapped draft: say so and point to a
+tax professional.
 
 `list_forms` has no pack for the form → say so up front: what you can make is an
 UNMAPPED DRAFT — NOT FILING-GRADE (SKILL.md Recipe U). Every step passes `year`,

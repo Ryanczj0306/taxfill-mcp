@@ -42,7 +42,9 @@ export const conclusion: Record<keyof typeof english, string> = {
   "conclusion.count.third": "{year} 年：{days} 天，计入三分之一",
   "conclusion.count.sixth": "{year} 年：{days} 天，计入六分之一",
   "conclusion.count.total": "合计：{total}。界线是 183。",
-  "conclusion.count.exempt": "持学生或学者签证、不用计入的日子已经去掉了。",
+  "conclusion.count.none": "{year} 年：在美国 {days} 天，因为是学生或学者身份，算 0 天",
+  "conclusion.count.none_so_far": "{year} 年：到目前为止在美国 {days} 天，因为是学生或学者身份，算 0 天",
+  "conclusion.count.part": "{row}（在美国 {days} 天，学生或学者身份的日子不算）",
   "conclusion.starts": "税务居民身份会从{date}开始。在特殊情况下，可能会更晚。",
 
   "limits.title": "TaxFill 能准备吗？",
@@ -66,6 +68,7 @@ export const conclusion: Record<keyof typeof english, string> = {
     "如果 {next} 年会成为税务居民，有时可以选择把 {year} 年的最后一段时间也按税务居民处理。这样 {year} 年就会分成两段，而且不能用标准扣除（Standard deduction）。还有其他条件，比如要在美国连续待满 31 天，而且选了之后很难撤回。",
   "choice.first_year_choice.next_met": "{next} 年到目前为止的天数，已经达到那一年的天数测试要求。",
   "choice.first_year_choice.days": "查看或填写 {next} 年的天数",
+  "choice.first_year_choice.closed": "你已经交了 Form 1040-NR，{year} 年的首年选择（First-Year Choice）一般已经错过了。",
   "choice.section_6013.title": "把非税务居民配偶当作税务居民",
   "choice.section_6013.body":
     "如果夫妻中有一方是美国公民或税务居民，可以选择让两个人 {year} 年全年都按税务居民处理，一起报税。这样两个人在全世界的收入都要在美国报税。这个选择也可能影响以后的年度（税法第 6013 条）。",

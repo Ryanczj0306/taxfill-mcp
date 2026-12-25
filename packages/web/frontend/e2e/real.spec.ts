@@ -128,7 +128,8 @@ test("a student answers, gets a form with reasons, and comes back to it", async 
   await expect(days.getByLabel(en["presence.left_on"])).toHaveValue("2025-06-01");
   await page.getByRole("link", { name: en["conclusion.see_full"] }).click();
   await expect(h1(page)).toHaveText(en["step.result"]);
-  await expect(page.locator("main")).toContainText(en["conclusion.count.exempt"]);
+  // June 2 to 19 are the 18 days away between the two travel days: 365 - 18.
+  await expect(page.locator("main")).toContainText("2025: 347 days here, 0 counted because of student or scholar status");
   // A checkup fills no form, so there is nothing that a form would ask for later.
   await expect(page.getByText(en["later.title"])).toHaveCount(0);
   for (const link of await page.locator("main a[target=_blank]").all())

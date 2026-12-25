@@ -1,0 +1,127 @@
+id: e24_joint_104600_half_of_the_premiums
+scope: resident_common
+story: 'Couple with 104,600 of wages: half of the mortgage insurance premiums are left, and the gifts lose 0.5% of the
+  income.'
+facts:
+  tax_year: 2026
+  filing_status: married filing jointly
+  people:
+  - name: Cleo
+    born: '1984-01-02'
+    status: U.S. citizen, in the U.S. all of 2026
+    ssn: valid for work, issued before the due date
+    blind: false
+  - name: Dan
+    born: '1985-02-03'
+    status: U.S. citizen, in the U.S. all of 2026
+    ssn: valid for work, issued before the due date
+    blind: false
+  residency: U.S. citizen(s) or full-year resident(s) as stated under people
+  documents:
+  - form: W-2
+    for: Cleo
+    box_1: 62000
+    box_2: 5000
+    box_3: 62000
+    box_4: 3844.0
+    box_5: 62000
+    box_6: 899.0
+    box_16: 62000
+    box_17: 3100
+  - form: W-2
+    for: Dan
+    box_1: 42600
+    box_2: 3500
+    box_3: 42600
+    box_4: 2641.2
+    box_5: 42600
+    box_6: 617.7
+    box_16: 42600
+    box_17: 2000
+  - form: real estate tax bill, main home, paid in 2026
+    for: Cleo and Dan
+    amount: 9000
+  - form: '1098'
+    for: Cleo and Dan
+    box_1: 15000
+    box_2: 400000
+    note: one loan, used only to buy the main home, taken out in 2021
+  - form: receipts for gifts of money to public charities in 2026
+    for: Cleo and Dan
+    amount: 9000
+    note: bank records and acknowledgments kept; no donor-advised fund, no supporting organization
+  answers:
+    can_be_claimed_as_dependent: false
+    digital_assets: false
+    foreign_accounts: false
+    main_home_in_us_more_than_half_of_2026: true
+    citizen_or_work_authorized_when_filing: true
+    spouse_itemizes_separately: false
+    estimated_tax_paid: 0
+    other_income: none
+    itemize: itemized deductions are larger
+    mortgage_insurance_premiums_paid: 1800
+expected:
+  form: '1040'
+  lines:
+    1a: 104600
+    1z: 104600
+    '9': 104600
+    11a: 104600
+    11b: 104600
+    12e: 38477
+    '14': 38477
+    '15': 66123
+    '16': 7439
+    '18': 7439
+    '22': 7439
+    24a: 7439
+    24c: 7439
+    25a: 8500
+    25d: 8500
+    '33': 8500
+    '34': 1061
+    35a: 1061
+  schedule_a:
+    5a: 5100
+    5b: 9000
+    5d: 14100
+    5e: 14100
+    '7': 14100
+    8a: 15000
+    8d: 900
+    8e: 15900
+    '10': 15900
+    '11': 9000
+    '15': 8477
+    '18': 38477
+  refund: 1061
+  cells_by_pack_key:
+    f1040:
+      main_home_in_us: true
+      filing_status.mfj: true
+      digital_assets.no: true
+      citizen_or_work_authorized.you.yes: true
+      citizen_or_work_authorized.spouse.yes: true
+    sched_a:
+      18.not_limited: true
+working:
+- 'Schedule A line 8d, worksheet: 104,600 - 100,000 = 4,600 -> 5,000; 5 x 10% = 50%; 1,800 - 900 = 900'
+- 'Line 15: 9,000 - 523 = 8,477'
+- 'Line 18: 14,100 + 15,900 + 8,477 = 38,477, more than 32,200'
+- 'Line 16: Tax Table, row at least 66,100 but less than 66,150, column Married filing jointly = 7,439'
+refuse: []
+doubts:
+- Schedule A and its worksheets are drafts.
+must_not_be:
+- line 8d = 1,800
+- line 15 = 9,000
+basis:
+  final:
+  - Form 1040 (2026), final, created 11/17/26 (irs-prior/f1040--2026.pdf)
+  - Rev. Proc. 2025-32 (irs-drop/rp-25-32.pdf) sec. 4
+  - 'Publication 1040 (2026), Aug 28, 2026: Tax Table pp. 2-13, Tax Computation Worksheet pp. 14-15, EIC Table pp. 16-27
+    (irs-prior/p1040--2026.pdf)'
+  - IRC 163(h)(3)(E)(ii), 170(b)(1)(I)
+  draft:
+  - Schedule A (Form 1040) (2026) and its instructions, DRAFTS of Dec 9 and Dec 8, 2026

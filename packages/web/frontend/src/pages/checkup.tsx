@@ -1,21 +1,19 @@
-import { useCallback, useEffect, useMemo, useState } from "react";
-import { ArrowText, ErrorNote, LoadingText, PageHeader } from "@/components/common";
+import { type ReactNode, useCallback, useEffect, useMemo, useState } from "react";
+import { ErrorNote, LoadingText, PageHeader } from "@/components/common";
 import { byCause, cardId, Difference, keyOf } from "@/components/checkup/difference";
-import { Disclosure, GoLink, goTo, SaidList, Section } from "@/components/checkup/parts";
-import { Answers, Arithmetic, Checked, Dates, DocumentChecks, Fica, FormCheck, Money, Notes, Unable } from "@/components/checkup/sections";
+import { Disclosure, Fold, GoLink, goTo, SaidList, Section } from "@/components/checkup/parts";
+import { Arithmetic, Checked, Dates, DocumentChecks, FICA, Fica, First, FormCheck, LINES, Money, Next, Notes, notesOf, results, Unable } from "@/components/checkup/sections";
 import type { CheckupView, LineDiff } from "@/components/checkup/types";
-import { decision, makeWords, problemList, type Words } from "@/components/checkup/words";
+import { makeWords, problemList, type Words } from "@/components/checkup/words";
 import { Alert } from "@/components/ui/alert";
-import { Button } from "@/components/ui/button";
-import { Card, CardTitle } from "@/components/ui/card";
+import { Card } from "@/components/ui/card";
 import { Skeleton } from "@/components/ui/skeleton";
-import { useI18n } from "@/i18n";
+import { type MessageKey, useI18n } from "@/i18n";
 import { api } from "@/lib/api";
 import { draftsIn } from "@/lib/document-drafts";
 import { filedDrafts, historyDrafts } from "@/lib/filed";
 import { interviewStore, keyOf as keyOfAnswer, useInterview } from "@/lib/interview-store";
 import { afterSaving, returnQuestionStore } from "@/lib/return-questions";
-import { amendPath, Link } from "@/lib/router";
 import { BackToReturn } from "@/pages/interview";
 
 const loadResults = afterSaving(api.checkup);
@@ -40,7 +38,7 @@ export function CheckupPage({ id, line }: { id: string; line?: string }) {
     };
   }, [id, turn]);
   const words = useMemo(
-    () => view && makeWords(t, locale, { id, year: view.year, documents: view.documents, interview, counts: view.count_lines }),
+    () => view && makeWords(t, locale, { id, year: view.year, documents: view.documents, interview, counts: view.count_lines, back: "results" }),
     // t changes with the language alone
     [view, locale, id, interview],
   );
@@ -66,35 +64,57 @@ export function CheckupPage({ id, line }: { id: string; line?: string }) {
 
 function Results({ id, view, words, line }: { id: string; view: CheckupView; words: Words; line?: string }) {
   const { t } = words;
-  const clean = view.summary.income_tax === "none_found";
+  const known = line !== undefined && view.line_diffs.some((d) => keyOf(d) === line);
+  const [opened, setOpened] = useState<ReadonlySet<string>>(new Set(known ? [LINES] : []));
+  useEffect(() => {
+    if (known) setOpened((before) => new Set([...before, LINES]));
+  }, [known, line]);
+  const toggle = (part: string) =>
+    setOpened((before) => {
+      const next = new Set(before);
+      if (!next.delete(part)) next.add(part);
+      return next;
+    });
+  /** Open a part, if it is folded, and go to it. */
+  const reveal = (part: string) => {
+    setOpened((before) => new Set([...before, part]));
+    goTo(part);
+  };
+  const found = view.summary.fica === "found";
+  const result = results(words, view);
+  const both = { words, view };
+  const fold = (part: string, title: MessageKey, said: string, body: ReactNode) => (
+    <Fold key={part} id={part} title={t(title)} result={said} open={opened.has(part)} onToggle={() => toggle(part)}>
+      {body}
+    </Fold>
+  );
   return (
     <div className="space-y-10">
       <Unsaved words={words} id={id} />
-      <Answers words={words} view={view} />
-      {clean && <Checked words={words} view={view} />}
-      <WhyNoFigure words={words} view={view} />
-      <FormCheck words={words} view={view} />
-      <DocumentChecks words={words} view={view} />
-      <Arithmetic words={words} view={view} />
-      <Money words={words} view={view} />
-      <Lines words={words} view={view} line={line} />
-      <Notes words={words} view={view} />
-      <Fica words={words} view={view} />
-      <Dates words={words} view={view} />
-      <Unable words={words} view={view} />
-      {!clean && <Checked words={words} view={view} />}
-      {/* Without new figures there is nothing to put into a draft. */}
-      {view.summary.income_tax === "differences_found" && view.computed !== null && (
-        <Card className="space-y-3">
-          <CardTitle>{t("results.amend.title")}</CardTitle>
-          <p>{t(decision(view.totals.direction))}</p>
-          <Button asChild variant="outline">
-            <Link to={amendPath(id)}>
-              <ArrowText>{t("results.amend.action")}</ArrowText>
-            </Link>
-          </Button>
-        </Card>
+      <First {...both} reveal={reveal} />
+      <Next {...both} reveal={reveal} />
+      {found && (
+        <Section id={FICA} title={t("results.fica.title")}>
+          <Fica {...both} />
+        </Section>
       )}
+      <WhyNoFigure {...both} />
+      <Unable {...both} />
+      <div>
+        <p className="mb-2 text-small font-medium text-muted">{t("results.detail.title")}</p>
+        <div className="divide-y divide-line border-y border-line">
+          {fold("checkup-form", "results.form.title", result.form, <FormCheck {...both} />)}
+          {fold("checkup-documents", "results.documents.title", result.documents, <DocumentChecks {...both} />)}
+          {fold("checkup-money", "results.money.title", result.money, <Money {...both} />)}
+          {(view.line_diffs.length > 0 || view.checked.some((c) => c.code === "lines")) &&
+            fold(LINES, "results.lines.title", result.lines, <Lines {...both} line={line} />)}
+          {view.arithmetic.length > 0 && fold("checkup-arithmetic", "results.arithmetic.title", result.arithmetic, <Arithmetic {...both} />)}
+          {notesOf(view).length > 0 && fold("checkup-notes", "results.notes.title", result.notes, <Notes {...both} />)}
+          {!found && fold(FICA, "results.fica.title", result.fica, view.fica.code === null && <Fica {...both} />)}
+          {view.deadlines.length > 0 && fold("checkup-dates", "results.dates.title", result.dates, <Dates {...both} />)}
+          {view.checked.length > 0 && fold("checkup-checked", "results.checked.title", result.checked, <Checked {...both} />)}
+        </div>
+      </div>
     </div>
   );
 }
@@ -166,12 +186,7 @@ function Lines({ words, view, line }: { words: Words; view: CheckupView; line?: 
     if (line && view.line_diffs.some((d) => keyOf(d) === line)) show(line);
   }, [line, view, show]);
 
-  if (view.line_diffs.length === 0)
-    return view.checked.some((c) => c.code === "lines") ? (
-      <Section id="checkup-lines" title={t("results.lines.title")}>
-        <p>{t("results.lines.none")}</p>
-      </Section>
-    ) : null;
+  if (view.line_diffs.length === 0) return <p>{t("results.lines.none")}</p>;
   const shared = { words, view, opened, toggle, show };
   const fold = (key: string, summary: string, diffs: LineDiff[]) => (
     <Disclosure id={key} summary={summary} open={opened.has(key)} onToggle={() => toggle(key)}>
@@ -185,8 +200,7 @@ function Lines({ words, view, line }: { words: Words; view: CheckupView; line?: 
     </Disclosure>
   );
   return (
-    <Section id="checkup-lines" title={t("results.lines.title")}>
-      <p className="text-small text-muted">{t("checkup.federal_only")}</p>
+    <>
       {roots.map(({ diff, followers }) => (
         <Card key={keyOf(diff)} className="space-y-3">
           <p className="text-fine font-semibold text-accent">{t("results.lines.root")}</p>
@@ -205,6 +219,6 @@ function Lines({ words, view, line }: { words: Words; view: CheckupView; line?: 
           {fold(OTHERS, t("results.lines.others"), others)}
         </Card>
       )}
-    </Section>
+    </>
   );
 }

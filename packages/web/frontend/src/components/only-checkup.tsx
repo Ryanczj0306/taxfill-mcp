@@ -11,6 +11,10 @@ import { Link, returnPath } from "@/lib/router";
 export const canCheck = (app: AppInfo, row: Pick<ReturnRow, "kind" | "year">) =>
   row.kind === "checkup" && app.years.some((y) => y.year === row.year && y.checkup === true);
 
+/** The latest year with a filed return that can be checked here. */
+export const checkupYear = (app: AppInfo): number | undefined =>
+  app.years.filter((y) => y.checkup === true).map((y) => y.year).sort().at(-1);
+
 export function useIsCheckup(id: string): boolean {
   const { app, returns } = useApp();
   return returns.rows?.some((row) => row.id === id && canCheck(app, row)) ?? false;

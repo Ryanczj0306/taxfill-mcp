@@ -13,10 +13,10 @@ that leaks PII take priority over all feature work.
 
 ## Threat model (what taxfill is and is not)
 
-- **100% local.** The engine, the MCP server and the CLI run on your machine.
+- **100% local.** The engine, the MCP server, the CLI and the web app run on your machine.
   There are no accounts, no cloud, no telemetry, and no logs kept by the tool
   itself. The **only** outbound traffic is downloading blank official form
-  PDFs from the tax agencies' own sites (`fetch_blank`) — or, when a state host refuses
+  PDFs from the tax agencies' own sites (`fetch_blank`; the web app asks first) — or, when a state host refuses
   scripted downloads, an exact Internet Archive copy of that same URL, used only
   if its bytes match the pinned SHA-256 — which sends nothing about you.
 - **The web app answers only this computer.** `taxfill web` (in development, not
@@ -45,7 +45,7 @@ Everything taxfill writes lives under **one directory you own**:
 | What | Where |
 |---|---|
 | The resumable workspace (profile.json with SSN/address, source documents, RECONCILIATION.md, and the filled drafts the agent writes to its `drafts/` folder — `fill_form` writes wherever its `out_path` points, and the skill files point it there) | `~/taxfill-workspace/<year>/` — override with the `TAXFILL_WORKSPACE` env var; an existing `./taxfill-workspace` from an earlier release keeps working |
-| Answers and document figures typed into the web app: `profile.json`, `interview.json` (trips, "I don't know") and `documents/entered/` (box amounts and payer names; text shaped like an SSN, TIN or EIN is refused), owner-only | the return's folder in that workspace; purging or deleting the return removes them |
+| Answers and document figures typed into the web app: `profile.json`, `interview.json` (trips, "I don't know"), `filed.json` (the amounts and ticked boxes of the return you filed, and what happened since: payments, refund, IRS letters; a PDF you choose is read in memory and not kept) and `documents/entered/` (box amounts and payer names; text shaped like an SSN, TIN or EIN is refused), owner-only | the return's folder in that workspace; purging or deleting the return removes them |
 | Cached **blank** form PDFs (public documents, no PII) | `<repo>/.cache/blanks` from a checkout; `<workspace root>/.cache/blanks` from an installed wheel; override with `TAXFILL_BLANKS_CACHE` |
 | The web app's own state: which kind each return is, and the language. No name, SSN, bank number or amount | `<year>/web.sqlite3` and `.web-settings.json` in the workspace |
 
@@ -80,8 +80,8 @@ this fails, that is exactly what the reporting channel above is for.
 
 ## Dependencies
 
-Runtime dependencies are deliberately few (`pydantic`, `pypdf`, `pypdfium2`,
-`PyYAML`, `mcp`) and pinned by `uv.lock`; the packaging CI job installs the
+Runtime dependencies are deliberately few (`certifi`, `pydantic`, `pypdf`,
+`pypdfium2`, `PyYAML`, `mcp`) and pinned by `uv.lock`; the packaging CI job installs the
 built wheel into a clean environment on every push. The web app adds `fastapi`,
 `uvicorn` and `python-multipart`, only with the `taxfill-mcp[web]` extra; FastAPI
 is held below 0.142, the first version with tracing built in. Its page is built

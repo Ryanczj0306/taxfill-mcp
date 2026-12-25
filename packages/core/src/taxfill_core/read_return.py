@@ -814,10 +814,14 @@ def _edges(box: LineBox) -> list[Rect]:
 
 
 @lru_cache(maxsize=64)
+def _boxes_on_disk(form_key: str, year: int) -> dict[str, LineBox]:
+    return line_boxes(form_key, year, download=False)
+
+
 def _official_boxes(form_key: str, year: int) -> dict[str, LineBox] | None:
-    """The blank's boxes when the pinned blank is cached; never a download."""
+    """The blank's boxes when the pinned blank is cached; never a download. That a blank is missing is not remembered."""
     try:
-        return line_boxes(form_key, year, download=False)
+        return _boxes_on_disk(form_key, year)
     except LineBoxError:
         return None
 
@@ -1097,15 +1101,17 @@ def _string(chars: Sequence[_Char], words: bool = False) -> str | None:
     return out
 
 
-@lru_cache(maxsize=8)
 def _blank_page(form_key: str, year: int, number: int) -> tuple[_Page, list[tuple[str, Rect]], _Ink] | None:
-    """One page of the cached official blank: its characters, words and ink."""
-    import pypdfium2 as pdfium
-
+    """One page of the cached official blank: its characters, words and ink. None, and not remembered, without the blank."""
     pack = federal_pack(form_key, year)
     path = cached_blank_path(pack.source_url, pack.pdf_sha256)
-    if path is None:
-        return None
+    return None if path is None else _page_on_disk(path, number)
+
+
+@lru_cache(maxsize=8)
+def _page_on_disk(path: Path, number: int) -> tuple[_Page, list[tuple[str, Rect]], _Ink]:
+    import pypdfium2 as pdfium
+
     document = pdfium.PdfDocument(str(path))
     try:
         page = document[number - 1]
@@ -1557,6 +1563,13 @@ def read_return_bytes(data: bytes, year: int = 2025) -> FiledReturn:
 
 
 def _peak_mb() -> float:
+    """The most memory this program has held. On Linux ``ru_maxrss`` does not say that: it is kept over execve, so a
+    child begins at the peak of the program that started it (getrusage(2), NOTES). VmHWM belongs to the child alone."""
+    try:
+        with open("/proc/self/status", "rb") as status:
+            return next(int(line.split()[1]) for line in status if line.startswith(b"VmHWM:")) / 2**10
+    except (OSError, StopIteration, ValueError):
+        pass  # no /proc: macOS
     import resource
 
     peak = resource.getrusage(resource.RUSAGE_SELF).ru_maxrss
@@ -1573,19 +1586,24 @@ def _limit_self(seconds: float, memory_mb: int) -> None:
     wanted = [(resource.RLIMIT_CORE, 0), (resource.RLIMIT_FSIZE, 0), (resource.RLIMIT_CPU, int(seconds) + 2)]
     if sys.platform != "darwin":
         wanted.append((resource.RLIMIT_AS, 2 * hard))
+
+    def check() -> None:
+        if _peak_mb() > memory_mb:
+            os._exit(_OUT_OF_MEMORY)
+
+    def watch() -> None:
+        while True:
+            check()
+            time.sleep(0.02)
+
+    # The watch before the caps: under a small RLIMIT_AS there is no room left for a thread's stack.
+    check()
+    threading.Thread(target=watch, daemon=True).start()
     for what, limit in wanted:
         try:
             resource.setrlimit(what, (limit, limit))
         except (ValueError, OSError):
             pass
-
-    def watch() -> None:
-        while True:
-            if _peak_mb() > memory_mb:
-                os._exit(_OUT_OF_MEMORY)
-            time.sleep(0.02)
-
-    threading.Thread(target=watch, daemon=True).start()
 
 
 def _worker(year: int, seconds: float, memory_mb: int) -> None:

@@ -20,7 +20,7 @@ Nothing yet. Until v0.1.0 is tagged, new changes go into the 0.1.0 section below
 ## [0.1.0] - Unreleased
 
 The first release. TaxFill is a local MCP server that helps an AI agent prepare a paper U.S. federal and state
-income-tax return for the person's review: it fills the official PDFs from confirmed inputs, verifies every figure,
+income-tax return for the person's review: it fills the official PDFs from confirmed inputs, checks the math,
 and gives a sign-and-mail checklist. Not tax advice, not a tax preparer: every output is a review draft that the
 person checks, signs and files.
 
@@ -42,9 +42,9 @@ person checks, signs and files.
   (`uvx taxfill-mcp`) plus the `taxfill` CLI. `taxfill.mcpb` is a bundle for Claude Desktop that installs the
   published server on first launch; it uses the experimental uv runtime of the MCPB format (manifest 0.4), which
   is untested in Claude Desktop so far (see "Not in this release").
-- **TY2025 is the newest filing-grade tax year.** The TY2026 packs are provisional: most are mapped from the IRS
-  early-release drafts, and `fill_form` refuses them: 2026 is not yet a filing year. Projections for 2026
-  come from `estimate_refund` and `compare_scenarios`; a rehearsal fill of a 2026 draft form is available only
+- **TY2025 is the newest filing-grade tax year.** The TY2026 packs are provisional and `fill_form` refuses them, those
+  on a final form too: the IRS has not published all 2026 forms and instructions yet. Projections for 2026
+  come from `estimate_refund` and `compare_scenarios`; a rehearsal fill of a 2026 form is available only
   through the `taxfill-core` Python API, not through the MCP server or the `taxfill` CLI. The exception is the
   2026 Form 1040-ES, whose vouchers are paid during 2026 and fill normally.
 - **The first TY2026 state returns, for planning.** Arizona Form 140, New Jersey NJ-1040 and Virginia Form 760 are
@@ -65,6 +65,9 @@ person checks, signs and files.
   the original return's address and due date.
 - **Print-only state forms**: `hand_fill_worksheet` lists every line to hand-write, and `fill_form` stamps the
   values onto the official blank.
+- **An unmapped draft for a form with no pack.** With `form="unmapped"`, `fetch_blank`, `get_form_map`, `fill_form` and
+  `verify_form` turn an agency's official blank into an unverified draft to copy by hand. Every page is stamped
+  "UNMAPPED DRAFT — NOT FILING-GRADE", and it never becomes filing-grade.
 - **A resumable local workspace** (`workspace_save`, `workspace_load`): each position taken is recorded with its
   authority (`workspace_record_position`) and written out as `RECONCILIATION.md` with a `CHECKLIST.md`
   (`workspace_reconcile`); `taxfill purge <year>` overwrites and deletes a year's workspace.
@@ -76,7 +79,7 @@ person checks, signs and files.
 - **Page headers are filled and checked.** Where a form repeats the filer's name and SSN at the top of later pages,
   the pack declares how each header is built from the page-1 lines. `fill_form` fills the headers you leave out
   (listed in `mirrored`), shortening a name that does not fit as the pack allows or leaving it to hand-write with a
-  warning, and `verify_form` checks every header against page 1. 56 packs declare them, among them California's
+  warning, and `verify_form` checks every header against page 1. One of these packs is California's
   Form 540, whose Sides 2-6 headers had printed blank.
 - **State exemption credits are computed.** `calc` `state_tax` takes the credit counts and federal AGI and returns
   each exemption credit as its own field, with the AGI rules applied: California for 2023-2025, and Arkansas,
@@ -213,16 +216,18 @@ person checks, signs and files.
   - A 6th calendar year as a student is flagged (Pub. 519 (2025) p. 7) and asked, never treated as exempt.
   - Synthetic Texas controls: F-1 OPT to H-1B on October 1, 2025 (92 counted days, Form 1040-NR, the choice open but
     not made), the STEM OPT student who stays exempt all year, and the 6th-year student.
-- **TY2026 finals and re-drafts, read 2026-12-21 (JT6).** The 2026 year stays provisional.
+- **TY2026 finals and re-drafts, read 2026-12-21 and 2026-12-23 (JT6).** The 2026 year stays provisional.
   - The final Form 1040-V (2026) moves Arizona, Colorado, Oregon, Pennsylvania and Washington's with-payment address
     to P.O. Box 1214, Charlotte (the draft grouped them with Louisville). `file_and_pay` follows it, and a TY2026
     dual-status return with a payment takes the 1040-V's dual-status row, P.O. Box 1303, Charlotte.
   - The finals of Pub 915 (2026), the Instructions for Form 2441 (2026), Form 2441 and Form 8863 now back the
     taxable Social Security, dependent-care and education-credit blocks; no figure changed.
   - The IRS re-created two drafts at the same URLs. Schedule A ("Created 12/9/26"): line 13 is "Reserved" on a
-    read-only box and line 15 takes the worksheet's line 7, so the pack no longer fills 13 or checks `15 == 13 + 14`.
-    Form 4868 ("Created 12/1/26"): wording only. Both packs are re-pinned and stay drafts.
-  - Not final yet: Forms 1040-X, 2210, 4868, 8949 and 8995, Schedules 3-A, A and A (Form 1040-NR), the 2026
+    read-only box and line 15 takes the worksheet's line 7, so the pack no longer fills 13 or checks `15 == 13 + 14`;
+    it stays a draft. Form 4868 ("Created 12/1/26"): wording only.
+  - Form 4868 (2026) is final since 2026-12-23. Its pack and the 2026 due dates now cite that final; no box, no date
+    and no quoted sentence changed. Like every 2026 return form it fills in rehearsal mode only.
+  - Not final yet: Forms 1040-X, 2210, 8949 and 8995, Schedules 3-A, A and A (Form 1040-NR), the 2026
     Instructions for Form 1040 and 1040-NR (posted as drafts; no address or filing threshold is taken from a draft)
     and Pub 501.
 - **Corrected for TY2026: who is paid the refunded part of the EIC, the ACTC and the AOTC.** The rule behind the draft
@@ -418,6 +423,59 @@ person checks, signs and files.
 - **Form 1040 line 37 includes the estimated tax penalty.** The 2023-2026 Form 1040 and 1040-NR packs now check
   line 37 as the tax owed plus line 38, and the overpayment lines as the overpayment less line 38, as the Form 1040
   instructions direct; a return that added the penalty used to fail `verify_form`.
+- **Corrected: `verify_filing` failed correct returns when it held one form against another.** Its rules know where an amount
+  usually goes; they did not know the cases in which the forms themselves say something else, and the message then asked for
+  a right form to be filled in again. If you changed a form because of such a message, work it out again and verify the whole
+  filing once more. For TY2022-2026:
+  - Several copies of a form. The Schedules SE of two spouses and the Schedules C of several businesses are added up. Of
+    several Forms 1116, Forms 8863, Schedules B, E or 1-A, the copy with the totals is checked. Two Forms 1116 for two
+    categories with a Part IV each, and only one of the credits on Schedule 3, is a failure: the other credit is lost.
+  - Two federal returns of one year in one filing, as of spouses who file apart: each goes with the schedules whose form_key has
+    the same ending ('f1040_2', 'sched_1_2'). What the keys do not settle is skipped.
+  - The name and number on a Schedule C or SE of a joint return can be those of either spouse. The identity check wanted one
+    name and one number on all forms, and failed every couple with a Schedule SE for the second spouse.
+  - A part that stays empty: Part II of Form 2441 when the employer's benefits used up the costs; line 41 of a Schedule E with
+    rentals only, where line 26 goes to Schedule 1 (`verify_form` no longer asks for it on the schedule alone, TY2023-2026); a
+    part of Schedule B with no more than $1,500.
+  - A year with two residencies. The schedules are held against the return and not against the form that is only its
+    statement, and the deductions of both parts are added.
+  - Returns of two years in one filing: each goes with the schedules of its own year. Somebody with a Form 1040-NR is no
+    longer told to attach a Form 1040, and Schedule B is held against its lines 2b and 3b.
+  - Schedule A (Form 1040), TY2023-2026: line 2 is held against the adjusted gross income when it is filled in. A total that
+    is not the deduction on Form 1040 gives a note and no failure; it is right for somebody who took the standard deduction
+    and attaches the schedule to a California return. A deduction below the standard one is a failure.
+  - Schedule A (Form 1040-NR), line 1b, is held against the limit of the filing status and the income. The form's own check knew
+    the largest limit only ($10,000, in TY2025 $40,000, in the TY2026 draft $40,400) and failed every married person with a
+    separate return who took half of it, which is right. If you raised line 1b because of it, put it back. `verify_form` on the
+    schedule alone now refuses only more than the largest limit.
+  - What cannot be checked is listed as skipped, with the reason and what to compare by hand.
+- **Corrected: the federal income on a state return, in `verify_filing`.** For TY2023-2026 the check held it against Form 1040
+  even when the state wants another amount, and asked you to put that amount on the state form. If you followed it, look at the
+  state return again.
+  - Couples whose state return and federal return are not for the same persons: one of two spouses with a joint federal return,
+    or one state return for two federal returns, registered partners included (AZ, CA, DC, DE, GA, IL, KY, MA, MD, ME, MI, NC,
+    NE, NY, OK, OR, RI, UT, VA, VT, WI, WV, as far as each state allows it). The line is skipped, with what it should show.
+    Where the state takes a separate return after a joint federal one in some cases only, the note says in which; Massachusetts
+    (from TY2024) and Maine want a joint return otherwise. With both federal returns in the filing, one state return is held
+    against their sum.
+    Oregon, Utah and Vermont want a mark on the form in that case, and a missing mark is still a failure.
+  - Couples who file apart on one form in Delaware and Kentucky: the two columns are added up.
+  - Deductions above the income: Iowa wants the negative amount on IA 1040, line 2. If you put 0 there because of the check, you
+    may have paid Iowa tax on additions that the negative amount takes away. Colorado takes an amount below zero on line 1 too.
+  - Colorado without the TABOR refund, Louisiana with Schedule E or an income below zero, an Illinois loss that goes to other
+    years, a loss that is marked with a box instead of a minus sign (DC, KS, MA, OH, VA), and registered partners with
+    California's worksheet.
+  - Form 1040-NR beside a state return: the income is checked where the state's text names that form (AZ 140NR and 140PY for
+    TY2023, DC, IL, MI, MN, OH, OR, UT); elsewhere you are told which line to compare.
+- **A printed count is checked against its boxes (pitfall P-047).** `verify_form` and `verify_filing` read a form's
+  printed math from the PDF for check boxes (ticked is 1) and typed numbers too, not for money lines only. The Delaware
+  PIT-RES (2023-2025) and PIT-NON (2023) packs now compare "Enter number of boxes checked" with the 60-or-over boxes; a
+  ticked box beside a count of 0 used to pass. A correct Oklahoma Form 511 for 2024 whose typed counts are multiplied
+  by $1,000 or $40 used to fail, and now passes.
+- **Right-aligned and centred boxes also look right in macOS Preview (pitfall P-048).** Preview reads a box's text
+  alignment on the box only, and many state blanks set it on the field above. Amounts were drawn from the left there,
+  on Oregon's OR-40 in other digit cells. The fill now states the alignment on each box it writes; the values are the
+  same.
 - **Residency is never assumed (pitfall P-043).** The `residency` tool says whether its answer is settled.
   - Its result carries `definitive`, `open_questions`, `return_form` ('1040' / '1040-NR' / 'dual_status' /
     'undetermined') and `supported`.
@@ -473,8 +531,8 @@ person checks, signs and files.
 - **`taxfill-mcp` started by hand in a terminal** prints one line on stderr: an MCP client starts it, how to run
   `taxfill doctor` for this install, and that Ctrl+C (or Ctrl+D) quits; Ctrl+C exits at once with code 130. stdout
   carries only the protocol, and an MCP client's pipe gets neither the hint nor the handler.
-- **`taxfill demo`, synthetic examples through the real tools, offline.** Six fictitious taxpayers (`w2-single`,
-  `f1-opt`, `opt-to-h1b`, `investor`, `married`, `amendment`) run through the same tool registry as the server, each
+- **`taxfill demo`, synthetic examples through the real tools, offline.** Fictitious taxpayers (`--list` names
+  them) run through the same tool registry as the server, each
   checked against the results docs/EXAMPLES.md writes down for it. The workspace is a temporary folder (deleted
   unless `--keep`), never the person's own, and nothing is downloaded: a fill step runs only when its blank is
   already cached. `--list`, `--scenario ID`, `--json`, and `--steps`, which prints each step as a ready `taxfill
@@ -514,11 +572,176 @@ person checks, signs and files.
   sources, or the fact that is missing; and typed-in W-2, 1042-S, 1099 and other boxes with arithmetic checks. In core:
   `presence` (trips to days in the U.S.), `entered_documents`, and `Workspace.save_answers`. The CLI and the MCP tools
   read a year's own return as the app saved it, and the reverse.
+- **The web app checks a 2025 federal return that was already filed.** The person types in its main lines, or the app
+  reads the PDF a tax program saved, in memory and without keeping it. It compares them with the documents, works out the
+  tax again where its rules cover the facts and otherwise says why there is no figure, gives reasons and IRS sources, and
+  drafts what Form 1040-X would say. Federal tax only.
+- **Refund and IRA deadlines for two groups are right.** `file_and_pay` and `filing_summary` name June 15 as the start
+  of the refund window for a Form 1040-NR without wages subject to withholding, and no longer call it closed two months
+  early. For 2019 and 2020 they say that a return filed by April 15 counts from April 15, and that only the reach to
+  the tax withheld follows the postponed due date (Notice 2023-21). `calc` `ira_recharacterization` takes
+  `nonresident_without_wages`: due June 15, six months to December 15 (Pub. 519 (2025) p. 50).
+  The checklist of a Form 1040-X also says that a disaster postponement lengthens the lookback period for claims filed
+  after December 26, 2025.
+- **Every paper form is read as its own year prints it.** On 2026-12-23 the boxes that `extract_document` and the web
+  app know were compared, one by one, with the official forms of 2019 to 2026. What was wrong, and for whom:
+  - *Boxes that changed numbers.* An amount could land in the wrong box without a word on a Form 1099-DIV for 2019 to
+    2021 (exempt-interest dividends are box 11 there, box 12 later) and on a Form 1099-R for 2019 (its state and local
+    boxes are 12 to 17, later 14 to 19). The web app asked for box 6 of a Form 1099-K for 2024 where the paper has box 8.
+    Forms 1099-G, 1099-NEC, 1099-R, 1099-K and 1042-S for 2026 have new numbers too. Pass `tax_year` to
+    `extract_document`: a number is then read as that year's paper prints it, and one that stands on another box comes back
+    in `unexpected` with a finding. The web app shows the numbers of the year and hides boxes its paper does not have.
+  - *Money put into an HSA.* `hsa_deduction`, the note for Form 5498-SA and the Claude skill took Form 8889 line 2 from
+    box 2 of Form 5498-SA. That box counts what was paid in during the year, for whichever year. Whoever paid between
+    January and the April deadline for the year before was led to deduct that money again, and to leave out what was
+    paid the next spring for this year. The op's arithmetic was right.
+  - *Tips, overtime and paid family leave in 2026.* Forms 1099-NEC (1b to 1d), 1099-MISC (13a, 13b, 14) and 1099-G (10)
+    have new boxes that were missing, so a deduction for tips or overtime could be overlooked. The tips and the overtime
+    are already part of the main amount and are never added to it.
+  - *Partners, S corporation shareholders and beneficiaries.* The labels of the coded boxes of a Schedule K-1 sent the
+    reader to an attached statement, although the amount stands beside the code. Box 14 of the partner's form now asks
+    for code A only; the foreign tax boxes of 2019 and 2020 have a place.
+  - *Employee stock.* The web app refused a price per share with more than two decimals on Forms 3921 and 3922, and put
+    a dollar sign before a number of shares. A part of a share, as in 12.3456 shares, was refused on Form 3921.
+  - *Sales through a broker.* On Form 1099-B, code X (the broker does not know how long the property was held) was called
+    unreadable; the dates now decide. The note says that boxes 8 to 11 (futures, foreign currency and index options)
+    belong on Form 6781, which TaxFill does not compute, and the web app asks about them. A broker may leave the day of
+    purchase, the cost and the kind of gain blank. The web app then said to enter 0, which would tax the whole price as
+    gain; it now says where the answer is.
+  - *Nonresidents with a Form 1042-S.* Form 1040-NR line 25g takes box 10, the total credit. The checkup and the return
+    calculator took box 7a, which is another amount when another payer also withheld tax (box 8) or some was paid back
+    (box 9). Box 10 is now in the list, and it is asked for when it is empty.
+  - *Health insurance.* A Form 1095-A marked VOID or CORRECTED is pointed out, and its line 1 takes a state's full name.
+    The Form 1095-C for 2019, whose line 17 is a person and not a ZIP code, is described.
+  - *Pay stubs.* A 403(b) has lines of its own, and `paystub_to_w2` gives it codes E and BB. The HSA line is only for
+    money that goes in through the cafeteria plan; any other HSA deduction stays in the wages.
+  - *Tax numbers with only the last four digits* (XXX-XX-1234), as the law allows on a payee's copy, are a right reading
+    and no longer called a misread; the finding says where to find the whole number.
+  - *Also:* Form SSA-1042S is not Form SSA-1099 (its box 6 is a tax rate). A Roth SEP or Roth SIMPLE IRA is a Roth IRA on
+    a custodian's statement. Tax-exempt interest is also in box 11 of a Form 1099-OID (Form 1040 line 2a). For 2019 and
+    2020 `foreign_tax_credit_election` names the Schedules K-1 of Forms 1065 and 1120-S, which came before Schedule K-3.
+    The web app says "Your paper has more boxes" on every form where boxes with amounts are left out, not only on Form
+    1099-INT.
+
+- **`file_and_pay` gives an address only to a form it knows.** Until 2026-12-23 every federal form name it did not know,
+  Form 4868 and Form 1040-ES among them, got the Form 1040 address, a signature line and "attach your W-2". Form 4868 and
+  the vouchers of Forms 1040-ES and 1040-ES (NR) now have their own checklists for 2023 to 2026: the address table of the
+  year's own form, with and without a payment, its due dates (the last 2026 voucher: January 15, 2027), how to write the
+  check, and that neither form is signed. Any other name, and a year that was not read, gets no address and a sentence
+  that says why. A state form that is not one of the state's returns (Virginia's 760IP, New Jersey's NJ-630) no longer
+  gets the return's address; New Jersey's NJ-1040NR, D.C.'s D-40B and Kentucky's 740-NP-R get their own; a nonresident
+  return whose instructions were not read gets a warning instead. `filing_summary` follows.
+- **A rehearsal fill of a final 2026 form no longer calls the form a draft.** Its stamp reads "REHEARSAL — PLANNING ONLY —
+  NOT FOR FILING", and the warning says that the form is final and the year is open for planning only.
+- **The return calculator in core works tax year 2026, as an estimate.** `compute_return` works a whole Form 1040 or 1040-NR
+  from the saved answers and typed documents, line by line with the source of every figure: residents, nonresidents, and years
+  with a change of status. No tool answer changes.
+  - New in 2026: gifts of money without itemizing, the 0.5% floor on itemized gifts, mortgage insurance, the cut in the 37%
+    bracket, tips and overtime as Form W-2 box 12 shows them, a Social Security number valid for work for the education credits,
+    and Schedule 3-A, which holds back refunded credits from somebody who does not qualify.
+  - Before the W-2 comes, the latest pay stub of each job stands in for it, with the pay days still to come in the year.
+  - Every figure that rests on a draft form or draft instructions is named in a note.
+  - Checked against returns of 2026 worked by hand from the official texts by people who had not seen the calculator: 34 whole
+    returns and 21 about the refunded credits agree on every line, but for one text cell of Schedule OI. Nine more refuse, because
+    they need something that is not covered in 2025 either (self-employment, Marketplace insurance, Forms 1099-NEC and 1099-R,
+    adoption, a spouse treated as a resident by choice).
+  - The last row of the EIC Table gives the credit in the table's own note, and none from the end on. The cents of a couple's
+    excess Social Security tax are added before rounding. The box about the main home in the U.S. needs a yes from both
+    spouses. A negative income no longer stops an itemized deduction without medical costs or gifts. These four hold for
+    2025 too, see the next two entries.
+- **Corrected for 2019 to 2026: the end of the earned income credit, in `calc` `eitc`, `estimate_refund` and
+  `compare_scenarios`.** The row of the IRS's EIC Table in which the income limit lies mostly has a note in place of a
+  figure. Somebody whose earned income or adjusted gross income was in that row got a figure up to $3 too low, or up to $5
+  too high from the limit on, where there is no credit. In 2025, a parent with one child and wages of $50,410 got $1, and
+  the note says $3. All 62 notes in the tables of the eight years are tested at both ends.
+- **Corrected for 2025, in the return calculator and the checkup of a filed return.** Wrong until now were:
+  - the same last row of the EIC Table. Where its note gives $0 (a single person's wages of $19,100 to $19,103 without a child, a
+    couple's of $57,550 to $57,553 with one child), the box on line 27c is now checked too. So it is on the return of a year with
+    a change of status, for an income below the credit's limit: nobody who was a nonresident for a part of the year can take it;
+  - the excess Social Security tax of a couple who both had too much withheld, by $1, when the cents of the two add up
+    differently than the rounded amounts;
+  - the box about the main home on a joint return, checked although only one of the spouses had said yes. When somebody has not
+    answered, a note now says so and the box stays empty, also for a single person with wages only. On the return of a year with
+    a change of status the box was never checked, and "I don't know" about it stopped the whole return;
+  - a return with an income below zero and itemized deductions without medical costs or gifts, refused although it can be worked.
+- **Losses of both terms can be carried over.** Until 2026-12-25 the web app stopped asking about losses from earlier years once
+  one amount above zero was entered. Somebody with a short-term and a long-term loss could then enter only that one, and the
+  tax came out too high: by $1,200 for $91,000 of pay, a long-term gain of $20,000, a short-term loss of $1,000 that was
+  entered and a long-term loss of $8,000 that was not. Whoever has both should open the return again: the second amount is
+  asked for now (Schedule D lines 6 and 14).
+- **Form 8863 line 23 is printed only with an answer.** For a student below half-time the web app put "No" at "claimed for any 4
+  prior tax years" without having asked. No figure changes.
+- **Only income taxes and state funds are deducted as state income tax.** Until 2026-12-24 the web app's check of a filed 2025
+  return deducted every label it knew in box 14 of a Form W-2, whatever the state, and all of box 19. It now goes by
+  Publication 17, the Instructions for Schedule A, Rev. Rul. 2025-4 and what each state says. What was wrong, and for whom,
+  if they itemize or file Form 1040-NR:
+  - *A voluntary or private plan* cannot be deducted: VPDI in California (up to 1.2% of the pay in 2025; it can stand in box
+    14 or 19), and the insurance that an employer in Hawaii buys (TDI). With $90,000 of pay and $1,080 of VPDI, the refund
+    came out $242 too high.
+  - *A flat local tax for having a job there* is not an income tax: LST in Pennsylvania ($52 a year), and in box 19 a head
+    tax in Colorado or a city's weekly fee in West Virginia ($69 a year in Denver, $156 in Morgantown).
+  - *New York's insurance for disability and family leave* (NYSDI, NYPFL; $385.73 at most in 2025, about $85 of tax at 22%)
+    was always deducted. It is state income tax when the insurer is the state's own, NYSIF. Contributions to a private plan for
+    disability "are not 'taxes'" (Rev. Rul. 81-192, on New York's law), and for family leave the IRS has not said what they are.
+    Form W-2 does not name the insurer, so the amount is left out, and the page says how to add it with NYSIF.
+  - *No figures at all* came with labels it did not know. These work now, and count: UI and FLI beside a private plan's
+    "P.P. #" in New Jersey, FAMLI in Colorado, the leave programs of Oregon, Delaware and Maine, Oregon's transit tax (STT),
+    and UC, PA SUI and AK SUI for the unemployment funds of Pennsylvania and Alaska. NYS PFL and DBL are read as New York's.
+  - *WA Cares:* no IRS publication says whether it counts, so it is left out and the page says so.
+
+  Where the same letters stand for something else in another state, box 15 decides, and it is asked for when it is empty. So
+  is box 20 beside an amount in box 19 in California, which can be SDI or VPDI.
+  What to do: if your Form W-2 has one of these, open the check again. It works everything out anew, and names such an
+  amount if the return you sent deducted it. In `estimate_refund`, leave such a plan or flat tax out of
+  `other_state_local_taxes`, and New York's insurance unless the insurer is NYSIF; its description says so now.
+  `intake_checklist` tells nonresidents too that a contribution to a state's disability or leave fund counts on Schedule A
+  (Form 1040-NR).
+- **The dates of a filed return go by the person, and what is not known is said.** Until 2026-12-24 the web app's check of a
+  filed 2025 return took the last day from the form that was sent, and called a return late, or a claim too late, while
+  something was open that could give more time. It now shows the earliest day, names below it what would make it a later one
+  and until when, and says "late", "too late" or "can no longer come back" only when nothing open can change that (IRC 6072,
+  6511, 6513 and 7508A; 26 CFR 1.6072-1, 1.6081-4 and 1.6081-5). No answer of a tool changes. What was wrong, and for whom:
+  - *Tax residents without wages who sent Form 1040-NR* were given June 15, 2026 for the return, and with a return sent early
+    June 15, 2029 for a claim. June is only for nonresidents. Their days are April 15, 2026 and April 17, 2029, and tax withheld
+    is out of reach two months earlier after a late return.
+  - *Nonresidents without wages with tax withheld on a Form 1099* (line 25b) were told that a claim until June 15, 2029 reaches
+    it. That tax counts as paid on April 15, so April 15, 2029 is the day to act by; it has a line of its own now.
+  - *Nonresidents without wages who sent Form 1040* read from April 18, 2029 on that it was too late. No official text says
+    which day holds for a return on the wrong form, so the page names April 17 and June 15 and calls it over after the second.
+  - *People who live abroad.* Citizens and tax residents who lived and worked abroad had until June 15, 2026. The page never asked,
+    and called a return sent after April 15 late. On a joint return it is enough that one of the two qualifies, whoever is entered
+    first. Whether somebody on a visa who had left for good by then still had the two months, no official text says: both days are
+    shown. The IRS can give people abroad more time still, until December 15, 2026 after a letter or until the day on an approved
+    Form 2350. A return sent after the other days is therefore not called late for certain, and the page names both.
+  - *A question without an answer*, such as the one about an extension (Form 4868), counted as "no", and an open residency as
+    "resident".
+  - *Places where the IRS gave more time after a disaster*, such as parts of Michigan (until November 2, 2026) and of Washington
+    (until May 1, 2026): a return sent by that day was called late, and the last day to claim tax withheld came up to six and a
+    half months too early. TaxFill does not know the places. The page asks for the day in the notice and links to the list.
+  - *April 15, 2029 is a Sunday.* On April 16 and 17 tax withheld was called lost after a late return, although the IRS takes a
+    late return until the next working day. It has not said so for an amended return. The page now says what is certain and what is not.
+
+  What to do: open the check again, and if you sent the return after April 15, 2026, answer the new questions under "What happened
+  afterwards". If you meant to claim money back by a day in June 2029 and one of the first two points is yours, go by April 15, 2029.
+  Every last day now says that it includes itself.
+- **Corrected in the return calculator: the box on line 27c of Form 1040 (no earned income credit).** The program asked the
+  questions of the instructions in another order and left the box out in cases that name it, for 2025 and in the draft for 2026.
+  No amount changes. With an income below the credit's limit the box is now checked too for
+  - a filer, or a spouse on a joint return, without a Social Security number valid for work who is under 25 or over 64, files
+    separately, or has more than $11,950 of investment income. The number is asked for in these cases now;
+  - a person who passes every other step but had no earned income, such as somebody with bank interest alone;
+  - a married person who files without the spouse, gets no credit anyway, and whose spouse was a nonresident for a part of the
+    year, where the answers say so.
+
+  *Separated parents whose spouse was a nonresident* keep the credit, which the law gives by the filer's own residency. A note
+  now says that the steps in the instructions name the spouse too, and what follows from them.
+  What to do: look at line 27c again if you filled in a Form 1040 from this program and one of these is you.
 
 ### Not in this release
 
-- **The web app does not prepare a return yet.** It does not read a PDF or photo or compute a real person's figures; the
-  pages for those say so.
+- **The web app does not prepare a return yet.** It works out figures for the 2025 checkup only, and it makes no form to
+  send.
+- **No company returns.** Forms 1065, 1120, 1120-S and 5472 are not supported.
 - **No dual-status return beyond the TY2025 wage-only case.** `calc` `dual_status_return` prepares one kind: TY2025,
   U.S.-source W-2 wages only, single or married filing separately, itemized deductions, no credits or dependents. Any
   other dual-status year (other income, a treaty claim, a joint return, another tax year, an amendment of a
@@ -528,13 +751,12 @@ person checks, signs and files.
   519 (2025) p. 48: "Dual-status taxpayers cannot e-file their U.S. income tax return for tax year 2025."
 - **No e-file.** Returns are printed, signed and mailed. The FBAR worksheet's values are keyed into FinCEN's own
   system by the person.
-- **A form with no pack is refused** (`list_forms` shows which forms have one, except the print-only state forms
-  that `hand_fill_worksheet` serves). A later release adds an unmapped draft for such a form, which is never
-  filing-grade.
+- **No filing-grade form without a pack** (`list_forms` shows which forms have one, except the print-only state forms
+  that `hand_fill_worksheet` serves). Any other form gets at most the unmapped draft above.
 - **State amended returns are pointers.** No state amended form has a pack, and only Georgia's knowledge carries
   its amended-return rules; for every other state the checklist names the revenue department's site.
-- **No TY2026 final forms.** The 2026 packs stay unfilable for filing until a later release re-pins them on the
-  IRS's final 2026 forms.
+- **No TY2026 returns.** The 2026 packs (Form 1040-ES excepted), those on a final form too, stay unfilable for filing until
+  the IRS has published all 2026 forms and instructions and a later release opens the year.
 - **No proven one-click install yet.** `taxfill.mcpb` uses the MCPB format's experimental uv runtime (manifest
   0.4). On a Claude Desktop build without that runtime, install uv first
   (https://docs.astral.sh/uv/getting-started/installation/); a build that only knows an older manifest version

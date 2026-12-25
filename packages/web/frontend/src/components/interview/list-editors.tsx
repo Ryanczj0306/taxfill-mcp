@@ -123,7 +123,7 @@ function StateRows<Row extends LivedRow>({
                       onChange={(start) => set(at, { start } as Partial<Row>)}
                       problem={shown === "start" && t("row.problem.date")}
                     />
-                    {row.start === "" && follows && (
+                    {!isDay(row.start) && follows && (
                       <Suggestion
                         onClick={() => {
                           set(at, { start: follows } as Partial<Row>, true);
@@ -151,7 +151,7 @@ function StateRows<Row extends LivedRow>({
                       onChange={(event) => set(at, { ongoing: event.target.checked } as Partial<Row>, true)}
                     />
                   </div>
-                  {row.start === "" && row.end === "" && rows.length === 1 && (
+                  {!isDay(row.start) && !isDay(row.end) && rows.length === 1 && (
                     <div className="sm:col-span-2 sm:-mt-3">
                       <Suggestion
                         onClick={() => {

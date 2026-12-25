@@ -11,12 +11,16 @@ from __future__ import annotations
 import hashlib
 import http.client
 import io
+import os
+import ssl
 import urllib.error
 import urllib.request
 from pathlib import Path
 
+import certifi
 import pytest
 
+from taxfill_core import fetch as fetch_mod
 from taxfill_core.fetch import (
     CACHE_DIR_ENV,
     FetchError,
@@ -217,6 +221,59 @@ def test_offline_error_is_prescriptive(cache: Path, monkeypatch):
     message = str(exc.value)
     assert "unreachable" in message
     assert "pre-populate" in message  # the offline escape hatch
+
+
+APPLE = "/private/etc/ssl/cert.pem"
+
+
+def _python_with(monkeypatch, *, platform="darwin", cafile=None, capath=None, named=None):
+    """A Python with these certificates of its own, and SSL_CERT_FILE as the user set it."""
+    paths = ssl.get_default_verify_paths()._replace(cafile=cafile, capath=capath)
+    monkeypatch.setattr(fetch_mod.sys, "platform", platform)
+    monkeypatch.setattr(fetch_mod.ssl, "get_default_verify_paths", lambda: paths)
+    # setenv first: monkeypatch then restores the variable however the code under test leaves it.
+    monkeypatch.setenv("SSL_CERT_FILE", named or "")
+    if named is None:
+        monkeypatch.delenv("SSL_CERT_FILE")
+
+
+@pytest.mark.parametrize("python", [{}, {"cafile": APPLE}, {"platform": "linux"}, {"platform": "win32"}])
+def test_a_download_brings_certificates_where_python_lacks_them(python, source, cache, monkeypatch):
+    _python_with(monkeypatch, **python)
+    fetch_blank(source.as_uri(), cache_dir=cache)
+    assert os.environ["SSL_CERT_FILE"] == certifi.where()
+
+
+@pytest.mark.parametrize("python", [
+    {"cafile": "/opt/homebrew/etc/openssl@3/cert.pem"},
+    {"platform": "linux", "cafile": "/etc/ssl/cert.pem"},   # a distribution keeps this one up to date
+    {"platform": "linux", "capath": "/usr/lib/ssl/certs"},
+    {"cafile": APPLE, "named": APPLE},
+    {"named": "/company.pem"},
+])
+def test_certificates_that_are_kept_up_or_chosen_stay(python, monkeypatch):
+    _python_with(monkeypatch, **python)
+    fetch_mod.ensure_certificates()
+    assert os.environ.get("SSL_CERT_FILE") == python.get("named")
+
+
+@pytest.mark.parametrize("download", ["pack", "no pack"])
+def test_a_certificate_that_cannot_be_checked_is_not_called_a_missing_network(download, cache, monkeypatch):
+    tries = []
+
+    def unchecked(*args, **kwargs):
+        tries.append(1)
+        raise urllib.error.URLError(ssl.SSLCertVerificationError(1, "certificate verify failed"))
+
+    monkeypatch.setattr(urllib.request, "urlopen", unchecked)
+    monkeypatch.setattr(fetch_mod, "_unmapped_open", unchecked)
+    url = "https://www.irs.gov/pub/irs-pdf/f8843.pdf"
+    with pytest.raises(OfflineFetchError) as exc:
+        fetch_blank(url, cache_dir=cache) if download == "pack" else fetch_mod._unmapped_download(url, 5.0)
+    message = str(exc.value)
+    assert "certificate could not be checked" in message and "SSL_CERT_FILE" in message
+    assert "unreachable" not in message
+    assert len(tries) == 1  # the answer stays the same
 
 
 def test_http_404_points_at_official_url_patterns(cache: Path, monkeypatch):

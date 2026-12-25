@@ -23,7 +23,7 @@ TOLD = {"kind": "user_stated"}
 US = {"dividends_from_us_companies": True}
 KINDS = sorted({(s.id, kind) for s in scopes() for kind in s.documents})
 FILLED = {  # any figures that a check of the kind compares
-    "W-2": {"1": "30000", "2": "3000"}, "1042-S": {"1": "06", "2": "1000", "7a": "300"}, "1098-E": {"1": "1000"},
+    "W-2": {"1": "30000", "2": "3000"}, "1042-S": {"1": "06", "2": "1000", "7a": "300", "10": "300"}, "1098-E": {"1": "1000"},
     "1098-T": {"1": "4000", "5": "0"}, "1099-DIV": {"1a": "1000"}, "1099-INT": {"1": "50"}, "1099-MISC": {"2": "100"},
     "1099-B": {"1a": "9 sh EXMP", "1b": "01/05/2024", "1c": "03/04/2025", "1d": "9000", "1e": "4000"},
 }
@@ -69,6 +69,9 @@ def pair_codes(scope, documents, said):
 @pytest.mark.parametrize(("scope", "kind"), KINDS)
 def test_no_scope_adds_one_document_twice(scope, kind):
     if kind in NO_FIGURES:
+        return
+    if kind == "1098-T" and scope != "resident_common":  # no education credit is open there, so it brings no figure
+        assert pairs(scope, twice(kind)) == []
         return
     assert kind in SAME_DOCUMENT, f"{kind}: say in shared.py what makes two of them the same"
     assert pairs(scope, twice(kind)) == [["a", "b"]]
@@ -191,7 +194,7 @@ def test_a_sale_and_exempt_wages_typed_twice():
 
 def test_the_same_dividend_on_two_kinds_of_form():
     # i1042s (2025) p. 24: "You must round off cents to whole dollars", so 1,000.40 is the 1,000 of the slip.
-    reported = FactDocument(id="s", kind="1042-S", payer="Example Broker", boxes={"1": "06", "2": "1000", "7a": "300"})
+    reported = FactDocument(id="s", kind="1042-S", payer="Example Broker", boxes={"1": "06", "2": "1000", "7a": "300", "10": "300"})
     given = lambda *docs: nonresident.facts("Brazil", *docs, **US)  # noqa: E731
     assert codes(given(reported, dividend("d", "1000.40"))) == {"possible_duplicate_document"}
     assert codes(given(dividend("d", "1000.40"), reported)) == {"possible_duplicate_document"}

@@ -1,0 +1,78 @@
+id: nw17_colorado_paid_leave_and_head_tax
+scope: nonresident_wages
+story: F-1 graduate on OPT in Denver, single, no treaty. FAMLI in box 14 is Colorado's paid family and medical leave insurance and
+  counts as state income tax. Box 19 has Denver's occupational privilege tax, 5.75 a month whatever the pay, and does not.
+facts:
+  tax_year: 2025
+  filing_status: single
+  people:
+  - name: Aylin
+    born: '1998-01-17'
+    citizen_and_resident_of: Brazil
+    visa_timeline:
+    - F-1 from 2021-08-18 through 2025-12-31
+    days_in_us:
+      '2025': 365
+    blind: false
+    exempt_days_2025: 365
+    days_counted_2025: 0
+  documents:
+  - form: W-2
+    for: Aylin
+    box_1: 70000
+    box_2: 10300
+    box_14: FAMLI 315.00
+    box_15: CO
+    box_17: 2600
+    box_19: 69
+    box_20: DENVER
+  answers:
+    digital_assets: false
+    estimated_tax_paid: 0
+    green_card: false
+    took_steps_for_green_card: false
+    other_income: none
+expected:
+  form: 1040-NR
+  lines:
+    1a: 70000
+    1z: 70000
+    '9': 70000
+    11a: 70000
+    11b: 70000
+    '12': 2915
+    '14': 2915
+    '15': 67085
+    '16': 9671
+    '18': 9671
+    '22': 9671
+    '24': 9671
+    25a: 10300
+    25d: 10300
+    '33': 10300
+    '34': 629
+    35a: 629
+  schedule_a_1040nr:
+    1a: 2915
+    1b: 2915
+    '8': 2915
+  refund: 629
+working:
+- 'FAMLI 315.00 = .45% of 70,000, the employee''s half of the 2025 premium. "Mandatory employee contributions that the employer
+  withholds from the employee''s wages and remits to the State pursuant to the State''s PFML statute are employee payments of
+  State income tax" (Rev. Rul. 2025-4, holding 1)'
+- 'Box 19: 12 x 5.75 = 69.00, "OCCUPATIONAL PRIVILEGE TAXES (OPT or HEAD TAX)" (Denver Tax Guide, Topic 61). No town of Colorado
+  has an income tax: "No new state real property tax or local district income tax shall be imposed" (Colorado Constitution,
+  article X, section 20(8)(a))'
+- 'A flat occupational tax is no deduction for taxes (Pub. 529 (2017) p. 5)'
+- 'Schedule A (Form 1040-NR) line 1a: 2,600 + 315 = 2,915; lines 1b and 8 = 2,915 -> line 12'
+- 'Line 15: 70,000 - 2,915 = 67,085'
+- 'Line 16: Tax Table, row at least 67,050 but less than 67,100, column Single = 9,671 (i1040gi 2025, Tax Table pp. 68-79)'
+- 'Line 34: 10,300 - 9,671 = 629 refund'
+refuse: []
+doubts:
+- Worked by the one who wrote this part, from the texts quoted here and before the calculator ran.
+- 'Second person: the reviewer of this part worked the same facts by hand and has the same tax, 9,671, and refund, 629.'
+must_not_be:
+- Schedule A line 1a = 2,984 (with box 19)
+- no answer at all because of the label FAMLI

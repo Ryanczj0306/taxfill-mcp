@@ -2,7 +2,10 @@
 
 A line the form computes from other lines is worked from the pack's own relation (:meth:`Sheet.derive`), so its inputs
 are the lines that relation read. :meth:`Sheet.finish` then checks every relation of every form and every amount one
-form carries to another."""
+form carries to another.
+
+A line whose number is another one on another year's form is written by its name in lines.py, everywhere below. What is
+kept has the number that is printed on this year's form."""
 from __future__ import annotations
 
 import re
@@ -10,6 +13,7 @@ from collections.abc import Iterable, Mapping
 from decimal import Decimal
 
 from taxfill_core.calc import irs_round
+from taxfill_core.compute.lines import form_of, not_every_year, printed
 from taxfill_core.compute.models import Line, OutOfScope, Problem, Ref, Source
 from taxfill_core.discovery import load_form_pack
 from taxfill_core.knowledge import Citation
@@ -21,7 +25,9 @@ __all__ = ["OPS", "Sheet", "answer", "box", "line"]
 OPS = (
     "copy", "add", "subtract", "subtract_not_below_zero", "multiply", "calculate",  # the form's own arithmetic
     "sum_boxes",                    # document boxes added with their cents, then rounded
+    "projected_from_paystub",       # the same with a pay stub in place of a Form W-2 (engine._from_paystubs)
     "entered",                      # an amount the person gave
+    "as_filed",                     # checkup.py: taken over from the return that was sent
     "tax_table", "tax_schedule",
     "standard_deduction",
     "additional_medicare_tax",
@@ -36,21 +42,25 @@ OPS = (
     # resident_common
     "count",                        # people, or a whole number of steps of $1,000
     "smaller_of", "larger_of",
+    "state_tax_limit_reduced",      # Schedule A line 5e in the worksheet that lowers the year's limit for a high income
     "capital_gain_worksheet",       # tax with qualified dividends or a net capital gain at their own rates
     "capital_loss_limit",
     "itemized_deductions",          # Form 1040 line 12e from Schedule A
+    "mortgage_insurance_phaseout",  # Schedule A from 2026 on: the premiums, less what the income takes away
+    "gifts_floor",                  # and the gifts, less 0.5% of the income
     "net_investment_income_tax",
     "student_loan_phaseout", "credit_phaseout",
     "care_credit_rate",             # Form 2441 line 9a
     "credit_limit",                 # the tax left for a nonrefundable credit
+    "federal_public_benefit",       # Schedule 3-A line 8: whether the refunded part of the credits is paid
     "not_due",                      # worked, and comes to nothing: ComputedReturn.not_due
     "not_taxed",                    # also in not_due: income on a document that does not belong on this line
 )
 
 
-# A line of a part that may stay blank: Form 2441 Part II (line 3 first) when only the employer's benefits are figured.
+# A line of a part that may stay blank, and the first line of that part: Form 2441 Part II, when only the employer's benefits
+# are figured.
 _PART = {("f2441", "7"): "3"}
-_COPY = re.compile(r"^(f[0-9]+)_[0-9]{1,2}$")  # f8949_2; sched_2 is a form of its own
 
 
 def line(form: str, name: str) -> Ref:
@@ -72,10 +82,12 @@ class _Read(dict):
         super().__init__(values)
         self.names = names
         self.read: list[str] = []
+        self.blank: list[str] = []
 
     def get(self, key, default=None):
-        if key in self and key not in self.read:
-            self.read.append(key)
+        seen = self.read if key in self else self.blank
+        if key not in seen:
+            seen.append(key)
         return super().get(key, default)
 
 
@@ -106,12 +118,27 @@ class Sheet:
         self.not_due: dict[str, dict[str, Source]] = {}
 
     def pack(self, form: str):
-        """``f8949_2`` is the second copy of a form that is filed more than once."""
-        return load_form_pack(_COPY.sub(r"\1", form), self.year, "federal")
+        return load_form_pack(form_of(form), self.year, "federal")
+
+    def _lines(self, form: str) -> dict[str, str]:
+        """The lines and boxes of the year's form in their order, with their type. One "reserved for future use" is none."""
+        return {f.line: f.type for f in self.pack(form).fields if not f.reserved}
+
+    def prints(self, form: str, name: str) -> bool:
+        """Whether the year's form has this line: how a rule asks for the year."""
+        return printed(form, name, self.year) in self._lines(form)
+
+    def number(self, form: str, name: str) -> str:
+        if (number := printed(form, name, self.year)) is None:
+            raise ValueError(f"{form} {self.year} has no line for {name!r}: ask Sheet.prints first")
+        return number
+
+    def _refs(self, inputs: Iterable[Ref]) -> list[Ref]:
+        return [r if r.form is None or (number := self.number(r.form, r.line)) == r.line else line(r.form, number) for r in inputs]
 
     def amount(self, form: str, name: str) -> int:
-        """A blank line is zero."""
-        found = self.forms.get(form, {}).get(name)
+        """A blank line is zero, and so is one the year's form does not have."""
+        found = self.forms.get(form, {}).get(printed(form, name, self.year))
         return found.amount if found is not None else 0
 
     def put(
@@ -120,40 +147,58 @@ class Sheet:
     ) -> int:
         if op not in OPS:
             raise ValueError(f"unknown op {op!r}: add it to sheet.OPS")
-        self.forms.setdefault(form, {})[name] = Line(
-            amount=amount, source=Source(kind=kind, op=op, inputs=list(inputs), citations=list(citations)))
+        self.forms.setdefault(form, {})[self.number(form, name)] = Line(
+            amount=amount, source=Source(kind=kind, op=op, inputs=self._refs(inputs), citations=list(citations)))
         return amount
 
-    def add_boxes(self, form: str, name: str, amounts: Mapping[tuple[str, str], Decimal]) -> int:
+    def add_boxes(self, form: str, name: str, amounts: Mapping[tuple[str, str], Decimal], citations: Iterable[Citation] = ()) -> int:
         """Document boxes, ``{(document id, box): amount}``. Instructions for Form 1040 (2025), p. 23: "If you have to
         add two or more amounts to figure the amount to enter on a line, include cents when adding the amounts and round
         off only the total"."""
         return self.put(form, name, irs_round(sum(amounts.values(), Decimal(0))), "document", "sum_boxes",
-                        [box(d, b) for d, b in amounts])
+                        [box(d, b) for d, b in amounts], citations)
 
     def copy(self, form: str, name: str, from_form: str, from_line: str) -> int:
         return self.put(form, name, self.amount(from_form, from_line), "calculation", "copy", [line(from_form, from_line)])
 
-    def derive(self, form: str, name: str) -> int:
-        """The line as the pack's relation computes it. ``35a + 36 == ...`` puts the whole amount on 35a."""
+    def _read(self, form: str, number: str) -> tuple[str, _Read, Decimal] | None:
+        """The arithmetic the form prints for a line, the lines it read and its result. One that reads the line itself is
+        only a limit on it (Schedule A line 5e)."""
         pack = self.pack(form)
         for relation in pack.relations:
             left, _, expr = (part.strip() for part in relation.partition("=="))
-            if left == name or left.startswith(f"{name} + "):
-                break
-        else:
-            raise ValueError(f"{form} prints no arithmetic for line {name}")
-        values = _Read({k: v.amount for k, v in self.forms.get(form, {}).items()}, frozenset(f.line for f in pack.fields))
-        total = evaluate_expression(expr, values, values.names)
+            if left == number or left.startswith(f"{number} + "):
+                values = _Read({k: v.amount for k, v in self.forms.get(form, {}).items()}, frozenset(f.line for f in pack.fields))
+                total = evaluate_expression(expr, values, values.names)
+                if number not in (*values.read, *values.blank):
+                    return expr, values, total
+        return None
+
+    def derive(self, form: str, name: str) -> int:
+        """The line as the pack's relation computes it. ``35a + 36 == ...`` puts the whole amount on 35a. A sum it reads that
+        not every year prints comes first, when a line of it is filled."""
+        number = self.number(form, name)
+        found = self._read(form, number)
+        if found is None:
+            raise ValueError(f"{form} prints no arithmetic for line {number}")
+        if waiting := [n for n in found[1].blank if self._is_waiting(form, n)]:
+            for between in waiting:
+                self.derive(form, between)
+            found = self._read(form, number)
+        expr, values, total = found
         return self.put(form, name, irs_round(total), "calculation", _op(expr, values, total),
                         [line(form, read) for read in values.read])
+
+    def _is_waiting(self, form: str, number: str) -> bool:
+        found = self._read(form, number) if number in not_every_year(form, self.year) else None
+        return found is not None and (bool(found[1].read) or any(self._is_waiting(form, n) for n in found[1].blank))
 
     def blank(self, form: str, names: Iterable[str], inputs: Iterable[Ref], citations: Iterable[Citation] = (),
               op: str = "not_due") -> None:
         """Lines that stay blank because of ``inputs``. "*": the form is not needed. A figure put there later wins."""
-        found = Source(kind="calculation", op=op, inputs=list(inputs), citations=list(citations))
+        found = Source(kind="calculation", op=op, inputs=self._refs(inputs), citations=list(citations))
         for name in names:
-            self.not_due.setdefault(form, {})[name] = found
+            self.not_due.setdefault(form, {})[self.number(form, name)] = found
 
     def tick(self, form: str, name: str) -> None:
         self.boxes.setdefault(form, []).append(name)
@@ -167,13 +212,12 @@ class Sheet:
         """Every printed relation and every carried amount, or a refusal: a wrong figure never leaves here. ``statement``:
         the form of a dual-status year that stops at line 25d, its payment totals being the other form's."""
         for form, lines in list(self.forms.items()):
-            pack = self.pack(form)
-            known = {f.line: f.type for f in pack.fields}
+            known = self._lines(form)
             for name in [*lines, *self.boxes.get(form, ())]:
                 if name not in known or (known[name] == "checkbox") != (name not in lines):
                     raise _failed(form, f"line {name}")
             self.forms[form] = {name: lines[name] for name in known if name in lines}  # as printed
-            for check in relations(pack, {k: v.amount for k, v in lines.items()}):
+            for check in relations(self.pack(form), {k: v.amount for k, v in lines.items()}):
                 if form == statement and check.relation.split("==")[0].strip() in ("33", "34", "37"):
                     continue
                 if check.status != "PASS":
@@ -182,7 +226,7 @@ class Sheet:
                         if (kept := {n: v for n, v in lines.items() if n not in self.forms.get(form, {})})}
         for form in {*self.forms, *self.boxes}:
             # Only the first copy carries amounts to another form. Schedules 1 to 3 go with the return, not its statement.
-            if _COPY.match(form) or form == statement:
+            if form_of(form) != form or form == statement:
                 continue
             for relation in self.pack(form).cross_form:
                 self._carried(form, relation)

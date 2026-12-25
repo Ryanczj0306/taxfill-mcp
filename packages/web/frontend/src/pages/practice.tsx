@@ -1,6 +1,9 @@
-import { ArrowLeft, Check, ChevronDown, RotateCcw } from "lucide-react";
+import { ArrowLeft, ChevronDown, RotateCcw } from "lucide-react";
 import { Fragment, useCallback, useEffect, useState, type ReactNode } from "react";
+import { useApp, useReturns } from "@/app-context";
 import { ArrowText, ErrorNote, LoadingText, PageHeader, Sources } from "@/components/common";
+import { checkupYear } from "@/components/only-checkup";
+import { ReturnButton, useCreateReturn } from "@/components/return-dialogs";
 import { Alert } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
 import { Card, CardTitle } from "@/components/ui/card";
@@ -87,19 +90,42 @@ export function PracticePage({ step }: { step: number }) {
             {t("practice.restart")}
           </Button>
         )}
-        <Button asChild className="ml-auto">
-          {step < PRACTICE_STEPS ? (
+        {step < PRACTICE_STEPS ? (
+          <Button asChild className="ml-auto">
             <Link to={`/practice/${step + 1}`}>
               <ArrowText>{t("practice.next", { title: titles[step] ?? "" })}</ArrowText>
             </Link>
-          ) : (
-            <Link to="/">
-              <Check aria-hidden="true" />
-              {t("practice.finish")}
-            </Link>
-          )}
-        </Button>
+          </Button>
+        ) : (
+          <Finish />
+        )}
       </div>
+    </>
+  );
+}
+
+/** From the practice person to one's own return: the part of TaxFill that does the same with real papers. */
+function Finish() {
+  const { t } = useI18n();
+  const year = checkupYear(useApp().app);
+  const creating = useCreateReturn();
+  useReturns();
+  if (year === undefined)
+    return (
+      <Button asChild className="ml-auto">
+        <Link to="/">{t("common.back_home")}</Link>
+      </Button>
+    );
+  return (
+    <>
+      <ReturnButton year={year} kind="checkup" creating={creating} className="ml-auto">
+        {() => <ArrowText>{t("practice.finish", { year })}</ArrowText>}
+      </ReturnButton>
+      {creating.error !== undefined && (
+        <div className="w-full">
+          <ErrorNote error={creating.error} />
+        </div>
+      )}
     </>
   );
 }

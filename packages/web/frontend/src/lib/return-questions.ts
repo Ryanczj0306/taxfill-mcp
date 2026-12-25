@@ -1,8 +1,11 @@
-import { api, type ReturnQuestion, type ReturnQuestions } from "@/lib/api";
-import { AnswerStore, interviewStore } from "@/lib/interview-store";
+import { api, type Interview, type ReturnQuestion, type ReturnQuestions } from "@/lib/api";
+import { isDay } from "@/lib/days";
+import { isMarried } from "@/lib/interview";
+import { AnswerStore, interviewStore, keyOf } from "@/lib/interview-store";
 import { printMoney, readMoney } from "@/lib/money";
 
-/** A list to tick, or amounts beside a list: it is one answer, so it is sent with a button and not tick by tick. */
+/** A list to tick, or amounts beside a list: it is one answer, so it is sent as a whole and not tick by tick. `done`: with
+ *  its button, or with the one that leads on. */
 export type ItemsDraft = { picked: string[]; none: boolean; done: boolean };
 export type AmountsDraft = { typed: Record<string, string>; done: boolean };
 
@@ -14,6 +17,7 @@ export function toDraft({ control, value }: ReturnQuestion): unknown {
     case "yes_no":
       return typeof value === "boolean" ? value : null;
     case "choice":
+    case "date":
       return typeof value === "string" ? value : "";
     case "money":
       return typeof value === "string" ? printMoney(value) : "";
@@ -43,13 +47,16 @@ export function toValue({ control }: ReturnQuestion, draft: unknown): unknown {
       return draft;
     case "choice":
       return draft || null;
+    case "date":
+      return draft === "" ? null : isDay(draft as string) ? draft : undefined;
     case "money": {
       const amount = positive(draft as string);
       return amount === "" ? null : amount;
     }
     case "items": {
       const { picked, none, done } = draft as ItemsDraft;
-      return done && (none || picked.length > 0) ? picked : undefined;
+      // Ticked and unticked again: there is no answer, and nothing wrong with that.
+      return !done ? undefined : none || picked.length > 0 ? picked : null;
     }
     case "amounts": {
       const { typed, done } = draft as AmountsDraft;
@@ -60,8 +67,22 @@ export function toValue({ control }: ReturnQuestion, draft: unknown): unknown {
   }
 }
 
-const stores = new Map<string, AnswerStore<ReturnQuestion, ReturnQuestions>>();
-export function returnQuestionStore(id: string): AnswerStore<ReturnQuestion, ReturnQuestions> {
+const whole = (draft: unknown): unknown => (typeof draft === "object" && draft !== null ? { ...draft, done: true } : draft);
+/** Whether what is typed can be sent as it stands. A list can be complete and still wait for its button. */
+export const isReadable = (question: ReturnQuestion, draft: unknown) => toValue(question, whole(draft)) !== undefined;
+
+type Store = AnswerStore<ReturnQuestion, ReturnQuestions>;
+const waits = (store: Store) => (question: ReturnQuestion) =>
+  store.isUnfinished(question) && isReadable(question, store.draftOf(question)) && !store.get().entries[keyOf(question)]?.conflict;
+/** Sends every list that is complete and only waits for its button: whoever goes on is done with it. */
+export function saveLists(store: Store): void {
+  for (const question of store.stuck().filter(waits(store))) store.edit(question, whole(store.draftOf(question)), true);
+}
+/** What going on would lose: not readable, refused, or changed elsewhere. */
+export const heldBack = (store: Store) => store.stuck().filter((question) => !waits(store)(question));
+
+const stores = new Map<string, Store>();
+export function returnQuestionStore(id: string): Store {
   let store = stores.get(id);
   if (!store)
     stores.set(id, (store = new AnswerStore(id, { load: afterInterview, save: api.saveReturnAnswer, toDraft, toValue })));
@@ -81,8 +102,15 @@ export function afterSaving<T>(load: (id: string) => Promise<T>) {
 }
 export const forgetReturnQuestions = (id?: string) => (id === undefined ? stores.clear() : void stores.delete(id));
 
-/** What still waits for an answer: a choice the law only offers does not. */
-export const openQuestions = (sheet: ReturnQuestions) => sheet.questions.filter((q) => q.needed && q.state === "open" || q.problem !== undefined);
+/** About how many there will be in all, for the page to say before the first one. Counted on invented people with a W-2:
+ *  2 to 5 for somebody alone, 7 with a spouse, 9 with two children, 14 with both. */
+export const aboutHowMany = (interview: Interview | undefined): number => {
+  const dependents = interview?.questions.find((q) => q.id === "dependents")?.value;
+  return 5 + (interview && isMarried(interview) ? 3 : 0) + (Array.isArray(dependents) ? 3 * dependents.length : 0);
+};
+/** What still waits for an answer: a choice the law only offers does not, unless the return that was sent made it. */
+export const openQuestions = (sheet: ReturnQuestions) =>
+  sheet.questions.filter((q) => ((q.needed || q.note === "used_on_return") && q.state === "open") || q.problem !== undefined);
 /** "I don't know" where the calculation cannot do without the answer. */
 export const unknownAnswers = (sheet: ReturnQuestions) =>
   sheet.questions.filter((q) =>

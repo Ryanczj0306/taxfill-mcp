@@ -10,13 +10,15 @@ The weekly freshness run of 2026-12-21 went red on the checksums of two pinned d
   "13" is withdrawn (no printed line names the reserved box) and so is the relation "15 == 13 + 14".
 * Form 4868 (2026), irs-dft/f4868--dft.pdf, re-created "Created 12/1/26" (sha256 e8a27f8384db51a1..., replacing
   "Created 5/13/26" 4514e0c42b609c39...). The same 18 widgets, flags and rects; only instruction words changed
-  (EFTPS left the page-4 payment list). Pins only.
+  (EFTPS left the page-4 payment list). Pins only. Its FINAL posted 2026-12-23 (irs-prior/f4868--2026.pdf, sha256
+  e04fba59dd856bb8..., "Created 12/18/26"): the same widgets once more, one page lower (no cover sheet), with the
+  boxes of lines 4-7 at 9 pt (draft 8). The pack pins it; formpacks/federal/repins.yaml keeps the draft's stamp.
 
-TY2026 stays planning-only: both packs remain ``source_status: draft`` and rehearsal-only. Schedule A 2023-2025 keep
-their own line 13 / 14 arithmetic, and calc op schedule_a_deductions still refuses 2026.
+TY2026 stays planning-only: both packs are rehearsal-only, and Schedule A's remains ``source_status: draft``.
+Schedule A 2023-2025 keep their own line 13 / 14 arithmetic, and calc op schedule_a_deductions still refuses 2026.
 
 The offline half pins the packs; the network half (served from the shared blank cache by digest, so it does not
-reach the IRS when the cache holds the blanks) fills each pack against its re-created blank and reads it back. All
+reach the IRS when the cache holds the blanks) fills each pack against the blank it pins and reads it back. All
 values are fictitious.
 """
 from __future__ import annotations
@@ -31,7 +33,7 @@ from taxfill_core.fetch import OfflineFetchError, fetch_pack_blank
 from taxfill_core.filler import fill_form, rehearsal_only
 from taxfill_core.schedule_a import schedule_a_deductions
 from taxfill_core.schemas.formpack import load_pack
-from taxfill_core.verify import relations
+from taxfill_core.verify import relations, verify_form
 
 REPO = Path(__file__).resolve().parents[3]
 SCHED_A = {y: REPO / "formpacks" / "federal" / str(y) / "sched_a" / "pack.yaml" for y in (2023, 2024, 2025, 2026)}
@@ -40,9 +42,9 @@ F4868_2026 = REPO / "formpacks" / "federal" / "2026" / "f4868" / "pack.yaml"
 SCHED_A_DRAFT_URL = "https://www.irs.gov/pub/irs-dft/f1040sa--dft.pdf"
 SCHED_A_12_9_26_SHA256 = "cb9d9e8da952e486d1e024a3b713021d63728a4b67b209290458f87a6aab6631"
 SCHED_A_5_12_26_SHA256 = "d49acff9afc2faa178b7bf1f70d826d03c2c6def43700880f8ae5bb8bb5a0ffa"
-F4868_DRAFT_URL = "https://www.irs.gov/pub/irs-dft/f4868--dft.pdf"
 F4868_12_1_26_SHA256 = "e8a27f8384db51a1e45f009e32fe8f0c9d3b59ad557ee75b46dd552bd317646c"
-F4868_5_13_26_SHA256 = "4514e0c42b609c399029f8dfc1e56693745c03728146a00b32fa571fb20f07fd"
+F4868_FINAL_URL = "https://www.irs.gov/pub/irs-prior/f4868--2026.pdf"
+F4868_FINAL_SHA256 = "e04fba59dd856bb8d430567053836f5c1d290749f7bc68d3e9e8848d660568b5"
 
 # The form's page 2 (PDF page 3) as the 5/12/26 map bound it, minus line 13: every binding keeps its widget name on
 # the re-created draft (the names did not change; 21 of these boxes moved up 12 pt).
@@ -99,14 +101,14 @@ def test_schedule_a_2026_pins_the_re_created_draft_and_stays_a_rehearsal_draft()
     assert rehearsal_only(pack)
 
 
-def test_form_4868_2026_pins_the_re_created_draft_and_keeps_every_binding():
+def test_form_4868_2026_moved_from_the_re_created_draft_to_the_final_and_keeps_every_binding():
     pack = load_pack(F4868_2026)
     assert (draft_sha256(pack), draft_created(pack)) == (F4868_12_1_26_SHA256, "12/1/26")
-    assert pack.pdf_sha256 != F4868_5_13_26_SHA256
-    assert (pack.source_url, pack.source_status, pack.tax_year) == (F4868_DRAFT_URL, "draft", 2026)
-    assert rehearsal_only(pack)
-    # The re-created draft has the same 18 widgets, flags and rects: the map is unchanged (the instructions-page
-    # confirmation-number box f3_1 stays unmapped).
+    assert (pack.source_url, pack.pdf_sha256) == (F4868_FINAL_URL, F4868_FINAL_SHA256)
+    assert (pack.source_status, pack.draft_created, pack.tax_year) == ("final", None, 2026)
+    assert rehearsal_only(pack)  # a final form in a planning-only year
+    # The re-created draft and the final have the same 18 widgets, flags and rects: the map is unchanged (the
+    # instructions-page confirmation-number box f3_1 stays unmapped).
     assert [(f.line, f.field) for f in pack.fields] == F4868_2026_BINDINGS
     assert pack.relations == ["6 == max(0, 4 - 5)"] and pack.cross_form == []
 
@@ -226,13 +228,15 @@ def test_schedule_a_2026_page_2_values_land_beside_their_printed_lines(tmp_path)
 
 
 @pytest.mark.network
-def test_form_4868_2026_re_created_blank_round_trips_every_line(tmp_path):
+def test_form_4868_2026_final_round_trips_every_line_and_cuts_nothing(tmp_path):
     pack = load_pack(F4868_2026)
     blank = _blank(pack)
     values = {
         "name": "ALEX SAMPLE", "mailing_address.street": "1 DEMO WAY", "mailing_address.city": "SAMPLETOWN",
         "mailing_address.state": "TX", "mailing_address.zip": "75001", "identifying_number": "999-88-1234",
-        "spouse.identifying_number": "999-88-5678", "4": 9_000, "5": 7_500, "6": 1_500, "7": 1_500,
+        "spouse.identifying_number": "999-88-5678",
+        # Ten digits each: the final prints these four boxes at 9 pt, the draft at 8.
+        "4": 9_888_888_888, "5": 8_555_555_555, "6": 1_333_333_333, "7": 1_222_222_222,
         "10.disaster": True,
     }
     filled = tmp_path / "f4868_2026.pdf"
@@ -242,7 +246,9 @@ def test_form_4868_2026_re_created_blank_round_trips_every_line(tmp_path):
     field_of = {f.line: prefix + f.field for f in pack.fields}
     for line, value in values.items():
         page, _, written = widgets[field_of[line]]
-        assert page == 2, line  # the voucher is the form's page 1, behind the cover sheet
+        assert page == 1, line  # the voucher; the draft's cover sheet, which made it PDF page 2, is gone
         assert written == ("/1" if value is True else str(value)), line
+    report = verify_form(pack, filled, expected=values, rehearsal=True)
+    assert report.ok and report.clipping and {c.status for c in report.clipping} == {"PASS"}
     # 18 widgets: the 17 mapped and the instructions-page confirmation-number box.
     assert len(widgets) == 18 and set(widgets) - set(field_of.values()) == {prefix + "Page3[0].Col4[0].f3_1[0]"}

@@ -119,6 +119,20 @@ def test_list_document_kinds_and_extract():
     assert out["gaps"] == [] and out["citation"]["url"].startswith("https://www.irs.gov/")
 
 
+def test_extract_reads_box_numbers_by_the_year_and_its_description_says_so():
+    # Only the description tells an agent to pass tax_year. Without it, box 11 of a 2021 Form 1099-DIV finds no box.
+    async def go():
+        async with connect(mcp) as client:
+            return next(t for t in (await client.list_tools()).tools if t.name == "extract_document")
+    said = " ".join(_run(go()).description.split())
+    assert "Pass `tax_year`" in said
+    assert "read as THAT year's paper prints it (box 11 of a 2021 Form 1099-DIV is box 12 of today's" in said
+    call = {"path": "d.pdf", "kind": "1099-DIV", "fields": {"1a": "5", "11": "900.00"}}
+    dated, undated = (_data(_run(_call("extract_document", {**call, **year}))) for year in ({"tax_year": 2021}, {}))
+    assert {f["key"]: f["value"] for f in dated["fields"]}["12"] == "900.00" and dated["unexpected"] == []
+    assert undated["unexpected"] == ["11"] and "pass tax_year" in undated["findings"][0]["message"]
+
+
 def test_workspace_persist_resume_reconcile(tmp_path):
     root = str(tmp_path / "ws")
     _run(_call("workspace_save", {"year": 2023, "profile": {"identity": {}}, "root": root}))

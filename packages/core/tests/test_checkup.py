@@ -20,7 +20,7 @@ from taxfill_core.checkup import (
     checkup,
     checkup_facts,
 )
-from taxfill_core.compute import engine
+from taxfill_core.compute import engine, residence
 from taxfill_core.compute.models import ComputedReturn, Outcome, Problem, Ref
 from taxfill_core.compute.sheet import Sheet
 from taxfill_core.compute_return import FactDocument, Residency, ReturnFacts, compute_return
@@ -190,7 +190,7 @@ def test_the_limit_on_state_and_local_tax():
     given, old = itemized(**{"5e": 10000, "7": 10000, "17": 22000})
     result = run(old, given)
     line = next(d for d in result.line_diffs if (d.form, d.line) == ("sched_a", "5e"))
-    assert [(r.code, r.params) for r in line.reasons] == [("state_tax_limit", {"limit": 40000})]
+    assert [(r.code, r.params) for r in line.reasons] == [("state_tax_limit_old", {"limit": 40000, "old": 10000})]
     assert (line.source.op, [i.line for i in line.source.inputs]) == ("smaller_of", ["5d", "11b"])
     assert why(result)["sched_a.7"] == why(result)["sched_a.17"] == why(result)["12e"] == [("follows", ["5e"])]
     # More than line 5d is wrong on the paper too.
@@ -272,6 +272,60 @@ def test_income_that_does_not_belong_on_the_front_of_form_1040nr():
         "schedule_not_on_return", "sched_nec", "15", ["d"], ["1a"], None)
 
 
+def asked_for(result):
+    return {u.params["form"] for u in result.unable if u.code == "form_not_given"}
+
+
+B, BOTH, NEITHER = {"sched_b"}, {"documents": ["a", "z"], "boxes": ["1"]}, set()
+ASK = [("schedule_not_given", {"form": "sched_b"})]
+
+
+@pytest.mark.parametrize("on_2b, abroad, asked, reasons", [
+    # The interest was forgotten, so there was no Schedule B: nothing to enter.
+    (0, False, NEITHER, [("schedule_not_on_return", {"form": "sched_b", "line": "4", **BOTH, "questions": [], "about": None})]),
+    # The second bank was forgotten. A Schedule B is needed for "over $1,500" only: the documents say what is missing.
+    (800, False, NEITHER, [("documents_differ", BOTH), ("one_document_left_out", {"documents": ["z"]})]),
+    (1500, False, NEITHER, [("documents_differ", BOTH)]),
+    (1501, False, B, ASK),
+    (2050, False, B, None),
+    (None, False, B, None),         # nobody looked at the line
+    (800, True, B, ASK),            # an account abroad needs one whatever the amount
+])
+def test_a_schedule_is_asked_for_when_the_return_can_have_had_it(on_2b, abroad, asked, reasons):
+    given = facts(w2(b1="88000.00", b2="10050.00"), w2("a", "Example Bank", "1099-INT", b1="800.00"),
+                  w2("z", "Second Bank", "1099-INT", b1="1250.00"), foreign_accounts=abroad,
+                  interest_adjustments=False, foreign_trust=False, foreign_account_income=False, foreign_accounts_over_10000=False)
+    lines = {**as_computed(given), "l2b": on_2b}
+    if on_2b is None:
+        del lines["l2b"]
+    result = run(filed(whole=on_2b is not None, **lines), given)
+    assert asked_for(result) == asked
+    assert next(([(r.code, r.params) for r in d.reasons] for d in result.line_diffs if d.line == "2b"), None) == reasons
+
+
+def test_a_schedule_behind_a_schedule(monkeypatch):
+    # 0.9% of 60,000 over 200,000: 540, on Form 8959 and through Schedule 2 on line 23, and withheld on line 25c.
+    given = facts(w2(b1="260000.00", b2="60000.00", b5="260000.00", b6="4310.00"))
+    both = {"sched_2", "f8959"}
+    for on_23, on_25c, asked in ((0, 0, set()), (540, 540, both), (0, 540, {"f8959"}), (540, 0, both), (None, 0, both)):
+        lines = {k: v for k, v in as_computed(given, l23=on_23, l25c=on_25c).items() if v is not None}
+        assert asked_for(run(filed(whole=on_23 is not None, **lines), given)) == asked, (on_23, on_25c)
+    # Itemized here, and the standard deduction on the return: there was no Schedule A. Any other amount came from one.
+    given, _ = itemized()
+    assert asked_for(run(filed(**as_computed(given, l12e=15750)), given)) == set()
+    assert asked_for(run(filed(**as_computed(given, l12e=22000)), given)) == {"sched_a"}
+    # A sale that was forgotten. Line 16 is not blank, but only its rates come from Schedule D.
+    given = common.facts(common.w2("50000", "5000"), common.sale(5000), sales_adjustments=False)
+    done = compute_return(given)
+    assert {"sched_d"} == {r.form for r in done.forms["f1040"]["16"].source.inputs} - {"f1040"}
+    assert asked_for(run(filed(**as_computed_lines(done, l7a=0)), given)) == set()
+    assert "sched_d" in asked_for(run(filed(**as_computed_lines(done)), given))
+    # A form that no line takes an amount from: nothing on the return says that it was not there.
+    done.forms["f8863"] = {"1": done.forms["f1040"]["1a"]}
+    monkeypatch.setattr(module, "compute_return", lambda f: done)
+    assert asked_for(run(filed(**as_computed_lines(done, l7a=0)), given)) == {"f8863"}
+
+
 def test_the_standard_deduction_of_a_split_year():
     # The computed return itemizes 2,000 of state tax (test_compute_dual_status). Filed with 15,750 on line 12e.
     given = split.facts(split.PAID, nonresident_period_state_tax=Decimal(500))
@@ -296,7 +350,7 @@ def test_the_standard_deduction_on_form_1040nr():
     assert reason("China", treaty_exemption="do_not_claim") == [("no_standard_deduction_nonresident", {})]
     # A student from India can have it by the treaty, and said that they do not claim it.
     assert reason("India", treaty_standard_deduction="do_not_claim") == [
-        ("answers_differ", {"questions": ["taxpayer.treaty_standard_deduction"]})]
+        ("treaty_standard_deduction_not_claimed", {"answered": True})]
 
 
 def test_a_child_who_does_not_count_is_named():
@@ -399,9 +453,25 @@ def test_rounding_is_a_cause_of_its_own_kind():
 
 
 def test_the_applied_overpayment_is_a_choice():
+    # Line 36 "can't be changed later" and line 38 is a figure of the person or the IRS (Instructions for Form 1040 (2025),
+    # pp. 63 and 65). Both are carried over, line 35a is 385 - 85 - 20, and neither is a difference or a cause of one.
     given = facts()
-    result = run(filed(**as_computed(given, l36=85, l35a=300)), given)
-    assert why(result) == {"35a": [("follows", ["36"])], "36": ["persons_choice"]} and result.totals.difference == 0
+    result = run(filed(**as_computed(given, l36=85, l38=20, l35a=280)), given)
+    assert why(result) == {} and result.totals.difference == 0
+    assert [(n.form, n.line, n.code) for n in result.not_compared] == [
+        ("f1040", "36", "persons_choice"), ("f1040", "38", "penalty_not_figured")]
+    lines = result.computed.forms["f1040"]
+    assert [(n, lines[n].amount, lines[n].source.op) for n in ("35a", "36", "38")] == [
+        ("35a", 280, "calculate"), ("36", 85, "as_filed"), ("38", 20, "as_filed")]
+    assert (result.computed.outcome.kind, result.computed.outcome.amount) == ("refund", 280)
+    # The penalty is more than what is left over: 400 - 385 are owed (p. 65).
+    more = run(filed(**as_computed(given, l38=400, l35a=0, l37=15)), given)
+    assert why(more) == {} and (more.computed.outcome.kind, more.computed.outcome.amount) == ("owed", 15)
+    assert [(n.line, n.code) for n in more.not_compared] == [("38", "penalty_not_figured")]
+    # A refund that does not follow from them is still found.
+    wrong = run(filed(**as_computed(given, l36=85, l35a=385)), given)
+    assert why(wrong) == {"35a": ["arithmetic"]} and [a.line for a in wrong.arithmetic] == ["35a"]
+    assert run(filed(**as_computed(given)), given).not_compared == []
 
 
 def test_every_line_has_a_reason_and_every_cause_is_listed():
@@ -438,8 +508,8 @@ def test_other_documents_on_a_resident_return():
     given = CheckupFacts(year=2025, residency=Residency(status="resident"), documents=[
         w2(kind="1099-INT", id_="i", b1="120.40", b3="30.20", b8="15"),
         w2(kind="1099-DIV", id_="d", b1a="200", b1b="150", b4="20"),
-        w2(kind="1042-S", id_="s", b1="06", b2="50", b7a="7"),
-        w2(kind="1042-S", id_="t", b1="19", b2="5000", b3a="04"), w2(kind="1098-T", id_="x"),
+        w2(kind="1042-S", id_="s", b1="06", b2="50", b7a="7", b10="7"),
+        w2(kind="1042-S", id_="t", b1="19", b2="5000", b3a="04", b10="0"), w2(kind="1098-T", id_="x"),
         w2(b1="1000", b2="10", id_="sp", owner="spouse")])
     result = run(filed(l2b=151, l2a=15, l3a=150, l3b=250, l25b=0, l25c=7), given)
     assert {c.check: c.code for c in result.document_checks} == {
@@ -453,8 +523,8 @@ def test_other_documents_on_a_resident_return():
 def test_documents_on_a_nonresident_return():
     # Wages 40,000 in box 1 with the 5,000 of a treaty on a Form 1042-S: line 1a 40,000 and line 1k 5,000.
     given = CheckupFacts(year=2025, residency=Residency(status="nonresident"), documents=[
-        w2(b1="40000", b2="4000"), w2(kind="1042-S", id_="t", b1="19", b2="5000", b3a="4", b7a="0"),
-        w2(kind="1042-S", id_="d", b1="06", b2="300", b7a="30"), w2(kind="1099-INT", id_="i", b1="80")])
+        w2(b1="40000", b2="4000"), w2(kind="1042-S", id_="t", b1="19", b2="5000", b3a="4", b7a="0", b10="0"),
+        w2(kind="1042-S", id_="d", b1="06", b2="300", b7a="30", b10="30"), w2(kind="1099-INT", id_="i", b1="80")])
     lines = dict(form="1040-NR", l1a=40000, l1k=5000, l25a=4000, l25g=30, l23a=30)
     result = run(filed(schedules={"sched_nec": {"1a.a": 300, "13a": 300, "14a": 30, "15": 30}}, **lines), given)
     assert {c.check: c.code for c in result.document_checks} == dict.fromkeys(
@@ -462,6 +532,21 @@ def test_documents_on_a_nonresident_return():
     assert "nonresident_interest_not_compared" in unable(result)
     assert check(run(filed(**lines), given), "dividends").code == "line_not_read"  # Schedule NEC was not given
     assert check(run(filed(**{**lines, "l23a": 0}), given), "dividends").code == "return_lower"
+
+
+def test_the_credit_of_a_1042_s_is_box_10():
+    # Instructions for Form 1040-NR (2025), Line 25g: "The withholding credit should be shown in box 10 of your Form(s) 1042-S".
+    # Withheld 700 in box 7a, 500 of it repaid in the year (box 9): box 10 is 200.
+    def told(credit, **boxes):
+        given = CheckupFacts(year=2025, residency=Residency(status="nonresident"), documents=[
+            w2(kind="1042-S", id_="s", b1="16", b2="5000", b7a="700", **boxes)])
+        found = check(run(filed(form="1040-NR", l25g=credit), given), "withheld_other")
+        return found.code, found.difference
+
+    assert told(200, b10="200") == ("matches", 0)
+    assert told(700, b10="200") == ("return_higher", -500)
+    assert told(850, b10="850") == ("matches", 0)       # 150 more withheld by another agent (box 8)
+    assert told(700)[0] == "document_box_missing"
 
 
 def test_a_box_or_a_line_that_is_not_known_is_never_zero():
@@ -486,21 +571,25 @@ def test_the_form(status, form, code, expected):
 
 
 def test_the_form_after_a_first_year_choice():
-    # Pub. 519 (2025) p. 10: the choice makes the nonresident year a dual-status one that ends on Form 1040.
-    given = CheckupFacts(year=2025, residency=Residency(status="nonresident"), first_year_choice="make")
-    for form, code in (("1040", "dual_status_statement"), ("1040-NR", "other_form")):
-        found = run(filed(form=form, l1a=100), given).form_check
-        assert (found.code, found.expected, found.residency, found.conditions) == (code, "1040", "dual_status", [])
+    # Pub. 519 (2025) p. 10: the choice makes the nonresident year a dual-status one that ends on Form 1040. "You must attach
+    # a statement to Form 1040 or 1040-SR to make the first-year choice" (p. 11): whoever sent Form 1040-NR did not make it.
+    who = Residency(status="nonresident", next_year_test_met_on=date(2026, 6, 3))
+    given = CheckupFacts(year=2025, residency=who, first_year_choice="make")
+    for form, found in (("1040", ("dual_status_statement", "1040", "dual_status", [])), ("1040-NR", ("same_form", "1040-NR", "nonresident", []))):
+        said = run(filed(form=form, l1a=100), given, FilingHistory(filed_on=date(2026, 7, 1))).form_check
+        assert (said.code, said.expected, said.residency, said.conditions) == found
 
 
 @pytest.mark.parametrize("choice, filed_on, code, conditions", [
     (None, None, "other_form", ["first_year_choice_not_recorded"]),
     (None, date(2026, 6, 3), "other_form", ["first_year_choice_not_recorded"]),
     (None, date(2026, 3, 20), "other_form", ["first_year_choice_too_early"]),
-    # Turned down: the choice says nothing for Form 1040 any more.
-    ("do_not_make", date(2026, 3, 20), "other_form", []), ("do_not_make", None, "other_form", []),
-    ("make", date(2026, 3, 20), "dual_status_statement", ["first_year_choice_too_early"]),
-    ("make", date(2026, 6, 3), "dual_status_statement", []),
+    # The answer "no" is an answer: nobody has to look for the statement, whatever day it was sent on.
+    ("do_not_make", date(2026, 3, 20), "other_form", ["first_year_choice_not_made"]),
+    ("do_not_make", None, "other_form", ["first_year_choice_not_made"]),
+    # Sent too early it does not count: "you will be treated as a nonresident alien for all of 2025" (p. 11).
+    ("make", date(2026, 3, 20), "other_form", ["first_year_choice_too_early"]),
+    ("make", date(2026, 6, 3), "dual_status_statement", []), ("make", None, "dual_status_statement", ["first_year_choice_day_unknown"]),
 ])
 def test_form_1040_before_the_choice_could_be_made(choice, filed_on, code, conditions):
     # Pub. 519 (2025) ch. 1: no Form 1040 with the choice before the test for 2026 is met, on June 3, 2026 here.
@@ -508,7 +597,8 @@ def test_form_1040_before_the_choice_could_be_made(choice, filed_on, code, condi
     found = run(filed(l1a=100), CheckupFacts(year=2025, residency=who, first_year_choice=choice),
                 FilingHistory(filed_on=filed_on)).form_check
     assert (found.code, found.conditions) == (code, conditions)
-    assert found.test_met_on == (date(2026, 6, 3) if "first_year_choice_too_early" in conditions else None)
+    named = {"first_year_choice_too_early", "first_year_choice_day_unknown"} & set(conditions)
+    assert found.test_met_on == (date(2026, 6, 3) if named else None)
 
 
 @pytest.mark.parametrize("deduction, schedules, whole, said", [
@@ -760,7 +850,9 @@ def test_a_dual_status_year_and_a_dependant():
     for status in ("F-2", "J-2 dependent of a J-1 student", "M-2", "Q-3"):
         family = fica("nonresident", [(status, date(2023, 1, 5), None)]).fica
         assert [(f.code, f.amount) for f in family.findings] == [("family_not_exempt", None)] and (family.amount, family.route) == (0, [])
-    assert fica("nonresident", [("F-2", date(2023, 1, 5), None)], document=w2(b1="50000", b2="4000")).fica.findings == []
+    # Covered means due: a Form W-2 without these taxes is a question for the employer. It is no longer passed over in silence.
+    empty = fica("nonresident", [("J-2", date(2023, 1, 5), None)], document=w2(b1="50000", b2="4000")).fica
+    assert [(f.code, f.params) for f in empty.findings] == [("nothing_withheld_while_due", {"because": "family_not_exempt"})]
     # Days with no status on record count against the whole: the person may have worked then.
     assert fica("nonresident", [("F-1", date(2022, 8, 1), date(2025, 5, 31))]).fica.findings[0].code == "split_needed"
     arrived = fica("nonresident", [("F-1", date(2025, 8, 15), None)]).fica
@@ -777,17 +869,26 @@ def test_additional_medicare_tax_is_not_for_form_843():
     assert (unknown.findings[0].code, unknown.findings[0].params, unknown.amount) == ("document_box_missing", {"box": "6"}, None)
 
 
-# ── deadlines ────────────────────────────────────────────────────────────────
-def dates(history, form="1040", **lines):
-    result = run(filed(form=form, **(lines or {"l1a": 100})), CheckupFacts(year=2025), history)
+# ── deadlines: which of them are named. The days themselves are in test_checkup_dates ────────────────────────────────
+def dates(history):
+    citizen = CheckupFacts(year=2025, residency=Residency(status="resident", citizen=True))
+    result = run(filed(l1a=100), citizen, history)
     return {d.code: d.date for d in result.deadlines}, result
 
 
 def test_a_return_filed_in_time():
     # April 15, 2029 is a Sunday and April 16 Emancipation Day in DC: April 17.
+    # Who filed in time is told so, and not that a day is over that did no harm.
     found, result = dates(FilingHistory(filed_on=date(2026, 3, 1)))
-    assert found == {"return_due": date(2026, 4, 15), "extended_due": date(2026, 10, 15), "refund_claim": date(2029, 4, 17)}
+    assert found == {"filed_on_time": date(2026, 4, 15), "refund_claim": date(2029, 4, 17)}
+    assert result.deadlines[0].params == {"filed_on": "2026-03-01"}
     assert not next(d for d in result.deadlines if d.code == "refund_claim").passed
+    # The later day is there only for who has an extension.
+    assert dates(FilingHistory(filed_on=date(2026, 9, 1), extended=True))[0]["filed_on_time"] == date(2026, 10, 15)
+    for extended in (None, False):
+        assert dates(FilingHistory(filed_on=date(2026, 9, 1), extended=extended))[0].keys() & {
+            "filed_on_time", "return_due", "extended_due"} == {"return_due"}
+    assert dates(FilingHistory(extended=True))[0] == {"return_due": date(2026, 4, 15), "extended_due": date(2026, 10, 15)}
     assert "filed_date_unknown" in unable(dates(None)[1])
     assert "filed_date_impossible" in unable(dates(FilingHistory(filed_on=date(2027, 1, 1)))[1])
 
@@ -802,21 +903,23 @@ def test_a_late_return():
     assert "extension_unknown" in unable(dates(FilingHistory(filed_on=date(2026, 8, 3)))[1])
 
 
-@pytest.mark.parametrize("filed_on, extended, said", [
-    (date(2026, 4, 15), False, False), (date(2026, 4, 16), False, True), (date(2026, 4, 20), None, True),
-    (date(2026, 4, 21), False, False), (date(2026, 4, 16), True, False),
+@pytest.mark.parametrize("filed_on, extended, last", [
+    (date(2026, 4, 15), False, None), (date(2026, 4, 16), False, "2026-04-15"), (date(2026, 4, 20), None, "2026-04-15"),
+    (date(2026, 4, 21), False, None), (date(2026, 4, 16), True, None), (date(2026, 10, 15), True, None),
+    # With Form 4868 the last day is October 15, and it can be that while nobody has said whether there was one.
+    (date(2026, 10, 17), True, "2026-10-15"), (date(2026, 10, 17), None, "2026-10-15"), (date(2026, 10, 17), False, None),
 ])
-def test_a_filing_date_that_may_be_the_day_of_acceptance(filed_on, extended, said):
+def test_a_filing_date_that_may_be_the_day_of_acceptance(filed_on, extended, last):
     # Sent on April 15, accepted on April 16: on time (Pub. 17 (2025) ch. 1), and the last day is April 17, 2029, not April 16.
     _, result = dates(FilingHistory(filed_on=filed_on, extended=extended))
     assert [u.params for u in result.unable if u.code == "filed_just_after_due"] == (
-        [{"filed_on": filed_on.isoformat(), "due": "2026-04-15"}] if said else [])
+        [{"filed_on": filed_on.isoformat(), "due": last}] if last else [])
 
 
 def test_interest_runs_on_tax_that_is_still_to_be_paid():
     wrong, given = one_form_left_out()                                  # 4,050 too little
     day = {d.code: (d.date, d.passed) for d in run(wrong, given).deadlines}
-    assert day["interest_from"] == day["return_due"] == (date(2026, 4, 15), True)
+    assert day["interest_from"] == (date(2026, 4, 15), True)
     settled = FilingHistory(irs_changed=True, amended_before=False, refund_received=2105, payments=[after_filing(4050)],
                             irs_adjusted=IrsAdjusted(total_tax=13345, total_payments=11400))
     for return_, facts_, history in ((wrong, given, settled), (filed(**as_computed(facts(), **WRONG_WITHHOLDING)), facts(), None),
@@ -837,12 +940,6 @@ def test_a_payment_opens_its_own_two_years():
     late = [d for d in result.deadlines if d.code == "refund_claim_payment"]
     assert [(d.date, d.amount_limit, d.passed) for d in late] == [(date(2030, 6, 3), 200, False)]  # June 1, 2030: Saturday
     assert next(d for d in result.deadlines if d.code == "refund_claim").passed
-
-
-def test_a_nonresident_without_wages_is_due_in_june():
-    found, _ = dates(FilingHistory(filed_on=date(2026, 5, 1)), form="1040-NR", l24=30)
-    assert (found["return_due"], found["extended_due"], found["refund_claim"]) == (
-        date(2026, 6, 15), date(2026, 12, 15), date(2029, 6, 15))
 
 
 # ── the amounts ──────────────────────────────────────────────────────────────
@@ -873,8 +970,8 @@ def notes(result):
     return [(n.code, n.params) for n in result.totals.notes]
 
 
-def after_filing(amount, day=date(2026, 9, 1)):
-    return TaxPayment(kind="after_filing", amount=amount, paid_on=day)
+def after_filing(amount, day=date(2026, 9, 1), interest=None):
+    return TaxPayment(kind="after_filing", amount=amount, paid_on=day, interest=interest)
 
 
 def one_form_left_out():
@@ -891,11 +988,13 @@ def one_form_left_out():
 @pytest.mark.parametrize("typed, explained", [
     (4050, [("bill_includes_refund", {"refund": 2105})]),   # as CP2000 and line 20 of Form 1040-X print it
     (1945, []), (None, []),                                 # tax less payments, or nothing typed
-    (4210, [("bill_not_explained", {})]),                   # with interest and a penalty
-])
+    (4210, [("bill_not_explained", {})]),                   # 160 more than that: in a letter it is interest and a penalty,
+])                                                          # and Form 1040-X has none
 def test_a_bill_that_takes_the_refund_back_is_settled_once_it_is_paid(changed_by, typed, explained):
     wrong, given = one_form_left_out()
     by_irs = changed_by == "the IRS"
+    if by_irs and typed == 4210:
+        explained = [("bill_includes_interest", {"amount": 160})]
     said = dict(irs_changed=by_irs, amended_before=not by_irs, refund_received=2105, irs_adjusted=IrsAdjusted(
         total_tax=13345, total_payments=11400, owed=typed))
     result = run(wrong, given, FilingHistory(**said, payments=[after_filing(4050)]))
@@ -941,21 +1040,96 @@ CHANGED = dict(irs_changed=True, amended_before=False, irs_adjusted=IrsAdjusted(
     (dict(CHANGED, refund_received=1019), 0, 0, None, ["already_changed_by_irs"]),
     # The refund came as on the return, the bill of 90 later.
     (dict(CHANGED, refund_received=1109, payments=[after_filing(90)]), 0, 0, None, ["already_changed_by_irs"]),
-    (dict(CHANGED, refund_received=1109, payments=[]), 0, -90, "pay", ["already_changed_by_irs"]),
+    (dict(CHANGED, refund_received=1109, payments=[]), 0, -90, None, ["already_changed_by_irs"]),
     # Nothing has come, with and without a notice: the IRS still has the money, so no interest runs.
     (dict(CHANGED, refund_received=0, refund_difference="not_yet_issued"), 0, 1019, None,
      ["refund_not_arrived", "already_changed_by_irs"]),
-    (dict(PLAIN, refund_received=0, refund_difference="not_yet_issued"), -90, 1019, None, ["refund_not_arrived"]),
+    (dict(PLAIN, refund_received=0, refund_difference="not_yet_issued"), -90, 1019, "pay", ["refund_not_arrived"]),
     # Part of it went to another debt: it left the IRS all the same.
     (dict(PLAIN, refund_received=600, refund_difference="treasury_offset"), -90, -90, "pay", []),
 ])
 def test_the_refund_that_was_really_sent(history, difference, still_open, direction, told):
+    # The direction is that of an amendment, so without a difference there is none. A day for paying needs open tax.
     wrong, given = typing_mistake()
     result = run(wrong, given, FilingHistory(**history))
     assert (result.totals.difference, result.totals.still_open, result.totals.direction) == (difference, still_open, direction)
-    assert ("interest_from" in [d.code for d in result.deadlines]) is (direction == "pay")
+    assert ("interest_from" in [d.code for d in result.deadlines]) is (still_open < 0)
     assert [n.code for n in result.totals.notes] == told
     assert not {"refund_difference_unexplained", "refund_offset_unclear"} & unable(result)
+
+
+# He has 68,000 / 6,800, she 20,000 / 1,000. Alone each: tax 6,415, so 385 back, and 20,000 - 15,750 = 4,250, row
+# 4,250-4,300 at 4,275: 427.50 -> 428, so 572 back. Together 88,000 - 31,500 = 56,500, row 56,500-56,550 at 56,525:
+# 2,385 + 12% x 32,675 = 6,306, 7,800 withheld: 1,494 back.
+HE, SHE = common.w2("68000", "6800"), common.w2("20000", "1000", owner="spouse")
+
+
+def together(*documents):
+    return common.facts(*documents, status=common.JOINT, **common.NUMBERS, **common.EIC)
+
+
+def apart(*documents):
+    return common.facts(*documents, status=common.APART, **common.SEPARATE, **common.EIC)
+
+
+@pytest.mark.parametrize("she_filed, difference, told, missing", [
+    (False, 1109, [], []),                                  # 1,494 - 385: all of it is still to come to them
+    (True, None, ["spouse_return_left_out"], ["spouse_return_left_out"]),   # 1,494 - 385 - 572 = 537, by a return not entered
+    (None, None, [], ["spouse_return_unknown"]),
+])
+def test_a_couple_beside_the_return_of_one_of_them(she_filed, difference, told, missing):
+    his, given = filed("mfs", **as_computed(apart(HE))), together(HE, SHE)
+    history = FilingHistory(**PLAIN, refund_received=385, spouse_filed=she_filed)
+    result = run(his, given, history)
+    t = result.totals
+    assert (t.as_filed.overpaid, t.recomputed.overpaid, [n.code for n in t.notes]) == (385, 1494, told)
+    assert (t.difference, t.still_open, t.code, t.direction) == (difference, difference, *(
+        ("in_your_favour", "claim") if difference else (None, None)))
+    assert bool(t.connection) is bool(difference) and ("spouse_return_unknown" in unable(result)) is (she_filed is None)
+    draft = amendment_draft(result, his, history)
+    assert [m.code for m in draft.missing] == missing and (draft.result is None) is bool(missing)
+    if not missing:
+        assert draft.result.refund == 1109
+    # What her Form W-2 brings to a line is no rounding, and no paper that he left out.
+    assert why(result)["1a"] == why(result)["25a"] == ["filing_status_differs"]
+
+
+def test_an_amendment_to_the_joint_return_that_was_already_made():
+    history = FilingHistory(amended_before=True, irs_changed=False, refund_received=1494, spouse_filed=True,
+                            irs_adjusted=IrsAdjusted(total_tax=6306, total_payments=7800))
+    t = run(filed("mfs", **as_computed(apart(HE))), together(HE, SHE), history).totals
+    assert (t.difference, t.still_open, [n.code for n in t.notes]) == (0, None, ["already_amended", "spouse_return_left_out"])
+
+
+@pytest.mark.parametrize("couple, refund, difference", [
+    # Only he earned: 68,000 - 31,500 = 36,500, row 36,500-36,550 at 36,525: 2,385 + 12% x 12,675 = 3,906, so 2,894 back.
+    ((HE,), 2894, -2509),
+    # Both did. By his figures alone 1,109 would seem to be missing, and with hers it is 1,494 - 385 - 572 = 537.
+    ((HE, SHE), 1494, None),
+])
+def test_one_of_a_couple_beside_their_joint_return(couple, refund, difference):
+    joint, given = filed("mfj", **as_computed(together(*couple))), apart(HE)
+    result = run(joint, given, FilingHistory(**PLAIN, filed_on=date(2026, 4, 10), refund_received=refund))
+    t = result.totals
+    assert (t.as_filed.overpaid, t.recomputed.overpaid, t.difference) == (refund, 385, difference)
+    assert t.code == (difference and "in_the_irs_favour")
+    # A comparison is no bill: no amount is open, and no interest runs.
+    assert (t.still_open, t.connection, t.direction, [n.code for n in t.notes]) == (None, [], None, ["separate_beside_joint"])
+    assert "interest_from" not in [d.code for d in result.deadlines]
+
+
+def test_the_papers_of_a_spouse_who_was_not_on_the_return():
+    own, hers = (common.form("1099-INT", owner=o, b1=a) for o, a in (("taxpayer", "100"), ("spouse", "500")))
+    more = {"interest_adjustments": False}
+    his = as_computed(apart(HE))
+    found = run(filed("mfs", **his), together(HE, hers).model_copy(update={"answers": {
+        **together(HE).answers, **{f"taxpayer.{k}": v for k, v in more.items()}}}), FilingHistory(**PLAIN))
+    assert why(found)["2b"] == ["filing_status_differs"]        # nothing of his is missing
+    both = together(HE, own, hers)
+    found = run(filed("mfs", **his), both.model_copy(update={"answers": {
+        **both.answers, **{f"taxpayer.{k}": v for k, v in more.items()}}}), FilingHistory(**PLAIN))
+    line = next(d for d in found.line_diffs if d.line == "2b")
+    assert [(r.code, r.params.get("documents")) for r in line.reasons] == [("documents_differ", ["d1"]), ("filing_status_differs", None)]
 
 
 def test_a_refund_nobody_can_explain():
@@ -982,15 +1156,18 @@ def test_what_the_return_used_of_its_overpayment_itself():
     # Four months late: the 215 paid with the return can come back until August 20, 2029, the tax withheld no longer.
     (date(2026, 8, 20), [TaxPayment(kind="with_return", amount=215, paid_on=date(2026, 8, 20))], date(2029, 6, 1),
      [("claim_limited", {"limit": 215})]),
-    # Two years from a later payment, after the three years are over.
-    (date(2026, 4, 10), [after_filing(300, date(2028, 5, 2))], date(2029, 6, 1), [("claim_limited", {"limit": 300})]),
-    (date(2026, 4, 10), [after_filing(900, date(2028, 5, 2))], date(2029, 6, 1), []),
+    # Two years from a later payment, after the three years are over: 300 of the 385 + 300. The interest in a payment is not
+    # tax that a claim here brings back.
+    (date(2026, 4, 10), [after_filing(300, date(2028, 5, 2), 0)], date(2029, 6, 1), [("claim_limited", {"limit": 300})]),
+    (date(2026, 4, 10), [after_filing(340, date(2028, 5, 2), 40)], date(2029, 6, 1), [("claim_limited", {"limit": 300})]),
+    (date(2026, 4, 10), [after_filing(900, date(2028, 5, 2), 0)], date(2029, 6, 1), [("claim_limited", {"limit": 900})]),
     (None, [], date(2029, 6, 1), []),                                           # not known, and said so
 ])
 def test_a_claim_that_comes_too_late(filed_on, payments, today, told):
     given = facts()
     lines = as_computed(given, l25a=6200, l25d=6200, l33=6200, l34=0, l35a=0, l37=215)
-    result = run(filed(**lines), given, FilingHistory(**PLAIN, filed_on=filed_on, extended=False, payments=payments), today)
+    history = FilingHistory(**PLAIN, filed_on=filed_on, extended=False, abroad=False, disaster=False, payments=payments)
+    result = run(filed(**lines), given, history, today)
     assert result.totals.difference == 600 and notes(result) == told
 
 
@@ -1016,6 +1193,8 @@ def test_no_figure_when_the_calculator_refuses():
     result = run(filed(**as_computed(facts(), **WRONG_WITHHOLDING)), given)
     assert result.computed is None and result.totals.recomputed is None and result.totals.difference is None
     assert result.problems and check(result, "withheld_w2").code == "return_lower"
+    # Nothing that could be entered would bring a draft.
+    assert [m.code for m in amendment_draft(result, filed()).missing] == ["return_not_covered"]
 
 
 # ── an amendment ─────────────────────────────────────────────────────────────
@@ -1108,6 +1287,13 @@ def test_a_switch_back_to_form_1040_names_that_form():
     draft = amendment_draft(run(wrong, given, history), wrong, history)
     assert (draft.op, draft.form, draft.switch, draft.missing, draft.result.bottom_line) == ("amend_1040nr", "1040", True, [], 3025)
     assert draft.result.printable_corrected.form == "1040" and "Form 1040 attached" in draft.result.explanation_points[0]
+    # The residency tool has nothing to work out for a citizen, or for a green card held all year. The figures are the same,
+    # and no citizen signs that they were a resident alien.
+    for citizen, who in ((True, "I was a U.S. citizen or resident for all of 2025."), (False, "I was a resident alien for all of 2025.")):
+        given = facts().model_copy(update={"residency": Residency(status="resident", citizen=citizen)})
+        draft = amendment_draft(run(wrong, given, history), wrong, history)
+        assert (draft.missing, draft.result.bottom_line) == ([], 3025)
+        assert draft.explanation[0] == f"Form 1040 attached, in place of the original Form 1040-NR: {who}"
 
 
 # ── from a workspace ─────────────────────────────────────────────────────────
@@ -1134,10 +1320,19 @@ def test_a_workspace_that_cannot_be_computed_is_still_checked(tmp_path):
     assert result.fica.findings[0].document_id == doc.id and result.computed is None and result.problems
 
 
+def test_a_year_that_is_only_an_estimate_is_not_compared(tmp_path):
+    """The calculator works 2026 too, on forms that are drafts in part. A filed return is not judged by it."""
+    for given in (checkup_facts(Workspace.open(tmp_path, 2026), today=TODAY), facts().model_copy(update={"year": 2026})):
+        result = run(filed(l1a=68000), given)
+        assert [(p.code, p.params) for p in result.problems] == [("year_not_covered", {"year": 2026})]
+        assert unable(result) == {"year_differs", "not_recomputed"}
+        assert (result.computed, result.line_diffs, result.deadlines, result.totals.difference) == (None, [], [], None)
+
+
 # ── the codes ────────────────────────────────────────────────────────────────
 def test_every_code_is_declared_and_used():
     source = open(module.__file__).read()
-    body = source[source.index("# ── the sources"):]
+    body = source[source.index("# ── the sources"):] + open(residence.__file__).read()  # CHOICE_CLOSED
     for name in (n for n in module.__all__ if n.isupper() and n not in ("FICA_ROUTE", "FICA_REPAID")):
         for code in getattr(module, name):
             assert f'"{code}"' in body, f"{name}: {code} is never said"

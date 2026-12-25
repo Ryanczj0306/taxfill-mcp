@@ -30,6 +30,24 @@ def test_jp3b_a_midyear_stub_reproduces_the_known_w2():
     IncomeSnapshot(w2s=[W2Facts(**r.w2)])
 
 
+def test_a_403b_has_its_own_codes():
+    # Instructions for Forms W-2 and W-3 (2026), Box 1: "do not include elective deferrals (such as employee contributions to a
+    # section 401(k) or 403(b) plan)"; Box 12: "Code E—Elective deferrals under a section 403(b) salary reduction agreement",
+    # "Code BB—Designated Roth contributions under a section 403(b) plan".
+    stub = {**SEMI_STUB, "pretax_403b_ytd": "4800", "roth_403b_ytd": "600"}
+    del stub["pretax_401k_ytd"], stub["roth_401k_ytd"]
+    per = {"pretax_403b": "400", "section_125": "100", "hsa_cafeteria": "50", "roth_403b": "50"}
+    r = paystub_to_w2(stub, {**SEMI_JOB, "deductions_per_period": per}, 2026)
+    # The same money as in the 401(k) case above, so the same boxes 1 to 6; only the codes are others.
+    assert (r.w2["box1"], r.w2["box3"], r.w2["box5"]) == (82800, 92400, 92400)
+    assert r.w2["box12"] == [{"code": "E", "amount": 9600}, {"code": "BB", "amount": 1200}, {"code": "W", "amount": 1200}]
+    assert "pre-tax 403(b) 9,600" in r.work and r.totals["pretax_403b"] == 9600 and r.totals["roth_403b"] == 1200
+    IncomeSnapshot(w2s=[W2Facts(**r.w2)])
+    # Without a 403(b) the answer has the keys it always had.
+    assert set(paystub_to_w2(SEMI_STUB, SEMI_JOB, 2026).totals) == {
+        "gross", "pretax_401k", "section_125", "hsa_cafeteria", "health_fsa", "dependent_care_fsa", "commuter_132f", "roth_401k"}
+
+
 def test_jp3b_an_ended_job_is_not_annualized():
     ended = {**SEMI_JOB, "end": "2026-06-30"}
     r = paystub_to_w2(SEMI_STUB, ended, 2026)

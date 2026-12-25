@@ -221,7 +221,7 @@ class FillResult(BaseModel):
             "written to the PDF (checkboxes: the on_state or '/Off')."
         )
     )
-    rehearsal: bool = Field(default=False, description="JT0a: a rehearsal fill of a DRAFT form, stamped NOT FOR FILING.")
+    rehearsal: bool = Field(default=False, description="JT0a: a rehearsal fill (a DRAFT form, or a final form of a planning-only year), stamped NOT FOR FILING.")
     warnings: list[str] = Field(
         default_factory=list,
         description="Non-fatal notes, e.g. IRS whole-dollar rounding adjustments.",
@@ -658,6 +658,18 @@ def _inherited_attr(annot: object, key: str) -> object | None:
         parent = node.get("/Parent")  # type: ignore[union-attr]
         node = parent.get_object() if parent is not None else None
     return None
+
+
+def state_alignment(annot: DictionaryObject) -> None:
+    """P-048 (2026-12-23): a written box states the text alignment (/Q) it inherits, when it states none itself.
+
+    /Q may sit on the field alone, with the box on the page a kid widget below it. pdfium looks it up there; macOS
+    PDFKit (Preview) draws a filled box itself and reads /Q on the box only, so a right-aligned amount was drawn from
+    the left: beside the "$" instead of the ".00" on DE PIT-NON 2023 lines 61-72, and in other cells on a right-aligned
+    comb (an OR-40 amount of 123 stood in the three cells of the millions). The alignment is the form's own, copied to
+    where both read it; left (0) is the default and stays unstated."""
+    if annot.get("/Q") is None and (alignment := _alignment(_inherited_attr(annot, "/Q"))):
+        annot[NameObject("/Q")] = NumberObject(alignment)
 
 
 def visible_box(page: object) -> tuple[float, float, float, float]:
@@ -1344,6 +1356,8 @@ def _and(names: Sequence[str]) -> str:
 
 
 REHEARSAL_STAMP = "REHEARSAL — DRAFT FORM — NOT FOR FILING"
+# The same rehearsal on a form that is already final: what is not ready is the year's knowledge, not the form.
+PLANNING_STAMP = "REHEARSAL — PLANNING ONLY — NOT FOR FILING"
 # KG5 (Phase K JK16, 2026-10-25): every page of every PDF the pack-less fallback writes carries this stamp, drawn into
 # the content stream (taxfill_core.stamp); no parameter turns it off.
 UNMAPPED_STAMP = "UNMAPPED DRAFT \u2014 NOT FILING-GRADE"
@@ -1425,7 +1439,7 @@ def fill_form(
     ``rehearsal`` (JT0a) is CORE-ONLY — no MCP tool passes it: a DRAFT pack (source_status draft) may be
     filled in a provisional year to rehearse the drafts-first authoring, every page stamped
     "REHEARSAL — DRAFT FORM — NOT FOR FILING". JT3d: so may a FINAL pack whose year is planning-only
-    (:func:`rehearsal_only`). It never unlocks a filing-grade fill, and a pack that fills normally refuses it.
+    (:func:`rehearsal_only`), stamped "REHEARSAL — PLANNING ONLY — NOT FOR FILING". It never unlocks a filing-grade fill, and a pack that fills normally refuses it.
     """
     if isinstance(pack, HandFillPack):
         if rehearsal:
@@ -1636,6 +1650,11 @@ def fill_form(
     # the separators printed in its box (the IRS SSN boxes) to the grid those separators imply.
     combs_aligned = _align_comb_cells(writer, blank_pdf, text_updates) if text_updates else []
     if text_updates:
+        for page in writer.pages:
+            for ref in page.get("/Annots") or []:
+                annot = ref.get_object()
+                if annot.get("/Subtype") == "/Widget" and _qualified_name(annot) in text_updates:
+                    state_alignment(annot)  # P-048
         # auto_regenerate=False: do not let pypdf toggle NeedAppearances per
         # call; we set the flag once, explicitly, below (dev plan section 10).
         writer.update_page_form_field_values(None, text_updates, auto_regenerate=False)
@@ -1656,9 +1675,14 @@ def fill_form(
         # pass, so a viewer guard hidden there does not count as covering it.
         from taxfill_core.stamp import draw_stamp  # noqa: PLC0415
 
-        draw_stamp(writer, blank_pdf, REHEARSAL_STAMP, what=f"{pack.form} {pack.tax_year}")
-        warnings.append(f"{REHEARSAL_STAMP}: drafts-first rehearsal of {pack.form} {pack.tax_year} "
-                        f"(draft Created {pack.draft_created}).")
+        draft = pack.source_status == "draft"
+        stamp = REHEARSAL_STAMP if draft else PLANNING_STAMP
+        draw_stamp(writer, blank_pdf, stamp, what=f"{pack.form} {pack.tax_year}")
+        warnings.append(
+            f"{stamp}: drafts-first rehearsal of {pack.form} {pack.tax_year} (draft Created {pack.draft_created})."
+            if draft else
+            f"{stamp}: rehearsal of {pack.form} {pack.tax_year}. The form is the IRS's final one, but {pack.tax_year} is "
+            f"open for planning only: its figures are not filing-grade yet.")
 
     write_output(out_path, writer.write)
     return FillResult(

@@ -36,11 +36,11 @@ const NAMES: Record<string, string> = {
 
   // pay and withholding
   "Wages, tips, other compensation": "工资、小费和其他报酬",
-  "Federal income tax withheld": "已代扣的联邦所得税",
+  "Federal income tax withheld": "已预扣的联邦所得税",
   "Social Security wages": "计入社会安全税的工资",
-  "Social Security tax withheld": "已代扣的社会安全税",
+  "Social Security tax withheld": "已预扣的社会安全税",
   "Medicare wages and tips": "计入医疗保险税的工资和小费",
-  "Medicare tax withheld": "已代扣的医疗保险税",
+  "Medicare tax withheld": "已预扣的医疗保险税",
   "Social Security tips": "计入社会安全税的小费",
   "Allocated tips (not in box 1)": "分配的小费（不包含在第 1 格）",
   "Dependent care benefits": "受抚养人照护福利",
@@ -51,25 +51,29 @@ const NAMES: Record<string, string> = {
   "Third-party sick pay": "第三方支付的病假工资",
   Other: "其他",
   "Treasury Tipped Occupation Code(s)": "财政部小费职业代码",
+  "TTOC (Treasury Tipped Occupation Code(s))": "财政部小费职业代码",
   State: "州",
   "State wages, tips, etc.": "州工资、小费等",
-  "State income tax": "已代扣的州所得税",
+  "State income tax": "已预扣的州所得税",
   "Local wages, tips, etc.": "地方工资、小费等",
-  "Local income tax": "已代扣的地方所得税",
+  "Local income tax": "已预扣的地方所得税",
   "Locality name": "地方名称",
   "Name of locality": "地方名称",
-  "Federal tax withheld": "已代扣的联邦税",
-  "State tax withheld": "已代扣的州税",
-  "Local tax withheld": "已代扣的地方税",
-  "State income tax withheld": "已代扣的州所得税",
-  "Local income tax withheld": "已代扣的地方所得税",
-  "Voluntary federal income tax withheld": "自愿代扣的联邦所得税",
+  "Name of locality (first of two lines)": "地方名称（两行中的第一行）",
+  "Federal tax withheld": "已预扣的联邦税",
+  "State tax withheld": "已预扣的州税",
+  "State tax withheld (first of two lines)": "已预扣的州税（两行中的第一行）",
+  "Local tax withheld (first of two lines)": "已预扣的地方税（两行中的第一行）",
+  "State income tax withheld": "已预扣的州所得税",
+  "Local income tax withheld": "已预扣的地方所得税",
+  "Voluntary federal income tax withheld": "自愿预扣的联邦所得税",
   "State/Payer's state no.": "州和付款方的州编号",
+  "State/Payer's state no. (first of two lines)": "州和付款方的州编号（两行中的第一行）",
   "State/Payer's state identification no.": "州和付款方的州编号",
   "State income": "州收入",
-  "State distribution": "州提款金额",
-  "Local distribution": "地方提款金额",
-  "State income tax withheld (first of two state lines)": "已代扣的州所得税（两行中的第一行）",
+  "State distribution (first of two lines)": "州提款金额（两行中的第一行）",
+  "Local distribution (first of two lines)": "地方提款金额（两行中的第一行）",
+  "State income tax withheld (first of two state lines)": "已预扣的州所得税（两行中的第一行）",
   "State identification no. (first of two state lines)": "州编号（两行中的第一行）",
   "State (first of two state lines)": "州（两行中的第一行）",
 
@@ -79,6 +83,7 @@ const NAMES: Record<string, string> = {
   "Exemption code (chapter 3)": "免税代码（第 3 章）",
   "Tax rate (chapter 3)": "税率（第 3 章）",
   "Exemption code (chapter 4)": "免税代码（第 4 章）",
+  "Total withholding credit (combine boxes 7a, 8, and 9)": "可以抵税的预扣税总额（第 7a、8、9 格合计）",
   "Recipient's country code": "收款人的国家代码",
 
   // interest, dividends, sales
@@ -94,7 +99,8 @@ const NAMES: Record<string, string> = {
   "Section 199A dividends": "199A 条款股息",
   "Foreign tax paid": "已交的外国税",
   "Exempt-interest dividends": "免税利息股息",
-  "Applicable checkbox on Form 8949 (A, B, D or E)": "对应 Form 8949 的哪一格（A、B、D 或 E）",
+  "Applicable checkbox on Form 8949 (A, B, D, E, or X if the holding period is unknown)":
+    "对应 Form 8949 的哪一格（A、B、D、E；不知道持有多久时是 X）",
   "Description of property": "资产描述",
   "Date acquired": "买入日期",
   "Date sold or disposed": "卖出日期",
@@ -117,6 +123,7 @@ const NAMES: Record<string, string> = {
   // other income
   "Nonemployee compensation": "非雇员报酬",
   "Unemployment compensation": "失业救济金",
+  "Family leave benefits": "政府带薪家庭假计划发放的福利金",
   "State or local income tax refunds/credits/offsets": "州或地方所得税的退税、抵免或抵销",
   Rents: "租金",
   Royalties: "版税",
@@ -222,7 +229,9 @@ const NAMES: Record<string, string> = {
     "假设在第 1 格的日期行使，每股的行使价",
 
   // health insurance
-  "Marketplace state": "保险市场所在的州",
+  VOID: "作废（VOID）",
+  CORRECTED: "更正（CORRECTED）",
+  "Marketplace identifier (state name or abbreviation)": "保险市场（州的名称或缩写）",
   "Marketplace-assigned policy number": "保险市场给的保单号",
   "Annual premium total": "全年保费合计",
   "Annual SLCSP premium total": "全年 SLCSP（基准银级计划）保费合计",
@@ -285,28 +294,38 @@ const NAMES: Record<string, string> = {
   "28% rate gain": "按 28% 税率征税的利得",
   "Unrecaptured section 1250 gain": "未收回的第 1250 条利得",
   "Net section 1231 gain (loss)": "第 1231 条净利得（亏损）",
-  "Other income (loss) (code letters; amounts on the attached statement)": "其他收入（亏损）（填字母代码，金额见附表）",
+  "Other income (loss) (code and amount; * or STMT: see the attached statement)":
+    "其他收入（亏损）（代码和金额；有 * 或 STMT 时再看所附的说明）",
   "Section 179 deduction": "第 179 条扣除",
-  "Other deductions (code letters; amounts on the attached statement)": "其他扣除（填字母代码，金额见附表）",
-  "Self-employment earnings (loss)": "自雇收入（亏损）",
-  "Credits (code letters; amounts on the attached statement)": "抵免（填字母代码，金额见附表）",
+  "Other deductions (code and amount; * or STMT: see the attached statement)":
+    "其他扣除（代码和金额；有 * 或 STMT 时再看所附的说明）",
+  "Self-employment earnings (loss), code A only": "自雇收入（亏损），只填代码 A 的金额",
+  "Credits (code and amount; * or STMT: see the attached statement)":
+    "抵免（代码和金额；有 * 或 STMT 时再看所附的说明）",
   "Schedule K-3 is attached if checked": "附有 Schedule K-3",
-  "Alternative minimum tax (AMT) items (code letters)": "替代性最低税（AMT）项目（填字母代码）",
-  "Alternative minimum tax adjustment (code letters)": "替代性最低税调整（填字母代码）",
-  "Tax-exempt income and nondeductible expenses (code letters)": "免税收入和不可扣除的费用（填字母代码）",
-  Distributions: "分配",
-  "Other information (code letters)": "其他信息（填字母代码）",
+  "Foreign transactions (code and amount; P taxes paid, Q taxes accrued)": "外国交易（代码和金额；P 是已交的外国税，Q 是应交的外国税）",
+  "Alternative minimum tax (AMT) items (code and amount; * or STMT: see the attached statement)":
+    "替代性最低税（AMT）项目（代码和金额；有 * 或 STMT 时再看所附的说明）",
+  "Alternative minimum tax adjustment (code and amount; * or STMT: see the attached statement)":
+    "替代性最低税调整（代码和金额；有 * 或 STMT 时再看所附的说明）",
+  "Tax-exempt income and nondeductible expenses (code and amount; * or STMT: see the attached statement)":
+    "免税收入和不可扣除的费用（代码和金额；有 * 或 STMT 时再看所附的说明）",
+  "Distributions (code and amount; * or STMT: see the attached statement)":
+    "分配（代码和金额；有 * 或 STMT 时再看所附的说明）",
+  "Other information (code and amount; * or STMT: see the attached statement)":
+    "其他信息（代码和金额；有 * 或 STMT 时再看所附的说明）",
   "Foreign taxes paid or accrued": "已交或应交的外国税",
-  "Items affecting shareholder basis (code letters; code D is distributions)": "影响股东成本基础的项目（填字母代码，D 是分配）",
+  "Items affecting shareholder basis (code and amount; code D is distributions)": "影响股东成本基础的项目（代码和金额；D 是分配）",
   "More than one activity for at-risk purposes": "风险规则下有多项活动",
   "More than one activity for passive activity purposes": "被动活动规则下有多项活动",
   "Other portfolio and nonbusiness income": "其他投资和非经营收入",
-  "Directly apportioned deductions (code letters; A depreciation, B depletion, C amortization)":
-    "直接分摊的扣除（填字母代码：A 折旧，B 折耗，C 摊销）",
+  "Directly apportioned deductions (code and amount; A depreciation, B depletion, C amortization)":
+    "直接分摊的扣除（代码和金额；A 折旧，B 折耗，C 摊销）",
   "Estate tax deduction": "遗产税扣除",
-  "Final year deductions (code letters; amounts on the attached statement)": "最后一年的扣除（填字母代码，金额见附表）",
-  "Credits and credit recapture (code letters; A estimated taxes, B backup withholding)":
-    "抵免和抵免收回（填字母代码：A 预缴税，B 备用预扣税）",
+  "Final year deductions (code and amount; * or STMT: see the attached statement)":
+    "最后一年的扣除（代码和金额；有 * 或 STMT 时再看所附的说明）",
+  "Credits and credit recapture (code and amount; A estimated taxes, B backup withholding)":
+    "抵免和抵免收回（代码和金额；A 预缴税，B 备用预扣税）",
 
   // card payments, education accounts
   "Payment settlement entity (PSE)": "填表方是支付结算机构（PSE）",
@@ -316,6 +335,7 @@ const NAMES: Record<string, string> = {
   "Gross amount of payment card/third party network transactions": "银行卡或第三方平台收款总额",
   "Card Not Present transactions": "无卡交易",
   "Cash tips": "现金小费",
+  "Overtime compensation": "加班费",
   "TTOC (Treasury Tipped Occupation Code) 1": "财政部小费职业代码 1",
   "TTOC (Treasury Tipped Occupation Code) 2": "财政部小费职业代码 2",
   "Merchant category code": "商户类别代码",
@@ -342,8 +362,10 @@ const NAMES: Record<string, string> = {
   "Federal income tax": "联邦所得税",
   "401(k) pre-tax": "401(k) 税前缴款",
   "401(k) Roth": "401(k) Roth 缴款",
+  "403(b) pre-tax": "403(b) 税前缴款",
+  "403(b) Roth": "403(b) Roth 缴款",
   "Cafeteria-plan (section 125) premiums": "自选福利计划（第 125 条）保费",
-  "HSA (through payroll)": "从工资存入 HSA 的钱",
+  "HSA through the cafeteria plan (pre-tax)": "通过自选福利计划从税前工资存入 HSA 的钱",
   "Health FSA": "医疗 FSA",
   "Dependent care FSA": "受抚养人照护 FSA",
   "Commuter (section 132(f))": "通勤福利（第 132(f) 条）",
@@ -353,7 +375,8 @@ const NAMES: Record<string, string> = {
   "Statement type: trade_confirmation | transfer_confirmation | year_end_fmv":
     "对账单类型，填：trade_confirmation（交易确认）、transfer_confirmation（转账确认）或 year_end_fmv（年末市值）",
   "Custodian (trustee) name": "托管机构名称",
-  "Account type: traditional | roth | sep | simple": "账户类型，填：traditional（传统）、roth、sep 或 simple",
+  "Account type: traditional | roth (also a Roth SEP or Roth SIMPLE IRA) | sep | simple":
+    "账户类型，填：traditional（传统）、roth（Roth SEP 和 Roth SIMPLE IRA 也填 roth）、sep 或 simple",
   "Trade or transfer date (YYYY-MM-DD)": "交易或转账日期（年-月-日，如 2026-03-15）",
   "Transaction: contribution | recharacterization | conversion | distribution | rollover | transfer":
     "交易种类，填：contribution（缴款）、recharacterization（改变性质）、conversion（转换）、distribution（提款）、rollover（转存）或 transfer（转移）",

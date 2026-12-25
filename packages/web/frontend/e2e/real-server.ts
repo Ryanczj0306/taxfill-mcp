@@ -5,6 +5,7 @@ import { join } from "node:path";
 import { createInterface } from "node:readline";
 import { promisify } from "node:util";
 import { expect, test as base, type Page } from "@playwright/test";
+import { watch } from "./engines";
 
 const REPO = join(import.meta.dirname, "../../../..");
 const PYTHON =
@@ -88,10 +89,7 @@ export const test = base.extend<{ app: App; problems: string[] }>({
   // As in app.spec.ts: a console error, a CSP refusal, an exception or a request to anywhere else fails the test.
   problems: [
     async ({ page, app }, use) => {
-      const problems: string[] = [];
-      page.on("console", (m) => ["error", "warning"].includes(m.type()) && problems.push(m.text()));
-      page.on("pageerror", (e) => problems.push(String(e)));
-      page.on("request", (r) => r.url().startsWith(app.origin) || problems.push(`left this origin: ${r.url()}`));
+      const problems = watch(page, (url) => url.startsWith(app.origin));
       await use(problems);
       expect(problems).toEqual([]);
     },
@@ -114,11 +112,7 @@ export const storyTest = base.extend<{ folder: string; servers: App[]; problems:
   },
   // For the test to look at and to empty: a server that was stopped leaves refused connections in the console.
   problems: async ({ page }, use) => {
-    const problems: string[] = [];
-    page.on("console", (m) => ["error", "warning"].includes(m.type()) && problems.push(m.text()));
-    page.on("pageerror", (e) => problems.push(String(e)));
-    page.on("request", (r) => /^http:\/\/127\.0\.0\.1:/.test(r.url()) || problems.push(`left this computer: ${r.url()}`));
-    await use(problems);
+    await use(watch(page, (url) => /^http:\/\/127\.0\.0\.1:/.test(url)));
   },
 });
 export const h1 = (page: Page) => page.getByRole("heading", { level: 1 });

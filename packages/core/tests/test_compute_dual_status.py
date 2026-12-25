@@ -7,6 +7,7 @@ from test_compute_nonresident import (  # noqa: F401 - the fixture works by bein
     _read_the_law_once,
     amounts,
     codes,
+    left_open,
     noted,
     person,
     w2,
@@ -71,6 +72,37 @@ def test_both_forms():
     assert {form: e["special_processing.other_text"] for form, e in done.entries.items()} == {
         "f1040": "Dual Status Return", "f1040nr": "Dual Status Stmt"}
     assert {"dual_status_paper_only", "dual_status_statement_withholding", "form_8843_goes_with_it"} <= noted(done)
+
+
+@pytest.mark.parametrize("said, box, open_", [(True, True, False), (False, False, False), (None, False, True), ("unknown", False, True)])
+def test_the_box_about_the_main_home(said, box, open_):
+    # Form 1040 (2025), p. 1: "Check here if your main home, and your spouse's if filing a joint return, was in the U.S. for more
+    # than half of 2025." The instructions (pp. 6 and 13) leave no return out. No amount hangs on it, so it may stay open.
+    given = facts(PAID, nonresident_period_state_tax=Decimal(500), main_home_in_us=said if isinstance(said, bool) else None)
+    if said == "unknown":
+        given.unknown.append("taxpayer.main_home_in_us")
+    done = compute_return(given)
+    assert done.outcome.amount == 1680 and ("main_home_in_us" in done.boxes["f1040"]) is box  # the amount of test_both_forms
+    assert "main_home_in_us" not in done.boxes.get("f1040nr", [])
+    assert [n.params for n in done.notes if n.code == "main_home_not_answered"] == (
+        [{"questions": ["taxpayer.main_home_in_us"]}] if open_ else [])
+
+
+@pytest.mark.parametrize("wages, bank, box", [
+    ("19103", None, True), ("19104", None, False), ("15000", "4103", True), ("15000", "4104", False), ("60000", None, False)])
+@pytest.mark.parametrize("status", ["single", "married_filing_separately"])
+def test_below_the_income_limit_the_box_against_the_earned_income_credit(wages, bank, box, status):
+    # Instructions for Form 1040 (2025), Step 1, question 1 (p. 40): without a child "is the amount on Form 1040 or 1040-SR, line
+    # 11b, less than $19,104"? "No. STOP" names no box. Below it question 4 asks about a nonresident for any part of the year, and
+    # p. 44 says: "Otherwise, stop; you can't take the EIC. Check the box on line 27c." That comes before the filing status.
+    papers = [w2(b1=wages, b2="1500"), *([interest(b1=bank)] if bank else [])]
+    spouse = {"spouse_itemizes": False, "community_property_state": False} if status != "single" else {}
+    said = {"nonresident_period_wages": Decimal(5000), "nonresident_period_withholding": Decimal(500), **spouse,
+            **({"nonresident_period_interest": Decimal(0), "nonresident_period_other_withholding": Decimal(0),
+                "interest_adjustments": False, "foreign_trust": False} if bank else {})}
+    done = compute_return(facts(*papers, status=status, **said))
+    assert ("27c" in done.boxes["f1040"]) is box and not amounts(done, "f1040").get("27a")
+    assert "27c" not in done.boxes.get("f1040nr", [])
 
 
 def test_the_split_is_asked():
@@ -200,11 +232,20 @@ def test_interest_and_dividends_in_both_parts_of_the_year():
         "1a": 20000, "1z": 20000, "9": 20000, "11a": 20000, "11b": 20000, "12": 500, "14": 500, "15": 19500,
         "23a": 90, "23d": 90, "24": 90, "25a": 2000, "25d": 2000}
     assert (some(done, "sched_a", "5a", "17"), some(done, "sched_a_nr", "1a", "8")) == ((1500, 1500), (500, 500))
-    assert {"interest_not_taxed", "payer_treated_as_us_person", "dual_status_paper_only"} <= noted(done)
+    assert {"interest_not_taxed", "payer_form_fits_now", "dual_status_paper_only"} <= noted(done)
     for form, name, question in (("f1040", "2b", "interest"), ("f1040", "3b", "dividends"), ("sched_nec", "1a.c", "dividends"),
                                  ("f1040", "3a", "qualified_dividends")):
         found = done.forms[form][name].source
         assert found.op == "period_share" and f"taxpayer.nonresident_period_{question}" in {r.question for r in found.inputs}
+
+
+def test_school_costs_bring_no_credit_in_a_split_year():
+    # i1040nr (2025) p. 14: a dual-status taxpayer "can't take ... any education credit". The figures of test_both_forms.
+    school = FactDocument(id="t", kind="1098-T", payer="Example University", boxes={"1": "9000", "5": "12000"})
+    said = {"nonresident_period_state_tax": Decimal(500), "other_items": ["education_costs"], "education_expenses": Decimal(4000)}
+    done = compute_return(facts(PAID, school, **said))
+    assert some(done, "f1040", "16", "24", "37") == (7680, 7680, 1680) and "f8863" not in done.forms
+    assert {"education_credit_not_open", "scholarship_above_tuition"} <= noted(done)
 
 
 def test_which_part_the_income_belongs_to_is_asked():
@@ -229,8 +270,9 @@ def test_all_of_it_before_the_starting_date():
     # Withheld 6,000 and 240 by the broker: 1,540 owed.
     who = arrival().model_copy(update={"country": "China"})
     docs = PAID, interest(b1="400"), dividends(b1a="1000", b1b="600", b4="240")
-    said = {**ORDINARY, **part(interest=400, dividends=1000)}
-    assert codes(facts(*docs, who=who, **said)) == {"treaty_investment_rates"}
+    said = {**ORDINARY, **part(interest=400, dividends=1000), "main_home_in_us": True}
+    done = compute_return(facts(*docs, who=who, **said))  # not decided: 30%, as without the claim
+    assert some(done, "f1040", "23") == (300,) and left_open(done) == {"treaty_not_claimed": ["taxpayer.treaty_investment_rates"]}
     done = compute_return(facts(*docs, who=who, treaty_investment_rates="claim", **said))
     assert some(done, "f1040", "2b", "3a", "3b", "9", "16", "23", "24", "25b", "25d", "37") == (
         None, None, None, 60000, 7680, 100, 7780, 240, 6240, 1540)

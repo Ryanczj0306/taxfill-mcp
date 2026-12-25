@@ -592,13 +592,13 @@ def test_p018_the_election_statement_names_the_6013h_declaration_too():
     assert "that you both qualify to make the choice" in statement and "dual-status spouse(s)" in statement
 
 
-# ── Phase J JT2b: TY2026 from the draft Form 4868 and Form 1040-V ──
+# ── Phase J JT2b: TY2026 from Form 4868 and Form 1040-V (first read on their drafts, both final now) ──
 
 def test_jt2b_a_2026_balance_due_gets_the_due_date_and_the_payment_address():
     r = _only([FilingManifestItem(form="1040", tax_year=2026, bottom_line=-800, state="California")])
-    assert "Louisville, KY 40293-1000" in r.mailing_address          # the draft 1040-V (2026)
+    assert "Louisville, KY 40293-1000" in r.mailing_address          # Form 1040-V (2026)
     assert any("2027-04-15" in d for d in r.deadlines)
-    assert any("2027-06-15" in d for d in r.deadlines)                # abroad: the draft 4868
+    assert any("2027-06-15" in d for d in r.deadlines)                # abroad: Form 4868 (2026), page 2
     assert any('"United States Treasury"' in p and '"2026 Form 1040"' in p for p in r.payment)
     texas = _only([FilingManifestItem(form="1040", tax_year=2026, bottom_line=-50, state="TX")])
     assert "P.O. Box 1214, Charlotte, NC 28201-1214" in texas.mailing_address

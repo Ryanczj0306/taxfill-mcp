@@ -77,7 +77,8 @@ test("the whole checkup: type the return, say what happened, answer the rounds, 
   await page.getByRole("radio", { name: t("history.payment.with_return") }).check();
   await page.getByLabel(t("history.payment.amount"), { exact: true }).fill("215");
   await page.getByLabel(t("history.payment.date")).fill("2026-04-10");
-  await page.getByLabel(t("history.refund")).fill("0");
+  // The return has 215 to pay, so nobody is asked for a refund.
+  await expect(page.getByText(t("history.no_refund", { amount: "$215" }))).toBeVisible();
   await group("history.irs_changed").getByRole("radio", { name: t("no"), exact: true }).check();
   await group("history.amended_before").getByRole("radio", { name: t("no"), exact: true }).check();
   await page.getByRole("button", { name: t("history.save") }).click();
@@ -101,7 +102,7 @@ test("the whole checkup: type the return, say what happened, answer the rounds, 
     const name = (await card.getByRole("heading", { level: 3 }).textContent())!;
     if ((await card.getByRole("radio", { name: t("no"), exact: true }).count()) > 0) await card.getByRole("radio", { name: t("no"), exact: true }).check();
     else {
-      await card.getByRole("checkbox").last().check();
+      await card.getByRole("checkbox").first().check(); // none of these
       await card.getByRole("button", { name: t("questions.save_list") }).click();
     }
     await expect(page.getByRole("region", { name }).getByText(answered, { exact: true })).toBeVisible();
@@ -111,7 +112,7 @@ test("the whole checkup: type the return, say what happened, answer the rounds, 
   await expect(page.getByText(t("questions.none"))).toBeVisible();
 
   await page.getByRole("button", { name: t("interview.next", { title: t("checkup.part.results") }) }).click();
-  await expect(page.getByRole("heading", { name: t("results.summary.differences_found") })).toBeVisible();
+  await expect(page.getByText(t("results.summary.differences_found"), { exact: true })).toBeVisible();
   for (const amount of ["$215", "$385", "$600"]) await expect(page.locator("main")).toContainText(amount);
 
   // The menu leads back, and the return can be removed with everything said about it.
@@ -139,8 +140,9 @@ test("an answer brings the next question below it, and nothing answered moves", 
   await costs.getByLabel(t("q.itemized_amounts.option.charity")).fill("$12,000");
   await costs.getByRole("button", { name: t("questions.save_list") }).click();
   for (const key of ["q.blind.prompt", "q.claimed_as_dependent.prompt"] as const) await region(key).getByRole("radio", { name: t("no"), exact: true }).check();
-  await region("q.other_items.prompt").getByRole("checkbox").last().check();
+  await region("q.other_items.prompt").getByRole("checkbox", { name: t("q.other_items.none") }).check();
   await region("q.other_items.prompt").getByRole("button", { name: t("questions.save_list") }).click();
+  await region("q.main_home_in_us.prompt").getByRole("radio", { name: t("yes"), exact: true }).check(); // for a box on page 1
   await expect(region("q.charity_not_cash.prompt")).toBeVisible();
   expect(await prompts.allTextContents()).toEqual([...first, t("q.charity_not_cash.prompt")]);
 
@@ -156,7 +158,7 @@ test("an answer brings the next question below it, and nothing answered moves", 
 });
 
 test("a filled form is read, looked over, saved, and its file is kept nowhere", async ({ page, app }) => {
-  test.skip(!process.env.TAXFILL_BLANKS_CACHE, "needs the official blank forms: set TAXFILL_BLANKS_CACHE");
+  test.skip(!process.env.TAXFILL_BLANKS_CACHE && !process.env.CI, "needs the official blank forms: set TAXFILL_BLANKS_CACHE");
   test.setTimeout(90_000);
   const pdf = join(app.workspace, "..", "return.pdf");
   await taxfill(app.workspace, "call", "fill_form", JSON.stringify({

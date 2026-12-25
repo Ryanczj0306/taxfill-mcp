@@ -128,7 +128,7 @@ from pathlib import Path
 import pypdfium2 as pdfium
 import pypdfium2.raw as pdfium_c
 
-from taxfill_core.datadir import data_root, home_display, knowledge_dir, user_path
+from taxfill_core.datadir import data_root, home_display, knowledge_dir, read_yaml, user_path
 from taxfill_core.packbuild import extract_fields
 
 __all__ = [
@@ -1360,7 +1360,7 @@ def load_table(path: str | Path | None = None) -> dict | None:
     if not p.is_file():
         return None
     try:
-        data = yaml.safe_load(p.read_text(encoding="utf-8"))
+        data = read_yaml(p)
     except yaml.YAMLError:
         return None
     return data if isinstance(data, dict) else None

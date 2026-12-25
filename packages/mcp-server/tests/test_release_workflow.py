@@ -284,7 +284,7 @@ def test_the_build_job_checks_the_tag_first_and_packs_and_checks_the_bundle_befo
     build = _workflow(RELEASE_YML)["jobs"]["build"]
     steps = [s.get("run", "") for s in build["steps"]]
     order = [next(i for i, run in enumerate(steps) if needle in run)
-             for needle in ("scripts/release_notes.py", "npm ci && npm run build", "scripts/stage_data.py", "twine check",
+             for needle in ("scripts/release_notes.py", "npm ci && npm run build", "scripts/stage_data.py", "uvx twine@7.0.0 check",
                             "scripts/release_smoke.py", "mcpb@")]
     assert order == sorted(order), f"build steps out of order: {order}"
     assert "merge-base --is-ancestor" in steps[order[0]]

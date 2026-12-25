@@ -109,7 +109,7 @@ doubts:
   or a year-end correction changes it. Only the Form W-2 (due February 1, 2027) is final.'
 - Box 1 can be higher than this if the employer adds taxable benefits at year-end that the stub does not show (for
   example group-term life insurance over 50,000).
-- The task gave only the pay rhythm and the date of this stub; the amounts are invented here.
+- The amounts are invented.
 - December 25, 2026 is a federal holiday. A payment moved to the day before (December 24) is still 2026 pay. A pay
   day that falls on January 1, 2027 but is paid on December 31, 2026 would count for 2026.
 must_not_be:

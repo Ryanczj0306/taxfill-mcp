@@ -17,10 +17,10 @@ from datetime import date
 from decimal import Decimal
 from typing import Annotated, Any, Literal, get_args
 
-from pydantic import BaseModel, BeforeValidator, ConfigDict, Field, StringConstraints, ValidationError
+from pydantic import BaseModel, BeforeValidator, ConfigDict, Field, StringConstraints, ValidationError, ValidationInfo, field_validator
 
 from taxfill_core.calc import irs_round
-from taxfill_core.checkup import FicaPart, FilingHistory, IrsAdjusted, TaxPayment, first_payment_day
+from taxfill_core.checkup import FicaPart, FilingHistory, IrsAdjusted, TaxPayment, first_payment_day, postponed_days
 from taxfill_core.compute.models import STATUS_OF_BOX, FilingStatus
 from taxfill_core.compute.questions import _money as _read_money  # private in core: one reading of a typed amount
 from taxfill_core.compute.years import RETURN_YEARS
@@ -307,6 +307,15 @@ class _Payment(_Model):
     kind: Literal["with_return", "after_filing"]
     amount: Money
     paid_on: Day
+    interest: Money | None = Field(default=None, description="Of the amount, interest and penalties.")
+
+    @field_validator("interest")
+    @classmethod
+    def _part_of_it(cls, value: str | None, info: ValidationInfo) -> str | None:
+        whole = info.data.get("amount")  # missing when it is wrong itself
+        if value is not None and whole is not None and Decimal(value) > Decimal(whole):
+            raise ValueError("more than the payment")
+        return value
 
 
 class _Adjusted(_Model):
@@ -330,6 +339,9 @@ class History(_Model):
 
     filed_on: Day | None = None
     extended: bool | None = None
+    abroad: bool | None = None
+    disaster: bool | None = None
+    disaster_until: Day | None = None
     payments: list[_Payment] | None = Field(default=None, max_length=100)
     refund_received: Money | None = None
     refund_difference: Literal["treasury_offset", "not_yet_issued"] | None = None
@@ -346,13 +358,18 @@ class History(_Model):
         def whole(amount: str | None) -> int | None:
             return None if amount is None else irs_round(Decimal(amount))
 
+        def paid(p: _Payment) -> TaxPayment:
+            """The tax in it is rounded like a line of the return, and the interest is the rest."""
+            amount = whole(p.amount)
+            interest = None if p.interest is None else amount - whole(str(Decimal(p.amount) - Decimal(p.interest)))
+            return TaxPayment(kind=p.kind, amount=amount, paid_on=date.fromisoformat(p.paid_on), interest=interest)
+
         changed = self.irs_adjusted
         columns = changed.columns if changed is not None else None
         return FilingHistory(
-            filed_on=self.filed_on and date.fromisoformat(self.filed_on), extended=self.extended,
-            payments=None if self.payments is None else [
-                TaxPayment(kind=p.kind, amount=whole(p.amount), paid_on=date.fromisoformat(p.paid_on))
-                for p in self.payments if whole(p.amount)],
+            filed_on=self.filed_on and date.fromisoformat(self.filed_on), extended=self.extended, abroad=self.abroad,
+            disaster=self.disaster, disaster_until=self.disaster_until and date.fromisoformat(self.disaster_until),
+            payments=None if self.payments is None else [paid(p) for p in self.payments if whole(p.amount)],
             refund_received=whole(self.refund_received), refund_difference=self.refund_difference, irs_changed=self.irs_changed,
             irs_adjusted=None if changed is None else IrsAdjusted(
                 total_tax=whole(changed.total_tax), total_payments=whole(changed.total_payments),
@@ -366,7 +383,8 @@ class History(_Model):
 
 def read_history(raw: Any, *, year: int | None = None, today: date | None = None) -> History:
     """What the page sent. Raises :class:`FiledReturnError` with the places of the wrong fields. With ``year`` and
-    ``today`` a payment's date also has to be a day on which tax for that year could be paid."""
+    ``today`` a payment's date also has to be a day on which tax for that year could be paid, and the day a notice about a
+    disaster gave one that such a notice can give."""
     try:
         history = History.model_validate(raw)
     except ValidationError as exc:
@@ -375,6 +393,9 @@ def read_history(raw: Any, *, year: int | None = None, today: date | None = None
     if year is not None and today is not None:
         wrong = [_place(("payments", i, "paid_on")) for i, p in enumerate(history.payments or ())
                  if not first_payment_day(year) <= date.fromisoformat(p.paid_on) <= today]
+        first, last = postponed_days(year)
+        if history.disaster_until is not None and not first <= date.fromisoformat(history.disaster_until) <= last:
+            wrong.append(_place(("disaster_until",)))
         if wrong:
             raise FiledReturnError(("invalid", {"fields": wrong}))
     return history

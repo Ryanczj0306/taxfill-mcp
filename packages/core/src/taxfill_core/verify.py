@@ -80,10 +80,19 @@ values only SUPPLEMENT lines absent from the dump (e.g. another form's
 carry-over amounts). A self-consistent ``values`` dict can therefore never
 green-light a PDF whose disk state was never checked.
 
+A relation may also read a checkbox or a text line (P-047): a ticked box is
+1 and an unticked one 0, a text line is the number typed there (blank 0; a
+word FAILs). DE PIT-RES 2023's "Enter number of boxes checked on Line 26b" is
+``26b.boxes_checked == 26b.spouse_over_60 + 26b.self_over_60``. Here too the
+dump wins over ``values``; no other check reads these lines as numbers.
+
 Cross-form grammar (``pack.cross_form``): ``<ref> == <ref>`` where each ref
 is either a local line id or ``<form_key>.<line>`` (split at the FIRST dot).
 ``form_key`` is the caller-assigned key of another :class:`FilingItem`
-passed to :func:`verify_filing`.
+passed to :func:`verify_filing`. A rule states the usual return; what the
+forms allow beside it (a part that stays blank, several copies of a form, the
+statement of a year with two residencies) is in :mod:`taxfill_core.cross_form`,
+which works all rules.
 
 Investment chain (P1-09b, :func:`_investment_checks`): engine checks no
 ``<ref> == <ref>`` rule can express, reported in the same cross_form
@@ -987,9 +996,9 @@ def hand_written_amounts(pack: FormPack, expected: Mapping[str, object] | None) 
     return amounts
 
 
-def _unfillable_operands(equation: str, unfillable: Mapping[str, object]) -> list[str]:
-    """The unfillable lines a relation's equation reads, members of a ``sum(a..b)`` range included."""
-    if not unfillable:
+def _lines_read(equation: str, among: Collection[str]) -> list[str]:
+    """The lines of ``among`` a relation's equation reads, members of a ``sum(a..b)`` range included."""
+    if not among:
         return []
     tokens = _tokenize(equation)
     read: set[str] = set()
@@ -1001,7 +1010,7 @@ def _unfillable_operands(equation: str, unfillable: Mapping[str, object]) -> lis
             start, end = _LETTER_RANGE_ENDPOINT_RE.fullmatch(text), _LETTER_RANGE_ENDPOINT_RE.fullmatch(tokens[i + 2][1])
             if start and end and start.group(1) == end.group(1):
                 read.update(f"{start.group(1)}{chr(c)}" for c in range(ord(start.group(2)), ord(end.group(2)) + 1))
-    return [line for line in unfillable if line in read]
+    return [line for line in among if line in read]
 
 
 def hand_written_check(pack: FormPack, line: str, want: object) -> AssertionCheck:
@@ -1011,7 +1020,7 @@ def hand_written_check(pack: FormPack, line: str, want: object) -> AssertionChec
     the declaration did — counted by the relations that read the line, or by none (then nothing checked it).
     """
     amount = hand_written_amounts(pack, {line: want}).get(line)
-    readers = [r for r in pack.relations if line in _unfillable_operands(split_relation_guard(r)[0], {line: None})]
+    readers = [r for r in pack.relations if line in _lines_read(split_relation_guard(r)[0], [line])]
     if amount is None:
         effect = "It is not a plain amount, so no relation counted it"
     elif readers:
@@ -1421,12 +1430,46 @@ def evaluate_expression(
     return result
 
 
+def _operands_on_disk(pack: FormPack, relation: str, fields: Mapping[str, str]) -> dict[str, object]:
+    """P-047: the operands of a relation that are no money line, as the PDF holds them.
+
+    A checkbox line is 1 when it is ticked (of options sharing one field, only the chosen one) and 0 when it is not,
+    so a printed "Enter number of boxes checked" can be checked against its boxes. A text line is its number, None when
+    it is blank, and its own words when they are no number, which fails the relation. A line the dump lacks is left
+    out.
+    """
+    by_line = {f.line: f for f in pack.fields if f.type != "money"}
+    read: dict[str, object] = {}
+    for line in _lines_read(split_relation_guard(relation)[0], by_line):
+        raw = _lookup_raw(pack, by_line[line], fields)
+        if raw is None:
+            continue
+        if by_line[line].type == "checkbox":
+            read[line] = int(_checkbox_member_selected(pack, by_line[line], fields))
+        else:
+            number = parse_money(raw)
+            read[line] = number if number is not None else raw.strip() or None
+    return read
+
+
+def _in_words(equation: str) -> str:
+    """What a total with a condition says. Schedule E, line 41 is written "41 == (26 + 32 + ...) * min(1.0, max(41, -41, ...))",
+    because the grammar has no "if": the factor is 0 when all lines after it are blank, and 1 otherwise. A failure is never about
+    the factor, so it names the sum alone."""
+    found = re.fullmatch(r"\s*(\w+) == \(([\w +]+)\) \* min\(1\.0, max\(.*", equation)
+    if not found:
+        return ""
+    *lines, last = found[2].split(" + ")
+    return f"line {found[1]} is the sum of lines {', '.join(lines)} and {last}; "
+
+
 def _check_relation(
     relation: str,
     values: Mapping[str, float | int | Decimal],
     line_names: frozenset[str],
     box_checked=None,
     unfillable: Mapping[str, object] | None = None,
+    on_disk: Mapping[str, object] | None = None,
 ) -> RelationCheck:
     """One relation, reported under its full pack string (guard clause included).
 
@@ -1436,7 +1479,11 @@ def _check_relation(
     ``unfillable`` is the pack's ``unfillable_lines`` (P-036). Such a line is hand-written, so it reaches the math
     only as a declared amount in ``values``; undeclared it counts as 0 like any blank, and a failure says that a
     hand-written amount there must be declared.
+
+    ``on_disk`` is :func:`_operands_on_disk`'s reading of this relation's boxes and text lines (P-047); it wins over
+    ``values``, and the detail names what was read.
     """
+    values = {**values, **(on_disk or {})}
     equation, guard = split_relation_guard(relation)
     checked = box_checked(guard) if guard is not None and box_checked is not None else None
     if checked:
@@ -1502,12 +1549,14 @@ def _check_relation(
             ),
         )
     blank_note = f"; blank-as-zero: {', '.join(blanks)}" if blanks else ""
-    named = _unfillable_operands(equation, unfillable or {})      # sum(a..b) members included
+    named = _lines_read(equation, unfillable or {})      # sum(a..b) members included
     declared = [k for k in named if k not in blanks]
     undeclared = [k for k in named if k in blanks]
     if declared:
         blank_note += ("; counted as declared (hand-written, not on the PDF): "
                        + ", ".join(f"{k} = {irs_round(values[k])}" for k in declared))
+    if counted := [f"{k} = {v}" for k, v in (on_disk or {}).items() if v is not None]:
+        blank_note += f"; read from the PDF (a ticked box is 1): {', '.join(counted)}"
     if lhs_dollars == rhs_dollars:
         return RelationCheck(
             relation=relation,
@@ -1554,7 +1603,7 @@ def _check_relation(
         blank_as_zero=blanks,
         detail=(
             f"relation '{relation}' failed: left side = {lhs_dollars}, right side = "
-            f"{rhs_dollars} (difference {lhs_dollars - rhs_dollars:+d}){blank_note} — {remedy}{guard_note}"
+            f"{rhs_dollars} (difference {lhs_dollars - rhs_dollars:+d}){blank_note} — {_in_words(equation)}{remedy}{guard_note}"
         ),
     )
 
@@ -1578,6 +1627,8 @@ def relations(
     each ``unless <box>`` guard (Phase K JK28): a relation whose box is checked
     there is SKIPPED. Without it every guard reads as unchecked and the
     relation is evaluated. Each check's ``relation`` is the full pack string.
+    The checkbox and text lines a relation reads come from that dump too
+    (P-047): a ticked box is 1, an unticked one 0, a text line its number.
 
     Note: :func:`verify_form` / :func:`verify_filing` derive the values for
     on-disk money lines from the PDF dump itself — call them rather than
@@ -1598,7 +1649,8 @@ def relations(
         return _checkbox_member_selected(pack, pack_field, fields)
 
     reader = box_checked if fields is not None else None
-    return [_check_relation(relation, values, line_names, reader, pack.unfillable_lines)
+    return [_check_relation(relation, values, line_names, reader, pack.unfillable_lines,
+                            _operands_on_disk(pack, relation, fields) if fields is not None else None)
             for relation in pack.relations]
 
 
@@ -2392,98 +2444,6 @@ class FilingItem(BaseModel):
         return read_pdf_fields(self.pdf_path)
 
 
-class _MissingFormKey(Exception):
-    def __init__(self, key: str) -> None:
-        super().__init__(key)
-        self.key = key
-
-
-def _cross_form_check(
-    rule: str,
-    form_key: str,
-    values_by_key: Mapping[str, Mapping[str, float | int | Decimal]],
-) -> CrossFormCheck:
-    """One cross-form rule, evaluated over the disk-derived per-form values."""
-    sides = [side.strip() for side in rule.split("==")]
-    if len(sides) != 2 or not all(sides):
-        raise ValueError(
-            f"cross_form rule '{rule}' on form '{form_key}' must be "
-            f"'<ref> == <ref>' with exactly one '==', where each ref is a local line "
-            f"id or '<form_key>.<line>' — fix the rule in pack.yaml"
-        )
-    blanks: list[str] = []
-
-    def resolve(ref: str) -> Decimal:
-        if "." in ref:
-            key, line = ref.split(".", 1)
-            target = values_by_key.get(key)
-            if target is None:
-                raise _MissingFormKey(key)
-            value = target.get(line)
-            label = f"{key}.{line}"
-        else:
-            value = values_by_key[form_key].get(ref)
-            label = f"{form_key}.{ref}"
-        if value is None:
-            blanks.append(label)
-            return Decimal(0)
-        return Decimal(str(value))
-
-    try:
-        lhs, rhs = resolve(sides[0]), resolve(sides[1])
-    except _MissingFormKey as exc:
-        # A filing legitimately omits schedules it does not need; the rule is
-        # skipped (visibly), not failed. If the side that IS present carries a
-        # nonzero amount, warn: that amount usually must flow through the
-        # absent form, so the agent must confirm the schedule is not required.
-        caution = ""
-        for side in sides:
-            try:
-                present = resolve(side)
-            except _MissingFormKey:
-                continue
-            if present != 0:
-                caution = (
-                    f" — caution: '{side}' is {irs_round(present)} (nonzero); if that "
-                    f"amount flows through '{exc.key}', attach that form to the filing "
-                    f"and re-verify"
-                )
-        return CrossFormCheck(
-            form_key=form_key,
-            relation=rule,
-            status=SKIPPED,
-            detail=(
-                f"cross_form rule '{rule}' not checked: form_key '{exc.key}' is not part "
-                f"of this filing (normal when the schedule is not required){caution}"
-            ),
-        )
-    lhs_dollars, rhs_dollars = irs_round(lhs), irs_round(rhs)
-    blank_note = f"; blank-as-zero: {', '.join(blanks)}" if blanks else ""
-    if lhs_dollars == rhs_dollars:
-        return CrossFormCheck(
-            form_key=form_key,
-            relation=rule,
-            status=PASS,
-            lhs=lhs_dollars,
-            rhs=rhs_dollars,
-            blank_as_zero=blanks,
-            detail=f"{lhs_dollars} == {rhs_dollars} (whole dollars){blank_note}",
-        )
-    return CrossFormCheck(
-        form_key=form_key,
-        relation=rule,
-        status=FAIL,
-        lhs=lhs_dollars,
-        rhs=rhs_dollars,
-        blank_as_zero=blanks,
-        detail=(
-            f"cross_form rule '{rule}' failed on '{form_key}': left side = "
-            f"{lhs_dollars}, right side = {rhs_dollars}{blank_note} — the two forms "
-            f"disagree; recompute with calc, refill the wrong form, and re-verify"
-        ),
-    )
-
-
 # The returns a "fill in your address only if you are filing this form by itself and not with your (U.S.) tax return"
 # form can ride with: the individual income-tax returns. Not every signed pack is one: Form 843 (a claim), Form 8316
 # (an employer-refusal statement) and Form W-7 (an ITIN application) are filed without a return, and a state return
@@ -2666,6 +2626,25 @@ def _filing_status(item: FilingItem, fields: Mapping[str, str]) -> str | None:
         if f.type == "checkbox" and f.group == "filing_status" and _checkbox_member_selected(item.pack, f, fields)
     ]
     return selected[0] if len(selected) == 1 else None
+
+
+def _several_returns_of_a_year(items: Sequence[FilingItem]) -> bool:
+    """Two Forms 1040 of one year, as of two spouses who file apart. A Form 1040 beside a Form 1040-NR can be one person's year with
+    two residencies."""
+    mains = [(i.pack.tax_year, _form_code(i.pack)) for i in items if _form_code(i.pack) in (_F1040_CODE, _F1040NR_CODE)]
+    return len(set(mains)) < len(mains)
+
+
+def _of_one_of_several(
+    check: CrossFormCheck, returns: list[list[FilingItem]] | None, items: Sequence[FilingItem],
+) -> CrossFormCheck:
+    """A failure in a filing with several federal returns of one year is none: 'f8949_2' is the second page of one person or
+    the form of the other one, and the keys do not tell which."""
+    if check.status != FAIL or returns is not None and not _several_returns_of_a_year(items):
+        return check
+    return check.model_copy(update={"status": SKIPPED, "detail": (
+        f"{check.form_key}: not checked, because this filing has several federal returns and the form_keys do not tell for sure "
+        f"which forms belong together. Verify each federal return in a call of its own. Read as one return: {check.detail}")})
 
 
 def _investment_checks(
@@ -3212,6 +3191,43 @@ def _first_and_initial(value: str) -> tuple[str, str]:
     return " ".join(words), ""
 
 
+def _forms_of_one_spouse(items: Sequence[FilingItem], fields_by_key: Mapping[str, Mapping[str, str]]) -> set[tuple[str, str]]:
+    """The (form_key, line) of the name and number on the Schedules C and SE of a joint return that are those of one spouse.
+
+    "Show the name of the spouse with self-employment income on Schedule SE. If both spouses have self-employment income, each must
+    file a separate Schedule SE" (its instructions, 2023-2026); Schedule C asks for the "Name of proprietor". The other forms
+    carry both names and the first number, so these are held against the persons on Form 1040: the number has to be that of one of
+    them, and the name has to have the first and last name of the same one."""
+    returns = [item for item in items if _form_code(item.pack) == _F1040_CODE]
+    if len(returns) != 1:
+        return set()
+
+    def text(item: FilingItem, line: str) -> str:
+        field = next((f for f in item.pack.fields if f.line == line), None)
+        return (_lookup_raw(item.pack, field, fields_by_key[item.form_key]) or "").strip() if field else ""
+
+    main = returns[0]
+    joint = next((f for f in main.pack.fields if f.line == "filing_status.mfj"), None)
+    if joint is None or not _checkbox_member_selected(main.pack, joint, fields_by_key[main.form_key]):
+        return set()
+    persons = [(text(main, number).replace("-", "").replace(" ", ""), text(main, first), text(main, last)) for number, first, last in (
+        ("identifying_number", "name.first", "name.last"),
+        ("spouse.identifying_number", "spouse.first_name", "spouse.last_name"))]
+    found: set[tuple[str, str]] = set()
+    for item in items:
+        if item.pack.tax_year != main.pack.tax_year or item.pack.form not in ("Schedule C (Form 1040)", "Schedule SE (Form 1040)"):
+            continue
+        digits = text(item, "identifying_number").replace("-", "").replace(" ", "")
+        person = next((p for p in persons if digits and p[0] == digits), None)
+        if person is None:
+            continue
+        found.add((item.form_key, "identifying_number"))
+        words = [part.casefold().replace(".", " ").replace(",", " ").split() for part in (*person[1:], text(item, "name"))]
+        if words[0] and words[1] and {words[0][0], *words[1]} <= set(words[2]):
+            found.add((item.form_key, "name"))
+    return found
+
+
 def _identity_checks(
     items: Sequence[FilingItem],
     fields_by_key: Mapping[str, Mapping[str, str]],
@@ -3224,7 +3240,9 @@ def _identity_checks(
                 identity_names.append(name)
 
     checks: list[IdentityCheck] = []
+    one_spouse = _forms_of_one_spouse(items, fields_by_key)
     for name in identity_names:
+        of_a_spouse: dict[str, str] = {}
         values_by_form: dict[str, str] = {}
         initials_by_form: dict[str, str] = {}  # JW2c: the separate middle initial, for packs that map one
         units_by_form: dict[str, str] = {}  # JW2c: the separate unit box(es) beside a street line
@@ -3279,7 +3297,15 @@ def _identity_checks(
                 # here (Phase K JK27, found by the journey-2 golden). A filled value is still compared.
                 blank_by_rule.append(item.form_key)
                 continue
+            if (item.form_key, name) in one_spouse:
+                of_a_spouse[item.form_key] = value
+                continue
             values_by_form[item.form_key] = value
+        if of_a_spouse and not values_by_form:
+            checks.append(IdentityCheck(
+                field=name, status=PASS, values=of_a_spouse,
+                detail=f"identity field '{name}': {', '.join(of_a_spouse)} name(s) one of the two persons on Form 1040"))
+            continue
         if not values_by_form and blank_by_rule:
             checks.append(
                 IdentityCheck(
@@ -4980,6 +5006,8 @@ def verify_filing(
             light a filing built on projection-grade numbers while the
             single-form gate refused.
     """
+    from taxfill_core.cross_form import pack_rule_checks, returns_apart  # noqa: PLC0415 - it reads the models of this module
+
     filing_items = [item if isinstance(item, FilingItem) else FilingItem.model_validate(item) for item in items]
     if not filing_items:
         raise ValueError(
@@ -5072,17 +5100,23 @@ def verify_filing(
             for check in _f1040x_paper_checkboxes(  # TX1040X-2: the i1040x p. 2 paper procedure
                 item.pack, item_fields, checkbox_audit(item.pack, item_fields), paper_nr.get(item.form_key))
         )
-        cross_form_checks.extend(
-            _cross_form_check(rule, item.form_key, values_by_key) for rule in item.pack.cross_form
-        )
+    cross_form_checks.extend(pack_rule_checks(filing_items, fields_by_key, values_by_key))
     # P1-09b: Form 8949 -> Schedule D -> Form 1040, engine checks no '<ref> == <ref>' pack rule can express (every
     # Form 8949 page is its own item, and line 16 or line 21 feeds the 1040 by the sign of line 16).
-    cross_form_checks.extend(_investment_checks(filing_items, fields_by_key, values_by_key))
+    apart = returns_apart(filing_items)
+    for one_return in apart or [filing_items]:
+        cross_form_checks.extend(_of_one_of_several(check, apart, filing_items) for check in _investment_checks(
+            one_return, fields_by_key, values_by_key))
     # JX1 (P-042): each Form 1040-X against the corrected return it attaches, and its header.
     cross_form_checks.extend(_amended_return_checks(filing_items, fields_by_key, values_by_key))
     # P-045: the 2025 'Other' entry line — dual-status labels, and "Amended" on a paper 1040-X's corrected 1040-NR.
     cross_form_checks.extend(_other_entry_checks(filing_items, fields_by_key))
-    identity_checks = _identity_checks(filing_items, fields_by_key)
+    identity_checks = [
+        check.model_copy(update={"status": SKIPPED, "detail": (
+            f"this filing has several federal returns of one year, which can be those of two persons. Verify each federal return "
+            f"in a call of its own. Read as one person: {check.detail}")})
+        if check.status == FAIL and len(set(check.values.values())) > 1 and _several_returns_of_a_year(filing_items) else check
+        for check in _identity_checks(filing_items, fields_by_key)]
     if confirmed_current_address is not None:
         identity_checks.extend(
             _confirmed_address_checks(

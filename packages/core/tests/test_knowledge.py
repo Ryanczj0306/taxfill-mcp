@@ -479,8 +479,8 @@ def test_a_pack_is_parsed_once_and_never_shared(tmp_path, monkeypatch):
     file = tmp_path / "federal" / "2023.yaml"
     text = FEDERAL_2023.read_text(encoding="utf-8")
     file.write_text(text, encoding="utf-8")
-    parsed, real = [], yaml.safe_load
-    monkeypatch.setattr(knowledge.yaml, "safe_load", lambda stream: parsed.append(1) or real(stream))
+    parsed, real = [], knowledge.read_yaml
+    monkeypatch.setattr(knowledge, "read_yaml", lambda path: parsed.append(1) or real(path))
     first, second = (load_knowledge("federal", 2023, base_dir=tmp_path) for _ in range(2))
     assert len(parsed) == 1 and first == second
     # What one caller does to its pack no other caller sees.

@@ -12,7 +12,11 @@ export function steps(page: Page, words: Words) {
   const t = (key: MessageKey, params: Record<string, string | number> = {}) =>
     words[key].replace(/\{(\w+)\}/g, (whole, name: string) => String(params[name] ?? whole));
   const day = (iso: string) => formatDate(iso, words === zh ? "zh-CN" : "en");
-  const region = (id: string) => page.getByRole("region", { name: t(`q.${id}.prompt` as MessageKey, { year: 2025, next: 2026 }) });
+  /** The card of a question: "states", or "first_year_choice.sent" for its other wording. */
+  const region = (id: string) => {
+    const [name, wording = ""] = id.split(/(?=\.sent$)/);
+    return page.getByRole("region", { name: t(`q.${name}.prompt${wording}` as MessageKey, { year: 2025, next: 2026 }) });
+  };
   // Not exact: an option's hint is part of its name.
   const pick = (id: string, name: string) => region(id).getByRole("radio", { name }).check();
   const saved = () => expect(page.getByText(t("interview.save.saved"))).toBeVisible();

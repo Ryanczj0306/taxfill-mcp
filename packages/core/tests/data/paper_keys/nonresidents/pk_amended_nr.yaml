@@ -1,0 +1,280 @@
+# PAPER KEY. There is no hand case; facts and all amounts are here.
+# Social security numbers are printed as 9 digits. Boxes without a comb (every schedule) also take 999-88-0108.
+id: pk_amended_nr
+case: null
+goal: amend
+people:
+  taxpayer: {first: Test, last: Student, ssn: '999-88-0108', occupation: Software engineer}
+contact: {street: 800 Example Avenue, apt: '8', city: San Jose, state: CA, zip: '95112', phone: 408-555-0108, email: test@example.com}
+bank: null
+facts:
+  tax_year: 2025
+  filing_status: single
+  people:
+  - name: Test Student
+    citizen_and_resident_of: China
+    visa_timeline:
+    - F-1 from 2021-08-20 through 2025-09-30 (study, then OPT and STEM OPT with one employer)
+    - H-1B from 2025-10-01 on, same employer
+    trips:
+    - {left: '2023-12-20', came_back: '2024-01-14'}
+    days_in_us: {'2025': 365, '2024': 353, '2023': 354, '2022': 365, '2021': 134}
+    exempt_days_2025: 273
+    days_counted_2025: 92
+  documents:
+  - form: W-2
+    payer: Example LLC
+    payer_ein: 00-1234567
+    payer_address: 200 Sample Parkway, San Jose, CA 95110
+    box_1: 84000
+    box_2: 10500
+    box_3: 84000
+    box_4: 5208.00
+    box_5: 84000
+    box_6: 1218.00
+    box_15: CA
+    box_16: 84000
+    box_17: 3900
+  filed_before:
+    form: '1040'
+    filed_on: '2026-03-20'
+    standard_deduction: 15750
+    taxable_income: 68250
+    tax: 9935
+    refund: 565
+    refund_arrived: true
+  answers:
+    treaty_benefit_claimed: false
+    digital_assets: false
+    estimated_tax_paid: 0
+    green_card: false
+    took_steps_for_green_card: false
+    other_income: none
+  correct_return: {form: 1040-NR, itemized: 3900, taxable_income: 80100, tax: 12542, owed_on_its_own_figures: 2042, owed_after_the_refund: 2607}
+paper_facts:
+  citizen of in 2025: China
+  country where the person claimed residence for tax purposes in 2025: China
+  ever applied for a green card (Form I-485, DS-230 or DS-260): 'no'
+  ever a U.S. citizen: 'no'
+  ever a green card holder: 'no'
+  visa status on December 31, 2025: H-1B
+  change of status: from F-1 to H-1B on October 1, 2025, without leaving the United States
+  trips out of the United States in 2025: none; in the United States on January 1 and on December 31
+  days in the United States in 2023: 354 (January 1 to December 20)
+  days in the United States in 2024: 353 (January 14 to December 31)
+  days in the United States in 2025: 365
+  visa held in each earlier year: F-1 in 2021, 2022, 2023 and 2024; not in the United States in 2019 and 2020
+  exempt as a student, teacher or trainee in how many calendar years: 5 (2021, 2022, 2023, 2024, 2025)
+  last U.S. income tax return for an earlier year: 2024, Form 1040-NR
+  Form 8843 sent in for 2025 before: 'no'
+  school on the I-20 in 2025: Example State University, 1 Campus Way, San Jose, CA 95112, 408-555-0110 (degree finished in May 2023; OPT from June 2023, then STEM OPT; no classes in 2025)
+  director of the program: Dr. Alex Sample, Director, M.S. in Software Engineering, 1 Campus Way, San Jose, CA 95112, 408-555-0111
+  return is for a trust: 'no'
+  total pay from everywhere was 250,000 or more: 'no'
+  letter from the IRS about the 2025 return: none
+  IRS sent an identity protection PIN: 'no'
+  wants another person to talk to the IRS about the return: 'no'
+  day of mailing: January 11, 2027
+  way of paying: online, IRS Direct Pay, on the day of mailing
+packet:
+- form: f1040x
+  sequence: ''
+  why: >-
+    "Also use Form 1040-X if you should have filed Form 1040 instead of Form 1040-NR, or vice versa" (i1040x (Rev. 12-2025)
+    p. 2, Resident and nonresident aliens). On paper it is only a cover sheet: name, address, number, the reason and the
+    signature. It lies on top.
+  cells:
+    name.first: Test
+    name.last: Student
+    identifying_number: '999880108'
+    mailing_address.street: 800 Example Avenue
+    mailing_address.apt: '8'
+    mailing_address.city: San Jose
+    mailing_address.state: CA
+    mailing_address.zip: '95112'
+    explanation: |-
+      Tax year 2025. On March 20, 2026 I filed Form 1040 as a resident for the whole year. That was a mistake. I was a nonresident alien for all of 2025. The correct return, Form 1040-NR marked "Amended", is attached.
+      Why nonresident: I was an F-1 student from August 20, 2021 to September 30, 2025. These days do not count for the substantial presence test (2021 to 2025 are 5 calendar years; Form 8843 is attached). On October 1, 2025 my status changed to H-1B. Only 92 days count, fewer than 183.
+      What changes: a nonresident has no standard deduction, so $15,750 is taken out. I itemize the state income tax of $3,900 shown on my Form W-2. Taxable income goes from $68,250 to $80,100 and tax from $9,935 to $12,542, which is $2,607 more. Wages of $84,000 and federal tax withheld of $10,500 do not change. I claim no treaty benefit.
+      Amount I owe: Form 1040-NR, line 37 shows $2,042 ($12,542 less $10,500). I already received the refund of $565 from the first return, so I owe $2,042 plus $565, which is $2,607. I am paying $2,607 with IRS Direct Pay (amended return, Form 1040-X, 2025).
+    occupation: Software engineer
+    phone: 408-555-0108
+    email: test@example.com
+  left_blank_on_purpose:
+    amended_year: '"Don''t enter any other information on page 1" (i1040x p. 2). The year stands on the Form 1040-NR and in the first words of the explanation (see doubts)'
+    filing_status.single: 'the same rule; the status stands on the Form 1040-NR (see doubts)'
+    presidential_campaign.you: the same rule
+    '1': 'the same rule covers all amount lines 1 to 23, so the 2,607 is on no line of Form 1040-X; it is explained in Part II'
+    '20': the amount to pay is given in the explanation; interest is never entered ("don't include any interest or penalties on Form 1040-X", i1040x p. 2)
+    dependent_1.first_name: '"Also don''t complete Part I on page 2" (i1040x p. 2)'
+    identity_protection_pin: only a person who got a 6-digit number from the IRS fills it (i1040x p. 11)
+    preparer.name: nobody was paid to prepare it
+- form: f1040nr
+  sequence: ''
+  why: >-
+    The corrected return: "Complete a new or corrected return ... Attach the new or corrected return to the back of Form
+    1040-X" (i1040x p. 2). Nonresident all year with U.S. wages (i1040nr 2025 p. 8, Table A, 1).
+  cells:
+    special_processing.other: true
+    special_processing.other_text: Amended
+    name.first: Test
+    name.last: Student
+    identifying_number: '999880108'
+    mailing_address.street: 800 Example Avenue
+    mailing_address.apt: '8'
+    mailing_address.city: San Jose
+    mailing_address.state: CA
+    mailing_address.zip: '95112'
+    filing_status.single: true
+    digital_assets.no: true
+    1a: 84000
+    1z: 84000
+    '9': 84000
+    11a: 84000
+    11b: 84000
+    '12': 3900
+    '14': 3900
+    '15': 80100
+    '16': 12542
+    '18': 12542
+    '22': 12542
+    '24': 12542
+    25a: 10500
+    25d: 10500
+    '33': 10500
+    '37': 2042
+    third_party_designee.no: true
+    occupation: Software engineer
+    phone: 408-555-0108
+    email: test@example.com
+  left_blank_on_purpose:
+    1k: no treaty exemption is claimed
+    35a: 'nothing is refunded; the 565 already paid out is not a line of this form'
+    35b: no refund, so no bank numbers; on paper an amended return is never paid into an account ("A refund on a paper-filed amended return can't be deposited directly", i1040x p. 10)
+    '38': 'no penalty for paying too little during the year: the first return, filed before the due date, showed 9,935 of tax and 10,500 withheld, and an amended return after the due date does not change that figure (Instructions for Form 2210 (2025) pp. 1-2)'
+    third_party_designee.name: the answer above is No
+    identity_protection_pin: only a person who got a 6-digit number from the IRS fills it
+- form: sched_a_nr
+  sequence: 7A
+  why: The state income tax on the wages is the only deduction; line 12 of Form 1040-NR takes it from line 8 of this schedule.
+  cells:
+    name: Test Student
+    identifying_number: '999880108'
+    1a: 3900
+    1b: 3900
+    '8': 3900
+  left_blank_on_purpose:
+    '2': no gifts to U.S. charities
+    7.type: no other deduction
+- form: sched_oi
+  sequence: 7C
+  why: Every filer of Form 1040-NR completes it (i1040nr 2025 p. 2; "Answer all questions", face of the schedule).
+  cells:
+    name: Test Student
+    identifying_number: '999880108'
+    a: China
+    b: China
+    c.no: true
+    d1.no: true
+    d2.no: true
+    e: H-1B Person in Specialty Occupation
+    f.yes: true
+    f.details: Changed from F-1 to H-1B on 10/01/2025
+    g.visit_1.entered: 01/01/25
+    h.2023: '354'
+    h.2024: '353'
+    h.2025: '365'
+    i.yes: true
+    i.details: 2024, Form 1040-NR
+    j.no: true
+    k.no: true
+  left_blank_on_purpose:
+    g.canada: only for people who live in Canada or Mexico and commute to work in the United States
+    g.visit_1.departed: 'here on December 31 (i1040nr 2025 p. 45, Item G); the trip of December 2023 to January 2024 is not a trip of 2025'
+    j.grantor.no: the second question of J is only for a trust
+    k.alt_method.no: the second question of K is only for people who checked Yes above it
+    treaty_1.country: 'no treaty benefit is claimed, so all of item L stays empty'
+    m1: no rental income from U.S. real property
+- form: f8843
+  sequence: '102'
+  why: >-
+    273 student days are left out, and this is what makes the person a nonresident (Form 8843 (2025) p. 3, Who Must File;
+    Pub. 519 (2025) p. 8). It was not with the first return, because Form 1040 was filed.
+  cells:
+    name.first: Test
+    name.last: Student
+    identifying_number: '999880108'
+    1a: Information provided on Form 1040-NR
+    4b: '273'
+    '9': Example State University, 1 Campus Way, San Jose, CA 95112, 408-555-0110
+    '10': Dr. Alex Sample, Director, M.S. in Software Engineering, 1 Campus Way, San Jose, CA 95112, 408-555-0111
+    '11.2021': F
+    '11.2022': F
+    '11.2023': F
+    '11.2024': F
+    12.no: true
+    13.no: true
+  left_blank_on_purpose:
+    tax_period.beginning: calendar year 2025
+    home_country_address: filled only when the form is filed by itself (face of the form)
+    mailing_address: the same rule
+    1b: lines 1b to 4a stay empty, because line 1a says that Form 1040-NR has the information; the change of status stands in item F of Schedule OI
+    '5': Part II is for teachers and trainees on J or Q visas
+    '11.2020': not in the United States yet
+    '14': the answer to line 13 is No
+    '15': Parts IV and V do not apply; the signature on page 2 belongs only to a form that is filed by itself
+statements: []
+by_hand:
+- Sign Form 1040-X on page 2 in ink and write the date. "You must handwrite your signature on your return if you file it on paper" (i1040x p. 11).
+- Sign and date the attached Form 1040-NR as well (see doubts).
+- 'If a check is sent instead of paying online, change the last sentence of the explanation to "I enclose a check for $2,607."'
+papers_to_attach:
+- 'One copy of Form W-2 to the front of Form 1040-X, not to the Form 1040-NR behind it: "Attach to the front of Form 1040-X: A copy of any Form W-2 ... that supports changes made on this return" (i1040x p. 11). It proves the 3,900 of state tax (box 17), which is new on this return, and the 10,500.'
+- 'No copy of the first Form 1040: "Don''t attach a copy of your original return, correspondence, or other items unless required to do so" (i1040x p. 11).'
+- No Form 1040-V; it goes with an original return.
+sign:
+- 'The person signs and dates Form 1040-X; without it the packet is no valid return ("isn''t considered a valid return unless you sign it", i1040x p. 11).'
+- The attached Form 1040-NR is a complete new return and is signed and dated too; Form 8843 behind it is not.
+pay:
+- 'Amount 2,607: line 37 shows 2,042, and the refund of 565 that was paid out goes back as well. 12,542 less 10,500 plus 565; the same as the rise in tax, 12,542 less 9,935.'
+- 'Online: IRS Direct Pay, reason "Amended return", apply to "1040-X", year 2025. The IRS recommends paying online (i1040x p. 10, Line 20).'
+- 'By check or money order instead: payable to "United States Treasury" (irs.gov writes "U.S. Treasury"), $ 2607.00, with name, address, phone, SSN and "2025 Form 1040-X". It lies loose in the envelope: "enclose (don''t attach)" (i1040x p. 12). No voucher is asked for.'
+- 'Interest from April 15, 2026 to the day of payment is not figured on the return. The IRS sends a bill. A late payment penalty starts only when that bill is not paid within 21 days (i1040x p. 3). Paying at once keeps the interest small.'
+mail:
+  no_payment: [Department of the Treasury, Internal Revenue Service, 'Austin, TX 73301-0215']
+  with_payment: [Department of the Treasury, Internal Revenue Service, 'Austin, TX 73301-0215']
+  use: 'one address for both: the line "with Form 1040-NR or 1040-NR-EZ" (i1040x p. 12), not the address for people in California'
+due: 2029-04-17
+due_rule: >-
+  Money is owed, so nothing is claimed and the packet should go at once; interest runs since April 15, 2026. The limit for
+  a refund claim, 3 years from filing (a return filed early counts as filed on the due date, April 15, 2026; i1040x p. 3;
+  IRC sections 6511(a), 6513(a)), would end on Sunday, April 15, 2029; Monday, April 16 is Emancipation Day in Washington,
+  so it moves to Tuesday, April 17, 2029 (IRC section 7503). Another limit is earlier: a nonresident keeps deductions only
+  with a true and accurate return filed "within 16 months of the due date" (Pub. 519 (2025) p. 50). 16 months after
+  April 15, 2026 is Sunday, August 15, 2027; send it before that day.
+keep:
+- A copy of the whole packet as signed, the first Form 1040, the W-2, the proof of the payment of 2,607 and the proof of mailing.
+- 'Keep them 3 years from the due date or the filing date, or 2 years from the payment, whichever is later (i1040gi 2025 p. 82).'
+- I-20s, OPT and STEM OPT cards, I-797, I-94 history with the trip of December 20, 2023 to January 14, 2024.
+- 'Follow the packet: "Where''s My Amended Return" shows it about 3 weeks after mailing; processing takes 8 to 12 weeks, sometimes 16 (irs.gov, Amended return frequently asked questions, page of September 2, 2026).'
+- 'Look at the California return too: "If you are changing your federal return, you may also need to change your state return" (i1040x p. 2).'
+- Wait with the claim for social security and Medicare tax (key pk_fica_claim) until this packet is on record, because that claim rests on the Form 1040-NR.
+working:
+- 'Nonresident: F-1 days of 2021 to 2025 are exempt (5 calendar years); counted days October 31 + November 30 + December 31 = 92, fewer than 183 (Pub. 519 (2025) pp. 5-8).'
+- 'Schedule A (Form 1040-NR): line 1a 3,900 = box 17; line 1b the same, under 40,000; line 8 3,900 (i1040nr 2025 p. 39). No standard deduction for a nonresident (i1040nr 2025 p. 14).'
+- 'Line 15: 84,000 - 3,900 = 80,100. Line 16: Tax Table, at least 80,100 but less than 80,150, single = 12,542. Check with the rates: 1,192.50 + 4,386.00 + 22% x (80,125 - 48,475) = 12,541.50, rounded 12,542.'
+- 'Line 37: 12,542 - 10,500 = 2,042. The refund paid out, 565, is not a line of Form 1040-NR. On a Form 1040-X that is filled in completely it would be on line 18 and lead to 2,607 on line 20; the paper procedure leaves these lines empty.'
+- 'First return, checked: 84,000 - 15,750 = 68,250; Tax Table 9,935; 10,500 - 9,935 = 565.'
+- 'Words on top of the Form 1040-NR: "check the Other checkbox on top of the corrected return and write Amended on the entry line" (Pub. 519 (2025) p. 51); "Across the top of the new or corrected return, write Amended" (i1040x p. 2).'
+- 'Days: 2023: January 1 to December 20 = 354. 2024: January 14 to December 31 = 353 (leap year). The day of leaving and the day of coming back count (i1040nr 2025 p. 45, Item H).'
+- 'Item I: the latest earlier year is 2024, Form 1040-NR. The wrong Form 1040 was for 2025, the same year, and is no "prior year".'
+- 'Order of sheets: Form 1040-X with the W-2 in front, Form 1040-NR, 7A, 7C, 102 (i1040x p. 11).'
+- 'Filing on paper is a choice here. Electronically the Form 1040-X would have to be filled in completely (i1040x p. 2).'
+doubts:
+- 'Year box: the special rule says to enter nothing else on page 1, the general rule on p. 6 says to enter the year above the name, and the form cannot be sorted without a year. The special rule is followed. Writing 2025 there is a sensible extra and does no harm.'
+- 'Filing status box: the form says "You must check one box even if you are not changing your filing status", the special rule says to enter nothing else. The special rule is followed; checking Single does no harm.'
+- 'Signature on the attached Form 1040-NR: i1040x says only that Form 1040-X must be signed. The attached return has its own signature line and is "new", so signing both is the safe way.'
+- 'Payee: Form 1040-V and the instructions of 2025 say "United States Treasury", irs.gov (September 22, 2026) says "U.S. Treasury". Both are accepted names.'
+- 'Whether the 16-month rule also applies to a person who filed a Form 1040 in time and corrects it later is not answered by any text found. The early date is given to be safe.'
+- 'Form 8843 lines 9 and 10 for a year of STEM OPT without classes: see pk_nr_china_h1b.'
+- 'Form 1040-X line 20 is empty although 2,607 is owed. The payment and the explanation are the only places where the IRS sees the number; the bill that follows may show 2,607 less the payment, plus interest.'

@@ -54,7 +54,7 @@ def test_the_worksheet_for_dependents():
 
 def test_the_examples_of_publication_501():
     # Pub. 501 (2025), p. 24. 1: age 16, wages 150, interest 780: 1,350.
-    said = {**CLAIMED, **BANK}
+    said = {**CLAIMED, **BANK, "ssn_valid_for_work": True}
     done = compute_return(facts(w2("150"), form("1099-INT", b1="780"), birth_date=date(2009, 5, 5), **said))
     assert some(done, "f1040", "9", "12e", "15") == (930, 1350, 0) and "12a.you_dependent" in done.boxes["f1040"]
     # 2: 22, a separate return, wages 3,800 and interest 1,500: 4,250. 5,300 - 4,250 = 1,050; row 1,050-1,075, middle
@@ -70,27 +70,27 @@ def test_the_examples_of_publication_501():
 def test_one_spouse_who_can_be_claimed_limits_a_joint_return():
     # 6,000 + 4,000 of wages: 10,450 instead of 31,500.
     given = facts(w2("6000", "100"), w2("4000", "0", "spouse"), status=JOINT, birth_date=date(2004, 1, 5),
-                  **{"spouse.birth_date": date(2004, 6, 5), "spouse.claimed_as_dependent": True})
+                  **{"spouse.birth_date": date(2004, 6, 5), "spouse.claimed_as_dependent": True}, **NUMBERS)
     done = compute_return(given)
     assert some(done, "f1040", "12e", "15", "34") == (10450, 0, 100)
     assert [b for b in done.boxes["f1040"] if b.startswith("12a")] == ["12a.spouse_dependent"]
 
 
 def test_a_spouse_who_itemizes_leaves_a_dependent_no_standard_deduction():
-    done = compute_return(facts(w2("5000"), status=APART, **CLAIMED, **{**SEPARATE, "spouse_itemizes": True}))
+    done = compute_return(facts(w2("5000"), status=APART, **CLAIMED, **NUMBERS, **{**SEPARATE, "spouse_itemizes": True}))
     assert some(done, "f1040", "12e", "15") == (0, 5000)
 
 
 def test_schedule_a_against_the_limited_deduction():
     # Wages 3,000, interest 2,000, property tax 4,000. 3,450 is less than 4,000, so Schedule A is the larger one.
-    done = compute_return(facts(w2("3000"), form("1099-INT", b1="2000"), **YOUNG, **BANK, foreign_trust=False,
+    done = compute_return(facts(w2("3000"), form("1099-INT", b1="2000"), **YOUNG, **BANK, foreign_trust=False, **NUMBERS,
                                 itemizable_items="property tax", itemized_amounts={"real_estate_tax": D(4000)}))
     assert some(done, "f1040", "11b", "12e", "15") == (5000, 4000, 1000)
 
 
 def test_a_wrong_deduction_on_the_filed_return_is_not_put_down_to_age():
     # Wages 12,000: 12,450 leaves nothing to tax. Filed with 15,750, the amount of someone nobody can claim.
-    given = facts(w2("12000", "500"), **YOUNG)
+    given = facts(w2("12000", "500"), **YOUNG, **NUMBERS)
     done = compute_return(given)
     lines = {**dict.fromkeys(("1a", "1z", "9", "11a", "11b"), 12000), "12e": 15750, "14": 15750, "15": 0, "16": 0, "18": 0,
              "22": 0, "24": 0, "25a": 500, "25d": 500, "33": 500, "34": 500, "35a": 500}
@@ -173,7 +173,7 @@ def test_a_dependent_has_no_dependents():
 def test_a_dependent_with_investment_income():
     # Over 2,700 of it is taxed at the parent's rate: Form 8615, which is not worked.
     said = {**YOUNG, **BANK, "full_time_student": True, "earned_over_half_support": False, "parent_alive": True,
-            "foreign_trust": False}
+            "foreign_trust": False, **NUMBERS}
     assert codes(facts(w2("5000"), form("1099-INT", b1="2701"), **said)) == {"child_unearned_income_tax_not_covered"}
     # 5,000 + 2,700 - 5,450 = 2,250; row 2,250-2,275, middle 2,262.50 x 10% = 226.25 -> 226.
     done = compute_return(facts(w2("5000"), form("1099-INT", b1="2700"), **said))
@@ -234,7 +234,7 @@ def test_the_limit_counts_cents_and_the_whole_return():
 
 def test_the_credit_stops_at_the_tax_and_the_rest_is_lost():
     # 15,500 + 1,000 - 15,750 = 750; row 750-775, middle 762.50 x 10% = 76.25 -> 76. 120 - 76 = 44, for no other year.
-    said = {**CLAIM, "birth_date": date(2002, 6, 1)}  # too young for the earned income credit
+    said = {**CLAIM, **NUMBERS, "birth_date": date(2002, 6, 1)}  # too young for the earned income credit
     done = compute_return(facts(w2("15500", "200"), form("1099-DIV", b1a="1000", b7="120"), **said))
     assert some(done, "f1040", "16", "20", "22") == (76, 76, 0) and done.forms["sched_3"]["1"].source.op == "smaller_of"
     assert [n.params for n in done.notes if n.code == "foreign_tax_over_the_tax_is_lost"] == [{"amount": 44}]

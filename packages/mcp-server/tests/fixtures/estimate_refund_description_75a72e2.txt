@@ -41,10 +41,12 @@ rejected):
   income given; not given = the point subtracts the whole amount and the low end nothing),
   itemized_deductions? (only if itemizing; else standard deduction — NRAs itemize only; from 2026 the total
   BEFORE the limit at the 37% bracket, which the estimate works itself),
-  other_state_local_taxes? (JW2a: state and local taxes paid beyond W-2 box 17 — box 14 disability or
-  family leave, box 19, state estimated payments, real estate tax, a value-based vehicle fee; never priced
-  alone), foreign_tax_paid? (1099-DIV box 7; the point has no credit for it, the
-  high end has up to $300, $600 on a joint return, the most that may need no Form 1116)
+  other_state_local_taxes? (JW2a: state and local taxes paid beyond W-2 box 17 — a mandatory state
+  disability or family leave contribution in box 14 (not a private plan such as VPDI, nor a flat tax such
+  as LST; New York's only when the insurer is the state's own, NYSIF), box 19, state estimated payments,
+  real estate tax, a value-based vehicle fee; never priced alone), foreign_tax_paid? (1099-DIV box 7;
+  the point has no credit for it, the high end has up to $300, $600 on a joint return, the most that may
+  need no Form 1116)
 - Schedule 1-A (JF7, P.L. 119-21, TY2025-2028 — BELOW AGI, after the deduction; never pre_agi_adjustments
   or itemized_deductions): qualified_tips, qualified_overtime_premium (the FLSA premium half only),
   car_loan_interest; the senior deduction is derived from the profile's date of birth; a recorded

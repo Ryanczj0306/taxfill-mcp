@@ -121,7 +121,15 @@ export type AnswerChange = {
 
 export type Owner = "taxpayer" | "spouse" | "joint";
 export type BoxSpec = { key: string; label: string; type: string; required: boolean };
-export type DocumentKind = { kind: string; title: string; source_url: string; owners: Owner[]; boxes: BoxSpec[] };
+/** `more_boxes`: the paper has boxes with amounts that are not in `boxes`. */
+export type DocumentKind = {
+  kind: string;
+  title: string;
+  source_url: string;
+  owners: Owner[];
+  more_boxes: boolean;
+  boxes: BoxSpec[];
+};
 export type BoxValues = Record<string, string | boolean>;
 export type DocumentCheck = { code: string; boxes: string[]; params: Record<string, unknown> };
 export type TaxDocument = {
@@ -163,7 +171,8 @@ export type Filed = {
 };
 export type FiledInput = Omit<Filed, "to_confirm">;
 export type Preview = Filed & { year: number; notices: Note[] };
-export type Payment = { kind: "with_return" | "after_filing"; amount: string; paid_on: string };
+/** `interest`: of the amount, interest and penalties; null while it is not answered. */
+export type Payment = { kind: "with_return" | "after_filing"; amount: string; paid_on: string; interest: string | null };
 export type Adjusted = {
   total_tax: string | null;
   total_payments: string | null;
@@ -175,6 +184,11 @@ export type Adjusted = {
 export type FilingHistory = {
   filed_on: string | null;
   extended: boolean | null;
+  /** Lived and worked outside the United States on the due date: two more months for a citizen or tax resident. */
+  abroad: boolean | null;
+  /** The IRS gave the place more time because of a disaster, and the day it gave. */
+  disaster: boolean | null;
+  disaster_until: string | null;
   payments: Payment[] | null;
   refund_received: string | null;
   refund_difference: "treasury_offset" | "not_yet_issued" | null;
@@ -190,6 +204,13 @@ export type FilingHistory = {
 export type FiledRecord = {
   revision: string;
   filed: Filed | null;
+  /** The last day to send the return, as far as it is certain for this person: without having asked for more time, for
+   *  somebody who lived abroad (null: the two more months are not for this person), and with Form 4868. */
+  due: string;
+  due_abroad: string | null;
+  /** Whether a yes to living abroad settles that day. For a resident by days, or an open residency, it stays only possible. */
+  due_abroad_sure: boolean;
+  due_extended: string;
   history: FilingHistory;
   /** What to ask for when a return is typed: by main form, and by form key for each schedule. */
   key_lines: Record<string, KeyLine[]>;
@@ -206,7 +227,7 @@ export type ReturnQuestion = {
   id: string;
   /** Sent back as it is: a person, `dependent_2`, a document's id, or two ids joined by "+". */
   person: string;
-  control: "yes_no" | "money" | "choice" | "items" | "amounts";
+  control: "yes_no" | "money" | "choice" | "items" | "amounts" | "date";
   options: string[];
   state: "open" | "answered" | "unknown";
   value: unknown;

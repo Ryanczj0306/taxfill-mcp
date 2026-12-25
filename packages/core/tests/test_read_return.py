@@ -479,22 +479,22 @@ def test_without_the_official_blank(tmp_path, monkeypatch):
     path = filled("f1040", {"1a": 100, "filing_status.single": True}, tmp_path / "a.pdf")
     flat = printed(path, tmp_path / "b.pdf")
     monkeypatch.setenv("TAXFILL_BLANKS_CACHE", str(tmp_path / "none"))
-    rr._official_boxes.cache_clear()
-    rr._blank_page.cache_clear()
+    rr._boxes_on_disk.cache_clear()
     try:
         assert read(path).forms["f1040"].lines["1a"].amount == 100  # the official names are enough
         result = read(flat)
         _refused(result, "blank_needed")
         assert result.problems[0].params == {"forms": ["f1040"]}
+        monkeypatch.undo()
+        assert read(flat).forms["f1040"].lines["1a"].amount == 100  # that it was missing is not remembered
     finally:
-        rr._official_boxes.cache_clear()
-        rr._blank_page.cache_clear()
+        rr._boxes_on_disk.cache_clear()
 
 
 def test_a_synthetic_form_without_any_blank(tmp_path, monkeypatch):
     """No official blank needed: the printed words and the official field names of a made-up Schedule B."""
     monkeypatch.setenv("TAXFILL_BLANKS_CACHE", str(tmp_path / "none"))
-    rr._official_boxes.cache_clear()
+    rr._boxes_on_disk.cache_clear()
     pack = federal_pack("sched_b", 2025)
     kids: dict[str, int] = {}
     specs = []
@@ -508,7 +508,7 @@ def test_a_synthetic_form_without_any_blank(tmp_path, monkeypatch):
     try:
         result = read(path)
     finally:
-        rr._official_boxes.cache_clear()
+        rr._boxes_on_disk.cache_clear()
     assert result.ok and result.forms["sched_b"].lines["4"].amount == 1250 and "main_form_missing" in codes(result)
 
 
@@ -530,6 +530,12 @@ def _pdf(content: bytes, *, catalog: bytes = b"", page: bytes = b"", filters: by
         b"trailer\n<</Size %d/Root 1 0 R>>\nstartxref\n%d\n%%%%EOF" % (len(objects) + 1, len(out))
 
 
+def _packed(piece: bytes, times: int, first: bytes = b"") -> bytes:
+    """``first`` and ``times`` copies of ``piece``, compressed without holding them all in memory."""
+    packer = zlib.compressobj(9)
+    return b"".join([packer.compress(first), *(packer.compress(piece) for _ in range(times)), packer.flush()])
+
+
 _TITLE = b"BT /F1 9 Tf 40 765 Td (Form 1040 \\(2025\\) U.S. Individual Income Tax Return) Tj ET "
 _WORDS = b"BT /F1 9 Tf 40 700 Td (Nothing to see) Tj ET"
 _FLATE = b"/Filter/FlateDecode"
@@ -538,8 +544,8 @@ HOSTILE = {
     "not a pdf": (b"hello" * 100, "not_a_pdf"),
     "garbage": (b"%PDF-1.7\n" + bytes(range(256)) * 50, "damaged"),
     "page tree loop": (_pdf(_TITLE, kids=b"2 0 R"), "damaged"),
-    "stream bomb": (_pdf(zlib.compress(b" " * 600_000_000, 9), filters=_FLATE), "too_much_memory"),
-    "drawing bomb": (_pdf(zlib.compress(_TITLE + b"0 0 m 600 700 l S " * 6_000_000, 9), filters=_FLATE),
+    "stream bomb": (_pdf(_packed(b" " * 1_000_000, 600), filters=_FLATE), "too_much_memory"),
+    "drawing bomb": (_pdf(_packed(b"0 0 m 600 700 l S " * 60_000, 100, _TITLE), filters=_FLATE),
                      ("too_much_memory", "too_slow")),
     "deep nesting": (_pdf(_TITLE, page=b"/X " + b"[" * 100_000 + b"]" * 100_000), "damaged"),
     "field loop": (_pdf(_TITLE, page=b"/Annots[5 0 R]", catalog=b"/AcroForm<</Fields[5 0 R]>>", more=(
@@ -560,6 +566,9 @@ HOSTILE = {
 @pytest.mark.parametrize("name", HOSTILE)
 def test_hostile_files_end_in_a_code(tmp_path, name):
     data, code = HOSTILE[name]
+    pack = federal_pack("f1040", 2025)
+    if code == "layout_unknown" and cached_blank_path(pack.source_url, pack.pdf_sha256) is None:
+        code = "blank_needed"  # the official blank tells the layouts apart; without it the reader asks for it
     (tmp_path / "h.pdf").write_bytes(data)
     result = read_return(tmp_path / "h.pdf", memory_mb=512)
     assert not result.ok and codes(result)[0] in ((code,) if isinstance(code, str) else code), codes(result)

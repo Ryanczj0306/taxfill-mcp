@@ -13,10 +13,14 @@ from pydantic import BaseModel, ConfigDict
 from starlette.concurrency import run_in_threadpool
 from starlette.formparsers import MultiPartException, MultiPartParser
 
+from taxfill_core.checkup import due_days, known_facts
 from taxfill_core.compute.years import RETURN_YEARS
+from taxfill_core.compute_return import likely_lines
 from taxfill_core.fetch import FetchError, OfflineFetchError, cached_blank_path, fetch_pack_blank
 from taxfill_core.filed_return import (
+    FiledRecord,
     FiledReturnError,
+    as_filed,
     delete_filed_return,
     load_filed_return,
     save_filed_return,
@@ -94,16 +98,23 @@ class BlanksIn(BaseModel):
     forms: list[str]
 
 
+def _shown(ws: Workspace, record: FiledRecord, request: Request) -> dict:
+    today = request.app.state.today()
+    days = due_days(as_filed(record.filed, ws.year), known_facts(ws, today=today), record.history.facts())
+    return view.filed(record, days, likely_lines(ws, today=today))
+
+
 @router.get("/api/returns/{row_id}/filed")
 def get_filed(row_id: str, request: Request) -> dict:
     with opened(request, row_id) as ws:
-        return view.filed(load_filed_return(ws))
+        return _shown(ws, load_filed_return(ws), request)
 
 
 @router.put("/api/returns/{row_id}/filed")
 def put_filed(row_id: str, body: FiledIn, request: Request) -> dict:
     with opened(request, row_id) as ws:
-        return view.filed(save_filed_return(ws, body.model_dump(exclude={"revision"}), revision=body.revision, now=now()))
+        saved = save_filed_return(ws, body.model_dump(exclude={"revision"}), revision=body.revision, now=now())
+        return _shown(ws, saved, request)
 
 
 @router.delete("/api/returns/{row_id}/filed", status_code=204)
@@ -117,7 +128,7 @@ def remove_filed(row_id: str, request: Request) -> Response:
 def put_history(row_id: str, body: HistoryIn, request: Request) -> dict:
     today = request.app.state.today()
     with opened(request, row_id) as ws:
-        return view.filed(save_history(ws, body.history, revision=body.revision, now=now(), today=today))
+        return _shown(ws, save_history(ws, body.history, revision=body.revision, now=now(), today=today), request)
 
 
 # ── a PDF ────────────────────────────────────────────────────────────────────

@@ -53,9 +53,7 @@
 # Relations: the form-face sums only. Line 18 is NOT encoded: it is the far-right sum only on the "No"
 # answer; on "Yes" it comes from the (unposted) Itemized Deductions Worksheet (the sched_a_nr 2026
 # precedent). Line 3 (7.5% of line 2) and the 5e cap (MFS figure, AGI look-through) cannot branch here.
-# Cross-form: line 2 prints "Enter amount from Form 1040 or 1040-SR, line 11b"; line 18 is the amount
-# entered on Form 1040 line 12e on either answer (the 2023/2024 packs' "17 == f1040.12" shape; the 2025
-# pack carried none).
+# Cross-form: none, as in every year since 2023 (see cross_form below).
 form: Schedule A (Form 1040)
 jurisdiction: federal
 tax_year: 2026
@@ -136,9 +134,13 @@ relations:
   - "8e == 8a + 8b + 8c + 8d"        # "Add lines 8a through 8d"
   - "10 == 8e + 9"                   # "Add lines 8e and 9"
   - "17z == sum(17a..17k)"           # "Add lines 17a through 17k"
-cross_form:
-  - "2 == f1040.11b"                 # "Enter amount from Form 1040 or 1040-SR, line 11b"
-  - "18 == f1040.12e"                # "Also enter this amount on Form 1040 or 1040-SR, line 12e" (the worksheet amount on "Yes")
+cross_form: []
+# 2026-12-24: no "2 == f1040.11b", though line 2 prints "Enter amount from Form 1040 or 1040-SR, line 11b": without medical
+# costs lines 1 to 4 stay empty, and a blank counts as zero, so the rule failed on every such return. No "18 == f1040.12e"
+# either: line 12e of a year with two residencies has the deductions of both parts, and a filer who takes the federal
+# standard deduction attaches a federal Schedule A to a California return that itemizes (the 2023 to 2025 Form 540
+# booklets). A cross_form rule takes no guard.
+# verify_filing holds line 2 once line 1 or 2 is filled, and gives a note when line 18 is not line 12e (taxfill_core.cross_form).
 identity_fields:
   - name
   - identifying_number

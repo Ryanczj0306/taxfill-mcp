@@ -355,8 +355,8 @@ def _refuse_unmapped_draft(pdf_path: Any, what: str) -> None:
 def list_forms(jurisdiction: str | None = None, year: int | None = None) -> list[dict]:
     """List available form packs (optionally filtered by jurisdiction/year).
 
-    `source_status: draft` marks a pack mapped from an IRS early-release draft (the TY2026 packs):
-    fill_form refuses its planning-only year until the final posts and the pack is re-pinned.
+    `source_status: draft` marks a pack mapped from an IRS early-release draft (some TY2026 packs). fill_form
+    refuses a planning-only year's packs, final ones too, until the year is filing-grade (2026 Form 1040-ES excepted).
     """
     return [_dump(s) for s in _list_forms(jurisdiction, year)]
 
@@ -480,7 +480,7 @@ def fill_form(
     nonresident-alien spouse has no SSN/ITIN (and needs none) writes 'NRA' in the MFS ENTRY
     SPACE (the Instructions for Form 1040: "enter 'NRA' in the entry space") —
     `filing_status.spouse_or_qualifying_person_name` on the 2023/2024 1040 packs,
-    `filing_status.mfs_spouse_name` on 2025 and the 2026 draft — and leaves `spouse.identifying_number` blank.
+    `filing_status.mfs_spouse_name` on 2025 and 2026 — and leaves `spouse.identifying_number` blank.
 
     PRINT-ONLY (hand-fill) packs — CT ct1040, HI n11, NM pit1, SC sc1040: when the pack carries
     overlay coordinates the worksheet values are STAMPED onto the blank and the result is
@@ -605,6 +605,8 @@ def verify_filing(items: list[dict], independent: dict[str, dict[str, float]] | 
     page-header mirrors (e.g. CA Form 540's Sides 2-6 name and SSN) are checked against that
     form's own lines, in the identity section under its form_key. An SSN line is compared by its
     9 digits (999-88-1234 on Schedule D matches 999881234 on Form 8949); other lines as on disk.
+    A further copy of a form (a second Schedule C, the spouse's Schedule SE) is its own item, 'sched_c_2':
+    their amounts are added. Verify spouses' separate returns in two calls. A SKIPPED cross_form check says why.
 
     The cross_form section also carries the investment chain (P1-09b): Schedule D rows 1b, 2, 3, 8b,
     9 and 10 against the line 2 totals of EVERY Form 8949 item, grouped by the box checked on each
@@ -799,10 +801,10 @@ _CALC_OP_DOCS: dict[str, str] = {
     ),
     "eitc": (
         "args {earned_income, agi, qualifying_children, filing_status, year, investment_income?}\n"
-        "  (the EIC Table's figure: every cell of the printed 2019-2026 tables reproduces)\n"
-        "  (earned income credit for 1040 line 27 by the Rev. Proc. formula; investment-income and MFS\n"
-        "  gates; phases out on the GREATER of AGI or earned income; the printed EIC table's $50 bands can\n"
-        "  differ by ~$27)"
+        "  (the EIC Table's figure: every cell of the printed 2019-2026 tables reproduces, and every note\n"
+        "  on the band in which the credit ends)\n"
+        "  (earned income credit for 1040 line 27; investment-income and MFS gates; EIC Worksheet A: the\n"
+        "  table on earned income and, from the phase-out threshold on, on AGI, and the smaller counts)"
     ),
     "dependent_care_credit": (
         "args {expenses, qualifying_persons, earned_income, spouse_earned_income?,\n"
@@ -1206,9 +1208,9 @@ _CALC_OP_DOCS: dict[str, str] = {
         "  remaining_pay_dates?} (JP3b: the stub's YTD actuals plus the checks still to be PAID on or before\n"
         "  December 31 — \"The entries on Form W-2 must be based on wages paid during the calendar year\", so a check\n"
         "  paid January 1 is next year's; an ended job adds nothing, nothing is annualized. Box 1 = gross - pre-tax\n"
-        "  401(k) - the cafeteria-plan reductions (IRC 125 premiums, HSA code W, health and dependent care FSA,\n"
+        "  401(k) and 403(b) - the cafeteria-plan reductions (IRC 125 premiums, HSA code W, health and dependent care FSA,\n"
         "  132(f)); boxes 3/5 exclude only the cafeteria-plan reductions, box 3 capped at the wage base; boxes 4/6\n"
-        "  at this employer's own rates; box 10; box 12 D/AA/W. Returns w2 ready for estimate_refund's\n"
+        "  at this employer's own rates; box 10; box 12 D/E/AA/BB/W. Returns w2 ready for estimate_refund's\n"
         "  IncomeSnapshot.w2s)"
     ),
     "claim_of_right_repayment": (
@@ -1239,7 +1241,8 @@ _CALC_OP_DOCS: dict[str, str] = {
         "args {direction (roth_to_traditional | traditional_to_roth), amount,\n"
         "  contribution_year, contribution_date, contributed_total?, transfer_date?, source_kind?, deducted?, the NIA\n"
         "  inputs (opening_fmv, contributions_during, closing_fmv, distributions_during?, whole_account?),\n"
-        "  extension_filed?, return_filed_date?, magi?, filing_status?, covered_by_employer_plan?,\n"
+        "  extension_filed?, return_filed_date?, due_date_override? (a due date a notice postponed),\n"
+        "  nonresident_without_wages? (a Form 1040-NR due June 15: its 6 months end December 15), magi?, filing_status?, covered_by_employer_plan?,\n"
         "  elect_nondeductible?, readings?, then_convert?} (JR2b, P-021: the fix for an ineligible contribution.\n"
         "  REFUSES a conversion (408A(d)(6)(B)(iii)), a rollover (A-4), SEP/SIMPLE employer money (A-5) and a\n"
         "  deducted amount; returns the net income, the deadline status (timely / late under 301.9100-2 with an\n"
@@ -1370,9 +1373,13 @@ _CALC_OP_DOCS: dict[str, str] = {
         "  before anyone contributes the bigger number. (3) EMPLOYER MONEY IS NOT A SECOND DEDUCTION: W-2\n"
         "  box 12 code W is the employer's contributions AND the employee's own cafeteria-plan payroll\n"
         "  deferrals, all already excluded from box 1 — it goes in employer_contributions (line 9), where\n"
-        "  it SUBTRACTS room; only DIRECT contributions (line 2 = 5498-SA box 2 minus code W minus any\n"
-        "  funding distribution) reach Schedule 1's HSA-deduction line. Deducting code W as well is the most\n"
-        "  common HSA filing error. (4) A GENERAL-PURPOSE HEALTH FSA — INCLUDING ONE FROM THE SPOUSE'S\n"
+        "  it SUBTRACTS room; only DIRECT contributions (line 2) reach Schedule 1's HSA-deduction line.\n"
+        "  Deducting code W as well is the most common HSA filing error. Both lines count the money FOR the\n"
+        "  year: line 2 = 5498-SA box 2, minus the part of box 2 paid this year for last year (the form does\n"
+        "  not show it apart: ask, or read box 3 of last year's form), plus box 3 (paid next year for this\n"
+        "  one), minus the employer's part (line 9), minus any funding distribution; line 9 = code W, moved\n"
+        "  the same way when the employer paid across a year end (Employer Contribution Worksheet, i8889).\n"
+        "  (4) A GENERAL-PURPOSE HEALTH FSA — INCLUDING ONE FROM THE SPOUSE'S\n"
         "  EMPLOYER (Rev. Rul. 2004-45) — is disqualifying coverage; health_fsa='general_purpose' is\n"
         "  REFUSED with the fix, while 'limited_purpose' (dental/vision) and 'post_deductible' are fine.\n"
         "  Also: 223(b)(7) zeroes every month from the first month of Medicare entitlement onward\n"
@@ -1452,8 +1459,8 @@ _CALC_OP_DOCS: dict[str, str] = {
         "  gross income to be qualified passive income — one dollar of foreign wages, foreign\n"
         "  self-employment income, foreign rent or a 951A inclusion ends it for the WHOLE YEAR no matter\n"
         "  how small the tax); all_reported_on_payee_statement (904(j)(3)(A)/(B) need the income AND the\n"
-        "  tax shown on a payee statement — 1099-DIV, 1099-INT, Schedule K-1 (1041), Schedule K-3 (1065),\n"
-        "  Schedule K-3 (1120-S) or a substitute; foreign tax on a foreign bank account with no US\n"
+        "  tax shown on a payee statement — 1099-DIV, 1099-INT, Schedule K-1 (1041), Schedule K-3 (1065 or\n"
+        "  1120-S; for 2019 and 2020 their K-1) or a substitute; foreign tax on a foreign bank account with no US\n"
         "  information return fails it); and `elect` (904(j)(2)(C) is the taxpayer's own act, so\n"
         "  election_available and election_made are reported SEPARATELY — a filer who qualifies may still\n"
         "  prefer Form 1116). ESTATES AND TRUSTS ARE EXCLUDED OUTRIGHT (904(j)(3)(D)). QUOTE THE COST, it\n"
@@ -1598,10 +1605,12 @@ _ESTIMATE_REFUND_GUIDE = (
     "  income given; not given = the point subtracts the whole amount and the low end nothing),\n"
     "  itemized_deductions? (only if itemizing; else standard deduction — NRAs itemize only; from 2026 the total\n"
     "  BEFORE the limit at the 37% bracket, which the estimate works itself),\n"
-    "  other_state_local_taxes? (JW2a: state and local taxes paid beyond W-2 box 17 — box 14 disability or\n"
-    "  family leave, box 19, state estimated payments, real estate tax, a value-based vehicle fee; never priced\n"
-    "  alone), foreign_tax_paid? (1099-DIV box 7; the point has no credit for it, the\n"
-    "  high end has up to $300, $600 on a joint return, the most that may need no Form 1116)\n"
+    "  other_state_local_taxes? (JW2a: state and local taxes paid beyond W-2 box 17 — a mandatory state\n"
+    "  disability or family leave contribution in box 14 (not a private plan such as VPDI, nor a flat tax such\n"
+    "  as LST; New York's only when the insurer is the state's own, NYSIF), box 19, state estimated payments,\n"
+    "  real estate tax, a value-based vehicle fee; never priced alone), foreign_tax_paid? (1099-DIV box 7;\n"
+    "  the point has no credit for it, the high end has up to $300, $600 on a joint return, the most that may\n"
+    "  need no Form 1116)\n"
     "- Schedule 1-A (JF7, P.L. 119-21, TY2025-2028 — BELOW AGI, after the deduction; never pre_agi_adjustments\n"
     "  or itemized_deductions): qualified_tips, qualified_overtime_premium (the FLSA premium half only),\n"
     "  car_loan_interest; the senior deduction is derived from the profile's date of birth; a recorded\n"
@@ -2177,7 +2186,9 @@ def extract_document(
     surfaces unreadable values as `invalid`, and returns a confirm-table. Never invent a box: any
     box you omit stays null. The result's `fields` lists the boxes you passed plus the required boxes you
     did not read (`echo_all=True`: every layout box, unread ones null). `kind` is e.g. "W-2", "1099-INT", "1042-S". Pass `tax_year` (the year the form
-    reports): a Form 1099-R's box 7 codes are then read against THAT year's distribution-code table (Y is new
+    reports): a box number is then read as THAT year's paper prints it (box 11 of a 2021 Form 1099-DIV is box 12 of
+    today's; without the year a number that changed boxes is taken as on the current form, with a finding that asks
+    for it), a Form 1099-R's box 7 codes are read against that year's distribution-code table (Y is new
     in 2025, S pairs with J from 2025, N/R/P name years relative to the form's own), and `findings` lists the
     semantic checks — an error keeps the box 'ok' (a payer error is a real reading) and says to request a
     CORRECTED form; `interpretation` says what each code means.

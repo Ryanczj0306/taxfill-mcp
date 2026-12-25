@@ -8,6 +8,7 @@ export const returnCheck = {
   "form.short.sched_1a": "Schedule 1-A",
   "form.short.sched_2": "Schedule 2",
   "form.short.sched_3": "Schedule 3",
+  "form.short.sched_3a": "Schedule 3-A",
   "form.short.sched_a": "Schedule A",
   "form.short.sched_a_nr": "Schedule A (Form 1040-NR)",
   "form.short.sched_b": "Schedule B",
@@ -28,6 +29,7 @@ export const returnCheck = {
   "form.sched_1a": "Schedule 1-A, deductions for tips, overtime, car loans and people 65 or older",
   "form.sched_2": "Schedule 2, additional taxes",
   "form.sched_3": "Schedule 3, additional credits and payments",
+  "form.sched_3a": "Schedule 3-A, the part of some credits that is a federal public benefit",
   "form.sched_a": "Schedule A, itemized deductions",
   "form.sched_a_nr": "Schedule A (Form 1040-NR), itemized deductions of nonresidents",
   "form.sched_b": "Schedule B, interest and dividends",
@@ -149,23 +151,43 @@ export const returnCheck = {
     "By your answers the year is split in two, which needs two forms together. You used {filed}. TaxFill compares the lines of Form 1040 only, not those of the Form 1040-NR that goes behind it.",
   "formcheck.filed_form_unknown": "It is not known which form you filed. Enter your return first.",
   "formcheck.residency_not_settled":
-    "It is not settled whether you were a tax resident, so TaxFill cannot say which form to expect. The Identity page shows what is missing.",
+    "It is not settled whether you were a tax resident, so TaxFill cannot say which form to expect. The page “Tax residency” shows what is missing.",
   "formcheck.joint_statement_unknown":
     "You used {filed} as a joint return, and one of you was not a US citizen or tax resident for all of the year. Such a couple can file together only with a statement signed by both (section 6013), and then the income of both from the whole world belongs on the return. Did your return have that statement? The answer decides which form to expect.",
   "formcheck.joint_choice_not_covered":
     "You and your spouse chose to have both treated as tax residents (section 6013). TaxFill does not cover a return with that choice yet, so it does not say which form to expect.",
   "formcheck.condition.joint_return_without_statement":
-    "This is a joint return, and one of you was not a US citizen or tax resident for all of the year. Such a couple can file together only with a statement signed by both (section 6013), and then the income of both from the whole world belongs on the return. You said that there was no such statement. The choice can also be made later, on an amended joint return (Form 1040-X).",
+    "This is a joint return, and one of you was not a US citizen or tax resident for all of the year. Such a couple can file together only with a statement signed by both (section 6013), and then the income of both from the whole world belongs on the return. You said that there was no such statement. The choice can still be made later, on an amended joint return (Form 1040-X) with that statement. Before that, compare it with a separate return for each of you.",
   "formcheck.condition.joint_return_of_two_nonresidents":
     "This is a joint return, and at the end of the year neither of you was a US citizen or a tax resident. A joint return was generally not open to you then, with or without a statement. Married nonresidents file separately, on Form 1040-NR. TaxFill does not draft that change; a tax professional can.",
   "formcheck.condition.first_year_choice_not_recorded":
-    "Form 1040 can also fit, but only with the First-Year Choice: tax residency for the last part of the year, with a signed statement and without the standard deduction. Look for that statement in your copy.",
+    "Form 1040 can also fit, but only if this return made the First-Year Choice: tax residency for the last part of the year, with a signed statement and without the standard deduction. Look for that statement in your copy, and answer the question about it.",
   "formcheck.condition.first_year_choice_too_early":
     "A return with the First-Year Choice may be sent only after the day test for the following year is met. By your days that was on {test_met_on}, and this return was sent earlier. When these steps are not followed, the choice generally does not count, and you stay a nonresident for the whole year.",
   "formcheck.condition.no_standard_deduction_nonresident":
     "A nonresident has no standard deduction, except some students and trainees from India under the tax treaty. Form 1040 usually includes it, so this alone can change the tax a lot.",
   "formcheck.condition.other_filing_status":
-    "The return uses the filing status “{filed_status}”, and the figures here use “{expected_status}”. That alone changes many lines.",
+    "The return uses the filing status “{filed_status}”, and the figures here use “{expected_status}”.",
+  "formcheck.condition.first_year_choice_day_unknown":
+    "This return made the First-Year Choice. That choice counts only if the return was sent on or after the day you met the day test for the following year. One of these two days is not known here yet: that day, or the day you sent the return.",
+  "formcheck.condition.first_year_choice_not_open":
+    "This return made the First-Year Choice, and by the days entered here you did not meet its conditions. Then you stay a nonresident for the whole year. Check the days first.",
+  "formcheck.condition.education_credit_not_open":
+    "The return takes an education credit of {education_credit}. A nonresident cannot take it.",
+  "formcheck.condition.married_filed_single":
+    "The return says “Single”. That is only for people who were not married on December 31, and by your answers you were. A married person files jointly or separately, or in some cases as head of household.",
+  "formcheck.condition.head_of_household_nonresident":
+    "The return uses the filing status “Head of household”. Someone who was a nonresident at any time in the year cannot use it.",
+  "formcheck.condition.first_year_choice_not_made":
+    "You said that this return did not make the First-Year Choice. Form 1040 would have fit only with it.",
+  "formcheck.choice_closed.days_in_a_row":
+    "For the First-Year Choice you needed at least {needed} days in a row in the US. By your entries, it was {days} at most.",
+  "formcheck.choice_closed.days_to_year_end":
+    "For the First-Year Choice you needed {needed} of the {window} days from the start of that stay to the end of the year. By your entries it was {days}, with up to 5 days away counted as days in the US.",
+  "formcheck.choice_closed.next_year_test_not_met":
+    "For the First-Year Choice you also had to meet the day test for the following year. By your entries, you did not.",
+  "formcheck.left_before_year_end":
+    "Your time in the US seems to end on {last_day}. Your tax residency may have ended then too, and such a year is worked out in two parts. TaxFill does not do that, so it cannot say which form to expect. A tax professional can help.",
 
   // Documents against the return
   "doccheck.name.wages": "Pay",
@@ -173,14 +195,14 @@ export const returnCheck = {
   "doccheck.name.tax_exempt_interest": "Tax-exempt interest",
   "doccheck.name.dividends": "Dividends",
   "doccheck.name.qualified_dividends": "Qualified dividends",
-  "doccheck.name.withheld_w2": "Tax held back, on Forms W-2",
-  "doccheck.name.withheld_1099": "Tax held back, on Forms 1099",
-  "doccheck.name.withheld_other": "Tax held back, on other forms",
+  "doccheck.name.withheld_w2": "Tax withheld on Forms W-2",
+  "doccheck.name.withheld_1099": "Tax withheld on Forms 1099",
+  "doccheck.name.withheld_other": "Tax withheld on other forms",
   "doccheck.name.other": "Another amount",
   "doccheck.matches": "The documents entered here and the return show the same amount.",
   "doccheck.return_lower": "The return shows {difference} less than the documents.",
   "doccheck.return_higher": "The return shows {difference} more than the documents.",
-  "doccheck.line_not_read": "Not compared, because line {lines} of the return is not known here.",
+  "doccheck.line_not_read": "Not compared, because this is not entered from your return: {lines}.",
   "doccheck.document_box_missing":
     "Not compared, because box {box} of {document_id} is empty here. Fill it in from the paper.",
   "dochint.one_document_left_out":
@@ -195,6 +217,7 @@ export const returnCheck = {
   "diff.follows": "This line differs only because another line does. See the line it starts from.",
   "diff.follows.unchecked":
     "This line depends on a line that differs. TaxFill did not work this step again with the filed amounts, so there may be another reason too.",
+  "diff.follows.too": "A part of the difference comes from another line. See the line it starts from.",
   "diff.documents_differ": "The amount is not what your documents add up to: {documents}, box {boxes}.",
   "diff.rounding": "A difference of a dollar or so from rounding. The IRS accepts rounding to whole dollars.",
   "diff.answers_differ":
@@ -210,7 +233,7 @@ export const returnCheck = {
   "diff.arithmetic": "By the form’s own instructions, the filed lines give {expected} here ({relation}).",
   "diff.not_carried": "Line {line} of {form} should be copied here. It shows {expected}.",
   "diff.state_tax_limit":
-    "This line is the smaller of line 5d and the yearly limit for state and local tax. For this return the limit is {limit}. The limit went up for 2025, so an older one may have been used.",
+    "This line is the smaller of the state and local tax you paid and the limit for that deduction. For this return the limit is {limit}.",
   "diff.schedule_not_on_return":
     "By your documents and answers, this line should have an amount from {form}. That form was not with the return you entered.",
   "diff.schedule_not_given":
@@ -231,28 +254,75 @@ export const returnCheck = {
     "A nonresident has no standard deduction, except some students and trainees from India under the tax treaty. Only itemized deductions count.",
   "diff.credit_not_claimed":
     "By your answers this credit may be open to you, and the return does not take it. Whether to claim it is your decision.",
-  "diff.penalty_not_figured":
-    "The return has a penalty on this line. TaxFill does not work out penalties, so it does not compare this one.",
-  "diff.persons_choice": "This amount was your own choice on the return. TaxFill has nothing to compare it with.",
   "diff.amount_differs":
     "The step behind this line gives another amount. The steps below show how TaxFill got its figure.",
   "diff.age_or_blindness.hint": "Check the boxes on line 12d of the return, and the birth date entered here.",
+  "diff.additional_child_credit_differs":
+    "The return shows {on_return} for the additional child tax credit, the part that is paid out even without tax. By your answers it is {expected}. Children counted: {children}.",
+  "diff.child_credit_higher":
+    "The return shows {on_return} for children and other dependents. By your answers it is {expected}. Children: {children}, {child_amount} each. Other dependents: {others}, {other_amount} each. Limits for income and tax can lower the sum.",
+  "diff.child_credit_lower":
+    "The return shows {on_return} for children and other dependents. By your answers it is {expected}. Children: {children}, {child_amount} each. Other dependents: {others}, {other_amount} each. Limits for income and tax can lower the sum.",
+  "diff.education_credit_not_open":
+    "The return takes an education credit of {amount}. Nobody can take it who was a nonresident for some part of the year.",
+  "diff.itemized_deduction_larger":
+    "The return takes the standard deduction of {standard}. By your answers and documents, itemized deductions come to more: {expected}.",
+  "diff.standard_deduction_larger":
+    "The return itemizes {itemized}. The standard deduction for this filing status is larger: {expected}.",
+  "diff.line_left_out": "An amount of {amount} seems to be left out: line {line} of {form}.",
+  "diff.net_investment_income_tax_missing":
+    "With an income above {threshold}, there is an extra tax on investment income. It comes to {amount}, and the return seems to leave it out.",
+  "diff.preferential_rates_not_used":
+    "The return seems to tax this income like pay: {kinds}. Lower rates apply to it, and the tax then comes to {expected}.",
+  "diff.senior_deduction_not_used":
+    "People aged 65 or older have an extra deduction of up to {each} each. By your answers it comes to {amount}, and the return seems to leave it out.",
+  "diff.state_tax_limit_old":
+    "The return stops the deduction for state and local tax at {old}, the limit of earlier years. For this return it is {limit}.",
+  "diff.state_tax_limit_reduced":
+    "The limit for state and local tax is {full}, and a high income lowers it. Your income of {income} is {over} above {threshold}. {percent}% of that is {cut}, so the limit here is {limit}. It never falls below {lowest}.",
+  "diff.state_tax_limit_reduced.half": "On a separate return, half of the reduced limit counts.",
+  "diff.treaty_amount_differs":
+    "By your answers, the treaty leaves {expected} of your pay untaxed. The return has another amount.",
+  "diff.treaty_amount_not_claimed":
+    "The return leaves {amount} untaxed because of a tax treaty. The figures here do not use the treaty, because it is not claimed in your answers.",
+  "diff.treaty_amount_not_covered":
+    "The return leaves {amount} untaxed because of a tax treaty. TaxFill does not work out this claim, so its figures tax the amount. That does not mean that the claim is wrong.",
+  "diff.treaty_exemption_not_on_return":
+    "By your answers you claim that a treaty leaves {amount} untaxed. The return does not have it. Whether to claim it is your decision.",
+  "diff.seems": "This is what the amounts suggest: a line behind this one is not entered.",
+  "diff.child_credit_used": "The return seems to use {used} for a child.",
+  "diff.state_tax_on_exempt_wages":
+    "The state tax on the return, {state_tax}, also covers the pay that the treaty leaves untaxed. TaxFill counts only the part for the pay that is taxed: {expected}. The official instructions do not say how to divide it. This is one reading of them, and so your own position.",
+  "diff.not_state_tax":
+    "The state tax on the return includes {amount} that is not state income tax: {kinds}. It is in box {boxes} of {documents} and cannot be deducted.",
+  "diff.wa_cares_deducted":
+    "The state tax on the return includes {amount} for WA Cares. The IRS publications do not say whether that counts as state tax, so TaxFill leaves it out. Deducting it is your own position.",
+  "diff.new_york_insurance_deducted":
+    "The state tax on the return includes {amount} for New York’s disability or family leave insurance. It counts for certain only if the insurer is the state’s own, the New York State Insurance Fund (NYSIF). The W-2 does not say who the insurer is, so TaxFill leaves it out. If it is NYSIF, add “; NYSIF” at the end of box 14 here, and this difference goes away. With a private insurer, the IRS does not allow the disability part. It has not said whether the family leave part counts.",
+  "diff.treaty_rate_not_claimed":
+    "The return uses a lower tax rate from a treaty. The figures here use {usual}%, because that rate is not claimed in your answers.",
+  "diff.treaty_rate_not_covered":
+    "The return uses a lower tax rate from a treaty. TaxFill has no rate on file for this claim, so its figures use {usual}%. That does not mean that the claim is wrong.",
+  "diff.treaty_standard_deduction_not_claimed":
+    "The return takes the standard deduction that the tax treaty with India gives some students and trainees. The figures here leave it out, because it is not claimed in your answers.",
+  "diff.treaty_standard_deduction_not_used":
+    "By your answers, you claim the standard deduction of {expected} under the tax treaty with India. The return deducts {itemized} instead.",
 
   // Social Security and Medicare tax
   "fica.withheld_while_exempt":
-    "On {document_id}, Social Security and Medicare tax was held back for a time when, by your visa history, you did not have to pay it.",
+    "On {document_id}, Social Security and Medicare tax was withheld for a time when, by your visa history, you did not have to pay it.",
   "fica.nothing_withheld":
-    "{document_id} shows no Social Security or Medicare tax held back (boxes 4 and 6). That fits the time when, by your visa history, you did not have to pay it.",
+    "{document_id} shows no Social Security or Medicare tax withheld (boxes 4 and 6). That fits the time when, by your visa history, you did not have to pay it.",
   "fica.split_needed":
-    "For {document_id}, only this time was free of these taxes: {periods}. The W-2 has one figure for the whole year. Enter from the pay stubs how much was held back in that time.",
+    "For {document_id}, only this time was free of these taxes: {periods}. The W-2 has one figure for the whole year. Enter from the pay stubs how much was withheld in that time.",
   "fica.split_over_boxes":
     "The amounts you entered for part of the year are more than the whole year on {document_id}. Check the pay stubs.",
   "fica.resident_not_exempt":
-    "Tax was held back on {document_id}, and by your days you were already a tax resident while you worked there. The student rule covers only nonresidents.",
+    "Tax was withheld on {document_id}, and by your days you were already a tax resident while you worked there. The student rule covers only nonresidents.",
   "fica.family_not_exempt":
-    "Tax was held back on {document_id}. Family members on F-2, J-2, M-2 or Q-3 owe these taxes on their pay, so that was to be expected.",
+    "Tax was withheld on {document_id}. Family members on F-2, J-2, M-2 or Q-3 owe these taxes on their pay, so that was to be expected.",
   "fica.status_not_exempt":
-    "Tax was held back on {document_id}, and by your visa history the work there was not under a student or exchange status. The student rule does not cover it.",
+    "Tax was withheld on {document_id}, and by your visa history the work there was not under a student or exchange status. The student rule does not cover it.",
   "fica.document_box_missing": "Not checked: box {box} of {document_id} is empty here. Fill it in from the paper.",
   "fica.condition.work_fits_the_visa":
     "This holds only for work that your visa allowed, such as campus work, CPT or OPT.",
@@ -262,46 +332,106 @@ export const returnCheck = {
     "Part of the Medicare tax is the extra tax on high pay. It is settled on the return with Form 8959, so it is left out here.",
   "fica.condition.excess_social_security_on_return":
     "The return already takes back Social Security tax above the yearly limit. The same money cannot come back twice.",
+  "fica.condition.repaid_more_than_withheld":
+    "By your entries, the employer paid back more than was withheld. Check both amounts.",
   "fica.route.ask_employer_first":
     "Ask the employer to pay it back and to send a corrected W-2 (Form W-2c). Write down the date and the answer.",
   "fica.route.form_843_with_form_8316":
     "If the employer does not pay all of it back, send Form 843 with Form 8316 to the IRS. It is a claim of its own and does not go with Form 1040-X.",
   "fica.route.keep_the_letter":
     "Keep the employer’s letter or pay record about the repayment. If you do not have a corrected W-2 (Form W-2c) yet, you can ask the employer for one.",
+  "fica.nothing_withheld_while_due":
+    "{document_id} shows no Social Security or Medicare tax withheld, but by your entries it was due: {because}. Ask the employer about it.",
+  "fica.nothing_withheld_while_exempt":
+    "By the amounts you entered, nothing was withheld in the time you did not have to pay. What {document_id} shows belongs to the rest of the year, when it was due: {because}.",
+  "fica.nothing_withheld_student":
+    "{document_id} shows no Social Security or Medicare tax withheld. If you were enrolled and worked for your own school, that is normal. Otherwise ask the employer, because these taxes are normally due: {because}.",
+  "fica.nothing_withheld_at_school":
+    "{document_id} shows no Social Security or Medicare tax withheld. You also have a Form 1098-T from that school. Someone who is enrolled there and works for it normally does not pay these taxes.",
+  "fica.not_checked.no_form_w2": "No W-2 of your own is entered, so there was nothing to look at.",
+  "fica.not_checked.no_such_visa":
+    "These taxes are normally due on your pay. One exception is work for a school where you are enrolled.",
+  "fica.not_checked.residency_not_settled":
+    "On your visa it depends on your tax residency, and that is not settled yet.",
+  "fica.not_checked.work_visa": "This does not concern you. On {statuses}, these taxes are normally due on your pay.",
 
   // Dates
   "deadline.return_due": "Day the return was due",
   "deadline.return_due.passed":
     "This day is over. If the return was sent later without an extension, or not at all, penalties and interest can be added. A late return can still be sent.",
-  "deadline.return_due.ahead": "A return filed until this day is on time.",
+  "deadline.return_due.unsure":
+    "This day is over. A return sent later was on time only if one of the points below applies to you and it was sent by the day given there. Otherwise penalties and interest can be added.",
+  "deadline.return_due.ahead": "A return sent by this day, including that day, is on time.",
   "deadline.interest_from": "Interest on unpaid tax runs from",
   "deadline.interest_from.passed":
-    "If tax for the year is still unpaid, interest has been running since this day, also with an extension. Paying sooner costs less.",
-  "deadline.interest_from.ahead": "Tax that is paid after this day costs interest, also with an extension.",
+    "If tax for the year is still unpaid, interest is running, also with an extension. Paying sooner costs less.",
+  "deadline.interest_from.unsure":
+    "If tax for the year is still unpaid, interest may already be running, also with an extension. It starts later if one of the points below applies to you.",
+  "deadline.interest_from.ahead":
+    "Interest runs on tax that is paid after this day, also with an extension.",
+  "deadline.interest_from.disaster": "In places where the IRS gave more time because of a disaster, it can start later.",
   "deadline.extended_due": "Last day with an extension",
   "deadline.extended_due.passed": "This day is over. An extension gave more time to file, but not more time to pay.",
+  "deadline.extended_due.unsure":
+    "This day is over. A return sent later was on time only if one of the points below applies to you and it was sent by the day given there. An extension gives more time to file, but not more time to pay.",
   "deadline.extended_due.ahead":
-    "This holds only if you asked for an extension on time. It gives more time to file, but not more time to pay.",
+    "If you asked for the extension on time, a return sent by this day, including that day, is on time. It gives more time to file, but not more time to pay.",
   "deadline.refund_claim": "Last day to claim a refund, counted from {counted_from}",
   "deadline.refund_claim.passed":
-    "The three years from filing are over, so a claim under this rule comes too late. If you paid tax later, the two-year rule may still leave time for that payment.",
+    "The three years from filing are over, so a claim under this rule comes too late. If you paid tax later, the two-year rule may still leave time for that payment. In special cases, such as serious illness or a disaster, there can be more time.",
+  "deadline.refund_claim.unsure":
+    "This day is over. A claim is still in time only if one of the points below applies to you and the day given there is not over. If you paid tax later, the two-year rule may still leave time for that payment. In special cases, such as serious illness or a disaster, there can be more time.",
   "deadline.refund_claim.ahead":
-    "An amended return that asks for money back has to be sent by this day, three years from filing. A return filed early counts as filed on the due date. Sending it does not mean that the IRS will agree.",
-  "deadline.refund_claim_prepaid": "Earlier day for tax that was held back or prepaid",
+    "An amended return that asks for money back has to be sent by this day at the latest, including that day: three years from filing. A return filed early counts as filed on the due date. In special cases, such as serious illness or a disaster, there can be more time. Sending it does not mean that the IRS will agree.",
+  "deadline.refund_claim_prepaid": "Earlier day for tax that was withheld or prepaid",
   "deadline.refund_claim_prepaid.passed":
-    "This day is over. The return was filed late, so tax held back from pay or prepaid can no longer come back. A claim can still reach tax that you paid later.",
+    "This day is over. By the general rules, tax withheld from pay or prepaid can no longer come back. A claim may still reach tax that you paid later.",
+  "deadline.refund_claim_prepaid.unsure":
+    "This day is over. Tax withheld from pay or prepaid can still come back only if one of the points below applies to you and the day given there is not over. A claim may still reach tax that you paid later.",
   "deadline.refund_claim_prepaid.ahead":
-    "The return was filed late. To reach tax held back from pay or prepaid, a claim has to be sent by this day.",
+    "For a return that was sent late: to reach tax withheld from pay or prepaid, a claim has to be sent by this day at the latest, including that day.",
+  "deadline.refund_claim_1099": "Earlier day for tax withheld on a Form 1099",
+  "deadline.refund_claim_1099.passed":
+    "This day is over. By the general rules, tax withheld on a Form 1099 (line 25b) can no longer come back. For other tax, the other days in this list count.",
+  "deadline.refund_claim_1099.unsure":
+    "This day is over. Tax withheld on a Form 1099 (line 25b) can still come back only if one of the points below applies to you and the day given there is not over.",
+  "deadline.refund_claim_1099.ahead":
+    "Tax withheld on a Form 1099 (line 25b), for example by a bank or a broker, counts as paid on April 15, also where the return was due in June. To reach it, a claim has to be sent by this day at the latest, including that day.",
   "deadline.refund_claim_payment": "Last day to claim back a payment made on {counted_from}",
   "deadline.refund_claim_payment.passed":
     "The two years from this payment are over, so it can no longer be claimed back under this rule.",
   "deadline.refund_claim_payment.ahead":
-    "Two years from this payment. At most {amount_limit} can be claimed back under this rule.",
+    "A claim for this payment has to be sent by this day at the latest, including that day: two years after it was paid. At most {amount_limit} can be claimed back under this rule.",
   "deadline.fica_claim": "Last day to claim Social Security and Medicare tax back",
   "deadline.fica_claim.passed":
     "This day is over, so a claim to the IRS with Form 843 comes too late under the general rule. You can still ask the employer.",
   "deadline.fica_claim.ahead":
-    "Ask the employer first, and leave time for Form 843. This day does not depend on your tax return.",
+    "Ask the employer first, and leave time for Form 843. It has to be sent by this day at the latest, including that day. This day does not depend on your tax return.",
+  "deadline.filed_on_time": "Last day to send the return",
+  "deadline.filed_on_time.passed": "You sent it on {filed_on}, in time.",
+  "deadline.filed_on_time.ahead": "You sent it on {filed_on}, in time.",
+  "deadline.later.nonresident":
+    "You were a nonresident for tax and had no wages that US income tax has to be withheld from.",
+  "deadline.later.wages": "You had no wages that US income tax has to be withheld from.",
+  "deadline.later.other_form":
+    "The June date for nonresidents without wages that US income tax has to be withheld from also holds when Form 1040 was sent instead of Form 1040-NR. No official text says whether it does.",
+  "deadline.later.extension": "You had asked for more time to file (Form 4868) by the day the return was due.",
+  "deadline.later.abroad":
+    "When the return was due, you were a US citizen or tax resident and lived and worked outside the United States and Puerto Rico.",
+  "deadline.later.abroad_residency":
+    "You were a US citizen or tax resident, so living abroad gave you two more months.",
+  "deadline.later.abroad_left":
+    "You still counted as a US tax resident when the return was due. No official text says whether that holds for somebody who had left the US for good by then.",
+  "deadline.later.abroad_letter":
+    "You were a US citizen or tax resident, lived and worked abroad, had asked for more time with Form 4868, and before that time was over asked the IRS by letter for two more months. The IRS answers such a letter only when it says no.",
+  "deadline.later.form_2350":
+    "You were a US citizen or tax resident abroad, and the IRS approved your Form 2350, which gives more time. How much later the day is depends on that approval.",
+  "deadline.later.disaster":
+    "The IRS gave the place where you live more time because of a disaster. How much later the day is depends on its notice.",
+  "deadline.later.disaster_payment": "The notice about the disaster also gives more time to pay the tax.",
+  "deadline.later.weekend":
+    "The next working day may still count, because this day falls on a weekend or a holiday. The IRS says so only for a first return that is sent at the very end of the three years. It says nothing about an amended return, so do not rely on the later day.",
+  "deadline.later.together": "More than one of these is true.",
 
   // The money
   "total.no_difference": "No difference in the federal totals.",
@@ -312,16 +442,53 @@ export const returnCheck = {
   "total.note.already_amended":
     "You have already amended this return (Form 1040-X), and its new totals match these figures.",
   "total.note.bill_includes_refund":
-    "The amount on the letter or on Form 1040-X also settles the earlier refund of {refund}. So it is not simply total tax less total payments. TaxFill compares those two totals.",
+    "The amount on the letter or on Form 1040-X also settles the earlier refund of {refund}. So it is not simply total tax less total payments. TaxFill compares the total tax and the total payments.",
   "total.note.bill_includes_payments":
-    "The amount on the letter or on Form 1040-X also counts the {paid} you paid with the return. So it is not simply total tax less total payments. TaxFill compares those two totals.",
+    "The amount on the letter or on Form 1040-X also counts the {paid} you paid with the return. So it is not simply total tax less total payments. TaxFill compares the total tax and the total payments.",
   "total.note.bill_not_explained":
-    "The amount you entered as owed or overpaid after the change does not follow from the other figures here. It can include interest or a penalty. Check it, and the two totals, against the letter or the form.",
+    "The amount you entered as owed or overpaid after the change does not follow from the other figures here. It can include interest or a penalty. Check it, the total tax and the total payments against the letter or the form.",
   "total.note.refund_not_arrived":
     "The refund of {amount} has not arrived yet. The amount that is still open does not count it as received.",
   "total.note.claim_time_passed": "By the general rules, the time to claim this back has passed.",
   "total.note.claim_limited":
     "By the general rules, at most {limit} of this can still be claimed back. The time for the rest has passed.",
+  "total.note.claim_may_be_late":
+    "By the earliest day, the time for this claim, or for part of it, is already over. Under “Dates” in the results you can see what would give you more time.",
+  "total.note.payment_may_hold_interest":
+    "You paid about {amount} more than the tax. That may have been interest or a penalty. Until you say how much, it is not counted as money due back.",
+  "total.note.interest_not_answered":
+    "You paid {amount} after filing, and it is counted as tax here. If part of it was interest or a penalty, more tax is still open.",
+  "total.note.extension_payment_added":
+    "The {amount} you paid with the extension is counted here. It was missing from the total payments you entered.",
+  "total.note.bill_includes_interest":
+    "The letter asks for {amount} more than the tax. That is interest or a penalty, and it is not part of these figures.",
+  "total.note.separate_beside_joint":
+    "This is only a comparison: the new figures are for a separate return of yours alone, set beside the joint return you both sent. Ask a tax professional before you pay anything by it.",
+  "total.note.spouse_return_left_out":
+    "This is only a comparison: the new figures are for both of you, set beside the return you sent alone. What your spouse paid or got back with a return of their own is not counted.",
+  "total.note.treaty_claim_left_out":
+    "Your return uses a tax treaty, and these figures do not. So the difference can come from the treaty alone. It does not show that you owe anything.",
+  "total.note.extension_payment_counted_once":
+    "The {amount} you paid with the extension is counted once here, although it is also entered as a payment with the return or later. If you did pay it twice, your account on irs.gov shows both.",
+  "total.note.irs_sent_too_much":
+    "The IRS sent you {amount} more than your return asked for. Pay it back. The IRS usually asks for interest only from the day it demands the money.",
+  "total.note.only_a_reading":
+    "The whole difference comes from a question about state tax that neither the official instructions nor your papers settle. So it does not show that you owe anything.",
+  "total.connection.received": "You already received {amount}.",
+  "total.connection.used_for_debt": "{amount} of your refund went to another debt.",
+  "total.connection.on_its_way": "Your refund of {amount} has not arrived yet.",
+  "total.connection.paid": "You already paid {amount}.",
+  "total.connection.refund_less": "The new figures give a refund of {refund}, so {amount} goes back to the IRS.",
+  "total.connection.refund_more": "The new figures give a refund of {refund}, so {amount} would come to you.",
+  "total.connection.owed_less": "By the new figures you owe {owed}, so {amount} would come back to you.",
+  "total.connection.owed_more": "By the new figures you owe {owed}, so {amount} is still to be paid.",
+  "total.connection.nothing_moves": "That is what the new figures ask for, so no money moves.",
+  "total.connection.new_refund": "The new figures give a refund of {refund}.",
+  "total.connection.lowers_what_is_owed": "The correction lowers what you owe from {before} to {after}.",
+  "total.connection.raises_what_is_owed": "The correction raises what you owe from {before} to {after}.",
+
+  "total.connection.irs_bill_not_owed":
+    "The IRS asks for {bill}. By these figures, you do not owe {amount} of that. But it asks until you answer: call the number on the letter, or answer it by the day it names.",
 
   // What could not be checked
   "unable.other": "One more thing could not be checked. Code: {code}",
@@ -364,13 +531,17 @@ export const returnCheck = {
   "unable.filed_date_impossible":
     "The filing date does not fit this year. It has to be after December 31 of the tax year, and not in the future.",
   "unable.filed_just_after_due":
-    "You entered {filed_on}, just after the due date ({due}). If that is the day the IRS accepted an electronic return, look up the day it was sent: the sending day decides whether it was on time.",
+    "You entered {filed_on}, just after {due}. If that is the day the IRS accepted an electronic return, look up the day it was sent: the sending day decides whether it was on time.",
   "unable.extension_unknown":
-    "It is not known whether you had an extension. For a return filed late, it can move the last day for a refund.",
+    "It is not known whether you had an extension. The dates here count without one. With one, the return may have been on time, and some days for a refund are later.",
+  "unable.abroad_unknown":
+    "It is not known whether you lived and worked outside the United States when the return was due. US citizens and tax residents then had two more months to send it, and could ask for still more.",
+  "unable.abroad_not_counted":
+    "You said that you lived and worked outside the United States when the return was due. The two more months for that are for US citizens and tax residents. By your answers you were a nonresident, so the dates here stay the same.",
+  "unable.disaster_unknown":
+    "It is not known whether the IRS gave the place where you live more time because of a disaster, or until when. With more time, the return may have been on time, and other days here can be later too.",
   "unable.due_date_depends_on_wages":
-    "The due date of Form 1040-NR depends on whether you had pay with tax held back. Lines 1a and 25a are not known.",
-  "unable.special_claim_periods_not_considered":
-    "In special cases, such as serious illness, a disaster or foreign tax, there can be more time for a refund claim. TaxFill did not look at those.",
+    "For a nonresident, the day the return was due depends on whether you had wages that US income tax has to be withheld from. Lines 1a and 25a are not known.",
   "unable.totals_not_read": "Line {lines} of the return is not known, so the refund or amount owed is missing here.",
   "unable.payment_with_return_unknown":
     "It is not known what you paid with the return. Without it, what is still open cannot be worked out.",
@@ -387,17 +558,26 @@ export const returnCheck = {
   "unable.later_changes_unknown":
     "It is not known whether the IRS changed the return, or whether you already amended it. Your account on irs.gov shows it.",
 
+  "unable.spouse_return_unknown":
+    "It is not known whether your spouse also sent a return for this year. The new figures are for both of you, so what your spouse paid or got back with that return counts too.",
+  "unable.document_line_not_read": "{check}: not compared, because this is not entered from your return: {lines}.",
+  "unable.first_year_choice_late":
+    "Your return was sent on {filed_on}, after its last day ({due}). Whether the First-Year Choice still counts then is a question for a tax professional.",
+  "unable.first_year_choice_may_be_late":
+    "By what is known here, your return was sent on {filed_on}, after its last day ({due}). It was on time only if you had more time, for example with an extension. If it was late, whether the First-Year Choice still counts is a question for a tax professional.",
+  "unable.scholarship_above_tuition":
+    "On {document_id}, your scholarship was {amount} more than your tuition. What paid for living costs is usually taxable, and TaxFill cannot see it on your return.",
+
   // What an amendment draft still needs
   "amend.other": "Something is missing for the draft. Code: {code}",
   "amend.filed_return_not_read": "The return as filed is not entered yet.",
   "amend.not_recomputed": "TaxFill has no new figures to put beside the filed ones. The results list what is missing.",
+  "amend.return_not_covered": "TaxFill does not work out this return, so it has no new figures for a draft. The results say why.",
   "amend.nothing_to_correct": "There is no difference to amend in what was compared.",
   "amend.already_changed":
     "The return was already changed, and its new totals are the ones worked out here. By these totals, nothing is left to amend.",
   "amend.dual_status_not_covered":
     "TaxFill does not draft an amendment for a split year. A tax professional can prepare it.",
-  "amend.residency_result_missing":
-    "The change from one form to the other rests on your tax residency, and that result is missing here. Finish the Identity page.",
   "amend.filing_status_unknown": "The filing status on the filed return is not known. Choose the one that is ticked.",
   "amend.line_not_given": "Line {line} of {form} is needed. Look it up on your copy. If it is blank there, say so.",
   "amend.line_not_confirmed": "Please compare line {line} of {form} with your copy and confirm it.",
@@ -423,6 +603,16 @@ export const returnCheck = {
   "amend.applied_overpayment_over":
     "You left part of the refund for the next year (line 36), and by the new figures there is less of it. TaxFill does not work that case out.",
   "amend.engine_refused": "TaxFill could not make a draft from these figures. The comparison itself is not affected.",
+  "amend.payment_interest_unknown":
+    "Say how much of what you paid after filing was interest or a penalty. It is about {amount}. The draft may count only the tax.",
+  "amend.spouse_return_left_out":
+    "Your spouse sent a return of their own. Changing to a joint return takes the figures of both returns, and TaxFill has only yours. A tax professional can prepare it.",
+  "amend.treaty_claim_left_out":
+    "Your return claims a tax treaty, and the new figures do not. An amendment made from them would give that claim up, so TaxFill does not draft one. A tax professional can look at the claim.",
+  "amend.extension_payment_differs":
+    "Your return shows {on_return} paid with the extension, and by your answers it was {expected}. The IRS may already have counted that payment, so TaxFill makes no draft for it. Your account on irs.gov shows it. On Form 1040-X it belongs on line 16.",
+  "amend.only_a_reading":
+    "The whole difference comes from a question about state tax that neither the official instructions nor your papers settle. So TaxFill makes no draft for it.",
 
   // Lines on the page
   "line.place": "{form}, line {line}",
@@ -430,11 +620,11 @@ export const returnCheck = {
   "line.with_column": "{name}: {column}",
   "line.unnamed": "Line {line} of {form}",
   "place.boxes": "box {boxes} of {document_id}",
+  "place.boxes.named": "“{boxes}” on {document_id}",
   "place.answers": "the answers {questions}",
 
   // The pages of the checkup
-  "checkup.title": "{year} checkup",
-  "checkup.part.identity": "Identity",
+  "checkup.part.identity": "Tax residency",
   "checkup.part.documents": "Documents",
   "checkup.part.filed": "The return you filed",
   "checkup.part.questions": "A few more questions",
@@ -460,7 +650,6 @@ export const returnCheck = {
   "filed.lines.confirm_label": "Line {line} is the same as on my copy",
   "filed.lines.unread": "Could not read this line. Look at your copy.",
   "filed.lines.blank": "Blank on the return",
-  "filed.lines.open": "{count} entries are not confirmed yet. They are left out of the comparison.",
   "filed.lines.whole_dollars":
     "Copy each amount as it stands. Put a minus sign before a loss or an amount in brackets.",
   "filed.form": "Which form did you send?",
@@ -476,6 +665,17 @@ export const returnCheck = {
   "history.filed_on_help":
     "For an electronic return, the day it was sent: the confirmation from the tax program shows it as the electronic postmark. It can be some days before the IRS accepted it. For paper, the day you mailed it.",
   "history.extended": "Did you ask for more time to file (Form 4868)?",
+  "history.abroad": "Were you living and working outside the United States on {due}?",
+  "history.abroad_help":
+    "This means that your home and your main place of work were both outside the United States and Puerto Rico, or that you were on military duty there. A trip does not count. US citizens and tax residents then had two more months to send the return, with a statement attached that explains this, and could ask for still more time. For a joint return it is enough if this is true for one of you.",
+  "history.abroad_not_counted":
+    "The two more months are only for US citizens and tax residents. By your answers you were a nonresident, so this answer does not change any date.",
+  "history.disaster": "Did the IRS give people where you live more time for the {year} return, because of a disaster?",
+  "history.disaster_help":
+    "After a storm, a flood or a fire, the IRS gives some places more time. Its notices name the places, the returns and the new day. Answer yes if one of them covers the place where you live, or where your tax preparer or your papers are, and the last day you had for this return ({last}).",
+  "history.disaster_until": "The new day in that notice",
+  "history.disaster_until_help":
+    "The last day to send the return, as the notice gives it. Leave this blank if you do not know it.",
   "history.joint_statement": "Did your joint return have the signed statement?",
   "history.joint_statement_help":
     "A couple in which one spouse is not a US citizen or tax resident can file together only with a statement that both sign. It says that both choose to be treated as US residents (section 6013).",
@@ -505,7 +705,7 @@ export const returnCheck = {
   "history.adjusted.owed": "Owed after the change",
   "history.adjusted.total_tax_help": "On Form 1040-X: line 11, column C.",
   "history.adjusted.total_payments_help":
-    "On Form 1040-X: lines 12 to 15, column C, added together. Leave out what you paid with the return or later: that is asked above.",
+    "On Form 1040-X: lines 12 to 15, column C, plus the part of line 16 that was paid with the request for more time to file. Leave out the rest of line 16: what you paid with the return or later is asked above.",
   "history.adjusted.overpaid_help": "As printed, for example on line 21 of Form 1040-X.",
   "history.adjusted.owed_help":
     "As printed, for example on line 20 of Form 1040-X. It can include a refund you got before; TaxFill takes that into account.",
@@ -513,10 +713,10 @@ export const returnCheck = {
   "history.adjusted.columns_help":
     "Copy them from column C of the Form 1040-X you sent, or from the letter from the IRS.",
   "history.spouse_filed": "Did your spouse send a return for {year}?",
-  "history.fica_parts": "Held back in the time you did not have to pay, from the pay stubs",
-  "history.fica_parts_when": "Held back in the time you did not have to pay ({time}), from the pay stubs",
-  "history.fica_parts.social_security": "Social Security tax held back",
-  "history.fica_parts.medicare": "Medicare tax held back",
+  "history.fica_parts": "Withheld in the time you did not have to pay, from the pay stubs",
+  "history.fica_parts_when": "Withheld in the time you did not have to pay ({time}), from the pay stubs",
+  "history.fica_parts.social_security": "Social Security tax withheld",
+  "history.fica_parts.medicare": "Medicare tax withheld",
   "history.fica_repaid": "Already paid back by the employer",
   "history.not_answered": "Not answered",
   "questions.intro": "Your documents do not answer everything. New questions can come up as you answer.",
@@ -532,24 +732,24 @@ export const returnCheck = {
   "questions.your_choice": "This is your choice. Nothing is selected in advance.",
   "questions.your_choice_help":
     "Read both sides. If you are not sure, answer “I don’t know” and ask a tax professional.",
-  "results.open.title": "There are no figures yet",
-  "results.open.body":
-    "TaxFill shows a figure only when it has everything the figure depends on. This is still missing:",
+  "results.open.title": "What is still missing",
+  "results.open.body": "TaxFill shows a figure only when it has everything the figure depends on.",
   "results.not_covered.title": "TaxFill cannot work out this return",
   "results.not_covered.body":
     "Your situation has something this version does not cover. The checks that do not need a new calculation are still shown.",
   "results.summary.none_found": "No differences found in what was checked",
-  "results.summary.none_found.body":
-    "This says nothing about what is not entered here. Look at what was checked, and at what could not be.",
+  "results.summary.none_found.body": "This says nothing about what is not entered here.",
   "results.summary.differences_found": "There are differences",
   "results.summary.differences_found.body":
-    "A difference does not have to be a mistake on the return. An entry here can be wrong too. Start with your documents.",
+    "A difference does not have to be a mistake on the return. An entry here can be wrong too.",
   "results.summary.already_changed": "After the change, your return has the same totals as these figures",
-  "results.summary.already_changed.body":
-    "This says nothing about what is not entered here. Look at what was checked, and at what could not be.",
+  "results.summary.already_changed.body": "This says nothing about what is not entered here.",
   "results.summary.not_finished": "Not everything could be compared yet",
   "results.summary.not_finished.body":
     "Nothing has stood out so far, but parts are missing. A difference could still be there.",
+  "results.summary.balance_unpaid": "The tax is not fully paid yet",
+  "results.summary.balance_unpaid.body":
+    "The totals of your return are the ones worked out here. What is missing is the payment.",
   "results.checked.title": "What was checked",
   "results.checked.form": "The form you used, against your answers about visas and days",
   "results.checked.documents": "Amounts on your documents, against the return",
@@ -567,13 +767,10 @@ export const returnCheck = {
   "results.money.paid": "Already paid",
   "results.money.refunded": "Refund received",
   "results.money.total_tax": "Total tax",
-  "results.money.total_payments": "Tax held back or prepaid",
+  "results.money.total_payments": "Tax withheld or prepaid",
   "results.money.refund": "Refund",
   "results.money.owed": "To pay",
   "results.money.even": "Nothing to pay and no refund",
-  "results.money.still_open": "Still open after what was paid and refunded",
-  "results.money.still_open_unknown":
-    "What is still open is not known, because some answers about payments or changes are missing.",
   "results.money.assumed_blank": "Lines taken as blank: {lines}",
   "results.money.no_interest": "Interest and penalties are not included.",
   "results.lines.title": "Lines that differ",
@@ -588,30 +785,31 @@ export const returnCheck = {
   "results.lines.blank": "blank",
   "results.fica.title": "Social Security and Medicare tax",
   "results.fica.intro":
-    "These taxes, also called FICA, are separate from income tax. They never come back through Form 1040, 1040-NR or 1040-X, and are not in the totals above.",
-  "results.fica.found": "Tax was held back that you may not have had to pay",
+    "These taxes, also called FICA, are separate from income tax. They never come back through a tax return, and are not in the amounts above.",
+  "results.fica.found": "Tax was withheld that you may not have had to pay",
   "results.fica.possible": "There may be something here, but more figures are needed",
-  "results.fica.none_found": "No tax held back by mistake was found on the W-2s that were checked",
-  "results.fica.not_checked":
-    "Nothing was checked here. This check is only for people who were on an F, J, M or Q visa in that year and whose W-2 shows these taxes. Tax residency has to be settled first.",
-  "results.fica.amount": "Held back during the exempt time",
+  "results.fica.none_found": "No tax withheld by mistake was found on the W-2s that were checked",
+  "results.fica.amount": "Still open",
   "results.fica.at_most": "At most {amount}",
   "results.fica.exempt": "Exempt time by your visa history",
   "results.fica.route": "What to do, in this order",
+  "results.fica.not_checked": "There was nothing to check here",
   "results.dates.title": "Dates",
   "results.dates.rule": "These are the general rules. They do not say that a refund will be paid.",
   "results.dates.passed": "This day has passed",
+  "results.dates.unsure": "This day has passed, but see below",
+  "results.dates.later": "This day is later if one of these is true for you:",
   "results.unable.title": "What could not be checked",
   "results.unable.intro": "These parts are open. A difference could still be there.",
   "amendment.title": "Draft of an amendment",
   "amendment.intro":
-    "This is a draft to read, not a form to send. It shows what an amended return (Form 1040-X) would say with these figures.",
+    "A draft to read, not a form to send. It shows what an amended return (Form 1040-X) would say with these figures.",
   "amendment.decision":
-    "TaxFill does not decide whether you should amend. Before you send anything, check the documents, and ask a tax professional if the amount or your status is in doubt.",
+    "Whether to amend is your decision. Ask a tax professional if the amount or your status is in doubt.",
   "amendment.decision.refund":
-    "Whether to claim money back is your decision. There is a last day for it: see “Dates” on the results page. Before you send anything, check the documents, and ask a tax professional if the amount or your status is in doubt.",
+    "Whether to claim money back is your decision. There is a last day for it: see “Dates” on the results page. Ask a tax professional if the amount or your status is in doubt.",
   "amendment.decision.owed":
-    "IRS Publication 17 says that a return should be amended once you find that it left out income or claimed something it could not. Interest runs from the due date, so paying sooner costs less. Check the documents first, and ask a tax professional if you are unsure.",
+    "IRS Publication 17 says that a return should be amended once you find that it left out income or claimed something it could not. Ask a tax professional if you are unsure.",
   "amendment.action": "Show the draft",
   "amendment.missing": "Still missing for the draft",
   "amendment.column.original": "A. As filed or last changed",
@@ -630,28 +828,69 @@ export const returnCheck = {
   "amendment.role.nec_tax": "Tax on other US income (Schedule NEC)",
   "amendment.role.other_taxes": "Other taxes",
   "amendment.role.total_tax": "Total tax",
-  "amendment.role.withholding": "Tax held back",
+  "amendment.role.withholding": "Tax withheld",
   "amendment.role.estimated": "Estimated tax paid",
   "amendment.role.refundable_credits": "Other payments and refundable credits",
   "amendment.role.total_payments": "Total payments",
   "amendment.role.overpaid": "Overpaid",
   "amendment.role.owed": "Amount you owe",
-  "amendment.settlement.corrected_total_payments": "Tax held back or prepaid, new amount",
+  "amendment.settlement.corrected_total_payments": "Tax withheld or prepaid, new amount",
   "amendment.settlement.paid_with_original": "Paid with the original return",
   "amendment.settlement.paid_after_filing": "Paid after filing",
   "amendment.settlement.total_paid": "All tax paid",
   "amendment.settlement.original_overpayment": "Overpaid on the original return",
   "amendment.settlement.net_payments_kept": "Tax the IRS has kept",
   "amendment.settlement.corrected_total_tax": "Total tax, new amount",
-  "amendment.settlement.further_refund": "Further refund to claim",
+  "amendment.settlement.further_refund": "Refund to claim",
   "amendment.settlement.tax_to_pay_now": "Tax to pay now",
-  "amendment.refund": "A further refund of {amount} would be claimed",
-  "amendment.refund.late": "These figures give a further refund of {amount}",
+  "amendment.refund": "A refund of {amount} would be claimed",
+  "amendment.refund.late": "These figures give a refund of {amount}",
+  "amendment.refund.further": "A further refund of {amount} would be claimed",
+  "amendment.refund.late.further": "These figures give a further refund of {amount}",
   "amendment.owed": "{amount} would have to be paid, plus interest",
   "amendment.owed.later": "{amount} would go back to the IRS once your refund has arrived",
   "amendment.note.refund_not_arrived":
     "The refund of {amount} has not arrived yet. The draft counts it as paid out, because an amended return is worked out that way.",
   "amendment.even": "No money would move",
-  "amendment.state": "Your state return is separate. If the federal return changes, it often has to be amended too.",
   "amendment.fica": "Social Security and Medicare tax is separate too. It is not part of this draft.",
+  "not_compared.persons_choice":
+    "What you kept for next year (line 36) was your own choice, so it is taken over as it is.",
+  "not_compared.penalty_not_figured":
+    "The penalty on your return (line 38) is taken over as it is. TaxFill does not work out penalties.",
+  "next.enter_return": "Enter the return you sent: read it from the PDF, or type in the main lines.",
+  "next.answer_questions": "Answer the questions that are still open. They can change the figures.",
+  "next.enter_trips":
+    "Enter the dates you were in the US in {year}. They tell from which day the First-Year Choice could count.",
+  "next.confirm_lines": "Fill in or confirm the lines of your return that are still open. Have your copy at hand.",
+  "next.add_history":
+    "Add what is still open about your return: payments, refunds, letters from the IRS, or whether you had more time to file.",
+  "next.check_entries":
+    "Compare the amounts here with your papers. A difference can also come from a typing mistake here.",
+  "next.read_draft": "Read what an amended return would say. The draft is only for you and is not sent anywhere.",
+  "next.pay_balance":
+    "Pay the {amount} that is still open, for example at irs.gov/payments. The IRS adds interest, so paying sooner costs less.",
+  "next.wait_for_refund": "Wait for your refund of {amount}. You can follow it at irs.gov/refunds.",
+  "next.ask_employer":
+    "Ask your employer about the Social Security and Medicare tax. The part about it on this page says why.",
+  "next.fica_claim":
+    "Look at the claim to the IRS for the Social Security and Medicare tax your employer did not pay back: Form 843 with Form 8316.",
+  "next.ask_professional": "Ask a tax professional about the part that TaxFill does not work out for you.",
+  "next.answer_irs":
+    "Answer the letter from the IRS by the day it names, or call the number on it. It asks for {bill}, and by these figures you do not owe {amount} of that.",
+  "next.settle_treaty":
+    "First settle whether you can claim the treaty. Ask your school’s international office or a tax professional.",
+  "next.check_residency": "First check your answers about visas and days in the US. They alone decide which form fits.",
+  "next.check_scholarship":
+    "Look for a Form 1042-S from your school, and ask the school if you have none. Your scholarship was {amount} more than your tuition.",
+  "next.check_extension_payment":
+    "Look at your account on irs.gov. By your answers you paid {expected} with the extension, and your return shows {on_return} for it (Schedule 3, line 10).",
+  "next.check_payments":
+    "Compare your payments with your account on irs.gov. By your entries, you paid {amount} more than your return asks for.",
+  "next.check_repayment":
+    "Look again at what your employer paid back. By your entries, it is more Social Security and Medicare tax than was withheld.",
+  "next.file_fbar":
+    "File the FBAR (FinCEN Form 114) online, apart from the return: your accounts outside the US came to more than $10,000. See fincen.gov for the date. Part III of Schedule B belongs to the return too.",
+  "next.check_fbar":
+    "Find out whether your accounts outside the US came to more than $10,000 together at any time in the year. If they did, the FBAR (FinCEN Form 114) is due online, apart from the return.",
+  "next.keep_papers": "Nothing to do now. Keep your W-2 and a copy of the return for at least three years.",
 } as const;

@@ -8,6 +8,7 @@ import pytest
 
 from taxfill_core import calc, form_8959
 from taxfill_core.compute import engine, sheet
+from taxfill_core.compute.questions import ABOUT_PAYSTUBS
 from taxfill_core.compute_return import (
     OPS,
     OTHER_ITEMS,
@@ -46,6 +47,8 @@ ANSWERS = {
     "estimated_payments": "none", "extension": "no", "prior_year_overpayment_applied": "none",
 }
 EIC = {"ssn_valid_for_work": True, "main_home_in_us": True, "eic_child_of_another": False, "eic_disallowed_before": False}
+# The box beside the address on page 1 stays empty while its question is open.
+MAIN_HOME = ("main_home_not_answered", {"questions": ["taxpayer.main_home_in_us"]})
 
 
 def facts(*w2s, documents=(), residency=None, unknown=(), status="single", dependents=(), **answers):
@@ -73,6 +76,10 @@ def codes(given):
     return {code for code, _ in refused(given)}
 
 
+def noted(computed):
+    return [(n.code, n.params) for n in computed.notes]
+
+
 def asked(given):
     return {params["question"] for code, params in refused(given) if code == "question_open"}
 
@@ -85,7 +92,7 @@ def test_68000_of_wages_whole_form():
     assert amounts(done) == {
         "1a": 68000, "1z": 68000, "9": 68000, "11a": 68000, "11b": 68000, "12e": 15750, "14": 15750, "15": 52250,
         "16": 6415, "18": 6415, "22": 6415, "24": 6415, "25a": 6800, "25d": 6800, "33": 6800, "34": 385, "35a": 385}
-    assert (done.outcome.kind, done.outcome.amount, done.scope_id, done.notes) == ("refund", 385, "resident_w2", [])
+    assert (done.outcome.kind, done.outcome.amount, done.scope_id, noted(done)) == ("refund", 385, "resident_w2", [MAIN_HOME])
     assert list(done.forms) == ["f1040"] and done.boxes == {"f1040": ["filing_status.single", "digital_assets.no"]}
 
 
@@ -169,7 +176,7 @@ def test_two_employers_over_every_threshold():
 def test_one_employer_over_the_social_security_limit_is_no_credit():
     # Two forms of one employer: 9,000 + 3,000 = 12,000 > 10,918.20, but only the employer can give it back (p. 117).
     row = {"1": "90000", "2": "15000", "3": "90000", "5": "90000", "6": "1305"}
-    given = facts({**row, "4": "9000"}, {**row, "1": "30000", "3": "30000", "4": "3000"})
+    given = facts({**row, "4": "9000"}, {**row, "1": "30000", "3": "30000", "4": "3000"}, main_home_in_us=True)
     given.documents[0].payer, given.documents[1].payer = "Example Systems, Inc.", "EXAMPLE SYSTEMS INC"
     done = compute_return(given)
     assert "sched_3" not in done.forms
@@ -195,7 +202,7 @@ def test_line_27c_says_the_credit_is_not_for_them(change):
 
 
 @pytest.mark.parametrize("wages,born,open_", [
-    ("19103", date(1995, 3, 1), True), ("19104", date(1995, 3, 1), False), ("0", date(1995, 3, 1), False),
+    ("19103", date(1995, 3, 1), True), ("19104", date(1995, 3, 1), False),
     ("9000", date(1961, 1, 1), True), ("9000", date(1960, 12, 31), False),
     ("9000", date(2001, 1, 1), True), ("9000", date(2001, 1, 2), False),
 ])
@@ -204,10 +211,19 @@ def test_the_credit_is_asked_about_only_when_it_is_in_reach(wages, born, open_):
     given = facts((wages, "0"), birth_date=born)
     if open_:
         assert set(EIC) <= asked(given)
-    elif born < date(1961, 1, 2):
-        assert asked(given) == {"ssn_valid_for_work"}  # for the deduction at 65
-    else:
-        assert "27a" not in amounts(compute_return(given))
+        return
+    if wages == "9000":  # below the limit the number comes before the age: Step 1, question 2 (p. 40)
+        assert asked(given) == {"ssn_valid_for_work"}
+        given = facts((wages, "0"), birth_date=born, ssn_valid_for_work=True)
+    done = compute_return(given)
+    assert "27a" not in amounts(done) and "27c" not in done.boxes["f1040"]
+
+
+def test_a_form_without_wages_has_the_box_on_line_27c():
+    # Worksheet A, line 2 (p. 46): the table gives nothing for no earned income, and "Check the box on ... line 27c."
+    assert asked(facts(("0", "0"))) == set(EIC) - {"eic_disallowed_before"}  # no credit, so Form 8862 is no matter
+    done = compute_return(facts(("0", "0"), **EIC))
+    assert "27a" not in amounts(done) and "27c" in done.boxes["f1040"]
 
 
 def test_other_payments():
@@ -222,8 +238,8 @@ def test_other_payments():
 
 
 def test_a_large_balance_says_the_penalty_is_not_figured():
-    assert [n.code for n in compute_return(facts(("68000", "5415"))).notes] == ["underpayment_penalty_not_figured"]
-    assert compute_return(facts(("68000", "5416"))).notes == []  # owed 999
+    assert noted(compute_return(facts(("68000", "5415"), main_home_in_us=True))) == [("underpayment_penalty_not_figured", {})]
+    assert compute_return(facts(("68000", "5416"), main_home_in_us=True)).notes == []  # owed 999
 
 
 def test_the_minimum_tax_never_reaches_wages_with_the_standard_deduction():
@@ -295,7 +311,12 @@ def test_every_reason_at_once_and_no_figure(only_resident_w2):
 def test_every_question_it_rests_on_is_asked_when_it_is_open(question):
     assert asked(facts(("68000", "6800"), **{question: None})) == {question}
     given = facts(("68000", "6800"), **{question: None}, unknown=[question])
-    assert refused(given) == [("question_unknown", {"question": question, "person": "taxpayer"})]
+    if question == "foreign_accounts":  # no tax depends on it: the report abroad stays open, and not the figures
+        done = compute_return(given)
+        assert done.outcome.amount == 385
+        assert noted(done) == [("fbar_not_decided", {"questions": ["taxpayer.foreign_accounts"]}), MAIN_HOME]
+    else:
+        assert refused(given) == [("question_unknown", {"question": question, "person": "taxpayer"})]
 
 
 @pytest.mark.parametrize("item", OTHER_ITEMS)
@@ -352,8 +373,9 @@ def test_an_empty_box_matters_only_where_it_could_change_a_line():
     found = refused(facts(("170000", "30000"), ("40000", "4000")))
     assert {(p["document_id"], p["box"]) for c, p in found if c == "document_box_missing"} == {
         (w, b) for w in ("w0", "w1") for b in ("4", "5", "6")}
-    assert refused(facts({"1": "68000", "2": "6800", "6": "986"})) == [
-        ("document_box_missing", {"document_id": "w0", "box": "5"})]
+    for taxed in ({"6": "986"}, {"12a": "N 40.00"}):  # 40 on Form 8959 line 24 against no wages would be a refund
+        assert refused(facts({"1": "68000", "2": "6800", **taxed})) == [
+            ("document_box_missing", {"document_id": "w0", "box": "5"})]
 
 
 def test_the_same_form_twice():
@@ -390,20 +412,26 @@ def test_a_treaty_exemption_is_the_persons_choice():
     def student(country, *statuses):
         return Residency(status="resident", country=country, statuses_in_year=list(statuses))
 
-    given = facts(("68000", "6800"), residency=student("China", "F-1", "H-1B"))
-    assert asked(given) == {"treaty_exemption"}
-    given.answers["taxpayer.treaty_exemption"] = "claim"
-    assert codes(given) == {"treaty_claim_not_covered"}
-    given.answers["taxpayer.treaty_exemption"] = "do_not_claim"
-    assert [n.code for n in compute_return(given).notes] == ["treaty_exemption_not_claimed"]
+    def told(residency, **answers):
+        done = compute_return(facts(("68000", "6800"), residency=residency, main_home_in_us=True, **answers))
+        assert done.outcome.amount == 385  # the figures of test_68000_of_wages_whole_form: no treaty is in them
+        return noted(done)
+
+    open_ = [("treaty_not_claimed", {"questions": ["taxpayer.treaty_exemption"]})]
+    assert told(student("China", "F-1", "H-1B")) == open_  # nobody decided: worked without it, and the note says so
+    assert told(student("China", "F-1", "H-1B"), treaty_exemption="do_not_claim") == [("treaty_exemption_not_claimed", {})]
     assert asked(facts(("68000", "6800"), residency=student(None, "F-1"))) == {"citizenship"}
-    assert asked(facts(("68000", "6800"), residency=student("India", "J-1 research scholar"))) == {"treaty_exemption"}
-    for residency, notes in ((student("India", "F-1"), []), (student("Brazil", "F-1"), ["treaty_not_checked"]),
-                             (student("Brazil", "H-1B"), []), (student("China", "F-2"), []),
-                             # their treaties are on file, and an H-1B or O-1 does not say who teaches
-                             (student("India", "H-1B"), ["treaty_teacher_not_checked"]),
-                             (student("China", "O-1"), ["treaty_teacher_not_checked"]), (student("Canada", "H-1B"), [])):
-        assert [n.code for n in compute_return(facts(("68000", "6800"), residency=residency)).notes] == notes
+    scholar = student("India", "J-1 research scholar")
+    assert told(scholar) == open_
+    assert codes(facts(("68000", "6800"), residency=scholar, treaty_exemption="claim")) == {"treaty_claim_not_covered"}
+    for residency, notes in ((student("India", "F-1"), []), (student("Brazil", "F-1"), [("treaty_not_checked", {})]),
+                             (student("Brazil", "H-1B"), []), (student("China", "F-2"), []), (student("Canada", "H-1B"), [])):
+        assert told(residency) == notes
+    # India's and China's treaties are on file, and an H-1B or O-1 does not say who teaches. Most of them do not: the note
+    # is for the one who says so.
+    for teacher in (student("India", "H-1B"), student("China", "O-1")):
+        assert told(teacher) == told(teacher, taught_or_researched=False) == []
+        assert told(teacher, taught_or_researched=True) == [("treaty_teacher_not_checked", {})]
 
 
 def test_who_is_outside(only_resident_w2):
@@ -438,8 +466,8 @@ def test_an_unplanned_fact_is_noticed():
         assert "document_kind_not_covered" in codes(given), kind
     resident_w2 = next(s for s in scopes() if s.id == "resident_w2")
     for id_, question in all_questions().items():
-        if id_ in resident_w2.answers or len(question.neutral) == 2:
-            continue
+        if id_ in resident_w2.answers or len(question.neutral) == 2 or id_ in ABOUT_PAYSTUBS:
+            continue  # compute/paystubs.py reads the answers about a pay stub, before any scope
         check = engine.Check(facts(("68000", "6800"), **{id_: "something"}))
         engine._coverage(resident_w2, check)
         assert [p.code for p in check.problems] == ["answer_not_covered"], id_
@@ -460,7 +488,11 @@ def test_words_that_say_nothing():
     ("itemized_amounts", {"charity": "5"}, {"charity": Decimal("5.00")}), ("treaty_exemption", "claim", "claim"),
     ("blind", "yes", None), ("blind", 1, None), ("estimated_tax_paid", True, None), ("estimated_tax_paid", "-5", None),
     ("estimated_tax_paid", "1e5", None), ("other_items", ["lottery"], None), ("other_items", "none", None),
+    # Nine digits are a tax ID in the wrong field.
+    ("estimated_tax_paid", "99,999,999.99", Decimal("99999999.99")), ("estimated_tax_paid", "999884586", None),
+    ("extension_paid", "999,884,586.00", None), ("itemized_amounts", {"charity": "999884586"}, None),
     ("itemized_amounts", {"rent": "5"}, None), ("treaty_exemption", "maybe", None), ("birth_date", "1995-01-01", None),
+    ("job_last_day", "2026-11-20", date(2026, 11, 20)), ("job_last_day", "2026-02-30", None), ("job_last_day", "20261120", None),
 ])
 def test_reading_a_stored_answer(id_, value, stored):
     question = all_questions()[id_]
@@ -469,4 +501,4 @@ def test_reading_a_stored_answer(id_, value, stored):
         return
     with pytest.raises(ValueError) as exc:
         read_answer(question, value)
-    assert not re.search(r"yes|lottery|maybe|1e5|rent", str(exc.value))
+    assert not re.search(r"yes|lottery|maybe|1e5|rent|586", str(exc.value))

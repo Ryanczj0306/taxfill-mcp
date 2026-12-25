@@ -24,7 +24,7 @@ to an ABSOLUTE `out_path` under the year's workspace `drafts/` folder
 (`~/taxfill-workspace/<year>/drafts/`, or `$TAXFILL_WORKSPACE/<year>/drafts/`) so
 `taxfill purge <year>` removes it with the rest of the year's data.
 
-**Flow:** intake_checklist → extract_document & confirm (box keys: list_document_kinds(kind="W-2")) → estimate_refund →
+**Flow:** intake_checklist → extract_document & confirm (box keys: list_document_kinds(kind="W-2"); always pass tax_year: box numbers change) → estimate_refund →
 residency & state_scope → positions (workspace_record_position) → fill_form →
 verify_form/verify_filing (↺) → render_form → filing_summary (approve) →
 file_and_pay.
@@ -116,6 +116,9 @@ assume and never compute a state tax line yourself. State KNOWLEDGE spans
 2023-2025; state FORM packs cover TY2023 for all 42 jurisdictions, then
 TY2024 for **41** (AL, AR, AZ, CA, CO, CT, DC, DE, GA, HI, IA, ID, IL, IN, KS, KY, LA, MD, ME, MI, MN, MO, MS, MT, NC, ND, NE, NJ, NM, NY, OH, OK, OR, PA, RI, SC, UT, VA, VT, WI, WV) and TY2025 for **42** (AL, AR, AZ, CA, CO, CT, DC, DE, GA, HI, IA, ID, IL, IN, KS, KY, LA, MA, MD, ME, MI, MN, MO, MS, MT, NC, ND, NE, NJ, NM, NY, OH, OK, OR, PA, RI, SC, UT, VA, VT, WI, WV), so for any other jurisdiction-year a return computes but cannot be
 filled from a pack — check `list_forms` for the jurisdiction and year instead of assuming.
+
+**Company returns** (Forms 1065, 1120, 1120-S and 5472) are out of scope, also as an unmapped draft: say so and point to
+a tax professional.
 
 **No pack for a form:** say so up front; what you can make is an UNMAPPED DRAFT — NOT
 FILING-GRADE (SKILL.md Recipe U). Every step passes the same `source_url` and `blank_sha256`

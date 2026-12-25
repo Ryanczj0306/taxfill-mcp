@@ -13,7 +13,7 @@ from taxfill_core import calc
 from taxfill_core.compute.common import Work
 from taxfill_core.compute.engine import money
 from taxfill_core.compute.models import FactDocument
-from taxfill_core.compute.shared import boxes, read_day, sale_day
+from taxfill_core.compute.shared import boxes, foreign_accounts, read_day, sale_day
 from taxfill_core.compute.sheet import answer, box, line
 from taxfill_core.form_8949 import _term_from_dates, form_8949  # private: one count of "more than 1 year"
 from taxfill_core.schedule_b import schedule_b
@@ -32,6 +32,8 @@ DOCUMENTS = {
 }
 _REQUIRED = {"1099-INT": ("1",), "1099-DIV": ("1a",), "1099-B": ("1d", "1e")}
 _TERM_OF_BOX = {"A": "short", "B": "short", "D": "long", "E": "long"}  # printed on a Form 1099-B
+# Code X is box B or E: "the holding period is unknown" to the broker (Instructions for Form 1099-B). The dates tell it.
+_NOT_REPORTED = ("B", "E", "X")
 _ROW_OF_BOX = {"A": "1b", "B": "2", "C": "3", "D": "8b", "E": "9", "F": "10"}
 _CARRYOVER = ("capital_loss_carryover_short", "capital_loss_carryover_long")
 
@@ -72,7 +74,7 @@ def interest_and_dividends(w: Work) -> None:
 
 
 def _schedule_b(w: Work, interest: list[FactDocument], dividends: list[FactDocument], taxable: int, ordinary: int) -> None:
-    abroad = bool(w.need("foreign_accounts"))
+    abroad = foreign_accounts(w.check)
     form = "sched_b"
 
     def rows(documents: list[FactDocument], *names: str) -> list[dict[str, Any]]:
@@ -120,12 +122,14 @@ def _schedule_b(w: Work, interest: list[FactDocument], dividends: list[FactDocum
     if w.need("foreign_trust"):
         w.refuse("foreign_trust_not_covered")
     w.s.tick(form, "8.no")
-    w.s.tick(form, "7a.yes" if abroad else "7a.no")
+    if abroad is not None:
+        w.s.tick(form, "7a.yes" if abroad else "7a.no")
     if abroad:
         if w.need("foreign_account_income"):
             w.refuse("foreign_account_income_not_covered")
-        over = w.need("foreign_accounts_over_10000")
-        w.s.tick(form, "7a.fincen.yes" if over else "7a.fincen.no")
+        over = w.check.offer("foreign_accounts_over_10000")
+        if over is not None:
+            w.s.tick(form, "7a.fincen.yes" if over else "7a.fincen.no")
         if over:
             w.note("fbar_due")  # line 7b also asks for the country
         w.note("form_8938_not_checked")
@@ -153,10 +157,10 @@ def sales(w: Work) -> Sales:
     dividends = w.docs("1099-DIV")
     distributed = {k: a for k, a in boxes(dividends, "2a").items() if a}
     carried = {k: w.dollars(k) for k in _CARRYOVER}
-    if w.ticked("capital_loss_carryover") and not any(carried.values()):
-        for question in _CARRYOVER:
+    if w.ticked("capital_loss_carryover") or any(carried.values()):
+        for question in _CARRYOVER:  # always both: last year can leave a loss of each term, on lines 6 and 14
             w.need(question)
-        if all(w.says(q) is not None for q in _CARRYOVER):
+        if not any(carried.values()) and all(w.says(q) is not None for q in _CARRYOVER):
             w.check.add("missing", "facts_contradict", questions=["other_items", *_CARRYOVER])
     sold = w.docs("1099-B")
     if not sold and not any(carried.values()):
@@ -267,9 +271,9 @@ def _basis_reported(w: Work, d: FactDocument) -> bool | None:
         said.add(bool(d.boxes["12"]))
     if letter in ("A", "D"):
         said.add(True)
-    if letter in ("B", "E") or d.boxes.get("5"):
+    if letter in _NOT_REPORTED or d.boxes.get("5"):
         said.add(False)
-    if letter and letter not in ("A", "B", "D", "E"):
+    if letter and letter not in ("A", "D", *_NOT_REPORTED):
         w.check.add("missing", "box_not_readable", document_id=d.id, box="applicable_8949_checkbox")
     if len(said) == 2:
         w.check.add("missing", "facts_contradict", document_id=d.id, boxes=["12", "5", "applicable_8949_checkbox"])
@@ -349,15 +353,15 @@ def carryover_note(w: Work, found: Sales) -> None:
 
 # ── Form 8960 ────────────────────────────────────────────────────────────────
 def form_8960(w: Work) -> int:
-    """Net investment income tax, Schedule 2 line 12. Taxable interest, dividends and line 7a are all of the investment
-    income these documents hold."""
+    """Net investment income tax, on Schedule 2. Taxable interest, dividends and line 7a are all of the investment income
+    these documents hold."""
     s, form, f = w.s, "f8960", "f1040"
     income = s.amount(f, "2b") + s.amount(f, "3b") + s.amount(f, "7a")
     done = calc.niit(income, s.amount(f, "11a"), w.status, w.year)
     if not done.niit:
         rests = [line(f, n) for n in ("2b", "3b", "7a", "11a")]
         s.blank(form, ["*"], rests)
-        s.blank("sched_2", ["12"], rests)
+        s.blank("sched_2", ["net_investment"], rests)
         return 0
     for name, source in (("1", "2b"), ("2", "3b"), ("5a", "7a")):
         w.carry(form, name, f, source)
@@ -372,4 +376,4 @@ def form_8960(w: Work) -> int:
     s.put(form, "17", done.niit, "law", "net_investment_income_tax", [line(form, "16")], [done.citation])
     if "sched_a" in s.forms and s.amount("sched_a", "5a"):
         w.note("niit_state_tax_not_deducted")  # line 9b, by a method the person chooses
-    return s.copy("sched_2", "12", form, "17")
+    return s.copy("sched_2", "net_investment", form, "17")

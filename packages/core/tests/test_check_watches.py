@@ -408,6 +408,24 @@ def test_a_transient_failure_fails_the_run_but_the_other_watches_still_report(ca
         cw.main(["--only", "finals"], fetch=_Web(), runner=runner, today=TODAY, state_rows=[])
 
 
+
+@pytest.mark.parametrize("ask", [lambda: cf.head_status("https://www.irs.gov/x.pdf"), lambda: cw.get("https://www.irs.gov/x.pdf")],
+                         ids=["finals", "watches"])
+def test_a_watch_can_check_certificates_on_every_python_for_mac(ask, monkeypatch):
+    # Python from python.org has none until its script has been run: each address was an ERROR and the watch blind.
+    order = []
+
+    def urlopen(req, timeout=None):
+        order.append("open")
+        raise urllib.error.HTTPError(req.full_url, 404, "Not Found", {}, None)
+
+    for mod in (cf, cw):
+        monkeypatch.setattr(mod, "ensure_certificates", lambda: order.append("certificates"))
+        monkeypatch.setattr(mod.urllib.request, "urlopen", urlopen)
+    ask()
+    assert order == ["certificates", "open"]
+
+
 def test_get_retries_a_5xx_but_not_a_404(monkeypatch):
     script: list = []
     sleeps: list[float] = []

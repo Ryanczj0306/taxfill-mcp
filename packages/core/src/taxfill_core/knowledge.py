@@ -30,10 +30,9 @@ from types import MappingProxyType
 from typing import Literal
 from urllib.parse import urlparse
 
-import yaml
 from pydantic import BaseModel, ConfigDict, Field, PrivateAttr, field_validator, model_validator
 
-from taxfill_core.datadir import DATA_DIR_ENV, display_path, knowledge_dir
+from taxfill_core.datadir import DATA_DIR_ENV, display_path, knowledge_dir, read_yaml
 
 
 _STATE_GOV_US_RE = re.compile(r"\.state\.[a-z]{2}\.us$")
@@ -940,11 +939,11 @@ class PtcParams(BaseModel):
     repayment_limitation: list[PtcRepaymentLimitationRow] = Field(
         description="Form 8962 Table 5. EMPTY = no limitation at any FPL: for taxable years beginning after "
                     "December 31, 2025 OBBBA §71305 removes IRC 36B(f)(2)(B) (Rev. Proc. 2025-32 §2.04), and the "
-                    "draft 2026 Form 8962 prints lines 28 and 29 'Reserved for future use'.",
+                    "2026 Form 8962 prints lines 28 and 29 'Reserved for future use'.",
     )
     no_400_pct_cliff: bool = Field(
         description="True (2023-2025): the top band is open. False (2026): the top band is bounded and household "
-                    "income over 400% of the FPL is not eligible (the draft 2026 Form 8962 line 6: 'Did you enter "
+                    "income over 400% of the FPL is not eligible (the 2026 Form 8962 line 6: 'Did you enter "
                     "401% on line 5?' — 'Yes. You are not eligible to take the PTC').",
     )
 
@@ -2754,7 +2753,7 @@ class KnowledgePack(BaseModel):
 def _parsed(path: Path, mtime_ns: int, size: int) -> bytes:
     """One version of a pack's file, parsed. An estimate loads the same pack for every reading of its range, and the parsing is
     nearly all of the time. As bytes, so that every caller gets a pack of its own."""
-    return pickle.dumps(yaml.safe_load(path.read_text(encoding="utf-8")))
+    return pickle.dumps(read_yaml(path))
 
 
 def load_knowledge(
@@ -3796,7 +3795,7 @@ def _read_state_pack(state: str, year: int, base_dir: str | Path | None) -> tupl
             f"(.gov) and cite it — never invent a state rule or amount."
         )
     shown = display_path(path, base)
-    raw = yaml.safe_load(path.read_text(encoding="utf-8"))
+    raw = read_yaml(path)
     if not isinstance(raw, dict):
         raise ValueError(f"{shown}: a state knowledge pack must be a YAML mapping, got {type(raw).__name__}")
     version = raw.get("schema_version", 1)
@@ -4151,7 +4150,7 @@ def load_treaty(country: str, base_dir: str | Path | None = None) -> TreatyKnowl
             f"text and Pub 901 via get_sources (irs.gov only), cite them, and decide the position with "
             f"the user — never invent a treaty amount or article."
         )
-    raw = yaml.safe_load(path.read_text(encoding="utf-8"))
+    raw = read_yaml(path)
     if not isinstance(raw, dict):
         raise ValueError(
             f"{display_path(path, base)}: a treaty knowledge pack must be a YAML mapping, got {type(raw).__name__} — "

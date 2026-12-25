@@ -26,8 +26,9 @@ from pathlib import Path
 from typing import Literal, NamedTuple
 from urllib.parse import urlparse
 
-import yaml
 from pydantic import BaseModel, ConfigDict, Field, field_validator, model_validator
+
+from taxfill_core.datadir import read_yaml
 
 # The three field types the filler knows how to write (dev plan section 5).
 FieldType = Literal["text", "checkbox", "money"]
@@ -1013,7 +1014,7 @@ class FormPack(BaseModel):
                     f"relation {relation!r}: the '{RELATION_GUARD_KEYWORD}' guard names {guard!r}, a {types[guard]} "
                     f"line — a guard must be a CHECKBOX line (verify skips the relation while that box is checked)"
                 )
-        # cross_form rules take no guard: _cross_form_check would read "x unless box" as the line key "x unless box"
+        # cross_form rules take no guard: verify_filing would read "x unless box" as the line key "x unless box"
         # of the other form, find nothing and compare against a silent 0.
         for rule in self.cross_form:
             if _GUARD_WORD_RE.search(rule):
@@ -1168,7 +1169,7 @@ def load_pack(path: str | Path) -> FormPack:
     cached = _PACK_CACHE.get(key)
     if cached is not None:
         return cached.model_copy(deep=True)
-    raw = yaml.safe_load(path.read_text(encoding="utf-8"))
+    raw = read_yaml(path)
     if not isinstance(raw, dict):
         raise ValueError(
             f"{_display(path)}: a form pack must be a YAML mapping (key: value pairs), "

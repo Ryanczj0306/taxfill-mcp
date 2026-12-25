@@ -30,8 +30,8 @@ _ANY = (True, False)
 _NOTHING = (Decimal("0.00"),)
 
 
-def _q(id_: str, neutral: tuple[Any, ...] = _ANY) -> Question:
-    return Question(id_, "yes_no", neutral)
+def _q(id_: str, neutral: tuple[Any, ...] = _ANY, **more: str) -> Question:
+    return Question(id_, "yes_no", neutral, **more)
 
 
 # Asked only where a line depends on it. ``person`` is taxpayer, spouse, or dependent_1, dependent_2, ... in the order of
@@ -59,7 +59,7 @@ QUESTIONS: tuple[Question, ...] = (
     _q("nondividend_over_basis", (False,)),     # 1099-DIV box 3 came to more than the shares cost
     _q("sales_adjustments", (False,)),          # a basis to correct, gifts, collectibles, employer stock, QOF, small business
     _q("foreign_account_income", (False,)),     # income of a foreign account that is on no entered document
-    _q("foreign_accounts_over_10000", (True, False)),
+    _q("foreign_accounts_over_10000", without="fbar_not_decided"),
     _q("foreign_trust", (False,)),
     # foreign tax on Forms 1099-DIV and 1099-INT: the credit without Form 1116, and what has to be true of it
     Question("foreign_tax_credit", "choice", ("claim", "do_not_claim"), ("claim", "do_not_claim")),
@@ -84,9 +84,11 @@ QUESTIONS: tuple[Question, ...] = (
     Question("care_benefits_not_used", "money", _NOTHING),  # given up, or carried to the next year
     # deductions
     _q("mortgage_fully_deductible"),            # all of it bought, built or improved the home, and within the debt limit
+    Question("mortgage_insurance_premiums", "money", _NOTHING),  # on that loan; Schedule A has a line for them from 2026 on
     Question("charity_not_cash", "money", _NOTHING),    # the part of itemized_amounts.charity that was not money
+    Question("charity_not_public", "money", _NOTHING),  # of the money, what Form 1040 line 12f leaves out: IRC 170(p)
     Question("qualified_tips", "money", _NOTHING),
-    Question("qualified_overtime", "money", _NOTHING),  # the half of time-and-a-half, in box 1
+    Question("qualified_overtime", "money", _NOTHING),  # the half of time-and-a-half, in box 1. On Form W-2 from 2026 on
     Question("car_loan_interest", "money", _NOTHING),
 )
 ANSWERS = frozenset(q.id for q in QUESTIONS)
@@ -98,7 +100,10 @@ class Work:
         self.check = Check(facts)
         self.s = Sheet(facts.year)
         self.notes: list[Note] = []
+        self.entries: dict[str, dict[str, str]] = {}
+        self.exempt = 0  # of the taxpayer's pay, by treaty: on line 1z and off again on line 8
         self.year = facts.year
+        self.form = "f1040" if facts.form == "1040" else "f1040nr"  # the return itself, for a part that both forms have
         self.status = facts.filing_status
         self.joint = facts.filing_status == JOINT
         self.people: tuple[str, ...] = ("taxpayer", "spouse") if self.joint else ("taxpayer",)

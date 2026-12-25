@@ -52,7 +52,9 @@ def w2(**boxes):
 
 
 def slip(id_="s", **boxes):
-    return FactDocument(id=id_, kind="1042-S", payer="Example University", boxes={k.removeprefix("b"): v for k, v in boxes.items()})
+    """Box 10, the credit, is box 7a when it is not given: boxes 8 and 9 are empty on that form."""
+    given = {k.removeprefix("b"): v for k, v in boxes.items()}
+    return FactDocument(id=id_, kind="1042-S", payer="Example University", boxes={"10": given.get("7a", "0"), **given})
 
 
 def facts(country, *documents, residency=None, status="single", dependents=(), **answers):
@@ -74,6 +76,11 @@ def codes(given):
 
 def noted(done):
     return {n.code for n in done.notes}
+
+
+def left_open(done):
+    """The questions the return was worked without, by the note that says so."""
+    return {n.code: n.params["questions"] for n in done.notes if "questions" in n.params}
 
 
 # ── figures ──────────────────────────────────────────────────────────────────
@@ -143,7 +150,10 @@ def test_indian_student_takes_the_standard_deduction():
     # Not claimed: only the state tax. 29,100 at 29,125: 1,192.50 + 12% x 17,200 = 3,256.50 -> 3,257.
     done = compute_return(facts("India", paid, treaty_standard_deduction="do_not_claim"))
     assert (amounts(done)["12"], amounts(done)["16"]) == (900, 3257) and "treaty_exemption_not_claimed" in noted(done)
-    assert codes(facts("India", paid)) == {"treaty_standard_deduction"}
+    # Not decided yet: the same figures, and the note says what they leave out.
+    done = compute_return(facts("India", paid))
+    assert (amounts(done)["12"], amounts(done)["16"]) == (900, 3257) and "treaty_exemption_not_claimed" not in noted(done)
+    assert left_open(done) == {"treaty_not_claimed": ["taxpayer.treaty_standard_deduction"]}
     assert codes(facts("India", paid, **{**claim, "claimed_as_dependent": True})) == {"claimed_as_dependent_not_covered"}
     separate = {**claim, "spouse_itemizes": True}
     assert codes(facts("India", paid, status="married_filing_separately", **separate)) == {"treaty_claim_not_covered"}
@@ -168,6 +178,36 @@ def test_student_loan_interest_with_little_or_no_pay():
     done = compute_return(facts("Brazil", paid, loan, claimed_as_dependent=False, dividends_from_us_companies=True))
     assert "sched_1" not in done.forms and "10" not in amounts(done) and amounts(done)["24"] == 300
     assert "student_loan_interest_not_allowed" in noted(done)
+
+
+def test_school_costs_bring_no_credit_and_stop_nothing():
+    # i1040nr (2025) p. 37: "Persons filing Form 1040-NR cannot claim education credits". 9,000 - 150 of state tax = 8,850.
+    # Row 8,850-8,900, middle 8,875: 887.50 -> 888. Withheld 500: 388 owed.
+    paid = w2(b1="9000", b2="500", b17="150", b16="9000")
+
+    def school(id_="t", **boxes):
+        return FactDocument(id=id_, kind="1098-T", payer="Example University", boxes={k[1:]: v for k, v in boxes.items()})
+
+    plain = compute_return(facts("Kazakhstan", paid))
+    assert (amounts(plain)["16"], plain.outcome.amount, "education_credit_not_open" in noted(plain)) == (888, 388, False)
+    costs = {"other_items": ["education_costs"], "education_expenses": Decimal(21000), "aotc_claimed_four_years": False,
+             "half_time_toward_degree": True, "finished_four_years": False, "drug_felony": True, "credits_disallowed_before": True}
+    for documents, said in (((school(b1="21000", b5="0"),), {}), ((), {"other_items": ["education_costs"]}), ((), costs),
+                            ((school(b1="21000"), school("u", b1="21000")), {})):  # typed twice: no figure to count twice
+        done = compute_return(facts("Kazakhstan", paid, *documents, **said))
+        assert done.forms == plain.forms and "education_credit_not_open" in noted(done)
+        assert "scholarship_above_tuition" not in noted(done)
+    done = compute_return(facts("Kazakhstan", paid, school(b1="21000", b5="24000")))
+    assert done.forms == plain.forms
+    assert [n.params for n in done.notes if n.code == "scholarship_above_tuition"] == [{"document_id": "t"}]
+
+
+def test_student_loan_interest_ticked_and_entered():
+    loan = FactDocument(id="l", kind="1098-E", boxes={"1": "3000"})
+    said = {"claimed_as_dependent": False, "other_items": ["student_loan_interest"]}
+    done = compute_return(facts("Brazil", w2(b1="40000", b2="0"), loan, **said))
+    assert (amounts(done)["10"], amounts(done)["11a"]) == (2500, 37500)
+    assert codes(facts("Brazil", w2(b1="40000", b2="0"), **said)) == {"document_missing"}
 
 
 def test_scholarship_exempt_by_treaty():
@@ -202,9 +242,17 @@ def test_a_year_without_any_w2():
 
 def test_a_treaty_is_the_persons_choice():
     paid = w2(b1="30000", b2="2000")
-    assert codes(facts("China", paid)) == {"treaty_exemption"}
     done = compute_return(facts("China", paid, treaty_exemption="do_not_claim"))
-    assert amounts(done)["1a"] == 30000 and "treaty_exemption_not_claimed" in noted(done)
+    assert amounts(done)["1a"] == 30000 and "treaty_exemption_not_claimed" in noted(done) and not left_open(done)
+    # No answer yet, or "I don't know": nothing is claimed for the person, and the figures are there.
+    for unknown in ([], ["taxpayer.treaty_exemption"]):
+        given = facts("China", paid)
+        given.unknown += unknown
+        without = compute_return(given)
+        assert without.forms == done.forms and "treaty_exemption_not_claimed" not in noted(without)
+        assert left_open(without) == {"treaty_not_claimed": ["taxpayer.treaty_exemption"]}
+    # Pay that a Form 1042-S already shows as exempt belongs on line 1k or on line 1a: that needs the answer.
+    assert codes(facts("China", paid, slip(b1="20", b2="500", b3a="04"))) == {"treaty_exemption"}
     assert codes(facts("Brazil", paid, **CHINA)) == {"treaty_claim_not_covered"}
     assert codes(facts("Brazil", paid, slip(b1="20", b2="500", b3a="04"))) == {"treaty_claim_not_covered"}
     assert codes(facts("China", paid, slip(b1="20", b2="500", b3a="04"), treaty_exemption="do_not_claim")) == {"facts_contradict"}
@@ -216,19 +264,19 @@ def test_the_student_article_is_for_the_student_not_for_the_family():
     # them: nothing is offered and nothing is asked.
     paid = w2(b1="8000", b2="700")
     for country, claim in (("China", "treaty_exemption"), ("India", "treaty_standard_deduction")):
-        assert codes(facts(country, paid)) == {claim}
+        assert left_open(compute_return(facts(country, paid))) == {"treaty_not_claimed": [f"taxpayer.{claim}"]}
         for status in ("F-2", "J-2 dependent of a J-1 student"):
             family = person(country, [{"status": status, "start": "2023-08-15", "end": None}])
             assert "student" in nonresident._exempt_kinds(facts(country, paid, residency=family))
             done = compute_return(facts(country, paid, residency=family))
-            assert amounts(done)["1a"] == 8000 and "treaty_exemption_not_claimed" not in noted(done)
+            assert amounts(done)["1a"] == 8000 and "treaty_exemption_not_claimed" not in noted(done) and not left_open(done)
 
 
 def test_a_scholar_is_not_a_student():
     scholar = [{"status": "J-1 research scholar", "start": "2024-08-15", "end": None}]
     who = person("China", scholar, (0, 139, 365), (("2024-08-15", "2025-12-31"),))
     paid = w2(b1="30000", b2="2000")
-    assert codes(facts("China", paid, residency=who)) == {"treaty_exemption"}
+    assert left_open(compute_return(facts("China", paid, residency=who))) == {"treaty_not_claimed": ["taxpayer.treaty_exemption"]}
     assert codes(facts("China", paid, residency=who, treaty_exemption="claim")) == {"treaty_claim_not_covered"}
 
 

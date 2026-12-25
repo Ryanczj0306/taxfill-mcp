@@ -1,0 +1,441 @@
+# General rules for the paper of nonresidents, split years, corrected returns and claims for social security tax. Tax year 2025.
+# Every item: when = the condition in words, do = the rule, source = where it stands. "Return" = Form 1040-NR, or Form 1040 in a split year.
+part: nonresidents
+tax_year: 2025
+sources:
+  i1040nr: Instructions for Form 1040-NR (2025)
+  i1040gi: Instructions for Form 1040 (2025), which i1040nr uses for everything it does not say itself
+  i1040x: Instructions for Form 1040-X (Rev. December 2025)
+  i843: Instructions for Form 843 (Rev. December 2024)
+  Pub. 519: U.S. Tax Guide for Aliens (2025)
+  irs.gov: pages as they stood in autumn 2026 (dates given with the item)
+
+which_sheets:
+- when: the person was a nonresident for all of 2025 and has to file, or wants a refund
+  do: Form 1040-NR, always with Schedule OI. Then only the schedules that carry something.
+  source: 'i1040nr p. 2 ("You will need to complete the applicable items on Schedule OI"); p. 8, Table A'
+- when: a nonresident has state income tax, gifts to U.S. charities, or another deduction from the list, and does not take the India standard deduction
+  do: Schedule A (Form 1040-NR), not Schedule A (Form 1040).
+  source: i1040nr pp. 2 and 39
+- when: a nonresident has U.S. dividends, other income taxed at 30 percent or a treaty rate, or gains from shares in a year with 183 days or more in the United States
+  do: Schedule NEC (Form 1040-NR). No Schedule B, no Schedule D and no Form 8949 for this income.
+  source: i1040nr pp. 42-44; margin of Schedule NEC, line 16
+- when: days in the United States are left out of the 183-day test because the person was a student, teacher, trainee, athlete, or ill
+  do: Form 8843, one for each person, also for a husband, wife or child on a visa that depends on the student's.
+  source: 'Form 8843 (2025) p. 3, Who Must File; Pub. 519 pp. 7-8 ("Also included are immediate family members of exempt students")'
+- when: the person had no income that is taxed and only the days are left out
+  do: Form 8843 alone, no return.
+  source: Form 8843 (2025) p. 3, When and Where To File; i1040nr p. 7, Exceptions
+- when: income on a Form W-2 is claimed as exempt under a treaty
+  do: Item L of Schedule OI, line 1k, and a page of text with everything a Form 8233 would have said.
+  source: i1040nr pp. 18 and 46
+- when: a treaty position is not on the list of exceptions, above all when a person who is a resident of both countries chooses the other one
+  do: Form 8833, a separate one for each position. Not needed for students, teachers and employees, for lower withholding on dividends and interest, or for no more than 10,000 dollars in all.
+  source: i1040nr pp. 12 and 46; Form 8833 (Rev. 12-2022) pp. 1 and 3; Reg. section 301.6114-1(c)
+- when: the person was a nonresident for one part of 2025 and a resident for the other
+  do: On December 31 a resident - Form 1040 is the return and Form 1040-NR the statement. On December 31 a nonresident - Form 1040-NR is the return and Form 1040 the statement.
+  source: Pub. 519 p. 48; i1040nr p. 13
+- when: a person who came late in 2025 has too few days for the test of 2025 but meets the test of 2026, and wants to count as a resident for the last part of 2025 (First-Year Choice)
+  do: Form 1040 as in a split year, with the signed statement of the choice.
+  source: Pub. 519 pp. 10-11; Reg. section 301.7701(b)-4(c)(3)
+- when: Form 1040 was filed although the person was a nonresident, or the other way round
+  do: Form 1040-X with the correct return behind it. After the due date never send a second original return.
+  source: 'i1040x p. 2, Resident and nonresident aliens; p. 3 ("don''t file any additional original returns for the same year")'
+- when: social security and Medicare tax was withheld from the pay of a nonresident student or exchange visitor, and the employer does not pay it back
+  do: Form 843 with Form 8316, apart from every income tax return.
+  source: Pub. 519 pp. 61-62; Form 8316 (Rev. 1-2006), item C
+
+signing:
+- when: Form 1040-NR is the return and goes on paper
+  do: The person signs by hand at "Your signature" on page 2, writes the date and the occupation. A typed, drawn or pasted signature does not count, and without a signature it is no valid return.
+  source: 'i1040nr p. 23, Sign Your Return; i1040gi pp. 65-66 ("You must handwrite your signature on your return if you file it on paper")'
+- when: the return is sent electronically with tax software
+  do: Sign with a five-digit PIN that the person chooses. Nothing is signed on paper and nothing is mailed, not even the Form W-2; a paper that the software cannot take goes with Form 8453.
+  source: 'i1040gi p. 66, Requirements for an Electronic Return ("there are no papers to sign and nothing to mail")'
+- when: split year, resident on December 31, also with the First-Year Choice
+  do: Sign only Form 1040. The Form 1040-NR behind it stays unsigned.
+  source: 'i1040nr p. 13 ("Don''t sign the Form 1040-NR")'
+- when: split year, nonresident on December 31
+  do: Sign only Form 1040-NR. The Form 1040 behind it stays unsigned.
+  source: 'i1040nr p. 13 ("Don''t sign the Form 1040 or 1040-SR")'
+- when: Form 8843 goes with a return
+  do: Do not sign it.
+  source: 'Form 8843 (2025) p. 2 ("Sign here only if you are filing this form by itself and not with your U.S. tax return")'
+- when: Form 8843 is sent by itself
+  do: Sign and date it on page 2, and fill in both addresses on page 1.
+  source: Form 8843 (2025) pp. 1 and 2
+- when: pages of text or schedules go with a signed return (treaty statement, explanation of the nonresident part, Schedule OI)
+  do: No separate signature.
+  source: 'Pub. 519 p. 48 ("your signature on the return also applies to the supporting statements and schedules")'
+- when: the page of text is the statement of the First-Year Choice
+  do: Sign and date it all the same; the regulation wants "a signed declaration that the election is being made".
+  source: Reg. section 301.7701(b)-4(c)(3)(v)(C); Pub. 519 p. 11 does not speak of a signature
+- when: a statement leaves out up to 10 days of a visit before the move, so that residency starts later
+  do: Sign and date it, with the words that it is made under penalties of perjury.
+  source: Pub. 519 p. 10, Statement required to exclude up to 10 days of presence
+- when: Form 8833 goes with a return
+  do: Nothing to sign; the form has no place for a signature.
+  source: Form 8833 (Rev. 12-2022) p. 1
+- when: a corrected return goes on paper
+  do: Sign and date Form 1040-X on page 2 by hand. Sign the corrected Form 1040-NR behind it as well; no text asks for it, it is only the safe way.
+  source: 'i1040x p. 11, Sign Your Return ("isn''t considered a valid return unless you sign it")'
+- when: a claim for social security and Medicare tax
+  do: The person signs and dates both Form 843 (page 2) and Form 8316. A spouse signs only when the claim belongs to a joint return.
+  source: Form 843 (Rev. 12-2024) p. 2; Form 8316 (Rev. 1-2006), bottom
+- when: the person is ill or injured, or was not in the United States at any time in the 60 days before the due date, or has another reason that the IRS approved in writing
+  do: 'An agent in the United States may sign; the power of attorney (Form 2848) goes with the return. Ask for the approval of another reason at: Department of the Treasury, Internal Revenue Service, Austin, TX 73301-0215, USA.'
+  source: i1040nr p. 23, Sign Your Return, Exception 1; i1040gi p. 65
+- when: the return is for a child who cannot sign
+  do: 'A parent signs the name of the child and adds "By (your signature), parent for minor child."'
+  source: i1040gi p. 66, Child's Return
+- when: the person has died, or a court has named a guardian
+  do: The personal representative signs, or the guardian signs for the person and files Form 56.
+  source: i1040nr p. 8, Filing a deceased person's return; i1040gi pp. 12 and 66
+- when: somebody was paid to prepare the papers
+  do: That person signs as well, with the preparer number (PTIN). Somebody who helped without pay does not sign.
+  source: i1040gi p. 67, Paid Preparer Must Sign Your Return; i1040x p. 11; i843 p. 4
+- when: the IRS sent an Identity Protection PIN
+  do: Write the six digits next to the occupation; on a Form 1040-X the number of the year in which it is sent. Without such a number the spaces stay empty.
+  source: i1040gi p. 66; i1040x p. 11
+
+putting_together:
+- when: Form 1040-NR is the return
+  do: 'Form 1040-NR on top. Behind it the schedules and forms by the Attachment Sequence No. in the upper right corner: Schedule 1 (01), Schedule 2 (02), Schedule 3 (03), Schedule A (Form 1040-NR) (7A), Schedule NEC (7B), Schedule OI (7C), Form 8959 (71), Form 8843 (102). Form 8833 has no number; it goes behind the numbered ones. Pages of text come last, in the order of the forms they belong to.'
+  source: i1040nr p. 23, Assemble Your Return; i1040gi p. 67, Assemble Your Return
+- when: split year, resident on December 31
+  do: 'Form 1040 with the box Other and "Dual Status Return" on top, its schedules by number (Schedule A is 07), then the statement: Form 1040-NR with the box Other and "Dual Status Stmt", behind it its own Schedule OI, then pages of text.'
+  source: Pub. 519 p. 48; i1040gi p. 67. No text gives the place of the Schedule OI in such a packet
+- when: split year, nonresident on December 31
+  do: 'Form 1040-NR with the box Other and "Dual Status Return" on top, its schedules by number, then Form 1040 with the box Other and "Dual Status Stmt".'
+  source: Pub. 519 p. 48; i1040nr p. 13
+- when: the First-Year Choice is made
+  do: As in the split year of a person who is a resident on December 31; the signed statement of the choice is the last sheet.
+  source: 'Pub. 519 p. 11 ("You must attach a statement to Form 1040 or 1040-SR"); i1040gi p. 67'
+- when: a corrected return goes on paper
+  do: Form 1040-X on top, then the corrected Form 1040-NR with the box Other and "Amended", then its schedules and forms by number, then pages of text. No copy of the first return.
+  source: i1040x pp. 2 and 11; Pub. 519 p. 51
+- when: a claim for social security and Medicare tax
+  do: Form 843, then Form 8316, then the copies in the order of the list in Pub. 519. In an envelope of its own; each year needs its own Form 843.
+  source: Pub. 519 pp. 61-62; Form 843 (Rev. 12-2024) p. 1, line 1
+- when: the person has no social security number and no ITIN
+  do: Form W-7 goes on top of the return, with the passport or a copy certified by the office that issued it, and the whole packet goes to the ITIN address below.
+  source: Instructions for Form W-7 (Rev. December 2024) pp. 5-6
+- when: a page of text, or an extra page because the rows of a form are not enough (more than 8 stays, 5 sales, 4 dependents or 12 paydays)
+  do: Put the name, the address and the social security number or ITIN on it.
+  source: 'i1040nr p. 14 ("Any statement you file with your return must show your name, address, and identifying number"); Pub. 519 p. 48; i843 p. 4'
+- when: Schedule OI or Schedule NEC is in the packet
+  do: They belong behind a Form 1040-NR, never behind a Form 1040 alone.
+  source: i1040nr pp. 42 and 44
+- when: always
+  do: Paper of the usual size, nothing cut off, no letter and nothing else that is not asked for. One return for each year; a second copy only slows the refund.
+  source: i1040gi pp. 67 and 81
+
+attaching:
+- when: there is a Form W-2
+  do: One copy (Copy B) of each to the front of Form 1040-NR, at the place printed on the left of page 1. With a corrected Form W-2c both go.
+  source: i1040nr p. 23, Assemble Your Return; Form W-2 (2025), Copy B
+- when: there is a Form 1042-S, for income taxed at 30 percent or for income a treaty exempts
+  do: Copy C to the front of Form 1040-NR.
+  source: 'i1040nr pp. 22, 23 and 46 ("Attach any Form 1042-S you received for treaty-exempt income to Form 1040-NR, page 1"); Form 1042-S (2025), Copy C'
+- when: there is a Form SSA-1042S, RRB-1042S, 2439 or 8288-A
+  do: A copy to the front of Form 1040-NR.
+  source: i1040nr p. 23
+- when: there is a Form 1099-R
+  do: To the front only when tax was withheld.
+  source: i1040nr p. 23
+- when: there is a Form 8805 of a partnership
+  do: To the back of the return.
+  source: i1040nr pp. 22 and 23
+- when: there is another Form 1099 (INT, DIV, B, DA, G, MISC, NEC), a Form 1098-T, or a broker statement
+  do: Do not attach it. Keep it.
+  source: i1040nr p. 23 does not name them; i1040gi p. 67 ("Don't attach correspondence or other items unless required to do so")
+- when: split year
+  do: The Forms W-2 go to the front of the form that is the return, for a person who stayed that is Form 1040.
+  source: i1040gi p. 67; margin of Form 1040 (2025) p. 1
+- when: a return goes in and there are I-20, DS-2019, visa, passport, I-94, work card or I-797
+  do: Do not attach them. They are the proof to keep.
+  source: no line of i1040nr pp. 23 and 45 asks for them; i1040gi p. 67
+- when: a treaty exemption is claimed for pay on a Form W-2
+  do: 'The page of text says: treaty, article and country of residence; kind of income and amount; what the work or study was and when the person came; the points that Pub. 519 lists for students, teachers or researchers of that country.'
+  source: i1040nr p. 18, Amounts Exempt Under a Treaty; Form 8233 (Rev. 9-2018) lines 1 to 14; Pub. 519, Appendix A (students) and Appendix B (teachers and researchers)
+- when: a corrected return goes on paper
+  do: Copies of the Forms W-2, W-2c, 2439, 1042-S and the like that support a change, and of a Form 1099-R with tax withheld, to the front of Form 1040-X; a Form 8805 to its back.
+  source: i1040x pp. 11-12, Assembling Your Return
+- when: a claim for social security and Medicare tax
+  do: 'Copies of Form W-2, visa, Form I-94; Form I-20 complete (F-1, M-1) or DS-2019 (J-1); the work card I-766 for OPT; the statement of the employer, or the reason why there is none; pay statements when only a part of the year was exempt.'
+  source: Pub. 519 pp. 61-62; i843 p. 4
+- when: a balance is paid by check
+  do: Check and voucher are put in loose, not stapled or clipped to anything.
+  source: 'Form 1040-V (2025) p. 1 ("Instead, just put them loose in the envelope"); i1040nr p. 23 ("Enclose, but don''t attach")'
+
+paying:
+- when: line 37 is under 1 dollar
+  do: Nothing has to be paid.
+  source: i1040gi p. 63, Amount You Owe
+- when: something is owed
+  do: Pay by the due date of the return, April 15, 2026, or June 15, 2026 for a nonresident without pay subject to withholding. More time to file is not more time to pay; interest runs from that day.
+  source: i1040gi pp. 8 and 63; i1040nr p. 12; Form 4868 (2025) p. 1
+- when: the person has a U.S. bank account
+  do: 'Best online: IRS Direct Pay or the online account at IRS.gov, reason "Balance due", Form 1040, year 2025. No voucher, and the return goes to the address without a payment.'
+  source: i1040gi p. 64, Pay Online; Form 1040-V (2025) p. 1; irs.gov, Types of payments available with Direct Pay
+- when: the person has no U.S. bank account
+  do: See IRS.gov/Individuals/International-Taxpayers/Foreign-Electronic-Payments, or pay by card for a fee.
+  source: i1040nr p. 23, Line 37, Exception 1; i1040gi p. 64
+- when: the person pays by check or money order
+  do: 'It must be drawn on a U.S. bank and payable to "United States Treasury". On it: name, address, daytime phone, social security number or ITIN, and "2025 Form 1040-NR" (in a split year of a person who stayed "2025 Form 1040"). Amount as $ 357.00, without dashes. With it the voucher Form 1040-V, for which TaxFill has no pack.'
+  source: Form 1040-V (2025) p. 1; i1040nr p. 23, Line 37, Exception 2; irs.gov, Pay by check or money order (page of September 22, 2026, which writes "U.S. Treasury")
+- when: always
+  do: Never send cash by mail.
+  source: i1040gi p. 64, Pay by Cash
+- when: a corrected return leads to more tax
+  do: 'Pay the rise in tax at once. A refund that was paid out on the first return has to go back and is part of the amount. Online the reason is "Amended return", 1040-X; on a check write "2025 Form 1040-X", no voucher. Interest and penalties are not put on the form; the IRS sends a bill.'
+  source: i1040x pp. 2, 3, 10 and 12; irs.gov, Types of payments available with Direct Pay and Where to file Form 1040-X
+- when: the person cannot pay everything
+  do: Pay what is possible and ask for monthly payments (IRS.gov/OPA or Form 9465), or in hardship for more time to pay (Form 1127 by the due date).
+  source: i1040gi p. 64, What if You Can't Pay?
+- when: Form 4868 is sent and tax is expected
+  do: Pay it with the form or online by the due date. An online payment with the reason "Extension" replaces the form.
+  source: Form 4868 (2025) p. 1; Pub. 519 p. 11 for the First-Year Choice (tax as if a nonresident for the whole year)
+- when: line 34 shows a refund
+  do: 'Give the numbers of a U.S. account in the person''s own name on lines 35b to 35d; paper checks have mostly ended.'
+  source: i1040gi pp. 62-63
+- when: a part of the refund is tax from a Form 1042-S, 8805 or 8288-A
+  do: Expect to wait up to 6 months.
+  source: i1040nr p. 23, Exception 2; Pub. 519 p. 60
+- when: the return or the payment is late
+  do: Send it all the same, at once. Late filing usually costs 5 percent of the unpaid tax for each month, up to 25 percent, and after 60 days at least 525 dollars or the whole tax, whichever is smaller; late payment 1/2 percent for each month. With a refund there is no such penalty, because it is a share of the tax that is due.
+  source: i1040gi p. 86, Interest and Penalties
+- when: the person expects to owe at least 1,000 dollars for 2026 after withholding
+  do: Have more tax withheld from the pay (Form W-4), or pay in parts during 2026 with Form 1040-ES (NR).
+  source: Pub. 519 p. 63
+- when: a refund comes from a Form 1040-X on paper or from Form 843
+  do: It comes as a check to the address on the form; so tell the IRS about a new address. Form 843 has no lines for a bank account.
+  source: i1040x p. 10, Line 22; Form 843 (Rev. 12-2024)
+
+mailing:
+  rules:
+  - when: always
+    do: Write the full return address on the envelope and put on enough stamps; an envelope with more than five pages may need more than one. The post office sends it back without them.
+    source: i1040gi p. 126
+  - when: the last day matters
+    do: Send it by certified mail and have the receipt stamped at the counter. A letter counts as filed on the day of the postmark, even when it arrives later.
+    source: 'i1040gi p. 9 ("timely mailing treated as timely filing/paying"); Reg. section 301.7502-1(a) and (c)(2)'
+  - when: a private service (DHL, FedEx, UPS) is used
+    do: Only the services on the list of the IRS count, and only to a street address. A private service cannot bring anything to a P.O. box, so a payment to Charlotte goes by regular mail.
+    source: i1040gi pp. 9 and 126; i1040nr p. 13; IRS.gov/PDS
+  - when: the return is electronic
+    do: A nonresident for the whole year may e-file Form 1040-NR. A corrected return may be e-filed too, but then Form 1040-X has to be completed in full; the short way, only the top, the reason and the signature, is for paper. A split-year return for 2025 goes only on paper. Form 8843 by itself and Form 843 for social security tax are mailed.
+    source: 'i1040nr p. 12, Where To File; i1040x p. 2 ("you must complete the Form 1040-X in its entirety"); Pub. 519 p. 48 ("Dual-status taxpayers cannot e-file their U.S. income tax return for tax year 2025"); Form 8843 (2025) p. 3; Pub. 519 p. 62'
+  - when: a return of an earlier or later year, or after 2026
+    do: Look at the address again; the addresses here are for papers sent in 2026.
+    source: i1040nr p. 12
+  addresses:
+  - what: Form 1040-NR of a person
+    when: 'no check in the envelope: a refund, nothing owed, or paid online'
+    to: [Department of the Treasury, Internal Revenue Service, 'Austin, TX 73301-0215', USA]
+    source: i1040nr p. 13
+  - what: Form 1040-NR of a person
+    when: a check or money order is in the envelope
+    to: [Internal Revenue Service, P.O. Box 1303, 'Charlotte, NC 28201-1303', USA]
+    source: i1040nr p. 13
+  - what: 'split-year return, Form 1040 or Form 1040-NR on top, also with the First-Year Choice'
+    when: 'no check in the envelope: a refund, nothing owed, or paid online; the state of the home does not matter'
+    to: [Department of the Treasury, Internal Revenue Service, 'Austin, TX 73301-0215', USA]
+    source: 'i1040nr p. 13; i1040gi p. 126, line for dual-status aliens'
+  - what: 'split-year return, Form 1040 or Form 1040-NR on top, also with the First-Year Choice'
+    when: a check or money order is in the envelope
+    to: [Internal Revenue Service, P.O. Box 1303, 'Charlotte, NC 28201-1303', USA]
+    source: 'i1040nr p. 13; i1040gi p. 126, line for dual-status aliens'
+  - what: Form 1040-NR of an estate or trust
+    when: no check in the envelope
+    to: [Department of the Treasury, Internal Revenue Service, 'Kansas City, MO 64999', USA]
+    source: i1040nr p. 13
+  - what: Form 1040-NR of an estate or trust
+    when: a check or money order is in the envelope
+    to: [Internal Revenue Service, P.O. Box 1303, 'Charlotte, NC 28201-1303', USA]
+    source: i1040nr p. 13
+  - what: Form 8843
+    when: the person files a return for 2025
+    to: [the address of the return; the form is in the same envelope]
+    source: 'Form 8843 (2025) p. 3, When and Where To File'
+  - what: Form 8843
+    when: the person files no return for 2025; the form goes by itself
+    to: [Department of the Treasury, Internal Revenue Service Center, 'Austin, TX 73301-0215']
+    source: 'Form 8843 (2025) p. 3, When and Where To File; Pub. 519 p. 8'
+  - what: 'Form 8840, or the statement about up to 10 days, by itself'
+    when: the person files no return for 2025
+    to: [Department of the Treasury, Internal Revenue Service Center, 'Austin, TX 73301-0215']
+    source: Pub. 519 pp. 9 and 10
+  - what: Form 4868 of a person who files Form 1040-NR or a split-year return
+    when: no check in the envelope
+    to: [Department of the Treasury, Internal Revenue Service Center, 'Austin, TX 73301-0215', USA]
+    source: Form 4868 (2025) p. 4
+  - what: Form 4868 of a person who files Form 1040-NR or a split-year return
+    when: a check or money order is in the envelope
+    to: [Internal Revenue Service, P.O. Box 1303, 'Charlotte, NC 28201-1303', USA]
+    source: Form 4868 (2025) p. 4
+  - what: Form 1040-X with a Form 1040-NR behind it
+    when: 'always, with or without a check'
+    to: [Department of the Treasury, Internal Revenue Service, 'Austin, TX 73301-0215']
+    source: 'i1040x p. 12, Where To File'
+  - what: Form 1040-X with a Form 1040 behind it (Form 1040-NR was filed by mistake)
+    when: 'the person was a resident for the whole year and lives in AL, AR, FL, GA, LA, MS, OK or TX'
+    to: [Department of the Treasury, Internal Revenue Service, 'Austin, TX 73301-0052']
+    source: 'i1040x p. 12, Where To File'
+  - what: Form 1040-X with a Form 1040 behind it (Form 1040-NR was filed by mistake)
+    when: 'the person was a resident for the whole year and lives in AK, AZ, CA, CO, HI, ID, IA, KS, MI, MT, NE, NV, NM, ND, OH, OR, SD, UT, WA or WY'
+    to: [Department of the Treasury, Internal Revenue Service, 'Ogden, UT 84201-0052']
+    source: 'i1040x p. 12, Where To File'
+  - what: Form 1040-X with a Form 1040 behind it (Form 1040-NR was filed by mistake)
+    when: 'the person was a resident for the whole year and lives in CT, DE, DC, IL, IN, KY, ME, MD, MA, MN, MO, NH, NJ, NY, NC, PA, RI, SC, TN, VT, VA, WV or WI'
+    to: [Department of the Treasury, Internal Revenue Service, 'Kansas City, MO 64999-0052']
+    source: 'i1040x p. 12, Where To File'
+  - what: Form 1040-X with a Form 1040 behind it (Form 1040-NR was filed by mistake)
+    when: 'the year is a split year, or the person lives abroad'
+    to: [Department of the Treasury, Internal Revenue Service, 'Austin, TX 73301-0215']
+    source: 'i1040x p. 12, Where To File'
+  - what: Form 1040-X or Form 843 that answers a letter of the IRS
+    when: such a letter came
+    to: [the address in the letter]
+    source: 'i1040x p. 12; i843 p. 3, Where To File'
+  - what: Form 843 with Form 8316 for social security and Medicare tax of a nonresident
+    when: 'always, in an envelope of its own'
+    to: [Department of the Treasury, Internal Revenue Service Center, 'Ogden, UT 84201-0038']
+    source: 'Pub. 519 p. 62; i843 p. 3, Where To File'
+  - what: a return with Form W-7 on top (application for an ITIN)
+    when: the person has neither a social security number nor an ITIN; regular mail
+    to: [Internal Revenue Service, ITIN Operation, P.O. Box 149342, 'Austin, TX 78714-9342']
+    source: 'Instructions for Form W-7 (Rev. December 2024) p. 6, Where To Apply'
+  - what: a return with Form W-7 on top (application for an ITIN)
+    when: the person has neither a social security number nor an ITIN; private service
+    to: [Internal Revenue Service, ITIN Operation, Mail Stop 6090-AUSC, '3651 S. Interregional, Hwy 35', 'Austin, TX 78741-0000']
+    source: 'Instructions for Form W-7 (Rev. December 2024) p. 6, Where To Apply'
+  - what: papers that go to Austin without a check
+    when: a private service is used
+    to: [Internal Revenue Submission Processing Center, 3651 S IH35, 'Austin, TX 78741']
+    source: 'irs.gov, Submission processing center street addresses for private delivery service (page of October 29, 2026)'
+  - what: papers that go to Kansas City
+    when: a private service is used
+    to: [Internal Revenue Submission Processing Center, 333 W. Pershing, 'Kansas City, MO 64108']
+    source: 'irs.gov, Submission processing center street addresses for private delivery service (page of October 29, 2026)'
+  - what: papers that go to Ogden
+    when: a private service is used
+    to: [Internal Revenue Submission Processing Center, 1973 Rulon White Blvd., 'Ogden, UT 84201']
+    source: 'irs.gov, Submission processing center street addresses for private delivery service (page of October 29, 2026)'
+
+keeping_records:
+- when: always
+  do: Keep a copy of the signed packet, the Forms W-2, 1042-S and 1099, and the proof of mailing, usually for 3 years from the due date or the day of filing, or 2 years from the payment, whichever is later. A paper return gives no electronic receipt.
+  source: i1040gi p. 82, How Long Should Records Be Kept?
+- when: student or exchange days were left out
+  do: Keep I-20 or DS-2019, visa, passport stamps, the I-94 travel history, work cards and approval notices, and every Form 8843. Keep them longer than 3 years; Form 8843 asks for the visa of the six years before, for the count of all calendar years as a student, and Schedule OI for the days of three years.
+  source: Form 8843 (2025) lines 4a, 7, 8, 11 and 12; Schedule OI (Form 1040-NR) (2025), item H; how long is not said, this is a reading
+- when: a treaty exemption was claimed
+  do: Keep the treaty statement, the Schedule OI of each year (the next one asks for the months claimed before), pay statements, and papers that show the link between work and study.
+  source: i1040nr p. 46, Column (c); how long is not said, this is a reading
+- when: shares or other property were sold or are still held
+  do: Keep the papers that show the cost until the property is sold and the time above has run out for that year.
+  source: i1040gi p. 82
+- when: the First-Year Choice was made
+  do: Keep the signed statement and the travel history of 2025 and 2026. The choice holds; it cannot be taken back without approval of the IRS.
+  source: Pub. 519 p. 11
+- when: social security tax is claimed back
+  do: Keep the letters to and from the employer and all pay statements until the money has come, or until the time for a lawsuit has run out, 2 years after the notice of disallowance is mailed.
+  source: Pub. 556 (Rev. 9-2013) p. 16
+
+last_days:
+- what: return and payment
+  when: the person had pay with U.S. income tax withholding
+  day: '2026-04-15'
+  source: 'i1040nr p. 12, When and Where Should You File'
+- what: return and payment
+  when: 'the person had no such pay, only dividends, a scholarship or the like'
+  day: '2026-06-15'
+  source: 'i1040nr p. 12, When and Where Should You File'
+- what: split-year return
+  when: 'resident on December 31, or nonresident on December 31 with pay subject to withholding'
+  day: '2026-04-15'
+  source: Pub. 519 p. 48
+- what: split-year return
+  when: nonresident on December 31 without such pay
+  day: '2026-06-15'
+  source: Pub. 519 p. 48
+- what: Form 1040-NR of an estate or trust
+  when: it has an office in the United States
+  day: '2026-04-15'
+  source: 'i1040nr p. 12, Estates and trusts'
+- what: Form 1040-NR of an estate or trust
+  when: it has no office in the United States
+  day: '2026-06-15'
+  source: 'i1040nr p. 12, Estates and trusts'
+- what: 'Form 8833, Form 8843 and the pages of text'
+  when: a return is filed
+  day: the day of the return; they go with it
+  source: 'Form 8833 (Rev. 12-2022) p. 4, When and Where To File; Form 8843 (2025) p. 3, When and Where To File'
+- what: Form 4868 for more time
+  when: the return cannot be ready in time
+  day: 'the due date of the return, 2026-04-15 or 2026-06-15'
+  source: Form 4868 (2025) p. 2; Pub. 519 p. 50
+- what: return after Form 4868
+  when: 'the due date was April 15, 2026'
+  day: '2026-10-15'
+  source: Pub. 519 p. 50
+- what: return after Form 4868
+  when: 'the due date was June 15, 2026'
+  day: '2026-12-15'
+  source: Pub. 519 p. 50
+- what: return with the First-Year Choice
+  when: 'Form 4868 was sent by April 15, 2026; and not before the person meets the 183-day test for 2026'
+  day: '2026-10-15'
+  source: Pub. 519 p. 11
+- what: Form 8843 by itself
+  when: no return has to be filed
+  day: '2026-06-15, the due date of Form 1040-NR for a person without pay subject to withholding'
+  source: 'Form 8843 (2025) p. 3, When and Where To File; i1040nr p. 12'
+- what: Form 8843 that was forgotten
+  when: 'the person was a student, teacher or trainee'
+  day: no last day; send it now. Only athletes and people who were ill lose the days when it is late
+  source: 'Form 8843 (2025) p. 3, Penalty for Not Filing Form 8843'
+- what: first return of a nonresident who wants deductions
+  when: nothing was filed by the due date
+  day: '16 months after the due date: 2027-08-15 (a Sunday, so mail it before) or, for June 15, 2027-10-15. Earlier when the IRS writes first, no return was filed for 2024, and 2025 is not the first year with a duty to file'
+  source: 'Pub. 519 p. 50, When to file for deductions and credits'
+- what: first return that only brings money back
+  when: nothing was filed by the due date
+  day: '3 years after the due date: 2029-04-17 (April 15 is a Sunday, April 16 Emancipation Day in Washington) or, for June 15, 2029-06-15'
+  source: i1040gi p. 87; IRC sections 6511(a) and 7503
+- what: Form 1040-X that brings money back
+  when: 'the return was due on April 15, 2026 and was filed by then'
+  day: '2029-04-17, or 2 years after the payment when that is later; a return filed early counts as filed on April 15'
+  source: 'i1040x p. 3, When To File; IRC sections 6511(a), 6513(a) and 7503'
+- what: Form 1040-X that brings money back
+  when: 'the return was due on June 15, 2026 and was filed by then'
+  day: '2029-06-15, or 2 years after the payment when that is later'
+  source: 'i1040x p. 3, When To File; IRC sections 6511(a) and 6513(a)'
+- what: Form 1040-X that brings money back
+  when: 'the return was filed after its first due date, with an extension'
+  day: '3 years after the day on which it was filed, or 2 years after the payment when that is later'
+  source: 'i1040x p. 3, When To File'
+- what: Form 1040-X that leads to more tax
+  when: always
+  day: 'no last day for the form, but interest runs from the first due date; pay the bill of the IRS within 21 days of its date, or a late payment penalty starts'
+  source: 'i1040x p. 3, Interest and Penalties'
+- what: Form 843 for social security and Medicare tax of 2025
+  when: the employer does not pay it back
+  day: '2029-04-17 by the 3-year rule; to be safe before 2028-04-15, when the 2-year rule ends'
+  source: 'i843 p. 3; IRC sections 6511(a), 6513(c) and 7503'
+- what: lawsuit after a claim was refused
+  when: the IRS has mailed a notice of disallowance
+  day: '2 years after the day of mailing'
+  source: Pub. 556 (Rev. 9-2013) p. 16
+- what: every day above
+  when: 'it is a Saturday, a Sunday or a legal holiday'
+  day: the next business day
+  source: i1040nr p. 12; Pub. 519 p. 48
+
+open_points:
+- 'A private service with a payment: irs.gov (October 29, 2026) sends "all returns (including those with payments and those without payments)" to the street addresses; i1040nr p. 13 and i1040gi p. 126 only say that a payment for a P.O. box cannot go that way. Regular mail to Charlotte, or paying online, avoids the question.'
+- 'i1040nr p. 23 says "attach Form 1040-V", the voucher itself says not to attach it to anything. The voucher is followed.'
+- 'Words on top of a split-year return: Pub. 519 p. 48 has the new box Other with "Dual Status Return" and "Dual Status Stmt"; i1040nr p. 13 still has "Dual-Status Return" and "Dual-Status Statement" across the top. The publication describes the form of 2025 and is followed.'
+- 'Form 8843 by itself: "by the due date (including extensions) for filing Form 1040-NR". For a person without pay subject to withholding that is June 15, 2026. April 15 is the careful day when there was such pay but no return is due.'
+- '16-month rule: whether it also closes the door for a person who filed the wrong form in time is not answered by any text found.'

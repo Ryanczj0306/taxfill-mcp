@@ -48,6 +48,9 @@
 #       row and line 21 prints "$7,500 ($3,750 ...)", so dependent_care rests on the finals
 #       (provisional.second_passes). Form 8863 (2026), final (irs-prior/f8863--2026.pdf,
 #       "Created 4/28/26"), prints the draft's lines 2 and 13 (education_credits).
+#     * Form 4868 (2026), final (irs-prior/f4868--2026.pdf, footer "Created 12/18/26", PDF
+#       created 2026-12-23), read 2026-12-23: its page 2 prints every sentence the deadlines
+#       block quotes, word for word as on the 12/1/26 draft.
 #     * Every draft a block's values name carries its irs-dft URL, so scripts/check_finals.py
 #       HEADs its final (it sees a draft only by its full URL): on 2026-12-21 the Instructions
 #       for Form 8863 (irs-dft/i8863--dft.pdf), for Schedule 8812 (irs-dft/i1040s8--dft.pdf)
@@ -1227,7 +1230,7 @@ charitable_contributions:
 #   * The draft Form 4868 (2026) was re-posted at the same URL as "Created 12/1/26"
 #     (PDF created 2026-12-01). Its edits on the form pages (the electronic-filing
 #     sentence, the EFTPS mention dropped from the payment list, URL spacing) touch none
-#     of the words quoted below, which are re-quoted from the 12/1/26 draft.
+#     of the words quoted below. Its final was read 2026-12-23 (the last note here).
 #   * irs-dft/i1040gi--dft.pdf now serves the 2026 DRAFT Instructions for Form 1040
 #     (dated Nov 24, 2026) and irs-dft/i1040nr--dft.pdf the 2026 DRAFT Instructions for
 #     Form 1040-NR (created 2026-12-10); on 2026-09-27 both still served the 2025 drafts.
@@ -1240,18 +1243,23 @@ charitable_contributions:
 #     1040-V: AL, AZ, CO, FL, GA, LA, MS, NC, OR, PA, SC, TN, TX and WA to P.O. Box 1214
 #     Charlotte, the other states and DC to P.O. Box 931000 Louisville, the foreign /
 #     territory / APO-FPO / Form 2555 or 4563 / dual-status row to P.O. Box 1303 Charlotte.
+# RE-READ 2026-12-23:
+#   * Form 4868 (2026) is FINAL (irs-prior/f4868--2026.pdf, Cat. No. 13141W, footer
+#     "Created 12/18/26", PDF created 2026-12-23, no DRAFT marks). Against the 12/1/26
+#     draft only page 1's Free File sentence changed. The four sentences quoted below are
+#     on page 2 of the final, word for word.
 deadlines:
   citation:
     source: >-
-      Draft Form 4868 (2026) (Created 12/1/26), When To File Form 4868: "For a 2026 calendar-year
+      Form 4868 (2026) (Created 12/18/26), page 2, When To File Form 4868: "For a 2026 calendar-year
       return, this is April 15, 2027, for most people"; IRC 6511(a)
-    url: "https://www.irs.gov/pub/irs-dft/f4868--dft.pdf"
+    url: "https://www.irs.gov/pub/irs-prior/f4868--2026.pdf"
   citation_1040nr:
     source: >-
-      Draft Form 4868 (2026) (Created 12/1/26), Form 1040-NR filers: "If you didn't receive wages as an
+      Form 4868 (2026) (Created 12/18/26), page 2, Form 1040-NR filers: "If you didn't receive wages as an
       employee subject to U.S. income tax withholding, and your return is due June 15, 2027, check the box
       on line 9"; IRC 6511(a)
-    url: "https://www.irs.gov/pub/irs-dft/f4868--dft.pdf"
+    url: "https://www.irs.gov/pub/irs-prior/f4868--2026.pdf"
   filing_due_date: '2027-04-15'
   refund_statute_of_limitations:
     authority: IRC 6511(a)
@@ -1263,8 +1271,8 @@ deadlines:
   postponement_note: No postponement is known for tax year 2026. April 15, 2027 is a Thursday and not a
     weekend or DC/federal holiday, so the statutory due date stands.
   nonwage_1040nr_due_date: '2027-06-15'     # a Tuesday
-  abroad_automatic_extension_date: '2027-06-15'   # the draft 4868 (Created 12/1/26): "you can pay the tax and file your return or this form by June 15, 2027"
-  extended_due_date: '2027-10-15'           # the draft 4868 (Created 12/1/26): "(October 15, 2027, for most calendar-year taxpayers)"
+  abroad_automatic_extension_date: '2027-06-15'   # Form 4868 (2026), page 2: "you can pay the tax and file your return or this form by June 15, 2027"
+  extended_due_date: '2027-10-15'           # Form 4868 (2026), page 2: "(October 15, 2027, for most calendar-year taxpayers)"
 payment_options:
   citation:
     source: >-
@@ -1351,7 +1359,7 @@ mailing_addresses:
 # (irs-prior/f1040s8--2026.pdf, Created 8/18/26, posted 11/09/26) prints the same
 # figures on the same lines, word for word; its instructions are not final yet
 # (irs-prior/i1040s8--2026.pdf answers 404). The EITC figures' second source is the draft Pub 1040 (2026), Tax
-# and Earned Income Credit Tables (Aug 28, 2026): all 11,176 cells of its 2026 EIC
+# and Earned Income Credit Tables (Aug 28, 2026): all 11,176 cells with a figure of its 2026 EIC
 # Table reproduce from this block's figures with the IRC 32(b)(1) percentages
 # (checked 2026-09-27). Each maximum credit also equals its earned income amount
 # times the credit percentage, rounded, and each completed phaseout amount the
@@ -1439,7 +1447,8 @@ credits:
     # 32(b)(1) percentages, the phase-in capped at the
     # printed maximum and the phase-out taken from the printed (rounded) maximum;
     # a band that holds the earned income amount or the phase-out threshold prints the
-    # maximum. All 11,176 cells of the DRAFT Pub 1040 (2026), Tax and Earned Income Credit Tables (Aug 28, 2026)'s EIC Table reproduce.
+    # maximum. The band in which the credit ends has a note in place of a figure (calc.eic_table_amount).
+    # All 11,176 cells with a figure of the DRAFT Pub 1040 (2026), Tax and Earned Income Credit Tables (Aug 28, 2026)'s EIC Table reproduce.
     eic_table:
       band_width: 50
       phaseout_from: rounded_maximum
@@ -1613,6 +1622,29 @@ return_calculator:
     statutory_rate: 0.30
     capital_gain_days: 183
     oi_total_compensation: 250000
+  # What 2025 has no rule for on Form 1040-NR (read 2026-12-23). A set of its own, so the two sets above keep the shape of 2025.
+  nonresident_new_rules:
+    gifts_without_itemizing:
+      source: 'DRAFT Instructions for Form 1040-NR (2026), Dec 10, 2026, Line 12b, p. 22, and Line 12f of the DRAFT Instructions for Form 1040 (2026), Nov 24, 2026, p. 37 (https://www.irs.gov/pub/irs-dft/i1040gi--dft.pdf)'
+      url: "https://www.irs.gov/pub/irs-dft/i1040nr--dft.pdf"
+    itemized_limit:
+      source: 'DRAFT Instructions for Form 1040-NR (2026), Dec 10, 2026, Schedule A (Form 1040-NR), Line 9 and Itemized Deductions Worksheet, pp. 45-47'
+      url: "https://www.irs.gov/pub/irs-dft/i1040nr--dft.pdf"
+    # Form 1042-S, box 3a. 02 is "exempt or reduced withholding under IRC", 04 the same under a treaty. Until 2025 the
+    # box was needed only when no tax was withheld (Instructions for Form 1042-S (2025), the Note on p. 1, and p. 26).
+    exemption_codes_beside_a_rate:
+      citation:
+        source: 'Instructions for Form 1042-S (2026), What''s New, p. 1 ("A chapter 3 exemption code is now required in all cases where the tax withheld is less than 30%"), and Boxes 3a and 4a, pp. 27-28'
+        url: "https://www.irs.gov/pub/irs-prior/i1042s--2026.pdf"
+      codes: ["02", "04"]
+    dependents_as_on_form_1040:
+      citation:
+        source: >-
+          DRAFT Instructions for Form 1040-NR (2026), Dec 10, 2026, Dependents, p. 18: "Only U.S. nationals and residents of Canada and
+          Mexico can claim a dependent on the same terms as U.S. citizens"; Line 19, p. 23, and Line 28, p. 24, say the same of the
+          child tax credit
+        url: "https://www.irs.gov/pub/irs-dft/i1040nr--dft.pdf"
+      countries: ["canada", "mexico"]
 
   # The gross income at or above which a return is required, by status and age (read 2026-12-22). Every amount but the
   # $5 is arithmetic on a final source: IRC 6012(a)(1) sets the threshold at the standard deduction plus the additional
@@ -1665,6 +1697,15 @@ return_calculator:
   schedule_a_new_rules:
     gambling_loss_rate: 0.90
     mortgage_insurance_premiums: { phaseout_over: 100000, phaseout_over_mfs: 50000, step: 1000, step_mfs: 500, reduction_per_step: 0.10 }
+
+  # Form W-2 box 12, code TA (read 2026-12-23): "employers may contribute up to $2,500 a year ... and the amount will be
+  # excluded from the gross income of the employee". What is over it is income on Form 1040 line 1h (DRAFT Instructions for
+  # Form 1040 (2026), Nov 24, 2026, p. 27).
+  trump_account_contributions:
+    citation:
+      source: 'General Instructions for Forms W-2 and W-3 (2026), Specific Instructions for Form W-2, Box 12, Code TA, p. 23; IRC 128'
+      url: "https://www.irs.gov/pub/irs-prior/iw2w3--2026.pdf"
+    limit: 2500
 
   # The shape of the top-level form_lines entries.
   form_lines:
@@ -2701,7 +2742,7 @@ form_lines:
     url: https://www.irs.gov/pub/irs-prior/f1040--2026.pdf
     read: '2026-12-17'
     printed: Tax-exempt interest 2a
-    note: Tax-exempt interest (Form 1099-INT box 8, Form 1099-OID box 2, Form 1099-DIV box 12) goes here, never on Schedule B (Instructions for Schedule B, Line 1, Tax-exempt interest).
+    note: Tax-exempt interest (Form 1099-INT box 8, Form 1099-OID boxes 2 and 11, Form 1099-DIV box 12) goes here, never on Schedule B (Instructions for Schedule B, Line 1, Tax-exempt interest).
   f1040.taxable_interest:
     line: 2b
     line_source: final

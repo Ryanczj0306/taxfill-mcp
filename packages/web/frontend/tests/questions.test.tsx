@@ -3,10 +3,11 @@ import userEvent from "@testing-library/user-event";
 import axe from "axe-core";
 import { beforeEach, expect, test, vi } from "vitest";
 import { App } from "../src/app";
-import { sayQuestion } from "../src/components/return-questions/card";
+import { describe, sayQuestion } from "../src/components/return-questions/card";
 import { translate, type MessageKey, type Params } from "../src/i18n";
 import { makeWords } from "../src/components/checkup/words";
 import type { Language, ReturnQuestion } from "../src/lib/api";
+import { groupItems, ITEM_GROUPS } from "../src/lib/item-groups";
 import { forgetReturnQuestions, toDraft, toValue } from "../src/lib/return-questions";
 import { openSession } from "../src/lib/session";
 import codeList from "./checkup.fixture.json";
@@ -36,11 +37,13 @@ beforeEach(() => {
     return new Response(JSON.stringify(reply.body), { status: reply.status });
   });
 });
-const open = async () => {
-  window.history.replaceState(null, "", "/#/returns/r_1/questions");
+const open = async (at = "/returns/r_1/questions") => {
+  window.history.replaceState(null, "", `/#${at}`);
   render(<App opening={openSession()} />);
-  await screen.findByText(say("questions.intro"));
+  await screen.findByText(new RegExp(say("questions.intro").slice(0, 20)));
 };
+const go = (path: string) => act(() => void (window.location.hash = path));
+const next = () => screen.getByRole("button", { name: say("interview.next", { title: say("checkup.part.results") }) });
 const card = (key: MessageKey, params: Params = { year: 2025 }) => screen.findByRole("region", { name: say(key, params) });
 const RAW = /\{\w+\}|\b[a-z]+_[a-z_]+\b|undefined|\bnull\b|NaN|\[object/;
 const VERDICT = /\b(correct|correctly|right|ready to file)\b|正确|可以提交/i;
@@ -55,7 +58,7 @@ const question = (over: Partial<ReturnQuestion>): ReturnQuestion => ({
   id: "worked_outside_us", person: "taxpayer", control: "yes_no", options: [], state: "open", value: null, needed: true, optional: false, documents: [], ...over,
 });
 
-const STORIES = ["questions_round", "questions_elsewhere", "questions_first_year_choice", "questions_answered", "questions_two_nonresidents",
+const STORIES = ["questions_round", "questions_elsewhere", "questions_first_year_choice", "questions_answered", "questions_filing_status",
   "questions_without_w2"] as const;
 test.each(LANGUAGES.flatMap((lang) => STORIES.map((story) => [lang, story] as const)))("in %s, %s has words, names and structure", async (lang, story) => {
   language = lang;
@@ -70,14 +73,65 @@ test.each(LANGUAGES.flatMap((lang) => STORIES.map((story) => [lang, story] as co
 });
 
 test("a joint return is not offered to two nonresidents, and the page says why", async () => {
+  // One status is left to them, so the question comes only where it was answered before the days were.
+  const answered = question({ id: "filing_status", control: "choice", options: ["married_filing_separately"], state: "answered", value: "married_filing_separately", needed: false, note: "joint_return_not_open" });
   for (language of LANGUAGES) {
-    fake.checkup.sheet = structuredClone(ROUTES.questions_two_nonresidents);
+    fake.checkup.sheet = { revision: "", questions: [structuredClone(answered)], elsewhere: [], problems: [] };
     await open();
+    await userEvent.click(screen.getByText(say("questions.before_one")));
     const status = within(await card("q.filing_status.prompt"));
     expect(status.getByText(say("questions.note.joint_return_not_open"))).toBeVisible();
     const option = (id: "jointly" | "separately") => ({ name: new RegExp(`^${say(`q.filing_status.option.married_filing_${id}`)}`) });
     expect(status.queryByRole("radio", option("jointly"))).toBeNull();
-    expect(status.getByRole("radio", option("separately"))).not.toBeChecked();
+    expect(status.getByRole("radio", option("separately"))).toBeChecked();
+    cleanup();
+    forgetReturnQuestions();
+  }
+});
+
+test("a joint return with a spouse who was never here is offered, with what it takes", async () => {
+  for (language of LANGUAGES) {
+    fake.checkup.sheet = structuredClone(ROUTES.questions_filing_status);
+    await open();
+    const status = within(await card("q.filing_status.prompt"));
+    expect(status.getByText(say("questions.note.joint_return_needs_choice"))).toBeVisible();
+    expect(status.getAllByRole("radio")).toHaveLength(3);
+    expect(status.queryByRole("radio", { checked: true })).toBeNull();
+    cleanup();
+    forgetReturnQuestions();
+  }
+});
+
+test("the page counts what is needed, and what is optional apart from it", async () => {
+  // Three cards: two that the figures need, and the claim of a treaty.
+  await open();
+  expect(screen.getByRole("heading", { level: 2, name: say("questions.open", { count: 2 }) })).toBeVisible();
+  expect(screen.getByText(say("questions.optional_more_one"))).toBeVisible();
+  const skip = screen.getAllByText(say("questions.can_skip"));
+  expect(skip).toHaveLength(1);
+  expect(skip[0]!.closest("section")).toBe(await card("q.treaty_exemption.prompt"));
+  expect(screen.getByText(/^About \d+ questions, a few minutes/)).toBeVisible();
+  await userEvent.click(within(await card("q.worked_outside_us.prompt")).getByRole("radio", { name: say("no") }));
+  await userEvent.click(within(await card("q.other_items.prompt")).getByRole("checkbox", { name: say("q.other_items.none") }));
+  await userEvent.click(within(await card("q.other_items.prompt")).getByRole("button", { name: say("questions.save_list") }));
+  // Nothing needed is left: no size any more, and the claim is still optional.
+  expect(await screen.findByRole("heading", { level: 2, name: say("questions.optional_left") })).toBeVisible();
+  expect(screen.queryByText(/^About/)).toBeNull();
+});
+
+test("a claim that the return uses is one of the open questions, and says why", async () => {
+  // As the core gives it for a return that has the claim on it: needed is false, because there are figures without it.
+  const claim = question({ id: "treaty_exemption", control: "choice", options: ["claim", "do_not_claim"], needed: false, note: "used_on_return", treaty: { country: "CN", citations: [] } });
+  for (language of LANGUAGES) {
+    fake.checkup.sheet = { revision: "", questions: [structuredClone(claim)], elsewhere: [], problems: [] };
+    await open();
+    expect(screen.getByRole("heading", { level: 2, name: say("questions.open_one") })).toBeVisible();
+    const region = await card("q.treaty_exemption.prompt");
+    expect(region).toHaveTextContent(say("questions.note.used_on_return"));
+    for (const key of ["questions.can_skip", "questions.optional"] as const) expect(region).not.toHaveTextContent(say(key));
+    // The next step says that something is open here.
+    expect(screen.queryByText(say("questions.none"))).toBeNull();
+    await clean();
     cleanup();
     forgetReturnQuestions();
   }
@@ -114,12 +168,95 @@ test("the focus stays with the question when its buttons change", async () => {
 test("an answer taken back among those given before moves, and the focus goes with it", async () => {
   fake.checkup.sheet = structuredClone(ROUTES.questions_answered);
   await open();
-  const [first] = ROUTES.questions_answered.questions;
+  const first = ROUTES.questions_answered.questions.find((q) => q.state === "answered");
   const at = () => document.getElementById(`question-${first!.person}.${first!.id}`)!;
   expect(at().closest("details")).not.toBeNull();
   await userEvent.click(within(at()).getByText(say("interview.dont_know")));
   await waitFor(() => expect(at().closest("details")).toBeNull());
   await waitFor(() => expect(at()).toHaveFocus());
+});
+
+const only = (over: Partial<ReturnQuestion>) =>
+  void (fake.checkup.sheet = { revision: "", elsewhere: [], problems: [], questions: [question({ id: "nonresident_period_wages", control: "money", ...over })] });
+/** Longer than the page waits for somebody to go on typing. */
+const pause = () => act(() => new Promise((done) => setTimeout(done, 900)));
+
+test("an amount stays as it is typed through a pause, and is written out once the person leaves it", async () => {
+  only({});
+  await open();
+  const field = screen.getByRole<HTMLInputElement>("textbox");
+  await userEvent.type(field, "15");
+  await pause();
+  expect(sent).toMatchObject([{ value: "15.00" }]);
+  expect(field).toHaveValue("15");
+  expect(screen.getByText(say("interview.save.saved"))).toBeVisible();
+  await userEvent.keyboard("000");
+  expect(field).toHaveValue("15000");
+  await pause();
+  expect(sent.slice(1)).toMatchObject([{ value: "15000.00" }]);
+  expect(field).toHaveValue("15000");
+  // Another window in front takes the focus for a while and is no reason to touch the field.
+  act(() => void field.dispatchEvent(new FocusEvent("focusout", { bubbles: true })));
+  expect(field).toHaveValue("15000");
+  await userEvent.tab();
+  expect(field).toHaveValue("15,000.00");
+  await pause();
+  expect(sent).toHaveLength(2);
+});
+
+test("a day is saved once it is whole, and shown as a date where another window has it", async () => {
+  const day = question({ id: "job_last_day", person: fake.documents[0]!.id, documents: [fake.documents[0]!.id], control: "date" });
+  fake.checkup.sheet = { revision: "", questions: [day], elsewhere: [], problems: [] };
+  await open();
+  const field = screen.getByLabelText<HTMLInputElement>(/what is your last day in this job/, { selector: "input[type=date]" });
+  expect(field.type).toBe("date");
+  await userEvent.type(field, "2026-11-20");
+  await pause();
+  expect(sent).toMatchObject([{ question: "job_last_day", value: "2026-11-20" }]);
+  await clean();
+  expect(describe((key, params) => say(key, params), "en", { ...day, state: "answered", value: "2026-11-20" }, String)).toBe("Nov 20, 2026");
+  expect(toValue(day, "")).toBeNull();
+  for (const unfinished of ["half", "0002-11-20", "2026-02-30"]) expect(toValue(day, unfinished)).toBeUndefined();
+});
+
+test("an earlier answer that is emptied to be typed again stays where it is, with the focus in it", async () => {
+  only({ state: "answered", value: "45000.00", needed: false });
+  await open();
+  await userEvent.click(screen.getByText(say("questions.before_one")));
+  const field = () => screen.getByRole("textbox");
+  await userEvent.clear(field());
+  await pause();
+  expect(sent).toEqual([]);
+  expect(screen.queryByText(say("interview.save.saved"))).toBeNull();
+  expect(field()).toHaveFocus();
+  await userEvent.keyboard("30000");
+  await pause();
+  expect(sent).toMatchObject([{ state: "answered", value: "30000.00" }]);
+  expect(field().closest("details")).not.toBeNull();
+  // Emptied and left so, it is taken back and stands with the open questions.
+  await userEvent.clear(field());
+  await userEvent.tab();
+  await waitFor(() => expect(sent.at(-1)).toMatchObject({ state: "clear" }), { timeout: 2000 });
+  await waitFor(() => expect(field().closest("details")).toBeNull());
+  // The focus was on the next button of the same card, and went along with it.
+  await waitFor(() => expect(document.activeElement).toBe(document.getElementById("question-taxpayer.nonresident_period_wages")));
+});
+
+test("a card that somebody types in changes lists only when they leave the field", async () => {
+  only({ state: "answered", value: "45000.00", needed: false });
+  fake.checkup.round = (sheet) => void (sheet.questions[0]!.problem = "facts_contradict");
+  await open();
+  await userEvent.click(screen.getByText(say("questions.before_one")));
+  const field = () => screen.getByRole("textbox");
+  await userEvent.clear(field());
+  await userEvent.type(field(), "15");
+  await pause();
+  expect(sent).toHaveLength(1);
+  expect(field()).toHaveFocus();
+  await userEvent.keyboard("000");
+  expect(field()).toHaveValue("15000");
+  await userEvent.click(next());
+  await waitFor(() => expect(sent.at(-1)).toMatchObject({ value: "15000.00" }));
 });
 
 test("yes or no is saved at once; a list only with its button; what comes next is added below", async () => {
@@ -163,17 +300,178 @@ test("an answer changed in another window is shown, and the person says which on
   await waitFor(() => expect(within(region).queryByText(say("interview.conflict.title"))).toBeNull());
 });
 
-test("going on with an unsaved list says so first", async () => {
+test("the button that leads on saves complete lists itself, and stays for a question they bring", async () => {
+  const amounts = question({ id: "itemized_amounts", control: "amounts", options: ["charity", "medical"] });
+  fake.checkup.sheet = { revision: "", elsewhere: [], problems: [], questions: [amounts, structuredClone(ROUTES.questions_round.questions[0]!)] };
+  fake.checkup.round = (sheet) => {
+    if (sent.at(-1)?.question === "other_items" && !sheet.questions.some((q) => q.id === "blind")) sheet.questions.splice(0, 0, question({ id: "blind" }));
+  };
   await open();
-  await userEvent.click(within(await card("q.other_items.prompt")).getByRole("checkbox", { name: say("q.other_items.option.gambling_or_prizes") }));
-  const next = screen.getByRole("button", { name: say("interview.next", { title: say("checkup.part.results") }) });
-  await userEvent.click(next);
-  expect(await screen.findByText(say("interview.not_saved.title"))).toBeVisible();
+  await userEvent.type(within(await card("q.itemized_amounts.prompt")).getByLabelText(say("q.itemized_amounts.option.charity")), "300");
+  const list = within(await card("q.other_items.prompt"));
+  await userEvent.click(list.getByRole("checkbox", { name: say("q.other_items.option.unemployment") }));
+  expect(list.getByText(say("questions.list_unsaved"))).toBeVisible();
+  expect(sent).toEqual([]);
+  await userEvent.click(next());
+  await waitFor(() => expect(sent).toHaveLength(2));
+  expect(sent).toMatchObject([
+    { question: "itemized_amounts", state: "answered", value: { charity: "300.00" } },
+    { question: "other_items", state: "answered", value: ["unemployment"] },
+  ]);
+  await waitFor(async () => expect(await card("q.blind.prompt")).toHaveFocus());
+  expect(screen.queryByText(say("interview.not_saved.title"))).toBeNull();
   expect(window.location.hash).toBe("#/returns/r_1/questions");
+  // The second time it leads on, whether that question is answered or not.
+  await userEvent.click(next());
+  await waitFor(() => expect(window.location.hash).toBe("#/returns/r_1/checkup"));
+});
+
+test("only an amount that cannot be read holds the person back; a list with nothing ticked any more does not", async () => {
+  const amounts = question({ id: "itemized_amounts", control: "amounts", options: ["charity", "medical"] });
+  fake.checkup.sheet = { revision: "", elsewhere: [], problems: [], questions: [amounts, structuredClone(ROUTES.questions_round.questions[0]!)] };
+  await open();
+  const [charity, medical] = ["charity", "medical"].map((o) => screen.getByLabelText(say(`q.itemized_amounts.option.${o}` as MessageKey)));
+  await userEvent.type(charity!, "300");
+  await userEvent.type(medical!, "some");
+  const tick = screen.getByRole("checkbox", { name: say("q.other_items.option.unemployment") });
+  await userEvent.click(tick);
+  await userEvent.click(tick);
+  await userEvent.click(next());
+  const summary = await screen.findByRole("alert");
+  await waitFor(() => expect(summary).toHaveFocus());
+  expect(within(summary).getAllByRole("listitem")).toHaveLength(1);
+  expect(within(summary).getByRole("button")).toHaveTextContent(say("q.itemized_amounts.prompt", { year: 2025 }));
+  expect(window.location.hash).toBe("#/returns/r_1/questions");
+  await userEvent.clear(medical!);
+  await userEvent.type(medical!, "12");
+  await userEvent.click(next());
+  await waitFor(() => expect(window.location.hash).toBe("#/returns/r_1/checkup"));
+  expect(sent.at(-1)).toMatchObject({ question: "itemized_amounts", value: { charity: "300.00", medical: "12.00" } });
+});
+
+test("someone who goes on without an unreadable amount finds it again as it was typed", async () => {
+  fake.checkup.sheet = { revision: "", elsewhere: [], problems: [], questions: [question({ id: "charity_not_cash", control: "money" })] };
+  await open();
+  await userEvent.type(screen.getByRole("textbox"), "about ten");
+  await userEvent.click(next());
+  await screen.findByText(say("interview.not_saved.title"));
   await userEvent.click(screen.getByRole("button", { name: say("interview.go_anyway") }));
   await waitFor(() => expect(window.location.hash).toBe("#/returns/r_1/checkup"));
   act(() => void (window.location.hash = "/returns/r_1/questions"));
-  await waitFor(async () => expect(within(await card("q.other_items.prompt")).getByRole("checkbox", { name: say("q.other_items.option.gambling_or_prizes") })).toBeChecked());
+  expect(await screen.findByRole("textbox")).toHaveValue("about ten");
+});
+
+test("“Did any of these happen”: none of these first, then what is common, the rest folded with a count", async () => {
+  // Every item the calculator knows is in exactly one place, so none can go missing and none is asked twice.
+  expect(Object.values(ITEM_GROUPS).flat().sort()).toEqual([...codeList.other_items].sort());
+  const { common, less } = groupItems([...codeList.other_items, "something_new"]);
+  expect([...common, ...less.flatMap(({ items }) => items)].sort()).toEqual([...codeList.other_items, "something_new"].sort());
+  expect(common).toContain("something_new");
+  for (const list of [common, ...less.map(({ items }) => items)])
+    expect(list.filter((item) => item !== "something_new")).toEqual(codeList.other_items.filter((item) => list.includes(item)));
+
+  await open();
+  const list = within(await card("q.other_items.prompt"));
+  const [first, second] = list.getAllByRole("checkbox");
+  expect(first).toHaveAccessibleName(say("q.other_items.none"));
+  expect(second).toHaveAccessibleName(say("q.other_items.option.self_employment"));
+  const folded = list.getByText(say("items.group.work")).closest("details")!;
+  expect(folded.open).toBe(false);
+  await userEvent.click(list.getByText(say("items.group.work")));
+  await userEvent.click(within(folded).getByRole("checkbox", { name: say("q.other_items.option.inmate_wages") }));
+  await userEvent.click(within(folded).getByRole("checkbox", { name: say("q.other_items.option.unreported_tips") }));
+  expect(within(folded).getByText(say("items.ticked", { count: 2 }))).toBeVisible();
+  await userEvent.click(second!);
+  await userEvent.click(list.getByRole("button", { name: say("questions.save_list") }));
+  // As the server lists them, wherever they stand on the page.
+  await waitFor(() => expect(sent.at(-1)).toMatchObject({ value: ["self_employment", "unreported_tips", "inmate_wages"] }));
+  await userEvent.click(first!);
+  for (const box of list.getAllByRole("checkbox").slice(1)) expect(box).not.toBeChecked();
+  expect(list.queryByText(/ticked/)).toBeNull();
+});
+
+test("the page says its size first, and that of a family is larger", async () => {
+  const size = (count: number) => new RegExp(`^${say("questions.size", { count })}`);
+  for (const [marital, children, count] of [["single", [], 5], ["married", [], 8], ["married", ["Ada Example", "Bo Example"], 14]] as const) {
+    fake.write("taxpayer.marital_status", marital);
+    fake.write("taxpayer.dependents", children.map((name) => ({ name })));
+    await open();
+    expect(screen.getByText(size(count))).toBeVisible();
+    cleanup();
+    forgetReturnQuestions();
+  }
+});
+
+test("the filing status on the return is named among the options, and not picked", async () => {
+  fake.checkup.sheet = structuredClone(ROUTES.questions_filing_status);
+  fake.checkup.filed = { ...ROUTES.filed.filed!, filing_status: "married_filing_separately" };
+  for (language of LANGUAGES) {
+    await open();
+    const status = within(await card("q.filing_status.prompt"));
+    const options = status.getAllByRole("radio");
+    const same = say("questions.same_as_filed", { name: say("q.filing_status.option.married_filing_separately") });
+    expect(options.map((radio) => radio.closest("label")!.textContent!.startsWith(same))).toEqual([false, true, false]);
+    for (const radio of options) expect(radio).not.toBeChecked();
+    cleanup();
+    forgetReturnQuestions();
+  }
+});
+
+test("in a checkup the First-Year Choice is a question about the return that was sent, not a choice to make", async () => {
+  const choice = question({ id: "first_year_choice", needed: false, optional: true });
+  fake.checkup.sheet = { revision: "", questions: [choice], elsewhere: [], problems: [] };
+  for (language of LANGUAGES) {
+    await open();
+    const region = await card("q.first_year_choice.prompt.sent");
+    expect(region).toHaveTextContent(say("q.first_year_choice.help.sent", { year: 2025, next: 2026 }));
+    expect(region).toHaveTextContent(say("q.first_year_choice.why.sent", { year: 2025 }));
+    expect(within(region).getAllByRole("radio").map((radio) => radio.closest("label")!.textContent)).toEqual([say("yes"), say("no")]);
+    // Nothing here is offered by the law any more, and nothing is there to weigh.
+    for (const key of ["questions.optional", "questions.your_choice"] as const) expect(region).not.toHaveTextContent(say(key));
+    expect(screen.getByRole("heading", { level: 2, name: say("questions.optional_left") })).toBeVisible();
+    await clean();
+    cleanup();
+    forgetReturnQuestions();
+  }
+});
+
+test("the treaty question says when it usually applies, for the country and for students and teachers apart", async () => {
+  const treaty = (country: string): ReturnQuestion =>
+    question({ id: "treaty_exemption", control: "choice", options: ["claim", "do_not_claim"], needed: false, optional: true, treaty: { country, citations: [] } });
+  const J1 = [{ status: "J-1", activity: "research_scholar", start: "2024-08-01", end: null }];
+  const F1 = [{ status: "F-1", activity: "student", start: "2022-08-01", end: null }];
+  for (language of LANGUAGES)
+    for (const [country, visas, says] of [
+      ["CN", F1, ["CN.student"]], ["KR", F1, ["KR.student"]], ["CA", F1, ["CA.pay"]], ["CN", J1, ["CN.student", "CN.teacher"]],
+      ["IN", J1, ["IN.teacher"]], ["KR", J1, ["KR.student", "KR.teacher"]], ["FR", F1, []],
+    ] as const) {
+      fake.write("taxpayer.visa_periods", visas);
+      fake.checkup.sheet = { revision: "", questions: [treaty(country)], elsewhere: [], problems: [] };
+      await open();
+      const region = await card("q.treaty_exemption.prompt");
+      const all = ["CN.student", "KR.student", "CA.pay", "CN.teacher", "IN.teacher", "KR.teacher"];
+      expect(all.filter((key) => region.textContent!.includes(say(`treaty_when.${key}` as MessageKey))), `${language} ${country}`).toEqual(says);
+      expect(region).toHaveTextContent(say("questions.optional"));
+      expect(region).toHaveTextContent(say("q.treaty_exemption.option.claim.hint"));
+      cleanup();
+      forgetReturnQuestions();
+    }
+  // A resident shows the claim on other lines than Form 1040-NR has (Pub. 519, chapter 9).
+  language = "en";
+  fake.conclusion = { status: "resident", return_form: "1040" };
+  await open();
+  const region = await card("q.treaty_exemption.prompt");
+  expect(region).toHaveTextContent(/line 1a of Form 1040, .* Schedule 1, line 8z, as “Exempt income”/);
+  expect(region).not.toHaveTextContent(/Schedule OI/);
+});
+
+test("a link to a question goes to it, also among those answered before", async () => {
+  fake.checkup.sheet = structuredClone(ROUTES.questions_answered);
+  const { id, person } = ROUTES.questions_answered.questions[1]!;
+  await open(`/returns/r_1/questions/${person}.${id}`);
+  const target = document.getElementById(`question-${person}.${id}`)!;
+  await waitFor(() => expect(target).toHaveFocus());
+  expect(target.closest("details")!.open).toBe(true);
 });
 
 test("what belongs to another page links to its question, once, with the years", async () => {
@@ -181,10 +479,30 @@ test("what belongs to another page links to its question, once, with the years",
   await open();
   const links = await screen.findAllByRole("link", { name: say("questions.place.questionnaire") });
   expect(links.map((a) => a.getAttribute("href"))).toEqual([
-    "#/returns/r_1/identity/status/taxpayer.visa_periods",
-    "#/returns/r_1/identity/presence/taxpayer.presence",
+    "#/returns/r_1/identity/status/taxpayer.visa_periods?back=questions",
+    "#/returns/r_1/identity/presence/taxpayer.presence?back=questions",
   ]);
   expect(screen.getByText(/2023, 2024, 2025/)).toBeVisible();
+  // The way back stands at the top and in place of the way to the next step. The question is the last on its page, so that
+  // one button is right under it.
+  await userEvent.click(links[1]!);
+  const back = say("way.back", { place: say("checkup.part.questions") });
+  await waitFor(() => expect(document.getElementById("question-taxpayer.presence")).toHaveFocus());
+  expect(screen.getByRole("link", { name: back })).toHaveAttribute("href", "#/returns/r_1/questions");
+  expect(screen.getAllByRole("button", { name: back })).toHaveLength(1);
+  expect(screen.queryByRole("link", { name: say("interview.back") })).toBeNull();
+  await userEvent.click(screen.getByRole("button", { name: back }));
+  await waitFor(() => expect(window.location.hash).toBe("#/returns/r_1/questions"));
+  // A question with others below it has the way back under itself as well.
+  go("/returns/r_1/identity/status/taxpayer.us_status?back=questions");
+  const asked = await waitFor(() => {
+    const found = document.getElementById("question-taxpayer.us_status")!;
+    expect(found).toHaveFocus();
+    return found;
+  });
+  const buttons = screen.getAllByRole("button", { name: back });
+  expect(buttons).toHaveLength(2);
+  expect(asked.nextElementSibling).toBe(buttons[0]);
 });
 
 test("a problem outside this version is said, and does not hide the questions", async () => {
@@ -221,13 +539,13 @@ test("what the documents settle links to the paper, and a contradiction is told 
   await open();
   const other = within((await screen.findByRole("heading", { name: say("questions.elsewhere") })).parentElement!);
   expect(other.getByText(/Box 2 of W-2 from Example LLC is empty here/)).toBeVisible();
-  expect(other.getByRole("link", { name: say("questions.place.document") })).toHaveAttribute("href", `#/returns/r_1/documents/${paper}`);
-  expect(other.getByRole("link", { name: say("questions.place.documents") })).toHaveAttribute("href", "#/returns/r_1/documents");
+  expect(other.getByRole("link", { name: say("questions.place.document") })).toHaveAttribute("href", `#/returns/r_1/documents/${paper}?back=questions`);
+  expect(other.getByRole("link", { name: say("questions.place.documents") })).toHaveAttribute("href", "#/returns/r_1/documents?back=questions");
   expect(other.getByText(/You answered “I don’t know” to/)).toBeVisible();
   expect(other.getByText(/^Your spouse: /)).toBeVisible();
   // One sentence is about two answers: each link names its own.
   for (const name of ["first_entry", "presence"] as const)
-    expect(other.getByRole("link", { name: say("questions.place.named", { question: say(`q.${name}.name`) }) })).toHaveAttribute("href", `#/returns/r_1/identity/presence/taxpayer.${name}`);
+    expect(other.getByRole("link", { name: say("questions.place.named", { question: say(`q.${name}.name`) }) })).toHaveAttribute("href", `#/returns/r_1/identity/presence/taxpayer.${name}?back=questions`);
   expect(other.getByText(/^“Your spouse: .*outside the US.*” is not answered yet/i)).toBeVisible();
   expect(other.queryByRole("link", { name: /A few more questions/ })).toBeNull();
   const contradicted = await card("q.worked_outside_us.prompt");
@@ -259,7 +577,7 @@ test("an answer refused at the last moment keeps the person on the page", async 
   fake.checkup.handle = (method, rest, body) =>
     rest === "/return-answers" ? { status: 422, body: { error: { code: "invalid_request", params: { fields: ["body.value"] } } } } : answer(method, rest, body);
   await userEvent.type(screen.getByRole("textbox"), "12");
-  await userEvent.click(screen.getByRole("button", { name: say("interview.next", { title: say("checkup.part.results") }) }));
+  await userEvent.click(next());
   expect(await screen.findByText(say("interview.not_saved.title"))).toBeVisible();
   expect(window.location.hash).toBe("#/returns/r_1/questions");
   expect(screen.getByRole("textbox")).toBeInvalid();
@@ -272,6 +590,8 @@ test("values are read back as they were sent", () => {
   expect(toValue(amounts, { typed: { a: "", b: "" }, done: true })).toEqual({});
   const none = question({ control: "items", options: ["a"], state: "answered", value: [] });
   expect(toValue(none, toDraft(none))).toEqual([]);
+  // Ticked and unticked again is no answer, and not "none of these".
+  expect(toValue(none, { picked: [], none: false, done: true })).toBeNull();
   expect(toValue(question({ control: "money" }), "-5")).toBeUndefined();
   expect(toValue(question({ control: "money" }), "")).toBeNull();
 });

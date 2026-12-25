@@ -2,14 +2,14 @@ import { afterEach, beforeEach, expect, test, vi } from "vitest";
 import { toDraft, toValue, type PresenceDraft, type VisaRow } from "../src/lib/answers";
 import type { Question } from "../src/lib/api";
 import { outcomeOf } from "../src/lib/conclusion";
-import { seams, today } from "../src/lib/days";
+import { HALF_TYPED, seams, today } from "../src/lib/days";
 import { formatCount } from "../src/lib/format";
 import { InterviewStore, keyOf } from "../src/lib/interview-store";
 import { openStep, outcomeNow, stepsNow } from "../src/lib/interview";
 import { printMoney, readMoney } from "../src/lib/money";
-import { documentsPath, identityPath, parseRoute } from "../src/lib/router";
+import { backPath, documentsPath, filedPath, identityPath, linesPath, parseRoute, questionsPath, withBack } from "../src/lib/router";
 import { readable } from "../src/lib/text";
-import { PATHS } from "../src/lib/visas";
+import { PATHS, pathsFor } from "../src/lib/visas";
 import { translate, type MessageKey } from "../src/i18n";
 import { describeAnswer } from "../src/lib/describe";
 import backend from "./backend.fixture.json";
@@ -61,6 +61,12 @@ test("half an answer is not one", () => {
     toValue(question("visa_periods"), [{ status: "F-1", activity: "", start: "2022-01-01", end: "2023-01-01", ongoing: false, ...row }]);
   expect(visa({})).toHaveLength(1);
   for (const row of [{ status: "" }, { start: "" }, { end: "" }, { end: "2021-01-01" }, { status: "J-1" }]) expect(visa(row)).toBeUndefined();
+  // The browser calls a date field empty while a part of the date stands in it. That is no answer taken back.
+  const child = (born: string) => ({ any: true, rows: [{ name: "Robin", relationship: "", born, has_ssn: "", us_status: "" }] });
+  for (const [control, half, none] of [["date", HALF_TYPED, ""], ["dependents", child(HALF_TYPED), child("")]] as const) {
+    expect(toValue(question(control), half), control).toBeUndefined();
+    expect(toValue(question(control), none), control).not.toBeUndefined();
+  }
   const presence = (draft: Partial<PresenceDraft>) => toValue(question("presence"), { left: null, trips: [], counts: {}, ...draft });
   expect(presence({})).toBeNull();
   expect(presence({ left: true })).toBeUndefined();
@@ -71,6 +77,13 @@ test("half an answer is not one", () => {
 test("the one-click visa paths leave every date to the person", () => {
   for (const [name, path] of Object.entries(PATHS))
     for (const row of path()) expect([row.start, row.end], name).toEqual(["", ""]);
+});
+
+test("a spouse is offered the visas of a family, and first", () => {
+  expect(pathsFor("spouse").slice(0, 3)).toEqual(["h4", "f2", "j2"]);
+  expect(pathsFor("taxpayer")).toEqual(pathsFor("spouse").slice(3));
+  // Still on it, unless the person says otherwise.
+  for (const id of ["h4", "f2", "j2"] as const) expect(PATHS[id]().map((row) => row.ongoing)).toEqual([true]);
 });
 
 test("an answer that is not definitive is never shown as one", () => {
@@ -95,6 +108,25 @@ test("addresses inside a return go there and back", () => {
     [documentsPath("r_1", "d_9"), { page: "papers", id: "r_1", doc: "d_9" }],
   ] as const)
     expect(parseRoute(`#${path}`)).toMatchObject(route);
+  // The page that sent the person there for one thing, and the lines that are asked for.
+  const lines = [{ form: "f1040", line: "13a" }, { form: "f1040", line: "7b.childs_capital_gain_amount" }];
+  for (const [path, route] of [
+    [questionsPath("r_1", "taxpayer.treaty_exemption"), { page: "questions", id: "r_1", question: "taxpayer.treaty_exemption" }],
+    [linesPath("r_1", lines), { page: "filed", id: "r_1", part: "lines", lines, back: undefined }],
+    // A form alone is all of that schedule.
+    [linesPath("r_1", [{ form: "sched_8812", line: "" }]), { page: "filed", part: "lines", lines: [{ form: "sched_8812", line: "" }] }],
+    [withBack(linesPath("r_1", lines), "draft"), { page: "filed", part: "lines", lines, back: "draft" }],
+    [withBack(filedPath("r_1", "history"), "results"), { page: "filed", part: "history", lines: undefined, back: "results" }],
+    [withBack(documentsPath("r_1", "new", "W-2"), "results"), { page: "papers", doc: "new", kind: "W-2", back: "results" }],
+    [withBack(identityPath("r_1", "status", "taxpayer.us_status"), "questions"), { page: "interview", step: "status", question: "taxpayer.us_status", back: "questions" }],
+    [withBack(identityPath("r_1"), undefined), { page: "interview", back: undefined }],
+    [backPath("r_1", "questions"), { page: "questions", id: "r_1" }],
+    [backPath("r_1", "results"), { page: "checkup", id: "r_1" }],
+    [backPath("r_1", "draft"), { page: "amend", id: "r_1" }],
+    // What nobody of us wrote leads nowhere else.
+    ["/returns/r_1/filed/lines?lines=../x,.,f1040.,&back=https://example.com", { page: "filed", part: "lines", lines: undefined, back: undefined }],
+  ] as const)
+    expect(parseRoute(`#${path}`), path).toMatchObject(route);
   expect(parseRoute("#/returns/r_1/elsewhere")).toEqual({ page: "missing" });
   expect(parseRoute("#/returns/%E0%A4%A/identity")).toEqual({ page: "missing" });
 });
@@ -151,6 +183,68 @@ test("typing is saved once, after a pause; a pick at once", async () => {
   await settle();
   expect(store.get()).toMatchObject({ saving: false, saved: true, entries: {} });
   expect(openStep(store.get().sheet!)).toBe("status");
+});
+
+test("a pause in the middle of typing leaves the field as it is; leaving it shows what is saved", async () => {
+  const { store, find } = await opened();
+  const name = () => find("taxpayer.name");
+  store.edit(name(), "Mei ");
+  await settle();
+  expect(sent).toMatchObject([{ value: "Mei" }]);
+  expect(store.draftOf(name())).toBe("Mei ");
+  // It is saved all the same: nothing to warn of, and the page may say so.
+  expect([store.isEditing(name()), store.unsaved(), store.stuck()]).toEqual([false, [], []]);
+  store.edit(name(), "Mei Fictional");
+  await settle();
+  expect(name().value).toBe("Mei Fictional");
+  // Typed and deleted again: what is in the field is what the server has.
+  store.edit(name(), "Mei Fictional ");
+  await settle();
+  expect(sent).toHaveLength(2);
+  expect(store.draftOf(name())).toBe("Mei Fictional ");
+  store.leave();
+  expect(store.draftOf(name())).toBe("Mei Fictional");
+  expect(store.get().entries).toEqual({});
+});
+
+test("what is typed while the last answer is on its way is saved after it, and stays", async () => {
+  const { store, find } = await opened();
+  const answer = globalThis.fetch;
+  vi.stubGlobal("fetch", async (path: string, init: RequestInit) => {
+    await new Promise((done) => setTimeout(done, 2000));
+    return answer(path, init);
+  });
+  store.edit(find("taxpayer.name"), "Mei ");
+  await vi.advanceTimersByTimeAsync(800);
+  store.edit(find("taxpayer.name"), "Mei F");
+  await vi.advanceTimersByTimeAsync(1500);
+  expect(store.draftOf(find("taxpayer.name"))).toBe("Mei F");
+  expect(store.get().entries["taxpayer.name"]?.conflict).toBeUndefined();
+  await vi.advanceTimersByTimeAsync(4000);
+  expect(find("taxpayer.name").value).toBe("Mei F");
+  expect(store.unsaved()).toEqual([]);
+});
+
+test("an emptied field takes the answer back only once the person has left it", async () => {
+  const { store, find } = await opened();
+  const name = () => find("taxpayer.name");
+  store.edit(name(), "Mei");
+  await settle();
+  store.edit(name(), "");
+  await settle();
+  expect(sent).toHaveLength(1);
+  expect(name()).toMatchObject({ state: "answered", value: "Mei" });
+  // Not saved, and it says so.
+  expect([store.unsaved(), store.stuck().map(keyOf), store.isUnfinished(name())]).toEqual([["taxpayer.name"], ["taxpayer.name"], true]);
+  for (const typed of ["M", "Ming"]) store.edit(name(), typed);
+  await settle();
+  expect(sent.slice(1)).toMatchObject([{ state: "answered", value: "Ming" }]);
+  // Left empty, on purpose, for another field or for another page.
+  store.edit(name(), "");
+  store.edit(find("taxpayer.birth_date"), "1998-05-04");
+  await settle();
+  expect(sent.slice(2)).toMatchObject([{ question: "name", state: "clear" }, { question: "birth_date", value: "1998-05-04" }]);
+  expect(name().state).toBe("open");
 });
 
 test("another answer changed elsewhere: this one is sent again by itself", async () => {

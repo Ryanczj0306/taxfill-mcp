@@ -1,6 +1,6 @@
 """What every scope does the same way: the checks of the documents, the questions about payments and pay statements, who
 can reach a credit, the time a treaty gives a student, the lines that take Form W-2 boxes, the taxes on wages beside
-income tax, the deduction for people 65 or older, and the last lines of the return.
+income tax, the deduction for people 65 or older, who is paid a credit (Schedule 3-A), and the last lines of the return.
 
 A rule two scopes need is here once. test_compute_shared.py holds every scope to the document checks."""
 from __future__ import annotations
@@ -16,14 +16,17 @@ from taxfill_core.compute.engine import Check, law, money, source
 from taxfill_core.compute.models import FactDocument, Note, Outcome, ReturnFacts
 from taxfill_core.compute.questions import SAME_PAPER, is_none
 from taxfill_core.compute.sheet import Sheet, answer, box, line
+from taxfill_core.compute.years import ESTIMATE_YEARS
 from taxfill_core.form_8959 import form_8959
 from taxfill_core.knowledge import Citation, list_treaty_countries, load_treaty, normalize_treaty_country
+from taxfill_core.schedule_a import ScheduleAParams, _year_rules  # Private in core: 2025's and 2026's are kept in two places.
 
 __all__ = [
-    "NO_FIGURES", "PAYMENTS", "SAME_DOCUMENT", "ask_for_w2", "born_65", "boxes", "check_box14_told", "check_documents", "check_payments",
-    "check_paystubs", "check_savers_credit", "check_words", "eic_age", "eic_in_reach", "entered", "excess_social_security",
-    "refund_or_owed", "sale_day", "senior_deduction", "standard_deduction", "state_tax_boxes", "student_time",
-    "taxes_on_wages",
+    "NO_FIGURES", "PAYMENTS", "SAME_DOCUMENT", "ask_for_w2", "born_65", "boxes", "check_box14_state", "check_box14_told", "check_documents",
+    "check_payments", "check_paystubs", "check_savers_credit", "check_words", "eic_age", "eic_in_reach", "entered", "excess_social_security",
+    "foreign_accounts", "main_home_in_us", "no_state_tax", "no_state_tax_notes", "refund_or_owed", "refundable_credits", "sale_day",
+    "schedule_a_figures", "senior_deduction", "standard_deduction", "state_tax_boxes", "student_time", "taxes_on_wages",
+    "work_authorization",
 ]
 
 ME = "taxpayer"
@@ -67,12 +70,14 @@ _ALSO_ON_A_1099 = {
 }
 
 
-def check_documents(check: Check) -> None:
+def check_documents(check: Check, unused: Iterable[str] = ()) -> None:
     """The same income typed twice is taxed twice, and so is its withholding. A payee has several copies of a Form 1042-S,
     and a payer who changes its mind about the person's status sends both a Form 1099 and a Form 1042-S. Two real documents
-    can be alike too, so each pair is asked about."""
+    can be alike too, so each pair is asked about. ``unused``: kinds that bring no figure to this return."""
     before: list[FactDocument] = []
     for d in check.facts.documents:
+        if d.kind in unused:
+            continue
         for other in before:
             if d.owner == other.owner and _one_payer(d, other) and (_same_paper(d, other) or _same_income(d, other)):
                 _ask_pair(check, other, d)
@@ -161,12 +166,21 @@ def standard_deduction(
     return limited + whole.amount - basic, [Citation.model_validate(rule["citation"]), whole.citation]
 
 
+def schedule_a_figures(year: int) -> ScheduleAParams:
+    return _year_rules(law(year)).params
+
+
 def eic_in_reach(year: int, earned: int, agi: int, children: int, *, joint: bool = False, invested: int = 0) -> bool:
     """The income leaves an earned income credit possible: Instructions for Form 1040, Lines 27a to 27c, Steps 1, 2 and 5."""
     rule = law(year).credits.earned_income_tax_credit
     top = rule["by_qualifying_children"]["3+" if children > 2 else str(children)][
         "phaseout_complete_mfj" if joint else "phaseout_complete_other"]
     return 0 < earned < top and agi < top and invested <= rule["investment_income_limit"]
+
+
+def eic_income_below_limit(year: int, agi: int, children: int, *, joint: bool = False) -> bool:
+    """Step 1, question 1: line 11b alone. The box on line 27c is named only from question 2 on."""
+    return eic_in_reach(year, 1, agi, children, joint=joint)
 
 
 def eic_age(year: int, born: date | None) -> bool:
@@ -250,11 +264,23 @@ def check_payments(check: Check) -> None:
         check_words(check, words, dollars)
 
 
+def foreign_accounts(check: Check) -> bool | None:
+    """Whether there were accounts abroad. No tax depends on it, so "I don't know" leaves a report open (FinCEN Form 114,
+    Schedule B line 7a) and not the figures. None: not known."""
+    if f"{ME}.foreign_accounts" in check.facts.unknown:
+        return check.offer("foreign_accounts")
+    return check.need("foreign_accounts")
+
+
 def ask_for_w2(check: Check) -> None:
     """No Form W-2 is among the documents. Only the person knows whether one is missing or there never was one; without pay
-    on a Form W-2 there is nothing here to work on."""
-    found = check.need("any_w2")
-    if found:
+    on a Form W-2 there is nothing here to work on. Before the employers send the forms "no" would be everybody's answer, so
+    the question is then about the job, and a pay stub will do (compute/paystubs.py)."""
+    early = check.facts.year in ESTIMATE_YEARS
+    found = check.need("any_job" if early else "any_w2")
+    if found and early:
+        check.add("missing", "pay_paper_missing", year=check.facts.year)
+    elif found:
         check.add("missing", "document_missing", document_kind="W-2", owner=ME)
     elif found is False:
         check.refuse("pay_without_w2_not_covered")
@@ -269,12 +295,44 @@ def check_paystubs(check: Check) -> None:
                 check.add("missing", "document_missing", document_kind="W-2", owner=d.owner)
 
 
+def work_authorization(s: Sheet, form: str, check: Check, people: Iterable[str]) -> None:
+    """Page 1 from 2026 on: "At the time you file your return, are you, and your spouse if filing jointly, a U.S. citizen,
+    U.S. national, or an alien lawfully authorized to work in the U.S.?" No amount depends on it, so it may stay open."""
+    for person in people:
+        name = "citizen_or_work_authorized" + ("" if form == "f1040nr" else ".you" if person == ME else ".spouse")
+        if s.prints(form, f"{name}.yes") and (said := check.offer("citizen_or_work_authorized", person)) is not None:
+            s.tick(form, f"{name}.{'yes' if said else 'no'}")
+
+
+def main_home_in_us(check: Check, people: Iterable[str]) -> bool:
+    """The box beside the address on page 1: "Check here if your main home, and your spouse's if filing a joint return, was in the
+    U.S. for more than half of 2025." No amount hangs on the box, so it may stay open. One "no" settles it for both."""
+    people = list(people)
+    if any(check.facts.answers.get(f"{p}.main_home_in_us") is False for p in people):
+        return False
+    return all([check.offer("main_home_in_us", p) for p in people])  # a list: each of them is offered
+
+
 def check_box14_told(check: Check, documents: list[FactDocument]) -> None:
     """Box 14 told in words, and on no entered form."""
     if f"{ME}.w2_box14" in check.facts.unknown or not is_none(_says(check.facts, "w2_box14") or "none"):
         if not any(d.boxes.get("14a") for d in documents):
             for d in documents:
                 check.need_box(d, "14a")
+
+
+def check_box14_state(check: Check, documents: list[FactDocument]) -> None:
+    """Asked only where state tax is deducted: the same letters are a state's fund here and a private plan there. A row of
+    another state than the one in box 15 has to say so itself ("NJ DI")."""
+    for d in documents:
+        unclear = {name for name, kind, _ in w2.state_rows(d) if kind == w2.UNCLEAR}
+        if "19" in unclear:
+            check.need_box(d, "20")
+        if "14a" in unclear:
+            if d.boxes.get("15_state"):
+                check.refuse("box_14_not_covered", document_id=d.id, box="14a")
+            else:
+                check.need_box(d, "15_state")
 
 
 # ── lines ────────────────────────────────────────────────────────────────────
@@ -286,9 +344,31 @@ def entered(s: Sheet, facts: ReturnFacts, form: str, name: str, questions: tuple
 
 
 def state_tax_boxes(documents: list[FactDocument]) -> dict[tuple[str, str], Decimal]:
-    """State and local income tax withheld in the year, state disability and leave programs included."""
-    out = {**boxes(documents, "17", "19"), **{(d.id, "14a"): w2.box14_state_taxes([d]) for d in documents}}
-    return {key: amount for key, amount in out.items() if amount}
+    """State and local income tax withheld in the year, the funds of a state for disability, leave and unemployment included."""
+    out: dict[tuple[str, str], Decimal] = {}
+    for d in documents:
+        for name, kind, amount in w2.state_rows(d):
+            if kind in (w2.FUND, w2.UNCLEAR):
+                out[d.id, name] = out.get((d.id, name), Decimal(0)) + amount
+    return out
+
+
+_NO_STATE_TAX = {w2.PLAN: "voluntary_plan_not_deducted", w2.FLAT: "flat_local_tax_not_deducted", w2.WA_CARES: "wa_cares_not_deducted",
+                 w2.NEW_YORK: "new_york_insurance_not_deducted"}
+
+
+def no_state_tax(documents: list[FactDocument]) -> list[tuple[str, FactDocument, str, Decimal]]:
+    """(kind, document, box, amount) of what looks like state income tax on a Form W-2 and is not deducted as one."""
+    return [(kind, d, name, amount) for d in documents for name, kind, amount in w2.state_rows(d) if kind in _NO_STATE_TAX]
+
+
+def no_state_tax_notes(documents: list[FactDocument]) -> list[Note]:
+    """One for each kind in a box: two rows of New York's insurance are one thing to read."""
+    found: dict[tuple[str, str, str], Decimal] = {}
+    for kind, d, name, amount in no_state_tax(documents):
+        found[kind, d.id, name] = found.get((kind, d.id, name), Decimal(0)) + amount
+    return [Note(code=_NO_STATE_TAX[kind], params={"document_id": id_, "box": name, "amount": calc.irs_round(amount)})
+            for (kind, id_, name), amount in found.items()]
 
 
 def _additional_medicare(facts: ReturnFacts, documents: list[FactDocument]) -> Any:
@@ -312,33 +392,30 @@ def _additional_medicare(facts: ReturnFacts, documents: list[FactDocument]) -> A
 
 
 def taxes_on_wages(s: Sheet, facts: ReturnFacts, documents: list[FactDocument]) -> int:
-    """Schedule 2 lines 11 and 13. Returns Form 8959 line 24, the withholding it moves to line 25c."""
+    """Additional Medicare Tax and uncollected Social Security and Medicare tax, on Schedule 2. Returns Form 8959 line 24,
+    the withholding it moves to line 25c."""
     done = _additional_medicare(facts, documents)
     if done is not None:
         _write_8959(s, documents, done)
-        if s.amount("f8959", "18"):
-            s.copy("sched_2", "11", "f8959", "18")
+        if s.amount("f8959", "for_schedule_2"):
+            s.copy("sched_2", "medicare_on_wages", "f8959", "for_schedule_2")
     elif documents:
         form = "f8959"
         s.blank(form, ["*"], [line(form, "1")])
         for name, read in (("1", "5"), ("19", "6")):
             s.blank(form, [name], [box(*key) for key in boxes(documents, read)])
-        s.blank("sched_2", ["11"], [line(form, "18")])
+        s.blank("sched_2", ["medicare_on_wages"], [line(form, "for_schedule_2")])
         s.blank("f1040" if facts.form == "1040" else "f1040nr", ["25c"], [line(form, "24")])
-    uncollected = {(d.id, name): amount for d in documents for name, code, amount in w2.box12(d)
-                   if code in w2.UNCOLLECTED and amount}
-    if uncollected:
-        s.add_boxes("sched_2", "13", uncollected)
-        s.forms["sched_2"]["13"].source.citations.append(source(facts.year, "uncollected_tax"))
+    if uncollected := w2.box12_amounts(documents, w2.UNCOLLECTED):
+        s.add_boxes("sched_2", "uncollected", uncollected, [source(facts.year, "uncollected_tax")])
     return done.additional_medicare_withholding if done is not None else 0
 
 
 def _write_8959(s: Sheet, documents: list[FactDocument], done: Any) -> None:
     """The calc module's own lines, with where each one came from."""
     form = "f8959"
-    uncollected = [box(d.id, name) for d in documents for name, code, a in w2.box12(d) if code in ("B", "N") and a]
     read = {"1": [box(*key) for key in boxes(documents, "5")],
-            "19": [*(box(*key) for key in boxes(documents, "6")), *uncollected]}
+            "19": [box(*key) for key in (*boxes(documents, "6"), *w2.box12_amounts(documents, w2.UNCOLLECTED_MEDICARE))]}
     for name, amount in done.lines.items():
         if name in read:
             s.put(form, name, amount, "document", "sum_boxes", read[name], done.citations)
@@ -349,29 +426,33 @@ def _write_8959(s: Sheet, documents: list[FactDocument], done: Any) -> None:
 
 
 def senior_deduction(s: Sheet, year: int, seniors: Iterable[str], part: Any, citation: Citation) -> None:
-    """Schedule 1-A Part V, lines 31 to 37, from ``calc``'s own part."""
+    """Schedule 1-A Part V, from ``calc``'s own part."""
     a, rule = "sched_1a", law(year).tax.obbba_schedule_1a.senior_deduction
     whole = rule.amount_per_qualifying_individual
-    s.copy(a, "31", a, "3")
-    s.put(a, "32", part.magi_threshold, "law", "fixed_amount", (), [citation])
-    # "Subtract line 32 from line 31. If zero or less, enter $6,000 on line 35"
+    income, threshold, over, reduction, each = (f"seniors_{n}" for n in ("income", "threshold", "over", "cut", "each"))
+    s.copy(a, income, a, "3")
+    s.put(a, threshold, part.magi_threshold, "law", "fixed_amount", (), [citation])
+    # "Subtract line 32 from line 31. If zero or less, enter $6,000 on line 35" (2025)
     if part.magi_excess > 0:
-        s.put(a, "33", part.magi_excess, "calculation", "subtract", [line(a, "31"), line(a, "32")])
+        s.put(a, over, part.magi_excess, "calculation", "subtract", [line(a, income), line(a, threshold)])
         cut = calc.irs_round(part.magi_excess * Decimal(str(rule.phaseout.rate)))
-        s.put(a, "34", cut, "calculation", "multiply", [line(a, "33")], [citation])
-        s.put(a, "35", max(0, whole - cut), "calculation", "subtract_not_below_zero", [line(a, "34")], [citation])
+        s.put(a, reduction, cut, "calculation", "multiply", [line(a, over)], [citation])
+        s.put(a, each, max(0, whole - cut), "calculation", "subtract_not_below_zero", [line(a, reduction)], [citation])
     else:
-        s.put(a, "35", whole, "law", "fixed_amount", [line(a, "31"), line(a, "32")], [citation])
-    for person, name in ((ME, "36a"), ("spouse", "36b")):
-        if person in seniors:
-            s.copy(a, name, a, "35")
-    s.derive(a, "37")
+        s.put(a, each, whole, "law", "fixed_amount", [line(a, income), line(a, threshold)], [citation])
+    for person, name in ((ME, "seniors_you"), ("spouse", "seniors_spouse")):
+        if person in seniors:  # and whose birth date it hangs on
+            s.put(a, name, s.amount(a, each), "calculation", "copy", [line(a, each), answer(f"{person}.birth_date")])
+    s.derive(a, "seniors_left")
 
 
 def excess_social_security(s: Sheet, facts: ReturnFacts, documents: list[FactDocument], people: Iterable[str]) -> list[Note]:
     """Schedule 3 line 11: Social Security tax past the year's most, each person against their own limit. What one
-    employer took too much is the employer's to give back (Instructions for Form 1040, p. 117) and only a note."""
-    total, read, cited, notes = 0, [], [], []
+    employer took too much is the employer's to give back (Instructions for Form 1040, p. 117) and only a note.
+
+    "If you have to add two or more amounts to figure the amount to enter on a line, include cents when adding the amounts and
+    round off only the total" (Instructions for Form 1040 (2025), p. 23)."""
+    total, read, cited, notes = Decimal(0), [], [], []
     for person in people:
         groups = w2.by_employer([d for d in documents if d.owner == person])
         taxed = {name: sum(boxes(group, "4").values(), Decimal(0)) for name, group in groups.items()}
@@ -380,13 +461,57 @@ def excess_social_security(s: Sheet, facts: ReturnFacts, documents: list[FactDoc
         done = calc.excess_ss([str(a) for a in taxed.values()], facts.year)
         notes += [Note(code="one_employer_withheld_too_much_social_security", params={"document_id": group[0].id})
                   for name, group in groups.items() if taxed[name] > done.max_withholding]
-        if done.credit:
-            total += done.credit
+        excess = max(Decimal(0), done.counted_total - done.max_withholding) if len(taxed) > 1 else Decimal(0)
+        if excess:
+            total += excess
             read += [box(*key) for group in groups.values() for key in boxes(group, "4")]
             cited = [done.citation]
-    if total:
+    if total := calc.irs_round(total):
         s.put("sched_3", "11", total, "document", "excess_social_security", read, cited)
     return notes
+
+
+def refundable_credits(s: Sheet, form: str, check: Check, notes: list[Note]) -> None:
+    """The refundable credits and the payments of Schedule 3 together: line 32, or 32a to 32c where Schedule 3-A can hold
+    back a part."""
+    # Form 1040-NR has no line 27a, and its line 29 is tax paid with Form 1040-C.
+    to_a_person = any(s.amount(form, name) for name in (("27a", "28", "29", "30") if form == "f1040" else ("28", "30")))
+    if not to_a_person and not s.amount(form, "31"):
+        return
+    s.derive(form, "credits")
+    if to_a_person and s.prints(form, "credits_held_back") and not check.problems:  # with one, the lines it reads may still change
+        _schedule_3a(s, form, check, notes)
+
+
+def _schedule_3a(s: Sheet, form: str, check: Check, notes: list[Note]) -> None:
+    """What is left of the four credits after the income tax is a federal public benefit. It is paid only to somebody who
+    is a U.S. citizen, a U.S. national or a qualified alien (8 U.S.C. 1641) on the day the return is filed, and on a joint
+    return one of the two is enough: Treas. Reg. 1.32-4(b) to (e)."""
+    a, question = "sched_3a", "citizen_or_qualified_alien"
+    if form == "f1040":
+        s.copy(a, "1a", form, "credits")
+        s.copy(a, "1b", form, "31")
+        s.put(a, "2", s.amount(a, "1a") - s.amount(a, "1b"), "calculation", "subtract", [line(a, "1a"), line(a, "1b")])
+    else:  # "If you are filing Form 1040-NR ... enter -0-", and "add Form 1040-NR, lines 28 and 30": 30, adoption, is not worked
+        for name in ("1a", "1b"):
+            s.put(a, name, 0, "law", "fixed_amount", (), [law(s.year).federal_public_benefit.citation])
+        s.copy(a, "2", form, "28")
+    s.copy(a, "3", form, "total_tax")
+    s.copy(a, "4", "sched_2", "employment_taxes")
+    s.derive(a, "5")
+    benefit = s.derive(a, "6")
+    s.tick(a, "6.yes" if benefit else "6.no")
+    if benefit:
+        s.tick(a, "7.yes")  # "Do you want to receive your federal public benefit?"
+        paid = check.need(question)
+        if f"{ME}.{question}" in check.facts.unknown:
+            check.add("unknown", "federal_public_benefit_undecided", amount=benefit)
+        s.tick(a, "8.yes" if paid else "8.no")
+        s.put(a, "8", 0 if paid else benefit, "law", "federal_public_benefit", [line(a, "6"), answer(f"{ME}.{question}")],
+              [law(s.year).federal_public_benefit.citation])
+        if not paid:
+            notes.append(Note(code="federal_public_benefit_not_paid", params={"amount": benefit}))
+    s.copy(form, "credits_held_back", a, "8" if benefit else "6")
 
 
 def refund_or_owed(s: Sheet, form: str) -> Outcome:

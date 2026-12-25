@@ -1,0 +1,184 @@
+# PAPER KEY. There is no hand case; facts and all amounts are here. The person is the one of pk_amended_nr.
+# Social security numbers are printed as 9 digits. Both boxes also take 999-88-0108.
+id: pk_fica_claim
+case: null
+goal: amend            # a claim for refund of employment tax, not a changed income tax return
+people:
+  taxpayer: {first: Test, last: Student, ssn: '999-88-0108', occupation: Software engineer}
+contact: {street: 800 Example Avenue, apt: '8', city: San Jose, state: CA, zip: '95112', phone: 408-555-0108, email: test@example.com}
+bank: null
+facts:
+  tax_year: 2025
+  filing_status: single
+  people:
+  - name: Test Student
+    citizen_and_resident_of: China
+    visa_timeline:
+    - F-1 from 2021-08-20 through 2025-09-30 (study, then OPT and STEM OPT with one employer)
+    - H-1B from 2025-10-01 on, same employer
+    resident_or_nonresident_for_2025: nonresident all year (key pk_amended_nr)
+  documents:
+  - form: W-2
+    payer: Example LLC
+    payer_ein: 00-1234567
+    payer_address: 200 Sample Parkway, San Jose, CA 95110
+    box_1: 84000
+    box_2: 10500
+    box_3: 84000
+    box_4: 5208.00
+    box_5: 84000
+    box_6: 1218.00
+    box_17: 3900
+  pay_while_f1:
+    period: January 1 to September 30, 2025
+    pay: 63000
+    paydays: ['2025-01-31', '2025-02-28', '2025-03-31', '2025-04-30', '2025-05-30', '2025-06-30', '2025-07-31', '2025-08-29', '2025-09-30']
+    pay_each_payday: 7000
+    social_security_tax_each_payday: 434.00
+    medicare_tax_each_payday: 101.50
+    social_security_tax: 3906.00
+    medicare_tax: 913.50
+    claim: 4819.50
+  pay_on_h1b: {period: 'October 1 to December 31, 2025', pay: 21000, social_security_tax: 1302.00, medicare_tax: 304.50, claimed: false}
+  employer:
+    asked_for_the_money_on: '2026-11-02'
+    refused_in_writing_on: '2026-11-20'
+    letter_says: nothing was paid back, no credit or refund was claimed or will be claimed, and the employer will not correct its Form 941
+paper_facts:
+  work while on F-1: software engineer at Example LLC on OPT and STEM OPT, in the field of study, with a work card (Form I-766)
+  the first Form 1040 for 2025 was replaced: 'Form 1040-X with Form 1040-NR and Form 8843, mailed January 11, 2027; the online account showed it as completed on March 22, 2027'
+  part of the tax already taken as a credit on an income tax return: 'no; the limit for social security tax was not passed and no credit was claimed'
+  allowed the employer to claim the tax back: 'no'
+  Additional Medicare Tax withheld: none (pay under 200,000)
+  last arrival in the United States: '2024-01-14, on F-1'
+  day of mailing: March 29, 2027
+  best time for a call: weekdays, 9 a.m. to 5 p.m. Pacific time
+  IRS sent an identity protection PIN: 'no'
+packet:
+- form: f843
+  sequence: ''
+  why: >-
+    "If you are unable to get a full refund of the amount from your employer, file a claim for refund with the IRS on Form
+    843" (Pub. 519 (2025) p. 61). Not Form 1040-X and not a line of the income tax return.
+  cells:
+    reason.ss_medicare_rrta_in_error: true
+    name: Test Student
+    identifying_number: '999880108'
+    mailing_address.street: 800 Example Avenue
+    mailing_address.apt: '8'
+    mailing_address.city: San Jose
+    mailing_address.state: CA
+    mailing_address.zip: '95112'
+    phone: 408-555-0108
+    1.beginning_date: 01/01/2025
+    1.ending_date: 12/31/2025
+    '2': 4819.50
+    3a: 01/31/2025
+    3b: 02/28/2025
+    3c: 03/31/2025
+    3d: 04/30/2025
+    3e: 05/30/2025
+    3f: 06/30/2025
+    3g: 07/31/2025
+    3h: 08/29/2025
+    3i: 09/30/2025
+    4a: true
+    5d: true
+    7d: true
+    '8': |-
+      I claim back the social security and Medicare tax that Example LLC (EIN 00-1234567) withheld in error from my pay for January 1 to September 30, 2025.
+      Facts: I am a citizen of China. I was in the United States in F-1 student status from August 20, 2021 to September 30, 2025. I worked for Example LLC as a software engineer on optional practical training (OPT and STEM OPT) with a work card (Form I-766). On October 1, 2025 my status changed to H-1B. I was a nonresident alien for all of 2025: my F-1 days in 2021 to 2025 do not count for the substantial presence test (5 calendar years) and only 92 days count. My Form 1040-NR for 2025, with Form 8843, was filed with Form 1040-X on January 11, 2027. It replaced a Form 1040 filed by mistake.
+      Law: Work that a nonresident alien in F-1 status does to carry out the purpose of the F-1 visa is not employment for these taxes (Internal Revenue Code section 3121(b)(19); Regulations section 31.3121(b)(19)-1; Publication 519, chapter 8). Practical training is such work.
+      Computation of line 2: pay from January 1 to September 30, 2025, 9 paydays of $7,000.00 = $63,000.00.
+      Social security tax: $63,000.00 x 6.2% = $3,906.00. Medicare tax: $63,000.00 x 1.45% = $913.50. Total $4,819.50.
+      Form W-2 shows $5,208.00 and $1,218.00 for the whole year. The rest, $1,302.00 and $304.50 on $21,000.00 paid from October 1, 2025 in H-1B status, was withheld correctly and is not claimed.
+      Employer: I asked Example LLC for a refund on November 2, 2026. It refused in writing on November 20, 2026. Its letter, attached, says that it has paid nothing back to me, has claimed no credit or refund and will not claim one. I have not authorized it to claim one.
+      I have not claimed any part of this tax on my income tax return.
+      Attached: Form 8316, Form W-2, visa, Form I-94, Form I-20, Form I-766, Form I-797, letter of the employer, pay statements for January to September 2025, copy of Form 1040-X with Form 1040-NR.
+  left_blank_on_purpose:
+    ein: only for a business or another entity; the number of the employer is in the text of line 8 and on Form 8316 (i843 (Rev. 12-2024) p. 3, Taxpayer Identification Number)
+    spouse.name: the claim has nothing to do with a joint return
+    name_address_on_return: the name and address on the Form 1040-NR are the same
+    mailing_address.foreign_country: the address is in the United States
+    3j: nine paydays, so three spaces stay empty
+    5i: 'the tax was reported by the employer on Form 941, not on an income tax return (see doubts)'
+    '6': no penalty is involved
+    7c: 'box d is for "None of the above reasons apply" (see doubts)'
+    identity_protection_pin: only a person who got a 6-digit number from the IRS fills it
+    preparer.name: nobody was paid to prepare it
+- form: f8316
+  sequence: ''
+  why: >-
+    It gives the answers the IRS needs when the employer does not pay: "please complete the remainder of this form and
+    attach it to your claim Form 843" (Form 8316 (Rev. 1-2006), item C; Pub. 519 (2025) pp. 61-62; IRM 21.8.2.7.3).
+  cells:
+    a.yes: true
+    1.no: true
+    3.no: true
+    5.no: true
+    7.no: true
+    '9': Example LLC, 200 Sample Parkway, San Jose, CA 95110
+    phone: 408-555-0108
+    convenient_hours: Weekdays, 9 a.m. to 5 p.m. Pacific time
+  left_blank_on_purpose:
+    a.no: 'with No the tax would be right and there would be no claim ("the taxes were correctly withheld", item B)'
+    '2': the answer to 1 is No
+    '4': the answer to 3 is No
+    '6': the answer to 5 is No
+    '8': the answer to 7 is No
+    5.do_not_know: the letter of the employer answers the question
+    why_no_employer_statement: a letter of the employer is attached, so there is nothing to explain
+statements: []
+by_hand:
+- Sign Form 843 on page 2 in ink and write the date (March 29, 2027).
+- Sign Form 8316 at the bottom in ink and write the same date. The form has no box for name or number; write "Test Student, SSN 999-88-0108" at the top, so that a loose page can be matched.
+- Copy the papers listed below, all pages, and write name and number on each.
+papers_to_attach:
+- Form 8316, directly behind Form 843.
+- 'Copy of Form W-2, "to prove the amount of social security and Medicare taxes withheld" (Pub. 519 (2025) p. 61).'
+- Copy of the visa page in the passport.
+- Copy of Form I-94 (the last arrival, January 14, 2024, and the one with the H-1B approval).
+- 'Form I-20: "a complete copy", all pages, with the pages that show OPT and STEM OPT (Pub. 519 (2025) p. 61).'
+- Form I-766, both sides, the OPT card and the STEM OPT card that cover January 1 to September 30, 2025.
+- 'The letter of the employer of November 20, 2026: "A statement from your employer indicating the amount of the reimbursement your employer provided and the amount of the credit or refund your employer claimed or you authorized your employer to claim" (Pub. 519 (2025) p. 61). It should also say "that it is made in support of your claim for refund of employee tax paid by the employer to the IRS" (i843 (Rev. 12-2024) p. 4). When the letter lacks these last words, send it all the same; line 8 says what the claim is for.'
+- 'Pay statements for January to September 2025, at least the one of September 30 with the totals of the year: "If you were exempt ... for only part of the year, pay statements showing the tax paid during the period you were exempt" (Pub. 519 (2025) p. 62).'
+- 'Not on the list of Pub. 519, but useful: Form I-797 with the change to H-1B on October 1, 2025, and a copy of the Form 1040-X with the Form 1040-NR and Form 8843, because the IRS looks for a Form 1040-NR on record before it pays (IRM 21.8.2.7.2).'
+sign:
+- The person signs and dates Form 843 and Form 8316. The employer signs nothing here except its own letter.
+pay:
+- Nothing to pay. The refund comes as a payment by the IRS; Form 843 has no place for bank numbers.
+mail:
+  no_payment: [Department of the Treasury, Internal Revenue Service Center, 'Ogden, UT 84201-0038']
+  with_payment: null
+  use: 'in its own envelope, never with an income tax return (Pub. 519 (2025) p. 62; i843 (Rev. 12-2024) p. 3, Where To File, sends nonresidents to that address)'
+due: 2029-04-17
+due_rule: >-
+  "Within 3 years from the date you filed your original return or 2 years from the date you paid the tax, whichever is
+  later" (i843 (Rev. 12-2024) p. 3; IRC section 6511(a)). Social security tax of 2025 counts as paid on April 15, 2026, and
+  the employer's returns of 2025 count as filed that day (IRC section 6513(c)). Three years end on Sunday, April 15, 2029;
+  Monday, April 16 is Emancipation Day in Washington, so the last day is Tuesday, April 17, 2029 (IRC section 7503). To be
+  safe send it within 2 years, by April 14, 2028 (see doubts).
+keep:
+- A copy of both forms as signed, with every attachment, and the certified mail receipt; the claim is paper only.
+- The letter to the employer of November 2, 2026 and its answer.
+- 'Pay statements and the W-2 of 2025 until the claim is paid or refused and the time to go to court has run out ("2 years from the date of mailing of the notice of disallowance to file a refund suit", Pub. 556).'
+working:
+- 'Who is exempt: a nonresident alien in F-1 status, for work done "to carry out the purpose" of the visa; practical training is named (IRC section 3121(b)(19); Pub. 519 (2025) p. 61). The exemption ends with the change to H-1B on October 1, 2025.'
+- 'Nonresident for all of 2025 even though it is the 5th calendar year: 2021, 2022, 2023, 2024, 2025 (Pub. 519 (2025) p. 7). In 2026 this argument is gone.'
+- 'Amount: 63,000 x 6.2% = 3,906.00; 63,000 x 1.45% = 913.50; together 4,819.50. Proof with the rest: 21,000 x 6.2% = 1,302.00 and 21,000 x 1.45% = 304.50; 3,906.00 + 1,302.00 = 5,208.00 and 913.50 + 304.50 = 1,218.00, boxes 4 and 6 of Form W-2.'
+- 'Cents are kept; Form 843 has no rule about whole dollars and the tax was withheld in cents.'
+- 'Reason box at the top: "Refund to employee of social security, Medicare, or RRTA tax withheld in error, but only if your employer will not adjust the overcollection". Only one box may be checked (i843 p. 3).'
+- 'Line 1: the tax period is the calendar year of the Form W-2; a separate Form 843 for each tax period (face of Form 843, line 1).'
+- 'Line 3: the date of each payment, here the 9 paydays on which the tax was taken from the pay (i843 p. 3, Line 3).'
+- 'Line 4 Employment; line 5 Form 941, the return on which the employer reported and paid this tax. The IRS also corrects the claim on the employer''s Form 941 (IRM 21.8.2.7.3).'
+- 'Line 7: a, b and c do not fit, so d (i843 p. 4, Line 7).'
+- 'Order of steps: first ask the employer (Form 8316, item C), first get the Form 1040-NR on record, then send Form 843. With only a Form 1040 on record the IRS rejects the claim: "The filing of the Form 1040 indicates that you are a resident of the United States for tax purposes" (IRM 21.8.2.7.2).'
+- 'The refund has nothing to do with the 2,607 of pk_amended_nr; the two are neither offset by the person nor sent together.'
+doubts:
+- 'Line 1: the whole calendar year 2025 is entered because the box asks for the tax period. January 1 to September 30, 2025, the time for which the tax is claimed back, can be read into the words too. Line 8 states the shorter time in any case.'
+- 'Line 5: box i (1040) is for "other individual income tax returns (such as Form 1040-SR, 1040-NR ...)" (i843 p. 3). Some schools tell their students to check it. The tax itself was reported on Form 941, so box d is used.'
+- 'Line 7: box c reads "Reasonable cause or other reason allowed under the law can be shown". Read by its words alone it could fit, but it comes from penalty cases. Box d is used and line 8 tells the reason.'
+- 'Line 3: Form 8316 and Pub. 519 say nothing about dates. If the pay statements are missing, December 31, 2025 or the words "see Form W-2" are seen in practice; no official text allows or forbids that.'
+- 'Limit: the 3 years run from "the date you filed your original return". For tax withheld by an employer that is the employer''s Form 941, treated as filed on April 15, 2026 (IRC section 6513(c)). If the IRS says that the employee filed no return for this tax, only 2 years from payment are left: April 15, 2028 is a Saturday, Monday, April 17 is the day Emancipation Day is kept, so April 18, 2028. The safe date is before April 15, 2028.'
+- 'Question A of Form 8316 says "directly related to your course of studies". OPT and STEM OPT must by their own rules be related to the field of study, so Yes.'
+- 'Form 8316 is from 2006 and has no place for a name. No text says to write it on top; it is only prudent.'

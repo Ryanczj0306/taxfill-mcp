@@ -22,7 +22,8 @@ packages/web/src/taxfill_web/
   static/       the built frontend (git-ignored; a wheel artifact)
 packages/web/hatch_build.py            stops a wheel or sdist build that has no built frontend
 packages/web/frontend/                 Vite + React + TypeScript + Tailwind + shadcn/ui (components vendored)
-packages/web/frontend/e2e/             Playwright: app, filed and checkup-results.spec.ts on a mock server. On `taxfill
+packages/web/frontend/e2e/             Playwright, every spec in Chromium and in WebKit (Safari; engines.ts has where
+                                       they differ): app, filed and checkup-results.spec.ts on a mock server. On `taxfill
                                        web` itself: real, filed-real (a checkup typed in, a PDF read),
                                        checkup-draft-real, story.spec.ts (a return from the first question on, server
                                        killed twice) and checkup-story.spec.ts (two whole checkups in zh and en, one
@@ -83,8 +84,9 @@ page and never the frontend sources (`scripts/release_check.py`).
   is theirs and stops nothing.
 - The kind of a return is in its `meta.json` (`kind`), so it lasts as long as the return. `web.sqlite3` has a copy, and
   an older return without the field goes by that copy, by its `filed.json`, or by an id that starts with `checkup-`.
-- `web.sqlite3` is written only under the year's lock. A list opens it read-only; a create replaces an unusable one. The
-  journal of a write that a kill cut short is rolled back under that lock before the next read.
+- `web.sqlite3` is written only under the year's lock, and as well as it goes: a create waits one second for a program that
+  holds the file, writes nothing behind a link, and never fails because of it. A list opens it read-only; a create replaces
+  an unusable one. The journal of a write that a kill cut short is rolled back under that lock before the next read.
 - `documents` is how many papers are typed in.
 - `stage` says what is on disk, the furthest of: `empty`, `documents`, `profile`, `filed`, `positions`, `drafts`. None of them
   means the return is right or ready.
@@ -108,7 +110,12 @@ page and never the frontend sources (`scripts/release_check.py`).
 - The theme is not a setting: it is a cookie, `taxfill_theme` (`light` or `dark`; none follows the system), written by
   the page. localStorage belongs to one port and the port changes at each start.
 - A home card whose 2026 return or 2025 checkup exists reads "Continue" and opens it. "New return" on My returns can
-  still make another; the second of a kind and year is titled "2025 checkup (2)".
+  still make another; the second of a kind and year is titled "2025 checkup (2)". The last button of the practice run and
+  a quiet line on a return of kind `new` lead to one's own checkup the same way (`ReturnButton`).
+- The checkup card says what to have ready and that one can stop at any time.
+- `helpWebKit` (`lib/webkit.ts`, called once in `main.tsx`) does two things that WebKit leaves out: a button that is clicked
+  gets the focus, so that dialogs, menus and cards can give it back, and a field that gets the focus is scrolled clear of
+  the bar with its Save button. A `Dialog` whose page goes away closes itself first.
 
 ## Practice run
 
@@ -152,11 +159,15 @@ do next. "Practice, fictional data" stays visible throughout.
 
 Pages: `#/returns/<id>` (overview with real progress and one next step), `#/returns/<id>/identity/<step>` (a step id or
 `result`; without one, the first step still open; `/<person>.<question id>` after it goes to that question),
-`#/returns/<id>/documents`, `/documents/new`, `/documents/new/<kind>` and `/documents/<doc id>`. The sidebar's Identity
-and Documents open the return on screen or the only one, else a picker.
+`#/returns/<id>/documents`, `/documents/new`, `/documents/new/<kind>` and `/documents/<doc id>`. The sidebar's Tax
+residency and Documents open the return on screen or the only one, else a picker.
 
 - An answer is saved when it is complete: a pick at once, typing after a pause. Half an answer stays in the control
-  and says what it lacks when the person moves on; it is never sent.
+  and says what it lacks when the person moves on; it is never sent. A date with a part missing is half an answer and no
+  empty one (`HALF_TYPED`).
+- While the person is in a field, nothing in it changes by itself: an amount is written out ("15.00") when the field is left,
+  and an answer that was emptied is taken back only then, for a new one usually follows. What is typed while a save is on
+  its way stays and is saved after it.
 - On 409 `changed_elsewhere` the page reads the return again. If the changed answer is another one, it sends this one
   again; if it is the same one, it keeps what is typed and asks which to keep.
 - An edit that is unfinished, refused, in conflict or kept back by a failed save makes the saved conclusion out of date.
@@ -165,6 +176,11 @@ and Documents open the return on screen or the only one, else a picker.
   step is open and loses its tick.
 - A document is saved with its button. A changed form says "Not saved yet" with Save and Discard, also when it is opened
   again, and the document list marks it. The draft is in this tab's memory only.
+- The papers to look for begin with the W-2 for everyone (`checklist` in `lib/paper.ts`): the answers do not say who had
+  a job.
+- Someone who says "married" finds the way to the spouse's visa and days right under that answer.
+- How the days add up: a year whose days do not count, or only in part, says how many the person was here and why they are
+  left out. Nobody who was here all year reads "0 days".
 - A conflict shows the other version: the other answer in one line, or the boxes of a document that differ.
 - The page says "saved" only when nothing typed waits to be sent. When the server is gone it says so in place of the
   page; half an answer is then lost, everything saved is there at the next start.
@@ -248,7 +264,8 @@ Counting stops today, so a year still running has `through` and the days so far;
   The `presence` question carries them as `notes: [{"code", "params"}]`.
 - `exceptions_not_applied` is always among them. Pub 519 leaves some days out (Canada and Mexico commuters, transit
   under 24 hours, foreign vessel crew, a medical condition, NATO visas, US territories) and lets up to 10 days not
-  start residency; the app counts the ordinary case and says so.
+  start residency; the app counts the ordinary case, says so and names them from the start (`EXCEPTIONS` in
+  `presence-editor.tsx`, compared with the engine's list by a test).
 - `PresenceResult.to_record()` gives the profile entries. They are user-stated, never `computed`: the engine reads a
   computed count as one from I-94 history and stops asking for a recount.
 
@@ -315,7 +332,7 @@ a checkup, where no form is filled.
 
 | Route | Result |
 |---|---|
-| `GET /api/document-kinds` | `[{"kind": "W-2", "title", "source_url", "owners": [...], "boxes": [{"key", "label", "type", "required"}]}]` from `DOC_SPECS`, without SSN, TIN and EIN boxes |
+| `GET /api/document-kinds` | `[{"kind": "W-2", "title", "source_url", "owners": [...], "more_boxes": false, "boxes": [{"key", "label", "type", "required"}]}]` from `DOC_SPECS`, without SSN, TIN and EIN boxes. `more_boxes`: the paper has boxes with amounts that the list leaves out, and the page says so |
 | `GET /api/returns/{id}/documents` | `{"documents": [Document], "required": [{"kind": "W-2", "status": "have" or "missing" or "not_applicable"}]}`: what is entered, and what the engine still wants |
 | `POST /api/returns/{id}/documents` `{kind, owner, payer, boxes}` | 201 `Document` |
 | `PUT`, `DELETE /api/returns/{id}/documents/{doc_id}` | `Document` (body has `revision`), 204 |
@@ -329,16 +346,23 @@ Document = {"id": "d_...", "kind": "W-2", "owner": "taxpayer" | "spouse" | "join
 `PUT` replaces owner, payer and all boxes; the kind cannot change. Amounts are strings: `6,800.00` is read, `6800,00` is
 refused. `owners` has no `joint` for one person's documents (W-2, IRA and HSA forms). Text that looks like an SSN, TIN
 or EIN (nine digits, alone or grouped 3-2-4, 2-7, 3-6 or 3-3-3 with spaces, dots or dashes) is refused in every box,
-name and answer. One exception: in 1099-B box 1a, what was sold, nine digits with a valid CUSIP check digit are kept.
+name and answer. One exception: in 1099-B box 1a, what was sold, nine digits with a valid CUSIP check digit are kept. An
+amount therefore has at most eight digits before the point: nine are `looks_like_tax_id {box}` in a money box,
+`amount_too_large` on a line of the filed return, `invalid_request` in an answer or the history.
 Codes: `PROBLEM_CODES` (422) and `CHECK_CODES` in `entered_documents.py`; one damaged file makes the list answer
 `document_damaged` with its id, and it can be deleted.
 
 A refused document answers 422 with the first problem as `code` and `params`, and every one in `params.problems`
 (`[{"code", "params"}]`), so the page can mark each box.
 
-The engine has one label for every year, "Box 14a (before 2026: box 14)", and marks a later box, "Box 14b (2026
-onward)". The page shows the number of the return's year and leaves out a box that year's paper does not have, unless
-it already holds something.
+The engine has one label for every year: "Box 14a (before 2026: box 14)", "Box 7 (before 2025: no number)" for a box the
+older paper prints without one, "Box 14b (2026 onward)", "Box 16 (through 2020)", for the lettered items of a Schedule
+K-1 "Part II item H (2021 onward; 2020: item G)", and for Form 1095-C "Part II line 17 (ZIP Code; 2020 onward)". The page
+(`kindForYear`) shows the number of the return's year and leaves out a box that year's paper does not have, unless it
+already holds something. The boxes are sent and stored under the keys of the list, never under a year's number.
+
+A box's `type`: `money`, `number` (a price per share or a count of shares: any decimals, stored as typed without commas,
+shown without a dollar sign), `int`, `code`, `state`, `checkbox`, `text`.
 
 First: W-2, 1042-S, 1099-INT, 1099-DIV, 1099-B, with bilingual box names. Other kinds in `DOC_SPECS` are offered with
 the printed English label. An empty box is "not entered", never zero. `checks` are arithmetic oddities to look at again
@@ -354,8 +378,10 @@ document boxes keep cents until the line that adds them.
 ```python
 # compute_return.py
 compute_return(facts: ReturnFacts) -> ComputedReturn        # raises OutOfScope(problems=[Problem])
-facts_from_workspace(ws, today=None) -> FactsResult         # facts, or None with every problem; scope_id
-check_facts(facts) -> (Scope, [Problem])                    # what facts_from_workspace ends with
+facts_from_workspace(ws, *, today=None, sent=None) -> FactsResult   # facts, or None with every problem; scope_id; offered,
+                                                            # the keys of questions that may stay open; first_year_choice.
+                                                            # sent: (main form, day or None) of a return that was sent
+likely_lines(ws, *, today=None) -> frozenset[(form, line)]  # where the facts on record make an amount likely
 all_questions() -> {id: Question}, read_answer(question, value)
 PROBLEM_CODES, NOTE_CODES                                   # every code; each needs a text
 Problem:       code, params, kind "missing"|"unknown"|"out_of_scope"
@@ -393,28 +419,41 @@ LineBox:       line, type, page, rects [LineRect(pdf (x0, y0, x1, y1), left, top
 checkup(filed, facts: ReturnFacts | CheckupFacts, history: FilingHistory | None = None, *, today=None) -> Checkup
 checkup_facts(ws, *, today=None) -> CheckupFacts     # use this, not facts_from_workspace: it survives a refusal
 amendment_draft(result: Checkup, filed, history=None) -> AmendmentDraft       # only when the person asks for one
-FilingHistory: filed_on, extended, payments [TaxPayment(kind "with_return"|"after_filing", amount, paid_on)],
+due_days(filed, facts: CheckupFacts, history=None) -> DueDays(due, abroad|None, abroad_sure, extended)    # as far as they are certain
+FilingHistory: filed_on, extended, abroad, disaster, disaster_until, payments [TaxPayment(kind "with_return"|
+               "after_filing", amount, paid_on, interest: of the amount, interest and penalties, None = not answered; .tax
+               is the rest)],
                refund_received, refund_difference, irs_changed, irs_adjusted, amended_before, spouse_filed,
                joint_statement, fica_parts {document_id: FicaPart(social_security, medicare)}, fica_repaid {document_id:
                amount}
 Checkup:       year, form_check, document_checks [DocumentCheck], arithmetic [ArithmeticCheck], line_diffs [LineDiff],
-               fica, deadlines [Deadline], totals, computed ComputedReturn|None, problems [Problem],
+               not_compared [NotCompared(form, line, code)], fica, deadlines [Deadline], totals,
+               computed ComputedReturn|None (with lines 36 and 38 as filed), problems [Problem],
                unable [Unable(code, params)], residency
 FormCheck:     code, filed, expected, residency, conditions [code], filed_status, expected_status, statement (the filed
-               return needed the signed statement of section 6013), test_met_on (the day the next year's day test was
-               met, beside `first_year_choice_too_early`), problems, citations
+               return needed the signed statement of section 6013), test_met_on (no return with the First-Year Choice
+               before this day), joint_choice_until (beside `joint_return_without_statement`), education_credit (the
+               amount beside `education_credit_not_open`), problems, citations
 DocumentCheck: check, code, params, lines, boxes, not_entered, as_filed, documents, difference, hints [Hint(code, params)],
                confirm, citations
 LineDiff:      form, line, as_filed, recomputed, difference (recomputed less as filed),
                reasons [Reason(code, params, caused_by [Ref])], source, confirm
-FicaCheck:     findings [FicaFinding(document_id, code, exempt [Period], amount, at_most, conditions, ...)], amount,
-               route, citations
-Deadline:      code, date, passed, params, amount_limit, citations
-Totals:        as_filed, irs_adjusted, recomputed (ReturnTotals each), paid, refund_received, difference, code,
-               still_open, direction ("pay": tax to pay, on which interest runs; "claim": money to claim back in time; or
-               null), assumed_blank, notes [Hint(code, params)], citations
-AmendmentDraft: op "form_1040x"|"amend_1040nr", form "1040"|"1040-NR" (of the new figures), switch, result (the op's own),
-               missing [Unable], detail
+FicaCheck:     code|None (why there is nothing to look at: FICA_NOT_CHECKED), params, findings [FicaFinding], withheld,
+               repaid, amount (what is still open; the three are empty while a finding is), route, citations
+FicaFinding:   document_id, code, params, exempt [Period], due [Period] (the rest of the time worked), social_security,
+               medicare, additional_medicare, withheld (in the exempt time), repaid, amount (still open), at_most, conditions
+CheckupFacts:  facts|None, problems, offered, residency, residency_problems, documents, statuses, jobs, spouse,
+               spouse_us_person (a citizen or a green card), married, choice_continues, first_year_choice (as far as the
+               return that was sent leaves it open), choice_sent "made"|"closed"|"too_early"|"not_open"|"not_recorded"|None
+               (what that return did about it)
+Deadline:      code, date, passed, unsure, later [Later(why, until|None)], params, amount_limit, citations
+Totals:        as_filed, irs_adjusted, recomputed (ReturnTotals each), paid, interest (of it, as far as known),
+               refund_received, refund_offset (of the refund, used for another debt), difference, code, still_open,
+               direction (which way an amendment would go: "pay" more tax, "claim" money in time, or null), connection
+               [Hint(code, params)] (how the amounts hang together), assumed_blank, notes [Hint(code, params)], citations
+AmendmentDraft: op "form_1040x"|"amend_1040nr", form "1040"|"1040-NR" (of the new figures), switch, filed_status,
+               expected_status, result (the op's own), explanation [str] (for Part II, in English), further (a refund was
+               paid before), missing [Unable], blank_fits, detail
 ```
 
 Rules
@@ -444,7 +483,9 @@ Rules
   printed relations, carried amounts), `w2.py`, `shared.py` (the one copy of every rule two scopes need: the document
   checks, who can reach a credit, the senior deduction, Form 8959, excess Social Security, the payments, refund or owed).
 - **Amounts, dates and citations of a year are in `knowledge/federal/<year>.yaml`**, never in the code: `return_sources` has
-  the citation of each rule without one of its own (`engine.source`). `compute/years.py` is the one list of years.
+  the citation of each rule without one of its own (`engine.source`). `compute/years.py` is the one list of years:
+  `RETURN_YEARS` are those a filed return can be read and compared for, `ESTIMATE_YEARS` those whose figures are an estimate. The
+  calculator works both. A year goes from the second to the first once the IRS has posted the rest, and nothing else changes.
 - **The same income twice.** Every scope calls `shared.check_documents`: two documents of one kind, owner and payer with the
   same figures (`SAME_DOCUMENT`; a Form 1042-S also by income code, a Form 1099-B also by its dates), or a Form 1042-S and a
   Form 1099 with the same income in whole dollars, are `possible_duplicate_document`. A payer nobody typed counts as the
@@ -456,18 +497,28 @@ Rules
   `unknown`) when the owner, the payer or any box of either document changes, so a pair that is still alike, or alike again, is
   asked about anew. That changes the answers' revision. An answer or an "I don't know" about a deleted document is ignored. A
   kind that a scope takes must be in `SAME_DOCUMENT` or `NO_FIGURES`; a test holds it.
+- **A question that may stay open.** `Check.offer` asks where `Check.need` would, but an open answer or "I don't know" stops
+  nothing: the return is worked without it, and `Question.without` is the note that says what that leaves out, with the keys
+  in `questions`. These are the treaty claims (worked as if not claimed, `treaty_not_claimed`), unless a Form 1042-S shows
+  income as exempt by treaty already; `foreign_accounts` after "I don't know" and `foreign_accounts_over_10000`, which change
+  no tax (`fbar_not_decided`; line 7a of Schedule B stays open); `taught_or_researched`; and `main_home_in_us` where no credit
+  hangs on it, for the box beside the address on page 1 (`main_home_not_answered`). Such a note stands only beside a question that
+  was offered to this person.
 - **Answers** are keyed as in the questionnaire. What the profile and the questionnaire have no field for is stored in
   `interview.json` as `return_answers: {"taxpayer.blind": false}`; "I don't know" goes into its `unknown` list. The
-  questions are `all_questions()` (control, options); a scope may add its own. Money is a string or a whole number.
+  questions are `all_questions()` (control, options); a scope may add its own. Money is a string or a whole number, below
+  100 million.
   The three payment answers and `itemizable_items` stay in words: "none" is none, anything else needs the dollars
   (`estimated_tax_paid`, `overpayment_applied`, `extension_paid`, `itemized_amounts`), federal payments only.
 - `question_open {question, person, year?}` and `question_unknown` raise a question (and `possible_duplicate_document`, about
   a pair of documents), only when a line depends on it. Always: `birth_date`, `blind`, `claimed_as_dependent`, `other_items`
   (a checklist, `[]` = none of them), Marketplace insurance, foreign accounts, the items to deduct and the three payments.
   Only when no document says what the person was paid: `any_w2`. "Yes" is a missing document, "no" the refusal
-  `pay_without_w2_not_covered`: TaxFill does not guess that a paper is missing.
+  `pay_without_w2_not_covered`: TaxFill does not guess that a paper is missing. In a year in `ESTIMATE_YEARS` nobody may have
+  the form yet, so `any_job` stands in its place; "yes" is `pay_paper_missing {year}`, a Form W-2 or the latest pay stub.
   Within reach only: `ssn_valid_for_work`, `main_home_in_us` (read from the state periods when they settle it),
-  `eic_child_of_another`, `eic_disallowed_before`, `full_time_student`, `treaty_exemption`, `student_arrival_in_time`.
+  `eic_child_of_another`, `eic_disallowed_before`, `full_time_student`, `treaty_exemption`, `student_arrival_in_time`,
+  `taught_or_researched` (H-1B or O-1, from a country whose treaty can exempt the pay of a teacher or researcher).
 - Problem params hold ids, years, positions, codes and the row kind of the profile, never a typed amount or answer.
 - `PROBLEM_CODES` and `NOTE_CODES` (`compute/codes.py`) list every code; `test_compute_codes.py` holds them to the source and
   to this file. `document_kind_not_covered` has `{document_id, document_kind}` for an entered document and
@@ -476,21 +527,35 @@ Rules
 - Other problem codes: `document_missing` / `document_not_entered {document_kind, owner}` (the person said that there is
   one, or a list of documents does), `pay_without_w2_not_covered`, `document_damaged {id}`,
   `document_box_missing` / `box_not_readable {document_id, box}`, `possible_duplicate_document {documents, question,
-  person}`, `same_document_entered_twice {documents}`, `answer_not_readable`, `facts_contradict {questions}`,
+  person}`, `same_document_entered_twice {documents}`, `answer_not_readable`, `facts_contradict {questions, person?}` or
+  `{document_id, boxes}`,
   `residency_not_settled`, `year_not_covered`, `year_not_over`, `left_before_year_end`, `section_6013_election_not_covered`,
   `residency_not_covered`, `filing_status_not_covered`, `dependents_not_covered`, `claimed_as_dependent_not_covered`,
   `document_owner_not_covered`, `w2_code_not_covered`, `box_14_not_covered`, `negative_amount`, `excess_deferral_possible`,
   `item_not_covered {item}`, `itemizing_may_be_larger`, `savers_credit_may_be_due`, `eic_after_disallowance_not_covered`,
-  `treaty_claim_not_covered`, `internal_check_failed {form, relation}`. `CHECKUP_PROBLEMS` in `checkup.py` has one more,
+  `treaty_claim_not_covered` (a claim that no scope works, on Form 1040 or 1040-NR), `treaty_exempt_pay_not_settled {about}`
+  (below), `internal_check_failed {form, relation}`. `CHECKUP_PROBLEMS` in `checkup.py` has one more,
   `joint_statement_unknown`.
 - Note codes: `underpayment_penalty_not_figured`, `one_employer_withheld_too_much_social_security {document_id}`,
-  `treaty_exemption_not_claimed`, `treaty_not_checked` (no treaty of that country is on file), `treaty_teacher_not_checked`
-  (H-1B or O-1, from a country whose treaty can exempt the pay of a teacher or researcher),
-  `closer_connection_not_considered`.
+  `treaty_exemption_not_claimed` (the person said so), `treaty_not_claimed {questions}` and `fbar_not_decided {questions}`
+  (nobody has answered), `treaty_not_checked` (no treaty of that country is on file), `treaty_teacher_not_checked` (after a
+  "yes" to `taught_or_researched`), `closer_connection_not_considered`.
 - A dual-status year that ends as a resident has `form` "1040" and `residency.status` "dual_status". Residency is settled
   as on the residency page; `test_web_compute_residency.py` holds the two together.
 - Form 8959 is filed only as its instructions say (Who Must File): over the amounts, or when more than 1.45% was withheld. The
   rounding of lines 19 and 21 alone makes no credit of $1.
+- **What a Form W-2 shows for a state or a town** (boxes 17, 19 and 14, which is "14a" here) is deducted only where it is an
+  income tax. `w2.state_rows` decides that for every scope and the checkup, for Schedule A line 5a as for Schedule A (Form
+  1040-NR) line 1a, and quotes the official texts. It goes by the label, by a state in front of it ("NJ DI"), else by box 15;
+  DI and FLI beside UI/WF/SWF are New Jersey's. Contributions to a state's own fund count. A voluntary or private plan (VPDI;
+  in New Jersey a row with a "P.P. #", in box 14 or in box 20), a flat local tax (LST; in box 19 by the name in box 20, in
+  Colorado and West Virginia always) and WA Cares do not. New York's insurance for disability and family leave (NYSDI, NYPFL)
+  counts only with "NYSIF" anywhere in box 14: other insurers are private plans (Rev. Rul. 81-192), and the form names none. The
+  notes `voluntary_plan_not_deducted`, `flat_local_tax_not_deducted`, `wa_cares_not_deducted` and
+  `new_york_insurance_not_deducted {document_id, box, amount}` say so, one for each kind in a box, and only where state tax is
+  deducted or those rows would have made Schedule A the larger one. There too, `document_box_missing` asks for "15_state" where
+  the label needs the state, and in California for "20" beside an amount in box 19: that can be SDI or VPDI. Any other label can
+  be a deduction or another tax: `box_14_not_covered`, except those without an effect (dues, health plans).
 - **A filer someone else can claim** (`claimed_as_dependent`; both resident scopes, and either spouse of a joint return):
   box 12a, and the standard deduction from the worksheet for dependents. Two more questions, each only when a line depends on
   it. `claimed_on_another_return`: does somebody claim them for the year? Then there is no student loan interest deduction, no
@@ -557,16 +622,28 @@ Rules
   {person}`, `tips_over_wage_base_not_covered {person}`, `too_many_payers_not_covered`, `unlisted_child_not_covered`.
 - More note codes: `capital_loss_left_for_next_year {short_term, long_term}`, `care_provider_needed`,
   `care_statement_needed`, `child_credit_income_too_high`, `dependents_statement_needed`,
-  `education_credits_income_too_high`, `education_credits_not_on_separate_return`, `fbar_due`, `form_8938_not_checked`,
+  `education_credits_income_too_high`, `education_credits_not_on_separate_return`,
+  `eic_spouse_was_nonresident`, `fbar_due`, `form_8938_not_checked`,
   `niit_state_tax_not_deducted`, `sales_tax_not_considered`, `schedule_eic_needed`, `scholarship_more_than_tuition
   {document_id}`, `school_details_needed`, `spouse_must_itemize_too`, `student_loan_interest_not_on_separate_return`,
-  `tips_and_overtime_not_on_separate_return`, `vehicle_number_needed`.
+  `tips_and_overtime_not_on_separate_return`, `treaty_green_card_not_checked`, `vehicle_number_needed`.
+- **A resident who came to study can still claim the student article** where the treaty's exception to its saving clause
+  reaches them (Pub. 519 (2025) pp. 66-68; `compute/resident_treaty.py`): from China also with a green card, from Korea without
+  one and within its five years. `treaty_exemption` is offered for wages on a Form W-2. Line 1a keeps box 1; the exempt
+  amount is Schedule 1 line 8z as a negative amount, with `entries.sched_1["8z.type"]` ("Exempt income, China, Article 20(c)"),
+  and with it Form 1040 line 8. After a change of status, and with a green card, `wages_while_student` asks for the part
+  earned as a student. Schedule 8812 line 18a counts only the taxed pay. Where the sources do not settle what exempt pay does
+  to another figure, the claim is `treaty_exempt_pay_not_settled {about}`, never a guess: `earned_income_credit`,
+  `care_credit`, `state_tax_deduction`. A teacher's or researcher's claim is `treaty_claim_not_covered`. With a green card the
+  citizenship is not asked, so somebody who studied here before it and has wages gets the note `treaty_green_card_not_checked`
+  in place of an offer.
 - Not checked: a treaty exemption of the spouse (only the taxpayer's own is asked about).
 
 #### Nonresident and dual-status scopes (`compute/nonresident.py`, three files in `scopes/`)
 
 - `nonresident_wages`: 1040-NR, single or married filing separately. Forms W-2, 1042-S (wages codes 18 and 20 and
-  scholarship 16, exempt by treaty, code 04), 1098-E. `nonresident_income` takes over when there is a 1099-DIV, -INT, -MISC
+  scholarship 16, exempt by treaty, code 04), 1098-E. Line 25g is box 10 of Form 1042-S, the credit after boxes 8 and 9, and
+  never box 7a; an empty box 10 is asked for. `nonresident_income` takes over when there is a 1099-DIV, -INT, -MISC
   or -B or an investment 1042-S, with or without wages. `dual_status_wages`: Forms W-2 (at least one), 1099-INT (boxes 1,
   3, 4) and 1099-DIV (boxes 1a, 1b, 4), state tax as the one deduction, on `sched_a` and `sched_a_nr` by part of the year,
   arrival only; `form` is "1040" and `forms.f1040nr` is the statement, which stops at line 25d.
@@ -582,6 +659,10 @@ Rules
   the source nor the kind of the income. Bank and documented Treasury interest is not taxed (`interest_not_taxed`).
 - A gain is taxed only with 183 or more days **of presence in the tax year** (exempt student days count) and a tax home in
   the U.S. This is not the residency test: a student can be a nonresident with 365 days.
+- **No education credit** in a year with a nonresident part (i1040nr p. 37; Pub. 970 (2025) pp. 11 and 22). So a Form 1098-T,
+  `education_costs` and the school answers change nothing and stop nothing: `education_credit_not_open`, and
+  `scholarship_above_tuition {document_id}` when box 5 is more than box 1. `student_loan_interest` in `other_items` is worked
+  from a Form 1098-E on Form 1040-NR too, and is `document_missing` without one.
 - Treaty benefits need the person's "claim": `treaty_exemption` (China and Korea students, Canada's $10,000),
   `treaty_standard_deduction` (students from India), `treaty_investment_rates`. The rates are `investment_income` in
   `knowledge/treaties/*.yaml`. A teacher or researcher claim refuses.
@@ -602,8 +683,13 @@ Rules
 - A sale needs its date (box 1c), and one of another year is `sale_in_another_year`, whatever the days of presence.
 - State tax on treaty-exempt wages is left out of Schedule A (`state_tax_on_exempt_wages_left_out`; i1040nr p. 39), Form W-2
   by Form W-2 because 26 CFR 1.265-1(c) allocates directly first: the tax of a job that was all student pay goes with that
-  pay. On a form with both kinds it is shared by box 16, which is a reading; `_state_tax_left_out` is the one place that
+  pay. On a form with both kinds it is shared by box 16, which is a reading; `state_tax_left_out` is the one place that
   decides it.
+- **A Form 1099 for somebody who was a nonresident**: the payer took the person for a U.S. person. What that means depends on
+  the next year (`Residency.next_year`, by its days so far): `payer_treated_as_us_person` when that is a nonresident year too, so
+  that a Form W-8BEN puts it straight, `payer_form_fits_now` when the person is a resident by then (also in a dual-status year,
+  which ends as one), and `payer_form_depends_on_status` while the next year is not known.
+- `worked_outside_us` is asked only where the days leave room for it: nobody who was in the United States all year is asked.
 - Student loan interest without wages here changes nothing: Schedule NEC has no deductions. The note is the one of a
   separate return, `student_loan_interest_not_allowed`.
 - Schedule OI is filled from recorded facts. What nobody was asked is in the note `schedule_oi_open {items}` and must be
@@ -615,6 +701,10 @@ Rules
   before that the answer is `first_year_choice_not_available`. The Identity page, the question, the form check and the note
   go by the same rule. A total that the person typed for the next year is its count. When last year's days do not settle
   whether it was a resident year, `filed_forms {year}` is asked.
+- **For a return that was sent** (`sent`), the choice is what that return did (`residence.choice_sent`): it is made on a Form
+  1040 sent on or after `test_met_on`, and nowhere else (Pub. 519 (2025) pp. 10-11). So a sent Form 1040-NR has closed it
+  (note `first_year_choice_closed`, whatever was answered), and one sent too early, or that the days do not allow, did not
+  make it: the person is a nonresident all year.
 - **Going back and forth between a treaty claim and the choice** needs no answer erased: what only the other path
   uses (`wages_while_student`, `student_wages_on_w2`, `spouse_itemizes`; the `nonresident_period_*` questions) is
   ignored. A treaty "claim" that still stands beside the choice refuses, and so does "yes" to `first_year_choice_last_year` on
@@ -634,19 +724,113 @@ Rules
   `dual_status_not_covered`.
 - More note codes: `schedule_oi_open {items}`, `form_8843_goes_with_it`, `treaty_statement_for_w2_wages`,
   `treaty_student_work_is_your_position`, `state_tax_on_exempt_wages_left_out`, `treaty_rates_not_claimed`,
-  `payer_treated_as_us_person`, `interest_not_taxed`, `gains_not_taxed_under_183_days`, `gains_not_from_us_sources`,
-  `no_net_gain`, `itemized_larger_than_standard`, `student_loan_interest_not_allowed`,
+  `payer_treated_as_us_person`, `payer_form_fits_now`, `payer_form_depends_on_status`, `interest_not_taxed`,
+  `gains_not_taxed_under_183_days`, `gains_not_from_us_sources`,
+  `no_net_gain`, `itemized_larger_than_standard`, `gifts_without_itemizing`, `student_loan_interest_not_allowed`,
   `deductions_not_allowed_for_nonresident`, `dependents_not_allowed_for_nonresident`,
   `social_security_withheld_while_exempt`, `first_year_choice_available`, `first_year_choice_statement_needed`,
   `dual_status_paper_only`, `dual_status_statement_withholding {amount}` ("Stmt" and the amount beside line 25d).
 
+#### Tax year 2026, an estimate
+
+- **A line has the number printed on the form of its year**, in `forms`, in every `Ref` and in every param. Lines moved from 2025 to
+  2026: `compute/lines.py` is the one table, and the code writes a line that moved by its name (`total_tax` is 24, then 24a). A
+  name never leaves the calculator.
+- **Before the year is over** `facts_from_workspace` goes on, with the note `year_not_over_yet {until}`. Someone here today is
+  taken to stay to December 31, but for the trips on record (`presence.counted_to`, the one place of that rule). A change of
+  status, a trip or a marriage counts as it is entered. A year in `RETURN_YEARS` refuses until it is over, with `year_not_over`.
+- **A pay stub in place of the Form W-2** (`compute/paystubs.py`). In a year in `ESTIMATE_YEARS` the latest pay stub of a job stands
+  in for its Form W-2 until that one is entered: the year up to its date, and the later pay days of the year like the one on it.
+  The scopes see a Form W-2 whose `FactDocument.projected` names what each box is worked from, so that a source, a problem or a
+  question always names the pay stub's own box. A line that adds such boxes has the op `projected_from_paystub`. Notes:
+  `projected_from_paystub {documents}`, and `newer_paystub_exists {documents}` when a later pay day has passed.
+  - Boxes: `<name>_current` is this pay period and `<name>_ytd` the year so far. An amount that a pay stub shows for one is needed
+    for the other while pay is still to come.
+  - Questions, keyed `<document id>.<question>` and each asked only when a figure hangs on it: `job_goes_on` (to December 31),
+    `job_last_day`, `pay_frequency`, `usual_gross_pay` (this pay is more than 5% off the average of the year: a bonus, unpaid
+    leave, a job that began during the year) and `last_pay_day` (of the year, when the last pay can fall on either side of New
+    Year). `same_job`, keyed `<id>+<id>`: whether two papers with different employer names are about one job.
+  - Pay belongs to the year in which it is paid. The two payroll taxes follow the rates, but what the pay stub shows for them
+    comes first; somebody with F, J, M or Q status in the year has to enter it. Pay into a plan stops at the yearly limit.
+  - Problems: `paystub_of_another_year {document_id, year}`, `pay_schedule_not_covered {document_id}` (no regular pay days) and
+    `paystub_does_not_show {document_id, box}`, a box of the Form W-2 that no pay stub has and a line needs.
+  - In a year in `RETURN_YEARS` a pay stub is no document for the return.
+- `drafts_used {forms}`: the forms with a figure that rests on a draft, because the form is one or because a rule on it was read in
+  draft instructions. It follows the packs' `source_status` and the citations, so it ends by itself.
+- **The status on the day of filing.** What the profile settles is not asked (a citizen, a green card, `benefit_status.py`).
+  `citizen_or_work_authorized`, of each filer, is the new question on page 1. No amount hangs on it, so it may stay open:
+  `work_authorization_not_answered {questions}`, and the box stays empty. The box for the main home beside the address is the
+  same: `main_home_in_us` of each filer (a child who lived there with an unmarried filer answers it, and one "no" settles it for
+  both spouses), or `main_home_not_answered {questions}`, on every Form 1040, that of a dual-status year too.
+  `citizen_or_qualified_alien`, once for the return and yes when it is true of either spouse, is line 8 of Schedule 3-A. It is
+  asked last, with nothing else open, and only when part of the earned income credit, the additional child tax credit or the
+  American opportunity credit would be paid out. "No" takes that part off on line 32b, with `federal_public_benefit_not_paid
+  {amount}`. "I don't know" gives no figure: beside `question_unknown` stands `federal_public_benefit_undecided {amount}`, what
+  the answer decides.
+- Form W-2 box 12 code TA (employer money for a Trump account) needs nothing up to the yearly limit of one person and is
+  `trump_account_contributions_over_limit` above it.
+- **Gifts of money without Schedule A**, Form 1040 line 12f, up to $1,000 or $2,000 on a joint return (IRC 170(p)). After
+  `charity_not_cash`, `charity_not_public` asks for the part of the money that went to a donor-advised fund, a supporting
+  organization or a private foundation. Both are asked only when the line can change something. The standard deduction together
+  with this line is what Schedule A has to beat.
+- **Schedule A.** With mortgage interest `mortgage_insurance_premiums` is asked (line 8d, `mortgage_insurance_phaseout`), until the
+  income leaves nothing of them. The gifts lose 0.5% of the income (line 15, `gifts_floor`), and in the 37% bracket line 18 is less
+  than its parts (`itemized_deductions`). One of the two boxes of line 18 is always ticked.
+  Beside an income below zero Schedule A is worked unless medical costs or gifts are on it: `itemized_deductions_not_covered`,
+  because 7.5% of such an income is no floor for medical costs, and gifts are over every limit then and go to later years.
+- **Four rules came with 2026 and hold for 2025 too**, whose texts say the same: the last row of the EIC Table with its note (in
+  `calc.eic_table_amount`; when the table gives nothing for the earned income, line 27c is checked), the cents of a couple's excess
+  Social Security tax, the box about the main home (every filer has to say yes; while somebody has not answered and nobody has said
+  no, the note is `main_home_not_answered {questions}`), and Schedule A beside an income below zero.
+- **The box on line 27c** follows the order of the instructions (Lines 27a, 27b, and 27c, Steps 1 to 6), because only some stops name
+  it: with line 11b below the limit, a filer without a number valid for work has it whatever the age, the status or the
+  investment income, and so has somebody without earned income who passes every step before Worksheet A. A spouse who was a
+  nonresident for a part of the year (`spouse.resident_all_year`, on a separate or head of household return filled from what is
+  known, never asked) ticks it where there is no credit anyway. A separated spouse with a child keeps the credit, which the law
+  gives by the filer's own residency (IRC 32(c)(1)(D)), with the note `eic_spouse_was_nonresident`: the instructions name the
+  spouse too.
+- **Tips and overtime** count as Form W-2 box 12 shows them (and box 14b, which is read too), each employer on a line of its own
+  (Schedule 1-A lines 4a to 4e and 16a to 16e, the names in `entries.sched_1a`). Code TT is the overtime, so nobody is asked. Code
+  TP is every tip, so `qualified_tips` still is: more than the code shows is `tips_beyond_code_tp_not_covered {person}`. More than
+  five employers are `too_many_employers_not_covered {item}`. Notes: `tips_not_on_the_w2`, `overtime_not_on_the_w2`, or
+  `tips_on_the_w2_to_come`, `overtime_on_the_w2_to_come` while a pay stub stands in for a W-2,
+  `tips_occupation_not_listed {person}` (box 14b has only 000), `tips_by_employer_needed` (not all tips of several employers count,
+  so line 4 stays empty), `employer_number_needed {form, lines}` (an EIN is not kept).
+- **Education credits** need a Social Security number that is valid for work: of one filer, `education_credits_need_a_work_number`,
+  and of a student who is a dependent, `student_needs_a_work_number {person}`.
+- **Form 1040-NR: gifts of money** go the way that deducts more. One is Schedule A (Form 1040-NR), less 0.5% of the income. The other is
+  line 12b, up to $1,000 and 60% of the income, without state tax and also beside the standard deduction of a student from India; the note
+  `gifts_without_itemizing` says so when that leaves something out. `charity_not_public` is asked only when line 12b would win.
+  Above 20% of the income `charity_limit_not_covered` stands only where Schedule A could be the larger one.
+  One of the two boxes of Schedule A line 9 is always ticked, and in the 37% bracket the line is less than its parts.
+- **Dependents on Form 1040-NR**: residents of Canada and Mexico have them, and the child tax credit, as on Form 1040. Lines 1a and 1b
+  of Schedule 3-A are then 0. Residents of South Korea and India stay `dependents_not_covered`, and so does 2025.
+- **Form 1042-S**: from 2026 on, codes 02 and 04 in box 3a also stand beside a rate that is only reduced. Box 3b then says which it was;
+  a blank one is `document_box_missing`.
+- **A year with a change of status**: `dual_status.work_dual_status` takes the year, the MCP op `dual_status_return` in front of it
+  answers for 2025 only. State tax of each part goes on that part's own Schedule A, and Form 1040 line 12e adds both.
+  Itemized deductions with an income in the 37% bracket are `itemized_deductions_not_covered`: no text says how two schedules share
+  the cut. The First-Year Choice of a year waits for the days of the next one, so for 2026 it is
+  `first_year_choice_not_available`.
+- **Leaving** (`left_before_year_end`): somebody away over the New Year has not left when a day to come back is on record, also while
+  the year still runs. `presence.stays_onward` follows the trips on record to the end of the next year, and `residence.last_day_here`
+  is the one rule, for the calculator and for the residency page.
+
 #### Cases worked by hand (`packages/core/tests/data/hand_cases/`)
 
-- 81 cases by someone who had only the official sources. `test_hand_cases.py` takes each one through a workspace and compares
-  every line both ways, then puts the result through `checkup`, which must find nothing.
+- 81 cases by someone who had only the official sources. Ten more were worked from the official texts by the one who wrote or
+  reviewed that part: four about a resident's treaty claim (`rt01` to `rt04`), six about box 14 of Form W-2 (`nw14` to `nw18`,
+  `rc20`).
+  `test_hand_cases.py` takes each one through a workspace and compares every line both ways, then puts the result through
+  `checkup`, which must find nothing. `blank` as an expected amount: the calculator must not have the line at all.
 - A key changes only where a source proves it wrong; `corrections` in the file says what, why and where it is printed.
   `calculator.refuses` marks a case that must refuse. Two of those have a hand-worked answer but are outside what is
   built: a year of departure, and Form 1042-S in a dual-status year.
+- `hand_cases_2026/e*.yaml`: 36 returns of 2026, also with every checkbox. `test_hand_cases_2026.py` compares them the same way,
+  and `test_compute_paystubs.py` the two Forms W-2 that were worked from a pay stub.
+- `hand_cases_2026/r*.yaml`: 33 cases about the credits that are paid out (T.D. 10064). `test_hand_cases_2026_refunds.py` compares the 20
+  that are a whole Form 1040 within reach, with every answer to `citizen_or_qualified_alien`, and shows that nine others refuse.
+  `r15`, a Form 1040-NR, is in `test_compute_abroad_2026.py`.
 
 ### Reading a filed return (`taxfill_core/read_return.py`, `line_boxes.py`)
 
@@ -675,9 +859,9 @@ Rules
 
 ### Comparing (`taxfill_core/checkup.py`)
 
-- Codes are in `FORM_CODES`, `FORM_CONDITIONS`, `DOCUMENT_CODES`, `DOCUMENT_HINTS`, `REASON_CODES`, `FICA_CODES`,
-  `FICA_CONDITIONS`, `FICA_ROUTE`, `FICA_REPAID`, `DEADLINE_CODES`, `TOTAL_CODES`, `TOTAL_NOTES`, `UNABLE_CODES`,
-  `AMENDMENT_CODES`, `CHECKUP_PROBLEMS`; each needs a text.
+- Codes are in `FORM_CODES`, `FORM_CONDITIONS`, `DOCUMENT_CODES`, `DOCUMENT_HINTS`, `REASON_CODES`, `NOT_COMPARED_CODES`,
+  `FICA_CODES`, `FICA_CONDITIONS`, `FICA_NOT_CHECKED`, `FICA_ROUTE`, `FICA_REPAID`, `DEADLINE_CODES`, `TOTAL_CODES`, `TOTAL_NOTES`,
+  `CONNECTION_CODES`, `UNABLE_CODES`, `AMENDMENT_CODES`, `CHOICE_CLOSED`, `CHECKUP_PROBLEMS`; each needs a text.
   `unable` is what could not be checked, with params; show it, it is never empty by silence.
 - `history` is what only the person knows. `None` is "not answered" and is never read as zero or as "no".
 - **A joint return with a nonresident.** It is open only with the choice of IRC 6013(g) or (h), which needs one spouse who is
@@ -685,12 +869,28 @@ Rules
   was no resident all year, `history.joint_statement` is asked (`statement`), and until it is answered there is no expected
   form and no figure (`joint_statement_unknown`). With "yes", or a choice made in an earlier year and not ended
   (`CheckupFacts.choice_continues`), both are residents: such a return is not judged (`joint_choice_not_covered`,
-  `section_6013_election_not_covered`). With "no" the condition is `joint_return_without_statement`. When neither spouse was
+  `section_6013_election_not_covered`). With "no" the condition is `joint_return_without_statement`, and `joint_choice_until`
+  is the last day on which the couple can, in general, still make the choice on an amended joint return (Pub. 519 (2025) pp.
+  12-13; empty while the day the return was sent is not known). When neither spouse was
   a citizen or resident, no statement helps: `joint_return_of_two_nonresidents`, and nothing is asked. The draft of both is
   `joint_return_not_open`, never the rule that keeps a valid joint return from being split after the due date.
-- **The First-Year Choice** is named in the form check only for a filed Form 1040 of a nonresident year, when it is made, or open
-  and not answered (`first_year_choice_not_recorded`). A return sent before `test_met_on`, the day the next year's test was
-  met, came too early for it: `first_year_choice_too_early`.
+- **The First-Year Choice** is behind the person here, so the question is whether the return that was sent made it, and it is
+  named only for a filed Form 1040 of a nonresident year: `first_year_choice_not_recorded` (open, and nobody has said),
+  `first_year_choice_too_early` (sent before `test_met_on`), `first_year_choice_not_open` (said to be made, and the days do not
+  allow it), `first_year_choice_day_unknown` (made; it counts if the return was sent on `test_met_on` or later, and that day,
+  or the day it was sent, is not known), `first_year_choice_not_made` (it was open, and the person says that the return did not
+  make it: normally closed now). Beside a sent Form 1040-NR nothing is asked or said about it.
+  Where the days are what keeps it closed, `form_check.choice_closed` has the reason, one of `CHOICE_CLOSED`: `days_in_a_row
+  {days, needed}` (the longest stay of the year, 31 are needed), `days_to_year_end {days, needed, window}` (from the first day of
+  such a stay to December 31, 75% of `window`; up to 5 days abroad are counted in) or `next_year_test_not_met`.
+  The choice is made on a return sent by its due date with extensions (26 CFR 301.7701(b)-4(c)(3)(v)), so one on a later return
+  is `first_year_choice_late {filed_on, due}` in `unable`: whether the IRS takes it is not for this page. While something is
+  open that could still have given the return more time, it is `first_year_choice_may_be_late` with the same params.
+- `head_of_household_nonresident`: that status is not for somebody who was a nonresident at any time of the year.
+- `left_before_year_end` is the form code of a year that residency ends in (`problems`: `last_day`): no form is expected and
+  nothing is compared line by line. `married_filed_single` is a condition of its own beside `other_filing_status`: "Single" by
+  someone who was married on December 31. `education_credit_not_open`: a Form 1040 of a nonresident year took one, and
+  `education_credit` is line 29 and line 3 of its Schedule 3 together.
 - **The standard deduction** a nonresident or a split year does not have is a cause of its own: the condition
   `no_standard_deduction_nonresident` when the forms differ and the new Form 1040-NR does not have it by the treaty with
   India, and the reasons `no_standard_deduction_nonresident` and `no_standard_deduction_split_year` on the line.
@@ -701,53 +901,201 @@ Rules
   schedule) was not worked again with the filed amounts. Causes name documents, boxes or questions, never a payer.
   Entered income that a line must not have is `not_taxed_here` or `belongs_on_form {form, lines}`; a child or other
   dependent who does not count is `person_not_counted {questions}`, with the answer that decided it; an amount that comes
-  from a schedule nobody sent is `schedule_not_on_return {form}`, with what it is for (`about`, `documents`, `questions`).
+  from a schedule nobody sent is `schedule_not_on_return {form}`, with what it is for (`about`, `documents`, `questions`). It
+  gives way to the named causes below when they make up the whole amount; beside them, `about` names the rest.
+- **Named causes.** Where the size of a difference shows what is behind it, the reason says that and carries every figure its
+  sentence needs, in place of a general code:
+
+  | Code | Params |
+  |---|---|
+  | `state_tax_limit`, `state_tax_limit_old` | `limit`; the second also `old`, the limit of the years before that the return used |
+  | `state_tax_limit_reduced` | `limit` = `full` less `cut`; `cut` = `percent` of `over`, and `over` = `income` less `threshold`; never below `lowest`; `half`: a separate return, half of it |
+  | `standard_deduction_larger`; `itemized_deduction_larger` | `itemized`; `standard`: what the return has, and `expected` |
+  | `preferential_rates_not_used` | `expected`, `kinds` (`qualified_dividends`, `long_term_gain`) |
+  | `senior_deduction_not_used` | `amount`, `each`, `people`, `questions` (the birth dates) |
+  | `net_investment_income_tax_missing` | `amount`, `threshold` |
+  | `child_credit_lower`, `child_credit_higher` | `on_return`, `expected` = `children` x `child_amount` + `others` x `other_amount` less `cut` (a high income), at most `limit` (the tax that is left; null when it does not decide), `used` (what the return seems to take for a child, or null), `persons` |
+  | `additional_child_credit_differs` | `on_return`, `expected`, `children`, `used`, `persons` (line 28) |
+  | `education_credit_not_open` | `amount`; a year with a nonresident part has none |
+  | `treaty_amount_not_claimed` | `amount`, `answered`: the return has it, and the answer here does not claim it, or nobody has answered |
+  | `treaty_amount_not_covered` | `amount`, `why` (`treaty_claim_not_covered` or `treaty_time_limit_over`) |
+  | `treaty_exemption_not_on_return`; `treaty_amount_differs` | `amount`; `expected` |
+  | `treaty_standard_deduction_not_claimed` | `answered`: the return has it (Article 21(2) with India), as with `treaty_amount_not_claimed` |
+  | `treaty_standard_deduction_not_used` | `itemized` on the return, `expected` |
+  | `treaty_rate_not_claimed` | `percent` (10 or 15, null when it cannot be told), `usual` 30, `kind` (`dividends`, `interest`, `royalties`, `capital_gains` or null), `answered` |
+  | `treaty_rate_not_covered` | `percent`, `usual`, `kind`: the person claims it, and TaxFill does not work that rate |
+  | `state_tax_on_exempt_wages` | `state_tax`, `expected`: the part on taxed pay; `wages` and `state_wages` when it is shared by them, else null. One reading of the instructions |
+  | `not_state_tax` | `amount`, `documents`, `boxes`, `kinds` (`voluntary_plan`, `flat_local_tax`): deducted as state income tax, and none |
+  | `wa_cares_deducted` | `amount`, `documents`, `boxes`. No official text says whether it counts: a reading too |
+  | `new_york_insurance_deducted` | `amount`, `documents`, `boxes`. It depends on the insurer, whom the form does not name: open too |
+  | `line_left_out` | `form`, `line`, `amount`, `documents`, `boxes`, `questions`, `about` |
+
+  `seems: true` in the params of any of them: the line itself was not given, and a total that was is off by just this one
+  amount and no other. The text must say "seems". When no single amount fits, the reason stays `lines_not_given`.
 - A line the correct return leaves blank follows from its inputs like any other (`not_due`): a credit claimed on too low an
   income is a consequence. `not_in_facts` is only for a line the calculator never works on.
+- **A schedule that is not entered** is `form_not_given {form}` only when the return can have had it: the line that takes its
+  amount from there has one, or nobody looked at that line. A blank line says that there was none, as do the standard
+  deduction on line 12e and, for Schedule B, no more than $1,500 on lines 2b and 3b and no account abroad. Then nothing is
+  left to enter, and what the schedule would bring is a difference on that line. The reason `schedule_not_given` follows the
+  same rule: an amount too small for a Schedule B is held against the documents (`documents_differ`).
 - `arithmetic` is the filed return against its own printed calculations; it needs no facts. A line that was not given is
   never taken as zero: the relation is skipped, or the difference gets `lines_not_given`.
 - Document checks allow 50 cents for each amount added. Hints are possibilities, all that fit. A nonresident's Forms
   1099-INT, the interest and dividends of a dual-status year, a spouse's documents on a separate return and kinds
-  without a rule here are not compared and are listed in `unable`.
-- `CheckupFacts.first_year_choice` is the recorded choice, set also while an open question leaves `facts` empty. With
-  "make" a nonresident year is compared as a dual-status one, unless the calculator said
-  `first_year_choice_not_available`. `arithmetic_checked` counts the printed calculations whose every line was given.
+  without a rule here are not compared and are listed in `unable`. A Form 1098-T is not listed in a year with a nonresident
+  part, where it has no use. A line that documents were entered for and nobody typed is `document_line_not_read {check, lines}`,
+  with `lines` as `{form, line}`. `scholarship_above_tuition {document_id, amount}`: box 5 of a Form 1098-T is so much more than
+  box 1, and the return shows no scholarship as income. What paid for living costs is income (Pub. 970 (2025) p. 5).
+- `CheckupFacts.first_year_choice` is the recorded choice as far as the return that was sent leaves it open, set also while an
+  open question leaves `facts` empty. With "make" a nonresident year is compared as a dual-status one. When `choice_sent` is
+  `closed`, `too_early` or `not_open` it is a nonresident year, whatever was answered.
+  `arithmetic_checked` counts the printed calculations whose every line was given.
 - Line by line only on the same main form. With the other form there are the form check and the totals. In a split year the
   lines of Form 1040 are compared. The Form 1040-NR beside it is a statement: it is not compared and not asked for
   (`statement_not_compared`), and it keeps no checkup open.
-- FICA: the person's own F, J, M or Q time as a nonresident, within the time worked for that employer. Boxes 4 and 6 that are
-  empty or 0 are `nothing_withheld`, which is how the Form W-2 of somebody who owes none looks, and nothing is asked. Only
-  part of the time exempt: `split_needed {periods}` with `at_most`, until `fica_parts` gives the pay statements' figures. A
-  family member (F-2, J-2, M-2, Q-3) owes these taxes: `family_not_exempt`. Additional Medicare
-  Tax is left out (Form 8959, not Form 843). `amount` is empty while a finding is open. The route and the claim date are
-  there while an amount is left; once the employer has paid all of it back, the route is `keep_the_letter`.
-- Deadlines state the rule, not advice. `refund_claim_prepaid` is the earlier day after which a claim no longer reaches
-  withholding, for a return filed late without an extension. `interest_from` is there while tax is still to be paid.
-  What counts is the day a return was sent: one dated up to five days after the due date is `filed_just_after_due`, because
-  the date can be the one it was accepted on. A payment before the year was over or after today is left out and named
-  (`payment_date_impossible`). Exceptions (disability, disaster, bad debts, foreign tax) are not worked out:
-  `special_claim_periods_not_considered`.
+- FICA: the person's own F, J, M or Q time as a nonresident, within the time worked for that employer. `code` says why there is
+  nothing to look at: `work_visa {statuses}` (these taxes are due on such work all year), `no_such_visa`, `no_form_w2`,
+  `residency_not_settled`. Whom it does not concern is said before the residency is settled.
+  `exempt` and `due` are the two parts of the time worked. Boxes 4 and 6 that are empty or 0: in exempt time
+  `nothing_withheld`, which is how the Form W-2 of somebody who owes none looks, with `because` when some of the time was not
+  exempt; with no exempt time at all `nothing_withheld_while_due {because}`, a question for the employer. Somebody in student
+  status all that time may work for the own school, whose pay is exempt for a resident too (IRC 3121(b)(10)): then it is
+  `nothing_withheld_student {because}`, or `nothing_withheld_at_school {because}` when a Form 1098-T is from the same payer, and
+  nobody is to be asked. `because` is
+  `resident_not_exempt`, `family_not_exempt` (F-2, J-2, M-2, Q-3) or `status_not_exempt`, and a finding of these names when tax
+  was withheld, as it should be. Only part of the time exempt: `split_needed {periods}` with `at_most`, until `fica_parts`
+  gives the pay statements' figures; when these are 0, `nothing_withheld_while_exempt {because}`, and nothing is to be asked
+  of that employer. Additional Medicare Tax is left out (Form 8959, not Form 843).
+- Three amounts, of each finding and of all together: `withheld` in the exempt time, `repaid` by the employer so far, and
+  `amount`, what is still open. More repaid than withheld is the condition `repaid_more_than_withheld`: one of the entries is
+  to be looked at again. The totals are empty while a finding is open. The route and the claim date are there while an
+  amount is left; once the employer has paid all of it back, the route is `keep_the_letter`.
+- Deadlines state the rule, not advice, and only what concerns this person. A return sent in time has `filed_on_time
+  {filed_on}` (its date is the last day that was open) in place of `return_due` and `extended_due`; `extended_due` is there
+  only with an extension, `interest_from` only while tax is still to be paid, and the days of a refund claim only while
+  something can be claimed. `refund_claim_prepaid` is the earlier day after which a claim no longer reaches withholding and
+  estimated tax, for a return that was sent late. The exceptions (disability, bad debts, foreign tax, a disaster at the end of
+  the three years) are not worked out: the page says so beside the day of the claim, and they are no gap of the checkup.
+  What counts is the day a return was sent: one dated up to five days after its last day, also after the one that it had with
+  Form 4868, is `filed_just_after_due`, because the date can be the one it was accepted on. A payment before the year was over
+  or after today is left out and named (`payment_date_impossible`).
+- **The day follows the person, not the form that was sent.** June 15, and December 15 with Form 4868, only for a nonresident
+  without wages under withholding (IRC 6072(c); lines 1a and 25a of the form that was sent); April 15 and October 15 for
+  everybody else. Two more months for a citizen or tax resident who lived and worked abroad (26 CFR 1.6081-5(a)(5)), on a joint
+  return also when that is true for one of the two. For somebody it is not for, the answer is named: `abroad_not_counted`.
+  Tax withheld on a Form 1099 (line 25b) counts as paid on April 15 for a nonresident due in June as well (IRC 6513(b)(1)), so it
+  has an earlier day, `refund_claim_1099`. Interest runs from the 15th itself, also where that was a weekend; neither Form 4868
+  nor the months abroad move it.
+- **What is open is read each way.** `date` is the day by what is known, which is the earliest: the one to act by. `later` names
+  what would make it a later day, and until when (`LATER_CODES`): `nonresident` (residency is open), `wages` (lines 1a and 25a are
+  not known), `extension`, `abroad` and `disaster` (not answered), `abroad_residency` (lived abroad, and residency is open),
+  `abroad_letter` and `form_2350` (what the IRS can have given a citizen or resident abroad beyond these: two more months by letter
+  after Form 4868, and Form 2350, whose approval names the day; Pub. 54, ch. 1; only behind a return sent later than the other
+  extensions reach), and what no official text settles: `other_form` (a nonresident without wages sent Form 1040), `abroad_left`
+  (a resident by days alone, who may have been none any more in April), `disaster_payment` (whether a notice is about the tax as well) and `weekend` (whether the
+  end of the look-back moves to the next working day). `together`: more than one of them, where that is later still. `passed` means
+  over in every reading, `unsure` over by `date` and not in every one. **Late, too late or lost is said only with `passed`.**
+  `extension_unknown`, `abroad_unknown` and `disaster_unknown` in `unable` are there only for a return that was sent after its last
+  day by what is known, and not where there is nothing to claim; `disaster_unknown` also while tax is unpaid, for the interest.
+  A return sent in time raises no question about a disaster: `interest_from` then has `params.disaster` "unknown", and the page says
+  beside it that the interest can start later. After an answer that sentence is gone.
+- **More time after a disaster** (`disaster`, `disaster_until`): no list of the places is kept here, the page links to that of the
+  IRS, and a notice moves a day by a year at most (IRC 7508A(a)). Until it is answered, `later` has it with `until` null. The day of
+  the notice counts as an extension for sending the return, and for the look-back of a claim (IRC 7508A(f), Public Law 119-64, for
+  claims made after December 26, 2025). For a return due on April 15 it moves the interest too; after Form 4868 the notice can be
+  about the return alone (26 CFR 301.7508A-1(f), example 6), and that stays open.
+- **Lines 36 and 38** are nobody's to compare: how much stays with the IRS for the next year is the person's choice
+  (`persons_choice`), and the penalty for estimated tax is the IRS's or the person's own figure (`penalty_not_figured`). Both
+  are carried into the new figures as filed, lines 35a and 37 follow from them, and they stand in `not_compared`, never
+  among the differences or their causes.
 - Totals are federal income tax only, without interest or a later penalty. `still_open` is empty until payments, refund
   and later changes are known. A difference has a direction code whoever it favours, and no "too small" limit.
+- `still_open` = the recomputed outcome + `paid` - `interest` - `refund_received` - `refund_offset`; below zero, tax is still
+  unpaid. It alone says what is to be paid now. `direction` is that of the difference, so both can be there: a correction in
+  the person's favour (`claim`, or null while it only lowers tax that was never paid) and tax still to pay.
+- **Interest in a payment.** Form 1040-X leaves interest and penalties out of what was paid (Instructions, p. 9), so only the
+  tax in a payment is counted. Payments go to the tax first, then to penalties, then to interest (Rev. Proc. 2002-26, sec.
+  3.02). For a payment with the return, the penalty of line 38 is taken off without asking; for a later one the person is
+  asked (`interest`). While that is open and money seems to be due back, `still_open` is empty, and
+  `payment_may_hold_interest {amount}` says how much more was paid than the tax. While nothing seems to be due back the
+  figure stays, and `interest_not_answered {amount}` says that more is open if part of these payments was interest.
+  Payments that come to just what was due hold none. **The question has to say that the penalty of line 38 counts** when the
+  later payment covered it. Some leave it out because the return shows it already; that is recognised when the payments or
+  the paper about a change bear it out. Where nothing does, it is taken as counted, and for whoever left it out, what is
+  owed is then shown too low, by that penalty at most.
+- **A treaty that the return uses and the new figures leave out** (exempt pay, the standard deduction of a student from India,
+  the lower rates of Schedule NEC): while nobody has decided about it, because the person has not answered or said "I don't
+  know", or because TaxFill does not work that claim, the difference can be this benefit alone. It is then no debt:
+  the note `treaty_claim_left_out` stands beside the difference, `still_open` and `direction` are empty, no date for interest is
+  given, and there is no draft (`treaty_claim_left_out` in `missing`), which would give the claim up. With "I do not claim it",
+  or when the time that the treaty gives is over, the figures count as they are.
+- **Both ways while a treaty claim is open.** `Checkup.with_treaty` is the same checkup with a claim as the answer to every open
+  treaty question ("I don't know" is open too): `questions`, `recomputed`, `difference`, `code`, `still_open`, and `fits`, true when
+  then no line of the return differs. Null when nothing is open, or while the claim takes answers nobody has given.
+  `claims_on(filed)` names the treaty questions whose claim the return itself uses.
+- **`only_a_reading`** (a note, and in `missing` of a draft): all of the difference comes from `state_tax_on_exempt_wages`,
+  `wa_cares_deducted` or `new_york_insurance_deducted`. Neither a source nor the entered papers settle these, so it is told as
+  open, never as an amount that is owed.
+- **Figures of other people than the return** are a comparison. Those of one of a couple beside their joint return have the note
+  `separate_beside_joint`; those of a couple beside the return of one of them, when the other sent a return too
+  (`history.spouse_filed`), `spouse_return_left_out`, or `spouse_return_unknown` in `unable` while nobody has said. What was
+  paid and refunded then says nothing about them: `still_open`, `connection` and `direction` are empty, no date for interest
+  is given, and there is no draft. There is a `difference` only where it can be relied on: beside a joint return whose lines 9
+  and 33 are the person's alone, or when the totals after a change are the new ones. When the spouse sent no return, the
+  figures of the couple count as they are. On the lines, what the spouse's papers bring is `filing_status_differs`.
 - **After a change** by the IRS or an own Form 1040-X, the return is what its total tax and total payments say, and only
-  they are counted with. What that paper calls due or refunded settles what went back and forth before: line 20 of Form
-  1040-X, like the bill of a CP2000, has the first refund in it. `overpaid` and `owed` are therefore compared and explained
-  (`bill_includes_refund {refund}`, `bill_includes_payments {paid}`, `bill_not_explained`), never added. `still_open` is the
-  recomputed outcome, plus what was paid, less the refund that was sent: received, or used for another debt.
-  A refund that fits the first return or the changed one explains itself; any other needs a reason. One that has
-  not come yet is `refund_not_arrived {amount}`. When the changed totals are the recomputed ones, `already_changed_by_irs`
-  or `already_amended` says so, and the draft ends with `already_changed`.
+  they are counted with, here and in the draft: "nothing differs" is said of them alone. What that paper calls due or
+  refunded settles what went back and forth before: line 20 of Form 1040-X, like the bill of a CP2000, can have the first
+  refund, earlier payments and interest in it. `overpaid` and `owed` are therefore compared and explained
+  (`bill_includes_refund {refund}`, `bill_includes_payments {paid}`, `bill_includes_interest {amount}`), never added;
+  `bill_not_explained` only when neither the refund, with or without the one the change brought, nor the payments nor
+  interest explain it. A refund that fits the first return or the changed one explains itself; any other needs a reason.
+  One that has not come yet is `refund_not_arrived {amount}`. When the changed totals are the recomputed ones,
+  `already_changed_by_irs` or `already_amended` says so, and the draft ends with `already_changed`.
+- **A bill of the IRS that is not owed.** What a letter asks for and nobody has paid is no money that moves, but it stays until
+  the letter is answered: `irs_bill_not_owed {bill, amount}`, the last of `connection`, beside another one if money moves too.
+- **The IRS sent too much** (`irs_sent_too_much {amount}`, with the usual words about what goes back): more came than the return
+  asked for. Up to $50,000 it charges no interest on that before it asks for the money (IRC 6404(e)(2)), so there is no
+  `interest_from` when that is all that is owed.
+- **The payment made with an extension** is on line 16 of Form 1040-X, not on lines 12 to 15, so it is easily missing from
+  the typed total payments. When only the total with that payment is a known one (the first return's or the recomputed
+  one), it is added and said (`extension_payment_added {amount}`), unless the outcome on the paper fits the typed total
+  better. When only the typed total is a known one, nothing is added. When both are, or neither is, it is added only if
+  that outcome is explained with it, to the dollar, and not without it.
+  **It counts once**, also where it was entered once more among the payments, or where the return has it on Schedule 3 and the
+  person names it as a payment too: `extension_payment_counted_once {amount}`. A payment that only the answers know
+  (`extension_paid`) and the return does not have is a difference on the line; the draft then waits for the person's account at the
+  IRS (`extension_payment_differs {on_return, expected}`).
+- `connection` puts the amounts into sentences, in order: what was refunded (`received`, `used_for_debt`, `on_its_way
+  {amount}`) and `paid {amount}`, then what the new figures make of it: `refund_less` or `refund_more {refund, amount}`,
+  `owed_less` or `owed_more {owed, amount}` (`amount` is what goes back, comes back or is still to be paid), or
+  `nothing_moves`. When nothing was paid or refunded yet: `new_refund {refund}`, `lowers_what_is_owed` or
+  `raises_what_is_owed {before, after}`. It is empty without a difference, and while `still_open` is.
 - What the time limit leaves of a difference in the person's favour (IRC 6511(b)(2)) is a note: `claim_time_passed`, or
-  `claim_limited {limit}`.
-- `amendment_draft` returns the calc op's result or every missing fact. It does not cover a dual-status year (by the
-  days or by the First-Year Choice, here and in the document checks alike), a second
-  change of a Form 1040-NR, or a joint return turned into separate ones. The text of the explanation is the op's draft.
-  Line 18 of Form 1040-X, the first overpayment, is worked out from the first return and never asked.
+  `claim_limited {limit}`, both by the latest of the readings. Where an earlier one leaves less, `claim_may_be_late` stands there,
+  alone or beside `claim_limited`: the claim is not called over, and its draft stays on offer.
+- `amendment_draft` returns the calc op's result or every missing fact. It does not cover a return that no scope works
+  (`return_not_covered`; `not_recomputed` is for figures that an answer can still bring), a dual-status year (by the days or by
+  the First-Year Choice, here and in the document checks alike), a second change of a Form 1040-NR, a joint return turned into
+  separate ones, or a change to a joint return when the spouse sent a return too (`spouse_return_left_out`).
+  - For a citizen, or someone with a green card all year, Form 1040 is settled without a result of the residency tool. Of a
+    citizen Part II says "U.S. citizen or resident", where the op would say "resident alien".
+  - Column A is the return as it stands now, so after a change the lines "as adjusted" (`irs_adjusted.columns`) are asked
+    for. Line 18 of Form 1040-X, the first overpayment, is worked out from the first return and never asked. Line 16 takes
+    tax only (Instructions for Form 1040-X, p. 9), so a payment whose interest nobody named is `payment_interest_unknown`.
+  - It asks for no line of the filed return that the printed sums prove (`_worked_out`), and for the parts of a sum, not for
+    the sum. `blank_fits`: the return adds up when every `line_not_given` is blank, so the page may ask that in one question.
+  - `explanation` is for Part II: why the return changes, in up to four sentences: the filing status, a paper that was left
+    out, then causes the line alone would not show (`_WHY`: a tax or deduction left off, a limit, lower rates, a treaty), and
+    otherwise the line with both amounts. After a switch of form, where no line is compared, it names the treaty that the new
+    return claims. Then the op's lines. After an earlier change it only says that column A is the
+    return as changed. `further` is false when no refund was paid before: then a refund is not a "further" one.
 
 ## P3 web: the 2025 checkup
 
-For a return of kind `checkup` (year 2025). Five parts, each with its own state on the overview: Identity and Documents
-(P2, unchanged), The return you filed, A few more questions, Results. The person may open Results at any time; it shows
+For a return of kind `checkup` (year 2025). Five parts, each with its own state on the overview: Tax residency and Documents
+(P2), The return you filed, A few more questions, Results. The person may open Results at any time; it shows
 what can be told so far and names what is missing.
 
 Pages: `#/returns/<id>/filed` (choose: type the key lines, or import a PDF), `/filed/lines` (type, check and correct),
@@ -755,21 +1103,40 @@ Pages: `#/returns/<id>/filed` (choose: type the key lines, or import a PDF), `/f
 open), `/checkup/amend`. For another return, or a year whose `checkup` is false, they say that this is not part of it and
 lead back.
 
-- The overview names one next step, the first of: an unfinished answer, Identity, an unsaved document, the first
+Two addresses are for a page that needs one thing from another (`lib/router.tsx`):
+
+- `/filed/lines?lines=<form>.<line>,…` (`linesPath(id, lines)`) shows these lines alone, each marked "Needed", with how many
+  are still open and a button for the whole return. A form without a line (`sched_8812`) is that whole schedule. A line of the
+  other main form is left out. `saveBlank(id, lines)`
+  (`lib/filed.ts`) saves lines as blank without going there; one that has an amount keeps it.
+- `?back=questions|results|draft` (`withBack(to, back)`), on the pages of Tax residency, Documents and the filed return:
+  the link at the top, and the way on after a save, lead back to that page and say so.
+
+- The overview names one next step, the first of: an unfinished answer, Tax residency, an unsaved document, the first
   document, unsaved lines, entering the return, lines to confirm, an unsaved history, the history, open questions or what
   another page settles, Results.
-- The pages lead on by themselves too: Identity to Documents, Documents (once there is one) to the filed return, its lines
+- The pages lead on by themselves too: Tax residency to Documents, Documents (once there is one) to the filed return, its lines
   to the history, the history to the questions, or to Results when the new figures are there already, the questions to
   Results.
 - Typing is the main route. All money fields are one column: Tab goes field by field, Enter to the next amount, Shift
   and Enter back, and Enter in the last one to Save. A form begins with its most important lines; the others and the
   schedules open with a button.
+- Lines, history and documents have one bar with their Save button (`SaveBar`), in view however long the form is. Once
+  saved, the answer and the way on stand there in place of the button, announced and with the focus on the way on. The
+  button comes back with the next change. A new document has its own address by then, and a deleted one has left its page,
+  before the list is read again: nobody who has gone on is called back.
 - An empty field is a line nobody looked at, and it is not sent. "Blank" is ticked, for one line or with a button for all
-  shown ones that are still empty.
+  shown ones that are still empty. That button takes itself away, and the sentence in its place gets the focus.
+- While lines 34 and 37 are both empty in a saved return, the bar leads to them first and says why; the way on stays beside it.
+- An amount on line 12 of Form 1040-NR brings the lines of its Schedule A right under it, because that line is their total.
+  The page says that only students and trainees from India have a standard deduction there instead.
 - What a PDF brought is a draft. Amounts out of form fields need one look and Save. Each one with `confirm` waits for "same
   as on my copy" or a correction, a line that could not be read is an empty field that says so, and lines read as blank
-  are confirmed together under a list of their numbers. A PDF with schedules only is added to the draft; one with a main
-  form asks before it replaces another one.
+  are confirmed together under a list of their numbers. What is left is counted in ticks to make, here and on the overview:
+  one for each entry and the filing status, one for all blank lines of a form (`ticksOf`). While there is none yet, the main
+  button leads to the first. A PDF with schedules only is added to the draft, and a return joins schedules that came first
+  (`withPreview`): what it does not contradict stays with its tick, and the notices of both are shown. It asks before it
+  replaces an amount with another one, naming the forms, and before a main form replaces another.
 - The page checks the 20 MB before it sends a file. Official blanks are downloaded only after the person agrees.
 - The page reads the file before it sends it and keeps the bytes in memory for a second reading after a download. A file that
   the browser cannot open has its own message, which asks to choose it again. Reading and downloading can be cancelled, and
@@ -777,18 +1144,50 @@ lead back.
 - The second main form of a split year cannot be added: TaxFill does not compare the statement, and it says so.
 - The history asks for the share of a W-2's Social Security and Medicare tax only where the results need it, and names the
   dates of that share: a person reads it off pay stubs.
+- It asks about more time only behind a return that was sent after its last day (`due`, or `due_extended` with Form 4868): whether
+  the person lived and worked abroad, unless `due_abroad` is null, and whether the IRS gave the place more time because of a
+  disaster, with the day of the notice and a link to the IRS list. A yes to living abroad makes `due_abroad` the last day for the
+  second question where `due_abroad_sure` says that it settles the day. An answer that is there stays in sight, and one about living
+  abroad that does not count says so.
 - It asks "Did your joint return have the signed statement?" (`joint_statement`) when `form_check.statement` says that the
   return needed one, in neutral words and with nothing picked.
 - After a change it asks for total tax and total payments first, and says that the amount to pay on that paper usually has
-  the first refund in it. It asks why a refund differs only when it fits neither the first return nor the changed one.
+  the first refund in it. Each field says where its figure stands: in the letter, on the Form 1040-X that was sent (total
+  payments: lines 12 to 15, column C, and what line 16 has from the request for more time), or both, as was answered. It
+  asks why a refund differs only when it fits neither the first return nor the changed one.
+- For a payment after filing it asks how much of it was interest and penalties. Not answered is not 0, and more than the
+  payment is marked at once. For one with the return it asks only where some can be: paid after April 15, or more than line 37.
+- It does not ask about a refund when line 37 of the return has an amount and nothing was changed since: a sentence says so,
+  and a button brings the question back. On a joint return it does not ask whether the spouse sent one too.
 - The day of filing is the day the return was sent; the page says where the software shows it. Date fields have a first and
   a last day, and a payment outside them is marked in its field.
 - Lines and history each have their own Save. A 409 caused by the other half is sent again with the new revision; one in
-  the same half shows what the other version says and lets the person choose.
+  the same half shows what the other version says and lets the person choose. What is typed while a save is on its way stays
+  in the form and is not saved yet.
 - Unsaved lines and history are in this tab's memory only, like a document. Closing the tab with any of them asks first.
-- An answer to a question is saved at once, an amount after a pause, a list or several amounts with its button. A
-  question that was open when the page opened keeps its place after it is answered; new ones appear below and are
-  announced; those answered before are folded.
+- The questions page says about how many there will be (`aboutHowMany`), loads what the questions name before it draws
+  them, and scrolls to the one a link leads to (`/questions/<person>.<question>`) when it is there.
+- An answer to a question is saved at once, an amount after a pause, a list or several amounts with its button or with
+  "Next". "Next" stops only for what cannot be read, was refused or changed elsewhere, and for a question that its own
+  save has brought. A question that was open when the page opened keeps its place after it is answered; new ones appear
+  below and are announced, below the opened list of earlier answers too; those answered before are folded.
+- How many are open is counted without the optional ones, which are marked and counted apart. The size of the page is told
+  only while something is open.
+- "Did any of these happen": "None of these" first, then what many people have, then the rest in folded groups under "Less
+  common", each with a count of what is ticked inside. `lib/item-groups.ts` has the groups; a test compares them with the
+  calculator's items. An item without a group stands among the common ones.
+- The filing status on the filed return is named at its option, and not picked. An optional question does not count as open.
+- A treaty question whose claim the filed return uses comes with `note` "used_on_return" and counts as open until it is
+  answered: the difference may be this claim alone.
+- `first_year_choice` has two wordings: a choice between `make` and `do_not_make` for a return still to be made, and, when
+  its `control` is `yes_no`, whether the return that was sent made it (`q.first_year_choice.<part>.sent`).
+- **Amending a year that can be checked** goes through its checkup, because the draft comes out of the comparison: the card, the
+  dialog and the page of such a record say so and lead there. No new record of kind `amend` is made for it.
+- After a Form 1040-NR was sent, the page of Tax residency does not offer the First-Year Choice; it says that it is normally closed.
+- Somebody here to study, or as an exchange visitor, finds Form 1042-S on the list of papers. Its box 13b, the
+  country code, is not asked: no figure needs it.
+- `treaty_exemption` says in plain words when the treaty of that country usually applies (`treaty_when.<country>.<who>`,
+  from Pub. 901): students and trainees, pay, and teachers for someone on J-1 or Q-1.
 - `elsewhere` is listed once per question or document with a link to it. Every other problem of the calculator that no
   question on the page is about is told as well, so nothing that stops a figure stays silent. "I don't know" leaves no
   question open; the page and the overview say that there are no new figures without the answer.
@@ -804,7 +1203,7 @@ lead back.
   killed server leaves nothing.
 - Core module `return_answers.py`: return questions go into `interview.json` `return_answers` (`read_answer` checks them),
   "I don't know" into its `unknown`; `filing_status` goes into the profile. Its revision covers the profile, the
-  questionnaire and every document, so a change of any of them in another window answers 409. An answer given here also
+  questionnaire, every document and the filed return, so a change of any of them in another window answers 409. An answer given here also
   changes the revision of `/interview`.
 - Nothing computed is stored. SQLite gets no amount, name or line.
 
@@ -812,7 +1211,7 @@ lead back.
 
 | Route | Result |
 |---|---|
-| `GET /api/returns/{id}/filed` | `{"revision", "filed": Filed or null, "history": History, "key_lines": {"1040": [...], "1040-NR": [...], "sched_1": [...], ...}, "count_lines": {"sched_8812": ["4", ...], ...}, "adjusted_lines": [...], "filing_statuses": {"1040": [...], ...}}`; a row is `{form, line, label, first}`; `count_lines` hold a number and no money; `adjusted_lines` are `ADJUSTED_LINES`; the statuses are those the form has a box for |
+| `GET /api/returns/{id}/filed` | `{"revision", "filed": Filed or null, "history": History, "key_lines": {"1040": [...], "1040-NR": [...], "sched_1": [...], ...}, "count_lines": {"sched_8812": ["4", ...], ...}, "adjusted_lines": [...], "filing_statuses": {"1040": [...], ...}, "due", "due_abroad", "due_abroad_sure", "due_extended"}`; a row is `{form, line, label, first}`, and `first` are the lines every return has and those where this person's facts make an amount likely (`likely_lines`); `count_lines` hold a number and no money; `adjusted_lines` are `ADJUSTED_LINES`; the statuses are those the form has a box for; `due`, `due_abroad` and `due_extended` are the last day to send the return as far as it is certain for this person: without more time, for somebody who lived abroad (null: not for a nonresident), and with Form 4868; `due_abroad_sure` is false where the day abroad is only possible, for a resident by days alone or with an open residency |
 | `POST /api/returns/{id}/filed/import` (multipart, one part named `file`, 20 MB) | `Preview`; saves nothing |
 | `PUT /api/returns/{id}/filed` `{form, filing_status?, lines, boxes?, copies?, confirmed?, revision}` | as GET; replaces all lines, keeps the history |
 | `DELETE /api/returns/{id}/filed` | 204 |
@@ -836,21 +1235,31 @@ would read is a link, and 409 `answers_damaged` when the answers or `meta.json` 
   "typed" and needs no confirming.
 - `Preview` is `Filed` with `confirmed` empty, `year` and `notices` `[{code, params}]` (the reader's); it can be sent back
   as it is. `form` is null when the file holds schedules only.
-- `History`: `{filed_on, extended, payments: [{kind: "with_return" | "after_filing", amount, paid_on}], refund_received,
-  refund_difference: "treasury_offset" | "not_yet_issued", irs_changed, irs_adjusted: {total_tax, total_payments, overpaid,
-  owed, columns}, amended_before, spouse_filed, joint_statement, fica_parts: {document id: {social_security, medicare}},
-  fica_repaid: {document id: amount}}`. Money is a string; null is "not answered", an empty `payments` is "none". It can be
-  saved before the lines. `columns` counts only with all of `ADJUSTED_LINES` (column A of Form 1040-X, lines 1 to 15).
+- `History`: `{filed_on, extended, abroad, disaster, disaster_until, payments: [{kind: "with_return" | "after_filing", amount,
+  paid_on, interest}], refund_received, refund_difference: "treasury_offset" | "not_yet_issued", irs_changed, irs_adjusted:
+  {total_tax, total_payments, overpaid, owed, columns}, amended_before, spouse_filed, joint_statement, fica_parts: {document id:
+  {social_security, medicare}}, fica_repaid: {document id: amount}}`. Money is a string; null is "not answered", an empty `payments` is "none". It can be
+  saved before the lines. `interest` is the part of a payment that was interest and penalties, never more than its amount;
+  the page asks for it of one after filing, and of one with a late return. `columns` counts only with all of `ADJUSTED_LINES` (column A of Form
+  1040-X, lines 1 to 15).
   A payment is dated from January 1 after the tax year to today; another date is 422 `invalid_request` with the field
-  `body.history.payments.N.paid_on`. Amounts about a document that was deleted are dropped with it.
-- `ReturnQuestion`: `{id, person, control: "yes_no" | "money" | "choice" | "items" | "amounts", options, state: "open" |
+  `body.history.payments.N.paid_on`. `disaster_until`, the day that a notice of the IRS gave, counts only with `disaster` true and
+  lies between April 16 after the tax year and December 31 of the year after that; another day is refused in the same way.
+  Amounts about a document that was deleted are dropped with it.
+- `ReturnQuestion`: `{id, person, control: "yes_no" | "money" | "choice" | "items" | "amounts" | "date", options, state: "open" |
   "unknown" | "answered", value, needed, optional, documents, year?, treaty?: {country, citations}, problem?:
-  "facts_contradict" | "answer_not_readable", note?: "joint_return_needs_choice" | "joint_return_not_open"}`. `person` is sent
+  "facts_contradict" | "answer_not_readable", note?: "joint_return_needs_choice" | "joint_return_not_open" | "used_on_return"}`. `person` is sent
   back as it is: a person, `dependent_N`, a document id, or
   two ids joined by "+". Needed ones first, in the calculator's order; what was answered stays, to be changed.
+- `optional`: the return is worked without an answer, and a note of the calculator says what that leaves out. Such a question
+  is not `needed`.
+- `used_on_return`: the filed return uses this treaty claim, so the question is there without the calculator asking for it, with
+  `needed` and `optional` false. With the standard deduction by the treaty with India, `blind` and `claimed_as_dependent` come too.
 - Two questions are more than `question_open`: `filing_status` (a married person, or a stored one that no longer fits)
   with the statuses the facts leave, and `first_year_choice` with `optional: true` where the residency rules make it
-  available. Neither has a value before the person gives one. `filing_status` has a `note` about a joint return when a spouse
+  available. In a checkup that one is a `yes_no` about the return that was sent (`value` true or false; stored as "make" or
+  "do_not_make"), and it is not there when Form 1040-NR was sent. `return_questions` and `save_return_answer` take
+  `sent=False` for a return still to be made, where it stays a choice. Neither has a value before the person gives one. `filing_status` has a `note` about a joint return when a spouse
   was no resident all year: it needs a choice that TaxFill does not work out, or, for two nonresidents, it is not open
   and not among the options.
 - `elsewhere`: `{"place": "questionnaire", "code", "step", "question", "person", "year"?}` or `{"place": "documents",
@@ -875,42 +1284,114 @@ The engine's `Checkup` as codes and decimal strings, plus the kind and payer of 
 page except citation titles, printed line labels and calculations (`relation`, as "9 == 1z + 2b"), and the draft
 explanation of an amendment.
 
-- Beside the engine's parts: `summary` `{income_tax: differences_found | already_changed | none_found | not_finished, fica:
-  found | possible | none_found | not_checked}`, `checked` (what was looked at: `form`, `documents` with `checks`,
-  `arithmetic` and `lines` with `count`, `fica`), `filed`, `to_confirm`, `unread`, `documents`, `count_lines` as in GET
-  `/filed`, and `root` on each line difference (root causes come first). `none_found` needs every part: each line worked
-  again, none waiting or unread, no form, copy or document left out, and the same total. `already_changed`: the lines as
-  first sent differ, and the totals after the change of the IRS or an own amendment are the recomputed ones. The
+- Beside the engine's parts: `summary` `{income_tax: differences_found | already_changed | balance_unpaid | none_found |
+  not_finished, fica: found | possible | none_found | not_checked}`, `next` (below), `checked` (what was looked at: `form`,
+  `documents` with `checks`, `arithmetic` and `lines` with `count`, `fica`), `filed`, `to_confirm`, `unread`, `documents`,
+  `count_lines` as in GET `/filed`, and `root` on each line difference (root causes come first). `none_found` needs every
+  part: each line worked again, none waiting or unread, no form, copy or document left out, and the same total.
+  `already_changed`: the lines as first sent differ, and the totals after the change of the IRS or an own amendment are the
+  recomputed ones. `balance_unpaid`: either of these two, and tax is still unpaid, which is then the headline.
+  `not_finished` too while a treaty claim that the return uses is open and, as far as is known, the only thing that differs. The
   constants are in `checkup_view.py`.
-- `form_check` has `statement` and `test_met_on`, and `totals` has `direction` and `notes` `[{code, params}]`
-  (`TOTAL_NOTES`). The page shows the notes on the first card or beside the money, never folded: a refund that has not
-  come, what a bill includes, a claim that is over or limited.
+- `with_treaty` `{questions, recomputed, difference, code, still_open}` or null: the amounts if the person claims the treaty,
+  where they are others than without it. `form_check.choice_closed` is `{code, params}` or null.
+- `form_check` has `statement`, `test_met_on`, `joint_choice_until` and `education_credit` for the sentences of its
+  conditions. `fica` has `code` and `params` when there was nothing to look at, and `withheld`, `repaid` and `amount`; each
+  finding has these three too, and `due` beside `exempt`.
+- `totals`: `as_filed`, `irs_adjusted` and `recomputed` `{total_tax, total_payments, overpaid, applied, owed, penalty, outcome:
+  {kind, amount}}` or null, then `paid`, `interest`, `refund_received`, `refund_offset`, `difference`, `still_open`, `code`,
+  `direction`, `connection` and `notes` (both `[{code, params}]`), `assumed_blank`, `federal_only`, `citations`. What is
+  open now is `still_open` alone, whichever way, and it stands on the first card whenever it is not zero. Empty is not
+  zero: then a note, or `unable`, says what is missing. The page shows the notes on the first card or beside the money,
+  never folded: a refund that has not come, what a bill includes, interest nobody named, a claim that is over or limited, a
+  treaty claim that is left out, that the figures are of other people than the return, that the IRS sent too much, that a payment
+  counts once, and that a difference is one reading alone.
+- `deadlines` `[{code, date, passed, unsure, later: [{why, until}], params, amount_limit, citations}]`. Each says
+  `deadline.<code>.passed`, `.unsure` or `.ahead`, and below it what would make it a later day. `filed_on_time`, `fica_claim` and
+  `refund_claim_payment` hang on nothing that can be open, so they are never `unsure`.
+- `not_compared` `[{form, line, code}]`: lines 36 and 38, when the filed return has them. One quiet sentence beside what
+  could not be checked; it is not counted there and does not stand in the way of `none_found`.
+- `next` `[{code, params}]` (`NEXT_CODES`): one to four things the person can do now, in this order. While an answer, a day or a
+  line is open that could still change the figures, `read_draft` and `pay_balance` are not among them. A schedule that is
+  not entered changes no figure and does not hold them back. While the open treaty claim alone makes the difference, only what
+  is due with the claim too is asked for.
+
+  | Code | When |
+  |---|---|
+  | `enter_return` | nothing of the filed return is there |
+  | `answer_irs {bill, amount}` | a letter of the IRS asks for `bill`, and `amount` of it is not owed by the new figures: the letter names the day to answer by |
+  | `answer_questions` | an open answer keeps the figures away or could change them, such as whether the return made the First-Year Choice |
+  | `settle_treaty` | whether to claim a treaty is open, or "I don't know", and it would change something. The button leads to that question |
+  | `check_residency` | another main form is expected: the visas and the days alone decide it, so they are looked at first |
+  | `enter_trips {year}` | the return made the First-Year Choice, and of the next year only a number of days is known, not the day the test was met: the questionnaire, days in the United States of that `year` |
+  | `confirm_lines` | lines to confirm or unread (`to_confirm`, `unread`), totals or a filing status that are missing (`unable`), or a schedule that is not entered (`form_not_given` in `unable`, `schedule_not_given` among the reasons) |
+  | `add_history` | what is open, or the draft, depends on what happened after filing; also the interest in a payment, whether there was more time for a return sent after its last day, whether the spouse sent a return too, and the shares of a W-2 (`fica_parts`) |
+  | `check_scholarship {amount}` | a scholarship was above the tuition and the return shows no taxable part (Schedule 1, line 8r) |
+  | `check_extension_payment {on_return, expected}` | the return and the answers name different payments with Form 4868 |
+  | `check_payments {amount}` | nothing differs, and so much more was paid than the return asks for. After a change of the return only what was paid too much once it was sent (`kind` `after_filing`) |
+  | `check_repayment` | an employer paid back more Social Security and Medicare tax than was withheld, by the entries |
+  | `check_entries` | something differs, or an entry does not fit the others (`bill_not_explained`, a box missing on a W-2). Alone when nothing else can be done and not all was compared |
+  | `read_draft` | something differs, a claim is not too late, and a draft is there or needs only lines its own page asks for. Not where the return as it was sent has the new figures and only the change of the IRS has not (then `add_history` does not ask for the draft either), unless there is money to claim |
+  | `pay_balance {amount}` | tax is unpaid |
+  | `wait_for_refund {amount}` | a refund has not come yet, or a change of the IRS or the person gives so much back |
+  | `ask_employer` | Social Security or Medicare tax was withheld in exempt time and the employer has not answered yet (no entry in `fica_repaid`), or none was withheld while it was due |
+  | `fica_claim` | the employer answered (an entry, 0 included), and an amount is still open that can be claimed in time |
+  | `ask_professional` | TaxFill does not work out this return, a reason rules the draft out for good (also a treaty claim on the return that is not worked here, and a return of the spouse's own), the time to claim is over, or the First-Year Choice was made on a late return |
+  | `file_fbar`, `check_fbar` | accounts abroad above $10,000 together, or nobody has said how much they held: FinCEN Form 114, a duty of its own. These two are never pushed off the list by the others |
+  | `keep_papers` | nothing to do: always alone |
 - While residency is open, the view has no `totals.recomputed`, no `line_diffs` and no `computed`; a test sends every
   incomplete answer set through the route and looks for a figure.
-- Order on the page: the form used and the form expected; what differs from the documents; the money
-  (as filed, adjusted by the IRS, recomputed, already paid or received, in separate columns, "federal only"); line
-  differences, root causes first and the lines that only follow folded under them; FICA in its own box with its own
-  total; dates; what could not be checked, always visible and never folded away.
+- Order on the page: what came out; what the person can do now (`next`, in its order, a verb first, with a button where the
+  app has a page for it); Social Security and Medicare tax, only when an amount was found; what is missing for the figures;
+  what could not be checked, never folded, with `not_compared` as one quiet sentence that is not counted; then the details,
+  each folded with its result beside its name: form, documents, money, lines (root causes first), sums, notes, FICA, dates,
+  what was checked. A part of the details without anything to open (FICA for somebody it does not concern) is one sentence.
 - With no difference: "No differences found in what was checked", with the list of what was checked. Never "correct",
   "right" or "ready to file". A test bans those words in both languages on this page.
 - Each difference opens to: as filed, recomputed, reason, the documents and boxes behind it, the calculation steps, the
   official source.
-- A date that has passed says what is no longer possible and what still is. It never says that a refund is certain.
-- The first card answers three questions before anything else: does the form fit the answers, is there a difference and
-  which way, what could not be checked. On a phone of 360 x 780 px all three are on the first screen (tested), so of
-  `form_check.conditions`, which come weightiest first, the card says the first two in few words (`results.form.brief.*`)
-  and the section below it says all of them in full; advice comes below the answers. FICA comes last there, as separate
-  money, and only when something was found or may be.
+- A date that has passed says what is no longer possible and what still is. It never says that a refund is certain. One that is
+  over only by what is known (`unsure`) says that it can still be in time, and with what.
+- **The first card**, in this order: one sentence with the cause or the outcome in words (`components/checkup/headline.ts`);
+  the amounts side by side ("As filed", "After the change", "Worked out again"); where it stands now, or that the income tax
+  is settled; what else the card has to say; then in one line each the form, what could not be checked if there is something, and "federal
+  only". Under the steps stands that all of this is a draft to read.
+  On a phone of 360 x 780 px everything up to where it stands now is on the first screen (tested).
+  - The sentence comes from the form and the filing status first, then from the `root` differences, the weightiest first:
+    dollars of tax before dollars of income, each reason code with a text of its own (`head.<code>`, or `head.amounts`,
+    which says the line in words). A cause that two forms have in common is said once. Two more causes follow, then a count.
+  - While the choice behind a return is open (`joint_return_without_statement`, `first_year_choice_not_recorded`,
+    `first_year_choice_day_unknown`) that is the sentence, also without a difference, and nothing is called settled.
+  - Without new figures the sentence names what is missing, never "no two totals". After a change that did not give the new
+    totals, it says that first and the causes on the first return after it.
+  - While `with_treaty` is there, the amounts have a column without the claim and one with it, the sentence is the question, and
+    where it stands now is told both ways. Its button leads to the question. Which way is the person's to decide.
+  - What is missing for new figures is a list, at most three "{name}: {what the answer decides}", then a count.
+  - A bill of the IRS that is not owed is named with its amount before anything is said to go back or to be settled.
+  - What the IRS sent too much (`irs_sent_too_much`) goes back, but is never called tax, and no interest is said to run on it.
+  - Itemized deductions that the return leaves out are named by what they are for (`head.deduction.<kind>`), not by their total.
+  - Nothing is said to have been compared before something was: no "nothing has stood out so far" on an empty checkup.
+  - Where it stands now is `connection`, then the interest. No interest is said to run while a question that can change the
+    figures is open (`answer_questions` in `next`). Empty `still_open` is "not known yet", never settled. Where the difference is
+    only a comparison (`asideNotes`: `treaty_claim_left_out`, `separate_beside_joint`, `spouse_return_left_out`), that note
+    stands there instead.
 - The results and the draft are asked for once every answer on its way is saved (`afterSaving`). What is typed on another
   page and not saved is named above the results, with the way there.
 - `/checkup/<form>.<line>` opens that difference wherever it is folded and goes to it. A line that follows from several
   causes stands in a group of its own. Every line of the new figures can be opened too, down to the boxes: it is the only
   way to see the steps when another form was filed and no line is compared.
 - "Not answered" stands only for what the filed result needs: a payment where tax was due, a refund where one was.
-- **Two directions, two texts**, chosen by `direction`, never by a sign on the page. "claim": whether to claim it is the
-  person's decision, with the date limit. "pay": the IRS says to correct such a return (Pub. 17), interest runs from the due
-  date (`deadline.interest_from`), paying sooner costs less, and a professional can help. Neither is advice to send
-  anything. A return that asked for too large a refund which has not come yet is neither.
+- **Two directions, two texts**, chosen by `direction`, never by a sign on the page: which way an amendment would go. "claim":
+  whether to claim it is the person's decision, with the date limit. "pay": the IRS says to correct such a return (Pub. 17),
+  and a professional can help. Neither is advice to send anything. Whether something is to be paid now is a sentence of its
+  own, chosen by `still_open`: interest runs from the 15th (`deadline.interest_from`), and paying sooner costs less. While that day
+  is `unsure`, interest "may already be running", and no day to pay by is named.
+  Both can stand there: "The correction lowers what you owe from $947 to $547. That is still unpaid, and interest is running."
+  Too large a refund that has not come yet is "pay" with nothing to pay.
+- The line beside the folded notes names the forms that go with the return and asks whether they were in it (`GOES_WITH`: Form 8843,
+  Schedule OI, and Schedule B where there are accounts abroad). The step of `ask_employer` names the employer and both taxes.
+- FICA shows three amounts once some was repaid: withheld without need, paid back, still open (`amount`). With `code` there is
+  only `fica.not_checked.<code>`, without steps.
 - In a split year the first card says which lines were compared and that the statement was not.
 - Tested with every answer of the fixture, in both languages: `checkup-results.test.tsx` (words, order, links, axe) and
   `e2e/checkup-results.spec.ts` (360 and 1280 px, light and dark, axe with contrast).
@@ -920,18 +1401,44 @@ explanation of an amendment.
 A button, never automatic. It says first that this is a draft to read, not a form to send, and that a refund claim is the
 person's decision. Shows the op's own result (columns A, B, C or the 1040-NR replacement), what is still missing, and
 that the state return and FICA are separate. PDF drafts come in P4. The results lead to it when there are differences and
-new figures. When a reason rules the draft out (`rulesOut`), only that is shown, not what else would be missing. Lines of one
-form that need the same are one sentence. Every line that can be missing is in `key_lines`, so there is a box to type it in
+new figures. When a reason rules the draft out (`rulesOut`), only that is shown, not what else would be missing, and what is
+still open or unpaid is said there too. The draft begins with the amounts from `connection`, then what is to be done with it
+in order: check, fill in and sign, attach, pay or wait, look at the state return. Every line that can be missing is in `key_lines`, so there is a box to type it in
 (tested in `test_checkup.py`, and from typed lines to a finished draft in `e2e/checkup-draft-real.spec.ts`).
 
-`AmendmentView`: `{op: "form_1040x" | "amend_1040nr" or null, form: "1040" | "1040-NR" or null, switch, missing: [{code,
-params}], direction, notes: [{code, params}], result or null}`. `direction` is that of the totals. `notes` are their
-`claim_time_passed`, `claim_limited` and `refund_not_arrived`, shown at the bottom line, whose figure knows neither the time
-limit nor that a refund has not come (an amended return counts it as paid out, as on line 18 of Form 1040-X). `form` is
-the main form of the new figures, `switch` says that another one was filed. A change of form goes through `amend_1040nr`
-both ways, so the page reads which way from `form`, never from `op`. For `form_1040x`, `result` has `columns` `[{line,
-label, original, net_change, correct}]` and `lines` 16 to 23; for `amend_1040nr` `corrected` (`form` and its lines),
-`comparison` by `role` and `settlement`. Both have `bottom_line` (positive: a refund), `explanation` and `citations`.
+`AmendmentView`: `{op: "form_1040x" | "amend_1040nr" or null, form: "1040" | "1040-NR" or null, switch, filed_status,
+expected_status, further, missing: [{code, params}], open_lines: [{form, line, state}], blank_fits, direction, notes:
+[{code, params}], open: [{code, params}], attach: [{form, lines: [{line, amount}]}], papers: ["W-2" | "1042-S"], states: ["CA"]
+or null, count_lines, totals, interest_from: {date, passed, unsure} or null, result or null}`. `direction` is that of the totals.
+`notes` are their `claim_time_passed`, `claim_limited`, `claim_may_be_late`, `refund_not_arrived`, `extension_payment_added` and
+`extension_payment_counted_once`, shown at the
+bottom line, whose figure knows neither the time limit nor that a refund has not come (an amended return counts it as
+paid out, as on line 18 of Form 1040-X). `form` is the main form of the new figures, `switch` says that another one was
+filed. A change of form goes through `amend_1040nr` both ways, so the page reads which way from `form`, never from `op`.
+For `form_1040x`, `result` has `columns` `[{line, label, original, net_change, correct}]` and `lines` 16 to 23; for
+`amend_1040nr` `corrected` (`form` and its lines), `comparison` by `role` and `settlement`. Both have `bottom_line`
+(positive: a refund), `explanation` and `citations`.
+
+- `totals` is that of `CheckupView`, so the page can begin with its `connection` ("You already received $585. The new
+  figures give $385, so $200 goes back."). `interest_from` is there while tax is unpaid. `filed_status` and
+  `expected_status` stand at the top when they differ. `further`: a refund was paid or is on its way, and only then a
+  refund here is a "further" one.
+- `explanation` is English, for Part II of the form: first why, then the lines.
+- `open`: an answer that is still missing and could make this draft void, at the top with the way to it:
+  `first_year_choice_not_recorded`, `first_year_choice_day_unknown`, `treaty_not_claimed {questions}`.
+- `attach`: the schedules that go with the draft, each with its new amounts (whole dollars, numbers of `count_lines` as such). For a
+  whole new return all of them, and Schedule OI and Form 8843 without amounts where they belong; for Form 1040-X the new or changed
+  ones. `papers`: which documents go in front. Both from the Instructions for Form 1040-X (12/2025), pp. 2 and 11.
+- `states`: the states with an income tax where the person lived or worked that year, for the step about the state return; an empty
+  list leaves the step out, and null (not said, or an employer in another state) keeps it general.
+- "Both of you sign" is said for a joint return only.
+- **Lines that are not settled.** `open_lines` are the lines of the filed return the draft still needs, with `state`
+  `not_given` (nobody looked at it), `unread` or `to_confirm`: the `line_not_given` and `line_not_confirmed` of `missing`.
+  Printed sums settle most lines, so the list is empty in the usual case. With `blank_fits` the page asks once whether all
+  those `not_given` are blank on the return. "All blank" is one `PUT /filed` with `{"state": "blank", "how": "typed"}` for
+  each of them beside the lines already there (`saveBlank(id, lines)`), then the draft is asked for again. "No, fill them
+  in" opens just these (`linesPath(id, lines)`). Without `blank_fits` they cannot all be blank, because the return does not
+  add up then, and only the second way is offered.
 
 ### Errors added
 
@@ -960,21 +1467,24 @@ the stored file cannot be read; it can still be deleted.
 
   | Key | What |
   |---|---|
-  | `problem.<code>`, `note.<code>`, `op.<step>` | the calculator; a problem without a text there is one of the documents: `code.<code>` |
-  | `q.<id>.<part>`, `.option.<code>`, `.option.<code>.hint` | as in the questionnaire; `.prompt.spouse` and `.prompt.dependent` where the words differ |
-  | `formcheck.`, `formcheck.condition.`, `doccheck.`, `doccheck.name.<check>`, `dochint.`, `diff.`, `fica.`, `fica.condition.`, `fica.route.`, `total.`, `total.note.`, `unable.` | `CheckupView`; a hint among the reasons is `dochint.<code>`, `follows` with `checked: false` is `diff.follows.unchecked` |
+  | `problem.<code>`, `note.<code>`, `op.<step>` | the calculator; a problem without a text there is one of the documents: `code.<code>`. `problem.<code>.<kind>.<box>`: the sentence of one box, as of a cost that the broker left blank, where the general "enter 0" would be wrong |
+  | `q.<id>.<part>`, `.option.<code>`, `.option.<code>.hint` | as in the questionnaire; `.prompt.spouse` and `.prompt.dependent` where the words differ, `.hint.resident` for a choice that a tax resident makes on another line, `.sent` for the other wording of `first_year_choice` |
+  | `items.group.<group>`; `treaty_when.<country>.<who>` | the groups of `other_items`; when a treaty usually applies |
+  | `formcheck.`, `formcheck.condition.`, `formcheck.choice_closed.`, `doccheck.`, `doccheck.name.<check>`, `dochint.`, `diff.`, `fica.`, `fica.condition.`, `fica.not_checked.`, `fica.route.`, `total.`, `total.note.`, `total.connection.`, `not_compared.`, `next.`, `unable.` | `CheckupView`; `results.next.*` has the words of a step that has to name something, and its button; a hint among the reasons is `dochint.<code>`, `follows` with `checked: false` is `diff.follows.unchecked` |
   | `questions.note.<note>`; `about.<about>`; `oi_item.<item>` | the note of a question; what a schedule is for; an item of Schedule OI in words, never its code |
-  | `deadline.<code>`, `.passed`, `.ahead` | the name of the day, and what is still possible |
+  | `deadline.<code>`, `.passed`, `.unsure`, `.ahead`; `deadline.later.<why>` | the name of the day, and what is still possible; what would make it a later day |
   | `amend.<code>`, `amendment.role.<role>`, `amendment.settlement.<name>` | `AmendmentView`; its notes are `total.note.<code>`, but `amendment.note.refund_not_arrived`, which says how the form counts that refund |
+  | `amendment.still_open.<code>`, `amendment.paper`, `amendment.attached` | what is open about a draft, a paper that goes with it, a schedule with its new amounts |
+  | `head.<reason>`, `head.<reason>_answered`, `head.not_deducted`, `head.kind.<kind>`, `results.form.brief.<condition>`, `results.now.*`, `results.first.*`, `results.detail.*` | the first card and the lines beside the folded parts, in `results.ts`. A `head` text also has `{line}` ("Tax withheld on Forms W-2 (line 25a)"), `{was}` and `{now}` |
   | `read.<code>`; `code.<code>` | the reader's notices and `params.reason` of a refusal; the errors of the routes |
-  | `line.<form>.<line>`, `column.…`, `form.<form>`, `form.short.<form>` | `lineName(form, line)` and `formKey(form)` in `i18n/lines.ts` find the key, also for a row, a column or a second copy |
+  | `line.<form>.<line>`, `column.…`, `form.<form>`, `form.short.<form>` | `lineName(form, line, year)` and `formKey(form)` in `i18n/lines.ts` find the key, also for a row, a column or a second copy. A name stands at the number that the line has in 2025; the table there says where a line from 2026 on has its name |
 
   The page turns a param into words before it goes into a text:
 
   | Param | Words |
   |---|---|
   | `question`, `questions` | `q.<id>.name`, joined with `list.separator` |
-  | `person`, `owner` | `person.taxpayer`, `person.spouse`, the dependent's name or `person.unnamed`; of `same_document` the two documents |
+  | `person`, `owner` | `person.taxpayer`, `person.spouse`, the dependent's name or `person.unnamed`; the document, or the two, that a question is about |
   | `name` (in `q.…`) | the dependent's name; the prompt is `.prompt.dependent`, or `.prompt` when only dependents are asked |
   | `document_id`, `documents`; `document`, `other` (in `q.…`) | the document as `results.paper` names it: "W-2 from Example Systems", "W-2（Example Systems）"; no space around it in a Chinese text |
   | `places` of `facts_contradict` | `place.answers` with `questions`, or `place.boxes` with `document_id` and `boxes` |
@@ -983,10 +1493,14 @@ the stored file cannot be read; it can still be deleted.
   | `residency`; `income`; `item` | `residency.<status>`; `treaty_income.<kind>`; `q.other_items.option.<item>` or `q.itemized_amounts.option.<item>` |
   | `line`, `lines` | the number printed on the form: `lineNumber` in `lib/filed.ts`, "1(h)" for "short_term.1.row03.h"; an entry of a list has none and goes by its name |
   | `relation` | the same numbers and signs, rates as percentages, dollars as money; it is empty for a step that is no formula, and then the sentence is `results.lines.arithmetic` |
-  | `box`, `boxes`, `page`, `pages` | as sent, joined with `list.separator` |
+  | `box`, `boxes`; `page`, `pages` | a box by the number that the paper of the return's year prints ("2_long_term" is 2, "14a" of a 2025 W-2 is 14), one of a pay stub by its name: `paystub.<box>` with `paystub.current` or `paystub.ytd`, and the text is then `<key>.named` where one exists, for an amount `<key>.current` or `<key>.ytd` before it; a page as sent; joined with `list.separator` |
   | `items` of `schedule_oi_open` | `oi_item.<item>`, joined with `answer.separator` because they have commas of their own |
   | `periods` | from and to as dates, both ends named; joined with `answer.separator` |
-  | `amount`, `limit`, `short_term`, `long_term`, `refund`, `paid`, `difference` (without its sign), the other `expected` | money; `last_day`, `counted_from`, `test_met_on`, `paid_on`, `filed_on`, `due` are dates |
+  | `amount`, `limit`, `short_term`, `long_term`, `refund`, `paid`, `owed`, `before`, `after`, `difference` (without its sign), the other `expected` | money; `last_day`, `counted_from`, `test_met_on`, `paid_on`, `filed_on`, `due`, `joint_choice_until`, `until` are dates |
+  | `statuses`; `about`; `kinds`; `because` | names of visas; `about.<x>`; `head.kind.<kind>`; `results.fica.because.<x>` |
+  | `check`; `kind` of `treaty_rate_not_claimed` and `treaty_rate_not_covered` | `doccheck.name.<check>`; `treaty_income.<kind>` |
+  | `seems`, `half`, `used` of the child credit | a sentence more after the reason: `diff.seems`, `diff.state_tax_limit_reduced.half`, `diff.child_credit_used`. `answered` picks one of two headlines |
+  | `old`, `full`, `cut`, `over`, `threshold`, `lowest`, `standard`, `itemized`, `each`, `on_return`, `child_amount`, `other_amount`, `used`, `bill`, `state_tax`, `wages`, `state_wages`; `income` of `state_tax_limit_reduced` | money as well. `percent`, `usual`, `children`, `others`, `people`, `days`, `needed`, `window` are numbers. The list is `_MONEY` in `checkup_view.py`; a test puts every param into one kind |
   | the amount of a line in `count_lines` | a whole number, without a dollar sign, where it is shown and where it is typed |
   | `year` of `student_arrival_in_time` | `from_year` |
 
@@ -995,13 +1509,21 @@ the stored file cannot be read; it can still be deleted.
 - Server text is codes and parameters, never prose. Official names stay in English beside the Chinese:
   "标准扣除（Standard deduction）". One official name has one Chinese name everywhere (`i18n.test.ts` has the list): Tax Table
   is 税额表, never 税率表, and Publication 519 is 第 519 号出版物.
+- Where a value in Latin letters or digits meets a Chinese character, `translate` puts the space; a text does not need one around
+  its `{name}`. Sentences are joined with `sentences` (`lib/text.ts`): no space after a Chinese stop.
+- One word for one thing, in both languages (`i18n.test.ts` bans the others): tax that the employer sent to the IRS is
+  "withheld", 预扣, and line 25a, the W-2 and the practice run each say so once. The menu, the list of parts and the page of
+  one thing have one name. Nothing speaks of "two totals".
 - Plain words for someone who has never filed. No tool, op or pitfall names.
 
 ## Look
 
-Sidebar: Home, My returns, Documents, Identity, Calculation, History, Settings. Inside a checkup, The return you filed,
+Sidebar: Home, My returns, Documents, Tax residency, Calculation, History, Settings. Inside a checkup, The return you filed,
 A few more questions and Results stand in place of Calculation; elsewhere Calculation opens the only checkup, or a
 choice of them. Home: four cards (2026 return, 2025
 checkup, amend an earlier return, practice run), then recent returns with their real stage. Footer: "Data stays on
 this computer". Calm and quiet: system fonts, one accent colour, light and dark, WCAG AA contrast, visible focus, works
 from 360 px up. An area not built yet says so plainly and is not a dead button. 2026 is labelled "estimate only".
+Of the numbered steps the first one with a page has the filled button, the others an outlined one. A drop-down list has its own
+arrow (`Select`), because Safari draws its own too low to hit. A fold inside a fold turns only its own arrow (named groups:
+`group/more`, `group/items`, `group/before`, `group/steps`).

@@ -1,4 +1,4 @@
-import type { BoxSpec, DocumentKind } from "@/lib/api";
+import type { BoxSpec, DocumentKind, DocumentList } from "@/lib/api";
 
 /** Boxes that hold the payer's own name. The page asks for the payer once and fills this box with it. */
 const PAYER_BOXES = new Set([
@@ -18,19 +18,47 @@ export function boxNumber(place: string | undefined): string | undefined {
   return place && /^Box (\w+)(?: \(.*\))?$/.exec(place)?.[1];
 }
 
-/** The boxes as one year's paper prints them. The engine keeps one label for all years, "Box 14a (before 2026: box 14)",
- *  and marks a box that came later, "Box 14b (2026 onward)". One of those that is already `used` stays. */
-export const kindForYear = (kind: DocumentKind, year: number, used: ReadonlySet<string>): DocumentKind => ({
-  ...kind,
-  boxes: kind.boxes.flatMap((box) => {
-    const from = /^Box \w+ \((\d{4}) onward\)/.exec(box.label)?.[1];
-    if (from !== undefined && year < Number(from) && !used.has(box.key)) return [];
-    const label = box.label.replace(/^Box (\w+) \((?:before (\d{4}): box (\w+)|\d{4} onward)\)/, (_, now, before, old) =>
-      `Box ${before !== undefined && year < Number(before) ? old : now}`,
-    );
+/** Boxes that no figure needs. Nobody is asked to copy them: the country of a Form 1042-S is known from the interview. */
+const NOT_ASKED: Record<string, string[]> = { "1042-S": ["13b"] };
+
+/** What a label says of the years, in the engine's wordings (printed_number in taxfill_core/extract.py):
+ *  "Box 12 (before 2022: box 11)", "Box 7 (before 2025: no number)", "Box 1b (2026 onward)", "Box 16 (through 2020)", and
+ *  for the lettered items of a Schedule K-1 "Part II item H (2021 onward; 2020: item G)". Words that are no rule stay:
+ *  "Part II line 17 (ZIP Code; 2020 onward)". */
+const PLACE = /^(Box|Part \w+ (?:item|line)|Part) (\w+) \(([^)]+)\) — /;
+const RULE = /^(?:(?:before (\d{4})|(\d{4})(?:-(\d{4}))?): (?:(?:box|item) (\w+)|no number)|(\d{4}) onward|through (\d{4}))$/;
+
+/** The label as one year's paper prints it, and whether that paper has the box at all. `number`: the box had this one then. */
+function labelFor(label: string, year: number): { label: string; there: boolean; number?: number } {
+  const [words, place, now, said] = PLACE.exec(label) ?? [];
+  const parts = (said ?? "").split("; ");
+  const rules = parts.map((part) => RULE.exec(part)).filter((rule) => rule !== null);
+  if (!words || rules.length === 0) return { label, there: true };
+  const kept = parts.filter((part) => !RULE.test(part)).join("; ");
+  const rest = `${kept && ` (${kept})`} — ${label.slice(words.length)}`;
+  const then = rules.find(([, before, from, to]) =>
+    before ? year < Number(before) : from ? year >= Number(from) && year <= Number(to ?? from) : false,
+  );
+  if (then?.[4]) return { label: `${place} ${then[4]}${rest}`, there: true, number: Number.parseInt(then[4], 10) };
+  if (then) return { label: label.slice(words.length), there: true };
+  const there = !rules.some((rule) => year < Number(rule[5] ?? 0) || year > Number(rule[6] ?? 9999));
+  return { label: `${place} ${now}${rest}`, there };
+}
+
+/** The boxes as one year's paper prints them: each with that year's number, and without the boxes that paper does not
+ *  have. A box that is already `used` stays, so that saving keeps it. */
+export function kindForYear(kind: DocumentKind, year: number, used: ReadonlySet<string>): DocumentKind {
+  const moved = new Map<string, number>();
+  const boxes = kind.boxes.flatMap((box) => {
+    const { label, there, number } = labelFor(box.label, year);
+    if (!used.has(box.key) && (!there || NOT_ASKED[kind.kind]?.includes(box.key))) return [];
+    if (number) moved.set(box.key, number);
     return [{ ...box, label }];
-  }),
-});
+  });
+  // Boxes 6 and 8 of Form 1099-K were swapped before 2026: they stand in the order of that year's paper.
+  const inOrder = boxes.filter((box) => moved.has(box.key)).sort((a, b) => moved.get(a.key)! - moved.get(b.key)!);
+  return { ...kind, boxes: boxes.map((box) => (moved.has(box.key) ? inOrder.shift()! : box)) };
+}
 
 /** Rows of box keys in the order of the paper form. Kinds not listed go two boxes to a row in the engine's order. */
 const LAYOUTS: Record<string, string[][]> = {
@@ -48,7 +76,7 @@ const LAYOUTS: Record<string, string[][]> = {
     ["15_state", "16", "17"],
     ["18", "19", "20"],
   ],
-  "1042-S": [["1", "2"], ["3a", "3b"], ["4a", "7a"], ["13l"]],
+  "1042-S": [["1", "2"], ["3a", "3b"], ["4a", "7a"], ["10"]],
   "1099-INT": [["1", "2"], ["3", "4"], ["8"]],
   "1099-DIV": [["1a", "1b"], ["2a", "3"], ["4", "5"], ["7", "12"]],
   "1099-B": [
@@ -86,6 +114,17 @@ export function layout(kind: string, boxes: BoxSpec[]): BoxSpec[][] {
   }
   if (row.length > 0) rows.push(row);
   return rows;
+}
+
+/** The papers to look for. The answers do not say who had a job, so a W-2 comes first for everyone, and for a `student`
+ *  Form 1042-S after it. */
+export function checklist({ documents, required }: DocumentList, student = false): DocumentList["required"] {
+  const first = (student ? ["W-2", "1042-S"] : ["W-2"]).map((kind) => ({
+    kind,
+    status: documents.some((d) => d.kind === kind) ? ("have" as const) : ("missing" as const),
+  }));
+  const rows = [...first, ...required.filter((r) => !first.some(({ kind }) => kind === r.kind) && r.status !== "not_applicable")];
+  return [...new Map(rows.map((r) => [r.kind + r.status, r])).values()];
 }
 
 /** W-2 box 12 is one text for the engine, "D 5000.00", and two spaces on the paper. */

@@ -28,7 +28,7 @@ from datetime import date, timedelta
 from decimal import Decimal
 from typing import Generic, Literal, TypeVar
 
-from pydantic import BaseModel, ConfigDict, Field, model_validator
+from pydantic import BaseModel, ConfigDict, Field, SerializerFunctionWrapHandler, model_serializer, model_validator
 
 from taxfill_core.calc import (
     FICA_DEPENDANT_STATUS_RE,
@@ -827,7 +827,7 @@ class DeductionsAndPaymentsYear(BaseModel):
 
 class PayrollDeductions(BaseModel):
     """What one job takes out of each paycheck, by TAX CHARACTER (JP3a) — the facts that turn gross pay into
-    W-2 boxes 1, 3 and 5. Pre-tax amounts lower box 1 (and, except the 401(k), boxes 3 and 5 too); post-tax
+    W-2 boxes 1, 3 and 5. Pre-tax amounts lower box 1 (and, except the 401(k) and 403(b), boxes 3 and 5 too); post-tax
     amounts lower nothing. Per pay period, in dollars and cents as the stub prints them."""
 
     model_config = ConfigDict(extra="forbid")
@@ -845,6 +845,20 @@ class PayrollDeductions(BaseModel):
     roth_401k: Decimal = Field(default=Decimal(0), ge=0, description="POST-tax: Roth elective deferral (box 12 AA).")
     after_tax_401k: Decimal = Field(default=Decimal(0), ge=0, description="POST-tax: after-tax plan contribution.")
     plan_loan_repayment: Decimal = Field(default=Decimal(0), ge=0, description="POST-tax: 401(k) loan repayment.")
+    pretax_403b: Decimal = Field(
+        default=Decimal(0), ge=0, description="Pre-tax elective deferral to a 403(b) plan (W-2 box 12 E).")
+    roth_403b: Decimal = Field(
+        default=Decimal(0), ge=0, description="POST-tax: Roth elective deferral to a 403(b) plan (box 12 BB).")
+
+    @model_serializer(mode="wrap")
+    def _omit_an_absent_403b(self, handler: SerializerFunctionWrapHandler):
+        # The output freeze: a record without a 403(b) is written as it always was. No return annotation, so that the
+        # JSON schema keeps the fields.
+        data = handler(self)
+        for name in ("pretax_403b", "roth_403b"):
+            if not getattr(self, name):
+                data.pop(name, None)
+        return data
 
 
 class EmploymentRecord(BaseModel):

@@ -1,4 +1,4 @@
-"""TY2026 knowledge on the finals and re-drafts read 2026-12-21. Offline; synthetic manifests only.
+"""TY2026 knowledge on the finals and re-drafts read 2026-12-21 (F4: 2026-12-23). Offline; synthetic manifests only.
 
 * F1: Form 1040-V (2026) is final (irs-prior/f1040v--2026.pdf, footer "Created 8/19/26"). Against the 5/21/26
   draft only its "Mailing Address for Payments" table changed: Arizona, Colorado, Oregon, Pennsylvania and Washington
@@ -7,11 +7,12 @@
 * F2: Pub 915 (2026) is final (irs-prior/p915--2026.pdf, Nov 13, 2026): the taxable_social_security second pass
   is recorded on it, so that block is no longer verified only against a draft.
 * F3: the draft Schedule A (2026) was re-posted at its URL as "Created 12/9/26" (lines 13 and 15 re-worded).
-* F4: the draft Form 4868 (2026) was re-posted as "Created 12/1/26"; the deadline quotes still print.
+* F4: Form 4868 (2026) is final (irs-prior/f4868--2026.pdf, posted 2026-12-23, footer "Created 12/18/26"); the
+  deadline quotes, first read on its drafts (Created 5/13/26 and 12/1/26), print on its page 2.
 * C.10: FinCEN moved its FBAR line-item instructions from /sites/default/files/ to /system/files/.
 
-The face excerpts below are verbatim pypdf text of the documents named (read 2026-12-21), just enough of each
-for the checks to fail on the wrong data without the network.
+The face excerpts below are verbatim pypdf text of the documents named (read on the dates above), just enough of
+each for the checks to fail on the wrong data without the network.
 """
 
 from __future__ import annotations
@@ -30,6 +31,7 @@ REPO_ROOT = Path(__file__).resolve().parents[3]
 YEAR = 2026
 F1040V_FINAL = "https://www.irs.gov/pub/irs-prior/f1040v--2026.pdf"
 P915_FINAL = "https://www.irs.gov/pub/irs-prior/p915--2026.pdf"
+F4868_FINAL = "https://www.irs.gov/pub/irs-prior/f4868--2026.pdf"
 SCHED_A_DRAFT = "https://www.irs.gov/pub/irs-dft/f1040sa--dft.pdf"
 FBAR_NEW = "https://www.fincen.gov/system/files/shared/FBAR%20Line%20Item%20Filing%20Instructions.pdf"
 FBAR_OLD = "https://www.fincen.gov/sites/default/files/shared/FBAR%20Line%20Item%20Filing%20Instructions.pdf"
@@ -80,8 +82,8 @@ _FINAL_1040V_PAGE1 = (
     "IRS Direct Pay ... Cat. No. 20975C Form 1040-V (2026) Created 8/19/26"
 )
 
-# Draft Form 4868 (2026), re-posted as Created 12/1/26, page 2 — verbatim.
-_F4868_REDRAFT = (
+# Form 4868 (2026), final (Created 12/18/26), page 2, and page 1's footer — verbatim.
+_FINAL_4868 = (
     "When To File Form 4868 File Form 4868 by the due date of your Form 1040, 1040-SR, 1040-NR, or 1040-SS. For a "
     "2026 calendar-year return, this is April 15, 2027, for most people. ... If you’re out of the country and file a "
     "calendar-year income tax return, you can pay the tax and file your return or this form by June 15, 2027. ... "
@@ -89,7 +91,7 @@ _F4868_REDRAFT = (
     "Form 4868 by the due date of the return. If you didn’t receive wages as an employee subject to U.S. income tax "
     "withholding, and your return is due June 15, 2027, check the box on line 9. ... Generally, we can’t extend the "
     "due date of your return for more than 6 months (October 15, 2027, for most calendar-year taxpayers). ... "
-    "Cat. No. 13141W Form 4868 (2026) Created 12/1/26"
+    "Cat. No. 13141W Form 4868 (2026) Created 12/18/26"
 )
 
 # Draft Schedule A (Form 1040) 2026: the re-post (Created 12/9/26) and the draft it replaced (Created 5/12/26),
@@ -323,26 +325,27 @@ def _cited_stamps(node, path=""):
 
 
 def test_f3_f4_no_citation_names_a_superseded_draft(data):
-    # The re-posted drafts replace the ones first read: a citation names the face served today. The dated
-    # history (comments, a note or a result saying what was first read) may still name the earlier stamps.
-    stale = [(where, v) for where, v in _cited_stamps(data) if re.search(r"5/1[23]/26|5/21/26|Aug 17, 2026", v)]
+    # The re-posted drafts and the finals replace the ones first read: a citation names the face served today. The
+    # dated history (comments, a note or a result saying what was first read) may still name the earlier stamps.
+    old = r"5/1[23]/26|5/21/26|Aug 17, 2026|4868.*12/1/26"
+    stale = [(where, v) for where, v in _cited_stamps(data) if re.search(old, v)]
     assert stale == []
 
 
-# ══ F4: the draft Form 4868 (2026) re-posted as Created 12/1/26 ═══════════════
+# ══ F4: Form 4868 (2026) final ════════════════════════════════════════════════
 
 
-def test_f4_the_deadline_quotes_print_on_the_redraft(pack, data):
-    face = _norm(_F4868_REDRAFT)
+def test_f4_the_deadline_quotes_print_on_the_final(pack, data, raw):
+    face = _norm(_FINAL_4868)
     d = pack.deadlines
     nr = data["deadlines"]["citation_1040nr"]
     for source in (d.citation.source, nr["source"]):
-        assert "Created 12/1/26" in source and "5/13/26" not in source
+        assert source.startswith("Form 4868 (2026) (Created 12/18/26), page 2, ") and "Created 12/18/26" in face
         quotes = _quoted(source)
         assert quotes
         for q in quotes:
             assert q in face, q
-    assert d.citation.url == nr["url"] == "https://www.irs.gov/pub/irs-dft/f4868--dft.pdf"
+    assert d.citation.url == nr["url"] == F4868_FINAL and "f4868--dft" not in raw
     assert d.filing_due_date == "2027-04-15"
     raw_d = data["deadlines"]
     assert "by June 15, 2027" in face and raw_d["abroad_automatic_extension_date"] == "2027-06-15"

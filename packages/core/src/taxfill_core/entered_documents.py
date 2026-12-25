@@ -24,7 +24,7 @@ from typing import Any, Literal
 
 from pydantic import BaseModel, ConfigDict, Field
 
-from taxfill_core.extract import DOC_SPECS, BoxSpec, _coerce, extract_document
+from taxfill_core.extract import DOC_SPECS, BoxSpec, _coerce, check_boxes
 from taxfill_core.knowledge import load_knowledge
 from taxfill_core.schemas.profile import IncomeDocument, Provenance
 from taxfill_core.w2_codes import code_entry, parse_box12
@@ -94,6 +94,7 @@ CHECK_CODES = (
     "basis_reported_without_term",
     "loss_not_allowed",
     "form_8949_box_disagrees",
+    "form_is_void",                  # Form 1095-A: none of its figures count, and none of the earlier form's
     "engine_finding",                # {rule, severity}: a finding of another document kind
 )
 
@@ -147,8 +148,23 @@ def _problem(code: str, **params: Any) -> EnteredDocumentError:
 
 
 # ── the boxes ────────────────────────────────────────────────────────────────
+def _boxes(kind: str) -> list[BoxSpec]:
+    """The kind's boxes. A pay stub prints each amount for the period and for the year, and the pay still to come is worked
+    from the first (compute/paystubs.py): beside a year to date that DOC_SPECS has alone stands its own box for the period."""
+    boxes = DOC_SPECS[kind].boxes
+    if kind != "paystub":
+        return boxes
+    known, out = {b.key for b in boxes}, []
+    for b in boxes:
+        now = b.key.removesuffix("_ytd") + "_current"
+        if b.key.endswith("_ytd") and now not in known:
+            out.append(BoxSpec(key=now, label=b.label.replace("year to date", "this period"), type=b.type))
+        out.append(b)
+    return out
+
+
 def _offered(kind: str) -> list[BoxSpec]:
-    return [b for b in DOC_SPECS[kind].boxes if b.type not in _ID_TYPES]
+    return [b for b in _boxes(kind) if b.type not in _ID_TYPES]
 
 
 def document_kinds() -> list[dict[str, Any]]:
@@ -157,7 +173,7 @@ def document_kinds() -> list[dict[str, Any]]:
     return [
         {
             "kind": k, "title": DOC_SPECS[k].title, "source_url": DOC_SPECS[k].source_url,
-            "owners": list(_owners(k)),
+            "owners": list(_owners(k)), "more_boxes": DOC_SPECS[k].more_boxes,
             "boxes": [{"key": b.key, "label": b.label, "type": b.type, "required": b.required} for b in _offered(k)],
         }
         for k in order
@@ -214,8 +230,11 @@ def _read_box(box: BoxSpec, value: Any, *, security: bool = False) -> str | bool
         raise bad
     text = _plain(value)
     if box.type == "money":
-        if not _MONEY.fullmatch(text):
+        digits = len(re.sub(r"[^0-9]", "", text.partition(".")[0]))
+        if not _MONEY.fullmatch(text) or digits > 9:
             raise bad
+        if digits == 9:  # an SSN typed or pasted into the wrong box: no amount here is that large
+            raise _problem("looks_like_tax_id", box=box.key)
         amount, ok = _coerce(text, "money")
         if not ok:
             raise bad
@@ -223,9 +242,10 @@ def _read_box(box: BoxSpec, value: Any, *, security: bool = False) -> str | bool
         return str(abs(cents) if cents == 0 else cents)
     if len(text) > _TEXT_MAX or not text.isprintable():
         raise bad
-    if looks_like_tax_id(_without_cusips(text) if security else text):
+    # The point of a price per share ("185.123456") is no separator of a tax ID.
+    if not (box.type == "number" and "." in text) and looks_like_tax_id(_without_cusips(text) if security else text):
         raise _problem("looks_like_tax_id", box=box.key)
-    if box.type in ("int", "state"):
+    if box.type in ("int", "number", "state"):
         coerced, ok = _coerce(text, box.type)
         if not ok:
             raise bad
@@ -239,7 +259,7 @@ def read_boxes(kind: str, raw: Mapping[str, Any]) -> dict[str, str | bool]:
     if kind not in DOC_SPECS:
         raise _problem("kind_not_available")
     problems: list[DocumentProblem] = []
-    keys = {k: b for b in DOC_SPECS[kind].boxes for k in (b.key, *b.aliases)}
+    keys = {k: b for b in _boxes(kind) for k in (b.key, *b.aliases)}
     found: dict[str, str | bool] = {}
     for key, value in raw.items():
         box = keys.get(key)
@@ -272,16 +292,24 @@ _NEVER_NEGATIVE = frozenset({"W-2", "1042-S", "1099-INT", "1099-DIV"})
 # (tax withheld, the income boxes it was taken from)
 _WITHHELD: dict[str, tuple[tuple[str, tuple[str, ...]], ...]] = {
     "W-2": (("2", ("1",)), ("17", ("16",)), ("19", ("18",))),
-    "1042-S": (("7a", ("2",)),),
+    "1042-S": (("7a", ("2",)), ("10", ("2",))),
     "1099-INT": (("4", ("1", "3", "8")),),
     "1099-DIV": (("4", ("1a", "2a", "3", "12")),),
     "1099-B": (("4", ("1d", "13")),),
+    "paystub": (("federal_withholding_ytd", ("gross_ytd",)), ("state_withholding_ytd", ("gross_ytd",))),
 }
-# (part, whole): the recipient instructions print the first as a part of the second.
 _STATES = frozenset(
     "AL AK AZ AR CA CO CT DE DC FL GA HI ID IL IN IA KS KY LA ME MD MA MI MN MS MO MT NE NV NH NJ NM NY NC ND OH OK OR PA "
     "RI SC SD TN TX UT VT VA WA WV WI WY PR GU VI AS MP".split())
-_PART_OF: dict[str, tuple[tuple[str, str], ...]] = {"1099-DIV": (("1b", "1a"), ("5", "1a"))}
+# (part, whole): the recipient instructions print the first as a part of the second.
+_PART_OF: dict[str, tuple[tuple[str, str], ...]] = {
+    "1099-DIV": (("1b", "1a"), ("5", "1a")), "1099-NEC": (("1b", "1"), ("1d", "1")),
+    "1099-MISC": (("13a", "3"), ("14", "3")), "1099-K": (("1c", "1a"),),
+    # of a pay stub those that check_boxes does not compare
+    "paystub": tuple((f"{name}_current", f"{name}_ytd") for name in (
+        "state_withholding", "pretax_401k", "roth_401k", "pretax_403b", "roth_403b", "section_125", "hsa", "health_fsa",
+        "dependent_care_fsa", "commuter")),
+}
 
 
 def check_document(kind: str, boxes: Mapping[str, str | bool], tax_year: int) -> list[DocumentCheck]:
@@ -388,16 +416,18 @@ _BY_RULE = {
     ("V27", ("12", "2")): "basis_reported_without_term",
     ("V27", ("7",)): "loss_not_allowed",
     ("V27", ("applicable_8949_checkbox",)): "form_8949_box_disagrees",
+    ("V34", ("void",)): "form_is_void",
 }
 
 
 def _engine_findings(
     kind: str, boxes: Mapping[str, str | bool], year: int, add: Callable[..., None],
 ) -> None:
-    """extract_document's own warnings and errors as codes. Its "info" findings say where a box goes on the return,
-    which is not something to look at again."""
+    """The warnings and errors of the checks behind extract_document as codes. Their "info" findings say where a box goes
+    on the return, which is not something to look at again."""
     keys = [b.key for b in _offered(kind)]
-    for found in extract_document("entered", kind, dict(boxes), tax_year=year).findings:
+    read = {b.key: boxes[b.key] for b in DOC_SPECS[kind].boxes if b.key in boxes}
+    for found in check_boxes(kind, read, year):
         if found.severity == "info":
             continue
         # A finding may name a printed box that DOC_SPECS splits ("2" is 2_short_term and 2_long_term, "12" is 12a-12d).
@@ -566,13 +596,13 @@ def _store(
 
 
 def _without_pairs(ws: Workspace, doc_id: str) -> dict[str, Any] | None:
-    """The questionnaire file without what was said of this document and another being the same paper, or None when it
-    has nothing of the kind. The answer was about the figures of that time."""
+    """The questionnaire file without what was said of this document and another one, that they are the same paper or about
+    the same job, or None when it has nothing of the kind. The answer was about the names and figures of that time."""
     interview = ws.load_interview() or {}
 
     def stale(key: str) -> bool:
-        pair, _, question = key.partition(".")
-        return question == "same_document" and doc_id in pair.split("+")
+        pair = key.partition(".")[0].split("+")
+        return len(pair) == 2 and doc_id in pair
 
     answers, unknown = interview.get("return_answers") or {}, interview.get("unknown") or []
     if not any(map(stale, [*answers, *unknown])):
@@ -599,8 +629,8 @@ def update_document(
     ws: Workspace, doc_id: str, *, revision: str, owner: str = "taxpayer", payer: str | None = None,
     boxes: Mapping[str, Any] | None = None, now: str = "",
 ) -> EnteredDocument:
-    """Replace the owner, the payer and all boxes; the kind stays. A change of any of them drops the ``same_document``
-    answers about this document. Raises :class:`WorkspaceConflictError` when ``revision`` is not the stored one."""
+    """Replace the owner, the payer and all boxes; the kind stays. A change of any of them drops the answers about this
+    document and another one. Raises :class:`WorkspaceConflictError` when ``revision`` is not the stored one."""
     with ws._writing():
         before = _existing(ws, doc_id)
         if ws.entered_revision(doc_id) != revision:

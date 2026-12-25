@@ -25,7 +25,7 @@ PHILADELPHIA_SIT_2023 = ("https://www.phila.gov/media/20240102133536/2023-School
                          "95afef5a9a96679c83c58db90b50c3e88d8db7dc346209729fdcd5bf34f8e88e")
 OR_40_N_2023 = ("https://www.oregon.gov/dor/forms/FormsPubs/form-or-40-n_101-048_2023.pdf",
                 "3c8df6a2c139fbbda3377198618033991f05b51918240594b2b48a8915fb73fe")
-SCHEDULE_H_2025 = ("https://www.irs.gov/pub/irs-pdf/f1040sh.pdf",  # the final 2025 revision (not irs-dft)
+SCHEDULE_H_2025 = ("https://www.irs.gov/pub/irs-prior/f1040sh--2025.pdf",  # the final 2025 revision; irs-pdf/ serves 2026 now
                    "d04de932bd7d960ba09b3a913cde9bf35c1deec34c5c9b51cdff8c0b1bfdf83a")
 # Phase K JK15b (2026-10-25), the fix wave: blanks the shipped packs pin (formpacks/federal/2025/sched_c, f2555)
 SCHEDULE_C_2025 = ("https://www.irs.gov/pub/irs-prior/f1040sc--2025.pdf",

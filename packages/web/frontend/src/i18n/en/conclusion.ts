@@ -42,7 +42,9 @@ export const conclusion = {
   "conclusion.count.third": "{year}: {days} days, one third counted",
   "conclusion.count.sixth": "{year}: {days} days, one sixth counted",
   "conclusion.count.total": "Total: {total}. The test needs 183.",
-  "conclusion.count.exempt": "Days on a student or scholar visa that do not count are already left out.",
+  "conclusion.count.none": "{year}: {days} days here, 0 counted because of student or scholar status",
+  "conclusion.count.none_so_far": "{year}: {days} days here so far, 0 counted because of student or scholar status",
+  "conclusion.count.part": "{row} ({days} days here, less those in student or scholar status)",
   "conclusion.starts": "Tax residency would start on {date}. In special cases it can start later.",
 
   "limits.title": "Can TaxFill prepare it?",
@@ -66,6 +68,7 @@ export const conclusion = {
     "Someone who becomes a tax resident in {next} can sometimes choose to be treated as a resident for the last part of {year}. Then {year} becomes a split year, without the standard deduction. More conditions apply, such as 31 days in a row in the US, and it can rarely be undone.",
   "choice.first_year_choice.next_met": "The days so far in {next} already pass that year’s day test.",
   "choice.first_year_choice.days": "See or enter the days in {next}",
+  "choice.first_year_choice.closed": "You already sent Form 1040-NR, so the First-Year Choice for {year} is normally closed.",
   "choice.section_6013.title": "Treating a nonresident spouse as a resident",
   "choice.section_6013.body":
     "A couple where one spouse is a US citizen or resident can choose to have both treated as residents for all of {year} and file together. The income of both, from anywhere in the world, is then taxed in the US. The choice can affect later years too (section 6013).",

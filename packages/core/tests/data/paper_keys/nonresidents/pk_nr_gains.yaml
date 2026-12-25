@@ -1,0 +1,191 @@
+# PAPER KEY. The amounts are in the hand case; the cells here are everything else that is printed.
+# Social security numbers are printed as 9 digits. Boxes without a comb (every schedule) also take 999-88-0105.
+id: pk_nr_gains
+case: ni06_capital_gain_183_days_or_more
+goal: file
+people:
+  taxpayer: {first: Farah, last: Namuna, ssn: '999-88-0105', occupation: Student}
+contact: {street: 500 Namuna Lane, apt: '9', city: Dallas, state: TX, zip: '75201', phone: 214-555-0105, email: farah@example.com}
+bank: null
+paper_facts:
+  citizen of in 2025: India
+  country where Farah claimed residence for tax purposes in 2025: India
+  resident of India just before coming to the United States to study: 'yes'
+  can be claimed as a dependent by someone else: 'no'
+  ever applied for a green card (Form I-485, DS-230 or DS-260): 'no'
+  took any other step toward a green card in 2025: 'no'
+  ever a U.S. citizen: 'no'
+  ever a green card holder: 'no'
+  visa on December 31, 2025: F-1
+  ever changed visa type or status: 'no'
+  first day in the United States: '2023-08-10'
+  trips out of the United States in 2025: one; left on June 10, came back on July 1; 20 full days away (June 11 to June 30)
+  days in the United States in 2023: 144 (August 10 to December 31)
+  days in the United States in 2024: 366
+  days in the United States in 2025: 345 (365 less 20; the day of leaving and the day of return count)
+  visa held in each earlier year: F-1 in 2023 and 2024; not in the United States from 2019 to 2022
+  exempt as a student, teacher or trainee in how many calendar years: 3 (2023, 2024, 2025)
+  last U.S. income tax return before this one: 2024, Form 1040-NR
+  sale 1: 100 shares of Sample Motors Inc., bought March 11, 2024, sold August 20, 2025
+  sale 2: 50 shares of Example Foods Corp., bought January 15, 2025, sold September 5, 2025
+  kind of shares: shares of U.S. companies in a private account; not a U.S. real property company; no wash sale
+  tax withheld on the sales: none
+  loss carried over from 2024: none
+  return is for a trust: 'no'
+  total pay from everywhere was 250,000 or more: 'no'
+  school attended in 2025: Example State University, 1 Campus Way, Dallas, TX 75205, 214-555-0110
+  director of the program: Dr. Alex Sample, Director, M.S. in Data Science, 1 Campus Way, Dallas, TX 75205, 214-555-0111
+  IRS sent an identity protection PIN: 'no'
+  wants another person to talk to the IRS about the return: 'no'
+  digital assets: 'no'
+packet:
+- form: f1040nr
+  sequence: ''
+  why: Nonresident all year with U.S. wages (i1040nr 2025 p. 8, Table A, 1). The front sheet; the schedules go behind it.
+  cells:
+    name.first: Farah
+    name.last: Namuna
+    identifying_number: '999880105'
+    mailing_address.street: 500 Namuna Lane
+    mailing_address.apt: '9'
+    mailing_address.city: Dallas
+    mailing_address.state: TX
+    mailing_address.zip: '75201'
+    filing_status.single: true
+    digital_assets.no: true
+    third_party_designee.no: true
+    occupation: Student
+    phone: 214-555-0105
+    email: farah@example.com
+  left_blank_on_purpose:
+    special_processing.other: none of the four boxes in the top row applies
+    mailing_address.foreign_country: the address is in the United States
+    dependent_1.first_name: no dependents
+    1k: 'no income is exempt by a treaty; Article 21(2) of the India treaty gives a deduction, not an exemption'
+    7a: 'the sales are not connected with a U.S. business; they stand on Schedule NEC, not on Schedule D ("Report property sales or exchanges that are effectively connected with a U.S. business on Schedule D", margin of Schedule NEC)'
+    35b: no refund, so no bank numbers (35b, 35c, 35d) and no foreign mailing address for a check (35e)
+    '38': no penalty for paying too little during the year, because line 37 (768) is less than 1,000 (i1040gi 2025 p. 65, Line 38)
+    third_party_designee.name: the answer above is No
+    identity_protection_pin: only a person who got a 6-digit number from the IRS fills it (i1040gi 2025 p. 66)
+- form: sched_nec
+  sequence: 7B
+  why: >-
+    Net gains of a nonresident who was in the United States at least 183 days in the year are taxed here (i1040nr 2025
+    p. 44, Lines 16 Through 18; Pub. 519 (2025) p. 32).
+  cells:
+    name: Farah Namuna
+    identifying_number: '999880105'
+    16.row1.a: 100 sh. Sample Motors Inc.
+    16.row1.b: 03/11/2024
+    16.row1.c: 08/20/2025
+    16.row1.d: 11000
+    16.row1.e: 6000
+    16.row1.g: 5000
+    16.row2.a: 50 sh. Example Foods Corp.
+    16.row2.b: 01/15/2025
+    16.row2.c: 09/05/2025
+    16.row2.d: 2800
+    16.row2.e: 4000
+    16.row2.f: 1200
+  left_blank_on_purpose:
+    16.row1.f: 'column (f) only when (e) is more than (d)'
+    16.row2.g: 'column (g) only when (d) is more than (e)'
+    d.rate: the rate for gains is 30 percent, column (c); no treaty rate
+    12.type: no other income
+- form: sched_oi
+  sequence: 7C
+  why: Every filer of Form 1040-NR completes it (i1040nr 2025 p. 2; "Answer all questions", face of the schedule). Item G and item H also show the 345 days on which the tax of Schedule NEC rests.
+  cells:
+    name: Farah Namuna
+    identifying_number: '999880105'
+    a: India
+    b: India
+    c.no: true
+    d1.no: true
+    d2.no: true
+    e: F-1 Academic Student
+    f.no: true
+    g.visit_1.entered: 01/01/25
+    g.visit_1.departed: 06/10/25
+    g.visit_2.entered: 07/01/25
+    h.2023: '144'
+    h.2024: '366'
+    h.2025: '345'
+    i.yes: true
+    i.details: 2024, Form 1040-NR
+    j.no: true
+    k.no: true
+  left_blank_on_purpose:
+    f.details: the answer to F is No
+    g.canada: only for people who live in Canada or Mexico and commute to work in the United States
+    g.visit_2.departed: Farah was in the United States on December 31 (i1040nr 2025 p. 45, Item G)
+    j.grantor.no: the second question of J is only for a trust
+    k.alt_method.no: the second question of K is only for people who checked Yes above it
+    treaty_1.country: 'item L is for income a treaty exempts, with an amount in column (d) that also goes to line 1k. A standard deduction exempts no income, so item L stays empty (see doubts)'
+    m1: no rental income from U.S. real property
+- form: f8843
+  sequence: '102'
+  why: Farah leaves out 345 student days for the residency test (Form 8843 (2025) p. 3, Who Must File; Pub. 519 (2025) p. 8). A return is filed, so the form is attached to it.
+  cells:
+    name.first: Farah
+    name.last: Namuna
+    identifying_number: '999880105'
+    1a: Information provided on Form 1040-NR
+    4b: '345'
+    '9': Example State University, 1 Campus Way, Dallas, TX 75205, 214-555-0110
+    '10': Dr. Alex Sample, Director, M.S. in Data Science, 1 Campus Way, Dallas, TX 75205, 214-555-0111
+    '11.2023': F
+    '11.2024': F
+    12.no: true
+    13.no: true
+  left_blank_on_purpose:
+    tax_period.beginning: calendar year 2025
+    home_country_address: filled only when the form is filed by itself (face of the form)
+    mailing_address: the same rule
+    1b: lines 1b to 4a stay empty, because line 1a says that Form 1040-NR has the information
+    '5': Part II is for teachers and trainees on J or Q visas
+    '11.2022': Farah was not in the United States yet
+    '14': the answer to line 13 is No
+    '15': Parts IV and V do not apply; the signature on page 2 belongs only to a form that is filed by itself
+statements: []
+by_hand:
+- 'Write "Standard Deduction Allowed Under U.S.-India Income Tax Treaty" in the space to the left of line 12 of Form 1040-NR (Pub. 519 (2025) p. 40, Worksheet 5-1, line 7). The form has no cell for these words; write them in small print next to the line or let the program print them there.'
+- Sign Form 1040-NR at "Your signature" on page 2 in ink and write the date (i1040gi 2025 p. 66).
+- 'Only when paying by check: fill in the voucher Form 1040-V (2025); there is no pack for it. Line 1 SSN 999-88-0105, line 3 768.00, line 4 name and address as on the return.'
+papers_to_attach:
+- One copy of Form W-2 (Copy B) to the front of Form 1040-NR (i1040nr 2025 p. 23, Assemble Your Return).
+- 'Form 1099-B is not attached. The list of papers for the front (i1040nr 2025 p. 23) does not name it, and no tax was withheld on it. Farah keeps it.'
+- 'No Schedule D and no Form 8949: they are for gains connected with a U.S. business (margin of Schedule NEC, line 16).'
+- 'No Form 8833: the India article is for a student (exception 2) (i1040nr 2025 p. 46; Form 8833 (Rev. 12-2022) p. 3; Reg. section 301.6114-1(c)(1)(iv)).'
+sign:
+- Farah signs and dates Form 1040-NR. Form 8843 is not signed when it goes with the return.
+pay:
+- Amount 768, due April 15, 2026.
+- 'Online (what the IRS recommends): IRS Direct Pay or the IRS online account, reason "Balance due", form 1040, year 2025. Then no voucher, and the return goes to the no_payment address.'
+- 'By check or money order of a U.S. bank: payable to "United States Treasury", amount written as $ 768.00, and on it name, address, daytime phone, SSN and "2025 Form 1040-NR" (Form 1040-V (2025) p. 1; i1040nr 2025 p. 23).'
+- Check and Form 1040-V go loose in the envelope (Form 1040-V (2025) p. 1). Then the packet goes to the with_payment address.
+mail:
+  no_payment: [Department of the Treasury, Internal Revenue Service, 'Austin, TX 73301-0215', USA]
+  with_payment: [Internal Revenue Service, P.O. Box 1303, 'Charlotte, NC 28201-1303', USA]
+  use: with_payment when a check is in the envelope; no_payment when the 768 was paid online
+due: 2026-04-15
+due_rule: 'Wages with U.S. income tax withholding: April 15, 2026 (i1040nr 2025 p. 12).'
+keep:
+- A copy of the signed return with all sheets, the W-2, Form 1099-B with the pages that show what was bought and sold, and the proof of mailing.
+- 'Keep them 3 years from the due date or the filing date, or 2 years from the payment, whichever is later (i1040gi 2025 p. 82). Papers that show the cost of shares still held are kept longer.'
+- Boarding passes or passport stamps for June 10 and July 1, 2025, I-94 history, and I-20s.
+working:
+- 'Order of sheets: Form 1040-NR, 7B, 7C, 102 (i1040gi 2025 p. 67).'
+- 'No Schedule A (Form 1040-NR): with the standard deduction of the India treaty itemized deductions are not allowed ("provided you do not claim itemized deductions", Pub. 519 (2025) p. 39).'
+- 'Item G: 01/01/25 because Farah was here on January 1; left 06/10/25; came back 07/01/25; no last date because Farah was here on December 31 (i1040nr 2025 p. 45). The table is read across: first pair, left half, first row; second pair, left half, second row.'
+- 'Item H: "any day that you''re physically present ... at any time" (p. 45). June 10 and July 1 count. 365 - 20 = 345.'
+- 'Item H, 2023: August 10 to 31 is 22, September 30, October 31, November 30, December 31, together 144 days.'
+- 'Form 8843 line 4b: 345, the days of actual presence that are left out. Days abroad were never days of presence.'
+- 'The same 345 days are left out for residency but count for the 183-day rule on gains (Pub. 519 (2025) p. 32). Both papers must show the same number.'
+- 'Line 16 columns (b) and (c) are printed "mm/dd/yyyy", so four digits for the year; item G of Schedule OI is printed "mm/dd/yy", so two digits.'
+- 'Column (f) holds a loss as a plain number; the parentheses are printed only on line 17.'
+doubts:
+- 'Item L for the India standard deduction: "If you''re claiming exemption from income tax under a U.S. income tax treaty ... you must provide all the information requested in item L" (i1040nr 2025 p. 45). Article 21(2) gives the same exemptions, reliefs or reductions as residents have, which is a deduction here and no exempt amount. Neither the instructions nor Pub. 519 say to fill item L for it. Some preparers write India, 21(2), 0 and 0.'
+- 'The India words have no cell in the pack. Without them the reader sees 15,750 on line 12 and no Schedule A; the letter that follows asks for the reason.'
+- 'Schedule NEC line 16 asks for "Kind of property and description (if necessary, attach statement of descriptive details not shown below)". Number of shares and name are given; a broker statement is not asked for.'
+- 'The gain is U.S. income only if Farah''s tax home is in the United States (the hand case has this doubt). Nothing on the packet states the tax home.'

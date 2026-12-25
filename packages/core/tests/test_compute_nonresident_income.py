@@ -5,13 +5,14 @@ from test_compute_nonresident import (  # noqa: F401 - the fixture works by bein
     amounts,
     codes,
     facts,
+    left_open,
     noted,
     person,
     slip,
     w2,
 )
 
-from taxfill_core.compute_return import FactDocument, compute_return
+from taxfill_core.compute_return import FactDocument, OutOfScope, compute_return
 
 
 def doc(kind, id_="d", **boxes):
@@ -33,7 +34,17 @@ def test_dividends_on_a_1099_whole_form():
                                 doc("1099-DIV", "e", b1a="500.50"), **CLAIM))
     assert amounts(done, "sched_nec") == {"1a.a": 1501, "13a": 1501, "14a": 150, "15": 150}
     assert amounts(done) == {"23a": 150, "23d": 150, "24": 150, "25b": 100, "25d": 100, "33": 100, "37": 50}
-    assert done.scope_id == "nonresident_income" and "payer_treated_as_us_person" in noted(done)
+    assert done.scope_id == "nonresident_income" and "payer_form_depends_on_status" in noted(done)
+
+
+@pytest.mark.parametrize("next_year, code", [
+    ("nonresident", "payer_treated_as_us_person"), ("resident", "payer_form_fits_now"), (None, "payer_form_depends_on_status")])
+def test_the_form_for_the_payer_goes_by_the_status_of_today(next_year, code):
+    # Instructions for Form W-8BEN (Rev. October 2021): "Do not use Form W-8BEN if ... You are a U.S. citizen ... or other U.S.
+    # person, including a resident alien individual. Instead, use Form W-9".
+    who = person("China").model_copy(update={"next_year": next_year})
+    done = compute_return(facts("China", dividends(b1a="1000"), residency=who, **CLAIM))
+    assert {n for n in noted(done) if n.startswith("payer_")} == {code}
 
 
 @pytest.mark.parametrize("country,answers,column,tax,rate", [
@@ -45,6 +56,16 @@ def test_the_rate_on_1000_of_dividends(country, answers, column, tax, rate):
     done = compute_return(facts(country, dividends(b1a="1000"), **answers))
     assert amounts(done, "sched_nec") == {f"1a.{column}": 1000, f"13{column}": 1000, f"14{column}": tax, "15": tax}
     assert done.entries.get("sched_nec", {}).get("d.rate") == rate
+
+
+def test_a_treaty_rate_nobody_decided_on():
+    # 1,000 x 30%, as without the claim, and the note names the question.
+    done = compute_return(facts("China", dividends(b1a="1000"), **US))
+    assert amounts(done, "sched_nec")["15"] == 300 and "treaty_rates_not_claimed" not in noted(done)
+    assert left_open(done) == {"treaty_not_claimed": ["taxpayer.treaty_investment_rates"]}
+    # Wages and dividends: one note for both questions.
+    both = compute_return(facts("China", w2(b1="30000", b2="2000"), dividends(b1a="1000"), **US))
+    assert left_open(both) == {"treaty_not_claimed": ["taxpayer.treaty_exemption", "taxpayer.treaty_investment_rates"]}
 
 
 def test_wages_and_dividends_together():
@@ -63,6 +84,26 @@ def test_a_1042_s():
     assert (amounts(done)["25g"], done.outcome.kind, done.outcome.amount) == (270, "refund", 100)
 
 
+def test_the_credit_of_a_1042_s_is_box_10():
+    # f1042s: "10 Total withholding credit (combine boxes 7a, 8, and 9)"; i1040nr (2025), p. 22, Line 25g: "The withholding credit
+    # should be shown in box 10". Dividends 1,000 x 30% = 300 of tax in each case.
+    def outcome(**boxes):
+        done = compute_return(facts("Brazil", slip(b1="06", b2="1000", b3b="30.00", **boxes)))
+        assert amounts(done)["24"] == 300
+        return amounts(done).get("25g"), done.outcome.kind, done.outcome.amount
+
+    assert outcome(b7a="300") == (300, "even", 0)
+    assert outcome(b7a="400", b10="300") == (300, "even", 0)            # 100 repaid in the year (box 9): no credit for it
+    assert outcome(b7a="100", b10="300") == (300, "even", 0)            # 200 withheld by another agent (box 8)
+    assert outcome(b7a="300", b10="0") == (None, "owed", 300)           # all of it repaid
+    # Box 10 is filled in on every form, so an empty one was not typed yet: it is asked for and never taken from box 7a.
+    given = facts("Brazil", FactDocument(id="s", kind="1042-S", boxes={"1": "06", "2": "1000", "7a": "300"}))
+    with pytest.raises(OutOfScope) as asked:
+        compute_return(given)
+    assert [(p.code, p.params) for p in asked.value.problems] == [("document_box_missing", {"document_id": "s", "box": "10"})]
+    assert codes(facts("Brazil", slip(b1="06", b2="1000", b7a="300", b10="-300"))) == {"negative_amount"}
+
+
 def test_interest_a_treaty_frees():
     # i1040nr p. 19: on line 1k and Schedule OI, but on Schedule NEC column (d) at 0% when tax was withheld.
     done = compute_return(facts("Canada", slip(b1="1", b2="700", b3a="04"), treaty_investment_rates="claim"))
@@ -70,7 +111,13 @@ def test_interest_a_treaty_frees():
     done = compute_return(facts("Canada", slip(b1="1", b2="700", b7a="210"), treaty_investment_rates="claim"))
     assert amounts(done, "sched_nec") == {"2c.d": 700, "13d": 700, "14d": 0, "15": 0}
     assert done.entries["sched_nec"] == {"d.rate": "0"} and done.outcome.amount == 210 and "1k" not in amounts(done)
+    # Withheld by another agent (box 8), so box 7a is 0 and box 10 is not; and withheld here and repaid in the year (box 9).
+    for paid, credit in (("0", "70"), ("70", "0")):
+        done = compute_return(facts("Canada", slip(b1="1", b2="700", b3a="04", b7a=paid, b10=credit), treaty_investment_rates="claim"))
+        assert amounts(done, "sched_nec") == {"2c.d": 700, "13d": 700, "14d": 0, "15": 0} and "1k" not in amounts(done)
     assert codes(facts("China", slip(b1="1", b2="700", b3a="04"), treaty_investment_rates="claim")) == {"facts_contradict"}
+    # The payer shows it as exempt by treaty: only the person's own claim says whether 30% is due on it.
+    assert codes(facts("Canada", slip(b1="1", b2="700", b3a="04"))) == {"treaty_investment_rates"}
 
 
 def test_interest_that_is_not_taxed():
@@ -135,7 +182,6 @@ def test_treaties_and_gains():
 
 # ── refusals ─────────────────────────────────────────────────────────────────
 def test_refusals():
-    assert codes(facts("China", dividends(b1a="10"), **US)) == {"treaty_investment_rates"}
     assert codes(facts("Brazil", dividends(b1a="10"), dividends_from_us_companies=False)) == {"dividend_source_not_covered"}
     assert codes(facts("Brazil", dividends(b1a="10", b2a="5"), **US)) == {"box_not_covered"}
     assert codes(facts("Brazil", doc("1099-B", b1c="03/04/2025", b1d="10"), tax_home_in_us=True)) == {"document_box_missing"}

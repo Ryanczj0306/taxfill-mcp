@@ -2,25 +2,29 @@ import { CircleAlert, CircleCheck } from "lucide-react";
 import { useId, type ReactNode } from "react";
 import type { Words } from "@/components/checkup/words";
 import { Sources } from "@/components/common";
-import { Checkbox, Choices, Field, MoneyInput, More, Problem } from "@/components/fields";
+import { Choices, DateInput, Field, MoneyInput, More, Problem } from "@/components/fields";
 import { ConflictNote, questionAnchor, UnknownNote } from "@/components/interview/question-card";
+import { ItemList } from "@/components/return-questions/item-list";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { keyOr, useI18n, type MessageKey, type Params } from "@/i18n";
 import type { ApiError, ReturnQuestion, ReturnQuestions } from "@/lib/api";
 import { useCardFocus } from "@/lib/card-focus";
-import { formatMoney } from "@/lib/format";
+import { formatDate, formatMoney } from "@/lib/format";
 import { keyOf, type AnswerStore } from "@/lib/interview-store";
-import { printMoney, readMoney } from "@/lib/money";
 import { countries } from "@/lib/places";
-import { amountProblem, isElection, toValue, type AmountsDraft, type ItemsDraft } from "@/lib/return-questions";
+import { amountProblem, isElection, isReadable, type AmountsDraft, type ItemsDraft } from "@/lib/return-questions";
 import { noteText, type T } from "@/lib/text";
 
 type Store = AnswerStore<ReturnQuestion, ReturnQuestions>;
 
 /** The words of a question for the person it is about. */
 export function sayQuestion(t: T, words: Words, q: ReturnQuestion) {
-  const whose = q.person === "spouse" ? ".spouse" : q.person.startsWith("dependent_") ? ".dependent" : "";
+  const whose =
+    // In a checkup the First-Year Choice is behind the person: what counts is whether the return that was sent made it.
+    q.id === "first_year_choice" && q.control === "yes_no"
+      ? ".sent"
+      : q.person === "spouse" ? ".spouse" : q.person.startsWith("dependent_") ? ".dependent" : "";
   const params: Params = {
     year: words.year,
     next: words.year + 1,
@@ -51,6 +55,9 @@ export function ReturnQuestionCard({
   problem,
   conflict,
   showProblems,
+  filed,
+  treaty,
+  resident,
 }: {
   question: ReturnQuestion;
   store: Store;
@@ -59,14 +66,21 @@ export function ReturnQuestionCard({
   conflict?: boolean;
   /** Point out what is unfinished: only once the person tries to go on. */
   showProblems: boolean;
+  /** The option that stands on the return that was sent. It is named, and not picked for anyone. */
+  filed?: string;
+  /** When the treaty usually applies, a paragraph for each kind of person. */
+  treaty?: string[];
+  /** The answers make the person a tax resident: some choices are then made on other lines. */
+  resident?: boolean;
 }) {
   const { t, locale } = useI18n();
   const id = useId();
-  const { say, prompt, option } = sayQuestion(t, words, question);
+  const { say, prompt, option: named } = sayQuestion(t, words, question);
+  const option = (code: string) => (code === filed ? t("questions.same_as_filed", { name: named(code) }) : named(code));
   const draft = store.draftOf(question);
   const editing = store.isEditing(question);
   const election = isElection(question);
-  const unfinished = toValue(question, draft) === undefined;
+  const unfinished = !isReadable(question, draft);
   const refusal = problem && (problem.code === "invalid_request" ? t("code.answer_not_readable") : noteText(t, problem, locale));
   const [help, why] = [say("help"), say("why")];
   const country = question.treaty && (countries(locale).find((c) => c.code === question.treaty!.country)?.name ?? question.treaty.country);
@@ -76,7 +90,7 @@ export function ReturnQuestionCard({
     "aria-invalid": wrong ? (true as const) : undefined,
   };
   const note = question.note && keyOr(`questions.note.${question.note}`, "q.other.prompt");
-  const card = useCardFocus(questionAnchor(keyOf(question)));
+  const card = useCardFocus(questionAnchor(keyOf(question)), store.leave);
 
   return (
     <section
@@ -86,8 +100,9 @@ export function ReturnQuestionCard({
     >
       <div className="flex items-start justify-between gap-3">
         <h3 id={`${id}-prompt`} className="text-lead font-semibold">
-          {question.control === "money" && question.state !== "unknown" ? <label htmlFor={`${id}-control`}>{prompt}</label> : prompt}
+          {["money", "date"].includes(question.control) && question.state !== "unknown" ? <label htmlFor={`${id}-control`}>{prompt}</label> : prompt}
         </h3>
+        {question.optional && question.state === "open" && !editing && <Badge className="mt-1">{t("questions.can_skip")}</Badge>}
         {question.state === "answered" && !editing && (
           <Badge className="mt-1 gap-1">
             <CircleCheck aria-hidden="true" className="size-3.5 text-accent" />
@@ -107,21 +122,23 @@ export function ReturnQuestionCard({
           {t(question.problem === "facts_contradict" ? "questions.contradicts" : "questions.not_readable")}
         </p>
       )}
-      {(election || question.optional) && (
+      {country && <p className="mt-3 text-small">{t("answer.pair", { name: t("questions.treaty"), value: country })}</p>}
+      {treaty?.map((text) => (
+        <p key={text} className="mt-2 max-w-[38rem] text-small">
+          {text}
+        </p>
+      ))}
+      {election && (
         <div className="mt-3 max-w-[38rem] space-y-1 text-small">
           {question.optional && <p>{t("questions.optional")}</p>}
-          {election && (
-            <p>
-              <span className="font-medium">{t("questions.your_choice")}</span> {t("questions.your_choice_help")}
-            </p>
-          )}
+          <p className="font-medium">{t("questions.your_choice")}</p>
+          <p>{t("questions.your_choice_help")}</p>
         </div>
       )}
-      {country && <p className="mt-3 text-small">{t("answer.pair", { name: t("questions.treaty"), value: country })}</p>}
 
       {conflict && (
         <ConflictNote
-          other={describe(t, question, option)}
+          other={describe(t, locale, question, named)}
           onMine={() => store.settle(question, "mine")}
           onTheirs={() => store.settle(question, "theirs")}
         />
@@ -137,7 +154,7 @@ export function ReturnQuestionCard({
             editing={editing}
             onChange={(next, now) => store.edit(question, next, now)}
             option={option}
-            hint={(code) => say(`option.${code}.hint`)}
+            hint={(code) => (resident ? say(`option.${code}.hint.resident`) : undefined) ?? say(`option.${code}.hint`)}
             none={say("none")}
             labelledBy={`${id}-prompt`}
             inputId={`${id}-control`}
@@ -173,7 +190,7 @@ export function ReturnQuestionCard({
 }
 
 /** A saved answer in one line. */
-export function describe(t: T, { control, state, value }: ReturnQuestion, option: (code: string) => string): string {
+export function describe(t: T, locale: string, { control, state, value }: ReturnQuestion, option: (code: string) => string): string {
   if (state === "unknown") return t("interview.dont_know");
   if (state === "open" || value === null) return t("answer.none");
   switch (control) {
@@ -183,6 +200,8 @@ export function describe(t: T, { control, state, value }: ReturnQuestion, option
       return option(String(value));
     case "money":
       return formatMoney(String(value));
+    case "date":
+      return formatDate(String(value), locale);
     case "items":
       return (value as string[]).length === 0 ? t("questions.none_of_these") : (value as string[]).map(option).join(t("answer.separator"));
     case "amounts": {
@@ -247,38 +266,24 @@ function ControlFor({
           <MoneyInput id={inputId} value={draft as string} onValue={(typed) => onChange(typed)} {...about} />
         </span>
       );
+    case "date":
+      return (
+        <span className="block max-w-72">
+          <DateInput id={inputId} value={draft as string} onValue={(typed) => onChange(typed)} {...about} />
+        </span>
+      );
     case "items": {
       const items = draft as ItemsDraft;
-      const put = (change: Partial<ItemsDraft>) => onChange({ ...items, ...change, done: false });
       return (
         <div role="group" aria-labelledby={labelledBy} aria-describedby={about["aria-describedby"]}>
-          <div className="grid gap-x-6 sm:grid-cols-2">
-            {question.options.map((code) => (
-              <Checkbox
-                key={code}
-                label={
-                  <>
-                    {option(code)}
-                    {hint(code) && <span className="block text-fine text-muted">{hint(code)}</span>}
-                  </>
-                }
-                checked={items.picked.includes(code)}
-                onChange={(event) =>
-                  put({
-                    none: false,
-                    picked: question.options.filter((o) => (o === code ? event.target.checked : items.picked.includes(o))),
-                  })
-                }
-              />
-            ))}
-          </div>
-          <div className="mt-2 border-t border-line pt-2">
-            <Checkbox
-              label={none ?? t("questions.none_of_these")}
-              checked={items.none}
-              onChange={(event) => put({ none: event.target.checked, picked: [] })}
-            />
-          </div>
+          <ItemList
+            options={question.options}
+            items={items}
+            option={option}
+            hint={hint}
+            none={none ?? t("questions.none_of_these")}
+            onPick={(change) => onChange({ ...change, done: false })}
+          />
           <SaveList
             editing={editing}
             ready={items.none || items.picked.length > 0}
@@ -298,17 +303,7 @@ function ControlFor({
               const typed = amounts.typed[code] ?? "";
               return (
                 <Field key={code} label={option(code)} hint={hint(code)} problem={amountProblem(typed) && t("doc.bad_money")}>
-                  {(ids) => (
-                    <MoneyInput
-                      {...ids}
-                      value={typed}
-                      onValue={(text) => put(code, text)}
-                      onBlur={() => {
-                        const amount = readMoney(typed);
-                        if (amount && printMoney(amount) !== typed) put(code, printMoney(amount));
-                      }}
-                    />
-                  )}
+                  {(ids) => <MoneyInput {...ids} value={typed} onValue={(text) => put(code, text)} />}
                 </Field>
               );
             })}
@@ -327,7 +322,7 @@ function SaveList({ editing, ready, onSave }: { editing: boolean; ready: boolean
       <Button variant={editing && ready ? "primary" : "outline"} disabled={!editing || !ready} onClick={onSave}>
         {t("questions.save_list")}
       </Button>
-      {editing && ready && <p className="text-small font-medium">{t("doc.unsaved")}</p>}
+      {editing && ready && <p className="text-small font-medium">{t("questions.list_unsaved")}</p>}
     </div>
   );
 }

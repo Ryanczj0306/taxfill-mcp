@@ -107,11 +107,11 @@ the cache lookup. A backtest over a whole year is a shell loop over `formpacks/f
 ## The 2026-12-17 backtest
 
 Every federal pack present in both years: 35 forms for 2024 -> 2025 (all but FinCEN 114, which has no pack) and 36
-for 2025 -> 2026. **Skipped: 2026 Schedule A and Form 4868**, which are still pinned to IRS drafts whose
-`irs-dft` URL now serves a different file (sha256 `cb9d9e8d...` and `e8a27f83...`, not the pinned digests; re-checked
-after the review fixes, same result), so their truth blanks could not be obtained. They need JT6's re-pin, not a
-change here. The other 56 blanks missing from the cache were downloaded from their pinned
-irs.gov URLs, checked against the packs' sha256 and seeded.
+for 2025 -> 2026. **Skipped: 2026 Schedule A and Form 4868**, which were then pinned to IRS drafts whose
+`irs-dft` URL had come to serve a different file (sha256 `cb9d9e8d...` and `e8a27f83...`, not the pinned digests;
+re-checked after the review fixes, same result), so their truth blanks could not be obtained. They needed JT6's
+re-pin, not a change here (done since: both on 2026-12-21, Form 4868 to its final on 2026-12-23). The other 56 blanks
+missing from the cache were downloaded from their pinned irs.gov URLs, checked against the packs' sha256 and seeded.
 
 | rollover | forms | bindings | auto-accepted | wrong auto-accepts | review items (critical / high / medium / low) | lost bindings | new widgets | relations open |
 |---|---|---|---|---|---|---|---|---|

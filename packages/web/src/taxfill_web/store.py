@@ -27,6 +27,8 @@ def make_root(root: Path) -> None:
 
 # What SQLite reports for a file that is damaged, is not a database, or lacks our table or one of its columns.
 _UNUSABLE = {sqlite3.SQLITE_CORRUPT, sqlite3.SQLITE_NOTADB, sqlite3.SQLITE_ERROR}
+# Seconds to wait for another program that holds the file. TaxFill's own writes meet at the year's lock.
+_WAIT = 1.0
 
 
 class YearStore:
@@ -37,9 +39,9 @@ class YearStore:
 
     @contextlib.contextmanager
     def _writing(self) -> Iterator[sqlite3.Connection]:
-        # Created here, not by SQLite, for the mode; SQLite gives its journal the mode of the database.
-        os.close(os.open(self.path, os.O_RDWR | os.O_CREAT, 0o600))
-        db = sqlite3.connect(self.path, timeout=5.0, isolation_level=None)
+        # Created here, not by SQLite, for the mode; SQLite gives its journal the mode of the database. Never behind a link.
+        os.close(os.open(self.path, os.O_RDWR | os.O_CREAT | getattr(os, "O_NOFOLLOW", 0), 0o600))
+        db = sqlite3.connect(self.path, timeout=_WAIT, isolation_level=None)
         try:
             db.execute("PRAGMA secure_delete = ON")
             db.execute("BEGIN IMMEDIATE")  # the table, its version and the row are committed together; close() rolls back
@@ -65,7 +67,7 @@ class YearStore:
         """Open the file once as SQLite wants it for that. The caller holds the year's lock."""
         if self.interrupted():
             with contextlib.suppress(sqlite3.Error, OSError):
-                db = sqlite3.connect(f"{self.path.absolute().as_uri()}?mode=rw", uri=True, timeout=5.0)
+                db = sqlite3.connect(f"{self.path.absolute().as_uri()}?mode=rw", uri=True, timeout=_WAIT)
                 try:
                     db.execute("SELECT count(*) FROM sqlite_master").fetchone()
                 finally:
@@ -79,7 +81,7 @@ class YearStore:
         if not self.path.is_file():
             return {}
         try:
-            db = sqlite3.connect(f"{self.path.absolute().as_uri()}?mode=ro", uri=True, timeout=5.0)
+            db = sqlite3.connect(f"{self.path.absolute().as_uri()}?mode=ro", uri=True, timeout=_WAIT)
             try:
                 return {(rid, created): kind for rid, created, kind in
                         db.execute("SELECT return_id, created, kind FROM returns")}
@@ -89,15 +91,17 @@ class YearStore:
             return {}
 
     def remember(self, return_id: str, kind: str, created: str) -> None:
-        """Save a return's kind. A file that cannot be used is replaced: it holds nothing but this."""
-        try:
-            self._insert(return_id, kind, created)
-        except sqlite3.DatabaseError as exc:
-            if getattr(exc, "sqlite_errorcode", 0) & 0xFF not in _UNUSABLE:
-                raise
-            for suffix in ("-journal", "-wal", "-shm", ""):
-                self.path.with_name(self.path.name + suffix).unlink(missing_ok=True)
-            self._insert(return_id, kind, created)
+        """Best effort, for ``meta.json`` has the kind too. A file that cannot be used is replaced: it holds nothing but this.
+        One that is held, locked away or of a newer version is left as it is."""
+        with contextlib.suppress(sqlite3.Error, OSError):
+            try:
+                self._insert(return_id, kind, created)
+            except sqlite3.DatabaseError as exc:
+                if getattr(exc, "sqlite_errorcode", 0) & 0xFF not in _UNUSABLE:
+                    raise
+                for suffix in ("-journal", "-wal", "-shm", ""):
+                    self.path.with_name(self.path.name + suffix).unlink(missing_ok=True)
+                self._insert(return_id, kind, created)
 
     def _insert(self, return_id: str, kind: str, created: str) -> None:
         with self._writing() as db:

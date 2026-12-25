@@ -532,20 +532,15 @@ def test_sched_e_declares_all_four_whole_line_combine_relations(pack_path: Path)
     """The pack's relation note promised every all-plain-operand combine; it now keeps it.
 
     26 ("Combine lines 24 and 25") and 41 ("Combine lines 26, 32, 37, 39, and
-    40") have all-plain mapped operands and are stated unconditionally on the
-    printed face, but only 32 and 37 were declared while the header claimed
-    those were the only two that qualified. Losses are submitted SIGNED
+    40") have all-plain mapped operands, but only 32 and 37 were declared while
+    the header claimed those were the only two that qualified. Losses are submitted SIGNED
     (filler._render_money never writes accountant parens), so the pre-printed
     "( )" on lines 25/31/36 does not change the arithmetic — 32 and 37 already
     depended on that, via 31 and 36.
     """
     pack = load_pack(pack_path)
-    expected = [
-        "26 == 24 + 25",
-        "32 == 30 + 31",
-        "37 == 35 + 36",
-        "41 == 26 + 32 + 37 + 39 + 40",
-    ]
+    total = "41 == (26 + 32 + 37 + 39 + 40) * min(1.0, max(41, -41, 32, -32, 37, -37, 39, -39, 40, -40))"
+    expected = ["26 == 24 + 25", "32 == 30 + 31", "37 == 35 + 36", total]
     assert sorted(pack.relations) == sorted(expected), (
         f"sched_e {pack.tax_year} declares {sorted(pack.relations)}; expected "
         f"{sorted(expected)} — if a printed line changed, re-read the blank and update "
@@ -562,7 +557,21 @@ def test_sched_e_declares_all_four_whole_line_combine_relations(pack_path: Path)
     # And a wrong total is caught, so the relations are not vacuous.
     broken = {**signed, "41": 615}
     statuses = {c.relation: c.status for c in relations(pack, broken)}
-    assert statuses["41 == 26 + 32 + 37 + 39 + 40"] == "FAIL", statuses
+    assert statuses[total] == "FAIL", statuses
+
+    # Line 26: "If Parts II, III, and IV, and line 40 ... do not apply to you, also enter this amount on Schedule 1".
+    def line_41(values):
+        (check,) = [c for c in relations(pack, values) if c.relation == total]
+        return check.status, check.rhs
+
+    for rentals in (10_000, -10_000):
+        assert line_41({"24": rentals, "26": rentals}) == ("PASS", 0)
+        assert line_41({"26": rentals, "41": rentals}) == ("PASS", rentals)
+        assert line_41({"26": rentals, "41": 9000}) == ("FAIL", rentals)
+        # With an amount in another part, line 41 has to be filled in. The two parts may cancel each other out.
+        for other in ("32", "37", "39", "40"):
+            assert line_41({"26": rentals, other: -3000}) == ("FAIL", rentals - 3000)
+            assert line_41({"26": rentals, other: -rentals}) == ("PASS", 0)
 
 
 # ---------------------------------------------------------------------------
@@ -1485,6 +1494,28 @@ def test_jt0a_a_draft_pack_passes_the_golden_test_in_rehearsal_mode(tmp_path: Pa
         fill_form(_harness_pack(), values, blank, tmp_path / "x.pdf", rehearsal=True)
 
 
+def test_a_rehearsal_on_a_final_form_does_not_call_the_form_a_draft(tmp_path: Path):
+    """2026-12-23: 32 of the 39 federal 2026 packs are on finals, and their rehearsal still printed "DRAFT FORM" and
+    warned of a "draft Created None". What is not ready is the year."""
+    from taxfill_core.filler import PLANNING_STAMP, REHEARSAL_STAMP  # noqa: PLC0415
+    from taxfill_core.stamp import stamp_check  # noqa: PLC0415
+    draft = _draft_pack()
+    final = draft.model_copy(update={"source_status": "final", "draft_created": None,
+                                     "source_url": "https://www.irs.gov/pub/irs-prior/ftest--2026.pdf"})
+    blank, values = _harness_blank(tmp_path), synthetic_values(final)
+    out = {}
+    for name, pack in (("final", final), ("draft", draft)):
+        result = fill_form(pack, values, blank, tmp_path / f"{name}.pdf", rehearsal=True)
+        out[name] = next(w for w in result.warnings if "NOT FOR FILING" in w)
+    assert PLANNING_STAMP == "REHEARSAL — PLANNING ONLY — NOT FOR FILING"
+    assert out["final"].startswith(PLANNING_STAMP) and "open for planning only" in out["final"]
+    assert "DRAFT" not in out["final"] and "None" not in out["final"]
+    assert out["draft"].startswith(REHEARSAL_STAMP) and f"(draft Created {draft.draft_created})" in out["draft"]
+    assert stamp_check(tmp_path / "final.pdf", PLANNING_STAMP)["ok"]
+    assert not stamp_check(tmp_path / "final.pdf", REHEARSAL_STAMP)["ok"]
+    assert stamp_check(tmp_path / "draft.pdf", REHEARSAL_STAMP)["ok"]
+
+
 def test_jt0a_mcp_fill_form_still_refuses_the_draft_year(tmp_path: Path, monkeypatch):
     from taxfill_core.knowledge import ProvisionalPackError  # noqa: PLC0415
     from taxfill_mcp import server  # noqa: PLC0415
@@ -1872,7 +1903,8 @@ def test_jt5a_the_near_ports_read_their_drafts():
     niit = load_pack(REPO_ROOT / "formpacks/federal/2026/f8960/pack.yaml")
     assert {(p.form, draft_created(p)) for p in (se, ext, niit)} == {
         ("Schedule SE (Form 1040)", "4/27/26"), ("4868", "12/1/26"), ("8960", "6/1/26")}
-    # Form 4868's draft was re-created 12/1/26 (first read "Created 5/13/26"): the same widgets, re-pinned 2026-12-21.
+    # Form 4868's draft was re-created 12/1/26 (first read "Created 5/13/26"), its final posted 2026-12-23: the same
+    # widgets both times.
     # Schedule SE's draft (Created 4/27/26) became the final on 2026-11-03: see test_jt6_* below.
     fields = {f.line: f.field for f in se.fields}
     assert (fields["5a"], fields["8a"]) == ("Page1[0].f1_10[0]", "Page1[0].f1_14[0]")      # the ReadOrder wrappers went
@@ -1952,7 +1984,7 @@ def test_jt5c_the_8843_and_schedule_a_nr_drafts():
     assert {pf.line for pf in old.fields if pf.line.startswith("7.")} == {f"7.{y}" for y in range(2019, 2025)}
     sa = _fed_pack(2026, "sched_a_nr")
     assert draft_created(sa) == "5/18/26"
-    assert "1b == min(1a, 40400)" in sa.relations            # the draft's "$40,400" (2025: $40,000)
+    assert "1b == min(1b, 1a, 40400)" in sa.relations        # the draft's "$40,400" (2025: $40,000)
 
 
 def test_the_2025_schedule_c_27a_27b_keys_follow_the_printed_rows():
@@ -1987,9 +2019,15 @@ def test_jt5d_schedule_a_renumbers_the_gift_and_other_lines():
     assert {"16.type", "17"}.isdisjoint(f) and "16.type" in {pf.line for pf in old.fields}
     radio = [(pf.line, pf.on_state) for pf in new.fields if pf.group == "line18_limited"]
     assert radio == [("18.not_limited", "/1"), ("18.may_be_limited", "/2")]
-    # Line 18 is not a relation (the "Yes" answer prices it on the unposted worksheet); both legs are printed.
+    # Line 18 is not a relation (the "Yes" answer prices it on the unposted worksheet).
     assert not any(r.startswith("18 ==") for r in new.relations)
-    assert set(new.cross_form) == {"2 == f1040.11b", "18 == f1040.12e"}
+
+
+@pytest.mark.parametrize("year", [2023, 2024, 2025, 2026])
+def test_schedule_a_is_not_held_against_form_1040(year):
+    """Line 2 is empty without medical costs, and the total is not the deduction of Form 1040 when a filer who took the
+    standard deduction attaches Schedule A to a California return, or in a year with two residencies."""
+    assert _fed_pack(year, "sched_a").cross_form == []
 
 
 def test_jt5d_schedule_c_splits_the_address_and_line_16():
@@ -2282,7 +2320,7 @@ def test_jt6_every_ledger_row_is_its_packs_pin_and_the_pack_stays_rehearsal_only
         assert row["draft_url"] == f"https://www.irs.gov/pub/irs-dft/{row['stem']}--dft.pdf", pid
         assert row["draft_sha256"] != row["final_sha256"] and row["draft_created"] and row["final_posted"], pid
         # Keep the original comparison verdict for audited manual remaps.
-        if pid in {"federal/2026/" + name for name in ("sched_b", "f5329", "f8863", "f8938", "f8959")}:
+        if pid in {"federal/2026/" + name for name in ("sched_b", "f4868", "f5329", "f8863", "f8938", "f8959")}:
             assert row["verdict"] == "needs_remap", pid
         else:
             assert row["verdict"] in ("identical", "geometry_moved") and row["words_changed"] == 0, pid

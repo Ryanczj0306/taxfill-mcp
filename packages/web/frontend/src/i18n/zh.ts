@@ -90,10 +90,12 @@ export const zh: Messages = {
   "home.new.title": "2026 年报税",
   "home.new.body": "这是 2027 年初要提交的那一份。2026 年的表格和数字还没有全部定稿，所以目前只能估算。",
   "home.checkup.title": "2025 年报税检查",
-  "home.checkup.body": "2025 年的税已经报过了？把那份报税表和你自己的文件逐行对比。",
+  "home.checkup.body": "检查 2025 年已经报过的税。表用对了吗？多交了还是少交了？",
+  "home.checkup.ready": "准备好：W-2、提交过的报税表、出入境日期、国税局来信（如果有）。可以随时停下来，以后接着填。",
   "home.amend.title": "更正以前的报税",
   "home.amend.body": "发现已经提交的报税表有错？先准备好更正申报（Form 1040-X）需要的信息和文件。",
-  "home.not_built": "现在可以回答身份问题、输入税务文件。计算数字的功能还没做好。",
+  "home.amend.use_checkup": "要更正 {year} 年的报税，请用“{year} 年报税检查”。它会做出 Form 1040-X 的草稿。",
+  "home.not_built": "现在可以回答税务居民身份的问题、输入税务文件。计算数字的功能还没做好。",
   "home.start": "开始",
   "home.start_label": "开始：{title}",
   "home.continue": "继续",
@@ -125,7 +127,7 @@ export const zh: Messages = {
 
   "stage.empty": "还没有填写内容",
   "stage.documents": "已有税务文件",
-  "stage.profile": "已有身份信息",
+  "stage.profile": "已有税务居民身份的回答",
   "stage.filed": "已有交过的报税表",
   "stage.positions": "已有报税选择",
   "stage.drafts": "已有草稿",
@@ -143,6 +145,7 @@ export const zh: Messages = {
   "create.year_hint": "指赚到这笔钱的那一年，不是提交报税表的那一年。",
   "create.year_estimate": "{year}（仅供估算）",
   "create.submit": "新建",
+  "create.open_checkup": "前往“{year} 年报税检查”",
   "create.busy": "正在新建…",
 
   "delete.title": "要删除“{title}”吗？",
@@ -165,6 +168,7 @@ export const zh: Messages = {
   "return.later.checkup": "输入你已经提交的报税表，和你的文件逐行对比，找出对不上的金额。",
   "return.later.amend": "填写哪里错了、查看对退税的影响，以及生成更正申报表（Form 1040-X）的草稿。",
   "return.estimate": "2026 年仅供估算。官方的 2026 年表格和数字还没有全部定稿，在那之前，TaxFill 不会生成任何可以提交的 2026 年表格。",
+  "return.already_filed": "{year} 年的税已经报过，想检查一下？",
   "return.none_yet": "这个页面没有检查过你的任何数字，所以不能说明这份报税有没有问题。",
 
   "soon.coming": "以后这里会有",
@@ -204,7 +208,7 @@ export const zh: Messages = {
   "practice.next": "下一步：{title}",
   "practice.back": "上一步",
   "practice.restart": "重新开始",
-  "practice.finish": "完成",
+  "practice.finish": "检查我自己的 {year} 年报税",
   "practice.load_failed": "没能加载练习",
   "practice.sources": "官方依据",
 
@@ -228,7 +232,7 @@ export const zh: Messages = {
   "p1.reason.other": "具体原因见下面的官方依据。",
   "p1.note": "这里的“居民”只是报税用的说法，不代表有绿卡，也不会影响签证。",
 
-  "p2.intro": "工资税表（W-2）由雇主在每年 1 月发出，上面写着你去年拿了多少工资，以及已经从工资里扣了多少税。",
+  "p2.intro": "工资税表（W-2）由雇主在每年 1 月发出，上面写着你去年拿了多少工资，以及预扣了多少税，也就是雇主先从工资里扣下、替你交给国税局（IRS）的税。",
   "p2.from": "来自 {issuer}",
   "p2.box": "第 {box} 格",
   "p2.box.1": "工资、小费和其他报酬（Wages, tips, other compensation）",

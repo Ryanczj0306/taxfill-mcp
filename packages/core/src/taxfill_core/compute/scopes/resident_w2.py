@@ -3,15 +3,18 @@
 Computed: the standard deduction with age and blindness, and of a filer someone can claim as a dependent, Schedule 1-A's
 deduction for people 65 or older, the tax,
 Additional Medicare Tax (Form 8959), uncollected Social Security and Medicare tax (W-2 codes A, B, M, N), the credit for
-too much Social Security tax from two or more employers, the earned income credit without a child, and payments beside
-withholding. Whatever else could change the return refuses: a credit that may be due, itemized deductions that may be
-larger, a treaty exemption the person wants.
+too much Social Security tax from two or more employers, the earned income credit without a child and who is paid it
+(Schedule 3-A), and payments beside withholding. Whatever else could change the return refuses: a credit that may be due,
+itemized deductions that may be larger, a gift that counts without itemizing, a treaty exemption the person claims
+(``resident_common`` works a student's).
 
 Alternative minimum tax is not figured because it cannot apply here: the income is wages and the standard deduction is
-the one add-back. For single, Form 6251 (2025) takes 26% (28% over $239,100) of wages over $88,100, an exemption that
-shrinks from $626,350; the regular tax on the same wages is higher everywhere (test_compute_return.py scans it).
+the one add-back. For single, Form 6251 takes 26% (28% over $239,100 in 2025, $244,500 in 2026) of wages over an exemption
+($88,100; $90,100) that shrinks from $626,350 by 25% (2025) and from $500,000 by 50% (2026); the regular tax on the same
+wages is higher everywhere (test_compute_return.py scans it).
 
-Read 2026-12-22: Instructions for Form 1040 (2025), pp. 23-46 and 106-117; Schedule 1-A, 2 and 3 (2025); Form 8959."""
+Read 2026-12-22: Instructions for Form 1040 (2025), pp. 23-46 and 106-117; Schedule 1-A, 2 and 3 (2025); Form 8959. For
+2026: Form 1040, Schedules 1-A, 2 and 3, Form 8959, and the drafts of the instructions and of Schedule 3-A."""
 from __future__ import annotations
 
 from datetime import date
@@ -19,13 +22,13 @@ from decimal import Decimal
 from typing import Any
 
 from taxfill_core import calc
-from taxfill_core.compute import shared, w2
+from taxfill_core.compute import resident_treaty, shared, w2
 from taxfill_core.compute.engine import ANY_BOX, Check, Scope, law, money, source
 from taxfill_core.compute.models import ComputedReturn, FactDocument, Note, Problem, ReturnFacts
 from taxfill_core.compute.sheet import Sheet, answer, line
-from taxfill_core.knowledge import Citation, list_treaty_countries, load_treaty, normalize_treaty_country
+from taxfill_core.knowledge import Citation
 
-__all__ = ["SCOPE", "TREATY_NOTES", "check_treaty", "treaty_state"]
+__all__ = ["SCOPE"]
 
 ME = "taxpayer"
 STATUS = "single"
@@ -55,9 +58,9 @@ def _standard(facts: ReturnFacts, born: date) -> tuple[int, list[Citation]]:
         claimed=bool(_says(facts, "claimed_as_dependent")), earned=_wages(facts))
 
 
-def _eic_in_reach(facts: ReturnFacts, born: date) -> bool:
-    """Wages and age leave a credit possible: Instructions, Step 4 question 2 (p. 41) and Step 5 question 3 (p. 42)."""
-    return shared.eic_in_reach(facts.year, _wages(facts), _wages(facts), 0) and shared.eic_age(facts.year, born)
+def _eic_income(facts: ReturnFacts) -> bool:
+    """Step 1, question 1 (p. 40). Wages are the whole income here, so question 3 of Step 5 is the same one."""
+    return shared.eic_income_below_limit(facts.year, _wages(facts), 0)
 
 
 # ── what keeps the return out ────────────────────────────────────────────────
@@ -84,28 +87,37 @@ def _check(check: Check) -> None:
     shared.check_paystubs(check)
     w2.check_w2s(check, documents, born)
     check.need("claimed_as_dependent")
-    for question in ("marketplace_insurance", "foreign_accounts"):
-        if check.need(question):
+    for question, said in (("marketplace_insurance", check.need("marketplace_insurance")),
+                           ("foreign_accounts", shared.foreign_accounts(check))):
+        if said:
             check.refuse("answer_not_covered", question=question, person=ME)
     for item in check.need("other_items") or ():
         check.refuse("item_not_covered", item=item)
     shared.check_payments(check)
     shared.check_box14_told(check, documents)
-    check_treaty(check)
-    items = shared.check_words(check, "itemizable_items", "itemized_amounts")
+    resident_treaty.check_treaty(check, worked=False)
+    s = Sheet(facts.year)
+    shared.work_authorization(s, "f1040", check, (ME,))
+    shared.main_home_in_us(check, (ME,))  # offered here, so that a note says when nobody has answered
+    items = shared.check_words(check, "itemizable_items", "itemized_amounts") or {}
+    if items.get("charity") and s.prints("f1040", "gifts"):
+        check.refuse("itemized_deductions_not_covered")
     if born is None or blind is None or any(money(d, "1") is None for d in documents) or not documents:
         return  # nothing below can be judged without these
-    _check_itemizing(check, documents, born, items or {})
+    _check_itemizing(check, documents, born, items)
     _check_credits(check, documents, born)
+    if not check.problems and s.prints("f1040", "credits_held_back") and _eic_income(facts) and shared.eic_age(facts.year, born):
+        _work(facts, check)  # only the finished lines tell whether a part of the credit is paid out: Schedule 3-A
 
 
 def _check_itemizing(check: Check, documents: list[FactDocument], born: date, items: dict[str, Decimal]) -> None:
     """Refuse when Schedule A could beat the standard deduction. The total here is the most it could be."""
-    tax = law(check.facts.year).tax
-    local = sum((money(d, b) or Decimal(0) for d in documents for b in ("17", "19")), w2.box14_state_taxes(documents))
+    # With what is no state tax: where that alone would decide, resident_common says why it does not.
+    local = sum(shared.state_tax_boxes(documents).values(), sum(a for *_, a in shared.no_state_tax(documents)))
     local += sum(items.get(k, Decimal(0)) for k in ("state_local_tax", "real_estate_tax", "personal_property_tax"))
-    medical = items.get("medical", Decimal(0)) - tax.schedule_a.medical_agi_floor_rate * _wages(check.facts)
-    most = min(local, Decimal(tax.salt_cap["cap"])) + max(medical, Decimal(0)) + sum(
+    year = check.facts.year
+    medical = items.get("medical", Decimal(0)) - shared.schedule_a_figures(year).medical_agi_floor_rate * _wages(check.facts)
+    most = min(local, Decimal(law(year).tax.salt_cap["cap"])) + max(medical, Decimal(0)) + sum(
         items.get(k, Decimal(0)) for k in ("mortgage_interest", "charity", "other"))
     if most > _standard(check.facts, born)[0]:
         check.refuse("itemizing_may_be_larger")
@@ -113,71 +125,34 @@ def _check_itemizing(check: Check, documents: list[FactDocument], born: date, it
 
 def _check_credits(check: Check, documents: list[FactDocument], born: date) -> None:
     facts, wages = check.facts, _wages(check.facts)
-    eic = _eic_in_reach(facts, born)
+    eic = _eic_income(facts)
     if eic or _born_65(facts, born):
         valid = check.need("ssn_valid_for_work")
-        if eic and valid is not False:
+        if eic and valid is not False and shared.eic_age(facts.year, born):
             home, child = check.need("main_home_in_us"), check.need("eic_child_of_another")
             if home is not False and child is not True:
                 # Step 4, question 6 (p. 42): household.dependent_taxpayer has the rule and its exception.
                 claimed = _says(facts, "claimed_as_dependent") and check.need("claimant_has_to_file") is not False
-                if not claimed and check.need("eic_disallowed_before"):
+                if not claimed and wages and check.need("eic_disallowed_before"):
                     check.refuse("eic_after_disallowance_not_covered")  # Form 8862, p. 43
     if _standard(facts, born)[0] < wages:
         shared.check_savers_credit(check, documents, ME, wages)
 
 
-def check_treaty(check: Check) -> None:
-    """A treaty can exempt wages of someone who is a U.S. resident by now. The choice is the person's."""
-    if treaty_state(check.facts) == "ask":
-        if check.need("treaty_exemption") == "claim":
-            check.refuse("treaty_claim_not_covered")
-    elif treaty_state(check.facts) == "country":
-        check.need("citizenship")
-
-
-# What a resident reads about a treaty that the figures do not use, by ``treaty_state``.
-TREATY_NOTES = {"ask": "treaty_exemption_not_claimed", "unread": "treaty_not_checked",
-                "teacher": "treaty_teacher_not_checked"}
-
-
-def treaty_state(facts: ReturnFacts) -> str | None:
-    """'ask' when a shipped treaty exempts wages of a student (F, J, M, Q) or a teacher or researcher (J, Q) and excepts
-    the article from its saving clause; 'country' when the citizenship is missing; 'unread' for a country without a
-    treaty file here; 'teacher' when such an article for teachers and researchers exists and the visa (H-1B, O-1) does
-    not say whether the person is one."""
-    held = [s.strip().upper() for s in facts.residency.statuses_in_year]
-    if facts.residency.citizen or not held:
-        return None
-    exchange = any(s.startswith(shared.EXCHANGE) for s in held)
-    if facts.residency.country is None:
-        return "country" if exchange else None
-    if normalize_treaty_country(facts.residency.country) not in list_treaty_countries():
-        return "unread" if exchange else None
-    treaty = load_treaty(facts.residency.country)
-    student, teacher = treaty.student, treaty.teacher_researcher
-    if exchange and student is not None and student.saving_clause_exception and student.compensation_limit and (
-            shared.student_time(facts) != "past"):
-        return "ask"
-    if teacher is not None and teacher.saving_clause_exception:
-        if any(s.startswith(("J-1", "Q-1")) and "STUDENT" not in s for s in held):
-            return "ask"
-        return "teacher" if any(s.startswith(("H-1B", "O-1")) for s in held) else None
-    return None
-
-
 # ── the forms ────────────────────────────────────────────────────────────────
-def _compute(facts: ReturnFacts) -> ComputedReturn:
+def _work(facts: ReturnFacts, check: Check) -> tuple[Sheet, list[Note]]:
     s, documents, notes = Sheet(facts.year), _w2s(facts), []
     f, born, blind = "f1040", _says(facts, "birth_date"), bool(_says(facts, "blind"))
     s.tick(f, "filing_status.single")
     s.tick(f, "digital_assets.no")
-    if _says(facts, "main_home_in_us"):
+    shared.work_authorization(s, f, check, (ME,))
+    if shared.main_home_in_us(check, (ME,)):
         s.tick(f, "main_home_in_us")
 
     # income
     s.add_boxes(f, "1a", shared.boxes(documents, "1"))
     s.forms[f]["1a"].source.citations.append(source(facts.year, "wages"))
+    resident_treaty.not_claimed(s, facts)
     for name in ("1z", "9", "11a", "11b"):
         s.derive(f, name)
 
@@ -206,7 +181,7 @@ def _compute(facts: ReturnFacts) -> ComputedReturn:
     if "sched_2" in s.forms:
         s.derive("sched_2", "21")
         s.copy(f, "23", "sched_2", "21")
-    for name in ("18", "22", "24"):
+    for name in ("18", "22", "total_tax"):
         s.derive(f, name)
 
     # payments
@@ -216,13 +191,18 @@ def _compute(facts: ReturnFacts) -> ComputedReturn:
     s.derive(f, "25d")
     shared.entered(s, facts, f, "26", ("estimated_tax_paid", "overpayment_applied"))
     _credits(s, facts, documents, notes, born)
+    shared.refundable_credits(s, f, check, notes)
     s.derive(f, "33")
-    outcome = shared.refund_or_owed(s, f)
-    s.finish()
+    return s, notes
 
+
+def _compute(facts: ReturnFacts) -> ComputedReturn:
+    s, notes = _work(facts, Check(facts))
+    outcome = shared.refund_or_owed(s, "f1040")
+    s.finish()
     if outcome.kind == "owed" and outcome.amount >= law(facts.year).tax.estimated_tax_safe_harbor.underpayment_de_minimis:
         notes.append(Note(code="underpayment_penalty_not_figured"))  # line 38
-    if told := TREATY_NOTES.get(treaty_state(facts) or ""):
+    if told := resident_treaty.treaty_note(facts):
         notes.append(Note(code=told))
     return ComputedReturn(
         year=facts.year, form="1040", filing_status=STATUS, scope_id=SCOPE.id, forms=s.forms, boxes=s.boxes,
@@ -239,29 +219,34 @@ def _senior(s: Sheet) -> None:
     s.copy(a, "1", "f1040", "11b")
     s.derive(a, "3")
     shared.senior_deduction(s, s.year, (ME,), next(p for p in done.parts if p.part == "V"), done.citation)
-    s.derive(a, "38")
-    s.copy("f1040", "13b", a, "38")
+    s.derive(a, "total")
+    s.copy("f1040", "schedule_1a", a, "total")
     return None
 
 
 def _credits(s: Sheet, facts: ReturnFacts, documents: list[FactDocument], notes: list[Note], born: date) -> None:
     f = "f1040"
-    # Earned income credit, no qualifying child
-    income = [line(f, "1z"), line(f, "11b")]
-    s.blank(f, ["27a"], income if shared.eic_age(facts.year, born) else [*income, answer(f"{ME}.birth_date")])
-    if _eic_in_reach(facts, born):
+    # Earned income credit, no qualifying child: the income, the number (Step 1), then the age (Step 4), as the instructions ask
+    income, aged = [line(f, "1z"), line(f, "11b")], shared.eic_age(facts.year, born)
+    s.blank(f, ["27a"], income if aged else [*income, answer(f"{ME}.birth_date")])
+    if _eic_income(facts) and not _says(facts, "ssn_valid_for_work"):
+        s.tick(f, "27c")
+        s.blank(f, ["27a"], [*income, answer(f"{ME}.ssn_valid_for_work")])
+    elif _eic_income(facts) and aged:
         keys = ("ssn_valid_for_work", "main_home_in_us", "eic_child_of_another")
-        valid, home, child = (_says(facts, k) for k in keys)
+        home, child = _says(facts, "main_home_in_us"), _says(facts, "eic_child_of_another")
         claimed = _says(facts, "claimed_as_dependent") and _says(facts, "claimant_has_to_file")
-        if valid and home and not child and claimed:
+        if home and not child and claimed:
             s.blank(f, ["27a"], [*income, *(answer(f"{ME}.{k}") for k in ("claimed_as_dependent", "claimant_has_to_file"))])
-        elif valid and home and not child:
+        elif home and not child:
             earned = s.amount(f, "1z")
-            credit = calc.eitc(earned, s.amount(f, "11b"), 0, STATUS, facts.year)
-            if credit.eitc:
-                s.put(f, "27a", credit.eitc, "law", "eic_table",
+            done = calc.eitc(earned, s.amount(f, "11b"), 0, STATUS, facts.year)
+            if done.eitc:
+                s.put(f, "27a", done.eitc, "law", "eic_table",
                       [line(f, "1z"), line(f, "11b"), *(answer(f"{ME}.{k}") for k in ("birth_date", *keys))],
-                      [credit.citation, source(facts.year, "earned_income_credit")])
+                      [done.citation, source(facts.year, "earned_income_credit")])
+            else:  # EIC Worksheet A, p. 46: "If line 2 is zero, ... Check the box on Form 1040 or 1040-SR, line 27c."
+                s.tick(f, "27c")
         else:
             s.tick(f, "27c")
             s.blank(f, ["27a"], [*income, *(answer(f"{ME}.{k}") for k in keys)])
@@ -271,17 +256,17 @@ def _credits(s: Sheet, facts: ReturnFacts, documents: list[FactDocument], notes:
     if "sched_3" in s.forms:
         s.derive("sched_3", "15")
         s.copy(f, "31", "sched_3", "15")
-    if s.amount(f, "27a") or s.amount(f, "31"):
-        s.derive(f, "32")
 
 
 SCOPE = Scope(
     id="resident_w2", order=10, matches=_matches, check=_check, compute=_compute,
     documents={"W-2": w2.BOXES, "1095-B": ANY_BOX, "1095-C": ANY_BOX, "paystub": ANY_BOX},
     answers=frozenset({
-        "any_w2", "birth_date", "blind", "claimed_as_dependent", "claimed_on_another_return", "claimant_has_to_file", "other_items",
+        "any_job", "any_w2", "birth_date", "blind", "claimed_as_dependent", "claimed_on_another_return", "claimant_has_to_file", "other_items",
         "marketplace_insurance", "foreign_accounts",
         "itemizable_items", "itemized_amounts", *shared.PAYMENTS, *shared.PAYMENTS.values(), "w2_box14", "ssn_valid_for_work",
-        "main_home_in_us", "eic_child_of_another", "eic_disallowed_before", "full_time_student", "treaty_exemption",
+        "main_home_in_us", "eic_child_of_another", "eic_disallowed_before", "full_time_student", "citizen_or_work_authorized",
+        "citizen_or_qualified_alien", *resident_treaty.ANSWERS,
     }),
+    questions=resident_treaty.QUESTIONS,
 )

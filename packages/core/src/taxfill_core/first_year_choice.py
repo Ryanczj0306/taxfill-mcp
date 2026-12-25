@@ -72,7 +72,7 @@ _P519 = Citation(source="IRS Pub. 519 (2025), ch. 1, First-Year Choice (pp. 10-1
 _IRC = Citation(source="IRC 7701(b)(4), First-year election (as summarized by Pub. 519 (2025) pp. 10-11)",
                 url="https://www.irs.gov/publications/p519")
 _F4868 = Citation(source="Form 4868 (2025), Application for Automatic Extension of Time To File",
-                  url="https://www.irs.gov/forms-pubs/about-form-4868")
+                  url="https://www.irs.gov/pub/irs-prior/f4868--2025.pdf")
 
 Status = Literal["available", "pending_next_year_spt", "missing_facts", "not_available"]
 

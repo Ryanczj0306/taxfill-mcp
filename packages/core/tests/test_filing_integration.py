@@ -5,7 +5,7 @@ its own relations parse. This module proves the *filing* level: assemble a full
 federal return from the REAL cached blank PDFs, fill every form with a coherent
 value set, and run :func:`verify_filing` over the whole stack — exercising the
 cross-form reference chains (e.g. ``f1040.8 == sched_1.10``,
-``sched_c.31 == sched_1.3``, ``sched_a.2 == f1040.11``) and the cross-form
+``sched_c.31 == sched_1.3``, ``sched_b.4 == f1040.2b``) and the cross-form
 identity check (same SSN/name on every form) end to end.
 
 These are WIRING fixtures, not full tax computations: the numbers are
@@ -83,7 +83,7 @@ A_MONEY = {
         "8": 2000, "28": 2000, "29": 48000, "31": 48000,
     },
     "sched_a": {
-        "2": 78800, "3": 5910, "5a": 3000, "5d": 3000, "5e": 3000,
+        "5a": 3000, "5d": 3000, "5e": 3000,  # no medical costs: lines 1 to 4 stay empty
         "7": 3000, "17": 3000,
     },
     "sched_b": {"2": 500, "4": 500, "6": 300},
@@ -99,8 +99,6 @@ A_CROSS_FORM_PASS = {
     ("f1040", "20 == sched_3.8"),
     ("f1040", "23 == sched_2.21"),
     ("f1040", "31 == sched_3.15"),
-    ("sched_a", "2 == f1040.11"),
-    ("sched_a", "17 == f1040.12"),
     ("sched_b", "4 == f1040.2b"),
     ("sched_b", "6 == f1040.3b"),
     ("sched_3", "8 == f1040.20"),

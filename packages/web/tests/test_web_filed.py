@@ -16,11 +16,26 @@ import zlib
 from typing import get_args
 
 import pytest
-from checkup_client import GATE, NAME, SSN, TODAY, Checkup, filled_pdf, gate, printed_pdf, typed, typed_over
+from checkup_client import (
+    ABROAD,
+    GATE,
+    NAME,
+    SSN,
+    TODAY,
+    TWO_NONRESIDENTS,
+    Checkup,
+    begin,
+    filled_pdf,
+    gate,
+    printed_pdf,
+    typed,
+    typed_over,
+)
 from pypdf import PdfReader, PdfWriter
 from test_web_launch import CODE, _call
 from web_client import WRITE, client_for, code
 
+from taxfill_core.checkup import DueDays
 from taxfill_core.compute.models import FilingStatus
 from taxfill_core.filed_return import ADJUSTED_LINES, FiledRecord, FiledReturnError, read_filed
 from taxfill_core.line_boxes import federal_pack
@@ -52,7 +67,9 @@ def story(root):
 
 
 def files_with(folder, *words: bytes):
-    return [p for p in folder.rglob("*") if p.is_file() and any(w in p.read_bytes() for w in words)]
+    # Times are left out: the microseconds of a moment can hold any four digits, and one run in 1,700 failed for that.
+    text = {p: re.sub(rb"T\d\d:\d\d:\d\d\.\d+", b"", p.read_bytes()) for p in folder.rglob("*") if p.is_file()}
+    return [p for p, data in text.items() if any(w in data for w in words)]
 
 
 # ── import ───────────────────────────────────────────────────────────────────
@@ -277,6 +294,50 @@ def test_a_payment_date_that_cannot_be_is_marked(story, root):
     assert story.send("POST", "checkup/amendment").status_code == 200
 
 
+def test_the_day_that_a_notice_about_a_disaster_gave(story):
+    """After April 15, 2026, and a year at most after the last day of all (IRC 7508A(a)): no day of another kind is stored."""
+    def sent(**said):
+        return story.send("PUT", "filed/history", {"history": said, "revision": story.get("filed")["revision"]})
+
+    for day in ("2026-04-15", "2028-01-01"):
+        r = sent(disaster=True, disaster_until=day)
+        assert (r.status_code, r.json()["error"]) == (422, {"code": "invalid_request", "params": {"fields": ["body.history.disaster_until"]}})
+    assert sent(disaster="yes").json()["error"]["params"] == {"fields": ["body.history.disaster"]}
+    assert sent(disaster=True, disaster_until="2026-11-02").status_code == 200
+    said = story.get("filed")["history"]
+    assert (said["disaster"], said["disaster_until"], said["abroad"]) == (True, "2026-11-02", None)
+
+
+def test_the_days_that_the_questions_about_more_time_go_by(tmp_path):
+    """IRC 6072(a) and (c), 26 CFR 1.6081-4 and 1.6081-5(a)(5). The page asks for more time when the return was sent after the last
+    day the person had for certain, and about living abroad where the two months can be theirs."""
+    def days(story):
+        found = story.get("filed")
+        return found["due"], found["due_abroad"], found["due_abroad_sure"], found["due_extended"]
+
+    citizen = gate(tmp_path / "citizen")
+    assert days(citizen) == ("2026-04-15", "2026-06-15", True, "2026-10-15")
+    # What was answered before does not move them.
+    citizen.history(filed_on="2026-10-01", extended=True, abroad=True, disaster=True, disaster_until="2026-11-02")
+    assert days(citizen) == ("2026-04-15", "2026-06-15", True, "2026-10-15")
+    # A student, a nonresident for tax. Form 1040-NR without wages: June 15. With wages, or on Form 1040: April 15 is certain.
+    student = begin(tmp_path / "student", {k: v for k, v in TWO_NONRESIDENTS.items() if not k.startswith("spouse.")})
+    assert days(student) == ("2026-04-15", None, False, "2026-10-15")
+    student.file({"24": "300", "25g": "300", "33": "300"}, form="1040-NR", status="married_filing_separately")
+    assert days(student) == ("2026-06-15", None, False, "2026-12-15")
+    student.file({"1a": "9000", "24": "300", "25g": "300", "33": "300"}, form="1040-NR", status="married_filing_separately")
+    assert days(student) == ("2026-04-15", None, False, "2026-10-15")
+    # Pub. 54 (12-2025), p. 6: on a joint return one of the two is enough. Here the spouse is the citizen.
+    couple = begin(tmp_path / "couple", {**{k: v for k, v in TWO_NONRESIDENTS.items() if not k.startswith("spouse.")},
+                                         "spouse.us_status": "citizen"})
+    couple.file(GATE, status="married_filing_jointly")
+    assert days(couple) == ("2026-04-15", "2026-06-15", True, "2026-10-15")
+    couple.file(GATE, status="married_filing_separately")
+    assert days(couple) == ("2026-04-15", None, False, "2026-10-15")
+    # On H-1B since 2021: a resident by days, so asked as well.
+    assert days(begin(tmp_path / "resident", ABROAD))[1] == "2026-06-15"
+
+
 @pytest.mark.parametrize("form", [[], {}, [[1]], 5, True, {SECRET: 1}])
 def test_a_form_that_is_no_word_is_refused(story, form):
     r = story.send("PUT", "filed", {"form": form, "lines": typed(GATE), "revision": ""})
@@ -417,7 +478,7 @@ def test_the_pdfs_of_these_tests_hold_a_name_and_a_number(tmp_path):
 
 def test_the_page_gets_the_statuses_and_adjusted_lines_the_store_takes():
     """The page offers these; every one is accepted, and no other."""
-    shown = checkup_view.filed(FiledRecord(revision=""))
+    shown = checkup_view.filed(FiledRecord(revision=""), DueDays(TODAY, None, False, TODAY))
     assert shown["adjusted_lines"] == list(ADJUSTED_LINES)
     lines = {"1040": "f1040", "1040-NR": "f1040nr"}
     for form, statuses in shown["filing_statuses"].items():
@@ -428,3 +489,21 @@ def test_the_page_gets_the_statuses_and_adjusted_lines_the_store_takes():
                             "lines": {lines[form]: {"1a": {"state": "amount", "amount": "1"}}}}, 2025)
                 taken.append(status)
         assert sorted(statuses) == sorted(taken)
+
+
+def test_the_lines_asked_for_first_follow_the_facts(root):
+    """A child is entered, so line 19 comes first. The page asks for these lines before the others."""
+    story = Checkup(root)
+    story.say("us_status", "citizen")
+    story.household()
+
+    def first(form="1040"):
+        return {k["line"] for k in story.get("filed")["key_lines"][form] if k["first"]}
+
+    before = first()
+    assert "19" not in before and {"1a", "24", "33"} <= before
+    story.say("dependents", [{"name": "Maya", "relationship": "child", "born": "2016-04-02", "has_ssn": True}])
+    assert first() == before | {"19", "28"} and "19" in first("1040-NR")
+    # The answer to a saved return and to a saved history has them too.
+    saved = story.file(GATE)
+    assert saved["key_lines"] == story.get("filed")["key_lines"] == story.history(filed_on="2026-04-10")["key_lines"]
