@@ -103,9 +103,17 @@ def care_benefits(w: Work, members: list[Member], w2s: list[Any]) -> Care:
         if m.lived_with_you and (m.dependent or m.released) and (
                 young and m.qualifying or w.need("unable_to_care_for_self", m.person)):
             care.people.append(m)
-            care.cost[m.person] = w.need("care_expenses", m.person) or Decimal(0)
+            cost = w.need("care_expenses", m.person) or Decimal(0)
+            # "Don't include amounts paid to" these people (p. 2 of 2025; IRC 21(e)(6)).
+            family = (w.need("care_paid_to_family", m.person) or Decimal(0)) if cost else Decimal(0)
+            if family > cost:
+                w.check.add("missing", "facts_contradict", questions=["care_expenses", "care_paid_to_family"])
+            care.cost[m.person] = max(Decimal(0), cost - family)
     if paid and not any(care.cost.values()) and all(w.says("care_expenses", m.person) is not None for m in care.people):
-        w.refuse("care_for_unlisted_person_not_covered")
+        if any(w.says("care_expenses", m.person) for m in care.people) or members and not care.people:
+            w.note("care_costs_left_out")  # paid to the family, or for somebody on the list who does not count
+        else:
+            w.refuse("care_for_unlisted_person_not_covered")
     if not received:
         return care
     rule = w.law.tax.dependent_care.dependent_care_benefits

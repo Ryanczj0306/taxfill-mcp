@@ -269,6 +269,8 @@ export const checkup: Record<keyof typeof english, string> = {
   "note.education_credits_not_on_separate_return": "夫妻分报时不能用教育抵免。",
   "note.care_credit_needs_a_joint_return":
     "托儿费用的抵免只给未婚的人和合报的夫妻。你的配偶是非税务居民，这可能让你可以用“户主”身份，但不能让你用这项抵免，所以没有算进来。",
+  "note.care_costs_left_out":
+    "你付的照护费在这里没有带来抵免。只有照护未满 13 岁的受抚养子女，或者和你同住、生活不能自理的人才算，而且不能是付给近亲的钱。",
   "note.education_credits_need_a_joint_return": "你的配偶是非税务居民，你们又没有合报，所以你不能用教育抵免。",
   "note.deductions_need_a_joint_return":
     "小费、加班费和 65 岁以上的扣除在这里是 0。已婚的人只有合报才能用，用“户主”身份也不行。",

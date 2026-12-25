@@ -547,6 +547,8 @@ person checks, signs and files.
     The page held them back, $9,691 for a couple with $36,000 of wages and two children.
   - *Dependents of a nonresident* went by the passport. The rule goes by the country where the home is: a Mexican citizen who
     lived in Spain gets no child tax credit ($2,200), a Chinese citizen with a home in Canada does.
+  - *Child care by family* brought the care credit. What is paid to the spouse, the child's other parent, an own child under
+    19 or a dependent does not count, and a partner's child who is no qualifying child does not either.
   - *Unlisted end of the questions entry*
 
 ### Not in this release

@@ -204,6 +204,7 @@
     "long_term",
     "short_term"
    ],
+   "care_costs_left_out": [],
    "care_credit_needs_a_joint_return": [],
    "care_provider_needed": [],
    "care_statement_needed": [],
@@ -1151,6 +1152,12 @@
   },
   {
    "id": "care_expenses",
+   "control": "money",
+   "options": [],
+   "stored": true
+  },
+  {
+   "id": "care_paid_to_family",
    "control": "money",
    "options": [],
    "stored": true

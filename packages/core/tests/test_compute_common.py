@@ -435,7 +435,7 @@ def test_which_credit_a_child_brings(born, number, credit):
 # ── care ─────────────────────────────────────────────────────────────────────
 def care(*w2s, kids=1, cost=4000, **more):
     return facts(*w2s, status=JOINT, kids=[child()] * kids, child_care=True, **{
-        **NUMBERS, **of("each", kids, **HOME, care_expenses=D(cost)), **more})
+        **NUMBERS, **of("each", kids, **HOME, care_expenses=D(cost), care_paid_to_family=D(0)), **more})
 
 
 def test_care_without_benefits():

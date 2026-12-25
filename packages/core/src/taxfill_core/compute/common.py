@@ -94,6 +94,8 @@ QUESTIONS: tuple[Question, ...] = (
     _q("drug_felony"),
     # care
     Question("care_expenses", "money", _NOTHING),       # for care in the year; under 13, or while unable to care for self
+    # Of that, to the spouse, the child's other parent, an own child under 19, or somebody who can be listed as a dependent.
+    Question("care_paid_to_family", "money", _NOTHING),
     _q("unable_to_care_for_self"),
     Question("care_benefits_carried_in", "money", _NOTHING),
     Question("care_benefits_not_used", "money", _NOTHING),  # given up, or carried to the next year

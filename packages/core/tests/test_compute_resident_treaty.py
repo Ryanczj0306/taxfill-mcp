@@ -194,7 +194,7 @@ def test_the_additional_child_tax_credit_leaves_the_exempt_pay_out():
 
 
 def test_the_care_credit_and_state_tax():
-    cost = {"child_care": True, "dependent_1.care_expenses": D(3000), **of("each", **HOME, lived_with_you_in_us=True), **NUMBERS}
+    cost = {"child_care": True, "dependent_1.care_expenses": D(3000), "dependent_1.care_paid_to_family": D(0), **of("each", **HOME, lived_with_you_in_us=True), **NUMBERS}
 
     def couple(pay):
         return of_a(resident("F-1"), w2(pay), w2("60000", owner="spouse"), status=JOINT, kids=[child()], **cost, **CLAIM)

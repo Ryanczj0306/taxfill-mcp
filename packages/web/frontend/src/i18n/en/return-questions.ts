@@ -590,6 +590,12 @@ export const returnQuestions = {
   "q.care_expenses.help":
     "Count care that let you work or look for work: day care, a nanny, after-school care, day camp. Leave out school from kindergarten on, overnight camps, and time after a child turned 13 unless the child cannot care for themselves. Leave out what your employer paid. Enter 0 if there was none.",
   "q.care_expenses.why": "Part of it can come back as a credit on Form 2441.",
+  "q.care_paid_to_family.name": "Care by family",
+  "q.care_paid_to_family.prompt":
+    "How much of what you paid for the care of {name} went to your spouse, the child’s other parent, your own child under 19, or someone you can list as a dependent?",
+  "q.care_paid_to_family.help":
+    "Enter 0 if you paid none of these people. A grandparent who is not your dependent does not belong here.",
+  "q.care_paid_to_family.why": "Money paid to these people does not count toward the credit.",
   "q.unable_to_care_for_self.name": "Unable to care for themselves",
   "q.unable_to_care_for_self.prompt": "Were you unable to care for yourself for some of {year}?",
   "q.unable_to_care_for_self.prompt.spouse": "Was your spouse unable to care for themselves for some of {year}?",

@@ -527,7 +527,7 @@ def check(c: Check, *, investments: bool) -> None:
             c.refuse("document_owner_not_covered", document_id=d.id, owner=d.owner)
     if facts.residency.country is None:
         c.need("citizenship")
-    elif facts.dependents and (home := c.need("home_country")) not in (None, "other"):
+    elif facts.dependents and c.need("home_country") not in (None, "other"):
         if _claims_dependents(facts):
             c.need("claimed_as_dependent")
             household.dependents(_work(facts, c))

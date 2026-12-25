@@ -624,7 +624,7 @@ Rules
   `paid_home_cost`. The two old profile answers about a home count as the whole test only in a profile that the questionnaire
   did not write.
 - **Head of household beside a nonresident spouse** is still married for tips, overtime, seniors, care and education.
-- More note codes: `capital_loss_left_for_next_year {short_term, long_term}`, `care_credit_needs_a_joint_return`,
+- More note codes: `capital_loss_left_for_next_year {short_term, long_term}`, `care_costs_left_out`, `care_credit_needs_a_joint_return`,
   `care_provider_needed`, `credits_need_a_tax_number {person}`, `deductions_need_a_joint_return`,
   `education_credits_need_a_joint_return`, `eic_spouse_was_nonresident`, `not_a_dependent {person, question}`,
   `care_statement_needed`, `child_credit_income_too_high`, `dependents_statement_needed`,

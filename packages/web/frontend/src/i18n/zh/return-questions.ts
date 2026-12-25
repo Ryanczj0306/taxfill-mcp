@@ -509,6 +509,11 @@ export const returnQuestions: Record<keyof typeof english, string> = {
   "q.care_expenses.help":
     "只算为了让你能工作或找工作而付的费用：托儿所、保姆、课后班、日间夏令营。不包括幼儿园大班（Kindergarten）起的学费、过夜的夏令营，也不包括孩子满 13 岁以后的费用（无法自理的除外）。雇主付的部分不要算。没有就填 0。",
   "q.care_expenses.why": "其中一部分可以在 Form 2441 上变成抵免。",
+  "q.care_paid_to_family.name": "付给家人的照护费",
+  "q.care_paid_to_family.prompt":
+    "为照护{name}付的钱里，有多少付给了你的配偶、孩子的另一位家长、你自己未满 19 岁的孩子，或者你可以报成受抚养人的人？",
+  "q.care_paid_to_family.help": "没有付给这些人，就填 0。祖父母如果不是你的受抚养人，不算在这里。",
+  "q.care_paid_to_family.why": "付给这些人的钱不能算进抵免。",
   "q.unable_to_care_for_self.name": "生活不能自理",
   "q.unable_to_care_for_self.prompt": "{year} 年有没有一段时间，你的生活不能自理？",
   "q.unable_to_care_for_self.prompt.spouse": "{year} 年有没有一段时间，你的配偶生活不能自理？",

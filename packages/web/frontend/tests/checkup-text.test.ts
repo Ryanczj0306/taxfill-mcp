@@ -62,7 +62,7 @@ test("every calculation step has a text", () => {
   for (const key of mine.filter((k) => k.startsWith("op."))) expect(known).toContain(key.slice(3));
 });
 
-const ASKED_OF_DEPENDENTS = /^q\.(can_be_claimed|relation|lived_with_you|lived_with_you_in_us|permanently_disabled|has_itin_or_atin|has_ssn|care_expenses|lived_all_year|placed_by_agency|supports_self|joint_return|income_under_limit|paid_most_support|released_to_other_parent)\./;
+const ASKED_OF_DEPENDENTS = /^q\.(can_be_claimed|relation|lived_with_you|lived_with_you_in_us|permanently_disabled|has_itin_or_atin|has_ssn|care_expenses|care_paid_to_family|lived_all_year|placed_by_agency|supports_self|joint_return|income_under_limit|paid_most_support|released_to_other_parent)\./;
 
 test("every question has its words", () => {
   for (const q of fixture.questions) {

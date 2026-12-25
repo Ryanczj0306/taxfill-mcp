@@ -462,3 +462,39 @@ def test_the_green_card_of_a_spouse_after_new_year(tmp_path, card, back):
     given[1]["green_card_since"] = {"spouse": card}
     given[1].pop("ever_in_us")
     assert worked(tmp_path, given)[1] == back
+
+
+# ── care ─────────────────────────────────────────────────────────────────────
+def with_care(*rows, cost, **more):
+    given = person(*rows, **more)
+    given[0]["income_documents"].append({"kind": "dependent care statement", "status": "missing", "provenance": TOLD})
+    given[1]["return_answers"] |= {f"dependent_{i}.care_expenses": cost for i in range(1, len(rows) + 1)}
+    return given
+
+
+@both(3675, 3749)
+def test_care_by_an_own_daughter_of_17(tmp_path, year, back):
+    # 60,000 as head: 4,025 (3,951), less 2,200 for the son. Nothing for the care: 1,825 (1,751), with 5,500 withheld.
+    given = with_care(row("child", f"{year - 4}-04-04"), cost=6000, year=year, wages=60000, withheld=5500,
+                      says={"dependent_1.care_paid_to_family": 6000})
+    done, got, _ = worked(tmp_path, given)
+    assert got == back and "f2441" not in done.forms
+
+
+@both(425, 477)
+def test_care_of_a_partners_child(tmp_path, year, back):
+    # The child is a qualifying relative: 500, and for the care only if unable to look after itself. The partner's own income
+    # is not on this return. 5,075 - 500 (5,023 - 500) with 5,000 withheld.
+    given = with_care(row("other", f"{year - 5}-04-04"), cost=5000, year=year, wages=60000, withheld=5000,
+                      says={"dependent_1.unable_to_care_for_self": False})
+    result, _, _ = answered(tmp_path, given)
+    done = compute_return(result.facts) if not result.problems else None
+    assert done is not None and done.outcome.amount == back and done.outcome.kind == "refund" and "f2441" not in done.forms
+
+
+@both(1375, 1899)
+def test_care_of_a_child_the_other_parent_claims(tmp_path, year, back):
+    # 70,000 as head: 5,225, less 20% of 3,000 = 600: 4,625. 2026: 5,151 less 35% x 3,000 = 1,050: 4,101.
+    said = {"dependent_1.can_be_claimed": False, "dependent_1.released_to_other_parent": True}
+    given = with_care(row("child", f"{year - 5}-04-04"), cost=5000, year=year, says=said)
+    assert worked(tmp_path, given)[1] == back
