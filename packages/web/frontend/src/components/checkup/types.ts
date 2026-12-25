@@ -81,7 +81,20 @@ export type FicaFinding = Note & {
   at_most: string | null;
   conditions: string[];
 };
-export type Deadline = Note & { date: string; passed: boolean; amount_limit: string | null; citations: Citation[] };
+export type Deadline = Note & {
+  /** The earliest that what is known allows: the day to act by. */
+  date: string;
+  /** Over, whatever the open points turn out to be. */
+  passed: boolean;
+  /** Over by the day shown, and not if one of `later` is true. */
+  unsure: boolean;
+  /** What would make it a later day. Without `until` the notice of the IRS names it. */
+  later: { why: string; until: string | null }[];
+  amount_limit: string | null;
+  citations: Citation[];
+};
+/** Since when interest runs on what is unpaid. */
+export type Interest = Pick<Deadline, "date" | "passed" | "unsure"> | null;
 export type CheckedPart = { code: string; checks?: string[]; count?: number };
 export type CheckupView = {
   year: number;
@@ -181,7 +194,7 @@ export type AmendmentView = {
   blank_fits: boolean;
   totals: Totals;
   /** While tax is unpaid. */
-  interest_from: { date: string; passed: boolean } | null;
+  interest_from: Interest;
   direction: Direction;
   /** What the figures of the draft do not know: the time limit, and a refund that has not come. */
   notes: Note[];

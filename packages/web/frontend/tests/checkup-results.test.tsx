@@ -904,6 +904,65 @@ test("tax still due is not put as a decision, and its interest has a date", asyn
   expect(screen.getByText(en("amendment.decision.refund"))).toBeVisible();
 });
 
+/** The entry of one day. */
+const dayOf = (code: string, language: Language = "en") =>
+  within(section("results.dates.title", language)).getByRole("heading", { name: say(language)(`deadline.${code}` as MessageKey) }).closest("li")!;
+
+test.each([
+  ["en", "This day has passed, but see below", ["Jun 15, 2026: When the return was due, you were a US citizen", "Oct 15, 2026: You had asked for more time to file",
+    "The IRS gave the place where you live more time because of a disaster."]],
+  ["zh", "已经过了，但请看下面", ["2026年6月15日：报税截止那天，你是美国公民", "2026年10月15日：在报税截止那天之前", "国税局因为灾害给了你所在的地方更多时间。"]],
+] as const)("a day that something open can still move names it with its own day, and is not called over, in %s", async (language, badge, points) => {
+  await results(fixture.checkup_claim_may_be_late!, language);
+  const due = dayOf("return_due", language);
+  expect(due).toHaveTextContent(badge);
+  expect(due).toHaveTextContent(say(language)("deadline.return_due.unsure"));
+  expect(due).toHaveTextContent(say(language)("results.dates.later"));
+  const listed = within(within(due).getByText(say(language)("results.dates.later")).nextElementSibling as HTMLElement).getAllByRole("listitem");
+  expect(listed.map((li) => li.textContent)).toEqual(points.map((start) => expect.stringMatching(new RegExp(`^${start.replace(/[()]/g, "\\$&")}`))));
+  expect(dayOf("refund_claim_prepaid", language)).toHaveTextContent(say(language)("deadline.refund_claim_prepaid.unsure"));
+  // A day that nothing can move is over or it is not.
+  const claim = within(section("results.dates.title", language)).getByText(say(language)("deadline.refund_claim.ahead")).closest("li")!;
+  expect(claim).not.toHaveTextContent(badge);
+  expect(claim).not.toHaveTextContent(say(language)("results.dates.later"));
+  const badges = within(section("results.dates.title", language)).queryAllByText(say(language)("results.dates.passed"), { exact: true });
+  expect(badges).toEqual([]);
+});
+
+test("while a claim can still be in time it is not called late, and its draft is offered", async () => {
+  const page = await results(fixture.checkup_claim_may_be_late!);
+  expect(first()).toHaveTextContent("so $600 would come to you.");
+  expect(first()).toHaveTextContent(en("total.note.claim_may_be_late"));
+  expect(first()).not.toHaveTextContent(en("total.note.claim_time_passed"));
+  expect(section("results.unable.title")).toHaveTextContent(en("unable.extension_unknown"));
+  expect(section("results.unable.title")).toHaveTextContent(en("unable.abroad_unknown"));
+  expect(section("results.unable.title")).toHaveTextContent(en("unable.disaster_unknown"));
+  page.unmount();
+  await draft(drafts.amendment_claim_may_be_late!);
+  expect(screen.getByText(en("total.note.claim_may_be_late"))).toBeVisible();
+  expect(screen.getByText(en("amendment.step.wait"))).toBeVisible();
+});
+
+test("interest that may run already is not said to run, and paying is not put off to a day", async () => {
+  const view = structuredClone(fixture.checkup_unpaid!);
+  Object.assign(view.deadlines.find((d) => d.code === "interest_from")!, { passed: false, unsure: true, later: [{ why: "disaster", until: null }] });
+  const page = await results(view);
+  expect(came()).toBe("Tax of $4,050 is still unpaid. Interest may already be running.");
+  expect(next()[0]).toHaveTextContent("Pay the $4,050 that is still open, for example at irs.gov/payments. Interest may already be running");
+  expect(dayOf("interest_from")).toHaveTextContent(en("deadline.interest_from.unsure"));
+  expect(document.querySelector("main")!.textContent).not.toMatch(/[Ii]nterest is running|by Apr 15/);
+  page.unmount();
+  const owed = structuredClone(fixture.checkup_owed!);
+  Object.assign(owed.deadlines.find((d) => d.code === "interest_from")!, { passed: false, unsure: true });
+  const other = await results(owed);
+  expect(first()).toHaveTextContent("so $4,050 is still to be paid. Interest may already be running on it.");
+  other.unmount();
+  await draft({ ...drafts.amendment_owed!, interest_from: { date: "2026-04-15", passed: false, unsure: true } });
+  const bottom = section("amendment.owed.ahead", "en", { amount: "$4,050" });
+  expect(bottom).toHaveTextContent("Interest may already be running on it.");
+  expect(section("amendment.steps")).toHaveTextContent("Pay the $4,050 with it, or before at irs.gov/payments.");
+});
+
 test("too large a refund that has not come yet is no tax to pay now, and the draft says why it counts it", async () => {
   const notes = [{ code: "refund_not_arrived", params: { amount: "4100.00" } }];
   const view = structuredClone(fixture.checkup_owed!);
@@ -1079,7 +1138,7 @@ test("before the due date nobody is told that interest is running", async () => 
   view.deadlines.find((d) => d.code === "interest_from")!.passed = false;
   await results(view);
   expect(came()).toBe("Tax of $4,050 is still to be paid.");
-  expect(next()[0]).toHaveTextContent("Pay the $4,050 by Apr 15, 2026");
+  expect(next()[0]).toHaveTextContent("Pay the $4,050 by Apr 15, 2026, including that day");
   expect(document.querySelector("main")!.textContent).not.toMatch(/[Ii]nterest is running/);
 });
 

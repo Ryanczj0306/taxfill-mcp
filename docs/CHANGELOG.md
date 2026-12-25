@@ -519,6 +519,33 @@ person checks, signs and files.
   `other_state_local_taxes`, and New York's insurance unless the insurer is NYSIF; its description says so now.
   `intake_checklist` tells nonresidents too that a contribution to a state's disability or leave fund counts on Schedule A
   (Form 1040-NR).
+- **The dates of a filed return go by the person, and what is not known is said.** Until 2026-12-24 the web app's check of a
+  filed 2025 return took the last day from the form that was sent, and called a return late, or a claim too late, while
+  something was open that could give more time. It now shows the earliest day, names below it what would make it a later one
+  and until when, and says "late", "too late" or "can no longer come back" only when nothing open can change that (IRC 6072,
+  6511, 6513 and 7508A; 26 CFR 1.6072-1, 1.6081-4 and 1.6081-5). No answer of a tool changes. What was wrong, and for whom:
+  - *Tax residents without wages who sent Form 1040-NR* were given June 15, 2026 for the return, and with a return sent early
+    June 15, 2029 for a claim. June is only for nonresidents. Their days are April 15, 2026 and April 17, 2029, and tax withheld
+    is out of reach two months earlier after a late return.
+  - *Nonresidents without wages with tax withheld on a Form 1099* (line 25b) were told that a claim until June 15, 2029 reaches
+    it. That tax counts as paid on April 15, so April 15, 2029 is the day to act by; it has a line of its own now.
+  - *Nonresidents without wages who sent Form 1040* read from April 18, 2029 on that it was too late. No official text says
+    which day holds for a return on the wrong form, so the page names April 17 and June 15 and calls it over after the second.
+  - *People who live abroad.* Citizens and tax residents who lived and worked abroad had until June 15, 2026. The page never asked,
+    and called a return sent after April 15 late. On a joint return it is enough that one of the two qualifies, whoever is entered
+    first. Whether somebody on a visa who had left for good by then still had the two months, no official text says: both days are
+    shown.
+  - *A question without an answer*, such as the one about an extension (Form 4868), counted as "no", and an open residency as
+    "resident".
+  - *Places where the IRS gave more time after a disaster*, such as parts of Michigan (until November 2, 2026) and of Washington
+    (until May 1, 2026): a return sent by that day was called late, and the last day to claim tax withheld came up to six and a
+    half months too early. TaxFill does not know the places. The page asks for the day in the notice and links to the list.
+  - *April 15, 2029 is a Sunday.* On April 16 and 17 tax withheld was called lost after a late return, although the IRS takes a
+    late return until the next working day. The page now says what is certain and what is not.
+
+  What to do: open the check again, and if you sent the return after April 15, 2026, answer the new questions under "What happened
+  afterwards". If you meant to claim money back by a day in June 2029 and one of the first two points is yours, go by April 15, 2029.
+  Every last day now says that it includes itself.
 
 ### Not in this release
 

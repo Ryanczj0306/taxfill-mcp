@@ -64,7 +64,7 @@ SAID_IN = {
     "read": (("read_return.py",), {"_problem", "_Refused"}),
     "doccheck": (("checkup.py",), {"DocumentCheck"}),
     "fica": (("checkup.py",), {"FicaFinding"}),
-    "deadline": (("checkup.py",), {"add"}),
+    "deadline": (("checkup.py",), {"add"}), "deadline.later": ((), set()),
     # Lists of bare codes. A reason can have the name of one of them, and parameters.
     "formcheck.condition": ((), set()), "formcheck.choice_closed": ((), set()), "fica.condition": ((), set()),
     "not_compared": ((), set()),
@@ -98,7 +98,7 @@ def params(area: str, known: set[str]) -> dict[str, list[str]]:
             if isinstance(given, ast.Dict):  # a model, with its parameters in one dict
                 sent = set().union(*(_constants(k) for k in given.keys if k))
             else:
-                sent = set(words) - {"code", "kind", "params", *(("cites", "limit") if area == "deadline" else ())}
+                sent = set(words) - {"code", "kind", "params", *(("cites", "last", "limit", "on") if area == "deadline" else ())}
                 sent = set() if name[0].isupper() else sent
             for code in said:
                 found[code] = found[code] & sent if code in found else sent
@@ -122,7 +122,8 @@ def codes() -> dict:
         "diff": checkup.REASON_CODES - checkup.DOCUMENT_HINTS,  # a hint among the reasons has the words of a hint
         "fica": checkup.FICA_CODES, "fica.condition": checkup.FICA_CONDITIONS, "fica.route": {*checkup.FICA_ROUTE, *checkup.FICA_REPAID},
         "fica.not_checked": checkup.FICA_NOT_CHECKED,
-        "deadline": checkup.DEADLINE_CODES, "total": checkup.TOTAL_CODES, "total.note": checkup.TOTAL_NOTES,
+        "deadline": checkup.DEADLINE_CODES, "deadline.later": checkup.LATER_CODES,
+        "total": checkup.TOTAL_CODES, "total.note": checkup.TOTAL_NOTES,
         "total.connection": checkup.CONNECTION_CODES, "not_compared": checkup.NOT_COMPARED_CODES, "unable": checkup.UNABLE_CODES,
         "amend": checkup.AMENDMENT_CODES, "read": read_return.BLOCKING_CODES | read_return.NOTICE_CODES,
     }

@@ -4,7 +4,7 @@ import { useApp } from "@/app-context";
 import { Disclosure } from "@/components/checkup/parts";
 import type { CheckupView } from "@/components/checkup/types";
 import { makeWords } from "@/components/checkup/words";
-import { ErrorNote, PageHeader, useAfterDraw, useWay } from "@/components/common";
+import { ErrorNote, PageHeader, Sources, useAfterDraw, useWay } from "@/components/common";
 import { Choices, DateField, Field, MoneyInput, Problem, RowCard } from "@/components/fields";
 import type { HalfProps } from "@/components/filed/lines-form";
 import { SaveBar } from "@/components/save-bar";
@@ -15,7 +15,7 @@ import { keyOr, useI18n } from "@/i18n";
 import { formKey } from "@/i18n/lines";
 import { api, ApiError, type FiledRecord } from "@/lib/api";
 import {
-  ADJUSTED, daysAfter, DRAFT, EMPTY_FICA, EMPTY_PAYMENT, historyDraft, historyDrafts, isAnswered, sameHistory, saveHalf, toHistory,
+  ADJUSTED, daysAfter, DRAFT, EMPTY_FICA, EMPTY_PAYMENT, historyDraft, historyDrafts, isAnswered, noticeDays, sameHistory, saveHalf, toHistory,
   type FieldProblem, type HistoryDraft, type PaymentDraft,
 } from "@/lib/filed";
 import { formatDate, formatMoney, isZero, subtract } from "@/lib/format";
@@ -28,6 +28,14 @@ const loadInterview = afterSaving(api.interview);
 const loadView = afterSaving(api.checkup);
 const halfOf = (record: FiledRecord) => JSON.stringify(record.history);
 const fieldId = (field: string) => `history-${field}`;
+/** The places with more time, each with the notice that names the new day. The list does not have the one about Israel, which
+ *  is for returns due from September 30, 2025 to September 29, 2026. */
+const disasters = (year: number) => [
+  { title: "IRS, Tax relief in disaster situations", url: "https://www.irs.gov/newsroom/tax-relief-in-disaster-situations" },
+  ...(year === 2025
+    ? [{ title: "IRS Notice 2025-53, for people in Israel, the West Bank or Gaza", url: "https://www.irs.gov/pub/irs-drop/n-25-53.pdf" }]
+    : []),
+];
 
 /** Payments, the refund, and what the IRS did: only the person knows it. Each part may stay unanswered. */
 export function HistoryForm({ id, year, record, onRecord, reload, back }: HalfProps) {
@@ -74,11 +82,17 @@ export function HistoryForm({ id, year, record, onRecord, reload, back }: HalfPr
   const askWhy =
     Boolean(received) &&
     (wanted || (expected.length === 0 ? draft.refund_difference !== "" : expected.every((amount) => !isZero(subtract(received!, amount!) ?? "0"))));
+  // Whoever sent the return by its last day, or had asked for more time, needs no other reason for a later one. An answer that
+  // is there stays, so it can be taken back.
+  const { due, due_abroad, due_extended } = record;
+  const askAbroad = draft.abroad !== null || (due_abroad !== null && draft.filed_on > due && !draft.extended);
+  const askDisaster = draft.disaster !== null || draft.filed_on > (draft.extended ? due_extended : due);
+  const last = draft.extended ? due_extended : (draft.abroad && due_abroad) || due;
   // Nothing on this page shows what was typed about a document that is gone, so it cannot stand in the way either.
   const known = view && new Set(view.documents.map((d) => d.id));
   const fica = Object.fromEntries(Object.entries(draft.fica).filter(([doc]) => !known || known.has(doc)));
-  const days = daysAfter(year);
-  const { history, bad } = toHistory({ ...draft, fica, refund_difference: askWhy ? draft.refund_difference : "" }, days);
+  const [days, notice] = [daysAfter(year), noticeDays(year)];
+  const { history, bad } = toHistory({ ...draft, fica, refund_difference: askWhy ? draft.refund_difference : "" }, days, notice);
   // A field the server refused although it read well here, such as an amount with nine digits. It does not repeat which
   // document the field is about.
   const refused =
@@ -88,7 +102,7 @@ export function HistoryForm({ id, year, record, onRecord, reload, back }: HalfPr
   const problem = (field: string): string | undefined => {
     const found: FieldProblem | "refused" | undefined =
       (tried ? bad[field] : undefined) ?? (refused.includes(field.replace(/\bd_\w+/, "*")) ? "refused" : undefined);
-    return found && t(`history.problem.${found}`, { year });
+    return found && t(`history.problem.${found}`, { year, next: year + 1, after: year + 2 });
   };
   const set = (change: Partial<HistoryDraft>) => {
     setDraft((before) => ({ ...before, ...change }));
@@ -140,7 +154,11 @@ export function HistoryForm({ id, year, record, onRecord, reload, back }: HalfPr
   const money = (field: string, value: string, onValue: (value: string) => void, label: string, hint?: string) => (
     <MoneyField key={field} field={field} label={label} hint={hint} value={value} onValue={onValue} problem={problem(field)} />
   );
-  const yesNo = (field: "extended" | "irs_changed" | "amended_before" | "spouse_filed" | "joint_statement", label: string, help?: string) => (
+  const yesNo = (
+    field: "extended" | "abroad" | "disaster" | "irs_changed" | "amended_before" | "spouse_filed" | "joint_statement",
+    label: string,
+    help?: string,
+  ) => (
     <Asked label={label} help={help}>
       {(labelledBy) => <YesNo labelledBy={labelledBy} value={draft[field]} onPick={(value) => set({ [field]: value })} />}
     </Asked>
@@ -157,7 +175,7 @@ export function HistoryForm({ id, year, record, onRecord, reload, back }: HalfPr
             <Alert tone="error" role="alert">
               <p className="font-semibold">{t("history.conflict.title")}</p>
               <p>{t("doc.conflict.body")}</p>
-              <OtherHistory draft={draft} saved={saved} />
+              <OtherHistory draft={draft} saved={saved} year={year} due={due} />
               <Button variant="outline" className="mt-3" onClick={discard}>
                 {t("interview.conflict.theirs")}
               </Button>
@@ -181,6 +199,30 @@ export function HistoryForm({ id, year, record, onRecord, reload, back }: HalfPr
             onChange={(filed_on) => set({ filed_on })}
           />
           {yesNo("extended", t("history.extended"))}
+          {askAbroad && (
+            <div className="space-y-2">
+              {yesNo("abroad", t("history.abroad", { due: formatDate(due, locale) }), t("history.abroad_help"))}
+              {draft.abroad && due_abroad === null && <p className="font-medium">{t("history.abroad_not_counted")}</p>}
+            </div>
+          )}
+          {askDisaster && (
+            <div className="space-y-4">
+              {yesNo("disaster", t("history.disaster", { year }), t("history.disaster_help", { last: formatDate(last, locale) }))}
+              <Sources citations={disasters(year)} />
+              {draft.disaster && (
+                <DateField
+                  id={fieldId("disaster_until")}
+                  label={t("history.disaster_until")}
+                  hint={t("history.disaster_until_help")}
+                  problem={problem("disaster_until")}
+                  className="[&_input]:max-w-56"
+                  {...notice}
+                  value={draft.disaster_until}
+                  onChange={(disaster_until) => set({ disaster_until })}
+                />
+              )}
+            </div>
+          )}
         </Card>
 
         {(view?.form_check.statement || draft.joint_statement !== null) && (
@@ -452,7 +494,7 @@ function MoneyField({
 }
 
 /** What the other version says where it differs. */
-function OtherHistory({ draft, saved }: { draft: HistoryDraft; saved: HistoryDraft }) {
+function OtherHistory({ draft, saved, year, due }: { draft: HistoryDraft; saved: HistoryDraft; year: number; due: string }) {
   const { t, locale } = useI18n();
   const [mine, theirs] = [toHistory(draft).history, toHistory(saved).history];
   const differs = <K extends keyof typeof mine>(key: K) => JSON.stringify(mine[key]) !== JSON.stringify(theirs[key]);
@@ -461,6 +503,11 @@ function OtherHistory({ draft, saved }: { draft: HistoryDraft; saved: HistoryDra
   const rows: [string, string][] = [
     ...(differs("filed_on") ? [[t("history.filed_on"), theirs.filed_on ? formatDate(theirs.filed_on, locale) : t("history.not_answered")] as [string, string]] : []),
     ...(differs("extended") ? [[t("history.extended"), yes(theirs.extended)] as [string, string]] : []),
+    ...(differs("abroad") ? [[t("history.abroad", { due: formatDate(due, locale) }), yes(theirs.abroad)] as [string, string]] : []),
+    ...(differs("disaster") ? [[t("history.disaster", { year }), yes(theirs.disaster)] as [string, string]] : []),
+    ...(differs("disaster_until")
+      ? [[t("history.disaster_until"), theirs.disaster_until ? formatDate(theirs.disaster_until, locale) : t("history.not_answered")] as [string, string]]
+      : []),
     ...(differs("payments")
       ? [[
           t("history.paid"),

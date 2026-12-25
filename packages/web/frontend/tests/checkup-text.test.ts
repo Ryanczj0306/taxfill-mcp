@@ -27,7 +27,7 @@ const BESIDE: Record<string, string[]> = {
 };
 /** Texts of an area that stand beside its codes and belong to none. */
 const EXTRA: Record<string, RegExp> = {
-  deadline: /\.(passed|ahead)$/,
+  deadline: /\.(passed|unsure|ahead)$/,
   // the sentence of one box of one form, and of a box without a number, as on a pay stub
   problem: /^(document_box_missing|box_not_readable)\.[^.]+\.\w+$|\.(named|current|ytd)$/,
   diff: /^(other|follows\.(unchecked|too)|age_or_blindness\.hint|child_credit_used|state_tax_limit_reduced\.half|seems)$/,
@@ -51,9 +51,28 @@ test.each(Object.keys(codes))("no text of %s is left without a code", (area) => 
   }
 });
 
-test("a date says what is still possible, before it and after it", () => {
+/** These days hang on nothing that can be open, so they are over or they are not. */
+const CERTAIN = ["filed_on_time", "fica_claim", "refund_claim_payment"];
+test("a date says what is still possible, before it, after it, and while it can still be a later one", () => {
   for (const code of Object.keys(codes.deadline!))
-    for (const when of ["passed", "ahead"]) expect(texts).toHaveProperty([`deadline.${code}.${when}`]);
+    for (const when of ["passed", "ahead", ...(CERTAIN.includes(code) ? [] : ["unsure"])]) expect(texts).toHaveProperty([`deadline.${code}.${when}`]);
+});
+
+test("a last day says that it counts itself, and an open one never that all is over", () => {
+  // The day that interest runs from is no last day.
+  for (const code of Object.keys(codes.deadline!).filter((c) => !["filed_on_time", "interest_from"].includes(c))) {
+    expect(texts[`deadline.${code}.ahead`], code).toMatch(/including that day/);
+    expect(chinese[`deadline.${code}.ahead`], code).toMatch(/含当天/);
+    if (CERTAIN.includes(code)) continue;
+    expect(texts[`deadline.${code}.unsure`], code).toMatch(/one of the points below/);
+    expect(chinese[`deadline.${code}.unsure`], code).toMatch(/符合下面某一条/);
+    expect(texts[`deadline.${code}.unsure`], code).not.toMatch(/too late|no longer/);
+    expect(chinese[`deadline.${code}.unsure`], code).not.toMatch(/太晚|不能/);
+  }
+  for (const key of ["results.next.pay_by", "amendment.step.pay_by", "results.form.joint_until"]) {
+    expect(texts[key], key).toMatch(/\{date\}, including that day/);
+    expect(chinese[key], key).toMatch(/\{date\}之前（含当天）/);
+  }
 });
 
 test("every calculation step has a text", () => {

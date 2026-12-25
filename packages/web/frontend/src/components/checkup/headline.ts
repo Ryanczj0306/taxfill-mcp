@@ -1,7 +1,7 @@
 import { keyOr, type MessageKey, type Params } from "@/i18n";
 import type { Note } from "@/lib/api";
 import { isZero, subtract } from "@/lib/format";
-import type { CheckupView, LineDiff, Problem, Reason, Totals } from "./types";
+import type { CheckupView, Interest, LineDiff, Problem, Reason, Totals } from "./types";
 import { problemList, unableList, type Words } from "./words";
 
 /** The return as it was sent stands only if one of these is settled: then no amount makes the page say that all is well. */
@@ -162,10 +162,9 @@ function missing(words: Words, view: CheckupView): Headline {
   return only(first ? t("head.missing", { reason: first.text }) : t("head.parts_open"));
 }
 
-export const interestOf = (view: CheckupView) => {
-  const from = view.deadlines.find((d) => d.code === "interest_from");
-  return from ? { date: from.date, passed: from.passed } : null;
-};
+export const interestOf = (view: CheckupView): Interest => view.deadlines.find((d) => d.code === "interest_from") ?? null;
+/** The day until which paying costs no interest, while it is not over. */
+export const payBy = (interest: Interest) => (interest && !interest.passed && !interest.unsure ? interest.date : undefined);
 
 /** What came out: one sentence, and the ones after it. */
 export function headline(words: Words, view: CheckupView): Headline {
@@ -186,7 +185,7 @@ export function headline(words: Words, view: CheckupView): Headline {
       const interest = interestOf(view);
       // What the IRS sent by mistake is no tax, and all of it is that where no interest runs.
       const mistake = interest === null && totals.notes.find(({ code }) => code === "irs_sent_too_much");
-      const unpaid = t(interest?.passed ? "head.unpaid" : "head.unpaid_ahead", { amount: words.size(totals.still_open ?? "0") });
+      const unpaid = t(interest?.passed ? "head.unpaid" : interest?.unsure ? "head.unpaid_unsure" : "head.unpaid_ahead", { amount: words.size(totals.still_open ?? "0") });
       return { first: eitherWay(words, view) ?? (mistake ? words.say("total.note", mistake) : unpaid), more: condition };
     }
     case "already_changed": {
@@ -230,7 +229,7 @@ const paidInFull = ({ t, money }: Words, { still_open, connection, notes, paid, 
 
 /** What is open now, in sentences: what was paid and refunded, what the new figures make of it, and the interest.
  *  Empty where a note says it, or where nothing may be said yet. `asking`: open questions can change the figures. */
-export function openNow(words: Words, totals: Totals, interest: { date: string; passed: boolean } | null, settled?: boolean, asking = false): string[] {
+export function openNow(words: Words, totals: Totals, interest: Interest, settled?: boolean, asking = false): string[] {
   const { t } = words;
   const { still_open, connection, notes, recomputed } = totals;
   const noted = (code: string) => notes.find((n) => n.code === code);
@@ -249,7 +248,9 @@ export function openNow(words: Words, totals: Totals, interest: { date: string; 
         ? [t("results.now.may_change")]
         : !interest
           ? []
-          : [interest.passed ? t(moved ? "results.now.interest_unpaid" : "results.now.interest") : t("results.now.interest_from", { date: words.day(interest.date) })];
+          : interest.passed
+            ? [t(moved ? "results.now.interest_unpaid" : "results.now.interest")]
+            : [interest.unsure ? t(moved ? "results.now.interest_unpaid_unsure" : "results.now.interest_unsure") : t("results.now.interest_from", { date: words.day(interest.date) })];
   if (noted("claim_time_passed")) return [t("results.now.too_late", { amount: words.size(still_open) })];
   const said = (n: Note) =>
     n.code === "irs_bill_not_owed" && n.params.amount === n.params.bill ? words.fill("results.now.bill_not_owed", n.params) : words.say("total.connection", n);

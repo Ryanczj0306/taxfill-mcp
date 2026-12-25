@@ -24,6 +24,8 @@ export class FakeFiled {
   checkup: CheckupView = ROUTES.checkup_differences;
   /** What the next PDFs lead to, one after the other. */
   imports: Reply[] = [];
+  /** The last days of this person's return. */
+  days: Partial<Pick<FiledRecord, "due" | "due_abroad" | "due_extended">> = {};
   /** Laid over the next answer to a save of the lines or the history. */
   next?: Reply;
   /** Called after a return answer is saved, to bring up the next round. */
@@ -41,7 +43,7 @@ export class FakeFiled {
     this.asked += 1;
   }
   record(): FiledRecord {
-    return { ...ROUTES.filed_empty, revision: `f${this.turn}`, filed: this.filed, history: this.history };
+    return { ...ROUTES.filed_empty, ...this.days, revision: `f${this.turn}`, filed: this.filed, history: this.history };
   }
   questions(): ReturnQuestions {
     return structuredClone({ ...this.sheet, revision: `q${this.asked}` });

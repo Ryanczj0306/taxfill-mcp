@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState, type ReactNode } from "react";
 import { BulletList, ErrorNote, LoadingText, PageHeader, Sources, UpLink } from "@/components/common";
-import { openNow } from "@/components/checkup/headline";
+import { openNow, payBy } from "@/components/checkup/headline";
 import { Amounts, GoLink, goTo, SaidList, Section, Steps } from "@/components/checkup/parts";
 import type { AmendmentView, Draft1040NR, Draft1040X } from "@/components/checkup/types";
 import { decision, makeWords, missingList, rulesOut, type Words } from "@/components/checkup/words";
@@ -218,6 +218,7 @@ function steps({ t, form, size, day, join, sentences }: Words, draft: AmendmentV
   const owed = totals.still_open?.startsWith("-") ? size(totals.still_open) : undefined;
   // Once no claim can bring the money back, there is nothing to wait for.
   const waits = !owed && !notes.some(({ code }) => code === "claim_time_passed");
+  const by = payBy(interest_from);
   return [
     t("amendment.step.check"),
     sentences([
@@ -228,7 +229,7 @@ function steps({ t, form, size, day, join, sentences }: Words, draft: AmendmentV
       threeColumns ? t("amendment.step.attach", { form: name }) : t("amendment.step.attach_new"),
       ...(these.length > 0 ? [t("amendment.step.these", { forms: join(these) })] : []),
     ]),
-    ...(owed ? [interest_from?.passed === false ? t("amendment.step.pay_by", { amount: owed, date: day(interest_from.date) }) : t("amendment.step.pay", { amount: owed })] : []),
+    ...(owed ? [by ? t("amendment.step.pay_by", { amount: owed, date: day(by) }) : t("amendment.step.pay", { amount: owed })] : []),
     ...(waits ? [t("amendment.step.wait")] : []),
     // Some states tax no pay, and there is no state return then.
     ...(states === null
@@ -247,6 +248,7 @@ function bottomLine({ t, size }: Words, amount: string, { notes, further, totals
     : further ? "amendment.refund.further" : "amendment.refund";
   // The refund that has not come is larger than what the form asks for: nothing is to be paid yet.
   const later = notes.some(({ code }) => code === "refund_not_arrived") && !totals.still_open?.startsWith("-");
+  // "Plus interest" is said only where it runs for certain.
   const owed = later ? "amendment.owed.later" : interest_from?.passed === false ? "amendment.owed.ahead" : "amendment.owed";
   return t(amount.startsWith("-") ? owed : refund, { amount: size(amount) });
 }

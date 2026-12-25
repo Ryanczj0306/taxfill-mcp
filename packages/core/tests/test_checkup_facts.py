@@ -152,13 +152,16 @@ def test_the_choice_on_a_late_return():
     made = given.model_copy(update={"answers": {**given.answers, "taxpayer.first_year_choice": "make"}})
     no = given.model_copy(update={"answers": {**given.answers, "taxpayer.first_year_choice": "do_not_make"}})
 
-    def late(who, day, extended):
-        found = run(filed(l1a=102000), who, FilingHistory(filed_on=day, extended=extended))
-        return [u.params for u in found.unable if u.code == "first_year_choice_late"]
+    def late(who, day, extended, disaster=False):
+        found = run(filed(l1a=102000), who, FilingHistory(filed_on=day, extended=extended, disaster=disaster))
+        return [(u.code, u.params["due"]) for u in found.unable if u.code.startswith("first_year_choice_")]
     assert late(made, date(2026, 10, 15), True) == late(made, None, False) == late(no, date(2026, 11, 30), False) == []
-    assert late(made, date(2026, 11, 30), True) == [{"filed_on": "2026-11-30", "due": "2026-10-15"}]
-    assert late(made, date(2026, 11, 30), False) == [{"filed_on": "2026-11-30", "due": "2026-04-15"}]
-    assert late(made, date(2026, 11, 30), None) == []   # whether there was an extension is asked for itself
+    assert late(made, date(2026, 11, 30), True) == [("first_year_choice_late", "2026-10-15")]
+    assert late(made, date(2026, 11, 30), False) == [("first_year_choice_late", "2026-04-15")]
+    # Late by April 15, and in time if there was an extension until October 15 or, in some places, more time for a disaster.
+    assert late(made, date(2026, 9, 30), None) == [("first_year_choice_may_be_late", "2026-04-15")]
+    assert late(made, date(2026, 11, 30), None) == [("first_year_choice_late", "2026-04-15")]
+    assert late(made, date(2026, 11, 30), True, None) == [("first_year_choice_may_be_late", "2026-10-15")]
 
 
 @pytest.fixture

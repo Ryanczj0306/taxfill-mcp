@@ -128,6 +128,7 @@ export const filed = {
   "history.problem.signed": "Enter an amount, like 1,250.00 or -1,250.00.",
   "history.problem.date": "Enter the whole date, or none.",
   "history.problem.impossible_date": "The date has to be after December 31, {year}, and not in the future.",
+  "history.problem.notice_date": "The date has to be between April 16, {next} and December 31, {after}.",
   "history.problem.kind": "Choose one of the two.",
   "history.problem.both": "Enter both amounts, or neither.",
   "history.problem.interest": "This is more than the payment itself. Enter only the part that was interest and penalties.",
