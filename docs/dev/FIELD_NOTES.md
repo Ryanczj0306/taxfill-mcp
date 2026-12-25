@@ -349,3 +349,15 @@ that failed and where the fix lives — never a person's facts.
   household that has all three. Fix: hand-worked households that need two corrections at once
   (`test_estimate_joined_dec23.py`), and a comparison of old and new code on 12,000 random households
   where every kind of difference has to have a name.
+- **A choice the person did not make.** The estimate of a citizen with a nonresident spouse was the joint return, which exists only
+  when both sign the choice of IRC 6013(g). Its sentence said so, and the headline did not. Fix: the figure is the return
+  without any choice nobody recorded, in either direction, and the choice stands in the range with its name.
+- **A demand for facts that cannot matter.** Somebody with 0 days in the U.S. was "undetermined", because no visa history was recorded.
+  Fix: before the answer asks, it tries every count of days that the missing entries can have; if all of them give one
+  answer, that is the answer (`residency_profile.open_counts`).
+- **A confirmed answer against the record.** "Single" and "married" could stand in one profile, and the estimate priced the first
+  without a word. Fix: the confirmed answer keeps the figure, and the contradiction comes first with the other result. A fact
+  that is only missing speaks against nothing.
+- **Tests that look at the figure and not at the line.** A reader broke the new code on purpose: twelve of about a hundred wrong
+  lines were noticed by no test, among them the age of a spouse without income. Fix: a household for each, and every new rule is
+  broken once by hand before it is committed.

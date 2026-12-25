@@ -104,7 +104,7 @@ Facts about the people that no document shows (all optional, None = not recorded
   nothing for dependents of the filer's own, no premium tax credit; the range also holds the return of a filer
   who IS claimed (no education credit, no student loan interest). Not recorded, for a filer under 24 without
   spouse and children: the low end is that figure. Form 8615 (income beyond pay taxed at the parents' rate) is
-  in the low end for every filer under 24 over the year's amount. household.spouse.claimed_as_dependent does
+  in the low end for every filer under 24 over the year's amount (2019: the rates of estates and trusts). household.spouse.claimed_as_dependent does
   the same for the spouse's separate return; nobody can claim a person who files a joint return.
 - household.dependents[].lived_with_you: did this person live with the filer for more than half of the year?
   False for a child under 19: no EIC and no head of household through this child, and the child tax credit only
@@ -113,8 +113,14 @@ Facts about the people that no document shows (all optional, None = not recorded
 - household.dependents[].full_time_student (five months of the year) and .permanently_disabled: a child of 19 to
   23 who is a student, or of any age who is disabled, counts for the EIC. Neither recorded at 19 to 23: not in
   the point, but in the high end.
+- household.dependents[].relationship and .is_us_citizen_national_or_resident: only a child, stepchild, foster
+  child, brother, sister or a descendant of one brings the child credits. Not recorded: counted, and the low end
+  is without them.
 - household.spouses_lived_apart_all_year true and a child with lived_with_you true: the EIC on a separate
-  return too, from 2021 (IRC 32(d)(2)(B)). Not recorded: the assumptions name that figure.
+  return too, from 2021 (IRC 32(d)(2)(B)), and with hoh_qualifying_person true the care credit there. Not
+  recorded: the assumptions name that figure.
+- A confirmed filing_status that the record speaks against keeps the figure; the first assumption, CHECK YOUR
+  FILING STATUS, gives the result of the status that fits. Ask which of the two is right.
 - identity.blind and household.spouse.blind (at the end of the year): the higher standard deduction.
 
 Age 65: the same dates of birth decide the higher standard deduction, in every year. One that is not
@@ -131,6 +137,10 @@ end (portfolio interest, IRC 871(h)); gains are taxed only from 183 days in the 
 (prizes, gambling winnings, royalties, rents) that are taxed at 30% instead. No self-employment tax on a
 nonresident's self_employment_net (IRC 1402(b)), under the election too: give each spouse's own profit
 (income.spouse). A split year counts it on the whole profit, and the high end leaves it out.
+
+A citizen or resident whose spouse is a nonresident, with no election recorded and no status confirmed: the
+point is the return without the election (separate, or head of household where its tests are recorded). The joint
+return is a candidate in the range, IF both spouses make the election.
 
 Residency (P-018): record the §6013(g)/(h) election as profile residency_facts.section_6013_election
 (true = elected or still in effect) — it makes both spouses residents for the whole year, so the
