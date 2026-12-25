@@ -12,7 +12,7 @@ from test_estimate_facts_dec23 import US, _amount, _ans, _child, _estimate, _fig
 
 from taxfill_core.estimate import IncomeSnapshot, _classify_residency
 from taxfill_core.intake import _election_unavailable, intake_checklist
-from taxfill_core.schemas.profile import Dependent, ResidencyFacts
+from taxfill_core.schemas.profile import Dependent, Immigration, ResidencyFacts, Spouse
 
 AT_WORK = dict(wages=60_000, federal_withholding=6_000)
 
@@ -242,3 +242,59 @@ def test_the_choice_of_a_joint_return_does_not_settle_the_program():
 def test_a_status_that_cannot_be_read_and_no_days_leave_the_residency_open(status):
     est = _estimate(_alien("Brazil", _stay(status, "2023-08-15")), 2025, w2s=[_job(**NO_FICA)])
     assert (est.low, est.high) == (-2_120, 925) and _says(est, "RESIDENCY NOT DETERMINED")
+
+
+# ── a joint return that may need a choice nobody made ────────────────────────
+OPEN_SPOUSES = [
+    _alien_spouse(),   # recorded only as no U.S. person
+    Spouse(name=_ans("Sam Test"), dob=_ans(date(1990, 6, 1)), immigration=Immigration(visa_timeline=[_stay("H-1B", "2015-01-01")])),
+    _alien_spouse(_stay("J-2", "2023-08-15"), days=_days(y2023=139, y2024=366, y2025=365)),   # a student's family or a teacher's
+]
+
+
+@pytest.mark.parametrize("spouse", OPEN_SPOUSES)
+def test_with_a_spouse_whose_residency_is_open_the_estimate_is_the_return_that_needs_no_choice(spouse):
+    # IRC 6013(a)(1), (g). Separately 925 back, jointly 3,054. Without a standard deduction, if the spouse itemizes on a separate
+    # return (IRC 63(c)(6)(A)): 60,000 at 8,120, 2,120 owed.
+    est = _estimate(_filer(None, spouse=spouse), 2025, **AT_WORK)
+    assert est.filing_status_used == "married_filing_separately" and _figures(est) == (-2_120, 925, 3_054)
+    assert _says(est, "It needs no choice if your spouse was a resident for the whole year", "$3,054",
+                 "residency_facts.section_6013_election", "to settle it")
+    assert est.residency_caveat.startswith("This estimate is the return without your spouse on it.")
+    # A status the couple confirmed stays.
+    joint = _estimate(_filer("married_filing_jointly", spouse=spouse), 2025, **AT_WORK)
+    assert joint.point == 3_054 and joint.filing_status_used == "married_filing_jointly"
+
+
+def test_the_amounts_of_that_spouse_are_on_a_separate_return():
+    # The spouse earned 20,000, 2,000 withheld. Separately 4,250 (row 4,250-4,300) at 428: 1,572, so 2,497 together. As a
+    # nonresident 20,000 at 2,165: 165 owed, 760 together. Jointly 48,500 at 5,346: 2,654.
+    est = _estimate(_filer(None, spouse=_alien_spouse()), 2025, **AT_WORK, spouse=IncomeSnapshot(wages=20_000, federal_withholding=2_000))
+    assert _figures(est) == (760, 2_497, 2_654) and est.residency_caveat.startswith("This estimate is your two separate returns.")
+
+
+@pytest.mark.parametrize("apart, status, point", [
+    # A child, and more than half of its home paid. Head of household beside a resident spouse needs a year apart (IRC 7703(b));
+    # with that it is open either way: 4,175. Else the separate return: 5,075 less 2,200: 3,125.
+    ({}, "married_filing_separately", 3_125), (dict(spouses_lived_apart_all_year=True), "head_of_household", 4_175),
+])
+def test_head_of_household_beside_a_spouse_whose_residency_is_open(apart, status, point):
+    child = _child("2015-05-05", lived_with_you=True, is_us_citizen_national_or_resident=True)
+    est = _estimate(_filer(None, child, spouse=_alien_spouse(), hoh_qualifying_person=True, **apart), 2025, **AT_WORK)
+    assert (est.filing_status_used, est.point, est.high) == (status, point, 5_254)
+
+
+@pytest.mark.parametrize("spouse, words", [
+    (_spouse(), "if you were a U.S. resident for the whole year"),
+    (_alien_spouse(), "if you and your spouse were U.S. residents for the whole year"),
+])
+def test_the_same_for_a_filer_whose_own_residency_is_open(spouse, words):
+    est = _estimate(_filer(None, spouse=spouse, me={"us_person": False}), 2025, **AT_WORK)
+    assert est.filing_status_used == "married_filing_separately" and _figures(est) == (-2_120, 925, 3_054)
+    assert _says(est, words, "$3,054", "residency_facts.section_6013_election") and _says(est, "RESIDENCY NOT DETERMINED")
+
+
+def test_a_couple_of_citizens_keeps_the_joint_return_first():
+    for spouse in (_spouse(), Spouse(name=_ans("Sam Test"), dob=_ans(date(1990, 6, 1)))):
+        est = _estimate(_filer(None, spouse=spouse), 2025, **AT_WORK)
+        assert est.filing_status_used == "married_filing_jointly" and est.point == 3_054

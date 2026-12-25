@@ -117,11 +117,6 @@ def test_a_joint_return_with_a_nonresident_is_not_the_estimate_until_it_is_chose
     assert est.filing_status_used == "head_of_household" and (est.point, est.high) == (5_175, 6_254)
 
 
-def test_a_spouse_who_may_be_a_resident_leaves_the_joint_return_first():
-    est = _estimate(_filer(None, spouse=_alien_spouse()), 2025, wages=60_000, federal_withholding=7_000)
-    assert (est.filing_status_used, est.point) == ("married_filing_jointly", 4_054)
-
-
 # ── married, on Form 1040-NR, and single by the instructions ─────────────────
 @pytest.mark.parametrize("country, more, statuses, figures", [
     # Instructions for Form 1040-NR (2025), p. 17. 60,000 of pay, 4,000 of it an overtime premium, 7,000 withheld, 3,000 paid for

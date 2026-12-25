@@ -4733,7 +4733,7 @@ def test_jf1b2_a_prior_year_resident_meeting_the_spt_gets_no_taxpayer_direction_
     with_spouse = _visa_profile(h1b, {2025: 365, 2024: 214}, prior={2024: "1040"}, marital="married",
                                 spouse=Spouse(us_person=_ans(False)))
     texts = _six013_texts(estimate_refund(with_spouse, 2025, _WAGES))
-    assert texts and all(t.startswith("Your spouse may be a nonresident alien") for t in texts)
+    assert texts and all("Your spouse may be a nonresident alien" in t and "your residency result" not in t for t in texts)
 
 
 # JF1b.12 (2026-09-27): a nonresident's or a dual-status filer's confirmed head of household is
@@ -4842,9 +4842,9 @@ def test_jf1b10_head_of_household_is_a_candidate_with_no_election_recorded():
     for spouse in (_nra_spouse(), Spouse(us_person=_ans(False))):   # a nonresident, and one of unknown residency
         est = estimate_refund(_parent_married_to(spouse), 2023, income)
         statuses = [c.status for c in est.comparison.candidates]
-        # The joint return needs an election nobody recorded: behind the others where the spouse is known to be a nonresident.
+        # The joint return needs an election nobody recorded, or may need one: behind the others.
         assert set(statuses) == {"married_filing_jointly", _MFS, "head_of_household"}
-        assert est.filing_status_used == (_MFS if spouse.immigration is not None else "married_filing_jointly")
+        assert est.filing_status_used == _MFS and statuses[-1] == "married_filing_jointly"
         note = next(a for a in est.assumptions if a.startswith("The head-of-household figure is your own"))
         assert "on Form 1040-NR rules" in note and "rests on your spouse being a nonresident alien" in note
         assert "exists only if you and your spouse do NOT make it" in note
