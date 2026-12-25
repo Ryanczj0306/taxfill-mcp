@@ -705,6 +705,11 @@ person checks, signs and files.
     form's instructions, line 14). With $150,000 of wages and $20,000 of interest $760 were missing, and $225 on Form 8959. After
     six months apart with an own child it stays at $200,000, and a note names the other limit.
   What to do: open the check again. If your case is here, look at the line that is named, also on a return you have sent.
+- **Child care for a child who is no citizen, national or tax resident no longer stops the return.** Such costs bring no credit, and
+  since the check of the family questions they are not counted ($4,775 back on $60,000 of wages with $3,000 of care for another
+  child, $5,375 before). Who paid for nobody else was told that the person is not on the list. Now the return is worked out with a
+  note: $4,175 back, or $3,575 with $5,000 of the employer's care benefits in box 10, all of them taxed.
+  What to do: open the check again if it stopped there.
 
 ### Not in this release
 

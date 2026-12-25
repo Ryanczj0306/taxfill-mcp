@@ -295,6 +295,34 @@ def test_a_number_that_is_not_for_work_is_enough_for_500(tmp_path, year, back):
     assert got == back and "dependent_1.has_itin_or_atin" in seen
 
 
+def paid_for_care(year, *costs, **given):
+    """Head of household with a child of 7 and a child of 6 who is no citizen, national or resident, and care for each."""
+    kids = row("child", f"{year - 7}-05-05"), row("child", f"{year - 6}-05-05", "no", False)
+    said = {f"dependent_{i}.{q}": x for i, cost in enumerate(costs, 1) for q, x in (("care_expenses", cost), ("care_paid_to_family", 0))}
+    given = person(*kids, year=year, wages=60000, says={**said, "taxpayer.care_benefits_carried_in": 0, "taxpayer.care_benefits_not_used": 0},
+                   **given)
+    given[0]["income_documents"].append({"kind": "dependent care statement", "status": "missing", "provenance": TOLD})
+    return given
+
+
+def test_care_for_a_child_who_is_no_dependent(tmp_path):
+    # "Your qualifying child who is your dependent and who was under age 13": Instructions for Form 2441 (2025), p. 1. 60,000 as
+    # head: 4,025 less 2,200 = 1,825. For the first child 20% of 3,000 more; the 6,900 for the second bring nothing.
+    done, got, _ = worked(tmp_path / "both", paid_for_care(2025, 3000, 6900))
+    assert got == 4775 and done.forms["f2441"]["3"].amount == 3000
+    done, got, _ = worked(tmp_path / "one", paid_for_care(2025, 0, 6900))
+    assert got == 4175 and "care_costs_left_out" in notes(done)
+
+
+def test_the_employers_care_benefits_for_a_child_who_is_no_dependent(tmp_path):
+    # All 5,000 of box 10 are taxed: 65,000 leaves 41,375 -> 1,700 + 12% x 24,375 = 4,625, less 2,200 = 2,425.
+    done, got, _ = worked(tmp_path / "one", paid_for_care(2025, 0, 6900, w2={"10": "5000.00"}))
+    assert (got, done.forms["f1040"]["1e"].amount) == (3575, 5000)
+    # With 3,000 for the first child as well, 2,000 are taxed: 38,375 -> 1,700 + 12% x 21,375 = 4,265, less 2,200 = 2,065.
+    done, got, _ = worked(tmp_path / "both", paid_for_care(2025, 3000, 6900, w2={"10": "5000.00"}))
+    assert (got, done.forms["f1040"]["1e"].amount) == (3935, 2000)
+
+
 # ── married, and unmarried for one thing only ────────────────────────────────
 @both(-15, 264)
 def test_a_wife_abroad_and_nobody_else(tmp_path, year, back):
