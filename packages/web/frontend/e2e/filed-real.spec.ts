@@ -142,6 +142,7 @@ test("an answer brings the next question below it, and nothing answered moves", 
   for (const key of ["q.blind.prompt", "q.claimed_as_dependent.prompt"] as const) await region(key).getByRole("radio", { name: t("no"), exact: true }).check();
   await region("q.other_items.prompt").getByRole("checkbox", { name: t("q.other_items.none") }).check();
   await region("q.other_items.prompt").getByRole("button", { name: t("questions.save_list") }).click();
+  await region("q.main_home_in_us.prompt").getByRole("radio", { name: t("yes"), exact: true }).check(); // for a box on page 1
   await expect(region("q.charity_not_cash.prompt")).toBeVisible();
   expect(await prompts.allTextContents()).toEqual([...first, t("q.charity_not_cash.prompt")]);
 

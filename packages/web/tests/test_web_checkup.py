@@ -249,10 +249,12 @@ def test_a_first_year_choice_is_offered_made_and_kept_while_a_question_is_open(s
     assert (view["form_check"]["code"], view["form_check"]["expected"]) == ("dual_status_statement", "1040")
     assert view["residency"]["first_year_choice"] == "make"
     page = story.settle()
-    assert all(q["state"] == "answered" for q in page["questions"])
+    # The box beside the address changes no figure, so its question is the one that may stay open.
+    assert [(q["id"], q["optional"]) for q in page["questions"] if q["state"] != "answered"] == [("main_home_in_us", True)]
     view = story.get("checkup")
     assert_codes(view)
     assert view["computed"]["form"] == "1040" and view["form_check"]["code"] == "dual_status_statement"
+    assert "answer_questions" not in {step["code"] for step in view["next"]}
     # Of 2026 only a number of days is known, not the day from which the choice could count.
     assert story.ok("POST", "checkup/amendment")["open"] == [{"code": "first_year_choice_day_unknown", "params": {}}]
     story.answer("first_year_choice", state="clear")

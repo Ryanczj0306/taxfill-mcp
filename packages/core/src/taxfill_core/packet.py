@@ -142,6 +142,7 @@ _SETTLED = frozenset({
     "schedule_oi_open", "form_8843_goes_with_it", "first_year_choice_statement_needed", "treaty_statement_for_w2_wages",
     "schedule_eic_needed", "care_provider_needed", "care_statement_needed", "dependents_statement_needed",
     "school_details_needed", "vehicle_number_needed", "dual_status_statement_withholding",
+    "main_home_not_answered",  # the packet asks for the box, unless the day of the first entry has the answer
 })
 NEVER_CODES = frozenset({
     "calendar_year",      # every return here is for the calendar year

@@ -1176,14 +1176,19 @@ def test_a_note_of_the_calculator_that_the_packet_settles():
         "schedule_eic_needed": "schedule_eic",
         "care_provider_needed": "care_providers", "care_statement_needed": "care_persons_statement",
         "dependents_statement_needed": "dependents_statement", "school_details_needed": "taxpayer.schools",
-        "vehicle_number_needed": "vehicle_number", "dual_status_statement_withholding": "withholding_beside_25d"}
+        "vehicle_number_needed": "vehicle_number", "dual_status_statement_withholding": "withholding_beside_25d",
+        "main_home_not_answered": "taxpayer.main_home_in_us"}
     assert settled.keys() == _SETTLED
     seen = Counter()
     for name in [*COMPUTED, *RETURNS]:
         given = packet(name)
         there = {*keys(given), *by_hand(given), *asked(given), *(each.code for each in given.statements)}
         there |= {re.sub(r"^\w+\.schools$", "taxpayer.schools", key) for key in there}
-        for note in material(name)[2].notes:
+        _, facts, done, _ = material(name)
+        came = (facts.residency.result or {}).get("inputs", {}).get("first_us_entry") or ""
+        if came > f"{YEAR}-07-02":  # less than half of the year was left, so nobody is asked about the main home
+            there.add("taxpayer.main_home_in_us")
+        for note in done.notes:
             if note.code in settled:
                 assert settled[note.code] in there, (name, note.code)
                 seen[note.code] += 1

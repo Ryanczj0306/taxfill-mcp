@@ -291,6 +291,13 @@ def dual_facts(*documents, who=None, **said):
     return dual_facts_of_2025(*documents, who=who or arrival(), **{WORK: True, **said}).model_copy(update={"year": 2026})
 
 
+@pytest.mark.parametrize("wages, box", [("19539", True), ("19540", False)])
+def test_a_change_of_status_below_the_income_limit_of_the_credit(wages, box):
+    # As in 2025 (test_compute_dual_status.py), with the limit of Publication 1040 (2026), p. 19: "$19,540 or more".
+    done = computed(dual_facts(w2(b1=wages, b2="1500"), nonresident_period_wages=Decimal(5000), nonresident_period_withholding=Decimal(500)))
+    assert ("27c" in done.boxes["f1040"]) is box and not filled(done, "f1040").get("27a")
+
+
 def test_a_change_of_status_both_forms():
     # The whole year: 60,000 - 2,000 of state tax, all of it withheld after June 1. Row 58,000-58,050, single: 7,478.
     # Withheld 6,000: 1,478 owed.

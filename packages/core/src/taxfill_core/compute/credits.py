@@ -546,13 +546,20 @@ def earned_income_credit(w: Work, members: list[Member], married: bool) -> dict[
             return none("taxpayer.claimed_as_dependent", "taxpayer.claimant_has_to_file")
     if w.need("eic_disallowed_before"):
         w.refuse("eic_after_disallowance_not_covered")  # Form 8862, p. 43
-    # A separate return of spouses who live apart uses the column of every return that is not joint.
-    done, *other = (calc.eitc(x, agi, count, "single" if w.status == SEPARATE else w.status, w.year, invested)
-                    for x in sorted(readings, reverse=True))
+
+    def worked(pay: int, income: int) -> calc.EitcResult:
+        # A separate return of spouses who live apart uses the column of every return that is not joint.
+        return calc.eitc(pay, income, count, "single" if w.status == SEPARATE else w.status, w.year, invested)
+
+    done, *other = (worked(x, agi) for x in sorted(readings, reverse=True))
     credit = done.eitc
     if any(x.eitc != credit for x in other):
         w.refuse("treaty_exempt_pay_not_settled", about="earned_income_credit")
     if not credit:
+        # EIC Worksheet A, p. 46: "If line 2 is zero, ... Check the box on Form 1040 or 1040-SR, line 27c." Line 2 is the table on
+        # the earned income. No box is named when only line 5, the table on the adjusted gross income, is zero.
+        if not any(worked(x, x).eitc for x in readings):
+            s.tick(f, "27c")
         return in_us
     asked = [answer(f"{p}.{q}") for p in w.people for q in ("birth_date", "ssn_valid_for_work")]
     s.put(f, "27a", credit, "law", "eic_table",

@@ -69,7 +69,7 @@ def test_app_info(client, root, monkeypatch, tmp_path):
 
 
 def test_the_provisional_year_is_planning_only(client, planning_year):
-    assert {"year": planning_year, "status": "planning_only", "checkup": False, "goal": None} in client.get("/api/app").json()["years"]
+    assert {"year": planning_year, "status": "planning_only", "checkup": False, "goal": "estimate"} in client.get("/api/app").json()["years"]
     for kind in ("checkup", "amend"):
         response = client.post("/api/returns", json={"year": planning_year, "kind": kind}, headers=WRITE)
         assert response.status_code == 422 and code(response) == "kind_not_available"

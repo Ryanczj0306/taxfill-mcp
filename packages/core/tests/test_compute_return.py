@@ -47,6 +47,8 @@ ANSWERS = {
     "estimated_payments": "none", "extension": "no", "prior_year_overpayment_applied": "none",
 }
 EIC = {"ssn_valid_for_work": True, "main_home_in_us": True, "eic_child_of_another": False, "eic_disallowed_before": False}
+# The box beside the address on page 1 stays empty while its question is open.
+MAIN_HOME = ("main_home_not_answered", {"questions": ["taxpayer.main_home_in_us"]})
 
 
 def facts(*w2s, documents=(), residency=None, unknown=(), status="single", dependents=(), **answers):
@@ -74,6 +76,10 @@ def codes(given):
     return {code for code, _ in refused(given)}
 
 
+def noted(computed):
+    return [(n.code, n.params) for n in computed.notes]
+
+
 def asked(given):
     return {params["question"] for code, params in refused(given) if code == "question_open"}
 
@@ -86,7 +92,7 @@ def test_68000_of_wages_whole_form():
     assert amounts(done) == {
         "1a": 68000, "1z": 68000, "9": 68000, "11a": 68000, "11b": 68000, "12e": 15750, "14": 15750, "15": 52250,
         "16": 6415, "18": 6415, "22": 6415, "24": 6415, "25a": 6800, "25d": 6800, "33": 6800, "34": 385, "35a": 385}
-    assert (done.outcome.kind, done.outcome.amount, done.scope_id, done.notes) == ("refund", 385, "resident_w2", [])
+    assert (done.outcome.kind, done.outcome.amount, done.scope_id, noted(done)) == ("refund", 385, "resident_w2", [MAIN_HOME])
     assert list(done.forms) == ["f1040"] and done.boxes == {"f1040": ["filing_status.single", "digital_assets.no"]}
 
 
@@ -170,7 +176,7 @@ def test_two_employers_over_every_threshold():
 def test_one_employer_over_the_social_security_limit_is_no_credit():
     # Two forms of one employer: 9,000 + 3,000 = 12,000 > 10,918.20, but only the employer can give it back (p. 117).
     row = {"1": "90000", "2": "15000", "3": "90000", "5": "90000", "6": "1305"}
-    given = facts({**row, "4": "9000"}, {**row, "1": "30000", "3": "30000", "4": "3000"})
+    given = facts({**row, "4": "9000"}, {**row, "1": "30000", "3": "30000", "4": "3000"}, main_home_in_us=True)
     given.documents[0].payer, given.documents[1].payer = "Example Systems, Inc.", "EXAMPLE SYSTEMS INC"
     done = compute_return(given)
     assert "sched_3" not in done.forms
@@ -223,8 +229,8 @@ def test_other_payments():
 
 
 def test_a_large_balance_says_the_penalty_is_not_figured():
-    assert [n.code for n in compute_return(facts(("68000", "5415"))).notes] == ["underpayment_penalty_not_figured"]
-    assert compute_return(facts(("68000", "5416"))).notes == []  # owed 999
+    assert noted(compute_return(facts(("68000", "5415"), main_home_in_us=True))) == [("underpayment_penalty_not_figured", {})]
+    assert compute_return(facts(("68000", "5416"), main_home_in_us=True)).notes == []  # owed 999
 
 
 def test_the_minimum_tax_never_reaches_wages_with_the_standard_deduction():
@@ -299,7 +305,7 @@ def test_every_question_it_rests_on_is_asked_when_it_is_open(question):
     if question == "foreign_accounts":  # no tax depends on it: the report abroad stays open, and not the figures
         done = compute_return(given)
         assert done.outcome.amount == 385
-        assert [(n.code, n.params) for n in done.notes] == [("fbar_not_decided", {"questions": ["taxpayer.foreign_accounts"]})]
+        assert noted(done) == [("fbar_not_decided", {"questions": ["taxpayer.foreign_accounts"]}), MAIN_HOME]
     else:
         assert refused(given) == [("question_unknown", {"question": question, "person": "taxpayer"})]
 
@@ -398,9 +404,9 @@ def test_a_treaty_exemption_is_the_persons_choice():
         return Residency(status="resident", country=country, statuses_in_year=list(statuses))
 
     def told(residency, **answers):
-        done = compute_return(facts(("68000", "6800"), residency=residency, **answers))
+        done = compute_return(facts(("68000", "6800"), residency=residency, main_home_in_us=True, **answers))
         assert done.outcome.amount == 385  # the figures of test_68000_of_wages_whole_form: no treaty is in them
-        return [(n.code, n.params) for n in done.notes]
+        return noted(done)
 
     open_ = [("treaty_not_claimed", {"questions": ["taxpayer.treaty_exemption"]})]
     assert told(student("China", "F-1", "H-1B")) == open_  # nobody decided: worked without it, and the note says so

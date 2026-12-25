@@ -46,10 +46,10 @@ return: fill_form and verify_form refuse that year outright.
   amount, i.e. line 18 tax minus earlier Schedule 3 credits; 2021 uses the ARPA expanded
   fully-refundable rules with children_under_6 driving the $3,600 tier)
 - eitc: args {earned_income, agi, qualifying_children, filing_status, year, investment_income?}
-  (the EIC Table's figure: every cell of the printed 2019-2026 tables reproduces)
-  (earned income credit for 1040 line 27 by the Rev. Proc. formula; investment-income and MFS
-  gates; phases out on the GREATER of AGI or earned income; the printed EIC table's $50 bands can
-  differ by ~$27)
+  (the EIC Table's figure: every cell of the printed 2019-2026 tables reproduces, and every note
+  on the band in which the credit ends)
+  (earned income credit for 1040 line 27; investment-income and MFS gates; EIC Worksheet A: the
+  table on earned income and, from the phase-out threshold on, on AGI, and the smaller counts)
 - dependent_care_credit: args {expenses, qualifying_persons, earned_income, spouse_earned_income?,
   agi, filing_status, year, employer_benefits?} (Form 2441 -> Schedule 3's dependent-care line: caps
   $3,000/$6,000 by persons count (2021: $8,000/$16,000), minus employer benefits (W-2 box 10),

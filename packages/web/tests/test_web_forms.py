@@ -277,8 +277,7 @@ def test_a_year_nobody_works_out(root):
     assert (r.status_code, code(r)) == (422, "year_not_supported")
 
 
-def test_an_estimate_year_when_the_calculator_has_one(root, monkeypatch):
-    monkeypatch.setattr("taxfill_web.library.ESTIMATE_YEARS", (2026,))
+def test_a_year_that_is_only_estimated(root):
     client = client_for(root, today=lambda: TODAY)
     made = client.post("/api/returns", json={"year": 2026, "kind": "new"}, headers=WRITE).json()
     assert {y["year"]: y["goal"] for y in client.get("/api/app").json()["years"]}[2026] == "estimate"

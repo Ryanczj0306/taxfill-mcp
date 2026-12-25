@@ -15,8 +15,7 @@ from collections.abc import Iterator
 from datetime import datetime
 from pathlib import Path
 
-from taxfill_core.compute import years
-from taxfill_core.compute.years import RETURN_YEARS
+from taxfill_core.compute.years import ESTIMATE_YEARS, RETURN_YEARS
 from taxfill_core.datadir import knowledge_dir
 from taxfill_core.knowledge import provisional_marker
 from taxfill_core.packet_pdf import clear_work
@@ -31,7 +30,6 @@ from taxfill_web.errors import ApiError
 from taxfill_web.store import KINDS, YearStore, make_root
 
 _YEAR = re.compile(r"(19|20)[0-9]{2}|2100")
-ESTIMATE_YEARS: tuple[int, ...] = getattr(years, "ESTIMATE_YEARS", ())  # the calculator may not know such a year yet
 WORK_FOLDER = ".work"  # in a return's folder, for as long as its forms are typeset
 
 
