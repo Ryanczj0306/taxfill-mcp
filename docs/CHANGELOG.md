@@ -416,6 +416,39 @@ person checks, signs and files.
     F-1 or J-1 status, also when that status came second. 10,000 of pay: "at least 620", now 765.
   - `what_would_change_it` has every sentence on an open fact that is in the range, and the list of forms names Schedule NEC.
   - An estimate is faster: each knowledge pack is parsed once. A couple with open facts: 5 seconds, now 0.2.
+- **Corrected: `estimate_refund` holds a family against the whole official tests.** Until 2026-12-25 it took parts of them for
+  granted that the return calculator asks. The profile has a field for each part now, all optional; the likely answer stands in
+  for one that is not recorded. "Back" is a refund, for 2025. A single person earns 60,000 with 6,000 withheld where nothing
+  else is said. What to do: record the facts named here and run the estimate again.
+  - *A dependent who only lives in Canada or Mexico* (`only_resident_of_canada_or_mexico`) brings no credit but opens head of
+    household: with a child, 4,175 back, now 1,975 (Instructions for Schedule 8812).
+  - *A child of parents who live apart.* With Form 8332 for the other parent (`released_to_other_parent`) the child tax credit is
+    gone, and head of household, the earned income credit and the child care credit stay: 4,175 back, now 1,975. Without the form
+    the rules decide who claims the child, not who listed the child first (`can_be_claimed`, `who_comes_first`; IRC 152(c)(4), (e)).
+  - *A parent, another relative or a grown child* is a dependent only with little income and most of the support from you
+    (`income_under_limit`, `paid_most_support`; IRC 152(d)(1)). Where that is not recorded, the low end is now without the person:
+    a mother, 1,425 back, now 925 to 1,425. Support shared under Form 2120 (`multiple_support`) brings the 500, and head of household is
+    no longer in the range. A person who files a joint return, or a child who pays most of their own support, is no dependent:
+    1,425 back, now 925.
+  - *Where somebody lived.* Only a father or a mother who lives elsewhere opens head of household: a grandmother in her own home,
+    1,425 to 2,475 back, now 1,425. A niece of 10 who lived elsewhere brings 500 and not 2,200: 3,125 back, now 1,425. The same goes for
+    a child whom the parents left with you and no agency placed (`placed_by_agency`).
+  - *Head of household from the facts.* The cost of the home (`household.paid_home_cost`) with a child recorded in it makes the
+    status: 3,125 back, now 4,175. The one yes in `hoh_qualifying_person` stays the whole test, unless everybody listed is
+    recorded in a way that rules it out: a child who lived with the other parent, 4,175 back, now 3,125, and the first note says so.
+  - *A spouse who died after the end of the year* leaves you married for it: 925 back, now 3,054 on a joint return (Instructions
+    for Form 1040 (2025), p. 12). `intake_checklist` goes by the same rule. A spouse who died in the year before turning 65: 3,054 to
+    3,907 back, now 3,054 with the day recorded (`household.spouse_died_on`).
+  - *Six months apart are enough* (`household.apart_last_six_months`) for a married parent to have the earned income credit on a
+    separate return: 25,000 of pay, 500 withheld, 1,772 back, now 5,832 (IRC 7703(b), 32(d)(2)(B)).
+  - *A young parent whose own parents need not file* keeps the credits (`identity.claimant_has_to_file`, `eic_other_has_to_file`): 22
+    years old, a child of 2, 14,000 of pay, 500 withheld: 500 back, now 6,528 (IRC 152(b)(1), 32(c)(1)(B)).
+  - *Form 1040-NR.* The country of the home decides about the dependents, not the passport (`residency_facts.home_country`): from
+    Brazil with a home in Mexico, a child, 30,000 of pay, 4,000 withheld: 635 back, now 2,835 (Pub. 519, chapter 5).
+  - *What the amounts have to be* is said in the answer and at the fields: interest only on a student loan of your own; tuition of a school
+    whose students can get federal student aid, also when others paid it; care not paid to close family; pay in shares as part
+    of their cost; overtime only as the extra half for hours above 40 a week. For the treaty deduction of students from
+    India: nobody has settled whether work on OPT after the degree counts.
 - **Corrected: `compare_scenarios` with `income_overrides` on the first scenario.** The attribution walked from the income
   without them, which gave steps for changes that were none, or an error instead of an answer.
 - **The finals watch reads the knowledge pack.** `scripts/check_finals.py` stops re-alerting a publication whose

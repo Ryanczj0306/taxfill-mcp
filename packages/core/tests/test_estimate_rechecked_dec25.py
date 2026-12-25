@@ -8,7 +8,7 @@ from datetime import date
 
 import pytest
 from test_estimate_checked_dec25 import _alien, _alien_spouse, _days, _stay
-from test_estimate_facts_dec23 import US, _amount, _ans, _child, _estimate, _figures, _filer, _says, _spouse
+from test_estimate_facts_dec23 import SUPPORTED, US, _amount, _ans, _child, _estimate, _figures, _filer, _says, _spouse
 
 from taxfill_core.estimate import IncomeSnapshot, _classify_residency
 from taxfill_core.intake import _election_unavailable, intake_checklist
@@ -133,7 +133,7 @@ def test_box_6_can_also_show_more_additional_medicare_tax():
 # ── a dependent counted as a U.S. citizen, national or resident ──────────────
 def _child_of_10(ssn=True, lived=True, us=None, what="child", born=date(2015, 5, 5)):
     return Dependent(name="Kid", relationship=what, dob=born, has_ssn=ssn, lived_with_you=lived, provenance=US,
-                     is_us_citizen_national_or_resident=us)
+                     is_us_citizen_national_or_resident=us, **SUPPORTED)
 
 
 COUNTED = "as a U.S. citizen, national or resident, because"

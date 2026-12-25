@@ -5,7 +5,18 @@ from __future__ import annotations
 from datetime import date
 
 import pytest
-from test_estimate_facts_dec23 import _amount, _ans, _child, _estimate, _figures, _filer, _nonresident_spouse, _says, _spouse
+from test_estimate_facts_dec23 import (
+    SUPPORTED,
+    _amount,
+    _ans,
+    _child,
+    _estimate,
+    _figures,
+    _filer,
+    _nonresident_spouse,
+    _says,
+    _spouse,
+)
 from test_estimate_nonresidents_dec23 import CHILD, nonresident
 
 from taxfill_core.estimate import IncomeSnapshot, estimate_refund
@@ -54,7 +65,7 @@ def test_a_business_loss_and_a_child_of_twenty_who_studies():
     ("mother", False, (1_025,) * 3), ("mother", None, (1_025,) * 3),
 ])
 def test_where_a_dependent_lived_is_read_with_the_relationship(relationship, lived, figures):
-    person = _relation(relationship, lived_with_you=lived, is_us_citizen_national_or_resident=True)
+    person = _relation(relationship, lived_with_you=lived, **SUPPORTED, is_us_citizen_national_or_resident=True)
     est = _estimate(_filer("single", person), 2025, wages=30_000, federal_withholding=2_000)
     assert _figures(est) == figures
     assert not _says(est, "8332") and not _says(est, "children under 19 only")

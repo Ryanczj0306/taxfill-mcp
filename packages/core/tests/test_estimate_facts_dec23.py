@@ -87,6 +87,7 @@ def _says(est, *words):
 
 
 CLAIMABLE = {"claimed_as_dependent": True}
+SUPPORTED = {"income_under_limit": True, "paid_most_support": True}  # what makes a parent or a grown child a dependent
 
 
 # ── C1: somebody else can claim the filer ────────────────────────────────────
@@ -291,7 +292,7 @@ def test_a_child_who_lived_elsewhere_opens_no_head_of_household():
     of the year". A parent of the filer may live elsewhere (Test 1)."""
     income = dict(wages=30_000, federal_withholding=1_000)
     for dependent, names in ((_child("2015-06-15"), True), (_child("2015-06-15", **ELSEWHERE), False),
-                             (_child("1955-06-15", **ELSEWHERE), True)):
+                             (_child("1955-06-15", **ELSEWHERE).model_copy(update={"relationship": "parent"}), True)):
         est = _estimate(_filer(None, dependent), 2025, **income)
         assert _says(est, "head_of_household") == names, dependent
 
@@ -314,9 +315,9 @@ OLDER_CHILDREN = "this estimate counts children under 19 only"
     # Permanently and totally disabled: any age, here 40.
     (2025, "1965-06-01", _child("1985-03-01", **DISABLED), 25_000, 4_560, 4_060),
     # 24 at the end of the year is too old for a student.
-    (2025, "1980-06-01", _child("2001-03-01", **STUDENT, permanently_disabled=False), 25_000, 500, 0),
+    (2025, "1980-06-01", _child("2001-03-01", **STUDENT, **SUPPORTED, permanently_disabled=False), 25_000, 500, 0),
     # Neither a student nor disabled.
-    (2025, "1980-06-01", _child("2005-03-01", lived_with_you=True, full_time_student=False, permanently_disabled=False),
+    (2025, "1980-06-01", _child("2005-03-01", lived_with_you=True, full_time_student=False, permanently_disabled=False, **SUPPORTED),
      25_000, 500, 0),
 ])
 def test_a_student_under_24_and_a_disabled_child_count_for_the_earned_income_credit(year, born, child, income, point, eic):
@@ -330,7 +331,7 @@ def test_the_range_holds_the_credit_for_a_child_of_19_to_23_of_whom_nothing_is_r
     """The first household above without the answers: 500, and 4,560 if the child was a student. Two of them: EIC with two
     children 7,152 - 21.06% x 1,675 = 6,799, together 7,299. Beside a child of 10, who brings 1,700 of refunded child tax
     credit and the EIC of 4,060: 6,260, and 8,999 with two in the EIC."""
-    home = dict(lived_with_you=True)
+    home = dict(lived_with_you=True, **SUPPORTED)
     income = dict(wages=25_000, federal_withholding=500)
     for children, point, high in (([_child("2005-03-01", **home)], 500, 4_560),
                                   ([_child("2004-03-01", **home), _child("2005-03-01", **home)], 500, 7_299),
@@ -729,7 +730,7 @@ def test_a_childs_missing_ssn_is_priced_and_said_only_where_it_matters(child, me
 def test_a_grown_dependent_without_a_recorded_ssn():
     # Wages 25,000, 500 withheld, as above: 500 back, and 4,560 with the earned income credit for one child.
     def ask(**known):
-        est = _estimate(_filer("head_of_household", _child("2005-06-15", ssn=None, **CITIZEN, **known)), 2025,
+        est = _estimate(_filer("head_of_household", _child("2005-06-15", ssn=None, **CITIZEN, **SUPPORTED, **known)), 2025,
                         wages=25_000, federal_withholding=500)
         assert _figures(est) == (500, 500, 4_560)
         return [a for a in est.assumptions if "$4,560" in a]
@@ -743,7 +744,7 @@ def test_separated_spouses_with_a_child_whose_studies_are_open():
     # As for the child of 10 above, but the child of 20 brings 500 against the tax of 928: 500 - 428 = 72 back. As a student
     # the child also gives the separated filer the earned income credit of 4,060: 4,132.
     def ask(**known):
-        est = _estimate(_filer("married_filing_separately", _child("2005-06-15", lived_with_you=True, **known), spouse=_spouse(),
+        est = _estimate(_filer("married_filing_separately", _child("2005-06-15", lived_with_you=True, **SUPPORTED, **known), spouse=_spouse(),
                                spouses_lived_apart_all_year=True), 2025, wages=25_000, federal_withholding=500, spouse=NOTHING)
         assert not _says(est, "The exception for separated spouses")   # that they are is recorded
         return _figures(est), _says(est, "full_time_student or permanently_disabled", "$4,132")

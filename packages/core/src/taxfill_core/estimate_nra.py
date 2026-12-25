@@ -120,6 +120,12 @@ def country_key(profile: Profile) -> str | None:
     return _WRITTEN.get(key, key)
 
 
+def _home(profile: Profile) -> str | None:
+    """The country of the home outside the time here, as recorded; the citizenship only stands in for it."""
+    facts = profile.residency_facts
+    return facts.home_country.value if facts is not None and facts.home_country is not None else None
+
+
 # ── dependents ───────────────────────────────────────────────────────────────
 class DependentsRule(NamedTuple):
     """Whether the taxpayer's dependents bring a credit on Form 1040-NR. ``why``: national, resident (of Canada or
@@ -170,7 +176,7 @@ def dependents_rule(profile: Profile, year: int) -> DependentsRule:
     said = profile.identity.qualified_alien_status if profile.identity is not None else None
     if said is not None and said.value == "us_national":
         return DependentsRule("yes", "national")
-    key = country_key(profile)
+    key = _home(profile) or country_key(profile)
     if key is None:
         return DependentsRule("open", "not_recorded")
     if key in ("canada", "mexico"):
@@ -204,17 +210,20 @@ def dependents_note(
         "credit for other dependents, and with conditions residents of South Korea and students and business apprentices "
         "from India (Instructions for Form 1040-NR, line 19)."
     )
-    country = country_name(profile)
-    taken = f"Your recorded citizenship, {country}, is taken as the country you are a resident of."
+    country, home = country_name(profile), _home(profile)
+    taken = f"Your recorded citizenship, {country}, is taken as the country you are a resident of. If your home is in another country, record residency_facts.home_country."
+    if home is not None:
+        country = {"korea": "South Korea", "other": "another country"}.get(home, home.capitalize())
+        taken = f"Your home is recorded as {country} (residency_facts.home_country)."
     if spouse_claims:
         return f"Your dependents are counted on your spouse's separate Form 1040, not on your Form 1040-NR. {who}" + (
             f" {taken}" if country else "")
     if rule.answer == "yes":
         return f"The credits for your dependents are counted. {who} {taken}" + (
-            f" If you are not a resident of {country}, this estimate is {other_way}." if other_way else "")
+            f" If you are not a resident of {country}, this estimate is {other_way}." if other_way and home is None else "")
     change = f" With the credits this estimate is {other_way}." if other_way else ""
     if rule.why == "not_recorded":
-        text = f"{who} Record identity.citizenship_country."
+        text = f"{who} Record identity.citizenship_country, or residency_facts.home_country."
     elif rule.why == "korea":
         text = (
             f"{taken} A resident of South Korea can claim them on Form 1040-NR only for a child who lived with you in the "

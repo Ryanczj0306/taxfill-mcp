@@ -36,7 +36,7 @@ from taxfill_core.calc import (
     fica_principal_status,
     fica_status_change,
 )
-from taxfill_core.filer_facts import makes_a_surviving_spouse
+from taxfill_core.estimate_family import death_year, makes_a_surviving_spouse
 from taxfill_core.knowledge import form_line
 from taxfill_core.schemas.profile import Answer, Profile
 from taxfill_core.worksheet import intake_worksheet
@@ -239,15 +239,13 @@ def _election_recorded(profile: Profile) -> bool:
 def _married_for_year(profile: Profile, tax_year: int | None) -> bool:
     """Married on Dec 31, or widowed IN the tax year — Pub 501 (2025): "If your spouse died
     during the year, you are considered married for the whole year for filing status
-    purposes." (The estimator's rule, estimate._married_for_year.)"""
+    purposes." — or after it: "if your spouse died in 2026 before filing a return for 2025, you can file a joint return"
+    (Instructions for Form 1040 (2025), p. 12). (The estimator's rule, estimate._married_for_year.)"""
     marital = _marital(profile)
     if marital == "married":
         return True
-    hh = profile.household
-    return (
-        marital == "widowed" and tax_year is not None and hh is not None and _has(hh.spouse_death_year)
-        and hh.spouse_death_year.value == tax_year
-    )
+    died = death_year(profile.household)
+    return marital == "widowed" and tax_year is not None and died is not None and died >= tax_year
 
 
 _MARRIED_STATUSES = ("married_filing_jointly", "married_filing_separately")

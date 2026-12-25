@@ -114,22 +114,29 @@ from taxfill_core.estimate_nra import (
     teachers_exemption_note,
     untold_exempt_pay,
 )
+from taxfill_core.estimate_family import (
+    apart_with_a_child,
+    can_be_a_child,
+    counted_birth,
+    death_year,
+    family,
+    is_foster_child,
+    is_housemate,
+    kept_home,
+    lived_apart,
+    makes_a_surviving_spouse,
+    opens_head,
+    spouses_home,
+)
 from taxfill_core.filer_facts import (
     CLAIMABLE,
     CLAIMED,
     NOBODY,
     FilerFacts,
     FilerView,
-    apart_with_a_child,
     dependent_deduction,
-    can_be_a_child,
-    dependents_of,
     homes,
     idle,
-    is_housemate,
-    is_foster_child,
-    lives_elsewhere,
-    makes_a_surviving_spouse,
     net_unearned,
     poverty_line_of,
     tax_at_the_parents_rate,
@@ -174,7 +181,8 @@ class _Dep(NamedTuple):
     age: int | None  # at December 31, None without a date of birth, below zero when born after the year
     ssn: bool | None  # a Social Security number valid for work
     child: bool = True  # False: the recorded relationship cannot make a qualifying child
-    housemate: bool = False  # a dependent only as a member of the household all year
+    housemate: bool = False  # a dependent only as a member of the household all year, and that is not recorded
+    credit: bool = True  # False: a dependent only by living in Canada or Mexico, who brings no credit
 
 
 # The IncomeSnapshot fields its validator checks against each other (JF1b.6): a subset and
@@ -678,13 +686,15 @@ class IncomeSnapshot(BaseModel):
     )
     capital_gain_long: int = Field(
         default=0,
-        description="Net LONG-term capital gain (+) or loss (-) — 1099-B/Schedule D. Signed. A NONRESIDENT alien pays a "
+        description="Net LONG-term capital gain (+) or loss (-) — 1099-B/Schedule D. Signed. For employer stock the cost includes "
+                    "what was taxed as pay on Form W-2 (the shares of an RSU, the discount of an ESPP), which box 1e of Form "
+                    "1099-B often leaves out: add it to the cost first. A NONRESIDENT alien pays a "
                     "flat 30% on the net gain, long and short together, if in the United States on 183 days or more of the "
                     "year, else nothing (IRC 871(a)(2)); a net loss is not deducted.",
     )
     capital_gain_short: int = Field(
         default=0,
-        description="Net SHORT-term capital gain (+) or loss (-) — taxed as ordinary income. Signed.",
+        description="Net SHORT-term capital gain (+) or loss (-) — taxed as ordinary income. Signed. Cost as for capital_gain_long.",
     )
     self_employment_net: int = Field(
         default=0,
@@ -766,7 +776,9 @@ class IncomeSnapshot(BaseModel):
     )
     student_loan_interest_paid: int = Field(
         default=0, ge=0,
-        description="1098-E box 1 — the engine applies the $2,500 cap and the MAGI phase-out (MFS: not allowed).",
+        description="1098-E box 1, only of a loan that you, or your spouse on a joint return, have to pay back: interest paid on the "
+                    "loan of a child or another person is not deducted (Pub. 970, chapter 4). The engine applies "
+                    "the $2,500 cap and the MAGI phase-out (MFS: not allowed).",
     )
     pre_agi_adjustments: int = Field(
         default=0, ge=0,
@@ -787,7 +799,8 @@ class IncomeSnapshot(BaseModel):
     )
     qualified_overtime_premium: int = Field(
         default=0, ge=0,
-        description="Qualified overtime compensation (Schedule 1-A Part III): the FLSA-required PREMIUM half only.",
+        description="Qualified overtime compensation (Schedule 1-A Part III): only for hours above 40 in a week, and only the "
+                    "extra half that the federal law (FLSA) requires on top of the usual pay for them; not what a state law or a contract adds.",
     )
     car_loan_interest: int = Field(
         default=0, ge=0,
@@ -845,7 +858,10 @@ class IncomeSnapshot(BaseModel):
     )
     aotc_qualified_expenses: list[int] = Field(
         default_factory=list,
-        description="AOTC-qualified education expenses, one entry per eligible student (1098-T-informed).",
+        description="AOTC-qualified education expenses, one entry per eligible student (1098-T-informed): tuition, fees and course "
+                    "materials for a school whose students can get U.S. federal student aid, less tax-free scholarships. What the "
+                    "student or anybody else paid counts as paid by you when the student is your dependent, and what others paid "
+                    "for you as paid by you (Instructions for Form 8863).",
     )
     aotc_students_ssn_ok: list[bool | None] = Field(
         default_factory=list,
@@ -868,7 +884,9 @@ class IncomeSnapshot(BaseModel):
         default=0, ge=0,
         description=(
             "Qualified child/dependent-care expenses paid so you (and your spouse) could work — the "
-            "Form 2441 line 2 total, BEFORE the caps. Household-level: put it on the primary snapshot."
+            "Form 2441 line 2 total, BEFORE the caps. Leave out what you paid to your spouse, to the child's other "
+            "parent, to your own child under 19 or to somebody who is your dependent (IRC 21(e)(6)). "
+            "Household-level: put it on the primary snapshot."
         ),
     )
     dependent_care_persons: int = Field(
@@ -1679,10 +1697,11 @@ def _is_married(profile: Profile) -> bool:
 
 def _married_for_year(profile: Profile, year: int | None) -> bool:
     """Married for the tax year's filing-status purposes: married on Dec 31, or widowed
-    in the tax year itself. Pub 501 (2025), Spouse died during the year: "If your spouse
+    in the tax year itself or after it. Pub 501 (2025), Spouse died during the year: "If your spouse
     died during the year, you are considered married for the whole year for filing
     status purposes. If you didn't remarry before the end of the tax year, you can file
-    a joint return for yourself and your deceased spouse." The §6013(g)/(h) election
+    a joint return for yourself and your deceased spouse." Instructions for Form 1040 (2025), p. 12: "if your
+    spouse died in 2026 before filing a return for 2025, you can file a joint return". The §6013(g)/(h) election
     survives that year too — Pub 519 ch. 1, Ending the Choice: "The death of either
     spouse ends the choice, beginning with the first tax year following the year the
     spouse died."
@@ -1690,11 +1709,8 @@ def _married_for_year(profile: Profile, year: int | None) -> bool:
     marital = _marital(profile)
     if marital == "married":
         return True
-    hh = profile.household
-    return (
-        marital == "widowed" and year is not None and hh is not None and hh.spouse_death_year is not None
-        and hh.spouse_death_year.value == year
-    )
+    died = death_year(profile.household)
+    return marital == "widowed" and year is not None and died is not None and died >= year
 
 
 def _confirmed_status(profile: Profile) -> str | None:
@@ -1775,8 +1791,8 @@ def _qss_window_open(hh, year: int | None) -> bool:
     """
     if hh is None or year is None:
         return False
-    dy = hh.spouse_death_year
-    return dy is not None and dy.value is not None and 1 <= year - dy.value <= 2
+    died = death_year(hh)
+    return died is not None and 1 <= year - died <= 2
 
 
 def _candidate_statuses(
@@ -1831,12 +1847,8 @@ def _candidate_statuses(
     """
     hh = profile.household
     restricted = classification in ("nonresident", "dual_status_candidate")
-    # A child who did not live with the filer opens no head of household (Instructions for Form 1040 (2025), p. 14, Test 2).
-    at_home = [d for d in hh.dependents if year is None or not lives_elsewhere(d, year)] if hh is not None else []
-    child_listed = any(map(can_be_a_child, at_home))
-    others = any(not can_be_a_child(d) and not is_housemate(d) and d.is_us_citizen_national_or_resident is not False
-                 for d in at_home)
-    home_for = child_listed or others
+    # Who of the list can open head of household, by the whole official test as far as it is recorded.
+    home_for = bool(opens_head(profile, year))
     if hh is not None and hh.filing_status is not None and hh.filing_status.value:
         confirmed = str(hh.filing_status.value)
         if confirmed == "head_of_household" and restricted:
@@ -1848,7 +1860,9 @@ def _candidate_statuses(
             usable = "married_filing_separately" if (_is_married(profile) or _married_for_year(profile, year)) else "single"
             return [usable], False
         return [confirmed], False
-    kept_home = hh.hoh_qualifying_person.value if hh is not None and hh.hoh_qualifying_person is not None else None
+    kept = kept_home(profile, year)
+    against = kept and _head_contradicted(profile, year)   # then the other status is the headline, and a note says so
+    kept = kept and not against
     # JF1b.9: the year of a spouse's death is a married year for filing status (Pub 501: "If your
     # spouse died during the year, you are considered married for the whole year for filing status
     # purposes. If you didn't remarry before the end of the tax year, you can file a joint return for
@@ -1859,14 +1873,14 @@ def _candidate_statuses(
         # joint return the election opens stays a candidate (JF5b part 3b).
         if restricted:
             single = ["single"] if single_apart else []
-            ways = ([*single, "married_filing_separately"] if kept_home and apart_with_a_child(profile) else
+            ways = ([*single, "married_filing_separately"] if kept and apart_with_a_child(profile, year) else
                     ["married_filing_separately", *single])
             return [*ways, *(["married_filing_jointly"] if election_candidate else [])], True
         if no_joint or nra_spouse_hoh:
-            hoh = kept_home or (home_for and kept_home is not False)
+            hoh = kept or against or (home_for and kept is not False)
             apart = ["married_filing_separately", *(["head_of_household"] if hoh else [])]
             joint = [] if no_joint else ["married_filing_jointly"]
-            head = kept_home and not own_open and (spouse_read_nra or apart_with_a_child(profile))
+            head = kept and not own_open and (spouse_read_nra or apart_with_a_child(profile, year))
             return [*(apart[::-1] if head else apart), *joint], True
         hoh = ["head_of_household"] if hh is not None and _can_be_head(profile, year, False) else []
         if own_open:
@@ -1877,28 +1891,27 @@ def _candidate_statuses(
         # A surviving spouse in the two tax years after the death, with the home of a dependent child (IRC 2(a)): the
         # headline when both are recorded. In a later year that home makes a head of household (IRC 2(b)). A year of
         # death that is not recorded leaves the joint return open too, which belongs to the year of the death.
-        died, child_home = (a.value if a is not None else None
-                            for a in (hh.spouse_death_year, hh.maintained_home_for_dependent_child))
+        died, child_home = death_year(hh), spouses_home(profile, year)
         # Only a son, a daughter or a stepchild opens that status; a home for a foster child makes a head of household.
-        able = any(map(makes_a_surviving_spouse, at_home)) or bool(child_home) and not hh.dependents
+        able = any(m.row.lived_with_you is not False and makes_a_surviving_spouse(m.row) for m in family(profile, year)) or bool(child_home) and not hh.dependents
         if able and child_home and _qss_window_open(hh, year):
             return ["qualifying_surviving_spouse", "single"], True
         if able and child_home is not False and (died is None or _qss_window_open(hh, year)):
             more.append("qualifying_surviving_spouse")
         if died is None and not restricted:
             more.append("married_filing_jointly")
-        if child_home and kept_home is None:
-            kept_home = True
+        if child_home and kept is None:
+            kept = True
         elif child_home is False:
-            home_for = others
+            home_for = any(not can_be_a_child(m.row) for m in family(profile, year)) and home_for
     # Unmarried. Head of household is offered only as the PRIMARY (headline) when the
     # qualifying-person test is confirmed True; otherwise single is the conservative
     # headline but HoH stays in the candidate list (with a dependent) so the range
     # still brackets the HoH outcome. A nonresident alien (1040-NR) cannot use HOH at
     # all, and a dual-status-year filer generally cannot either (Pub 519).
-    if not restricted and kept_home:
+    if not restricted and kept:
         return ["head_of_household", "single", *more], True
-    if not restricted and home_for and kept_home is not False:
+    if not restricted and (against or home_for and kept is not False):
         return ["single", "head_of_household", *more], True
     return ["single", *more], True
 
@@ -4016,7 +4029,7 @@ _OPEN_FACTS = {
         "Schedule 3, the foreign tax credit needs no Form 1116 and the result is {by}.",
     "spouse_died":
         "Your spouse died in the year of the 65th birthday. A person counts as 65 from the day before that birthday on. This "
-        "estimate takes it that your spouse died earlier; if not, the result is {by}.",
+        "estimate takes it that your spouse died earlier; if not, the result is {by}. Record the day (household.spouse_died_on).",
     "spouse_box":
         "On a separate return your spouse's age or blindness raises your standard deduction only if your spouse had no income, files no "
         "return and nobody can claim your spouse as a dependent. This estimate does not count it; if all three are true, the "
@@ -4999,10 +5012,11 @@ def _build_roadmap(
 
 def _dependent_infos(profile: Profile, year: int) -> list[_Dep]:
     """The dependents of the credits. Somebody who is not a U.S. citizen, national or resident is none (IRC 152(b)(3)), and
-    who lives in Canada or Mexico, and can be one, brings no credit either (Instructions for Schedule 8812). A date of birth
-    after the year gives an age below zero: no credit, and no question for the date."""
-    return [_Dep(year - d.dob.year if d.dob is not None else None, d.has_ssn, child=can_be_a_child(d), housemate=is_housemate(d))
-            for d in dependents_of(profile)]
+    who is one only by living in Canada or Mexico brings no credit (Instructions for Schedule 8812). Nobody born after the year
+    is one, nor anybody whom another recorded fact rules out (estimate_family)."""
+    return [_Dep(year - m.row.dob.year if m.row.dob is not None else None, m.row.has_ssn, child=m.of_credit_age,
+                 housemate=is_housemate(m.row) and m.row.lived_all_year is None, credit=not m.row.only_resident_of_canada_or_mexico)
+            for m in family(profile, year) if m.dependent]
 
 
 def _phaseout_reduction(magi: int, threshold: int) -> int:
@@ -5246,17 +5260,18 @@ def _aged(profile: Profile, year: int, income: IncomeSnapshot) -> tuple[bool | s
     """Whether you and your spouse were 65 or older at the end of ``year``: born before January 2 of year - 64 (Form 1040 line
     12d; IRC 63(f)(1); the pack's senior_deduction.born_before is test-pinned to it), or what the caller said (senior_taxpayer,
     senior_spouse). Where nothing says it, the key of the open fact. A spouse who died in the year counts only if 65 was reached,
-    "on the day before the person's 65th birthday", and the profile has no day of death."""
+    "on the day before the person's 65th birthday": open without the day of death (household.spouse_died_on)."""
     household = profile.household
     spouse = household.spouse if household is not None else None
-    died = getattr(getattr(household, "spouse_death_year", None), "value", None)
+    died, on = death_year(household), getattr(getattr(household, "spouse_died_on", None), "value", None)
 
     def aged(person, said: bool | None) -> bool | str:
         dob = getattr(getattr(person, "dob", None), "value", None)
         if dob is None:
             return "age_65" if said is None else said
-        if person is spouse and died == year and date(year - 65, 1, 2) < dob < date(year - 64, 1, 2):
+        if person is spouse and died == year and on is None and date(year - 65, 1, 2) < dob < date(year - 64, 1, 2):
             return "spouse_died"
+        dob = counted_birth(dob, on if person is spouse else None, year)
         return dob < date(year - 64, 1, 2)
 
     return aged(profile.identity, income.senior_taxpayer), aged(
@@ -5320,13 +5335,31 @@ def _can_be_head(profile: Profile, year: int, spouse_nra: bool) -> bool:
     """Whether what is recorded lets a married filer be head of household: with a child at home, and beside a nonresident spouse
     (IRC 2(b)(2)(B)) or living apart (2(c), 7703(b))."""
     household = profile.household
-    kept_home = household.hoh_qualifying_person.value if household.hoh_qualifying_person is not None else None
-    if kept_home is False or not _is_married(profile):
+    kept = kept_home(profile, year)
+    if kept is False or not _married_for_year(profile, year) or death_year(household) == year:
         return False
     if spouse_nra:
-        return bool(kept_home) or any(can_be_a_child(d) and d.lived_with_you for d in household.dependents)
+        return bool(kept) or any(can_be_a_child(m.row) and m.row.lived_with_you for m in family(profile, year)) and bool(
+            opens_head(profile, year))
     # Not to every couple with a child: only where the profile speaks of living apart or of the home.
-    return apart_with_a_child(profile) is not False and (kept_home or _confirmed_true(household.spouses_lived_apart_all_year))
+    return apart_with_a_child(profile, year) is not False and bool(kept or lived_apart(profile))
+
+
+def _head_contradicted(profile: Profile, year: int) -> bool:
+    """hoh_qualifying_person says yes, and by what is recorded nobody listed opens that status."""
+    household = profile.household
+    said = getattr(household.hoh_qualifying_person, "value", None) if household is not None else None
+    return bool(said) and opens_head(profile, year) is False
+
+
+def _head_contradicted_note(year: int, status: str, head: BottomLineResult | None) -> str:
+    return (
+        "CHECK YOUR HOUSEHOLD: you recorded that you kept up a home for a qualifying person (household.hoh_qualifying_person), but "
+        "nobody in your list opens head of household by what is recorded about them (household.dependents): a child or a relative "
+        "who is your dependent has to live with you for more than half of the year, except your father or mother, and somebody whose "
+        f"support you share under Form 2120 does not count (Instructions for Form 1040, Head of household). This is the result of "
+        f"{status.replace('_', ' ')}." + (f" With head of household it is {_phrase(head.bottom)}: that is right if the person is not on the list."
+                                          if head is not None else ""))
 
 
 def _status_conflict(profile: Profile, year: int) -> str | None:
@@ -5335,9 +5368,7 @@ def _status_conflict(profile: Profile, year: int) -> str | None:
     status, household, marital = _confirmed_status(profile), profile.household, _marital(profile)
     if status is None:
         return None
-    died = household.spouse_death_year.value if household.spouse_death_year is not None else None
-    kept, home = (a.value if a is not None else None
-                  for a in (household.hoh_qualifying_person, household.maintained_home_for_dependent_child))
+    died, kept, home = death_year(household), kept_home(profile, year), spouses_home(profile, year)
     listed, wed = household.dependents, _married_for_year(profile, year)
     nobody = "nobody in your list of dependents who lived with you (household.dependents) is"
     if status in _MARRIED_STATUSES:
@@ -5348,13 +5379,13 @@ def _status_conflict(profile: Profile, year: int) -> str | None:
     if status == "single":
         return None if not wed else (
             "you are recorded as married (household.marital_status)" if marital == "married" else
-            f"your spouse died in {year}, and you count as married for that year (household.spouse_death_year)")
+            f"your spouse died in {died}, and you count as married for {year} (household.spouse_death_year)")
     if status == "head_of_household":
-        if kept is not None:
-            return None if kept else "you recorded that you kept up no home for a qualifying person (household.hoh_qualifying_person)"
-        able = any(not lives_elsewhere(d, year) and (can_be_a_child(d) or not is_housemate(d) and (
-            d.is_us_citizen_national_or_resident is not False)) for d in listed)
-        return f"{nobody} a child or a relative who opens that status" if listed and not able else None
+        if kept is False:
+            return ("you recorded that you kept up no home for a qualifying person (household.hoh_qualifying_person)"
+                    if household.hoh_qualifying_person is not None else
+                    "you recorded that you did not pay more than half the cost of your home (household.paid_home_cost)")
+        return (f"{nobody} a child or a relative who opens that status" if opens_head(profile, year) is False else None)
     if marital not in (None, "widowed"):
         return f"you are recorded as {marital}, not as widowed (household.marital_status)"
     if died is not None and not _qss_window_open(household, year):
@@ -5362,7 +5393,7 @@ def _status_conflict(profile: Profile, year: int) -> str | None:
                 "the death")
     if home is False:
         return "you recorded that you kept up no home for a dependent child (household.maintained_home_for_dependent_child)"
-    if listed and not any(makes_a_surviving_spouse(d) and not lives_elsewhere(d, year) for d in listed):
+    if listed and not any(makes_a_surviving_spouse(d) and d.lived_with_you is not False for d in listed):
         return f"{nobody} your child or stepchild" + (
             ", and a foster child does not open this status" if any(map(is_foster_child, listed)) else "")
     return None
@@ -6268,7 +6299,7 @@ def _price(
     # that allows it, DOB known, age at year end under the year's limit (17; 18 in 2021),
     # and a work-eligible SSN; every other dependent gets the $500 ODC. Somebody who may be
     # a child but has no DOB is excluded entirely (surfaced as an assumption upstream).
-    known_deps = [d for d in deps if (0 <= d.age if d.age is not None else not d.child)]
+    known_deps = [d for d in deps if d.credit and (0 <= d.age if d.age is not None else not d.child)]
     children = [d for d in known_deps if d.child]
     ctc_cfg = getattr(credits_block, "child_tax_credit", None) if credits_block is not None else None
     actc = actc_room = 0
@@ -6542,7 +6573,7 @@ def _price(
     # Somebody who can be claimed has no credit without a child (IRC 32(c)(1)(A)(ii)(III)), and none with one while young
     # enough to be a parent's qualifying child (32(c)(1)(B)).
     own_child = facts.has_child(year)
-    barred = facts.claim >= CLAIMABLE and not (own_child and dobs[0] is not None and year - dobs[0].year >= 24)
+    barred = facts.eic_none or facts.claim >= CLAIMABLE and not (own_child and dobs[0] is not None and year - dobs[0].year >= 24)
     married_here = (mfs or married_for_eitc) and not (facts.separated and own_child)
     # What the credit goes by: the year's earned income, or that of 2019 where past_years asks what the choice can bring.
     pay = {earned, max(earned, facts.earned_2019)} - {0}
@@ -6911,6 +6942,7 @@ def estimate_refund(
     # this subsection"), so the return carries _bottom_line(married_7703=True).
     hoh_spouse_nra = spouse_nra_reading or nra_hoh_candidate
     # JF2.5: the spouses lived apart at ALL times (IRC 86(c)(1)(C)(ii)) — recorded, never assumed.
+    death = getattr(getattr(profile.household, "spouse_died_on", None), "value", None)
     apart_all_year = married and profile.household is not None and _confirmed_true(
         profile.household.spouses_lived_apart_all_year)
     notes: set[str] = set()  # disclosure keys accumulated across every candidate status
@@ -6918,7 +6950,8 @@ def estimate_refund(
     # P-023: who is paid the refunded part of the credits (Schedule 3-A), read once for every figure below.
     benefit_tp, benefit_sp = benefit_view(profile, year, today or date.today())
     people = (profile.identity, profile.household.spouse if profile.household is not None else None)
-    born = tuple(p.dob.value if p is not None and p.dob is not None else None for p in people)
+    born = tuple(counted_birth(p.dob.value if p is not None and p.dob is not None else None, died, year)
+                 for p, died in zip(people, (None, death)))   # who died before a birthday of the year did not reach that age
     nra_dependents = dependents_rule(profile, year)   # whether the dependents count on your Form 1040-NR
     own_residency = (state.taxpayer_6013, state.spouse_6013)   # without the election
     nonresidents = nonresidents_by_end(
@@ -7632,6 +7665,9 @@ def estimate_refund(
         conflict_note = _conflict_note(primary, conflict, year, {
             s: _point_outcome(s, record=False) for s in fitting
             if s != primary and (s != _MFJ or _married_for_year(profile, year))})
+    contradicted = _confirmed_status(profile) is None and not nonresident and not dual and _head_contradicted(profile, year)
+    if contradicted:
+        conflict_note = _head_contradicted_note(year, primary, priced.get("head_of_household"))
     assumptions[:0] = [conflict_note] * (conflict_note is not None)
     assumptions.extend(note for note in (unmarried_note, widowed_note, head_note) if note is not None)
     # Pay without a word on the tax that was taken from it is no pay without withholding.
@@ -7740,7 +7776,9 @@ def estimate_refund(
                 f"Exception: a student or business apprentice from India may take the standard deduction of ${whole:,} {treaty}, "
                 f"unless {other} itemizes on a separate return. If {'your spouse is' if person else 'you are'} one, this estimate "
                 f"comes to {_phrase(with_it)}. The range holds that figure. To count it, enter {whole} as "
-                f"{'income.spouse.' * person}itemized_deductions."
+                f"{'income.spouse.' * person}itemized_deductions. It is for somebody who was a resident of India just before coming "
+                "here to study. Whether work on OPT after the degree still counts is settled neither by the treaty nor by the IRS "
+                "publications."
                 + ("" if india else " The profile has no place for your spouse's country." if person else
                    " Your citizenship is not recorded (identity.citizenship_country)."))
     assumptions.extend(india_notes)
@@ -8031,6 +8069,17 @@ def estimate_refund(
             "Dividends and Capital Gain Tax Worksheet (the 25%/28% Schedule D Tax Worksheet cases — "
             "unrecaptured section 1250 gain, collectibles — are not modeled)."
         )
+    if income.wages and any(snap.capital_gain_long or snap.capital_gain_short for snap in (income, income.spouse) if snap is not None):
+        assumptions.append(
+            "The capital gain or loss is taken as you entered it. If you sold stock from an employer, what Form W-2 taxed as pay for "
+            "these shares is part of their cost, and box 1e of Form 1099-B often leaves it out (Instructions for Form 8949, column "
+            "(e) and code B). Without it the same money is taxed twice.")
+    loans = {s: r for s, r in outcomes.items() if any(ln.slot == "student_loan_interest_deduction" for ln in r.lines)}
+    if loans:
+        assumptions.append(
+            "The student loan interest is deducted as interest on a loan that you, or your spouse on a joint return, have to pay "
+            "back. Interest that you paid on the loan of a child or another person is not yours to deduct (Pub. "
+            "970, chapter 4): enter 0 for it.")
     if "Capital loss (limited" in labels:
         assumptions.append(
             "Net capital losses are deductible only up to $3,000 per year ($1,500 married filing "
@@ -8221,6 +8270,7 @@ def estimate_refund(
             f"who lives in Canada or Mexico can still be your dependent{back_in}, but brings none of the credits for "
             f"dependents either."
         )
+    assumptions.extend(view.rulings())
     n_no_dob = sum(1 for d in deps_shown if d.child and d.age is None)
     if n_no_dob:
         assumptions.append(
@@ -8338,7 +8388,8 @@ def estimate_refund(
         assumptions.append(
             "Child and dependent care credit (Form 2441) estimated from the expenses and "
             "qualifying-person count supplied. Not verified here: that the care let you" + (" and your spouse" if joint_shown else "")
-            + " work, the qualifying-person tests, and each provider's name/address/TIN — "
+            + " work, the qualifying-person tests, that none of the cost went to your spouse, the child's other parent, your own child "
+            "under 19 or a dependent of yours (IRC 21(e)(6)), and each provider's name/address/TIN — "
             "Form 2441 Part I requires the provider TIN or the credit can be denied. "
             + (f"Employer-provided dependent care benefits (W-2 box 10, ${care_untaxed:,} of it untaxed) "
                f"reduce the expense limit (Form 2441 Part III)."
@@ -8484,7 +8535,7 @@ def estimate_refund(
             # Only what a figure counts: a separate return deducts no tips, no overtime and no senior amount.
             unchecked = [text for part, text in (
                 ("II", "that the tips come from an occupation on the list of tipped occupations"),
-                ("III", "that the overtime is only the premium part which the FLSA requires"),
+                ("III", "that the overtime is only the extra half which the FLSA requires for the hours above 40 in a week"),
                 ("IV", "that the car was new, was assembled in the U.S. and its VIN is at hand"),
                 ("V", "that whoever counts as 65 was so by the end of the year"),
             ) if f"schedule_1a_{part}" in notes and (part != "V" or s1a_view.senior_taxpayer and born[0] is None
@@ -8691,8 +8742,8 @@ def estimate_refund(
         income = kept
         aotc_note = (
             f"The American opportunity credit (${studying[s]:,} here) is only for a student who worked toward a degree at least "
-            f"half-time and had not finished the first four years of college before {year}, and for at most four tax years (Form "
-            f"8863). If that is not so, the estimate comes to {_phrase(no_credit)}. The lifetime learning credit may be open "
+            f"half-time and had not finished the first four years of college before {year}, for at most four tax years, and at a school whose "
+            f"students can get U.S. federal student aid (Form 8863). If that is not so, the estimate comes to {_phrase(no_credit)}. The lifetime learning credit may be open "
             "then; it is not in this estimate.")
         assumptions.append(aotc_note)
     # JT1e (P-024): the 2026 SSN rule, disclosed from the candidates' notes.
@@ -9182,7 +9233,7 @@ def estimate_refund(
     snapshots = [p for p in (income, income.spouse) if p is not None]
     may_pay_care = not nonresident and not dual and own_claim < CLAIMABLE and any(
         s != _MFS and (year == 2021 or figure[s]["income_tax"]) for s in priced) and any(   # 2021: refundable (IRC 21(g))
-        d.dob is not None and 0 <= year - d.dob.year <= 13 and can_be_a_child(d) and not lives_elsewhere(d, year)
+        d.dob is not None and 0 <= year - d.dob.year <= 13 and can_be_a_child(d) and d.lived_with_you is not False
         for d in view.dependents)
     with_eic = [s for s in priced if figure[s].get("eitc")]
     # An empty list of dependents means none once the status is confirmed (intake asks for both in this order).

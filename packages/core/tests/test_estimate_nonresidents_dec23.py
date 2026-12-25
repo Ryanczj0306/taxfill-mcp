@@ -110,7 +110,7 @@ def test_only_some_nonresidents_have_a_child_credit(year, country, right):
     ("South Korea", "F-1", (-120, -120, 2_080), "a child who lived with you in the United States at some time in 2025"),
     ("India", "F-1", (-120, -120, 5_125), "a student or business apprentice under Article 21(2) of the tax treaty"),
     ("India", "H-1B", (-120, -120, -120), "No student status is recorded for 2025."),
-    (None, "F-1", (-120, -120, 5_125), "Record identity.citizenship_country."),
+    (None, "F-1", (-120, -120, 5_125), "Record identity.citizenship_country, or residency_facts.home_country."),
     ("Brazil", "F-1", (-120, -120, -120), "only U.S. nationals and residents of Canada and Mexico"),
 ])
 def test_what_is_not_recorded_about_the_child_credit_is_in_the_range(country, visa, answer, words):

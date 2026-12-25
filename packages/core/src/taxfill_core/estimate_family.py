@@ -1,0 +1,246 @@
+"""The official family tests on the people the profile lists, for the refund estimate.
+
+The return calculator asks each part of the tests (compute/people.py). Here the same look reads what the profile records and
+takes the likely answer for the rest: somebody listed as a dependent is one until a recorded fact speaks against it. Read
+2026-12-25: Instructions for Form 1040 (2025), pp. 14-21; Pub. 501 (2025), Table 4, p. 10, and the tiebreaker rules, pp. 15-18."""
+from __future__ import annotations
+
+from collections.abc import Iterable
+from dataclasses import dataclass
+from datetime import date, timedelta
+from typing import Any
+
+from taxfill_core.compute import people
+from taxfill_core.compute.models import Dependent as Row
+from taxfill_core.compute.w2 import same_name
+from taxfill_core.schemas.profile import Dependent, Household, Profile
+
+__all__ = ["Member", "apart_with_a_child", "can_be_a_child", "counted_birth", "death_year", "dependents_of", "family", "is_foster_child",
+           "is_housemate", "is_own_child", "kept_home", "lived_apart", "makes_a_surviving_spouse", "opens_head", "spouses_home", "untold"]
+
+
+def _words(*words: str) -> frozenset[str]:
+    return frozenset(map(same_name, words))
+
+
+# The recorded relationship, one word by itself (same_name takes out spaces and signs), as the look names it. A parent, a
+# grandparent, an aunt, an uncle or an in-law cannot be a qualifying child (IRC 152(c)(2): a child, a brother or sister, or a
+# descendant of one), so they bring the credit for other dependents only. Such a relative may live elsewhere (152(d)(2)(C), (D),
+# (F), (G)); the housemates are dependents only as members of the household (152(d)(2)(H)). A word that is not here decides nothing.
+_PARENTS = _words("parent", "mother", "father", "mom", "mum", "dad", "stepparent", "stepmother", "stepfather")
+_GRANDPARENTS = _words("grandparent", "grandmother", "grandfather", "grandma", "grandpa", "great-grandparent", "great-grandmother",
+                       "great-grandfather")
+_AUNTS = _words("aunt", "uncle", "parent-in-law", "mother-in-law", "father-in-law", "son-in-law", "daughter-in-law", "brother-in-law",
+                "sister-in-law", "aunt_uncle_or_in_law")
+_RELATIVES = _PARENTS | _GRANDPARENTS | _AUNTS
+_HOUSEMATES = _words("cousin", "friend", "partner", "unmarried partner", "domestic partner", "life partner", "girlfriend", "boyfriend",
+                     "fiance", "fiancee", "fiancé", "significant other", "roommate", "housemate", "flatmate", "foster parent",
+                     "distant_relative")
+# Of those who can be a qualifying child, who is no son or daughter: IRC 7703(b)(1) asks for a child of 152(f)(1).
+_SIBLINGS = _words("sibling", "brother", "sister", "half-brother", "half-sister", "stepbrother", "stepsister")
+_NIECES = _words("nephew", "niece", "niece_or_nephew")
+_GRANDCHILDREN = _words("grandchild", "grandson", "granddaughter", "great-grandchild", "great-grandson", "great-granddaughter")
+_KIN = _SIBLINGS | _NIECES | _GRANDCHILDREN
+# A child for every rule here but one: the qualifying surviving spouse needs "a son, stepson, daughter, or stepdaughter" (IRC
+# 2(a)(1)(B)(i); Instructions for Form 1040: "a child or stepchild (not a foster child)").
+_FOSTER = _words("foster", "foster child", "foster son", "foster daughter")
+_STEP = _words("stepchild", "stepson", "stepdaughter")
+# Nothing recorded, or a word that leaves open whether it is one of those people.
+_UNTOLD = _words("", "other", "relative", "other relative")
+_AS = ((_PARENTS, "parent"), (_GRANDPARENTS, "grandparent"), (_AUNTS, "aunt_uncle_or_in_law"), (_HOUSEMATES, "distant_relative"),
+       (_SIBLINGS, "sibling"), (_NIECES, "niece_or_nephew"), (_GRANDCHILDREN, "grandchild"), (_FOSTER, "foster_child"),
+       (_STEP, "stepchild"))
+
+# The answer to a question of the look that nobody recorded. The others are "no": no student, no Form 8332, no joint return.
+_LIKELY = {"lived_with_you": True, "placed_by_agency": True, "lived_all_year": True, "income_under_limit": True,
+           "paid_most_support": True, "can_be_claimed": True, "paid_home_cost": True, "who_comes_first": "other_parent_first"}
+
+
+def _value(holder: Any, field: str) -> Any:
+    return getattr(getattr(holder, field, None), "value", None)
+
+
+def _word(d: Dependent) -> str:
+    return same_name(d.relationship or "")
+
+
+def is_housemate(d: Dependent) -> bool:
+    """A dependent only as a member of the household all year."""
+    return _word(d) in _HOUSEMATES or is_foster_child(d) and d.placed_by_agency is False
+
+
+def can_be_a_child(d: Dependent) -> bool:
+    """The recorded relationship allows a qualifying child."""
+    return _word(d) not in _RELATIVES and not is_housemate(d)
+
+
+def untold(d: Dependent) -> bool:
+    """What the person is to the filer is not recorded."""
+    return _word(d) in _UNTOLD
+
+
+def is_own_child(d: Dependent) -> bool:
+    """A son, a daughter, a stepchild or a foster child, as far as the recorded relationship tells (IRC 152(f)(1))."""
+    return can_be_a_child(d) and _word(d) not in _KIN
+
+
+def is_foster_child(d: Dependent) -> bool:
+    return _word(d) in _FOSTER
+
+
+def makes_a_surviving_spouse(d: Dependent) -> bool:
+    """A son, a daughter or a stepchild who can have lived in the home all year, as far as the record tells."""
+    return is_own_child(d) and not is_foster_child(d) and d.lived_all_year is not False and not _taken(d)
+
+
+def _taken(d: Dependent) -> bool:
+    """Somebody else claims this person, and by right: not the other parent by Form 8332, which is another matter."""
+    return d.can_be_claimed is False and not d.released_to_other_parent and d.who_comes_first != "neither"
+
+
+@dataclass(frozen=True)
+class Member:
+    """One person of the list with what the tests make of them."""
+
+    row: Dependent
+    seen: people.Person
+    year: int
+
+    @property
+    def unborn(self) -> bool:
+        return self.row.dob is not None and self.row.dob.year > self.year
+
+    @property
+    def dependent(self) -> bool:
+        return bool(self.seen.dependent) and not self.unborn
+
+    @property
+    def released(self) -> bool:
+        """The other parent has the child tax credit by Form 8332, and the rest stays with you, where the child lived."""
+        return self.seen.released and self.row.lived_with_you is not False
+
+    @property
+    def taken(self) -> bool:
+        return _taken(self.row)
+
+    @property
+    def of_credit_age(self) -> bool:
+        """The child tax credit needs a qualifying child: a grandchild or a sister who lived elsewhere is none."""
+        return can_be_a_child(self.row) and (self.row.lived_with_you is not False or is_own_child(self.row))
+
+    @property
+    def income_open(self) -> bool:
+        """A dependent only with an income under the limit and most of the support from you, and that is not recorded."""
+        d = self.row
+        return self.dependent and self.seen.qualifying is False and not self.seen.elsewhere and (
+            d.income_under_limit is None or d.paid_most_support is None and not d.multiple_support)
+
+    @property
+    def claim_open(self) -> bool:
+        """An own child who lived elsewhere, and nobody said whether the other parent signed Form 8332."""
+        return self.seen.elsewhere and self.dependent and self.row.can_be_claimed is None
+
+
+def _look(place: int, d: Dependent, year: int, filers: list[date]) -> Member:
+    relation = next((name for words, name in _AS if _word(d) in words), "child")
+    child = relation in ("child", "stepchild", "foster_child", "sibling", "niece_or_nephew", "grandchild")
+    row = Row(name=d.name, relationship=relation, us_status=d.is_us_citizen_national_or_resident is not False,
+              born=d.dob or date(year - (10 if child else 40), 6, 1))
+
+    def ask(question: str, _person: str) -> Any:
+        said = getattr(d, question)
+        if question == "can_be_claimed" and said is None and d.released_to_other_parent:
+            return False
+        return _LIKELY.get(question, False) if said is None else said
+
+    return Member(d, people.look(year, str(place), row, filers, ask, for_home=True), year)
+
+
+def family(profile: Profile, year: int) -> list[Member]:
+    """Everybody listed, in the order of the list."""
+    household = profile.household
+    if household is None:
+        return []
+    filers = [born for p in (profile.identity, household.spouse) if (born := _value(p, "dob")) is not None]
+    return [_look(i, d, year, filers) for i, d in enumerate(household.dependents)]
+
+
+def dependents_of(profile: Profile, year: int) -> list[Dependent]:
+    """The people who can be the filer's dependents, as far as the record goes: nobody who is not a U.S. citizen, national or
+    resident or a resident of Canada or Mexico (IRC 152(b)(3)), no friend or cousin recorded as living elsewhere (152(d)(2)(H)),
+    and nobody whom another recorded fact rules out. The one list for every place that names a dependent by its position."""
+    return [m.row for m in family(profile, year) if m.dependent]
+
+
+# ── the home ─────────────────────────────────────────────────────────────────
+def _keeps(members: Iterable[Member], *, own_child: bool = False) -> bool:
+    """Somebody of the list opens head of household, if you paid for the home: only a recorded no speaks against that."""
+    rows = {m.seen.key: m.row for m in members if not (m.taken or m.unborn)}
+
+    def ask(_question: str, person: str) -> bool:
+        return person not in rows or rows[person].paid_home_cost is not False
+
+    return bool(people.keeps_home_for([m.seen for m in members if m.seen.key in rows], ask, own_child=own_child))
+
+
+def opens_head(profile: Profile, year: int, *, own_child: bool = False) -> bool | None:
+    """Whether somebody listed opens head of household for you (Instructions for Form 1040 (2025), pp. 14-15). None: nobody is
+    listed. ``own_child``: for a married person who lived apart from the spouse."""
+    members = family(profile, year)
+    return _keeps(members, own_child=own_child) if members else None
+
+
+def kept_home(profile: Profile, year: int) -> bool | None:
+    """The test of head of household: hoh_qualifying_person, the whole test in one answer, or the cost of the home with
+    somebody who is recorded as living there. None: open."""
+    household = profile.household
+    said, paid = _value(household, "hoh_qualifying_person"), _value(household, "paid_home_cost")
+    if said is not None or household is None:
+        return said
+    members = family(profile, year)
+    parents = [m for m in members if _word(m.row) in _PARENTS and _keeps([m])]
+    if paid and _keeps([m for m in members if m.row.lived_with_you]) or any(m.row.paid_home_cost for m in parents):
+        return True
+    return False if paid is False and not parents else None
+
+
+def spouses_home(profile: Profile, year: int) -> bool | None:
+    """The same for a qualifying surviving spouse: maintained_home_for_dependent_child, or the cost of the home with a child of
+    yours who is recorded as living there all year."""
+    household = profile.household
+    said, paid = _value(household, "maintained_home_for_dependent_child"), _value(household, "paid_home_cost")
+    if said is not None or household is None or paid is None:
+        return said
+    return paid and (any(m.row.lived_with_you and m.row.lived_all_year and makes_a_surviving_spouse(m.row) and (
+        m.dependent or m.seen.why.endswith((".income_under_limit", ".joint_return"))) for m in family(profile, year)) or None)
+
+
+# ── the spouse ───────────────────────────────────────────────────────────────
+def lived_apart(profile: Profile) -> bool | None:
+    """The spouse did not live in your home in the last six months of the year (IRC 7703(b)(3))."""
+    half, all_year = (_value(profile.household, f) for f in ("apart_last_six_months", "spouses_lived_apart_all_year"))
+    return True if half or all_year else half
+
+
+def apart_with_a_child(profile: Profile, year: int) -> bool | None:
+    """IRC 7703(b), for somebody who is married: a child of theirs, a dependent or released to the other parent, lived with
+    them for more than half of the year, and the spouse did not in its last six months. None: one of the two is not recorded."""
+    at_home = {m.row.lived_with_you for m in family(profile, year) if is_own_child(m.row) and (m.dependent or m.released)} - {False}
+    apart = lived_apart(profile)
+    return bool(at_home) and apart is not False and (True if apart and True in at_home else None)
+
+
+def death_year(household: Household | None) -> int | None:
+    """The year of the spouse's death, from either answer."""
+    died = _value(household, "spouse_died_on")
+    return _value(household, "spouse_death_year") or (died.year if died is not None else None)
+
+
+def counted_birth(born: date | None, died: date | None, year: int) -> date | None:
+    """The birth date for the tests of age at the end of ``year``. Who died in it before the birthday did not get older any
+    more, and counts as born a year later. "A person is considered to reach age 65 on the day before the person's 65th
+    birthday" (Instructions for Form 1040 (2025), p. 33)."""
+    if born is None or died is None or died.year != year:
+        return born
+    birthday = date(year, 3, 1) if (born.month, born.day) == (2, 29) and year % 4 else born.replace(year=year)
+    return born if birthday - timedelta(days=1) <= died else date(born.year + 1, 7, 1)

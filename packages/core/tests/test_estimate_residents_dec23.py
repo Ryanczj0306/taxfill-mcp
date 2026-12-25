@@ -9,7 +9,7 @@ from decimal import Decimal
 import pytest
 import yaml
 from test_dec23_estimate_fixes import _amount, _ans, _child, _filer, _says
-from test_estimate_facts_dec23 import _living_in
+from test_estimate_facts_dec23 import SUPPORTED, _living_in
 
 from taxfill_core.datadir import knowledge_dir
 from taxfill_core.estimate import IncomeSnapshot, W2Facts, estimate_refund
@@ -285,7 +285,7 @@ def test_a_pack_without_the_limit_names_the_benefits(tmp_path):
 
 def _relative(relationship: str, born: str | None = "1955-03-03", ssn: bool | None = None, us: bool | None = None) -> Dependent:
     return Dependent(name="Relative", relationship=relationship, dob=born and date.fromisoformat(born), has_ssn=ssn,
-                     is_us_citizen_national_or_resident=us, provenance=Provenance.user_stated())
+                     is_us_citizen_national_or_resident=us, provenance=Provenance.user_stated(), **SUPPORTED)
 
 
 @pytest.mark.parametrize("year,withheld,refund", [

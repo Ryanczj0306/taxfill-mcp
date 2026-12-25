@@ -293,7 +293,6 @@ def test_a_confirmed_status_that_does_not_fit_the_record_is_named(profile, point
 
 @pytest.mark.parametrize("profile", [
     _filer("head_of_household"),   # nobody is listed yet
-    _filer("head_of_household", _AWAY, hoh_qualifying_person=True),
     _filer("head_of_household", _dependent("mother", "1950-01-01", lived_with_you=False)),   # a parent may live elsewhere
     _filer("head_of_household", _child("2014-03-01"), spouse=_spouse()),   # living apart is not recorded
     _filer("married_filing_jointly", marital_status="widowed"),   # the year of the death is not recorded

@@ -24,47 +24,30 @@ from __future__ import annotations
 from collections.abc import Callable, Mapping, Sequence
 from dataclasses import dataclass, replace
 from datetime import date
+from functools import cached_property
 from typing import Any, NamedTuple
 
 from taxfill_core.calc import standard_deduction, tax_from_taxable_income, tax_with_preferential_rates
 from taxfill_core.compute.household import considered_age
-from taxfill_core.compute.w2 import same_name
+from taxfill_core.estimate_family import (
+    Member,
+    apart_with_a_child,
+    can_be_a_child,
+    family,
+    is_housemate,
+    kept_home,
+    lived_apart,
+    untold,
+)
 from taxfill_core.schemas.profile import Dependent, Profile
 
-__all__ = ["CLAIMABLE", "CLAIMED", "LIMITED", "NOBODY", "FilerFacts", "FilerView", "can_be_a_child", "dependent_deduction",
-           "dependents_of", "homes", "idle", "is_foster_child", "is_housemate", "is_own_child", "lives_elsewhere",
-           "makes_a_surviving_spouse", "net_unearned", "poverty_line_of", "tax_at_the_parents_rate"]
+__all__ = ["CLAIMABLE", "CLAIMED", "LIMITED", "NOBODY", "FilerFacts", "FilerView", "dependent_deduction", "homes", "idle",
+           "net_unearned", "poverty_line_of", "tax_at_the_parents_rate"]
 
 # How far somebody else's claim to the filer reaches; each step holds the one before it.
 NOBODY, LIMITED, CLAIMABLE, CLAIMED = range(4)
 
 _JOINT = "married_filing_jointly"
-
-# The recorded relationship, one word by itself (same_name takes out spaces and signs). None of these people can be a
-# qualifying child (IRC 152(c)(2): a child, a brother or sister, or a descendant of one), so they bring the credit for other
-# dependents only. A relative of the first group may live elsewhere (152(d)(2)(C), (D), (F), (G)); the others are dependents
-# only as members of the household (152(d)(2)(H)). A word that is not here decides nothing.
-_RELATIVES = frozenset(map(same_name, (
-    "parent", "mother", "father", "mom", "mum", "dad", "stepparent", "stepmother", "stepfather", "grandparent", "grandmother",
-    "grandfather", "grandma", "grandpa", "great-grandparent", "great-grandmother", "great-grandfather", "aunt", "uncle",
-    "parent-in-law", "mother-in-law", "father-in-law", "son-in-law", "daughter-in-law", "brother-in-law", "sister-in-law")))
-_HOUSEMATES = frozenset(map(same_name, (
-    "cousin", "friend", "partner", "unmarried partner", "domestic partner", "life partner", "girlfriend", "boyfriend", "fiance",
-    "fiancee", "fiancé", "significant other", "roommate", "housemate", "flatmate", "foster parent")))
-
-
-# Of those who can be a qualifying child, who is no son or daughter: IRC 7703(b)(1) asks for a child of 152(f)(1).
-_KIN = frozenset(map(same_name, (
-    "sibling", "brother", "sister", "half-brother", "half-sister", "stepbrother", "stepsister", "nephew", "niece", "grandchild",
-    "grandson", "granddaughter", "great-grandchild", "great-grandson", "great-granddaughter")))
-
-# A child for every rule here but one: the qualifying surviving spouse needs "a son, stepson, daughter, or stepdaughter" (IRC
-# 2(a)(1)(B)(i); Instructions for Form 1040: "a child or stepchild (not a foster child)").
-_FOSTER = frozenset(map(same_name, ("foster", "foster child", "foster son", "foster daughter")))
-
-
-# Nothing recorded, or a word that leaves open whether it is one of those people.
-_UNTOLD = frozenset(("", *map(same_name, ("other", "relative", "other relative"))))
 
 
 class FilerFacts(NamedTuple):
@@ -89,6 +72,7 @@ class FilerFacts(NamedTuple):
     immigrant: bool = False  # recorded as no U.S. citizen: below the poverty line the premium tax credit had an exception
     care_persons: int | None = None  # how many qualifying persons for care the profile leaves; None: it speaks against nobody
     past: str = ""  # a rule of past_years taken as if it applied in full, to see what it can bring
+    eic_none: bool = False  # the filer counts as somebody else's qualifying child: no earned income credit of their own
     earned_2019: int = 0  # the same for the choice to use what was earned in 2019
     exempt_pay: int = 0  # what a tax treaty may leave untaxed of the filer's pay, though nobody recorded it (estimate_nra)
 
@@ -141,51 +125,6 @@ def _age(d: Dependent, year: int) -> int:
     return year - d.dob.year if d.dob is not None else -1
 
 
-def is_housemate(d: Dependent) -> bool:
-    """A dependent only as a member of the household all year."""
-    return same_name(d.relationship or "") in _HOUSEMATES
-
-
-def can_be_a_child(d: Dependent) -> bool:
-    """The recorded relationship allows a qualifying child."""
-    return same_name(d.relationship or "") not in _RELATIVES | _HOUSEMATES
-
-
-def untold(d: Dependent) -> bool:
-    """What the person is to the filer is not recorded."""
-    return same_name(d.relationship or "") in _UNTOLD
-
-
-def is_own_child(d: Dependent) -> bool:
-    """A son, a daughter, a stepchild or a foster child, as far as the recorded relationship tells (IRC 152(f)(1))."""
-    return can_be_a_child(d) and same_name(d.relationship or "") not in _KIN
-
-
-def is_foster_child(d: Dependent) -> bool:
-    return same_name(d.relationship or "") in _FOSTER
-
-
-def makes_a_surviving_spouse(d: Dependent) -> bool:
-    """A son, a daughter or a stepchild, as far as the recorded relationship tells."""
-    return is_own_child(d) and not is_foster_child(d)
-
-
-def dependents_of(profile: Profile) -> list[Dependent]:
-    """The people who can be the filer's dependents: nobody who is not a U.S. citizen, national or resident (IRC 152(b)(3);
-    who lives in Canada or Mexico can be one, and brings no credit either), and no friend or cousin recorded as living
-    elsewhere (152(d)(2)(H)). The one list for every place that names a dependent by its position."""
-    return [d for d in (profile.household.dependents if profile.household is not None else [])
-            if d.is_us_citizen_national_or_resident is not False and not (is_housemate(d) and d.lived_with_you is False)]
-
-
-def apart_with_a_child(profile: Profile) -> bool | None:
-    """IRC 7703(b), for somebody who is married: a dependent child lived with the filer for more than half of the year, and the
-    spouse did not in its last six months. None: one of the two is not recorded."""
-    at_home = {d.lived_with_you for d in dependents_of(profile) if is_own_child(d)} - {False}
-    apart = _value(profile.household, "spouses_lived_apart_all_year")
-    return bool(at_home) and (True if apart and True in at_home else None)
-
-
 def homes(profile: Profile, year: int) -> set[str]:
     """The states where the filer lived in the year, as recorded."""
     footprint = profile.state_footprint.get(year)
@@ -206,19 +145,15 @@ def idle(snap: Any) -> bool:
                     snap.federal_withholding, snap.estimated_payments))
 
 
-def lives_elsewhere(d: Dependent, year: int) -> bool:
-    """A child under 19 recorded as not living with the filer. A grown person may be the filer's parent, whose home does not
-    matter."""
-    return d.lived_with_you is False and 0 <= _age(d, year) < 19 and can_be_a_child(d)
-
-
-def _qualifies_for_the_eic(d: Dependent, year: int, filers: Sequence[date | None]) -> bool | None:
+def _qualifies_for_the_eic(member: Member, year: int, filers: Sequence[date | None]) -> bool | None:
     """A qualifying child of the earned income credit (IRC 32(c)(3)(A), 152(c)), with or without a Social Security number: a
-    home with the filer, and either permanently and totally disabled, or younger than a filer of the return and under 19 or a
+    home with the filer, no other person who claims the child by right, no joint return, and either permanently and totally disabled, or younger than a filer of the return and under 19 or a
     full-time student under 24. None: a person of 19 to 23 for whom the profile leaves that open, and one who is no U.S.
-    resident and of whom no home with the filer in the United States is recorded."""
+    resident and of whom no home with the filer in the United States is recorded. Who pays for the child does not matter here
+    (IRC 32(c)(3)(A) leaves out 152(c)(1)(D) and 152(e))."""
+    d = member.row
     age = _age(d, year)
-    if age < 0 or not can_be_a_child(d) or d.lived_with_you is False:
+    if age < 0 or not can_be_a_child(d) or d.lived_with_you is False or member.taken or d.joint_return and age >= 18:
         return False
     here = d.lived_with_you or d.is_us_citizen_national_or_resident is not False or None
     if d.permanently_disabled:
@@ -229,6 +164,17 @@ def _qualifies_for_the_eic(d: Dependent, year: int, filers: Sequence[date | None
         return here
     return None if None in (d.full_time_student, d.permanently_disabled) else False
 
+
+# Why somebody of the list is no dependent, by the fact that says so.
+_WHY_NOT = {
+    "can_be_claimed": "somebody else has the claim (can_be_claimed)",
+    "joint_return": "a person who files a joint return is no dependent (joint_return, IRC 152(b)(2))",
+    "supports_self": "a child who paid for more than half of their own support is no dependent (supports_self, IRC 152(c)(1)(D))",
+    "income_under_limit": "their own income was not under the limit (income_under_limit, IRC 152(d)(1)(B))",
+    "paid_most_support": "you did not pay for more than half of their support (paid_most_support, IRC 152(d)(1)(C))",
+    "multiple_support": "you did not pay for more than half of their support, and no agreement for Form 2120 is recorded (paid_most_support)",
+    "lived_all_year": "they did not live with you all year and are no relative (lived_all_year, IRC 152(d)(2)(H))",
+}
 
 # The ledger's slots in words, for what one reading takes and another does not.
 _NAMES = {
@@ -275,22 +221,41 @@ class FilerView:
     def born(self) -> date | None:
         return _value(self.profile.identity, "dob")
 
+    @cached_property
+    def members(self) -> list[Member]:
+        """Everybody listed: first the dependents, in the order that every place here counts them by."""
+        return sorted(family(self.profile, self.year), key=lambda m: not m.dependent)
+
     @property
     def dependents(self) -> list[Dependent]:
-        return dependents_of(self.profile)
+        return [m.row for m in self.members if m.dependent]
 
     @property
     def listed(self) -> list[Dependent]:
-        """The dependents, and after them who is none only as neither a U.S. citizen, national nor resident: a qualifying child
-        of the earned income credit may be one of them (IRC 32(c)(3)(A) takes section 152(c), and that test is in 152(b))."""
-        household = self.profile.household
-        return [*self.dependents, *(d for d in (household.dependents if household is not None else [])
-                                    if d.is_us_citizen_national_or_resident is False)]
+        """The dependents, and after them everybody else of the list: a qualifying child of the earned income credit need not be a
+        U.S. citizen, national or resident (IRC 32(c)(3)(A) takes section 152(c), and that test is in 152(b)), nor stay your
+        dependent when the other parent has Form 8332."""
+        return [m.row for m in self.members]
+
+    @property
+    def elsewhere(self) -> tuple[int, ...]:
+        """The places of your children who did not live with you."""
+        return tuple(i for i, m in enumerate(self.members) if m.dependent and m.seen.elsewhere)
 
     @property
     def away(self) -> tuple[int, ...]:
-        """The places of the children who did not live with you."""
-        return tuple(i for i, d in enumerate(self.dependents) if lives_elsewhere(d, self.year))
+        """Those of them of whom nobody recorded whether the other parent signed Form 8332."""
+        return tuple(i for i, m in enumerate(self.members) if m.claim_open)
+
+    @property
+    def unsupported(self) -> tuple[int, ...]:
+        """The places of the relatives and grown children whose income, or your part of whose support, is not recorded."""
+        return tuple(i for i, m in enumerate(self.members) if m.income_open and not self._housemate_open(m))
+
+    @staticmethod
+    def _housemate_open(m: Member) -> bool:
+        """The open fact "household_member" of the estimate takes this person out already."""
+        return is_housemate(m.row) and m.row.lived_all_year is None
 
     @property
     def maybe_no_child(self) -> tuple[int, ...]:
@@ -342,21 +307,19 @@ class FilerView:
         """Form 2441, where a young child is listed who is no qualifying person: one who lived with the other parent (IRC
         21(e)(5)), or who is no dependent for want of U.S. status (21(b)(1)(A), 152(b)(3)). Then the count of the others who
         can be one: under 13 for a part of the year, disabled, or a relative who may be."""
-        household, year = self.profile.household, self.year
-        if not any(0 <= _age(d, year) <= 13 and can_be_a_child(d) and False in (d.lived_with_you, d.is_us_citizen_national_or_resident)
-                   for d in (household.dependents if household is not None else [])):
+        year = self.year
+        able = [m.row for m in self.members if (m.dependent or m.released) and m.row.lived_with_you is not False]
+        if not any(0 <= _age(d, year) <= 13 and can_be_a_child(d) and not any(d is one for one in able) for d in self.listed):
             return None
-        return sum(d.lived_with_you is not False and (bool(d.permanently_disabled) or _age(d, year) <= 13 or not can_be_a_child(d))
-                   for d in self.dependents)
+        return sum(bool(d.permanently_disabled) or _age(d, year) <= 13 or not can_be_a_child(d) for d in able)
 
     @property
     def _care_alone(self) -> bool | None:
         """IRC 21(e)(4), Form 2441: a married person's separate return has the child care credit, and the full limit for an
         employer's care benefits, after living apart from the spouse for the last six months of the year with a child in a home
         that the filer paid more than half for. None: only the last of it, or the child's home, is not recorded."""
-        household = self.profile.household
-        child, kept = apart_with_a_child(self.profile), _value(household, "hoh_qualifying_person")
-        if child is False or kept is False or _value(household, "spouses_lived_apart_all_year") is not True:
+        child, kept = apart_with_a_child(self.profile, self.year), kept_home(self.profile, self.year)
+        if child is False or kept is False or lived_apart(self.profile) is not True:
             return False
         return True if child and kept else None
 
@@ -367,7 +330,7 @@ class FilerView:
     def _qualifies(self, status: str) -> list[bool | None]:
         """For everybody listed: a qualifying child of the earned income credit on your return of ``status``?"""
         filers = [_value(p, "dob") for p in self.people[:2 if status == _JOINT else 1]]
-        return [_qualifies_for_the_eic(d, self.year, filers) for d in self.listed]
+        return [_qualifies_for_the_eic(m, self.year, filers) for m in self.members]
 
     def _eic(self, status: str, ssns: bool = False) -> list[bool | None]:
         """The same with the Social Security number that raises the credit (IRC 32(c)(3)(D)). ``ssns``: with one for each of
@@ -379,21 +342,31 @@ class FilerView:
         """The point of the estimate, for your return of ``status`` or the spouse's separate one. ``ssns`` as in _eic;
         ``open_too``: with everybody for whom _qualifies leaves it open."""
         filers = self.people if status == _JOINT else (self.people[spouse],)
-        claimable = _value(self.people[spouse], "claimed_as_dependent") is True and status != _JOINT
-        facts = FilerFacts(claim=CLAIMABLE if claimable else NOBODY, blind=sum(_value(p, "blind") is True for p in filers),
+        facts = FilerFacts(claim=NOBODY if status == _JOINT else self._claim(self.people[spouse]), blind=sum(_value(p, "blind") is True for p in filers),
                            home=poverty_line_of(homes(self.profile, self.year)), care_persons=self.care_persons,
                            immigrant=any(_value(p, "us_person") is False or _value(p, "lpr_start") for p in filers),
-                           exempt_pay=0 if spouse else self.exempt_pay)
+                           exempt_pay=0 if spouse else self.exempt_pay,
+                           eic_none=status != _JOINT and _value(self.people[0], "eic_child_of_another") is True and not spouse
+                           and _value(self.people[0], "eic_other_has_to_file") is not False)
         if spouse or not self.listed:   # the dependents are on your return
             return facts
         counted, at_home = ([on or on is None and open_too for on in found]
                             for found in (self._eic(status, ssns), self._qualifies(status)))
-        apart = self.year >= 2021 and _value(self.profile.household, "spouses_lived_apart_all_year") is True
+        apart = self.year >= 2021 and lived_apart(self.profile) is True
         return facts._replace(
             eic_children=counted.count(True), unnumbered_child=any(at_home) and not any(counted),
-            child_ssns=ssns and any(d.has_ssn is None for d in self.dependents), apart=apart_with_a_child(self.profile),
+            child_ssns=ssns and any(d.has_ssn is None for d in self.dependents), apart=apart_with_a_child(self.profile, self.year),
             care_alone=status == "married_filing_separately" and self._care_alone,
             separated=apart and any(on and d.lived_with_you for d, on in zip(self.listed, at_home)))
+
+    @staticmethod
+    def _claim(person: Any) -> int:
+        """How far somebody else's claim to this person reaches, as recorded."""
+        if _value(person, "claimed_as_dependent") is not True:
+            return NOBODY
+        if _value(person, "claimed_on_another_return"):
+            return CLAIMED
+        return LIMITED if _value(person, "claimant_has_to_file") is False else CLAIMABLE
 
     def _tips(self, status: str) -> int:
         """The cash tips on the W-2s of your return of ``status`` that may be deductible, and of which nobody has said so:
@@ -434,7 +407,8 @@ class FilerView:
         answered the worse way, and all of it the better way. (Spouses who lived apart are left to separated_note.)"""
         facts = self.facts(status)
         worse = self._as_foreign(status, self.maybe_foreign)._replace(
-            left_out=(*self.away, *self.maybe_foreign), wrong_age="eitc" in _amounts(point) and not facts.has_child(self.year) and (
+            left_out=tuple(sorted({*self.away, *self.maybe_foreign, *self.unsupported})),
+            wrong_age="eitc" in _amounts(point) and not facts.has_child(self.year) and (
             self.year == 2021 or any(_value(p, "dob") is None for p in self.people[:2 if status == _JOINT else 1])))
         worse = self._with_no_child(worse, status)
         if self._care_shared(facts):
@@ -445,10 +419,13 @@ class FilerView:
                 worse = worse._replace(claim=LIMITED)
         else:
             worse = worse._replace(parents_rate=self._taxed_with_the_parents(point))
-            if facts.claim == CLAIMABLE or self.claim_open:
+            me, claimed = self.people[0], _value(self.people[0], "claimed_on_another_return")
+            if facts.claim in (LIMITED, CLAIMABLE) and claimed is None or self.claim_open:
                 worse = worse._replace(claim=CLAIMED)
             if facts.claim == CLAIMABLE:
-                better = better._replace(claim=LIMITED, scholarship=self.income.other_income > 0)
+                better = better._replace(claim=LIMITED if _value(me, "claimant_has_to_file") is None else CLAIMABLE,
+                                         scholarship=self.income.other_income > 0)
+            better = better._replace(eic_none=facts.eic_none and _value(me, "eic_other_has_to_file") is not None)
         return [end for end in (worse, better) if end != facts]
 
     @staticmethod
@@ -494,14 +471,25 @@ class FilerView:
                          f"than half of {year}{' and your spouse did not live with you' * apart} (IRC "
                          f"{'32(d)(2)(B)' if apart else '32(c)(1)(A)(i)'})."
                          + " Where the child lived is not recorded (household.dependents, lived_with_you)." * (not known))
-        if self.away:
+        if self.elsewhere:
             without = price(facts._replace(left_out=self.away)).bottom
             text = [f"A child who did not live with you for more than half of {year} (lived_with_you) brings you no earned "
-                    "income credit."] * (with_more(sum(bool(self.dependents[i].has_ssn) for i in self.away)) != point.bottom)
+                    "income credit."] * (with_more(sum(bool(self.dependents[i].has_ssn) for i in self.elsewhere)) != point.bottom)
             if without != point.bottom:
                 text.append("The credit for a child who lived with the other parent is yours only if that parent signs Form "
                             f"8332 for {year} (IRC 152(e)). Without the form the estimate comes to {say(without)}. {_HELD}")
             notes += [" ".join(text)] * bool(text)
+        without = price(facts._replace(left_out=self.unsupported)).bottom
+        if without != point.bottom:
+            one = len(self.unsupported) == 1
+            limit = (getattr(self.credits, "qualifying_relative", None) or {}).get("gross_income_under")
+            notes.append(
+                f"{'One dependent is' if one else f'{len(self.unsupported)} dependents are'} not your qualifying child, like a parent "
+                "or a grown child. Such a person is your dependent only with a taxable income of their own under "
+                f"{f'${limit:,}' if limit else 'the limit of the year'}, and if you paid for more than half of their support or have "
+                "the others' signatures for Form 2120 (IRC 152(d)). That is not recorded (household.dependents, income_under_limit "
+                f"and paid_most_support). If it is not so, the estimate comes to {say(without)}. {_HELD}"
+                + " Head of household then needs another qualifying person too." * (status == "head_of_household"))
         without = price(self._with_no_child(facts, status)).bottom
         if without != point.bottom:
             who = "a dependent" if len(self.maybe_no_child) == 1 else f"{len(self.maybe_no_child)} dependents"
@@ -580,6 +568,32 @@ class FilerView:
                    "one of your dependents, the credit is larger than here."))
         return notes
 
+    def rulings(self) -> list[str]:
+        """What recorded facts decide about the people of the list, each in a sentence."""
+        out = [why for m in self.members if not m.dependent and not m.released
+               and (why := _WHY_NOT.get(m.seen.why.rpartition(".")[2])) is not None]
+        notes = [f"Not counted as your dependent: {'one person' if out.count(why) == 1 else f'{out.count(why)} people'}, because {why}."
+                 for why in dict.fromkeys(out)]
+        if any(m.released for m in self.members):
+            notes.append(
+                "The other parent claims your child by Form 8332 (released_to_other_parent), so the child tax credit is not in this "
+                "estimate. Head of household, the earned income credit and the child care credit still go by the child who lived "
+                "with you (IRC 152(e)).")
+        if any(m.seen.kept for m in self.members):
+            notes.append(
+                "Somebody else listed your child, but nothing recorded gives them the claim (who_comes_first: neither): without "
+                "Form 8332 the child stays on the return of the parent with whom the child lived longer (IRC 152(c)(4)). This "
+                "estimate counts the child for you. The IRS can write to both of you about it.")
+        if any(m.dependent and m.seen.shared for m in self.members):
+            notes.append(
+                "Support shared under Form 2120 brings you the $500 credit for other dependents, and never head of household "
+                "(Pub. 501). The signed statements of the others belong to your papers, and the form to the return.")
+        if any(m.dependent and m.row.only_resident_of_canada_or_mexico for m in self.members):
+            notes.append(
+                "A dependent who is no U.S. citizen, national or resident and only lives in Canada or Mexico brings neither the "
+                "child tax credit nor the credit for other dependents (Instructions for Schedule 8812).")
+        return notes
+
     def separated(self, priced: Mapping[str, Any], price: Callable[[str, FilerFacts], Any]) -> dict[str, int]:
         """The result of each separate or head-of-household return of a married filer with the earned income credit that it
         has only when the spouses lived apart, where that is open."""
@@ -639,11 +653,29 @@ class FilerView:
                 + (f": the deduction is then limited, and it comes to {say(limited)}. {_HELD}" if limited != point.bottom
                    else ".")] * bool(who)
         notes: list[str] = []
-        claimable, other = facts.claim == CLAIMABLE, self.income.other_income
+        claimable, other = facts.claim in (LIMITED, CLAIMABLE), self.income.other_income
+        files, does = (_value(self.people[0], name) for name in ("claimant_has_to_file", "claimed_on_another_return"))
+        if facts.claim == CLAIMED:
+            notes.append(f"Somebody claims you as a dependent for {year} (identity.claimed_on_another_return). So your standard deduction "
+                         "is limited, and the credits for dependents and education, the student loan interest and an earned income "
+                         "credit without a child are not yours.")
+        if facts.eic_none:
+            alone = price(facts._replace(eic_none=False)).bottom
+            if alone != point.bottom:
+                notes.append(
+                    "You count as somebody else's child for the earned income credit (identity.eic_child_of_another), so none is counted "
+                    "(IRC 32(c)(1)(B))." + (
+                        " That does not go for you if this person need not file a return, and files none or files only to get withheld "
+                        f"or estimated tax back (identity.eic_other_has_to_file): the estimate then comes to {say(alone)}. {_HELD}"
+                    ) * (_value(self.people[0], "eic_other_has_to_file") is None))
         marketplace = self.income.aca_slcsp > 0 or self.income.aca_aptc > 0
         if claimable:
             free = price(facts._replace(claim=LIMITED))
-            if free.bottom != point.bottom:
+            if free.bottom != point.bottom and files:
+                notes.append(
+                    "Somebody who has to file can claim you as a dependent (identity.claimed_as_dependent), so this estimate counts "
+                    f"{_lost(free, point, 'no', 'and')}.")
+            elif free.bottom != point.bottom:
                 notes.append(
                     "Somebody can claim you as a dependent (identity.claimed_as_dependent), so this estimate counts "
                     f"{_lost(free, point, 'no', 'and')}. Only if this person does not have to file a {year} return, and files "
@@ -656,7 +688,7 @@ class FilerView:
             if earned != point.bottom:
                 notes.append(f"If the other income of ${other:,} is a taxable scholarship, your standard deduction is "
                              f"higher: it then comes to {say(earned)}. {_HELD}")
-        claimed = price(facts._replace(claim=CLAIMED)) if claimable or self.claim_open else point
+        claimed = price(facts._replace(claim=CLAIMED)) if claimable and does is None or self.claim_open else point
         if claimed.bottom != point.bottom:
             full, less = -_amounts(point)["deduction"], -_amounts(claimed)["deduction"]
             lost = _lost(point, claimed, "the", "or")

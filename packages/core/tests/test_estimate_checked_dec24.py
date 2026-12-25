@@ -8,7 +8,7 @@ from __future__ import annotations
 from datetime import date
 
 import pytest
-from test_estimate_facts_dec23 import CLAIMABLE, US, _amount, _ans, _child, _estimate, _figures, _filer, _living_in, _says, _spouse
+from test_estimate_facts_dec23 import CLAIMABLE, SUPPORTED, US, _amount, _ans, _child, _estimate, _figures, _filer, _living_in, _says, _spouse
 from test_estimate_nonresidents_dec23 import arrival, in_us, nonresident, periods
 
 from taxfill_core import residency
@@ -236,7 +236,7 @@ def test_a_widowed_person_without_a_child_may_still_have_a_joint_return():
     assert not _says(est, "qualifying surviving spouse")
     assert _figures(_estimate(_widowed(2025, spouse_death_year=2019), 2025, **AT_WORK)) == (925,) * 3
     # A dependent mother makes a head of household too, also where no child has its home with the filer.
-    mother = Dependent(name="Ma", relationship="mother", dob=date(1955, 3, 3), has_ssn=True, provenance=US)
+    mother = Dependent(name="Ma", relationship="mother", dob=date(1955, 3, 3), has_ssn=True, provenance=US, **SUPPORTED)
     est = _estimate(_widowed(2025, mother, spouse_death_year=2019, maintained_home_for_dependent_child=False), 2025, **AT_WORK)
     assert _figures(est) == (925 + 500, 925 + 500, 1_975 + 500)
 
@@ -696,7 +696,7 @@ def _past(profile, year, *, today=LATER, **income):
     (2021, ("single",), 78_000, {}, 560),
     # 2021, a couple with a child and a parent, 155,000: (160,000 - 155,000) / 10,000 x 5,600 = 2,800. A parent counts in 2021 ...
     (2021, ("married_filing_jointly", _child("2010-02-02"),
-            Dependent(name="Mum", relationship="parent", dob=date(1950, 1, 5), has_ssn=True, provenance=US)),
+            Dependent(name="Mum", relationship="parent", dob=date(1950, 1, 5), has_ssn=True, provenance=US, **SUPPORTED)),
      155_000, {"spouse": _spouse()}, 2_800),
     # ... and not in 2020, where a child counts under 17 only: 2,400 + 1,200 and 500 + 600 for the younger one.
     (2020, ("married_filing_jointly", _child("2010-02-02"), _child("2003-02-02")), 60_000, {"spouse": _spouse()}, 4_700),

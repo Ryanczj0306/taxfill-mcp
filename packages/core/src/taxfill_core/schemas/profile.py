@@ -228,6 +228,13 @@ class ResidencyFacts(BaseModel):
         ),
     )
     home_country_address: Answer[str] | None = None
+    home_country: Answer[Literal["canada", "mexico", "korea", "india", "other"]] | None = Field(
+        default=None,
+        description=(
+            "Of a nonresident: the country where the home is outside the time here for school or work, not the one of the "
+            "passport. On Form 1040-NR it decides whether dependents count (Pub. 519, chapter 5). None: the citizenship stands in."
+        ),
+    )
     section_6013_election: Answer[bool] | None = Field(
         default=None,
         description=(
@@ -314,6 +321,35 @@ class Identity(BaseModel):
             "dependents of your own. None = not recorded."
         ),
     )
+    claimant_has_to_file: Answer[bool] | None = Field(
+        default=None,
+        description=(
+            "Beside claimed_as_dependent=True: whether that person has to file a return, or files for more than a refund of "
+            "withheld or estimated tax. If not, only your standard deduction is limited (IRC 152(b)(1))."
+        ),
+    )
+    claimed_on_another_return: Answer[bool] | None = Field(
+        default=None,
+        description=(
+            "Beside claimed_as_dependent=True: whether that person does claim you. Then the education credit and the student "
+            "loan interest are not yours (IRC 25A(g)(3), 221(c))."
+        ),
+    )
+    eic_child_of_another: Answer[bool] | None = Field(
+        default=None,
+        description=(
+            "Whether you count as somebody else's qualifying child for the earned income credit: a parent or relative, for "
+            "example, with whom you lived for more than half of the year while under 19, or under 24 and a full-time student. "
+            "Then you have no such credit (IRC 32(c)(1)(B)), unless eic_other_has_to_file is False."
+        ),
+    )
+    eic_other_has_to_file: Answer[bool] | None = Field(
+        default=None,
+        description=(
+            "Beside eic_child_of_another=True: whether that person has to file, or files for more than a refund of withheld or "
+            "estimated tax (Instructions for Form 1040, line 27a, Step 3)."
+        ),
+    )
     blind: Answer[bool] | None = Field(
         default=None,
         description=(
@@ -363,8 +399,9 @@ class Dependent(BaseModel):
             "resident of Canada/Mexico) — an NRA partner or relative abroad CANNOT be claimed no "
             "matter how much support was paid, which is exactly the mistake a no-experience filer "
             "makes after reading 'qualifying relative'. False = none of the three (excluded from every "
-            "credit with a disclosure; a resident of Canada/Mexico brings neither the child tax credit nor the "
-            "credit for other dependents, Instructions for Schedule 8812, so False too). True also for an adopted "
+            "credit with a disclosure). Somebody who meets the gate only by living in Canada or Mexico is True here "
+            "and True in only_resident_of_canada_or_mexico: a dependent who brings neither the child tax credit nor "
+            "the credit for other dependents (Instructions for Schedule 8812). True also for an adopted "
             "child who lived all year in the household of a U.S. citizen or national (§152(b)(3)(B)); None = not "
             "asked (counted as before)."
         ),
@@ -373,8 +410,9 @@ class Dependent(BaseModel):
         default=None,
         description=(
             "True when this person lived with you for more than half of the tax year (Form 1040, Dependents, row 5). Time "
-            "away at school, in hospital, on holiday or in military service counts as time at home; for a child born in "
-            "the year, more than half of the time since the birth is enough. A child who did not brings no earned income "
+            "away at school, in hospital, on holiday or in military service counts as time at home. For somebody who was born, "
+            "adopted, placed with you or died in the year, only the time from then or until then counts: more than half of it is "
+            "enough (Instructions for Form 1040, Exceptions to time lived with you). A child who did not brings no earned income "
             "credit (IRC 32(c)(3)) and no head of household status, and the child tax credit only with the other "
             "parent's Form 8332 (IRC 152(e)). A cousin, friend or partner who did not is no dependent. None = not recorded."
         ),
@@ -401,6 +439,86 @@ class Dependent(BaseModel):
             "Beside is_us_citizen_national_or_resident=True: True when the person meets that gate only "
             "by living in Canada or Mexico. Such a dependent brings no Child Tax Credit and no $500 "
             "credit, which are for a U.S. citizen, national or resident alien. None = not asked."
+        ),
+    )
+    # The rest of the official test, one fact each, under the names the return calculator gives its questions. Instructions
+    # for Form 1040 (2025), Who Qualifies as Your Dependent, pp. 17-21. None: not recorded, and the likely answer is taken.
+    can_be_claimed: bool | None = Field(
+        default=None,
+        description=(
+            "Whether you can be the one who lists this person. Rules decide it, not who lists the person first: a parent "
+            "with whom the child lived more nights comes first, after the same number of nights the one with the higher AGI, "
+            "and any other relative only when no parent claims the child and their own AGI is higher (IRC 152(c)(4)). For your "
+            "child who lived elsewhere: True with the other parent's signed Form 8332."
+        ),
+    )
+    released_to_other_parent: bool | None = Field(
+        default=None,
+        description=(
+            "True when you let the child's other parent claim this child by Form 8332 or a similar statement. The other "
+            "parent then has the child tax credit; head of household, the earned income credit and the child care credit "
+            "stay with you, where the child lived (IRC 152(e))."
+        ),
+    )
+    who_comes_first: Literal["other_parent_first", "relative_first", "neither"] | None = Field(
+        default=None,
+        description=(
+            "Beside can_be_claimed=False, for your own child who lived with you, without Form 8332: 'other_parent_first' (both of you list the "
+            "child, who lived longer with the other parent, or the same time and that parent's AGI is higher), 'relative_first' "
+            "(you leave the child to a relative in your home with a higher AGI), 'neither' (somebody else listed the child "
+            "without such a reason: the child stays yours)."
+        ),
+    )
+    joint_return: bool | None = Field(
+        default=None,
+        description=(
+            "True when this person files a joint return with a husband or wife, and not only to get withheld or estimated tax "
+            "back: then no dependent (IRC 152(b)(2))."
+        ),
+    )
+    supports_self: bool | None = Field(
+        default=None,
+        description="True when this person paid for more than half of their own support: then no qualifying child (IRC 152(c)(1)(D)).",
+    )
+    placed_by_agency: bool | None = Field(
+        default=None,
+        description=(
+            "Of a foster child: placed with you by an agency or a court. False: a child whom the parents left with you is no "
+            "foster child for taxes, only a member of the household (IRC 152(f)(1)(C))."
+        ),
+    )
+    lived_all_year: bool | None = Field(
+        default=None,
+        description=(
+            "Whether this person lived in your home all year; of a person who was born or died in the year, all of that time. A "
+            "cousin, friend or partner is a dependent only then (IRC 152(d)(2)(H)), and a child opens the status of a "
+            "qualifying surviving spouse only then."
+        ),
+    )
+    income_under_limit: bool | None = Field(
+        default=None,
+        description=(
+            "Of anybody who is not your qualifying child (a parent, or a child of 19 or older who is no student): whether their "
+            "own taxable income was under the limit of the year (IRC 152(d)(1)(B); 2025: $5,200, 2026: $5,300)."
+        ),
+    )
+    paid_most_support: bool | None = Field(
+        default=None,
+        description="Of the same people: whether you paid for more than half of their support (IRC 152(d)(1)(C)).",
+    )
+    multiple_support: bool | None = Field(
+        default=None,
+        description=(
+            "Beside paid_most_support=False: several of you together paid more than half, nobody alone, you more than 10%, and "
+            "the others sign that you claim the person (Form 2120, IRC 152(d)(3)). The person is your dependent and brings the "
+            "$500 credit, and never head of household."
+        ),
+    )
+    paid_home_cost: bool | None = Field(
+        default=None,
+        description=(
+            "Of your father or mother who did not live with you: whether you paid more than half the cost of their own main "
+            "home all year. Then a dependent parent makes you head of household (IRC 2(b)(1)(B))."
         ),
     )
     provenance: Provenance
@@ -516,8 +634,8 @@ class Household(BaseModel):
         description=(
             "Head-of-household FACT: True when the taxpayer paid more than half the cost of "
             "keeping up a home for a qualifying person (e.g. a child or dependent relative) who "
-            "lived with them more than half the year. Gates the head_of_household status; None "
-            "means not yet asked."
+            "lived with them more than half the year. The whole test in one answer: it is taken as "
+            "it is, unless the people recorded in dependents speak against it. None means not yet asked."
         ),
     )
     spouse_death_year: Answer[int] | None = Field(
@@ -526,6 +644,29 @@ class Household(BaseModel):
             "Qualifying-surviving-spouse FACT: the calendar year the spouse died. QSS is "
             "available for the two tax years AFTER the year of death (the year of death itself "
             "is normally a joint-return year). None means not asked / not applicable."
+        ),
+    )
+    spouse_died_on: Answer[date] | None = Field(
+        default=None,
+        description=(
+            "The day the spouse died, when it was in the tax year. A person counts as 65 from the day before the 65th "
+            "birthday, and only if that day came before the death (Pub. 501)."
+        ),
+    )
+    paid_home_cost: Answer[bool] | None = Field(
+        default=None,
+        description=(
+            "Whether you paid more than half the cost of keeping up your own home (rent, mortgage interest, property tax, "
+            "insurance, repairs, utilities, food eaten there; public aid counts as paid by others). With the people in "
+            "dependents it decides head of household, so hoh_qualifying_person need not be judged by hand."
+        ),
+    )
+    apart_last_six_months: Answer[bool] | None = Field(
+        default=None,
+        description=(
+            "Of a married person: whether the spouse's home was somewhere else for all of the last six months of the year. Time "
+            "away for work, school or illness is not living apart. With your child at home you then count as unmarried (IRC 7703(b)) and can "
+            "have the earned income credit without a joint return (IRC 32(d)(2)(B))."
         ),
     )
     maintained_home_for_dependent_child: Answer[bool] | None = Field(
