@@ -398,7 +398,8 @@ def test_apart_from_a_nonresident_spouse_a_parent_is_unmarried_where_section_770
         assert _says(est, "did not live in your home in the last six months", f"${unmarried - married:,} higher")
     # A nephew is no child in the meaning of that rule (IRC 152(f)(1)); but the earned income credit has its own from 2021.
     assert _figures(ask("nephew", spouses_lived_apart_all_year=True)) == (
-        low, married, 4_415 if born == 1955 else married)   # the chart has 2,000 for every head of household
+        low, married, 4_415 if born == 1955 else unmarried if amounts.keys() & {"student_loan_interest_paid", "wages"} and year > 2020
+        else married)   # by the words of the forms: 2,000 for age, the loan interest, 200,000 on Form 8959
 
 
 def test_the_nonresident_spouse_ends_the_education_credit_also_for_who_lives_apart():

@@ -3770,7 +3770,8 @@ _MARRIED_7703_RULES = {
         "the net investment income tax uses the $125,000 married-filing-separately threshold — Treas. Reg. "
         "1.1411-2(a)(2)(iii)(A): \"In the case of a United States citizen or resident who is married to a "
         "nonresident alien individual, the spouses will be treated as married filing separately for purposes of "
-        "section 1411.\""
+        "section 1411.\" (the instructions for Form 8960 say the same; their table for line 14 has $200,000 for every head of "
+        "household)"
     ),
     "m7703_addmed": (
         "Additional Medicare Tax uses the $125,000 threshold — IRC 3101(b)(2)(B): \"in the case of a married "
@@ -4013,6 +4014,19 @@ _OPEN_FACTS = {
         "The law and the form give different limits for the capital loss of a head of household who is still married. The law "
         "allows $1,500 on every separate return of a married person (IRC 1211(b)(1)), and this estimate follows it. Schedule D has "
         "$1,500 only for the status married filing separately, and $3,000 for yours. With $3,000 the result is {by}.",
+    "loan_221":
+        "The law and the instructions differ on the student loan interest of a head of household who is still married. The law "
+        "wants a joint return (IRC 221(e)(2); 26 CFR 1.221-1(b)(3)), so this estimate deducts nothing. The instructions for Form "
+        "1040 refuse the deduction only to the status married filing separately. With it the result is {by}.",
+    "addmed_3101":
+        "The law and the form differ on the Additional Medicare Tax of a head of household who is still married. The law starts at "
+        "$125,000 of pay for every married person without a joint return (IRC 3101(b)(2)(B)), and this estimate follows it. Form "
+        "8959 has $200,000 for every head of household. With that the result is {by}.",
+    "niit_apart":
+        "The net investment income tax starts at an income of $200,000 here, because you lived apart from your spouse with your "
+        "child at home, so the law does not take you as married (IRC 1411(b)(2) and 7703(b)). The regulation and the instructions "
+        "for Form 8960 have $125,000 for people with a nonresident spouse and do not speak of living apart. With $125,000 the "
+        "result is {by}.",
     "apart_7703":
         "You can be head of household because your spouse is a nonresident alien. Many other rules still take you as married and "
         "filing separately. That changes if your spouse did not live in your home in the last six months of {year} and your child "
@@ -5693,8 +5707,8 @@ def _price(
     credits_block = pack.credits
     mfs = status == _MFS
     # With a child at home and the spouse living elsewhere the head of household on the nonresident-spouse route is not married
-    # under IRC 7703 either (7703(b)). Two rules go by the nonresident spouse and stay (nra_status): the education credits
-    # (Treas. Reg. 1.25A-1(h)) and the net investment income tax (Treas. Reg. 1.1411-2(a)(2)(iii)(A)).
+    # under IRC 7703 either (7703(b)). One rule goes by the nonresident spouse and stays (nra_status): the education credits
+    # (Treas. Reg. 1.25A-1(h)). On the net investment income tax see below.
     nra_spouse, nra_status = married_7703, _MFS if married_7703 else status
     if nra_spouse and facts.apart is None:
         open_facts.add("apart_7703")
@@ -5973,6 +5987,11 @@ def _price(
         sli_res = student_loan_interest_deduction(
             income.student_loan_interest_paid, magi_for_sli, sep_status, year, knowledge_dir
         )
+        if married_7703:   # a married head of household: the law asks for a joint return, the instructions do not
+            open_facts.add("loan_221")
+            if "loan_221" in other_way:
+                sli_res = student_loan_interest_deduction(
+                    income.student_loan_interest_paid, magi_for_sli, status, year, knowledge_dir)
         sli = sli_res.deduction  # MFS gets $0 by rule inside the op
         if sli:
             citations.append(sli_res.citation)
@@ -6421,9 +6440,11 @@ def _price(
     medicare_wages = income.medicare_pay
     needs_8959 = False
     if (medicare_wages or se_profit) and pack_tax.additional_medicare_tax is not None:
+        if married_7703:   # a married head of household: Form 8959 has the threshold of an unmarried one
+            open_facts.add("addmed_3101")
         addmed = additional_medicare_tax(
-            medicare_wages, sep_status, year, se_net_profit=se_profit, knowledge_dir=knowledge_dir
-        )
+            medicare_wages, status if "addmed_3101" in other_way else sep_status, year, se_net_profit=se_profit,
+            knowledge_dir=knowledge_dir)
         needs_8959 = bool(addmed.additional_medicare_tax) or medicare_wages > addmed.threshold
         if addmed.additional_medicare_tax:
             if married_7703 and notes is not None:
@@ -6449,9 +6470,16 @@ def _price(
             citations.extend(niit_override.citations)
             comp.append(_line("niit", label=niit_override.label, amount=niit_amount))
     elif investment_income > 0 and not nonresident and pack_tax.niit is not None:
-        niit_res = niit(investment_income, agi, nra_status, year, knowledge_dir=knowledge_dir)
+        # The regulation and the instructions treat a couple with a nonresident "as married filing separately". After six months
+        # apart with a child at home the filer is no "married taxpayer (as defined in section 7703)", IRC 1411(b)(2), and neither
+        # text speaks of that.
+        niit_status = sep_status
+        if nra_spouse and not married_7703:
+            open_facts.add("niit_apart")
+            niit_status = _MFS if "niit_apart" in other_way else status
+        niit_res = niit(investment_income, agi, niit_status, year, knowledge_dir=knowledge_dir)
         if niit_res.niit:
-            if nra_spouse and notes is not None:
+            if married_7703 and notes is not None:
                 notes.add("m7703_niit")
             niit_amount = niit_res.niit
             citations.append(niit_res.citation)

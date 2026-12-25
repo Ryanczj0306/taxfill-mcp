@@ -43,6 +43,7 @@ def _head(year, *people, spouse=None, status=HOH, born="1985-06-01", me=(), **ho
 @pytest.mark.parametrize("year, facts, point, high, half, whole", [
     # Wages 150,000, 25,000 withheld, 28,000 of property tax. 2025: 126,375 at 1,700 + 5,742 + 8,470 + 24% x 23,025 = 21,438,
     # less 2,200, and 0.9% x 25,000 = 225 on Form 8959: 19,463. With all 28,000 itemized, 24% x 4,375 = 1,050 less.
+    # The high end has the 225 of Form 8959's words too.
     (2025, {}, 5_537, 6_587, "$20,000", "$40,000"),
     # 2026: 125,850 at 1,770 + 5,970 + 8,415 + 24% x 20,150 = 20,991, less 2,200, and 225. Itemized: 24% x 3,850 = 924 less.
     (2026, {}, 5_984, 6_908, "$20,200", "$40,400"),
@@ -53,7 +54,7 @@ def _head(year, *people, spouse=None, status=HOH, born="1985-06-01", me=(), **ho
 def test_half_the_limit_for_state_and_local_taxes(year, facts, point, high, half, whole):
     est = _estimate(_head(year, **facts), year, wages=150_000, federal_withholding=25_000, other_state_local_taxes=28_000,
                     spouse=IDLE)
-    assert _figures(est) == (point, point, high) and est.filing_status_used == HOH
+    assert _figures(est) == (point, point, high + 225 * (not facts)) and est.filing_status_used == HOH
     found = est.itemizing_comparison
     assert (found.deductible, found.limit) == (int(half[1:].replace(",", "")),) * 2
     assert all(w in found.message for w in (f"limit of {half}", "IRC 164(b)(6)", f"By its words the limit is {whole}", f"about ${high:,}"))
@@ -136,3 +137,24 @@ def test_nobody_said_whether_the_old_spouse_has_income():
     # Low end: the spouse itemizes. High end: no income, so 1,600 more.
     est = _estimate(_head(2025, spouse=OLD_ABROAD), 2025, **AT_WORK)
     assert _figures(est) == (1_337, 4_175, 4_367) and _says(est, "had no income, files no return", "$192 higher")
+
+
+# ── where a form has words that the law has not ──────────────────────────────
+@pytest.mark.parametrize("year, facts, income, figures, words", [
+    # IRC 221(e)(2): a married person needs a joint return. By the Instructions for Form 1040 (2025), p. 98, 2,000 x 12% = 240 more.
+    (2025, {}, dict(AT_WORK, student_loan_interest_paid=2_000), (4_175, 4_175, 4_415), ("26 CFR 1.221-1(b)(3)", "$240 higher")),
+    (2025, APART, dict(AT_WORK, student_loan_interest_paid=2_000), (4_415,) * 3, ()),
+    # IRC 3101(b)(2)(B): 0.9% x (150,000 - 125,000) = 225. 126,375 taxed at 21,438, less 2,200, and 225: 5,537 of 25,000.
+    (2025, {}, dict(wages=150_000, federal_withholding=25_000), (5_537, 5_537, 5_762), ("Form 8959 has $200,000", "$225 higher")),
+    (2026, {}, dict(wages=150_000, federal_withholding=25_000), (5_984, 5_984, 6_209), ("Form 8959 has $200,000", "$225 higher")),
+    (2025, APART, dict(wages=150_000, federal_withholding=25_000), (5_762,) * 3, ()),
+    # Wages 130,000, interest 20,000, 25,000 withheld: the same 126,375. At home 3.8% x 20,000 = 760 and 0.9% x 5,000 = 45.
+    (2025, {}, dict(wages=130_000, interest=20_000, federal_withholding=25_000), (4_957, 4_957, 5_002), ("Form 8959 has", "$45 higher")),
+    # Apart: 26 CFR 1.1411-2(a)(2)(iii)(A) goes by the nonresident spouse, IRC 1411(b)(2) by section 7703.
+    (2025, APART, dict(wages=130_000, interest=20_000, federal_withholding=25_000), (5_002, 5_762, 5_762), (
+        "IRC 1411(b)(2) and 7703(b)", "$760 lower")),
+])
+def test_the_law_at_the_point_and_the_words_of_the_form_in_the_range(year, facts, income, figures, words):
+    est = _estimate(_head(year, **facts), year, **income, spouse=IDLE)
+    assert _figures(est) == figures and (not words or _says(est, *words))
+    assert words or not _says(est, "still married")

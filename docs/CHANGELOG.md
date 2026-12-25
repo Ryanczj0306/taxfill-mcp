@@ -971,6 +971,11 @@ person checks, signs and files.
     old, $60,000 of wages, one child: $4,415 back, now $4,367. A spouse of 75 without income whom nobody can claim adds the
     same (IRC 63(f)(1)(B)): $4,175 back, now $4,367. A sentence has the figure by the chart of the instructions. After six months
     apart with an own child at home the $2,000 and $2,050 stay.
+  - *Student loan interest and Form 8959.* The estimate followed the law already (IRC 221(e)(2) and 3101(b)(2)(B)). Now a sentence has
+    the amount by the words of the form, and the range holds it: $240 on $2,000 of interest, $225 on $150,000 of wages.
+  - *Net investment income tax after six months apart* from a nonresident spouse, with an own child at home, starts at $200,000 and not
+    at $125,000 (IRC 1411(b)(2) with 7703(b)). With $130,000 of wages and $20,000 of interest $5,002 back, now $5,762. The other limit
+    is named and in the range, because the regulation (26 CFR 1.1411-2(a)(2)(iii)(A)) does not speak of living apart.
   What to do: if this is you, ask for the estimate again.
 - **The checkup of a return that was sent gives the right reason for a deduction.** It said that itemized deductions "come to more"
   also where they are less, for example $6,000 against a standard deduction of $23,625 that is not open because the spouse itemizes
