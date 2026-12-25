@@ -280,6 +280,8 @@ export const checkup: Record<keyof typeof english, string> = {
     "学生贷款利息在这里没有扣除。法律规定，已婚的人只有合报才能扣除，用“户主”身份也不行。表格说明只提到夫妻分报不能扣除，单看这句话，可以扣除 {amount}。",
   "note.capital_loss_limit_while_married":
     "你已婚，又没有和配偶合报，所以卖出投资的亏损，每年最多只能抵减 $1,500 的其他收入。Schedule D 上只写了夫妻分报适用这个上限，单看这句话，你今年可以用 {amount}。没用完的部分留到下一年。",
+  "note.itemized_limits_while_married":
+    "你已婚，又没有和配偶合报，所以分项扣除里有两个限额只有一半：一个是州税和地方税的上限，另一个从 2026 年起适用，是房贷保险费开始减少扣除的收入线。Schedule A 的说明只写了夫妻分报适用这些限额，单看这句话，你的分项扣除最多可以到 {amount}。",
   "note.medicare_tax_limit_while_married":
     "附加医疗保险税（Additional Medicare Tax，Form 8959）在这里从 $125,000 的工资开始算，因为对这项税来说，法律仍把你当作已婚而没有合报的人。表上给“户主”写的是 $200,000。按那个数，税会少 {amount}。",
   "note.investment_tax_limit_while_married":

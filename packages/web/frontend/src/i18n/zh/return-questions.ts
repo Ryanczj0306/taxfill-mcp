@@ -386,7 +386,7 @@ export const returnQuestions: Record<keyof typeof english, string> = {
   "q.mortgage_fully_deductible.name": "房贷的用途",
   "q.mortgage_fully_deductible.prompt": "这笔房贷是不是全部用来购买、建造或改善这套房子，而且没有超过限额？",
   "q.mortgage_fully_deductible.help":
-    "限额是贷款总共不超过 75 万美元，夫妻分报时是 37.5 万美元。2017 年 12 月 16 日以前的贷款，限额更高。",
+    "限额是贷款总共不超过 75 万美元，已婚但没有和配偶合报的人（包括用“户主”身份的人）是 37.5 万美元。2017 年 12 月 16 日以前的贷款，限额更高。",
   "q.mortgage_fully_deductible.why": "如果不是，就只有一部分利息可以扣除，而 TaxFill 不计算这一部分。",
   "q.mortgage_insurance_premiums.name": "房贷保险",
   "q.mortgage_insurance_premiums.prompt": "{year} 年你付了多少房贷保险费（Mortgage insurance，PMI 或 MIP）？",

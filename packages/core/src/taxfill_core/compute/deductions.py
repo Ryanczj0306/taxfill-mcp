@@ -15,7 +15,7 @@ from taxfill_core import calc
 from taxfill_core.compute import lines, w2
 from taxfill_core.compute.common import SEPARATE, Work
 from taxfill_core.compute.engine import money
-from taxfill_core.compute.household import can_be_claimed, claimed_elsewhere, considered_age, filer_ssn, reached, still_married
+from taxfill_core.compute.household import can_be_claimed, claimed_elsewhere, considered_age, filer_ssn, reached, still_married, without_spouse
 from taxfill_core.compute.investments import Sales
 from taxfill_core.compute.shared import (
     boxes,
@@ -164,6 +164,18 @@ def _itemize(w: Work, items: dict[str, Decimal], w2s: list[Any], standard: int, 
         "mortgage_interest_1098": items.get("mortgage_interest", 0), "acquisition_debt_within_limit": True,
         "mortgage_all_for_home": True,
     }
+    # "Half the applicable limitation amount in the case of a married individual filing a separate return": IRC 164(b)(6), and
+    # 163(h)(3)(E) for mortgage insurance. Neither refers to section 7703, so living apart changes nothing. Schedule A and its
+    # instructions say "if married filing separately", so a note has what their words would leave.
+    halved = w.status != SEPARATE and without_spouse(w)
+    if halved:
+        given["married_without_spouse"] = True
+
+    def by_the_words(beside: Decimal = Decimal(0)) -> int:
+        printed = work_schedule_a(
+            w.law, agi, w.status, standard_deduction_amount=standard, **{**given, "married_without_spouse": False})
+        return calc.irs_round(printed.itemized_total + beside)
+
     if agi < 0:
         most = sum(items.values(), local - state["itemized_amounts"])
         if most <= standard:
@@ -196,6 +208,8 @@ def _itemize(w: Work, items: dict[str, Decimal], w2s: list[Any], standard: int, 
     if most + sum(amount for *_, amount in no_state_tax(w2s)) > needed:
         w.notes += no_state_tax_notes(w2s)
     if most <= needed:
+        if halved and (printed := by_the_words(left)) > needed:
+            w.note("itemized_limits_while_married", amount=printed)
         return False
     # Schedule A may be the larger one: now what it depends on.
     check_box14_state(w.check, w2s)
@@ -215,6 +229,8 @@ def _itemize(w: Work, items: dict[str, Decimal], w2s: list[Any], standard: int, 
             return False
         given |= {"gifts_cash": gifts - not_cash, "gifts_noncash": not_cash}
         done = work_schedule_a(w.law, agi, w.status, standard_deduction_amount=standard, **given)
+    if halved and (printed := by_the_words()) > max(done.itemized_total, standard):
+        w.note("itemized_limits_while_married", amount=printed)
     if done.itemized_total <= standard:
         return False
     if w.exempt and local:
@@ -231,7 +247,7 @@ def _itemize(w: Work, items: dict[str, Decimal], w2s: list[Any], standard: int, 
         elif name == "2":
             s.copy(form, "2", f, "11b")
         elif name == "5e":  # the year's limit decides, whether or not it cuts anything off
-            lowered = salt_limit(w.law.tax.salt_cap, agi, w.status)[1]
+            lowered = salt_limit(w.law.tax.salt_cap, agi, SEPARATE if halved else w.status)[1]
             s.put(form, name, amount, "law", "state_tax_limit_reduced" if lowered else "smaller_of",
                   [line(form, "5d"), line(f, "11b")], done.citations)
         elif name in entered:

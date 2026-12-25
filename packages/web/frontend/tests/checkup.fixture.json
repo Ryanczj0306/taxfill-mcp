@@ -281,6 +281,9 @@
     "amount"
    ],
    "itemized_larger_than_standard": [],
+   "itemized_limits_while_married": [
+    "amount"
+   ],
    "main_home_not_answered": [],
    "medicare_tax_limit_while_married": [
     "amount"

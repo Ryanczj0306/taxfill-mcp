@@ -45,7 +45,7 @@ NOTE_CODES = frozenset({
     "first_year_choice_available", "first_year_choice_closed", "first_year_choice_statement_needed", "flat_local_tax_not_deducted",
     "foreign_tax_credit_not_claimed", "foreign_tax_over_the_tax_is_lost", "form_2120_needed", "form_8843_goes_with_it", "form_8938_not_checked",
     "gains_not_from_us_sources", "gains_not_taxed_under_183_days", "gifts_without_itemizing", "interest_not_taxed",
-    "investment_tax_limit_after_living_apart", "investment_tax_limit_while_married", "itemized_larger_than_standard", "main_home_not_answered", "medicare_tax_limit_while_married", "new_york_insurance_not_deducted", "newer_paystub_exists",
+    "investment_tax_limit_after_living_apart", "investment_tax_limit_while_married", "itemized_larger_than_standard", "itemized_limits_while_married", "main_home_not_answered", "medicare_tax_limit_while_married", "new_york_insurance_not_deducted", "newer_paystub_exists",
     "niit_state_tax_not_deducted", "no_net_gain", "not_a_dependent",
     "one_employer_withheld_too_much_social_security", "overtime_not_on_the_w2", "overtime_on_the_w2_to_come", "payer_form_depends_on_status", "payer_form_fits_now",
     "payer_treated_as_us_person", "projected_from_paystub", "sales_tax_not_considered",

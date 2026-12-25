@@ -643,6 +643,9 @@ Rules
   and for student loan interest: `student_loan_interest_needs_a_joint_return {amount}`, what the instructions' words would leave.
 - **A married head of household deducts at most $1,500 of a capital loss**, also after living apart (IRC 1211(b)(1); Pub. 550
   (2025), p. 101): `capital_loss_limit_while_married {amount}`, what the words of Schedule D line 21 would allow.
+- **A married head of household has the limits of a separate return on Schedule A**, also after living apart: half the amount for
+  state and local taxes (IRC 164(b)(6)) and, from 2026 on, half the income for mortgage insurance (163(h)(3)(E)).
+  `itemized_limits_while_married {amount}`: the itemized deductions by the words of the instructions, where they would be more.
 - **Beside a nonresident spouse in the home a head of household has the limit of $125,000** on Form 8959 (IRC 3101(b)(2)(B)):
   `medicare_tax_limit_while_married {amount}`, the tax more than with the $200,000 the form lists. Form 8960 has the same limit for them (26 CFR 1.1411-2(a)(2)(iii)(A)):
   `investment_tax_limit_while_married {amount}`. After six months apart with an own child it is $200,000, and beside a

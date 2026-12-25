@@ -471,6 +471,51 @@ def test_a_small_loss_of_a_married_person_and_a_loss_of_somebody_unmarried(tmp_p
     assert not told(done, "capital_loss_limit_while_married")
 
 
+def itemizing(given, mortgage=0, taxes=0):
+    """The same person with an own home."""
+    profile, interview, year, _ = given
+    profile["deductions_and_payments"][str(year)]["itemizable_items"] = a("costs of the home")
+    amounts = {"real_estate_tax": f"{taxes}.00", "mortgage_interest": f"{mortgage}.00"}
+    interview["return_answers"] |= {"taxpayer.itemized_amounts": {k: v for k, v in amounts.items() if v != "0.00"},
+                                    "taxpayer.mortgage_fully_deductible": True}
+    return given
+
+
+SPLIT = pytest.mark.parametrize("says,spouse", [({}, "abroad"), (APART, "abroad"), (APART, "citizen")])
+
+
+@SPLIT
+@pytest.mark.parametrize("year,limit,mortgage,back,printed", [
+    (2025, 20000, 0, 5537, 28000), (2026, 20200, 0, 5984, 28000), (2025, 20000, 10000, 7067, 38000), (2026, 20200, 10000, 7436, 38000)])
+def test_state_taxes_of_a_married_head_of_household(tmp_path, year, limit, mortgage, back, printed, says, spouse):
+    # "Half the applicable limitation amount in the case of a married individual filing a separate return": IRC 164(b)(6)(B), which
+    # does not refer to section 7703. 150,000 of wages and 28,000 of property tax. 20,000 are less than the standard deduction:
+    # 21,438 (2026: 20,991, as below) - 2,200 + 225. With 10,000 of mortgage interest: 120,000 -> 15,912 + 24% x 16,650 = 19,908;
+    # 2026, 30,200: 119,800 -> 16,155 + 24% x 14,100 = 19,539. After six months apart Form 8959 starts at 200,000: 225 less.
+    pay = {"wages": 150000, "withheld": 25000, "w2": {"5": "150000.00", "6": "2175.00"}}
+    done, got, _ = worked(tmp_path, itemizing(head_beside_a_spouse_abroad(year, **pay, says=says, spouse=spouse), mortgage, 28000))
+    assert (done.filing_status, got) == ("head_of_household", back + 225 * bool(says))
+    assert ("sched_a" in done.forms) == bool(mortgage) and (not mortgage or done.forms["sched_a"]["5e"].amount == limit)
+    assert told(done, "itemized_limits_while_married") == [{"amount": printed}]
+
+
+def test_state_taxes_below_half_of_the_limit_and_of_somebody_unmarried(tmp_path):
+    done, *_ = worked(tmp_path / "less", itemizing(head_beside_a_spouse_abroad(2025, wages=90000), 10000, 19000))
+    assert done.forms["sched_a"]["5e"].amount == 19000 and not told(done, "itemized_limits_while_married")
+    done, *_ = worked(tmp_path / "alone", itemizing(person(row("child", "2016-05-05"), wages=90000), 0, 28000))
+    assert done.filing_status == "head_of_household" and done.forms["sched_a"]["5e"].amount == 28000
+    assert not told(done, "itemized_limits_while_married")
+
+
+def test_mortgage_insurance_of_a_married_head_of_household(tmp_path):
+    # From 2026 on it is cut by 10% for each $500 above an income of $50,000 "in the case of a married individual filing a separate
+    # return" (IRC 163(h)(3)(E)(ii)): 52,000 leaves 60% of 1,000. By the words of the instructions nothing is cut up to 100,000.
+    given = head_beside_a_spouse_abroad(2026, wages=52000, says={"taxpayer.mortgage_insurance_premiums": "1000.00"})
+    done, *_ = worked(tmp_path, itemizing(given, 25000))
+    assert done.forms["sched_a"]["8d"].amount == 600 and done.forms["f1040"]["12e"].amount == 25600
+    assert told(done, "itemized_limits_while_married") == [{"amount": 26000}]
+
+
 @both(-9463, -9016)
 def test_medicare_tax_beside_a_nonresident_spouse(tmp_path, year, back):
     # 150,000 as head. 2025: 126,375 -> 1,700 + 5,742 + 22% x 38,500 + 24% x 23,025 = 21,438. 2026: 125,850 -> 1,770 + 5,970 +
