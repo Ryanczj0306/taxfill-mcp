@@ -26,6 +26,7 @@ from taxfill_core import calc, form_8949, form_8959, knowledge, packet_pdf, resi
 from taxfill_core import packet as packet_module
 from taxfill_core.checkup import FilingHistory, IrsAdjusted, TaxPayment, Unable, amendment_draft
 from taxfill_core.compute import engine, nonresident, resident_treaty, shared
+from taxfill_core.compute.lines import count_lines
 from taxfill_core.compute.years import ESTIMATE_YEARS
 from taxfill_core.compute_return import OPS, FactDocument, OutOfScope, Residency, compute_return
 from taxfill_core.fetch import cached_blank_path
@@ -67,7 +68,7 @@ from taxfill_core.packet_models import (
     Sheet,
 )
 from taxfill_core.paper_questions import PAPER_QUESTIONS, read_paper_answer
-from taxfill_core.read_return import COUNT_LINES, FiledBox, FiledLine
+from taxfill_core.read_return import FiledBox, FiledLine
 from taxfill_core.schemas.profile import Profile
 from taxfill_core.textfit import advance
 
@@ -1019,7 +1020,7 @@ def as_computed(given):
         types = {field.line: field.type for field in federal_pack(sheet.pack, given.year).fields}
         assert {line for line, cell in sheet.cells.items() if types[line] == "money"} == set(amounts(given, sheet.key))
         assert {line for line, cell in sheet.cells.items() if cell.kind == "count"} == (
-            sheet.cells.keys() & set(COUNT_LINES.get(sheet.pack, ())))
+            sheet.cells.keys() & count_lines(sheet.pack, given.year))
         if sheet.key != "f1040x":
             assert amounts(given, sheet.key) == {line: f.amount for line, f in done.forms.get(sheet.key, {}).items()}
         # Its ticks and words too, but for a place that needs more facts than it looks at.

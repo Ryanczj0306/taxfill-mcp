@@ -18,6 +18,10 @@ export const calculation: Record<keyof typeof english, string> = {
   "calc.paper": "报税表上还有 {count} 个问题要回答。它们不会改变金额。",
   "calc.paper_one": "报税表上还有 1 个问题要回答。它不会改变金额。",
   "calc.paper_go": "去回答",
+  "calc.ahead": "你可以提前交一部分，最晚到{date}。平时交税太少可能会有罚款，提前交可以让它少一些。",
+  "calc.ahead_go": "怎么提前交",
+  "calc.counts.title": "这个估算是按什么算的",
+  "calc.not_in.title": "没有算进去的",
   "calc.steps.title": "这个结果是怎么来的",
   "calc.steps.body": "从收入开始，一步步算到结果。点开每一步，可以看到具体的行，以及每个数字从哪里来。",
   "calc.two_parts": "你这一年分成两段：一段是非税务居民，一段是税务居民。这里的步骤是报税表本身的，另一段的各行在下面的列表里。",
@@ -45,6 +49,7 @@ export const calculation: Record<keyof typeof english, string> = {
   "calc.all.title": "全部的行",
   "calc.all.result": "每张表和它的行号，方便和纸上的表格对照。",
   "calc.next": "接下来，在报税表上看这些数字填在哪里，并逐项核对。",
+  "calc.next.estimate": "你也可以看看这些数字填在官方表格上是什么样子。要不要逐项核对，由你决定，估算不需要这一步。",
   "calc.to_forms": "看报税表",
   "calc.outside.body": "你的情况里有 TaxFill 算不了的内容。所以这里不显示数字，免得给出一个不准的。",
   "calc.outside.help":

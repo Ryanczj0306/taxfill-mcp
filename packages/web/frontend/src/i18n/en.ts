@@ -52,6 +52,7 @@ export const en = {
   "nav.calculation": "Calculation",
   "nav.forms": "The forms",
   "nav.export": "Print and mail",
+  "nav.export.estimate": "Save the estimate",
   "nav.history": "History",
   "nav.settings": "Settings",
 
@@ -103,7 +104,8 @@ export const en = {
   "home.practice.action": "Start the practice run",
   "home.new.body": "The return for the money you earned in {year}. TaxFill works it out from your documents and answers, explains every amount and fills in the forms.",
   "home.new.body_ahead": "The return for the money you earned in {year}. You file it in early {next}.",
-  "home.new.estimate": "Not every form and figure for {year} is final, so TaxFill gives an estimate only. Have ready: your latest pay stubs and any tax papers.",
+  "home.new.estimate":
+    "TaxFill shows what will probably come out, on the official forms. It is an estimate only, because some forms and figures for {year} are not final. Have ready: your latest pay stub, any tax papers and, if you are not a US citizen, your visa and travel dates.",
   "home.new.ready": "Have ready: your W-2 and other tax papers and, if you are not a US citizen, your visa and travel dates. You can stop at any time and go on later.",
   "home.new.no_figures": "TaxFill cannot work out an amount for {year} yet. You can already see whether you count as a tax resident, and gather your documents.",
   "home.amend.ready": "Have ready: a copy of the return you sent, your tax papers for that year, and any letter from the IRS.",

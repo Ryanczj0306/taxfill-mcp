@@ -4,7 +4,7 @@ import { sheetName } from "@/components/export/hand";
 import { sayPaper } from "@/components/paper-questions/card";
 import { sayQuestion } from "@/components/return-questions/card";
 import { keyOr, type MessageKey } from "@/i18n";
-import { formKey, lineName } from "@/i18n/lines";
+import { formKey, homeOf, lineName } from "@/i18n/lines";
 import type { Question, ReturnQuestion, TaxDocument } from "@/lib/api";
 import { describeAnswer } from "@/lib/describe";
 import { lineNumber } from "@/lib/filed";
@@ -99,12 +99,15 @@ export function makeFacts(words: Words, view: FormsView, known: Known) {
 
   const title = (sheet: string) => sheetName(words, view, sheet);
 
+  /** Its place on the forms of 2025, whose numbers the notes and sentences on a line go by. */
+  const home = (sheet: string, line: string) => homeOf(view.sheets.find(({ key }) => key === sheet)?.form ?? sheet, line, view.year);
   /** A sentence on what a line is, for those that matter most. */
-  const about = (sheet: string, line: string): MessageKey | undefined => {
-    const form = formKey(view.sheets.find(({ key }) => key === sheet)?.form ?? sheet);
-    const side = form === "f1040x" ? (/\.(original|net_change)$/.exec(line)?.[1] ?? (isNew(form, line) ? "new" : line)) : line;
-    const main = form === "f1040" || form === "f1040nr" ? `about.main.${line}` : "";
-    const key = keyOr(`about.${form}.${side}`, keyOr(main, "line.other"));
+  const about = (sheet: string, line: string, op: string): MessageKey | undefined => {
+    const [form, number = ""] = split(home(sheet, line));
+    const side = form === "f1040x" ? (/\.(original|net_change)$/.exec(line)?.[1] ?? (isNew(form, line) ? "new" : line)) : number;
+    const main = /^f1040(nr)?$/.test(form) ? number : "";
+    const key =
+      op === "projected_from_paystub" ? keyOr(`about.paystub.${main}`, "line.other") : keyOr(`about.${form}.${side}`, keyOr(`about.main.${main}`, "line.other"));
     return key === "line.other" ? undefined : key;
   };
 
@@ -122,6 +125,6 @@ export function makeFacts(words: Words, view: FormsView, known: Known) {
   const unchecked = ({ part, form, lines, relation }: PaperCheck): string =>
     t("answer.pair", { name: title(form), value: relation && part === "relations" ? words.relation(relation, form) : words.several(lines.map((line) => name(form, line))) });
 
-  return { ...words, words, view, goal, path, title, at: spot, called: name, show, plain, fact, ask, about, check, unchecked };
+  return { ...words, words, view, goal, path, title, at: spot, called: name, home, show, plain, fact, ask, about, check, unchecked };
 }
 export type Facts = ReturnType<typeof makeFacts>;

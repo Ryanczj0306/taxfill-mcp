@@ -118,7 +118,8 @@ page and never the frontend sources (`scripts/release_check.py`).
   checkup and an amended return of each year with `checkup`, and the practice run. A year without a goal can be started, and
   its card says that the figures cannot be worked out yet.
 - The overview of a return numbers its steps by kind. `new`: Tax residency, Documents, A few more questions, Calculation, The
-  forms, Print and mail. `amend`: those of the checkup, then the forms and the export. It names one next step.
+  forms, Print and mail (of an estimate: Save the estimate). `amend`: those of the checkup, then the forms and the export. It
+  names one next step.
 - `#/returns/<id>/calculation` (kind `new`) shows `GET /calculation`: the result, the day the return is due, the way from
   income to the result as lines of the form, and every line. Without figures it names what is missing, and what TaxFill does
   not work out comes first. `#/returns/<id>/paper` asks the questions of `GET /paper-questions`; each answer is saved at
@@ -1562,7 +1563,9 @@ Rules
 - **Steps**: `outcome` is what this packet brings or costs: `computed.outcome`, and of an amended return the draft's
   `bottom_line`, which can differ from the refund that the corrected return prints. `filed_on`, `extended` and `payments`
   are those of the filing history. `STEP_CODES` has the parameters of each step, `STEP_VALUES` the values that need words.
-  A year in `ESTIMATE_YEARS` has other steps, all in `mail`: `not_for_filing`, then what comes next: `wait_for_documents`
+  A year in `ESTIMATE_YEARS` has other steps, all in `mail`: `not_for_filing`, then `pay_estimated_tax` (an offer, never
+  `needed`: only while $1,000 or more will be owed and the last day to pay ahead has not passed, `pay_ahead_by`; Form 1040-ES
+  or 1040-ES (NR) of the year), then what comes next: `wait_for_documents`
   (the papers that the employer, the school and the banks still send, each with its last day), `wait_for_final_forms` (the
   forms with a figure that rests on a draft, of the form or of its instructions, while there is one) and `look_again`; and in
   `dates` the day the return is due.
@@ -1634,7 +1637,8 @@ pen with an amount go too. A `review.json` that cannot be read or opened is `rev
   outside `RETURN_YEARS`; a planning-only year stays `kind_not_available`). `/api/app` has each year's `goal` for a new
   return: `file`, `estimate` or null, nothing is worked out.
 - `CalculationView`: `{revision, year, goal, computed: {form, filing_status, outcome, forms, notes} or null, due:
-  {date, passed} or null (the day the return and its tax are due, of an estimate too; `notes` are without those that the forms settle), questions_open, documents, count_lines, problems, elsewhere}`.
+  {date, passed} or null (the day the return and its tax are due, of an estimate too; `notes` are without those that the forms settle),
+  pay_ahead: a day or null (until when tax for the year of an estimate can be paid ahead, as in the step), questions_open, documents, count_lines, problems, elsewhere}`.
 - `FormsView`: `{revision, figures, year, goal, goals, sheets: [{key, form, copy, role, sequence, pages}], cells:
   {sheet: [{line, kind, value, page, rects, state, source, before?, filed?}]}, blanks: {sheet: [{line, page, rects,
   why}]}, questions_open, by_hand, statements, checks, not_checked, progress: {items, checked, changed, failed}, stamp:
@@ -1703,7 +1707,8 @@ pen with an amount go too. A `review.json` that cannot be read or opened is `rev
 - **Steps** gives one list for this packet, with the address and the last day, each step with its official source. The
   first is `print_one_side`: every page on a sheet of its own, US Letter, at its own size, because the IRS does not accept
   two forms on one sheet (Pub. 1167, 6.2.6); the file asks the print dialog for the same. A packet that is stamped has the
-  step `finish_first {reasons}` and the last days, and no other; the estimate of 2026 has its own list, without an address.
+  step `finish_first {reasons}` and the last days, and no other. The estimate of 2026 has its own list, without an address, under
+  headings of its own (`estimateGroups`): pay ahead if you want, what to wait for, when all of it is there, the last days.
   The page asks where the person lives and how the money goes, with nothing chosen; until then the steps that hang on it
   (`HANGS` in `components/export/steps.tsx`) do not show.
 - What is printed from the browser stands in `PrintSheet` (`components/export/sheet.tsx`, `print.css`): black on white,
@@ -1723,6 +1728,13 @@ Its forms are filled, explained and checked off one by one like those of 2025, f
 a stamp, whatever was checked: `REHEARSAL — PLANNING ONLY — NOT FOR FILING`, or `REHEARSAL — DRAFT FORM — NOT FOR FILING` on a
 form that the IRS has only as a draft (on Dec 24, 2026 both Schedules A, Schedule 3-A and Form 8949), which has the IRS's own
 warning too. Nothing in it is to be signed, paid or mailed; the steps say what comes next instead.
+
+The pages ask for nothing that an estimate can do without: no personal details, and the questions of the forms can all be
+skipped. Looking at each item is an offer too, the PDF can be saved at once. What was looked at stays so as long as nothing
+behind it changes, so when a Form W-2 takes the place of the pay stub, only the places that rest on it are asked again. What the
+estimate counts on (the year still runs, the pay stub, the drafts) and what is not in it (credits that are not paid out, a
+penalty) stand above the way it was worked out (`COUNTS_ON`, `NOT_IN_IT` in `pages/calculation.tsx`). The last step is
+called "Save the estimate", not "Print and mail" (`useIsEstimate`).
 
 When the year's knowledge is no longer planning-only, 2026 moves to `RETURN_YEARS`. Before that, `packet.py` needs a look at
 what it left out: the places that only a signed return has, the final instructions in place of the drafts in `_DOCUMENTS`
@@ -1788,7 +1800,7 @@ and `_PAGES`, the letters of the forms that are drafts now (`_SIZE`, `ROOM`), an
   |---|---|
   | `code.<code>` | the refusals of the routes, also those of `PacketError` and `ReviewError` |
   | `by_hand.<code>`, `statement.<code>`, `packet_note.<code>` | an entry for the pen, the name of a page of our own, a note of the packet. A note of the calculator says `note.<code>`; it has a text here too where that one holds for a checkup only (`packetNote` in `components/checkup/words.ts`) |
-  | `forms.statement.<code>`, `about.<form>.<line>`, `about.main.<line>` | a sentence on what a page of our own is for, or a line; only those that matter most have one |
+  | `forms.statement.<code>`, `about.<form>.<line>`, `about.main.<line>` | a sentence on what a page of our own is for, or a line; only those that matter most have one. The line is that of 2025, as in `line.<form>.<line>`; `about.paystub.<line>` stands in its place while a pay stub stands in for the Form W-2 |
   | `cell_state.<state>`, `stamp.<reason>`, `check.<part>`, `scope.<code>` | the state of a cell, why a page is stamped, what a check looked at, what is true of every return made here |
   | `line.any.<line>`; `line.<form>.<line>.ask`, `.year` | names of cells that are no amount: for all main forms; for a pair of yes and no; for a year, `{n}` |
   | `pq.<id>.name`, `.prompt`, `.why`, `.column.<column>` | the paper's own questions |

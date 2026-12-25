@@ -52,6 +52,7 @@ export const zh: Messages = {
   "nav.calculation": "税款计算",
   "nav.forms": "报税表",
   "nav.export": "打印和寄出",
+  "nav.export.estimate": "保存估算",
   "nav.history": "历史记录",
   "nav.settings": "设置",
 
@@ -102,7 +103,8 @@ export const zh: Messages = {
   "home.practice.action": "开始练习",
   "home.new.body": "报 {year} 年收入的税。TaxFill 会根据你的文件和回答计算，说明每一笔金额，并填好表格。",
   "home.new.body_ahead": "报 {year} 年收入的税，要在 {next} 年初提交。",
-  "home.new.estimate": "{year} 年的表格和数字还没有全部定稿，所以目前只能估算。准备好：最近的工资单和已有的税表。",
+  "home.new.estimate":
+    "TaxFill 会算出大概的结果，填在官方表格上给你看。{year} 年的表格和数字还没有全部定稿，所以目前只能估算。准备好：最近一份工资单和已经收到的税表。如果你不是美国公民，还要有签证和出入境日期。",
   "home.new.ready": "准备好：W-2 和其他税表。如果你不是美国公民，还要有签证和出入境日期。可以随时停下来，以后接着填。",
   "home.new.no_figures": "TaxFill 现在还算不出 {year} 年的金额。不过可以先看看自己算不算税务居民，并把文件准备好。",
   "home.amend.ready": "准备好：提交过的那份报税表、那一年的税表、国税局来信（如果有）。",

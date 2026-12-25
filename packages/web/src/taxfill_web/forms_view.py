@@ -7,10 +7,9 @@ from datetime import date
 from typing import Any
 
 from taxfill_core.compute.models import FactDocument
-from taxfill_core.filing_steps import FilingSteps, return_due
+from taxfill_core.filing_steps import FilingSteps, pay_ahead_by, return_due
 from taxfill_core.packet_models import ByHand, Cell, CellSource, Packet, PaperCheck, PaperQuestion
 from taxfill_core.packet_pdf import FilledSheet
-from taxfill_core.read_return import COUNT_LINES
 from taxfill_core.return_review import PAGE_TEXT, CellState, Change, Review, Reviewed, review
 from taxfill_web.checkup_view import _cited, _computed, _params, _refs, count_lines, money
 from taxfill_web.countries import COUNTRIES, code_of
@@ -45,7 +44,7 @@ def _change(change: Change, packet: Packet) -> dict[str, Any]:
     """``before`` and ``now`` of a line are amounts; those of a box or an answer are as they were typed."""
     ref = change.ref
     sheet = packet.sheet(ref.form) if ref.form else None
-    counted = ref.line in COUNT_LINES.get(sheet.pack if sheet else ref.form or "", ())
+    counted = ref.line in count_lines(packet.year).get(sheet.pack if sheet else ref.form or "", ())
     kind = "amount" if ref.form and not ref.filed and not counted else "text"
     return {"ref": {**ref.model_dump(exclude_none=True, exclude={"filed"}), **({"filed": True} if ref.filed else {})},
             "how": change.how, "before": _value(kind, change.before), "now": _value(kind, change.now)}
@@ -152,14 +151,17 @@ def forms(found: State, made: Made) -> dict[str, Any]:
 # ── the figures ──────────────────────────────────────────────────────────────
 def calculation(found: State, made: Made, today: date) -> dict[str, Any]:
     """``CalculationView``."""
-    due, computed = None, _computed(made.computed)
+    due, ahead, computed = None, None, _computed(made.computed)
     if made.packet is not None:
         due, kept = return_due(made.packet, today), {note.code for note in made.packet.notes}
         computed["notes"] = [note for note in computed["notes"] if note["code"] in kept]  # the others the forms settle
+        if made.goal == "estimate":
+            ahead = pay_ahead_by(made.packet, made.computed.outcome, today)
     return {"revision": found.revision, "year": made.year, "goal": made.goal, "computed": computed,
             "due": None if due is None else {"date": due.date.isoformat(), "passed": due.passed},
+            "pay_ahead": None if ahead is None else ahead.isoformat(),
             "questions_open": questions_open(made.packet) if made.packet is not None else 0,
-            "documents": documents(made.documents), "count_lines": count_lines(),
+            "documents": documents(made.documents), "count_lines": count_lines(made.year),
             "problems": made.problems, "elsewhere": made.elsewhere}
 
 
@@ -201,7 +203,7 @@ def paper_questions(found: State, made: Made) -> dict[str, Any]:
 
 
 # ── what to do with the paper ────────────────────────────────────────────────
-_DOLLARS = ("amount", "minimum")
+_DOLLARS = ("amount", "minimum", "high_income")
 PARTS = ("sign", "assemble", "pay", "mail", "keep", "dates")
 
 

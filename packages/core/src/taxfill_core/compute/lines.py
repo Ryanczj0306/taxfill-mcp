@@ -16,7 +16,7 @@ from __future__ import annotations
 
 import re
 
-__all__ = ["LINES", "STEPS", "form_of", "not_every_year", "printed"]
+__all__ = ["LINES", "STEPS", "count_lines", "form_of", "not_every_year", "printed"]
 
 _FIRST = 2025
 _COPY = re.compile(r"^(f[0-9]+)_[0-9]{1,2}$")  # f8949_2; sched_2 is a form of its own
@@ -71,6 +71,10 @@ LINES: dict[str, dict[str, tuple[str | None, ...]]] = {
     "sched_a": {"gifts": ("14", "15"), "total": ("17", "18")},
     "sched_a_nr": {"gifts": ("5", "6"), "total": ("8", "9")},
 }
+_COUNTS = {  # "Divide line 12 by $1,000", "Number of qualifying children", and the children behind "x $1,700"
+    "sched_1a": ("tips_thousands", "overtime_thousands", "car_thousands"),
+    "sched_8812": ("4", "6", "16b.num_children"),
+}
 
 
 def form_of(form: str) -> str:
@@ -82,6 +86,12 @@ def printed(form: str, name: str, year: int) -> str | None:
     """The number on the year's form. Any name that has no row is the number itself."""
     row = LINES.get(form_of(form), {}).get(name)
     return name if row is None else row[min(year - _FIRST, len(row) - 1)]
+
+
+def count_lines(form: str, year: int) -> frozenset[str]:
+    """Boxes among the money lines that hold a count, of children or of steps of $1,000, and no dollars. Of 2025 it is
+    ``read_return.COUNT_LINES``."""
+    return frozenset(n for name in _COUNTS.get(form_of(form), ()) if (n := printed(form, name, year)))
 
 
 def not_every_year(form: str, year: int) -> frozenset[str]:

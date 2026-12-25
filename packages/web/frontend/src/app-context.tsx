@@ -53,6 +53,15 @@ export function useApp(): AppState {
   return state;
 }
 
+/** Of a year that is not over, or whose forms are not final: nothing of it can be filed, and its last parts have names that
+ *  say so. */
+export const isEstimate = (app: AppInfo, row: Pick<ReturnRow, "kind" | "year">) =>
+  row.kind === "new" && app.years.some((y) => y.year === row.year && y.goal === "estimate");
+export function useIsEstimate(id: string): boolean {
+  const { app, returns } = useApp();
+  return returns.rows?.some((row) => row.id === id && isEstimate(app, row)) ?? false;
+}
+
 /** The saved returns, read again each time a page that lists them opens. `fresh` is true once that read is back. */
 export function useReturns(): Returns & { fresh: boolean; reload: () => Promise<void> } {
   const { returns, reloadReturns } = useApp();

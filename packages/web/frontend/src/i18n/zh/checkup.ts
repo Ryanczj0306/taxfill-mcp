@@ -225,7 +225,7 @@ export const checkup: Record<keyof typeof english, string> = {
   // Notes beside the figures
   "note.other": "关于这些数字还有一条说明。代码：{code}",
   "note.underpayment_penalty_not_figured":
-    "你需要补交 1000 美元或以上，可能还有平时交税太少的罚款（第 38 行，Form 2210）。TaxFill 不计算它。国税局可以自己算出来，再寄账单给你。",
+    "按这些数字，你需要补交 1,000 美元或以上，可能还有平时交税太少的罚款（第 38 行，Form 2210）。TaxFill 没有计算这笔罚款。国税局可以自己算出来，再寄账单给你。",
   "note.one_employer_withheld_too_much_social_security":
     "有一个雇主预扣的社会安全税超过了全年上限（{document_id}）。这笔钱不能通过报税表拿回来，请向雇主要。",
   "note.year_not_over_yet":
@@ -240,7 +240,7 @@ export const checkup: Record<keyof typeof english, string> = {
   "note.main_home_not_answered":
     "报税表第 1 页有一格：如果这一年一半以上的时间，你的主要住处（合报时还有你配偶的）在美国，就要勾选。这里还没有回答，所以 TaxFill 没有勾选。它不影响这里的金额。",
   "note.federal_public_benefit_not_paid":
-    "抵免中有 {amount} 没有算进来（Schedule 3-A）。它超过了你的所得税，只有你（合报时你的配偶也可以）是美国公民、美国国民或“合格外国人”（Qualified alien，例如绿卡持有人），国税局才会付这部分。以你第一次申请这些抵免的那天为准。之后身份再改变，这一年的这笔钱也补不回来。",
+    "抵免中有 {amount} 没有算进来（Schedule 3-A）。它超过了你的所得税，只有你（合报时你的配偶也可以）是美国公民、美国国民或“合格外国人”（Qualified alien，例如绿卡持有人），国税局才会付这部分。以你第一次申请这些抵免的那天为准。之后身份再改变，这一年的这笔钱也补不回来。如果你预计身份会改变，也可以先不申请这些抵免，等身份改变以后，在规定的期限内用更正申报表（Form 1040-X）再申请。哪一种对你更好，建议咨询专业人士。",
   "note.treaty_exemption_not_claimed":
     "你的国家和美国有税收协定，可能适用于你的部分收入。这里的数字没有用到它。要不要申请，由你决定。",
   "note.treaty_not_checked":

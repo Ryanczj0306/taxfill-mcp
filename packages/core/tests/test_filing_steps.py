@@ -821,9 +821,9 @@ def corrected(form, sheets):
     return AMENDED_NR.model_copy(update={"sheets": sheets, "filed": FiledReturn(ok=True, form=form, year=2025)})
 
 
-def estimate(*papers, form="f1040", cells=W2, drafts=("f1040",)):
+def estimate(*papers, form="f1040", cells=W2, drafts=("f1040",), status="single"):
     """The return of 2026 with these papers, each a kind and who sends it."""
-    facts = ReturnFacts(year=2026, form={"f1040": "1040", "f1040nr": "1040-NR"}[form], filing_status="single",
+    facts = ReturnFacts(year=2026, form={"f1040": "1040", "f1040nr": "1040-NR"}[form], filing_status=status,
                         residency=Residency(status="resident"), documents=[
                             FactDocument(id=f"d{i}", kind=paper.split()[0], payer=paper.partition(" ")[2])
                             for i, paper in enumerate(papers)])
@@ -832,7 +832,7 @@ def estimate(*papers, form="f1040", cells=W2, drafts=("f1040",)):
 
 
 def everything():
-    yield steps(estimate("W-2"))
+    yield steps(estimate("W-2"), Outcome(kind="owed", amount=1000))
     yield steps(corrected("1040", AMENDED_NR.sheets))
     yield steps(SINGLE, stamp=["check_failed", "not_checked", "question_open", "by_hand_open"])
     more = [SINGLE.model_copy(update={"goal": goal}) for goal in ("compare", "estimate")]
@@ -903,6 +903,39 @@ def test_the_estimate_of_a_year_that_nobody_can_file_yet():
     done = steps(estimate(form="f1040nr", cells={"25g": 600}, drafts=()))
     assert codes(done) == ["not_for_filing", "look_again", "return_due"]
     assert one(done, "return_due").params == {"date": "2027-06-15", "passed": False, "no_wages": True}
+
+
+def test_a_last_payment_for_the_year_while_it_still_counts():
+    """Form 1040-ES (2026), p. 1, General Rule: "You expect to owe at least $1,000 in tax for 2026, after subtracting your
+    withholding and refundable credits", and these come to less than "90% of the tax to be shown on your 2026 tax return, or
+    100% of the tax shown on your 2025 tax return"; after an income of more than $150,000 in 2025, "$75,000 if your filing
+    status for 2026 is married filing separately", 110%. P. 4, Payment Due Dates: "4th payment ... Jan. 15, 2027", a Friday.
+    Form 1040-ES (NR) (2026) says the same on pp. 1 and 3, and without wages "1/4 is due by January 15, 2027"."""
+    much, day = Outcome(kind="owed", amount=1876), date(2026, 12, 24)
+    done = steps(estimate("W-2"), much, stamp=["estimate"], today=day)
+    assert codes(done.mail) == ["not_for_filing", "pay_estimated_tax", "wait_for_documents", "wait_for_final_forms", "look_again"]
+    offer = one(done, "pay_estimated_tax")
+    assert not offer.needed and offer.params == {
+        "amount": 1876, "by": "2027-01-15", "year": 2026, "minimum": 1000, "percent": 90, "last_year_percent": 100,
+        "high_income": 150000, "high_income_percent": 110, "ways": ["irs_account", "direct_pay"],
+        "url": "https://www.irs.gov/payments", "form": "1040-ES",
+        "voucher_url": "https://www.irs.gov/pub/irs-prior/f1040es--2026.pdf"}
+
+    apart = one(steps(estimate("W-2", status="married_filing_separately"), much, today=day), "pay_estimated_tax")
+    assert apart.params == offer.params | {"high_income": 75000}
+    for cells in (W2, {"25g": 600}):
+        nonresident = one(steps(estimate(form="f1040nr", cells=cells), much, today=day), "pay_estimated_tax")
+        assert nonresident.params == offer.params | {
+            "form": "1040-ES (NR)", "voucher_url": "https://www.irs.gov/pub/irs-prior/f1040esn--2026.pdf"}
+        assert nonresident.citations[0].url == nonresident.params["voucher_url"]
+
+    def offered(outcome, on=day):
+        return "pay_estimated_tax" in codes(steps(estimate("W-2"), outcome, today=on))
+    assert offered(Outcome(kind="owed", amount=1000)) and not offered(Outcome(kind="owed", amount=999))
+    assert not offered(Outcome(kind="refund", amount=1876)) and not offered(EVEN)
+    assert offered(much, date(2027, 1, 15)) and not offered(much, date(2027, 1, 16))
+    assert module.pay_ahead_by(estimate("W-2"), much, day) == date(2027, 1, 15)
+    assert module.pay_ahead_by(estimate("W-2"), EVEN, day) is None
 
 
 def test_every_paper_that_a_figure_can_rest_on_has_a_day():

@@ -4,6 +4,8 @@
 export const paper = {
   "paper.title": "Questions for the forms",
   "paper.intro": "The forms ask for a few things that change no amount. Answer them here, or leave a place empty and write it in with a pen after printing.",
+  "paper.intro.estimate":
+    "The forms also ask for a few things that change no amount. The estimate does not need them: answer what you like, or skip this page.",
   "paper.known": "What your answers and documents already say is filled in, such as visas and dates. You look at it on the forms.",
   "paper.load_failed": "The questions could not be loaded",
   "paper.none": "The forms have no questions of their own here.",
@@ -52,6 +54,14 @@ export const paper = {
   "pq.digital_assets.prompt.joint": "At any time in {year}, did you or your spouse receive digital assets as a reward, award or payment, or sell, exchange or otherwise dispose of any?",
   "pq.digital_assets.help": "Digital assets are cryptocurrency, stablecoins and NFTs. The answer is usually no if you only held them, moved them between your own accounts, or bought them with dollars. Being paid in them, mining, staking, paying with them, trading one for another and giving them away count as yes.",
   "pq.digital_assets.why": "Everybody who files has to tick yes or no here. With a yes, the income or gain belongs on the return too.",
+  "pq.citizen_or_work_authorized.name": "Permission to work in the US",
+  "pq.citizen_or_work_authorized.prompt":
+    "On the day you file, will you be a US citizen, a US national, or someone who is allowed to work in the US?",
+  "pq.citizen_or_work_authorized.prompt.spouse":
+    "On the day you file, will your spouse be a US citizen, a US national, or someone who is allowed to work in the US?",
+  "pq.citizen_or_work_authorized.help":
+    "Allowed to work means having a Social Security number that is valid for work, or being able to get one, for example with a green card or a work visa. If the card says “valid for work only with DHS authorization”, it counts for as long as the permission runs, on OPT for example. If you file after the due date, answer for the due date.",
+  "pq.citizen_or_work_authorized.why": "Page 1 of the return asks this. The answer changes no amount here.",
   "pq.main_home_in_us.name": "Main home in the US",
   "pq.main_home_in_us.prompt": "Was your main home in the US for more than half of {year}?",
   "pq.main_home_in_us.prompt.spouse": "Was your spouse’s main home in the US for more than half of {year}?",

@@ -10,6 +10,8 @@ import type { ByHand, FilingSteps, Step } from "@/lib/forms";
 import { handText, statementName } from "./hand";
 
 const PARTS = ["sign", "assemble", "pay", "mail", "keep"] as const;
+/** The steps under one heading. `offer`: nobody has to, so there is nothing to tick off. */
+export type Group = { id: string; title: string; steps: Step[]; hint?: string; offer?: true };
 const strings = (value: unknown) => (Array.isArray(value) ? value : [value]).map(String);
 type Paper = { form: string; copy: string };
 
@@ -22,37 +24,58 @@ const HANGS: Record<keyof Waiting, readonly string[]> = {
 };
 const waits = ({ code }: Step, waiting: Waiting) => (Object.keys(HANGS) as (keyof Waiting)[]).some((what) => waiting[what] && HANGS[what].includes(code));
 
-/** Sign, put together, pay, mail and keep, each with its steps, those that hold for some people only below the others, and
- *  the official sources once each at the end: one way for the screen and for paper. */
-export function StepParts({ words, steps, waiting }: { words: Words; steps: FilingSteps; waiting: Waiting }) {
-  const { t } = words;
-  const sources = useMemo(() => {
-    const all = new Map<string, Citation>();
-    for (const part of ["dates", ...PARTS] as const) for (const step of steps[part]) for (const c of step.citations) all.set(sourceKey(c), c);
-    return [...all.values()];
-  }, [steps]);
-  const show = { words, sources };
+/** Sign, put together, pay, mail and keep. */
+export function filingGroups({ t }: Words, steps: FilingSteps, waiting: Waiting): Group[] {
   const refund = !steps.pay.some(({ code }) => ["pay_online", "pay_by_check"].includes(code));
   const hint: Partial<Record<(typeof PARTS)[number], MessageKey | false>> = {
     pay: waiting.pay ? "steps.pay_waits" : waiting.deposit && "steps.refund_waits",
     mail: (waiting.where || waiting.pay) && (waiting.pay ? "steps.address_waits_pay" : "steps.address_waits"),
   };
+  return PARTS.filter((part) => steps[part].length > 0).map((part) => {
+    const wait = hint[part];
+    return {
+      id: part, title: t(part === "pay" && refund ? "steps.pay.refund" : `steps.${part}`), steps: steps[part].filter((step) => !waits(step, waiting)),
+      hint: wait ? t(wait) : undefined,
+    };
+  });
+}
+
+/** Of an estimate: what can still be done for the year, what to wait for, and what then. Day by day, so the last days are last. */
+export function estimateGroups({ t }: Words, { mail, dates }: FilingSteps): Group[] {
+  const [ahead, wait] = [["pay_estimated_tax"], ["wait_for_documents", "wait_for_final_forms"]].map((codes) => mail.filter(({ code }) => codes.includes(code))) as [Step[], Step[]];
+  const groups: Group[] = [
+    { id: "ahead", title: t("steps.ahead"), steps: ahead, offer: true },
+    { id: "wait", title: t("steps.wait"), steps: wait },
+    { id: "again", title: t("steps.again"), steps: mail.filter((step) => step.code !== "not_for_filing" && !ahead.includes(step) && !wait.includes(step)) },
+    { id: "dates", title: t("steps.dates"), steps: dates },
+  ];
+  return groups.filter(({ steps }) => steps.length > 0);
+}
+
+/** Each heading with its steps, those that hold for some people only below the others, and the official sources once each at
+ *  the end: one way for the screen and for paper. */
+export function StepParts({ words, groups, dates = [] }: { words: Words; groups: Group[]; dates?: Step[] }) {
+  const { t } = words;
+  const sources = useMemo(() => {
+    const all = new Map<string, Citation>();
+    for (const step of [...dates, ...groups.flatMap(({ steps }) => steps)]) for (const c of step.citations) all.set(sourceKey(c), c);
+    return [...all.values()];
+  }, [groups, dates]);
+  const show = { words, sources };
   return (
     <>
-      {steps.dates.length > 0 && (
+      {dates.length > 0 && (
         <Section id="steps-dates" title={t("steps.dates")}>
-          <StepList {...show} steps={steps.dates} />
+          <StepList {...show} steps={dates} />
         </Section>
       )}
-      {PARTS.filter((part) => steps[part].length > 0).map((part, i) => {
-        const shown = steps[part].filter((step) => !waits(step, waiting));
-        const wait = hint[part];
-        const always = shown.filter(({ needed }) => needed);
-        const maybe = shown.filter(({ needed }) => !needed);
+      {groups.map(({ id, title, steps, hint, offer }, i) => {
+        const always = steps.filter(({ needed }) => needed || offer);
+        const maybe = steps.filter((step) => !always.includes(step));
         return (
-          <Section key={part} id={`steps-${part}`} title={`${i + 1}. ${t(part === "pay" && refund ? "steps.pay.refund" : `steps.${part}`)}`}>
-            {wait && <p className="border-l-2 border-accent pl-4 font-medium">{t(wait)}</p>}
-            {always.length > 0 && <StepList {...show} steps={always} tick />}
+          <Section key={id} id={`steps-${id}`} title={`${i + 1}. ${title}`}>
+            {hint && <p className="border-l-2 border-accent pl-4 font-medium">{hint}</p>}
+            {always.length > 0 && <StepList {...show} steps={always} tick={!offer} />}
             {maybe.length > 0 && (
               <div className="space-y-3">
                 <h3 className="text-small font-semibold text-muted">{t("steps.if")}</h3>
@@ -151,11 +174,11 @@ function remarks({ code, params }: Step): [MessageKey, Params?][] {
   return said;
 }
 
-const DATES = new Set(["date", "ask_by", "later", "counted_from", "since"]);
-const AMOUNTS = new Set(["amount", "minimum"]);
+const DATES = new Set(["date", "by", "ask_by", "later", "counted_from", "since"]);
+const AMOUNTS = new Set(["amount", "minimum", "high_income"]);
 
-/** The sentence of a step, its codes and amounts in words. */
-export function stepText(words: Words, { code, params }: Step): string {
+/** What comes with a step, its codes, days and amounts in words. */
+function inWords(words: Words, { code, params }: Step): Params {
   const { t } = words;
   const say = (name: string, value: unknown): string => {
     if (name === "form" || name === "forms") return words.join(strings(value).map(words.form));
@@ -166,15 +189,21 @@ export function stepText(words: Words, { code, params }: Step): string {
     const named = (item: string) => keyOr(`step_value.${code}.${name}.${item}`, keyOr(`step_value.${name}.${item}`, "code.other"));
     return words.join(strings(value).map((item) => (named(item) === "code.other" ? item : t(named(item)))));
   };
-  const key = keyOr(`paper_step.${code}`, "code.other");
-  if (key === "code.other") return t(key, { code });
-  return t(key, Object.fromEntries(Object.entries(params).filter(([, value]) => value != null).map(([name, value]) => [name, say(name, value)])));
+  return Object.fromEntries(Object.entries(params).filter(([, value]) => value != null).map(([name, value]) => [name, say(name, value)]));
 }
 
-/** What a step lists: the pages in their order, papers to attach, an address, ways to pay, what to keep. */
-function More({ words, step: { code, params } }: { words: Words; step: Step }) {
-  const { t } = words;
+/** The sentence of a step. */
+export function stepText(words: Words, step: Step): string {
+  const key = keyOr(`paper_step.${step.code}`, "code.other");
+  return words.t(key, key === "code.other" ? { code: step.code } : inWords(words, step));
+}
+
+/** What a step lists: the pages in their order, papers to attach or to wait for, an address, ways to pay, what to keep. */
+function More({ words, step }: { words: Words; step: Step }) {
+  const { t, year } = words;
+  const { code, params } = step;
   const paper = ({ form, copy }: Paper) => t("steps.copy", { form, copy });
+  const ways = params.ways === undefined ? [] : strings(params.ways).map((way) => t(keyOr(`step_value.ways.${way}`, "code.other"), { code: way }));
   switch (code) {
     case "stack": {
       const sheets = strings(params.sheets).map((key) => {
@@ -213,7 +242,39 @@ function More({ words, step: { code, params } }: { words: Words; step: Step }) {
         </address>
       );
     case "pay_online":
-      return <BulletList items={strings(params.ways).map((way) => t(keyOr(`step_value.ways.${way}`, "code.other"), { code: way }))} />;
+      return <BulletList items={ways} />;
+    case "pay_estimated_tax": {
+      const said = { ...inWords(words, step), before: year - 1 };
+      const form = typeof params.voucher_url === "string" ? safeUrl(params.voucher_url) : undefined;
+      return (
+        <>
+          <p>{t("steps.ahead.none")}</p>
+          <BulletList items={(["small", "this_year", "last_year"] as const).map((why) => t(`steps.ahead.none.${why}`, said))} />
+          <p>{t("steps.ahead.how", said)}</p>
+          <BulletList items={[...ways, t("steps.ahead.voucher", said)]} />
+          <p className="text-small">{t("steps.ahead.direct_pay")}</p>
+          {form && (
+            <p className="text-small">
+              <OutsideLink url={form}>{t("steps.ahead.form", said)}</OutsideLink>
+            </p>
+          )}
+        </>
+      );
+    }
+    case "wait_for_documents":
+      return (
+        <ul className="space-y-1.5">
+          {(params.documents as { form: string; by: string; passed: boolean }[]).map(({ form, by, passed }) => (
+            <li key={form} className="flex gap-3">
+              <span aria-hidden="true" className="mt-[0.7em] size-1.5 shrink-0 rounded-full bg-accent" />
+              <span>
+                <span className="font-medium">{t("steps.wait.paper", { form, date: words.day(by) })}</span>
+                {passed && <span className="block text-small">{t("steps.wait.passed")}</span>}
+              </span>
+            </li>
+          ))}
+        </ul>
+      );
     case "keep_copy":
       return <BulletList items={strings(params.what).map((what) => t(keyOr(`step_value.keep_copy.what.${what}`, "code.other"), { code: what }))} />;
     default:

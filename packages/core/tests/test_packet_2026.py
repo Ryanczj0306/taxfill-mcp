@@ -427,8 +427,10 @@ def test_from_the_facts_to_a_stamped_file(name, tmp_path):
     steps = filing_steps(given, stamp=after.stamp, outcome=given.computed.outcome, state="NY", foreign=False,
                          paid_online=False, deposit=True, today=date(2026, 12, 24))
     assert steps.sign == steps.assemble == steps.pay == steps.keep == []
+    outcome = given.computed.outcome
+    much = outcome.kind == "owed" and outcome.amount >= 1000  # Form 1040-ES (2026), p. 1: "You expect to owe at least $1,000"
     assert [step.code for step in steps.mail if step.code != "wait_for_documents"] == [
-        "not_for_filing", "wait_for_final_forms", "look_again"]
+        "not_for_filing", *(["pay_estimated_tax"] if much else []), "wait_for_final_forms", "look_again"]
     assert [step.code for step in steps.dates] == ["return_due"]
 
 

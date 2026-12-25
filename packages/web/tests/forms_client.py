@@ -33,8 +33,8 @@ ORDINARY: dict[str, Any] = {
 class Forms(Checkup):
     """``kind`` "new" by default. ``goal`` None is that of the kind."""
 
-    def __init__(self, root: Path, client=None, kind: str = "new") -> None:
-        super().__init__(root, client, kind)
+    def __init__(self, root: Path, client=None, kind: str = "new", year: int = 2025) -> None:
+        super().__init__(root, client, kind, year)
 
     def forms(self, goal: str | None = None) -> dict:
         return self.get(f"forms{f'?goal={goal}' if goal else ''}")

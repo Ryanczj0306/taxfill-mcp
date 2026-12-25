@@ -60,7 +60,8 @@ function FactList({ facts, total, more }: { facts: Fact[]; total?: { name: strin
 }
 
 const STATE_TAX = ["sched_a.5a", "sched_a_nr.1a"];
-/** The notes that are about one place. All of them stand on the page of all forms too. */
+/** The notes that are about one place, by its number on the forms of 2025 (`Facts.home`). All of them stand on the page of
+ *  all forms too. */
 const NOTES_AT: Record<string, string[]> = {
   digital_assets_in_figures: ["f1040.digital_assets.yes", "f1040nr.digital_assets.yes"],
   green_card_without_steps: ["f8843.13.no", "sched_oi.c.no"],
@@ -73,6 +74,10 @@ const NOTES_AT: Record<string, string[]> = {
   flat_local_tax_not_deducted: STATE_TAX,
   new_york_insurance_not_deducted: STATE_TAX,
   wa_cares_not_deducted: STATE_TAX,
+  gifts_without_itemizing: ["f1040.12f"],
+  projected_from_paystub: ["f1040.1a", "f1040.25a", "f1040nr.1a", "f1040nr.25a"],
+  newer_paystub_exists: ["f1040.1a", "f1040nr.1a"],
+  federal_public_benefit_not_paid: ["f1040.32b", "sched_3a.8"],
   underpayment_penalty_not_figured: ["f1040.37", "f1040nr.37"],
   capital_loss_left_for_next_year: ["f1040.7a", "f1040nr.7a", "sched_d.21"],
   child_credit_income_too_high: ["f1040.19"],
@@ -80,7 +85,7 @@ const NOTES_AT: Record<string, string[]> = {
   schedules_not_changed: ["f1040x.1"],
 };
 const notesAt = (f: Facts, sheet: string, cells: Cell[]) =>
-  f.view.notes.filter(({ code }) => cells.some(({ line }) => NOTES_AT[code]?.includes(addressOf(sheet, line))));
+  f.view.notes.filter(({ code }) => cells.some(({ line }) => NOTES_AT[code]?.includes(f.home(sheet, line))));
 
 export function Notes({ f, sheet, cells }: { f: Facts; sheet: string; cells: Cell[] }) {
   const notes = notesAt(f, sheet, cells);
@@ -197,7 +202,7 @@ export function Origin({ f, sheet, cell }: { f: Facts; sheet: string; cell: Cell
 export function Explain({ f, sheet, cell }: { f: Facts; sheet: string; cell: Cell }) {
   const { t } = f;
   // Without the part that a treaty exempts, or for a part of the year, a line is less than its sentence says.
-  const about = ["wages_less_treaty_exemption", "period_share"].includes(cell.source.op) ? undefined : f.about(sheet, cell.line);
+  const about = ["wages_less_treaty_exemption", "period_share"].includes(cell.source.op) ? undefined : f.about(sheet, cell.line, cell.source.op);
   const waits = cell.state === "waits" ? waitsFor(f.view, cell).map((ref) => f.fact(ref, { sheet })) : [];
   const { filed, source } = cell;
   return (

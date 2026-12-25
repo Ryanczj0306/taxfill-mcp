@@ -1,12 +1,15 @@
 // Document entry. A box's name is what the paper prints; its Chinese is in zh/printed.ts.
 export const documents = {
   "doc.intro": "Copy the figures from your tax papers. Nothing is uploaded, and nothing is sent anywhere.",
+  "doc.intro.estimate":
+    "Copy the figures from your latest pay stub, and from tax papers that are already there. Nothing is uploaded, and nothing is sent anywhere.",
   "doc.load_failed": "Your documents could not be loaded",
   "doc.back_to_list": "All documents",
   "doc.add": "Add a document",
   "doc.add_another": "Add another document",
   "doc.empty.title": "No documents yet",
   "doc.empty.body": "Start with the W-2.",
+  "doc.empty.stub": "If you had a job in {year}, start with your latest pay stub. The W-2 comes by {date}. You enter it then, and it takes the place of the pay stub.",
   "doc.entered": "What you entered",
   "doc.title": "{kind} from {payer}",
   "doc.main_amount": "Box {box}: {amount}",
@@ -30,11 +33,13 @@ export const documents = {
   "doc.need.have": "Entered",
   "doc.need.enter": "Not entered yet. Skip it if you did not get one.",
   "doc.need.w2": "If you had a job in {year}, your employer sent it in January {next}.",
-  "doc.need.w2_coming": "If you had a job in {year}, your employer sends it by the end of January {next}. Until then, your latest pay stub can stand in for it.",
+  "doc.need.w2_coming": "If you had a job in {year}, your employer sends it by {date}. Until then, your latest pay stub can stand in for it.",
+  "doc.need.w2_stub": "Your employer sends it by {date}. Until you enter it, your pay stub stands in for it.",
   "doc.need.1042s": "Comes as well if a scholarship paid for more than tuition, or if a tax treaty freed pay from tax.",
   "doc.need.at_hand": "Good to have at hand. There is nothing to enter here.",
   "doc.enter": "Enter",
   "doc.enter_label": "Enter {kind}",
+  "doc.enter_stub": "Enter a pay stub",
 
   "doc.pick.title": "Which paper do you have?",
   "doc.pick.intro": "The name is printed on the form, often in a corner or at the bottom.",
@@ -47,6 +52,9 @@ export const documents = {
   "doc.copy_help": "How to copy a form",
   "doc.copy_help.body":
     "Copy each box exactly as printed, cents included. Leave a box empty if it is empty on the paper, and enter 0 only if 0 is printed. One paper is one document: with two W-2s, add two.",
+  "doc.copy_help.paystub": "How to copy a pay stub",
+  "doc.copy_help.paystub.body":
+    "Take the latest pay stub of each job. It has two columns: this pay period (“Current”) and the year so far (“YTD”). Copy both, cents included. Leave a box empty if your pay stub has nothing like it.",
   "doc.owner": "Whose document is it?",
   "doc.owner.taxpayer": "Mine",
   "doc.owner.spouse": "My spouse’s",
@@ -78,6 +86,7 @@ export const documents = {
   "doc.save_failed": "The document was not saved",
   "doc.saved": "The document is saved.",
   "doc.saved.none": "The boxes fit together. Compare them with the paper once more.",
+  "doc.saved.paystub": "Compare the amounts with the pay stub once more. When you get a newer one, open this one and type the new amounts over it.",
   "doc.saved.look": "Something above deserves a second look. It is marked there.",
   "doc.empty_rule": "Empty means “not entered”. It is never treated as zero.",
   "doc.more_boxes":
@@ -136,6 +145,7 @@ export const documents = {
   "kindname.1095-C": "Health insurance offered by a large employer",
   "kindname.5498": "Money put into an IRA",
   "kindname.paystub": "Pay stub",
+  "kindname.paystub.who": "If you have a job and no W-2 for this year yet",
   "kindname.IRA custodian statement": "Statement from the bank or broker that holds an IRA",
   "kindname.K-1 (1120-S)": "Share of an S corporation’s income",
   "kindname.K-1 (1041)": "Income from an estate or trust",
@@ -161,6 +171,10 @@ export const documents = {
   "box.1099-MISC.14.hint": "Part of box 3.",
   "box.1099-K.1c.hint": "Part of box 1a.",
   "box.K-1.14.hint": "Only the amount beside the letter A, without the letter. Leave out the amounts beside B and C.",
+  "box.paystub.pay_date.hint": "The day you were paid, not the last day you worked.",
+  "box.paystub.gross_ytd.hint": "All your pay since January 1, before anything is taken off. Often marked “YTD”.",
+  "box.paystub.social_security_ytd.hint": "Enter 0 if none was taken. That is usual for students on F-1 or J-1. It can be called OASDI.",
+  "box.paystub.medicare_ytd.hint": "Enter 0 if none was taken. That is usual for students on F-1 or J-1.",
   "box.SSA-1099.6.hint":
     "Only from Form SSA-1099. On Form SSA-1042S, which nonresidents get, box 6 is a tax rate. Do not enter it here.",
   "box.1095-A.void.hint":

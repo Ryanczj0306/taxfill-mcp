@@ -3,6 +3,7 @@ import type { paper as english } from "../en/paper";
 export const paper: Record<keyof typeof english, string> = {
   "paper.title": "报税表上还要问的",
   "paper.intro": "表格上还要填几样信息，它们不会改变任何金额。可以在这里回答，也可以先空着，打印以后用笔填上。",
+  "paper.intro.estimate": "表格还会问几件不影响金额的事。估算用不到它们，想回答就回答，也可以跳过这一页。",
   "paper.known": "你的回答和文件里已经有的内容，比如签证和日期，都已经填好了。到报税表那里看一遍就行。",
   "paper.load_failed": "没能加载这些问题",
   "paper.none": "这几张表没有另外要问的。",
@@ -51,6 +52,13 @@ export const paper: Record<keyof typeof english, string> = {
   "pq.digital_assets.prompt.joint": "{year} 年里，你或你的配偶有没有收到过作为奖励或报酬的数字资产，或者卖出、交换、以其他方式转让过数字资产？",
   "pq.digital_assets.help": "数字资产指加密货币、稳定币和 NFT 等。如果只是持有、在自己的账户之间转来转去，或者只用美元买入，一般选“否”。用它领报酬、挖矿、质押、付款、换成另一种，或者送人，都算“是”。",
   "pq.digital_assets.why": "每个报税的人都要在这里勾“是”或“否”。如果选“是”，相关的收入或收益也要写进报税表。",
+  "pq.citizen_or_work_authorized.name": "可以在美国合法工作",
+  "pq.citizen_or_work_authorized.prompt": "到你报税的那天，你会不会是美国公民、美国国民，或者可以在美国合法工作的人？",
+  "pq.citizen_or_work_authorized.prompt.spouse":
+    "到你们报税的那天，你的配偶会不会是美国公民、美国国民，或者可以在美国合法工作的人？",
+  "pq.citizen_or_work_authorized.help":
+    "“可以合法工作”是指有可以用来工作的社会安全号（SSN），或者可以申请到，例如有绿卡或工作签证。如果卡上印着“valid for work only with DHS authorization”，只要工作许可（比如 OPT）那天还有效，就算可以。如果过了截止日期才报税，就按截止日期那天的情况回答。",
+  "pq.citizen_or_work_authorized.why": "报税表第 1 页会问这一点。它不影响这里的金额。",
   "pq.main_home_in_us.name": "主要住处在美国",
   "pq.main_home_in_us.prompt": "{year} 年有一半以上的时间，你的主要住处在美国吗？",
   "pq.main_home_in_us.prompt.spouse": "{year} 年有一半以上的时间，你配偶的主要住处在美国吗？",

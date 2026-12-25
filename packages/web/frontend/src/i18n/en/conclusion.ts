@@ -157,8 +157,9 @@ export const conclusion = {
   "later.filing_status": "Your filing status, such as Single or Married filing jointly. You choose it when the tax is worked out.",
   "later.section_6013_election": "Whether to treat a nonresident spouse as a resident. This is a choice only the two of you can make.",
   "later.bank_interest": "What kind of interest you had. It is asked when the tax is worked out.",
-  "later.retirement_savings": "How you split your retirement savings. It belongs to the 2026 estimate.",
-  "later.last_year_figures": "A few figures from last year’s return. They belong to the 2026 estimate.",
+  "later.retirement_savings": "How you split your retirement savings. TaxFill goes by what your pay stub or W-2 shows.",
+  "later.last_year_figures": "A few figures from last year’s return. TaxFill does not use them so far.",
+  "later.estimate": "You are never asked for your Social Security number, your address or a bank account here. An estimate does not need them.",
   "later.other": "A detail that is needed only when the tax is worked out or a form is filled.",
 
   "code.other": "Something here needs another look. Code: {code}",

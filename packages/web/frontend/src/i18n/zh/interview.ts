@@ -42,6 +42,7 @@ export const interview: Record<keyof typeof english, string> = {
   "interview.unfinished_steps": "还有问题没回答的步骤",
   "interview.after.title": "下一步：你的税务文件",
   "interview.after.body": "把工资税表（W-2）和其他税表上的数字抄进来。",
+  "interview.after.body.estimate": "把最近一份工资单上的数字抄进来。如果已经收到税表，也一起输入。",
 
   "step.status": "国籍或签证",
   "step.status.intro": "你的国籍或签证，决定了哪些规则适用于你。",

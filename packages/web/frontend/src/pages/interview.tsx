@@ -1,6 +1,6 @@
 import { ArrowLeft, Check, ChevronDown } from "lucide-react";
 import { Fragment, useEffect, useRef, useState, type ReactNode } from "react";
-import { useApp, useReturns } from "@/app-context";
+import { useApp, useIsEstimate, useReturns } from "@/app-context";
 import {
   ArrowText, ErrorNote, LoadingText, PageHeader, UpLink, useAfterDraw, useGoTo, useWay, WayText,
 } from "@/components/common";
@@ -18,6 +18,9 @@ import { keyOf, useInterview, type InterviewState, type InterviewStore } from "@
 import { documentsPath, identityPath, Link, navigate, returnPath, withBack, type Back } from "@/lib/router";
 import { questionText, returnTitle } from "@/lib/text";
 import { cn } from "@/lib/utils";
+
+/** What an estimate leaves out for good: nobody has to type it later. */
+const NOT_FOR_ESTIMATE = new Set(["tax_id", "address", "bank_account", "retirement_savings", "last_year_figures"]);
 
 export function BackToReturn({ id, back }: { id: string; back?: Back }) {
   const { t } = useI18n();
@@ -313,6 +316,8 @@ export function SaveState({
 function Result({ id, interview, stuck }: { id: string; interview: Interview; stuck: Question[] }) {
   const { t } = useI18n();
   const checkup = useIsCheckup(id);
+  const estimate = useIsEstimate(id);
+  const later = interview.handled_later.filter((code) => !(estimate && NOT_FOR_ESTIMATE.has(code)));
   const outcome = outcomeNow(interview, stuck);
   const unfinished = stepsNow(interview, stuck).filter((s) => s.state !== "done");
   return (
@@ -344,7 +349,7 @@ function Result({ id, interview, stuck }: { id: string; interview: Interview; st
       )}
       <Card className="space-y-4">
         <CardTitle>{t("interview.after.title")}</CardTitle>
-        <p>{t("interview.after.body")}</p>
+        <p>{t(estimate ? "interview.after.body.estimate" : "interview.after.body")}</p>
         <Button asChild>
           <Link to={documentsPath(id)}>
             <ArrowText>{t("return.documents.open")}</ArrowText>
@@ -355,12 +360,17 @@ function Result({ id, interview, stuck }: { id: string; interview: Interview; st
       {!checkup && interview.handled_later.length > 0 && (
         <Card className="space-y-3 bg-transparent">
           <CardTitle>{t("later.title")}</CardTitle>
-          <p className="text-small text-muted">{t("later.intro")}</p>
-          <ul className="space-y-2 text-small">
-            {interview.handled_later.map((code) => (
-              <li key={code}>{t(keyOr(`later.${code}`, "later.other"))}</li>
-            ))}
-          </ul>
+          {later.length > 0 && (
+            <>
+              <p className="text-small text-muted">{t("later.intro")}</p>
+              <ul className="space-y-2 text-small">
+                {later.map((code) => (
+                  <li key={code}>{t(keyOr(`later.${code}`, "later.other"))}</li>
+                ))}
+              </ul>
+            </>
+          )}
+          {estimate && <p className="text-small">{t("later.estimate")}</p>}
         </Card>
       )}
       <Alert>{t("conclusion.check_yourself")}</Alert>

@@ -170,8 +170,8 @@ scenario.
 A local app in your browser, in Chinese and English, for people with no AI assistant. It is in development and not
 released: it runs from a source checkout only. So far it has:
 
-- a start page with a practice run and four cards: a 2025 return, a 2025 checkup, amending an earlier return, and a 2026
-  return (questions and documents only, no figures yet);
+- a start page with a practice run and four cards: a 2026 return (an estimate only), a 2025 checkup, amending an earlier
+  return, and a 2025 return;
 - creating and deleting returns, in the same workspace the CLI and your agent use;
 - questions about your status, visa history, days in the U.S., household, states and earlier returns. Answers save as you
   go, "I don't know" is an answer, and you can stop at any time and go on later;
@@ -190,6 +190,12 @@ released: it runs from a source checkout only. So far it has:
 - a PDF of these forms to sign and mail. Your SSN or ITIN, address and bank account are typed for this file and stored
   nowhere. While something is not looked at or not answered, each page says "DRAFT - NOT CHECKED - DO NOT FILE". A list
   of steps goes with it: sign, put together, pay, where to mail it and by when;
+- the 2026 estimate, where those rules cover your facts: what will probably come out, on the official forms. Until the
+  W-2 comes, your latest pay stub stands in for it, with the pay days still to come in the year. The app says what the
+  estimate counts on, which forms still rest on an IRS draft, and which credits the IRS may not pay out to you. If you
+  will owe $1,000 or more, it says until when a payment ahead can still lower a penalty. You can save a PDF to keep. It
+  asks for no SSN, address or bank account, and every page of the PDF is stamped as not for filing. A list says which
+  papers to wait for and by when;
 - the practice run: a made-up person whose filed return is compared, line by line, with their W-2, each line opening to
   its source. It saves nothing.
 

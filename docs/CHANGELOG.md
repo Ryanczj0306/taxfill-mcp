@@ -409,6 +409,12 @@ person checks, signs and files.
   together, pay, mail. An amended return works the same way: Form 1040-X with the corrected return behind it. The SSN,
   address and bank account are typed for that file and stored nowhere. In core: `packet` (which forms, and every cell with
   its source), `packet_pdf` (the checked file), `return_review` (what was confirmed), `paper_questions`, `filing_steps`.
+- **The web app estimates a 2026 federal return.** The same way as for 2025, from the questions to the forms, with a pay stub
+  in place of a W-2 that has not come yet. It says what the estimate counts on, which forms rest on an IRS draft, and which
+  credits are not paid out. Every line has the name printed at that place on the 2026 form. The PDF is stamped as not for
+  filing and asks for no SSN, address or bank account. In place of "sign and mail" there is a list of what comes next: the
+  papers and the final forms to wait for, with their days, and, when $1,000 or more will be owed, how to pay estimated tax
+  until January 15, 2027, which can lower a penalty (`pay_estimated_tax` in `filing_steps`).
 - **The web app checks a 2025 federal return that was already filed.** The person types in its main lines, or the app
   reads the PDF a tax program saved, in memory and without keeping it. It compares them with the documents, works out the
   tax again where its rules cover the facts and otherwise says why there is no figure, gives reasons and IRS sources, and

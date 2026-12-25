@@ -59,7 +59,7 @@ from taxfill_core.checkup import AmendmentDraft, _Filed, _relation  # private in
 from taxfill_core.compute import deductions, nonresident
 from taxfill_core.compute.common import RELATIONS
 from taxfill_core.compute.engine import money
-from taxfill_core.compute.lines import form_of, printed
+from taxfill_core.compute.lines import count_lines, form_of, printed
 from taxfill_core.compute.models import ComputedReturn, FactDocument, Note, Ref, ReturnFacts
 from taxfill_core.compute.scopes import dual_status_wages
 from taxfill_core.compute.shared import read_day
@@ -84,7 +84,7 @@ from taxfill_core.packet_models import (
     source_of,
 )
 from taxfill_core.paper_questions import PAPER_QUESTIONS, read_paper_answer
-from taxfill_core.read_return import COUNT_LINES, FiledReturn
+from taxfill_core.read_return import FiledReturn
 from taxfill_core.residency import ExemptYearsResult
 from taxfill_core.residency_profile import answered, lpr_view
 from taxfill_core.schemas.profile import Profile
@@ -907,7 +907,7 @@ class _Builder:
             self.about[key] = {match[1]: line.source.inputs[0].question.partition(".")[0]
                                for name, line in lines.items() if (match := re.fullmatch(found, name))}
         for name, line in lines.items():
-            sheet.cells[name] = Cell(kind="count" if name in COUNT_LINES.get(pack, ()) else "amount", value=line.amount,
+            sheet.cells[name] = Cell(kind="count" if name in count_lines(pack, self.year) else "amount", value=line.amount,
                                      source=source_of(line.source))
         for name in self.boxes.get(key, ()):
             if not name.startswith("digital_assets."):  # its "No" is only that a list has none beside the documents: front()

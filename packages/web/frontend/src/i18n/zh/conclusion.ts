@@ -150,8 +150,9 @@ export const conclusion: Record<keyof typeof english, string> = {
   "later.filing_status": "报税身份（Filing status），比如单身或夫妻合报：计算税款时由你来选。",
   "later.section_6013_election": "要不要把非税务居民配偶当作税务居民：只有你们夫妻自己能决定。",
   "later.bank_interest": "利息属于哪一种：计算税款时会问。",
-  "later.retirement_savings": "退休储蓄怎么分配：属于 2026 年的估算。",
-  "later.last_year_figures": "去年报税表上的几个数字：属于 2026 年的估算。",
+  "later.retirement_savings": "退休储蓄怎么分配：TaxFill 按你的工资单或 W-2 上的数字计算。",
+  "later.last_year_figures": "去年报税表上的几个数字：TaxFill 目前还用不到。",
+  "later.estimate": "这里不会问你的社会安全号码、地址或银行账户，估算用不到这些。",
   "later.other": "只有计算税款或填写表格时才需要的一项信息。",
 
   "code.other": "这里有个地方需要再看一下。代码：{code}",

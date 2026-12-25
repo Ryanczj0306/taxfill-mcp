@@ -6,7 +6,7 @@ English · [简体中文](README.zh-CN.md)
 
 ![Status: pre-release](https://img.shields.io/badge/status-pre--release-orange)
 ![CI](https://github.com/Ryanczj0306/taxfill-mcp/actions/workflows/ci.yml/badge.svg)
-![Tests: 23,631 passing](https://img.shields.io/badge/tests-23%2C631%20passing-brightgreen)
+![Tests: 23,655 passing](https://img.shields.io/badge/tests-23%2C655%20passing-brightgreen)
 ![License: MIT](https://img.shields.io/badge/license-MIT-green)
 
 > [!WARNING]
@@ -113,7 +113,9 @@ by `which uv`. More: [troubleshooting](docs/USER_GUIDE.md#troubleshooting).
 asks about your visa, days in the U.S. and household in plain questions, says which federal form that points to and why
 (or which fact is missing), and keeps the figures you copy from a W-2, 1099 and other tax papers. Where its rules cover
 your facts, it fills in the forms of a 2025 federal return and explains every amount beside the page, for you to check one
-by one; then it makes a PDF that you sign and mail yourself, or a draft marked as not checked. It also checks a 2025
+by one; then it makes a PDF that you sign and mail yourself, or a draft marked as not checked. For 2026 it gives an
+estimate on the official forms, from your latest pay stub until the W-2 comes; every page of it is marked as not for
+filing, and it lists what to wait for and by when. It also checks a 2025
 federal return you have already filed. You type in its main lines, or the app reads the PDF your tax program saved; it
 compares them with your papers, works out the tax again, gives reasons and sources, and fills in an amended return for
 you to check. There is also a practice run on a made-up person. It leaves out state tax and sends nothing. It answers only

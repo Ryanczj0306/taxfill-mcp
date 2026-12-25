@@ -10,6 +10,7 @@ import {
   Lock,
   Menu,
   Printer,
+  Download,
   MessageCircleQuestion,
   Settings,
   UserRound,
@@ -17,7 +18,7 @@ import {
   type LucideIcon,
 } from "lucide-react";
 import { useEffect, useRef, useState, type ReactNode } from "react";
-import { useApp } from "@/app-context";
+import { isEstimate, useApp } from "@/app-context";
 import { ErrorNote, useFocusHeading } from "@/components/common";
 import { canCheck, canPrepare } from "@/components/only-checkup";
 import { Button } from "@/components/ui/button";
@@ -40,9 +41,11 @@ const ITEMS: Item[] = [
   { to: "/settings", page: "settings", text: "nav.settings", icon: Settings },
 ];
 
-const paperItems = (id: string): Item[] => [
+const paperItems = (id: string, estimate = false): Item[] => [
   { to: formsPath(id), page: "forms", text: "nav.forms", icon: FileStack },
-  { to: exportPath(id), page: "export", text: "nav.export", icon: Printer },
+  estimate
+    ? { to: exportPath(id), page: "export", text: "nav.export.estimate", icon: Download }
+    : { to: exportPath(id), page: "export", text: "nav.export", icon: Printer },
 ];
 /** What a checkup has in place of Calculation while the menu is inside it. */
 const checkupItems = (id: string): Item[] => [
@@ -52,10 +55,10 @@ const checkupItems = (id: string): Item[] => [
   ...paperItems(id),
 ];
 /** And what a new return has there. */
-const newItems = (id: string): Item[] => [
+const newItems = (id: string, estimate: boolean): Item[] => [
   { to: questionsPath(id), page: "questions", text: "checkup.part.questions", icon: MessageCircleQuestion },
   { to: figuresPath(id), page: "figures", text: "nav.calculation", icon: Calculator },
-  ...paperItems(id),
+  ...paperItems(id, estimate),
 ];
 
 /** The same drawing as icon.svg, inline: the "has stopped" screen cannot load a file. */
@@ -90,7 +93,7 @@ function NavList({ route, onPick }: { route: Route; onPick?: () => void }) {
   const own = (page: Route["page"], to: string) =>
     id === undefined ? to : page === "identity" ? identityPath(id) : page === "documents" ? documentsPath(id) : to;
   const row = returns.rows?.find((r) => r.id === id);
-  const parts = row && (canCheck(app, row) ? checkupItems(row.id) : canPrepare(app, row) ? newItems(row.id) : undefined);
+  const parts = row && (canCheck(app, row) ? checkupItems(row.id) : canPrepare(app, row) ? newItems(row.id, isEstimate(app, row)) : undefined);
   const items = ITEMS.flatMap((item) => (item.page === "calculation" && parts ? parts : [item]));
   return (
     <nav aria-label={t("nav.label")}>

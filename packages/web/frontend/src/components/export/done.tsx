@@ -81,10 +81,10 @@ export function Done({ words, made, stale, heading }: { words: Words; made: Made
         </div>
       )}
       {filing && <p>{t(draft ? "export.done.look_draft" : "export.done.look")}</p>}
-      {filing && (
+      {view.goal !== "compare" && (
         <Button asChild variant={draft ? "outline" : "primary"}>
-          <Link to={stepsPath(words.id, view.goal)}>
-            <ArrowText>{t("export.done.steps")}</ArrowText>
+          <Link to={stepsPath(words.id, filing ? view.goal : undefined)}>
+            <ArrowText>{t(filing ? "export.done.steps" : "steps.title.estimate")}</ArrowText>
           </Link>
         </Button>
       )}

@@ -15,12 +15,15 @@ const SINCE_2026: Record<string, Record<string, string>> = {
     "13a": "13b", "13b": "13a", "24a": "24", "32a": "32",
   },
   f1040nr: {
-    "12a": "12", "12b": "f1040.12f", "13a": "13c", "13b": "13a", "13c": "13b", "24a": "24", "24b": "f1040.24b",
+    "citizen_or_work_authorized.ask": "citizen_or_work_authorized.you.ask", "12a": "12", "12b": "f1040.12f", "13a": "13c", "13b": "13a", "13c": "13b", "24a": "24", "24b": "f1040.24b",
     "24c": "f1040.24c", "32a": "32", "32b": "f1040.32b", "32c": "f1040.32c",
+  },
+  sched_1: {
+    14: "moving_costs",
   },
   sched_1a: {
     5: "4c", 7: "5", 8: "6", 9: "7", 10: "8", 11: "9", 12: "10", 13: "11", 14: "12", 15: "13", 17: "14a", 19: "14b", 20: "14c",
-    21: "15", 22: "16", 23: "17", 24: "18", 25: "19", 26: "20", 27: "21", "28a.ii": "22a.ii", "28a.iii": "22a.iii",
+    21: "15", 22: "16", 23: "17", 24: "18", 25: "19", 26: "20", 27: "21", "28a.i": "22a.i", "28a.ii": "22a.ii", "28a.iii": "22a.iii",
     "28b.ii": "22b.ii", "28b.iii": "22b.iii", 29: "23", 30: "24", 31: "25", 32: "26", 33: "27", 34: "28", 35: "29", 36: "30",
     37: "31", 38: "32", 39: "33", 40: "34", 41: "35", "42a": "36a", "42b": "36b", 43: "37", 44: "38",
   },
@@ -35,10 +38,10 @@ const SINCE_2026: Record<string, Record<string, string>> = {
     "5b": "sched_1.22",
   },
   sched_a: {
-    "8d": "mortgage_insurance", "8e": "mortgage", 13: "sched_1.22", 14: "13", 15: "gifts_after_floor", 16: "15", 18: "17",
+    "8d": "mortgage_insurance", "8e": "mortgage", 13: "sched_1.22", 14: "13", 15: "gifts_after_floor", 16: "disaster", 18: "17",
   },
   sched_a_nr: {
-    4: "sched_a.gifts_after_floor", 5: "4", 6: "5", 7: "6", "8a": "sched_a.17a", "8b": "sched_a.17b", "8c": "sched_a.17c",
+    4: "sched_a.gifts_after_floor", 5: "4", 6: "5", 7: "sched_a.disaster", "8a": "sched_a.17a", "8b": "sched_a.17b", "8c": "sched_a.17c",
     "8d": "sched_a.17d", "8e": "sched_a.17e", "8f": "sched_a.17f", "8g": "sched_a.17g", "8h": "sched_a.17h", "8i": "sched_a.17i",
     "8j": "sched_a.17j", "8k": "sched_a.17k", "8z": "sched_a.17z", 9: "8",
   },
@@ -55,16 +58,21 @@ const MAIN: Record<string, string> = { "1040": "f1040", "1040-NR": "f1040nr" };
 /** A form's name in the keys `form.<key>`, `form.short.<key>` and `line.<key>.<line>`. */
 export const formKey = (form: string) => MAIN[form] ?? form.replace(COPIES, "$1");
 
+/** Where the words of a line stand: "f1040nr.12" for line 12a of Form 1040-NR for 2026, which is line 12 on the form for 2025. */
+export function homeOf(form: string, line: string, year: number): string {
+  const own = formKey(form);
+  const moved = year >= 2026 ? SINCE_2026[own] : undefined;
+  const number = moved && Object.hasOwn(moved, line) ? moved[line]! : line;
+  return /^(f\d|sched_)/.test(number) ? number : `${own}.${number}`;
+}
+
 /** The keys of a line, or undefined when it has no name; the page then writes `line.unnamed`. */
 export function lineName(form: string, line: string, year: number): LineName | undefined {
   const own = formKey(form);
-  const moved = year >= 2026 ? SINCE_2026[own] : undefined;
   const find = (number: string) => {
-    const name = moved && Object.hasOwn(moved, number) ? moved[number]! : number;
+    const home = homeOf(own, number, year);
     // What the main forms share has one name for all of them.
-    const key = /^(f\d|sched_)/.test(name)
-      ? keyOr(`line.${name}`, "line.other")
-      : keyOr(`line.${own}.${name}`, keyOr(`line.any.${name}`, "line.other"));
+    const key = keyOr(`line.${home}`, home.startsWith(`${own}.`) ? keyOr(home.replace(own, "line.any"), "line.other") : "line.other");
     return key === "line.other" ? undefined : key;
   };
   const whole = find(line);

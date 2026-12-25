@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { useIsEstimate } from "@/app-context";
 import { ErrorNote, LoadingText, PageHeader, UpLink, useAfterDraw } from "@/components/common";
 import { NoFigures } from "@/components/calculation/no-figures";
 import { goTo, GoLink, SaidList, Section } from "@/components/checkup/parts";
@@ -43,6 +44,7 @@ export function ExportPage({ id, goal }: { id: string; goal?: Goal }) {
     // t changes with the language alone
     [view, locale, id, interview, goal],
   );
+  const estimate = useIsEstimate(id);
   const blanks = blanksIn(error);
   const intro = view?.goal === "compare" ? "export.intro.compare" : view?.goal === "estimate" ? "export.intro.estimate" : "export.intro";
   const other = view?.goals.find((one) => one !== view.goal);
@@ -51,7 +53,7 @@ export function ExportPage({ id, goal }: { id: string; goal?: Goal }) {
       <UpLink id={id} to={formsPath(id, undefined, goal)}>
         {t("nav.forms")}
       </UpLink>
-      <PageHeader title={t("nav.export")} intro={view && t(intro)} />
+      <PageHeader title={t(estimate ? "nav.export.estimate" : "nav.export")} intro={view && view.sheets.length > 0 ? t(intro, { year: view.year }) : undefined} />
       {blanks && !view ? (
         <BlankForms forms={blanks} form={words.form} onDone={() => void load()} />
       ) : error !== undefined && !view ? (

@@ -47,10 +47,10 @@ def typed(lines: dict[str, str], form: str = "f1040") -> dict[str, dict[str, Any
 
 
 class Checkup(Answers):
-    def __init__(self, root: Path, client=None, kind: str = "checkup") -> None:
+    def __init__(self, root: Path, client=None, kind: str = "checkup", year: int = 2025) -> None:
         self.root = root
         client = client or client_for(root, today=lambda: TODAY)
-        made = client.post("/api/returns", json={"year": 2025, "kind": kind}, headers=WRITE)
+        made = client.post("/api/returns", json={"year": year, "kind": kind}, headers=WRITE)
         assert made.status_code == 201, made.text
         super().__init__(client, row_id=made.json()["id"])
 

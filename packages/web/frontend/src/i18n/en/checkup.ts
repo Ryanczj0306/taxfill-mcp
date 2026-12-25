@@ -250,7 +250,7 @@ export const checkup = {
   // Notes beside the figures
   "note.other": "There is one more note about these figures. Code: {code}",
   "note.underpayment_penalty_not_figured":
-    "You owe $1,000 or more. A penalty for paying too little during the year (line 38, Form 2210) may be added. TaxFill does not work it out. The IRS can work it out and send a bill.",
+    "By these figures you owe $1,000 or more. A penalty for paying too little during the year (line 38, Form 2210) may be added. TaxFill does not work it out. The IRS can work it out and send a bill.",
   "note.one_employer_withheld_too_much_social_security":
     "One employer withheld more Social Security tax than the yearly limit ({document_id}). That does not come back through the return. Ask the employer for it.",
   "note.year_not_over_yet":
@@ -266,7 +266,7 @@ export const checkup = {
   "note.main_home_not_answered":
     "Page 1 of the return has a box to check if your main home, and your spouse’s on a joint return, was in the US for more than half of the year. That is not answered here, so TaxFill left the box empty. It changes no amount here.",
   "note.federal_public_benefit_not_paid":
-    "{amount} of your credits is left out (Schedule 3-A). It is more than your income tax, and the IRS pays that part only if you, or your spouse on a joint return, are a US citizen, a US national or a “qualified alien”, such as a green card holder. What counts is the day you first claim these credits. A change of status after that day does not bring the amount back for this year.",
+    "{amount} of your credits is left out (Schedule 3-A). It is more than your income tax, and the IRS pays that part only if you, or your spouse on a joint return, are a US citizen, a US national or a “qualified alien”, such as a green card holder. What counts is the day you first claim these credits. A change of status after that day does not bring the amount back for this year. If you expect such a change, you can also leave these credits off at first and claim them later on an amended return (Form 1040-X), within the time allowed for it. A tax professional can say what is better for you.",
   "note.treaty_exemption_not_claimed":
     "Your country has a tax treaty that may cover some of your income. The figures do not use it. Whether to claim it is your decision.",
   "note.treaty_not_checked":

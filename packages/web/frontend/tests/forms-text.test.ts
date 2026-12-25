@@ -1,3 +1,4 @@
+import { shortTitle } from "@/components/common";
 import { expect, test } from "vitest";
 import { meaningOf } from "../src/components/paper-questions/card";
 import { en } from "../src/i18n/en";
@@ -23,8 +24,8 @@ const AREAS: Record<string, Record<string, string[]>> = {
   paper_step: fixture.steps,
   past: fixture.events,
 };
-/** What the page fills in besides a code's params. */
-const BESIDE: Record<string, string[]> = { by_hand: ["year"], statement: ["year"], packet_note: ["year"], paper_step: ["year"], past: [] };
+/** What the page fills in besides a code's params. `line`: the number of the place it stands at. */
+const BESIDE: Record<string, string[]> = { by_hand: ["year", "line"], statement: ["year"], packet_note: ["year"], paper_step: ["year"], past: [] };
 
 for (const [area, codes] of Object.entries(AREAS))
   test(`every code of ${area} has a text that uses only what is sent with it`, () => {
@@ -69,8 +70,20 @@ test("no words are left for a code that nobody sends", () => {
     expect(Object.keys(texts).filter((key) => key.startsWith(`${area}.`) && !codes.includes(key.slice(area.length + 1)))).toEqual([]);
 });
 
-test("every cell that can be looked at has a name", () => {
-  const bare = Object.entries(fixture.forms).flatMap(([form, { cells, pen }]) =>
-    [...cells, ...pen].filter((line) => lineName(form, line, 2025) === undefined).map((line) => `${form} ${line}`));
+const YEARS = Object.entries(fixture.forms).map(([year, forms]) => [Number(year), forms] as const);
+
+test.each(YEARS)("every cell of %i that can be looked at has a name", (year, forms) => {
+  const bare = Object.entries(forms).flatMap(([form, { cells, pen }]) =>
+    [...cells, ...pen].filter((line) => lineName(form, line, year) === undefined).map((line) => `${form} ${line}`));
   expect(bare).toEqual([]);
+});
+
+test("a long source is named by what comes before its details", () => {
+  const cut = {
+    "IRS Publication 1040 (2026), final Tax Table. The numeric table entries match the draft checked against all 8,248 calculated cells.":
+      "IRS Publication 1040 (2026), final Tax Table",
+    "Rev. Proc. 2025-32, Section 4.14(1), standard deduction amounts for taxable years that begin in 2026": undefined,
+    "IRS Pub. 519 (2025), ch. 1 'Days of Presence in the United States' and 'First Year of Residency'": undefined,
+  };
+  for (const [title, short] of Object.entries(cut)) expect(shortTitle(title)).toBe(short ?? title);
 });

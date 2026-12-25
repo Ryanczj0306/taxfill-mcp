@@ -26,6 +26,7 @@ from taxfill_core.checkup import (
     Unable,
 )
 from taxfill_core.compute.engine import law
+from taxfill_core.compute.lines import count_lines as counted
 from taxfill_core.compute.models import STATUS_OF_BOX, ComputedReturn, Note, Problem, Ref, Source
 from taxfill_core.compute.years import RETURN_YEARS
 from taxfill_core.filed_return import ADJUSTED_LINES, FiledRecord, SavedReturn, from_reading, to_confirm
@@ -146,9 +147,9 @@ def key_lines(likely: Container[tuple[str, str]] = ()) -> dict[str, list[dict[st
             **{form: _key_line(form, likely) for form, rows in KEY_LINES.items() if form not in MAIN_FORMS and rows}}
 
 
-def count_lines() -> dict[str, list[str]]:
+def count_lines(year: int) -> dict[str, list[str]]:
     """The boxes among the money lines that hold a number of children or steps, shown without a dollar sign."""
-    return {form: sorted(lines) for form, lines in COUNT_LINES.items()}
+    return {form: sorted(counted(form, year)) for form in COUNT_LINES}
 
 
 @functools.lru_cache(maxsize=1)
@@ -166,7 +167,7 @@ def _lines(saved: SavedReturn) -> dict[str, Any]:
 def filed(record: FiledRecord, year: int, likely: Container[tuple[str, str]] = ()) -> dict[str, Any]:
     return {"revision": record.revision, "filed": None if record.filed is None else _lines(record.filed),
             "due": law(year).deadlines.filing_due_date,
-            "history": record.history.model_dump(mode="json"), "key_lines": key_lines(likely), "count_lines": count_lines(),
+            "history": record.history.model_dump(mode="json"), "key_lines": key_lines(likely), "count_lines": count_lines(year),
             "adjusted_lines": list(ADJUSTED_LINES), "filing_statuses": filing_statuses()}
 
 
@@ -521,7 +522,7 @@ def checkup(result: Checkup, record: FiledRecord, given: FiledReturn, facts: Che
         "unable": [_said(u) for u in result.unable],
         "problems": [problem(p) for p in result.problems],
         "computed": _computed(result.computed),
-        "count_lines": count_lines(),
+        "count_lines": count_lines(result.year),
     }
 
 
@@ -616,7 +617,7 @@ def amendment(draft: AmendmentDraft, checked: Checkup, saved: SavedReturn | None
             "open": [{"code": code, "params": {}} for code in _DRAFT_OPEN if code in checked.form_check.conditions] + (
                 [{"code": "treaty_not_claimed", "params": {"questions": asked}}] if (asked := _treaty_open(checked)) else []),
             **_goes_with(draft, checked, saved, facts), "states": _state_returns(profile, checked.year),
-            "count_lines": count_lines(),
+            "count_lines": count_lines(checked.year),
             "interest_from": None if interest is None else {"date": _day(interest.date), "passed": interest.passed}, "result": result}
 
 

@@ -2,31 +2,73 @@ import { expect, type Page } from "@playwright/test";
 import { en, type MessageKey } from "../src/i18n/en";
 import { zh } from "../src/i18n/zh";
 import { formatDate } from "../src/lib/format";
+import { look } from "./look";
 import { h1, start, type App } from "./real-server";
 
 export const LANGUAGES = [["zh", zh, "zh-CN"], ["en", en, "en-US"]] as const;
 type Words = (typeof LANGUAGES)[number][1];
 
-/** The pages as a person goes through them, everything found by its words on the screen. */
-export function steps(page: Page, words: Words) {
+/** The pages as a person goes through them, everything found by its words on the screen. `year`: that of the return. */
+export function steps(page: Page, words: Words, year = 2025) {
   const t = (key: MessageKey, params: Record<string, string | number> = {}) =>
     words[key].replace(/\{(\w+)\}/g, (whole, name: string) => String(params[name] ?? whole));
   const day = (iso: string) => formatDate(iso, words === zh ? "zh-CN" : "en");
   /** The card of a question: "states", or "first_year_choice.sent" for its other wording. */
   const region = (id: string) => {
     const [name, wording = ""] = id.split(/(?=\.sent$)/);
-    return page.getByRole("region", { name: t(`q.${name}.prompt${wording}` as MessageKey, { year: 2025, next: 2026 }) });
+    const card = (key: string) => page.getByRole("region", { name: t(key as MessageKey, { year, next: year + 1 }) });
+    // Until the year is over it is asked about a day still to come.
+    return name === "marital_status" ? card(`q.${name}.prompt`).or(card(`q.${name}.prompt.running`)) : card(`q.${name}.prompt${wording}`);
   };
   // Not exact: an option's hint is part of its name.
   const pick = (id: string, name: string) => region(id).getByRole("radio", { name }).check();
   const saved = () => expect(page.getByText(t("interview.save.saved"))).toBeVisible();
   const box = (number: string) => page.getByRole("textbox", { name: new RegExp(`^${t("doc.box", { box: number })} `) });
+  const main = page.locator("main");
+  const link = (key: MessageKey, params = {}) => main.getByRole("link", { name: t(key, params), exact: true }).first();
+  const on = async (key: MessageKey, title: MessageKey) => {
+    await link(key).click();
+    await expect(h1(page)).toHaveText(t(title));
+  };
+  const drawn = () => expect(page.locator('[data-paper][data-shown="true"]')).toBeVisible({ timeout: 60_000 });
   return {
-    t, day, region, pick, saved, box,
+    t, day, region, pick, saved, box, main, link, on,
 
-    /** `taxfill web` on this folder, and the page it opens. */
-    async open(folder: string, servers: App[]): Promise<App> {
-      const app = await start(folder);
+    /** The page at both widths. */
+    async see(name: string) {
+      const before = page.viewportSize()!;
+      for (const width of [390, 1280]) {
+        await page.setViewportSize({ width, height: 900 });
+        await look(page, name);
+      }
+      await page.setViewportSize(before);
+    },
+    /** From the page of all forms: every item, or so many of them, with the one button that says it matches. */
+    async lookAt(many = Infinity) {
+      const { hash } = new URL(page.url());
+      await main.getByRole("link", { name: new RegExp(`^(${t("forms.start")}|${t("forms.go_on")})$`) }).click();
+      for (let n = 0; n < many && !page.url().endsWith(hash); n++) {
+        const before = page.url();
+        await drawn().catch(() => expect(main.locator("article").first()).toBeVisible()); // a page of our own has no picture
+        await page.waitForTimeout(350); // a click right after a place has come counts for nothing
+        await main.locator("button.min-w-40").click();
+        await expect.poll(() => page.url()).not.toBe(before);
+      }
+    },
+    /** The lines of the sheet on the screen that have this mark. */
+    marked: (state: "checked" | "changed" | "open") =>
+      main.locator("li", { has: page.getByText(t(`cell_state.${state}`), { exact: true }) })
+        .evaluateAll((all) => all.map((one) => one.querySelector("a")!.getAttribute("href")!.split("/forms/")[1])),
+    async toForms() {
+      await main.getByRole("link").first().click(); // the way up, to the lines of the sheet
+      await main.getByRole("link", { name: t("forms.all") }).click();
+      await expect(h1(page)).toHaveText(t("nav.forms"));
+    },
+
+    /** `taxfill web` on this folder, and the page it opens. `today`: another day than that of this computer, for both. */
+    async open(folder: string, servers: App[], today?: string): Promise<App> {
+      if (today) await page.clock.setFixedTime(new Date(`${today}T12:00:00`));
+      const app = await start(folder, today);
       servers.push(app);
       await page.goto(app.address);
       await expect(h1(page)).toHaveText(t("home.title"));
@@ -75,16 +117,16 @@ export function steps(page: Page, words: Words) {
       await pick("dependents", t("no"));
       await pick("other_filers", t("no"));
     },
-    /** Lived and worked in one state, all of 2025 or from a day in it. */
+    /** Lived and worked in one state, all year or from a day in it. */
     async oneState(state: string, from?: string) {
       for (const part of ["states.lived", "states.worked"] as const) {
         const places = page.getByRole("region", { name: t(part), exact: true });
         await places.getByRole("button", { name: t("states.add") }).click();
         await places.getByLabel(t("states.state"), { exact: true }).selectOption(state);
-        if (from === undefined) await places.getByRole("button", { name: t("states.all_year", { year: 2025 }) }).click();
+        if (from === undefined) await places.getByRole("button", { name: t("states.all_year", { year }) }).click();
         else {
           await places.getByLabel(t("states.from"), { exact: true }).fill(from);
-          await places.getByLabel(t("states.to"), { exact: true }).fill("2025-12-31");
+          await places.getByLabel(t("states.to"), { exact: true }).fill(`${year}-12-31`);
         }
       }
     },
@@ -102,8 +144,8 @@ export function steps(page: Page, words: Words) {
     },
     /** The same form in each of the three years before. */
     async earlierForms(form: string) {
-      for (const year of [2024, 2023, 2022]) {
-        await page.getByLabel(t("filed_forms.year", { year })).selectOption(form);
+      for (const before of [1, 2, 3]) {
+        await page.getByLabel(t("filed_forms.year", { year: year - before })).selectOption(form);
         await saved();
       }
     },
@@ -122,14 +164,16 @@ export function steps(page: Page, words: Words) {
       await page.getByRole("button", { name: t("doc.save") }).click();
       await expect(page.getByText(t("doc.saved.none"))).toBeVisible();
     },
-    /** Round after round until no question is open: what `answers` has for one, else no, none of these, or `text`. */
-    async answerAll(answers: Record<string, string>, text = "0") {
+    /** Round after round until no question is open: what `answers` has for one, else no, none of these, or `text`. Those that
+     *  can be skipped are, unless `every` one is wanted. */
+    async answerAll(answers: Record<string, string>, text = "0", every = false) {
       const cards = page.locator("main section[aria-labelledby$='-prompt']");
       const done = t("questions.answered");
-      const said = (key: string) => t(key as MessageKey, { year: 2025, next: 2026 }).split(/\{\w+\}/).sort((a, b) => b.length - a.length)[0]!; // without the names in it
+      const said = (key: string) => t(key as MessageKey, { year, next: year + 1 }).split(/\{\w+\}/).sort((a, b) => b.length - a.length)[0]!; // without the names in it
       await expect(cards.first()).toBeVisible();
       for (let i = 0; i < 40; i++) {
-        const card = cards.filter({ hasNotText: done }).filter({ hasNotText: t("questions.can_skip") }).first();
+        const open = cards.filter({ hasNotText: done });
+        const card = (every ? open : open.filter({ hasNotText: t("questions.can_skip") })).first();
         if ((await card.count()) === 0) return;
         const name = (await card.getByRole("heading", { level: 3 }).textContent())!;
         const answer = Object.entries(answers).find(([key]) => name.includes(said(key)))?.[1];

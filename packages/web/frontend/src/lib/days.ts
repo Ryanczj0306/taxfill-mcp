@@ -22,6 +22,13 @@ export function addDays(day: string, count: number): string {
   return new Date(Date.parse(`${day}T00:00:00Z`) + count * 86_400_000).toISOString().slice(0, 10);
 }
 
+/** The last day for the employer to send the Form W-2 of a year: January 31, or the next weekday (IRC 7503). */
+export function w2Day(year: number): string {
+  const last = `${year + 1}-01-31`;
+  const weekday = new Date(`${last}T00:00:00Z`).getUTCDay();
+  return addDays(last, weekday === 6 ? 2 : weekday === 0 ? 1 : 0);
+}
+
 export const daysBetween = (from: string, to: string): number =>
   Math.round((Date.parse(`${to}T00:00:00Z`) - Date.parse(`${from}T00:00:00Z`)) / 86_400_000);
 

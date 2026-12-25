@@ -7,8 +7,9 @@
 are used here; the days of an amended return are those of the checkup. Every other rule is the official text its step
 cites. Where a text leaves something open, the step says what to look up. TaxFill never files, and a packet that is no
 return to file (``compare``, ``estimate``) has the one step that says so. The estimate of a year that nobody can file yet has
-what comes next as well: the papers of that year, the final forms, a new look at the return, and the day it is due. One that
-is still stamped has what to finish first and the last days: nobody should sign or mail a draft.
+what comes next as well: the last payment that still counts for that year, when much will be owed; the papers of that year,
+the final forms, a new look at the return, and the day it is due. One that is still stamped has what to finish first and the
+last days: nobody should sign or mail a draft.
 
 Read 2026-12-22, for returns of 2025: Instructions for Form 1040 pp. 7-9, 39, 62-67, 82-83, 86 and 126; for Form 1040-NR
 pp. 4, 12-14, 22-23; for Form 1040-X (Rev. December 2025) pp. 2-5 and 10-12; Form 1040-V; Pub. 17 p. 11; Pub. 54 p. 6; Pub.
@@ -20,7 +21,8 @@ file_and_pay prints:
 * "Do not staple" is official for the payment, its voucher and the top right corner of Forms 1040 and 1040-NR only.
 
 Read 2026-12-24, for when the papers of 2026 come: General Instructions for Forms W-2 and W-3 (2026) p. 7; Instructions for
-Form 1042-S (2026) p. 3; Pub. 1099 (2026) pp. 2 and 29-32.
+Form 1042-S (2026) p. 3; Pub. 1099 (2026) pp. 2 and 29-32. For the tax of 2026 paid ahead: Form 1040-ES (2026) pp. 1 and 4-7;
+Form 1040-ES (NR) (2026) pp. 1 and 3-5; Pub. 505 (2026) pp. 21-22; and three irs.gov pages about Direct Pay and the account.
 """
 from __future__ import annotations
 
@@ -68,7 +70,7 @@ from taxfill_core.file_and_pay import (
 from taxfill_core.knowledge import Citation
 from taxfill_core.packet_models import STAMP_REASONS, Packet, Sheet, StampReason
 
-__all__ = ["STEP_CODES", "STEP_VALUES", "FilingSteps", "Step", "filing_steps", "return_due"]
+__all__ = ["STEP_CODES", "STEP_VALUES", "FilingSteps", "Step", "filing_steps", "pay_ahead_by", "return_due"]
 
 # Each code with its parameters, all of them always there. Dates are ISO strings, amounts whole dollars.
 STEP_CODES: dict[str, tuple[str, ...]] = {
@@ -114,6 +116,12 @@ STEP_CODES: dict[str, tuple[str, ...]] = {
     "paper_only": ("why",),
     "not_for_filing": ("goal",),                    # for a comparison or an estimate
     # after it, for the estimate of a year that nobody can file yet
+    # An offer until its day has passed: it can lower the penalty for too little tax paid during the year. There is none when
+    # the tax less what was withheld is under minimum, or when percent of this year's tax was paid on time, or
+    # last_year_percent of last year's, which is high_income_percent after an income above high_income. form: the name printed
+    # on the voucher.
+    "pay_estimated_tax": ("amount", "by", "year", "minimum", "percent", "last_year_percent", "high_income",
+                          "high_income_percent", "ways", "url", "form", "voucher_url"),
     "wait_for_documents": ("documents",),           # the papers themselves: [{form, by, passed}], by: the last day to send it
     "wait_for_final_forms": ("forms",),             # those with a figure that rests on a draft: the form or its instructions
     "look_again": (),                               # enter the papers, and answer again what is about the day of filing
@@ -261,6 +269,19 @@ _CITE_1042S_COMES = _irs('Instructions for Form 1042-S (2026), p. 3: "furnished 
 _CITE_1099_COMES = _irs("IRS Pub. 1099 (2026), Guide to Information Returns, pp. 29-32, Due date to recipient; p. 2: the next "
                         "business day after a weekend or a legal holiday, and one day for all of a consolidated statement",
                         "pub/irs-prior/p1099--2026.pdf")
+# By the name that is printed on the voucher.
+_CITE_1040ES = {form: _irs(
+    f'Form {form} (2026), p. 1: who must pay, and the 110%; {due}: the last payment, "Jan. 15, 2027"; {penalty}: "The penalty '
+    f'is imposed on each underpayment for the number of days it remains unpaid"; {ways}: the ways to pay',
+    f"pub/irs-prior/{file}--2026.pdf") for form, file, due, penalty, ways in (
+        ("1040-ES", "f1040es", "p. 4", "p. 5", "pp. 5-7"), ("1040-ES (NR)", "f1040esn", "p. 3", "p. 4", "pp. 4-5"))}
+_CITE_ESTIMATED = _irs(
+    'IRS, Types of payments available to individuals through Direct Pay (updated 2026-10-25): "Estimated tax", 1040-ES, in '
+    'January for the "Current calendar year or previous year"',
+    "payments/types-of-payments-available-to-individuals-through-direct-pay")
+_CITE_DIRECT_PAY = _irs(
+    'IRS, Pay from your bank account (updated 2026-11-18): "If you’ve never filed taxes or it’s been over 6 years since you '
+    'filed, you can pay another way"', "payments/direct-pay-with-bank-account")
 _CITE_DRAFTS = _irs('IRS, Draft tax forms (updated 2026-08-08): "Do not file draft forms and do not rely on information in '
                     'draft instructions or publications"', "draft-tax-forms")
 _CITE_570 = _irs("IRS Pub. 570 (2025), Tax Guide for Individuals With Income From U.S. Territories, ch. 3, Where to file",
@@ -363,6 +384,7 @@ def _dates_of(main: Sheet, statement: Sheet | None, history: FilingHistory, year
 # ── an estimate ──────────────────────────────────────────────────────────────
 def _until_it_can_be_filed(c: _Case) -> Iterator[Step]:
     yield _step("not_for_filing", goal=c.packet.goal)
+    yield from _paid_ahead(c)
     documents, papers = c.packet.facts.documents if c.packet.facts else [], {}
     brokers = {d.payer for d in documents if d.kind == "1099-B"}
     for form, (month, day, cite) in _COMES.items():
@@ -376,6 +398,30 @@ def _until_it_can_be_filed(c: _Case) -> Iterator[Step]:
     if forms := next((note.params["forms"] for note in c.packet.notes if note.code == "drafts_used"), []):
         yield _step("wait_for_final_forms", _CITE_DRAFTS, forms=forms)
     yield _step("look_again")
+
+
+def pay_ahead_by(packet: Packet, outcome: Outcome, today: date) -> date | None:
+    """The last day to pay estimated tax for the year of an estimate. None once it has passed, and when so little will be owed
+    that there is no penalty to lower. It is the same day for everybody: a nonresident without wages that tax is withheld from
+    pays in three parts and not in four, and the last one is due on January 15 as well (Form 1040-ES (NR) (2026), p. 3)."""
+    tax = law(packet.year).tax
+    by = tax.estimated_tax_penalty.installment_due_dates[-1]
+    much = outcome.kind == "owed" and outcome.amount >= tax.estimated_tax_safe_harbor.underpayment_de_minimis
+    return by if much and today <= by else None
+
+
+def _paid_ahead(c: _Case) -> Iterator[Step]:
+    if (by := pay_ahead_by(c.packet, c.outcome, c.today)) is None:
+        return
+    rule = law(c.packet.year).tax.estimated_tax_safe_harbor
+    separate = c.packet.facts is not None and c.packet.facts.filing_status == "married_filing_separately"
+    form = "1040-ES (NR)" if c.nonresident else "1040-ES"
+    yield _step("pay_estimated_tax", _CITE_1040ES[form], _CITE_ESTIMATED, _CITE_DIRECT_PAY, needed=False,
+                amount=c.outcome.amount, by=by.isoformat(), year=c.packet.year, minimum=rule.underpayment_de_minimis,
+                percent=int(rule.current_year_pct * 100), last_year_percent=int(rule.prior_year_pct * 100),
+                high_income=rule.high_income_agi_threshold_mfs if separate else rule.high_income_agi_threshold,
+                high_income_percent=int(rule.high_income_prior_year_pct * 100), ways=["irs_account", "direct_pay"],
+                url=_CITE_PAYMENTS.url, form=form, voucher_url=_CITE_1040ES[form].url)
 
 
 # ── sign ─────────────────────────────────────────────────────────────────────

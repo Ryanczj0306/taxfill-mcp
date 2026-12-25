@@ -1,17 +1,21 @@
 import { useEffect, useId, useMemo, useState } from "react";
+import { useIsEstimate } from "@/app-context";
 import { ErrorNote, LoadingText, PageHeader, UpLink } from "@/components/common";
+import { NoFigures } from "@/components/calculation/no-figures";
 import { GoLink } from "@/components/checkup/parts";
 import { makeWords, type Words } from "@/components/checkup/words";
 import { BlankForms, blanksIn } from "@/components/export/blanks";
 import { PrintButton, PrintSheet, useMade } from "@/components/export/sheet";
-import { stepText, StepParts, type Waiting } from "@/components/export/steps";
+import { estimateGroups, filingGroups, stepText, StepParts, type Waiting } from "@/components/export/steps";
 import { ADDRESS_STATES, stateName } from "@/components/export/typed";
 import { Choices, Field, Select } from "@/components/fields";
 import { Alert } from "@/components/ui/alert";
 import { Card } from "@/components/ui/card";
 import { Skeleton } from "@/components/ui/skeleton";
 import { useI18n } from "@/i18n";
-import { formsApi, isFiling, type FilingSteps, type Goal, type Step } from "@/lib/forms";
+import { ApiError } from "@/lib/api";
+import { formsApi, isFiling, type FilingSteps, type FormsView, type Goal, type Step } from "@/lib/forms";
+import { useInterview } from "@/lib/interview-store";
 import { amendPath, backTo, checkupPath, exportPath, figuresPath } from "@/lib/router";
 
 const ABROAD = "ABROAD";
@@ -22,7 +26,10 @@ type Answers = { where?: string; online?: boolean; deposit?: boolean };
  *  neither. */
 export function StepsPage({ id, goal }: { id: string; goal?: Goal }) {
   const { t, locale } = useI18n();
+  const { interview } = useInterview(id);
   const [steps, setSteps] = useState<FilingSteps>();
+  /** The reasons, once there are no forms to do anything with. */
+  const [none, setNone] = useState<FormsView>();
   const [error, setError] = useState<unknown>();
   const [turn, setTurn] = useState(0);
   const [answers, setAnswers] = useState<Answers>({});
@@ -31,30 +38,42 @@ export function StepsPage({ id, goal }: { id: string; goal?: Goal }) {
     let current = true;
     setError(undefined);
     const ask = async () => {
-      const known = goal ?? (await formsApi.forms(id)).goal;
-      return formsApi.steps(id, {
-        goal: known, state: where && where !== ABROAD ? where : null, foreign: where === ABROAD, paid_online: online ?? false, deposit: deposit ?? false,
-      });
+      const view = goal ? undefined : await formsApi.forms(id);
+      if (view?.sheets.length === 0) return current && setNone(view);
+      try {
+        const next = await formsApi.steps(id, {
+          goal: goal ?? view!.goal, state: where && where !== ABROAD ? where : null, foreign: where === ABROAD, paid_online: online ?? false, deposit: deposit ?? false,
+        });
+        if (current) setSteps(next);
+      } catch (problem) {
+        if (!(problem instanceof ApiError) || problem.code !== "nothing_to_export") throw problem;
+        const why = await formsApi.forms(id, goal);
+        if (current) setNone(why);
+      }
     };
-    ask().then(
-      (next) => current && setSteps(next),
-      (problem: unknown) => current && setError(problem),
-    );
+    ask().catch((problem: unknown) => current && setError(problem));
     return () => {
       current = false;
     };
   }, [id, goal, where, online, deposit, turn]);
-  const words = useMemo(() => makeWords(t, locale, { id, year: steps?.year ?? 0, documents: [], back: backTo("export", goal) }), [locale, id, steps?.year, goal]);
+  const words = useMemo(
+    () => makeWords(t, locale, { id, year: (steps ?? none)?.year ?? 0, documents: (none?.documents ?? []).map((d) => ({ ...d, payer: d.payer ?? "" })), interview, back: backTo("export", goal) }),
+    [locale, id, steps?.year, none, interview, goal],
+  );
   const again = () => setTurn((n) => n + 1);
   const blanks = blanksIn(error);
+  const estimate = useIsEstimate(id);
   return (
     <PrintSheet>
       <div className="screen-only">
         <UpLink id={id} to={exportPath(id, goal)}>
-          {t("nav.export")}
+          {t(estimate ? "nav.export.estimate" : "nav.export")}
         </UpLink>
       </div>
-      <PageHeader title={t("steps.title")} intro={steps && steps.stamp.length === 0 ? t("steps.intro") : undefined} />
+      <PageHeader
+        title={t(estimate ? "steps.title.estimate" : "steps.title")}
+        intro={!steps ? undefined : estimate ? t("steps.intro.estimate", { year: steps.year }) : steps.stamp.length === 0 ? t("steps.intro") : undefined}
+      />
       {blanks ? (
         <BlankForms forms={blanks} form={words.form} onDone={again} />
       ) : (
@@ -64,7 +83,9 @@ export function StepsPage({ id, goal }: { id: string; goal?: Goal }) {
           </div>
         )
       )}
-      {steps ? (
+      {none ? (
+        <NoFigures words={words} problems={none.problems} />
+      ) : steps ? (
         <Body words={words} steps={steps} answers={answers} onAnswer={(more) => setAnswers((before) => ({ ...before, ...more }))} />
       ) : (
         error === undefined && (
@@ -84,13 +105,31 @@ function Body({ words, steps, answers, onAnswer }: { words: Words; steps: Filing
   const made = useMade();
   const { goal } = steps;
   const has = (...codes: string[]) => steps.pay.some(({ code }) => codes.includes(code));
+  if (goal === "estimate")
+    return (
+      <div className="space-y-10 print:space-y-5">
+        <Alert>
+          <p className="font-semibold">{t("steps.estimate.title")}</p>
+          {steps.mail.filter(({ code }) => code === "not_for_filing").map((step) => (
+            <p key={step.code}>{stepText(words, step)}</p>
+          ))}
+          <p>{t("steps.estimate.body", { year: steps.year })}</p>
+        </Alert>
+        <div className="screen-only flex flex-wrap items-center gap-x-6 gap-y-3">
+          <PrintButton text={t("steps.print")} />
+          <GoLink go={{ to: figuresPath(id), text: t("steps.estimate.action") }} />
+        </div>
+        <StepParts words={words} groups={estimateGroups(words, steps)} />
+        <p className="text-fine text-muted">{t("steps.foot", made)}</p>
+      </div>
+    );
   if (steps.stamp.length > 0) {
     const filing = isFiling(goal);
     const say = (step: Step) => <p key={step.code}>{stepText(words, step)}</p>;
     return (
       <div className="space-y-8">
         <Alert>
-          <p className="font-semibold">{t(filing ? "steps.draft.title" : goal === "compare" ? "steps.compare.title" : "steps.estimate.title")}</p>
+          <p className="font-semibold">{t(filing ? "steps.draft.title" : "steps.compare.title")}</p>
           {steps.mail.map(say)}
         </Alert>
         {/* Back to the export leads the link at the top. */}
@@ -100,8 +139,7 @@ function Body({ words, steps, answers, onAnswer }: { words: Words; steps: Filing
             <GoLink go={{ to: amendPath(id), text: t("steps.amend.action") }} />
           </div>
         )}
-        {goal === "estimate" && <GoLink go={{ to: figuresPath(id), text: t("steps.estimate.action") }} />}
-        {steps.dates.length > 0 && <StepParts words={words} steps={{ ...steps, mail: [] }} waiting={{ where: false, pay: false, deposit: false }} />}
+        {steps.dates.length > 0 && <StepParts words={words} groups={[]} dates={steps.dates} />}
       </div>
     );
   }
@@ -117,7 +155,7 @@ function Body({ words, steps, answers, onAnswer }: { words: Words; steps: Filing
       <div className="screen-only">
         {Object.values(waiting).some(Boolean) ? <p className="text-small text-muted">{t("steps.print_waits")}</p> : <PrintButton text={t("steps.print")} />}
       </div>
-      <StepParts words={words} steps={steps} waiting={waiting} />
+      <StepParts words={words} groups={filingGroups(words, steps, waiting)} dates={steps.dates} />
       <p className="text-fine text-muted">{t("steps.foot", made)}</p>
     </div>
   );

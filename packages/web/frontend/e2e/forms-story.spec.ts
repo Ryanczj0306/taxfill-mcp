@@ -1,6 +1,5 @@
 import { expect, type Page } from "@playwright/test";
 import type { MessageKey } from "../src/i18n/en";
-import { look } from "./look";
 import { h1, kept, readPages, storyTest as test, type App } from "./real-server";
 import { LANGUAGES, steps } from "./steps";
 
@@ -75,24 +74,9 @@ for (const [language, words, locale] of LANGUAGES) {
 
     function person(page: Page) {
       const go = steps(page, words);
-      const { t } = go;
-      const main = page.locator("main");
-      const link = (key: MessageKey, params = {}) => main.getByRole("link", { name: t(key, params), exact: true }).first();
-      const on = async (key: MessageKey, title: MessageKey) => {
-        await link(key).click();
-        await expect(h1(page)).toHaveText(t(title));
-      };
-      const drawn = () => expect(page.locator('[data-paper][data-shown="true"]')).toBeVisible({ timeout: 60_000 });
+      const { t, main, link } = go;
       return {
-        ...go, main, link, on,
-        /** The page at both widths. */
-        async see(name: string) {
-          for (const width of [390, 1280]) {
-            await page.setViewportSize({ width, height: 900 });
-            await look(page, name);
-          }
-          await page.setViewportSize({ width: WIDTH[language], height: 900 });
-        },
+        ...go,
         async start(kind: "new" | "checkup" | "amend") {
           const title = t(`kind.${kind}`, { year: 2025 });
           if (kind !== "amend") await main.getByRole("button", { name: t("home.start_label", { title }), exact: true }).click();
@@ -187,27 +171,6 @@ for (const [language, words, locale] of LANGUAGES) {
           await expect(main.locator("#amendment-draft")).toBeVisible();
         },
 
-        /** From the page of all forms: every item, or so many of them, with the one button that says it matches. */
-        async lookAt(many = Infinity) {
-          const { hash } = new URL(page.url());
-          await main.getByRole("link", { name: new RegExp(`^(${t("forms.start")}|${t("forms.go_on")})$`) }).click();
-          for (let n = 0; n < many && !page.url().endsWith(hash); n++) {
-            const before = page.url();
-            await drawn().catch(() => expect(main.locator("article").first()).toBeVisible()); // a page of our own has no picture
-            await page.waitForTimeout(350); // a click right after a place has come counts for nothing
-            await main.locator("button.min-w-40").click();
-            await expect.poll(() => page.url()).not.toBe(before);
-          }
-        },
-        /** The lines of the sheet on the screen that have this mark. */
-        marked: (state: "checked" | "changed" | "open") =>
-          main.locator("li", { has: page.getByText(t(`cell_state.${state}`), { exact: true }) })
-            .evaluateAll((all) => all.map((one) => one.querySelector("a")!.getAttribute("href")!.split("/forms/")[1])),
-        async toForms() {
-          await main.getByRole("link").first().click(); // the way up, to the lines of the sheet
-          await main.getByRole("link", { name: t("forms.all") }).click();
-          await expect(h1(page)).toHaveText(t("nav.forms"));
-        },
         /** The details of one person, the pen, and the file. */
         async export(button: MessageKey, details: Partial<Record<keyof typeof DETAILS, string>> = {}): Promise<string[]> {
           for (const [name, value] of Object.entries(details)) await main.locator(`[id$=".${name}"], #detail-${name}`).first().fill(value);

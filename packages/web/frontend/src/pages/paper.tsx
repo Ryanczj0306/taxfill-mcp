@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from "react";
+import { useIsEstimate } from "@/app-context";
 import { makeWords, type Words } from "@/components/checkup/words";
 import { NoFigures } from "@/components/calculation/no-figures";
 import { ArrowText, ErrorNote, LoadingText, PageHeader, UpLink, useAfterDraw, useGoTo, useWay, WayText } from "@/components/common";
@@ -86,6 +87,7 @@ function Round({ id, goal, back, asked, sheet, state, words, interview }: {
 }) {
   const { t } = useI18n();
   const store = paperStore(id, goal);
+  const estimate = useIsEstimate(id);
   const way = useWay(id, back)(formsPath(id, undefined, goal), "nav.forms");
   const [stopped, setStopped] = useState(false);
   const summary = useRef<HTMLDivElement>(null);
@@ -122,7 +124,7 @@ function Round({ id, goal, back, asked, sheet, state, words, interview }: {
     );
   return (
     <>
-      <PageHeader title={t("paper.title")} intro={t("paper.intro")} aside={<SaveState state={state} waiting={stuck.length > 0} onRetry={store.retry} />} />
+      <PageHeader title={t("paper.title")} intro={t(estimate ? "paper.intro.estimate" : "paper.intro")} aside={<SaveState state={state} waiting={stuck.length > 0} onRetry={store.retry} />} />
       <div className="space-y-10">
         {state.loadError !== undefined && <ErrorNote error={state.loadError} title={t("paper.load_failed")} />}
         {stopped && stuck.length > 0 && (
@@ -176,6 +178,7 @@ function Round({ id, goal, back, asked, sheet, state, words, interview }: {
                     problem={state.entries[keyOf(q)]?.problem}
                     conflict={state.entries[keyOf(q)]?.conflict}
                     showProblems={stopped}
+                    estimate={estimate}
                     citizenship={typeof citizenship === "string" ? citizenship : undefined}
                   />
                 ))}

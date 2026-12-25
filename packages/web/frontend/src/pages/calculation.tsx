@@ -13,11 +13,14 @@ import { useI18n } from "@/i18n";
 import { api, type Interview } from "@/lib/api";
 import { formsApi, type CalculationView } from "@/lib/forms";
 import { afterSaving } from "@/lib/return-questions";
-import { formsPath, Link, paperPath, withBack } from "@/lib/router";
+import { formsPath, Link, paperPath, stepsPath, withBack } from "@/lib/router";
 import { Unsaved } from "@/pages/checkup";
 import { BackToReturn } from "@/pages/interview";
 
 const loadFigures = afterSaving(formsApi.calculation);
+/** The notes that say what an estimate rests on, and what it leaves out: they stand above how it was worked out. */
+const COUNTS_ON = ["year_not_over_yet", "projected_from_paystub", "newer_paystub_exists", "drafts_used"];
+const NOT_IN_IT = ["federal_public_benefit_not_paid", "tips_on_the_w2_to_come", "overtime_on_the_w2_to_come", "underpayment_penalty_not_figured"];
 
 /** The figures of a new return: what comes out, how, and the way to the forms. */
 export function CalculationPage({ id }: { id: string }) {
@@ -75,6 +78,16 @@ function Figures({ id, words, view, computed }: { id: string; words: Words; view
   const estimate = view.goal === "estimate";
   const form = words.form(computed.form === "1040-NR" ? "f1040nr" : "f1040");
   const due = view.due && t(`calc.due.${outcome.kind === "owed" ? "owed" : "return"}${view.due.passed ? "_passed" : ""}`, { date: words.day(view.due.date) });
+  const said = (codes: string[]) => (estimate ? codes.flatMap((code) => computed.notes.filter((note) => note.code === code)) : []);
+  const [counts, missing] = [said(COUNTS_ON), said(NOT_IN_IT)];
+  const further = computed.notes.filter((note) => !counts.includes(note) && !missing.includes(note));
+  const notes = (part: "counts" | "not_in" | "notes", list: typeof further) =>
+    list.length > 0 && (
+      <Section id={`calculation-${part}`} title={t(`calc.${part}.title`)}>
+        <BulletList items={[...new Set(list.map(words.packetNote))]} />
+      </Section>
+    );
+  const questions = { to: withBack(paperPath(id), "calculation"), text: t("calc.paper_go") };
   return (
     <>
       <section className="space-y-3 rounded-2xl bg-accent-soft p-6 sm:p-8">
@@ -82,38 +95,55 @@ function Figures({ id, words, view, computed }: { id: string; words: Words; view
           {t(`calc.head.${outcome.kind}${estimate ? ".estimate" : ""}`, { amount: words.money(outcome.amount), year: view.year })}
         </h2>
         {due && <p className="max-w-[42rem]">{due}</p>}
+        {view.pay_ahead && (
+          <div>
+            <p className="max-w-[42rem]">{t("calc.ahead", { date: words.day(view.pay_ahead) })}</p>
+            <GoLink go={{ to: stepsPath(id), text: t("calc.ahead_go") }} />
+          </div>
+        )}
         <p className="max-w-[42rem] text-small text-muted">
-          {words.sentences([t("calc.basis", { form, status: words.status(computed.filing_status) }), t("calc.federal"), t("calc.draft")])}
+          {words.sentences([t("calc.basis", { form, status: words.status(computed.filing_status) }), t("calc.federal"), ...(estimate ? [] : [t("calc.draft")])])}
         </p>
       </section>
-      {view.questions_open > 0 && (
+      {view.questions_open > 0 && !estimate && (
         <Section id="calculation-paper" title={t("paper.title")}>
           <p>{t(view.questions_open === 1 ? "calc.paper_one" : "calc.paper", { count: view.questions_open })}</p>
-          <GoLink go={{ to: withBack(paperPath(id), "calculation"), text: t("calc.paper_go") }} />
+          <GoLink go={questions} />
         </Section>
       )}
+      {notes("counts", counts)}
+      {notes("not_in", missing)}
       <Section id="calculation-steps" title={t("calc.steps.title")}>
         <p className="max-w-[42rem] text-muted">{t("calc.steps.body")}</p>
         {"f1040" in forms && "f1040nr" in forms && <p className="max-w-[42rem]">{t("calc.two_parts")}</p>}
         <StepList words={words} computed={computed} />
       </Section>
-      {computed.notes.length > 0 && (
-        <Section id="calculation-notes" title={t("calc.notes.title")}>
-          <BulletList items={[...new Set(computed.notes.map(words.packetNote))]} />
-        </Section>
-      )}
+      {notes("notes", further)}
       <div className="border-y border-line">
         <Fold id="calculation-lines" title={t("calc.all.title")} result={t("calc.all.result")} open={opened} onToggle={() => setOpened(!opened)}>
           <AllLines words={words} view={{ computed }} />
         </Fold>
       </div>
       <section className="space-y-3">
-        <p className="max-w-[42rem]">{t("calc.next")}</p>
-        <Button asChild>
-          <Link to={formsPath(id)}>
-            <ArrowText>{t("calc.to_forms")}</ArrowText>
-          </Link>
-        </Button>
+        <p className="max-w-[42rem]">{t(estimate ? "calc.next.estimate" : "calc.next")}</p>
+        <div className="flex flex-wrap gap-3">
+          <Button asChild>
+            <Link to={formsPath(id)}>
+              <ArrowText>{t("calc.to_forms")}</ArrowText>
+            </Link>
+          </Button>
+          {estimate && (
+            <Button asChild variant="outline">
+              <Link to={stepsPath(id)}>{t("steps.title.estimate")}</Link>
+            </Button>
+          )}
+        </div>
+        {estimate && view.questions_open > 0 && (
+          <div>
+            <p className="max-w-[42rem]">{t(view.questions_open === 1 ? "forms.questions.estimate_one" : "forms.questions.estimate", { count: view.questions_open })}</p>
+            <GoLink go={questions} />
+          </div>
+        )}
       </section>
     </>
   );

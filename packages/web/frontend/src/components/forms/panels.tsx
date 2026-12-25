@@ -96,7 +96,8 @@ const handOf = (f: Facts, sheet: string, { what, line }: Blank) =>
 
 export function BlankPanel({ f, sheet, blank, onGo }: { f: Facts; sheet: string; blank: Blank; onGo: () => void }) {
   const { t } = f;
-  if (blank.why !== "question" && !isFiling(f.view.goal)) return <p>{t("forms.blank.not_filed")}</p>;
+  const estimate = f.view.goal === "estimate";
+  if (blank.why !== "question" && !isFiling(f.view.goal) && !(estimate && blank.why === "by_hand")) return <p>{t("forms.blank.not_filed")}</p>;
   if (blank.why === "personal")
     return (
       <div className="space-y-3">
@@ -116,7 +117,7 @@ export function BlankPanel({ f, sheet, blank, onGo }: { f: Facts; sheet: string;
   const entry = handOf(f, sheet, blank);
   return (
     <div className="space-y-3">
-      <p>{t("forms.blank.by_hand")}</p>
+      <p>{t(estimate ? "forms.blank.by_hand.estimate" : "forms.blank.by_hand")}</p>
       {entry && <p>{handText(f.words, entry)}</p>}
     </div>
   );
@@ -244,6 +245,7 @@ export function SheetList({ f, sheet }: { f: Facts; sheet: string }) {
   );
   const others = blanks.filter(({ why }) => why !== "personal");
   const filing = isFiling(view.goal);
+  const byHand = filing ? "forms.by_hand" : view.goal === "estimate" ? "forms.by_hand.estimate" : "forms.blank";
   return (
     <div className="space-y-6">
       {look.length > 0 && (
@@ -266,7 +268,7 @@ export function SheetList({ f, sheet }: { f: Facts; sheet: string }) {
                   <Link to={f.path(addressOf(sheet, blank.line))} className={LINK}>
                     {blankName(f, sheet, blank)}
                   </Link>
-                  <p className="text-fine text-muted">{t(blank.why === "question" ? "forms.open_question" : filing ? "forms.by_hand" : "forms.blank")}</p>
+                  <p className="text-fine text-muted">{t(blank.why === "question" ? "forms.open_question" : byHand)}</p>
                 </li>
               ))}
             </ul>

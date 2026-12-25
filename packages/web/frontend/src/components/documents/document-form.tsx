@@ -235,8 +235,9 @@ export function DocumentForm({
 
       <div className="overflow-hidden rounded-xl border-2 border-field bg-surface">
         <div className="flex flex-wrap items-baseline justify-between gap-x-4 border-b-2 border-field px-4 py-3">
-          <p className="text-heading font-semibold" lang="en">
-            {kind.kind}
+          {/* A paper without a number goes by its name. */}
+          <p className="text-heading font-semibold" lang={/\d/.test(kind.kind) ? "en" : undefined}>
+            {/\d/.test(kind.kind) ? kind.kind : t(keyOr(`kindname.${kind.kind}`, "kindname.other"))}
           </p>
           <p className="text-small text-muted" lang="en">
             {kind.title}

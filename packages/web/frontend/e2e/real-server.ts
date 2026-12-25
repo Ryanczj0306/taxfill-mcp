@@ -18,13 +18,24 @@ export type App = { address: string; origin: string; workspace: string; wrote: (
 export const newFolder = () => mkdtempSync(join(tmpdir(), "taxfill-e2e-"));
 export const removeFolder = (folder: string) => rmSync(folder, { recursive: true, force: true });
 
-/** `taxfill web --no-browser` on the workspace in this folder. */
-export async function start(folder: string): Promise<App> {
+/** The same command on another day, which is its third argument. */
+const ON_A_DAY = `
+import sys
+from datetime import date
+from functools import partial
+from taxfill_web import launch
+launch.create_app = partial(launch.create_app, today=lambda day=date.fromisoformat(sys.argv.pop(1)): day)
+from taxfill_mcp.cli import main
+sys.exit(main(sys.argv[1:]))`;
+
+/** `taxfill web --no-browser` on the workspace in this folder. `day`: what the server takes for today. */
+export async function start(folder: string, day?: string): Promise<App> {
   const workspace = join(folder, "workspace");
   const temporary = join(folder, "tmp");
   mkdirSync(temporary, { recursive: true });
   const env = { ...process.env, HOME: folder, USERPROFILE: folder, TMPDIR: temporary, TEMP: temporary };
-  const server: ChildProcess = spawn(PYTHON, ["-m", "taxfill_mcp.cli", "--root", workspace, "web", "--no-browser"], {
+  const program = day === undefined ? ["-m", "taxfill_mcp.cli"] : ["-c", ON_A_DAY, day];
+  const server: ChildProcess = spawn(PYTHON, [...program, "--root", workspace, "web", "--no-browser"], {
     env,
     stdio: ["ignore", "pipe", "pipe"],
   });

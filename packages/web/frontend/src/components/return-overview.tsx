@@ -1,5 +1,5 @@
 import { useEffect, useState, type ReactNode } from "react";
-import { useApp } from "@/app-context";
+import { isEstimate, useApp } from "@/app-context";
 import type { CheckupView } from "@/components/checkup/types";
 import { ArrowText, ErrorNote, LoadingText } from "@/components/common";
 import { Entered } from "@/components/filed/entered";
@@ -14,12 +14,12 @@ import { api, type DocumentList, type FiledRecord, type Interview, type Question
 import { draftsIn } from "@/lib/document-drafts";
 import { DRAFT, filedDrafts, historyDrafts, isAnswered } from "@/lib/filed";
 import { formsApi, type CalculationView, type FormsView } from "@/lib/forms";
-import { formatMoney } from "@/lib/format";
+import { formatDate, formatMoney } from "@/lib/format";
 import { openStep, outcomeNow, RESULT, stepsNow, unsettling } from "@/lib/interview";
 import { keyOf, useInterview } from "@/lib/interview-store";
 import { checklist } from "@/lib/paper";
 import { afterSaving, openQuestions, unknownAnswers } from "@/lib/return-questions";
-import { amendPath, checkupPath, documentsPath, exportPath, figuresPath, filedPath, formsPath, identityPath, Link, questionsPath } from "@/lib/router";
+import { amendPath, checkupPath, documentsPath, exportPath, figuresPath, filedPath, formsPath, identityPath, Link, questionsPath, stepsPath } from "@/lib/router";
 
 const loadQuestions = afterSaving(api.returnQuestions);
 const loadResults = afterSaving(api.checkup);
@@ -49,7 +49,7 @@ const loadForms = (id: string, signal: AbortSignal) => formsApi.forms(id, undefi
 
 /** What is done in a return, and the one thing to do next. Its parts depend on what it is for. */
 export function ReturnProgress({ row: { id, kind, year } }: { row: ReturnRow }) {
-  const { t } = useI18n();
+  const { t, locale } = useI18n();
   const { app } = useApp();
   const checked = canCheck(app, { kind, year });
   const prepared = canPrepare(app, { kind, year });
@@ -87,9 +87,14 @@ export function ReturnProgress({ row: { id, kind, year } }: { row: ReturnRow }) 
   const stuck = store.stuck();
   const own = nextStep(id, interview, documents, stuck);
   const further = own.what === "look" || own.what === "done";
+  const estimate = isEstimate(app, { kind, year });
   const next: Next = further && checked ? nextInCheckup(id, filed.data, questions.data, kind === "amend" ? { forms: forms.data } : undefined)
-    : further && prepared ? nextInNew(id, questions.data, forms.data) : own;
-  const estimate = figures.data?.goal === "estimate";
+    : further && prepared ? nextInNew(id, questions.data, forms.data, estimate) : own;
+  const ahead = figures.data?.pay_ahead;
+  const body =
+    estimate && next.what === "documents" ? "return.next.documents.body.estimate"
+    : ahead && next.what === "later" ? "return.next.later.body.pay"
+    : (`return.next.${next.what}.body` as const);
   return (
     <>
       <section className="rounded-2xl bg-accent-soft p-6 sm:p-8">
@@ -102,7 +107,7 @@ export function ReturnProgress({ row: { id, kind, year } }: { row: ReturnRow }) 
           <>
             <h2 className="mt-1 text-heading font-semibold">{t(`return.next.${next.what}.title`)}</h2>
             <p className="mt-2 max-w-[38rem]">
-              {t(`return.next.${next.what}.body`, { step: next.step ? t(keyOr(`step.${next.step}`, "step.other")) : "", year })}
+              {t(body, { step: next.step ? t(keyOr(`step.${next.step}`, "step.other")) : "", year, date: ahead ? formatDate(ahead, locale) : "" })}
             </p>
             <Button asChild className="mt-5">
               <Link to={next.to}>
@@ -148,7 +153,7 @@ export function ReturnProgress({ row: { id, kind, year } }: { row: ReturnRow }) 
 
 type OwnStep = "finish" | "finish_document" | "identity" | "go_on" | "documents" | "look" | "done";
 type CheckupStep = "finish_filed" | "finish_history" | "filed" | "confirm" | "history" | "questions" | "results";
-type FormsStep = "calculation" | "amended" | "forms" | "export";
+type FormsStep = "calculation" | "amended" | "forms" | "export" | "later";
 type Next = { what: OwnStep | CheckupStep | FormsStep; to: string; step?: string };
 export function nextStep(id: string, interview: Interview, list: DocumentList | undefined, stuck: Question[] = []): Next {
   const step = openStep(interview);
@@ -167,9 +172,13 @@ function nextOnPaper(id: string, forms: FormsView | undefined, figures: Next): N
   if (!forms || forms.sheets.length === 0 || forms.progress.checked === 0) return figures;
   return forms.progress.checked < forms.progress.items ? { what: "forms", to: formsPath(id) } : { what: "export", to: exportPath(id) };
 }
-/** Of a new return, once the answers and documents are in: what the calculator still asks, the figures, the forms. */
-const nextInNew = (id: string, sheet: ReturnQuestions | undefined, forms: FormsView | undefined): Next =>
-  asks(sheet) ? { what: "questions", to: questionsPath(id) } : nextOnPaper(id, forms, { what: "calculation", to: figuresPath(id) });
+/** Of a new return, once the answers and documents are in: what the calculator still asks, the figures, the forms. After an
+ *  estimate there is nothing to print and mail, but something to wait for. */
+export const nextInNew = (id: string, sheet: ReturnQuestions | undefined, forms: FormsView | undefined, estimate: boolean): Next => {
+  if (asks(sheet)) return { what: "questions", to: questionsPath(id) };
+  const next = nextOnPaper(id, forms, { what: "calculation", to: figuresPath(id) });
+  return estimate && next.what === "export" ? { what: "later", to: stepsPath(id) } : next;
+};
 
 /** Of a checkup, once the answers and documents are in: the filed return, what happened to it, and what the calculator still
  *  asks. `amend`: the return is about the amended one, not the comparison. */
@@ -369,7 +378,7 @@ function FormsRow({ id, estimate, comes, data, error }: { id: string; estimate: 
       ) : (
         <p className="text-small text-muted">
           {!comes || data?.sheets.length === 0
-            ? t("return.forms.later")
+            ? t(estimate ? "return.forms.later.estimate" : "return.forms.later")
             : data
               ? t(items > 0 && checked === items ? "return.forms.done" : "return.forms.progress", { checked, items })
               : t("return.next.waiting")}
@@ -382,9 +391,20 @@ function FormsRow({ id, estimate, comes, data, error }: { id: string; estimate: 
 function ExportRow({ id, estimate, data }: { id: string; estimate: boolean; data?: FormsView }) {
   const { t } = useI18n();
   const there = data !== undefined && data.sheets.length > 0;
+  if (estimate)
+    return (
+      <Row title={t("nav.export.estimate")} to={there ? exportPath(id) : undefined} action="return.export.save">
+        <p className="text-small text-muted">{t("return.export.estimate")}</p>
+        {there && (
+          <Link to={stepsPath(id)} className="inline-block py-1 text-small text-accent underline underline-offset-4">
+            {t("steps.title.estimate")}
+          </Link>
+        )}
+      </Row>
+    );
   return (
     <Row title={t("nav.export")} to={there ? exportPath(id) : undefined} action="return.export.open">
-      <p className="text-small text-muted">{t(!there ? "return.export.later" : estimate ? "return.export.estimate" : "return.export.body")}</p>
+      <p className="text-small text-muted">{t(there ? "return.export.body" : "return.export.later")}</p>
     </Row>
   );
 }

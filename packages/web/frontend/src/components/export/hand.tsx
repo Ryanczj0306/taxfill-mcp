@@ -23,9 +23,11 @@ export function sheetName(words: Words, view: Pick<FormsView, "sheets">, key: st
 }
 export const statementName = (words: Words, code: string) => words.say("statement", { code, params: {} });
 
-export function handText(words: Words, { code, params }: Pick<ByHand, "code" | "params">): string {
+/** `line`: the number of its first place, which can be another one in the next year. */
+export function handText(words: Words, { code, params, at }: Pick<ByHand, "code" | "params"> & Partial<ByHand>): string {
   const amount = typeof params.amount === "string" ? { amount: formatMoney(params.amount) } : {};
-  return words.say("by_hand", { code, params: { ...params, ...amount } });
+  const [place] = at ?? [];
+  return words.say("by_hand", { code, params: { ...params, ...amount, ...(place && { line: place.line }) } });
 }
 
 /** "Form 1040, page 2": where to write it. */

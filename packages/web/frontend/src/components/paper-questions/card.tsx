@@ -67,7 +67,7 @@ function describe(t: T, words: Words, question: PaperItem): string {
   return words.several(rows.map((row) => words.join(question.columns.flatMap((c) => (row[c.id] == null ? [] : [one(c, row[c.id])])))));
 }
 
-export function PaperCard({ question, store, words, problem, conflict, showProblems, citizenship }: {
+export function PaperCard({ question, store, words, problem, conflict, showProblems, estimate = false, citizenship }: {
   question: PaperItem;
   store: PaperStore;
   words: Words;
@@ -75,6 +75,8 @@ export function PaperCard({ question, store, words, problem, conflict, showProbl
   conflict?: boolean;
   /** Point out what is unfinished: only once the person tries to go on. */
   showProblems: boolean;
+  /** Nothing has to be answered, and nothing is written on the paper. */
+  estimate?: boolean;
   /** To offer for the passport: as a rule it is the same country. */
   citizenship?: string;
 }) {
@@ -146,7 +148,7 @@ export function PaperCard({ question, store, words, problem, conflict, showProbl
         <h3 id={`${id}-prompt`} className="text-lead font-semibold">
           {typed && !byHand ? <label htmlFor={`${id}-control`}>{prompt}</label> : prompt}
         </h3>
-        {question.optional && question.state === "open" && !editing && <Badge className="mt-1">{t("questions.can_skip")}</Badge>}
+        {(question.optional || estimate) && question.state === "open" && !editing && <Badge className="mt-1">{t("questions.can_skip")}</Badge>}
         {question.state === "answered" && !editing && (
           <Badge className="mt-1 gap-1">
             <CircleCheck aria-hidden="true" className="size-3.5 text-accent" />
@@ -180,7 +182,7 @@ export function PaperCard({ question, store, words, problem, conflict, showProbl
           <p>{say("why")}</p>
           <Sources citations={question.citations} />
         </More>
-        {!byHand && (
+        {!byHand && !estimate && (
           <button
             type="button"
             onClick={() => store.mark(question, "unknown")}

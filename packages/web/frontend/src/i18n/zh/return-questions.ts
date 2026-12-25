@@ -57,7 +57,7 @@ export const returnQuestions: Record<keyof typeof english, string> = {
   "q.citizen_or_work_authorized.prompt.spouse":
     "到你们报税的那天，你的配偶会不会是美国公民、美国国民，或者可以在美国合法工作的人？",
   "q.citizen_or_work_authorized.help":
-    "“可以合法工作”是指有可以用来工作的社会安全号（SSN），或者可以申请到，例如有绿卡或工作签证。如果过了截止日期才报税，就按截止日期那天的情况回答。",
+    "“可以合法工作”是指有可以用来工作的社会安全号（SSN），或者可以申请到，例如有绿卡或工作签证。如果卡上印着“valid for work only with DHS authorization”，只要工作许可（比如 OPT）那天还有效，就算可以。如果过了截止日期才报税，就按截止日期那天的情况回答。",
   "q.citizen_or_work_authorized.why": "报税表第 1 页会问这一点。它不影响这里的金额。",
   "q.citizen_or_qualified_alien.name": "公民、绿卡或受保护的身份",
   "q.citizen_or_qualified_alien.prompt":
@@ -491,7 +491,7 @@ export const returnQuestions: Record<keyof typeof english, string> = {
   "q.treaty_investment_rates.name": "投资收入的协定税率",
   "q.treaty_investment_rates.prompt": "你想不想按你的国家的税收协定税率，为股息、利息或版税交税？",
   "q.treaty_investment_rates.help":
-    "没有协定时，非税务居民的税率是 30%，许多协定规定的税率更低。它适用于协定意义上属于那个国家居民的人。",
+    "没有协定时，非税务居民的税率是 30%，许多协定规定的税率更低。它适用于协定意义上属于那个国家居民的人。已经搬到美国生活的人，可能不再算那个国家的居民。",
   "q.treaty_investment_rates.why": "税收协定要由你提出才会适用。TaxFill 不替你选。",
   "q.treaty_investment_rates.option.claim": "申请协定税率",
   "q.treaty_investment_rates.option.claim.hint":
@@ -546,7 +546,7 @@ export const returnQuestions: Record<keyof typeof english, string> = {
   "q.any_job.name": "{year} 年的工作",
   "q.any_job.prompt": "{year} 年你有没有受雇工作？",
   "q.any_job.help":
-    "只要是雇主发工资的工作都算，已经结束的也算。{year} 年的 W-2 表要到 {next} 年一月才寄出，在那之前用最新一份工资单就可以。",
+    "只要是雇主发工资的工作都算，已经结束的也算。{year} 年的 W-2 表要到 {next} 年初才会寄出，在那之前用最近一份工资单就可以。",
   "q.any_job.why": "这里还没有 W-2 表，也没有工资单，而大多数报税表都要从工资算起。",
   "q.any_w2.name": "{year} 年的 W-2 表",
   "q.any_w2.prompt": "你有没有收到 {year} 年的 W-2 表？",

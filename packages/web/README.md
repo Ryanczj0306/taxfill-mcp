@@ -11,8 +11,9 @@ and asks you first.
 > residency answer, its reasons and sources, typing in the boxes of your tax papers, a checkup of a 2025 federal return
 > you have already filed (typed in, or read from its PDF), and a practice run on a made-up person. Where its rules cover
 > your facts, it fills in the forms of a 2025 federal return, new or amended, and explains every amount beside the page.
-> You check them one by one. Then it makes a PDF to sign and mail; before that, every page says that it is not checked. It
-> leaves out state tax.
+> You check them one by one. Then it makes a PDF to sign and mail; before that, every page says that it is not checked.
+> For 2026 it gives an estimate on the same kind of pages, all stamped as not for filing: a pay stub can stand in for a
+> W-2 that has not come yet. It leaves out state tax.
 
 ## Run it
 

@@ -16,7 +16,11 @@ export const calculation = {
   "calc.draft": "It is a draft for you to check. The IRS makes the final decision.",
   "calc.paper": "The forms still ask {count} questions. They change no amount.",
   "calc.paper_one": "The forms still ask 1 question. It changes no amount.",
-  "calc.paper_go": "Answer them",
+  "calc.paper_go": "Answer now",
+  "calc.ahead": "You can pay some of it ahead, until {date}. That can lower a possible penalty for paying too little during the year.",
+  "calc.ahead_go": "How to pay ahead",
+  "calc.counts.title": "What this estimate counts on",
+  "calc.not_in.title": "What is not in it",
   "calc.steps.title": "How this comes out",
   "calc.steps.body": "From your income down to the result. Open a step to see its lines and where each number comes from.",
   "calc.two_parts": "Your year has two parts, one as a nonresident and one as a tax resident. The steps are those of the return itself. The lines of the other part are in the list below.",
@@ -44,6 +48,8 @@ export const calculation = {
   "calc.all.title": "All lines",
   "calc.all.result": "Every form with its line numbers, for comparing with the paper.",
   "calc.next": "Next, look at these numbers in their places on the forms, and check them one by one.",
+  "calc.next.estimate":
+    "You can also see these numbers in their places on the official forms. Checking them one by one is up to you: the estimate does not need it.",
   "calc.to_forms": "Look at the forms",
   "calc.outside.body": "Your situation has something that TaxFill does not work out. So there is no figure here, rather than one that may be off.",
   "calc.outside.help":

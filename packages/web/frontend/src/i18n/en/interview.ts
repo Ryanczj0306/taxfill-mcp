@@ -41,6 +41,7 @@ export const interview = {
   "interview.unfinished_steps": "Steps that still have open questions",
   "interview.after.title": "Next: your documents",
   "interview.after.body": "Copy the figures from your W-2 and other tax papers.",
+  "interview.after.body.estimate": "Copy the figures from your latest pay stub, and from tax papers that are already there.",
 
   "step.status": "Citizenship or visa",
   "step.status.intro": "Your citizenship or visa decides which rules apply to you.",

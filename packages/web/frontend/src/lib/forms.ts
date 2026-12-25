@@ -112,6 +112,8 @@ export type CalculationView = Unsettled & {
   } | null;
   /** When the return and its tax are due. Null without figures. */
   due: { date: string; passed: boolean } | null;
+  /** Of an estimate: until when tax for the year can be paid ahead. Null once it is too late, and when little will be owed. */
+  pay_ahead: string | null;
   questions_open: number;
   documents: DocumentName[];
   /** Lines that hold a number and no money, by form. */

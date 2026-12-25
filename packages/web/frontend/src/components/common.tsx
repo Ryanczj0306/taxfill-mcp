@@ -1,5 +1,6 @@
 import { ArrowLeft, ArrowRight, ExternalLink } from "lucide-react";
 import { useCallback, useEffect, useRef, useState, type ReactNode } from "react";
+import { useIsEstimate } from "@/app-context";
 import { Alert } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
 import { useI18n, type MessageKey } from "@/i18n";
@@ -59,7 +60,7 @@ export function LoadingText() {
 
 // Official titles can run to a paragraph. The part before the first bracket or colon names the document.
 export function shortTitle(title: string): string {
-  const cut = title.length > 70 ? [...title.matchAll(/,? \(|: /g)].find((m) => m.index > 20)?.index : undefined;
+  const cut = title.length > 70 ? [...title.matchAll(/,? \(|: |(?<![A-Z])\. (?=[A-Z])/g)].find((m) => m.index > 20)?.index : undefined;
   return title.slice(0, cut);
 }
 
@@ -131,16 +132,22 @@ const BACK_NAME: Record<ReturnType<typeof backPage>, MessageKey> = {
   forms: "nav.forms",
   export: "nav.export",
 };
+/** The name of the page that a way back leads to. */
+function useBackName(id: string) {
+  const { t } = useI18n();
+  const estimate = useIsEstimate(id);
+  return (back: Back) => t("way.back", { place: t(estimate && backPage(back) === "export" ? "nav.export.estimate" : BACK_NAME[backPage(back)]) });
+}
 /** The link above a page's heading. With `back` it leads to the page that sent the person here for one thing. */
 export function UpLink({ id, back, to, children }: { id: string; back?: Back; to: string; children: ReactNode }) {
-  const { t } = useI18n();
+  const named = useBackName(id);
   return (
     <Link
       to={back ? backPath(id, back) : to}
       className="mb-4 inline-flex items-center gap-1.5 py-1 text-small text-accent underline-offset-4 hover:underline"
     >
       <ArrowLeft aria-hidden="true" className="size-4" />
-      {back ? t("way.back", { place: t(BACK_NAME[backPage(back)]) }) : children}
+      {back ? named(back) : children}
     </Link>
   );
 }
@@ -149,9 +156,10 @@ export function UpLink({ id, back, to, children }: { id: string; back?: Back; to
 export type Way = { to: string; text: string; back?: true };
 export function useWay(id: string, back: Back | undefined) {
   const { t } = useI18n();
+  const named = useBackName(id);
   return (to: string, part: MessageKey): Way =>
     back
-      ? { to: backPath(id, back), text: t("way.back", { place: t(BACK_NAME[backPage(back)]) }), back: true }
+      ? { to: backPath(id, back), text: named(back), back: true }
       : { to, text: t("interview.next", { title: t(part) }) };
 }
 export function WayText({ way }: { way: Way }) {

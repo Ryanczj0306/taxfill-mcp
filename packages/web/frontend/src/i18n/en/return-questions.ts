@@ -65,7 +65,7 @@ export const returnQuestions = {
   "q.citizen_or_work_authorized.prompt.spouse":
     "On the day you file, will your spouse be a US citizen, a US national, or someone who is allowed to work in the US?",
   "q.citizen_or_work_authorized.help":
-    "Allowed to work means having a Social Security number that is valid for work, or being able to get one, for example with a green card or a work visa. If you file after the due date, answer for the due date.",
+    "Allowed to work means having a Social Security number that is valid for work, or being able to get one, for example with a green card or a work visa. If the card says “valid for work only with DHS authorization”, it counts for as long as the permission runs, on OPT for example. If you file after the due date, answer for the due date.",
   "q.citizen_or_work_authorized.why": "Page 1 of the return asks this. The answer changes no amount here.",
   "q.citizen_or_qualified_alien.name": "Citizen, green card or protected status",
   "q.citizen_or_qualified_alien.prompt":
@@ -567,7 +567,7 @@ export const returnQuestions = {
   "q.treaty_investment_rates.prompt":
     "Do you want to claim your country’s treaty rate on dividends, interest or royalties?",
   "q.treaty_investment_rates.help":
-    "Without a treaty the rate for a nonresident is 30%. Many treaties have a lower one. It is for residents of that country, as the treaty means the word.",
+    "Without a treaty the rate for a nonresident is 30%. Many treaties have a lower one. It is for residents of that country, as the treaty means the word. Someone who has moved to the US may no longer be one.",
   "q.treaty_investment_rates.why": "A treaty is used only when you claim it. TaxFill does not choose for you.",
   "q.treaty_investment_rates.option.claim": "Claim the treaty rate",
   "q.treaty_investment_rates.option.claim.hint":
@@ -631,7 +631,7 @@ export const returnQuestions = {
   "q.any_job.name": "A job in {year}",
   "q.any_job.prompt": "Did you have a job with an employer in {year}?",
   "q.any_job.help":
-    "Count every job with a paycheck, also one that has ended. The Form W-2 for {year} comes in January {next}. Until then the latest pay stub is enough.",
+    "Count every job with a paycheck, also one that has ended. The Form W-2 for {year} comes early in {next}. Until then the latest pay stub is enough.",
   "q.any_job.why": "No Form W-2 or pay stub is entered here, and the pay from a job is where most returns start.",
   "q.any_w2.name": "Form W-2 for {year}",
   "q.any_w2.prompt": "Did you get a Form W-2 for {year}?",

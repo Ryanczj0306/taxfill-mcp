@@ -1,6 +1,6 @@
 import { CircleAlert, CircleCheck, CircleDashed, ExternalLink, FileText, Plus } from "lucide-react";
 import { useCallback, useEffect, useRef, useState } from "react";
-import { useApp } from "@/app-context";
+import { useApp, useIsEstimate } from "@/app-context";
 import { ErrorNote, LoadingText, PageHeader, UpLink, useAfterDraw, useWay, WayLink } from "@/components/common";
 import { DocumentForm, draftFrom, isChanged, OtherVersion } from "@/components/documents/document-form";
 import { More } from "@/components/fields";
@@ -13,9 +13,9 @@ import { Dialog } from "@/components/ui/dialog";
 import { Skeleton } from "@/components/ui/skeleton";
 import { keyOr, useI18n } from "@/i18n";
 import { api, ApiError, type DocumentInput, type DocumentKind, type DocumentList, type TaxDocument } from "@/lib/api";
-import { today } from "@/lib/days";
+import { today, w2Day } from "@/lib/days";
 import { draftOf, draftsIn, dropDraft, keepDraft, newDraft, type FormDraft } from "@/lib/document-drafts";
-import { formatMoney, safeUrl } from "@/lib/format";
+import { formatDate, formatMoney, safeUrl } from "@/lib/format";
 import { hasStudent, isMarried } from "@/lib/interview";
 import { checklist, kindForYear } from "@/lib/paper";
 import { documentsPath, filedPath, questionsPath, Link, navigate, withBack, type Back } from "@/lib/router";
@@ -30,9 +30,13 @@ type T = ReturnType<typeof useI18n>["t"];
 const kindName = (t: T, kind: string) => t(keyOr(`kindname.${kind}`, "kindname.other"));
 /** A form goes by its number, a pay stub by its name. */
 const formName = (t: T, kind: string) => (/\d/.test(kind) ? kind : kindName(t, kind));
+/** The Form W-2 is still to come. In the year of an estimate a pay stub stands in for it. */
+const w2Comes = (year: number | undefined): year is number => year !== undefined && today() <= w2Day(year);
 /** When the W-2 comes: for a past year the person already has it. */
-const w2Text = (t: T, year: number) =>
-  t(today() < `${year + 1}-02-01` ? "doc.need.w2_coming" : "doc.need.w2", { year, next: year + 1 });
+const w2Text = ({ t, locale }: Pick<ReturnType<typeof useI18n>, "t" | "locale">, year: number, stub: boolean) =>
+  w2Comes(year)
+    ? t(stub ? "doc.need.w2_stub" : "doc.need.w2_coming", { year, date: formatDate(w2Day(year), locale) })
+    : t("doc.need.w2", { year, next: year + 1 });
 const titleOf = (t: T, { kind, payer }: Pick<TaxDocument, "kind" | "payer">) =>
   payer ? t("doc.title", { kind: formName(t, kind), payer }) : formName(t, kind);
 
@@ -73,6 +77,7 @@ function useDocuments(id: string) {
 export function DocumentsPage({ id, doc, kind, back }: { id: string; doc?: string; kind?: string; back?: Back }) {
   const { t } = useI18n();
   const { list, kinds, married, student, year, error, load, add } = useDocuments(id);
+  const estimate = useIsEstimate(id);
   const to = useTo(id, back);
   // Every address has a form of its own. Only a new document keeps the one it has when the first save moves it to its own
   // address: somebody may be typing in it.
@@ -102,7 +107,7 @@ export function DocumentsPage({ id, doc, kind, back }: { id: string; doc?: strin
       </>
     );
   else if (doc === undefined) page = <DocumentsList id={id} list={list} kinds={kinds} student={student} year={year} onDeleted={load} back={back} />;
-  else if (doc === "new" && kind === undefined) page = <Picker to={to} kinds={kinds} />;
+  else if (doc === "new" && kind === undefined) page = <Picker to={to} kinds={kinds} stubs={estimate && w2Comes(year)} />;
   else {
     const document = list.documents.find((d) => d.id === doc);
     const wanted = kinds.find((k) => k.kind === (document ? document.kind : doc === "new" ? kind : undefined));
@@ -144,6 +149,8 @@ export function DocumentsPage({ id, doc, kind, back }: { id: string; doc?: strin
 }
 
 function summaryOf(t: T, doc: TaxDocument): string | undefined {
+  if (doc.kind === "paystub" && typeof doc.boxes.gross_ytd === "string")
+    return t("answer.pair", { name: t("paystub.ytd", { name: t("paystub.gross") }), value: formatMoney(doc.boxes.gross_ytd) });
   const box = MAIN_BOX[doc.kind];
   const amount = box !== undefined ? doc.boxes[box] : undefined;
   return typeof amount === "string" ? t("doc.main_amount", { box: box ?? "", amount: formatMoney(amount) }) : undefined;
@@ -166,9 +173,11 @@ function DocumentsList({
   onDeleted: () => Promise<void>;
   back?: Back;
 }) {
-  const { t } = useI18n();
+  const { t, locale } = useI18n();
   const to = useTo(id, back);
   const way = useWay(id, back);
+  const estimate = useIsEstimate(id);
+  const stubs = estimate && w2Comes(year);
   const [target, setTarget] = useState<TaxDocument>();
   const [, redraw] = useState(0);
   const checkup = useIsCheckup(id);
@@ -181,7 +190,7 @@ function DocumentsList({
     <>
       <PageHeader
         title={t("nav.documents")}
-        intro={t("doc.intro")}
+        intro={t(estimate ? "doc.intro.estimate" : "doc.intro")}
         aside={
           documents.length > 0 && (
             <Button asChild>
@@ -233,14 +242,23 @@ function DocumentsList({
             <FileText aria-hidden="true" className="mx-auto mb-3 size-8 text-accent" />
             <CardTitle>{t("doc.empty.title")}</CardTitle>
             <p className="mx-auto mt-2 max-w-[30rem] text-small text-muted">
-              {sentences([t("doc.empty.body"), ...(year !== undefined ? [w2Text(t, year)] : [])])}
+              {stubs
+                ? t("doc.empty.stub", { year, date: formatDate(w2Day(year), locale) })
+                : sentences([t("doc.empty.body"), ...(year !== undefined ? [w2Text({ t, locale }, year, false)] : [])])}
             </p>
-            <Button asChild className="mt-5">
-              <Link to={to("new")}>
-                <Plus aria-hidden="true" />
-                {t("doc.add")}
-              </Link>
-            </Button>
+            <div className="mt-5 flex flex-wrap justify-center gap-3">
+              {stubs && (
+                <Button asChild>
+                  <Link to={to("new", "paystub")}>{t("doc.enter_stub")}</Link>
+                </Button>
+              )}
+              <Button asChild variant={stubs ? "outline" : "primary"}>
+                <Link to={to("new")}>
+                  <Plus aria-hidden="true" />
+                  {t("doc.add")}
+                </Link>
+              </Button>
+            </div>
           </Card>
         ) : (
           <section>
@@ -296,7 +314,7 @@ function DocumentsList({
             </ul>
           </section>
         )}
-        <Checklist to={to} list={list} kinds={kinds} student={student} year={year} />
+        <Checklist to={to} list={list} kinds={kinds} student={student} year={year} stubs={stubs} />
         {(checkup || prepared || back) && documents.length > 0 && (
           <p>
             <WayLink way={prepared ? way(questionsPath(id), "checkup.part.questions") : way(filedPath(id), "checkup.part.filed")} />
@@ -320,16 +338,20 @@ function Checklist({
   kinds,
   student,
   year,
+  stubs,
 }: {
   to: ReturnType<typeof useTo>;
   list: DocumentList;
   kinds: DocumentKind[];
   student?: boolean;
   year?: number;
+  /** A pay stub can stand in for the Form W-2 for now. */
+  stubs: boolean;
 }) {
-  const { t } = useI18n();
+  const { t, locale } = useI18n();
+  const entered = list.documents.some(({ kind }) => kind === "paystub");
   const when = (kind: string, can: boolean) =>
-    kind === "W-2" && year !== undefined ? w2Text(t, year) : t(kind === "1042-S" ? "doc.need.1042s" : can ? "doc.need.enter" : "doc.need.at_hand");
+    kind === "W-2" && year !== undefined ? w2Text({ t, locale }, year, stubs && entered) : t(kind === "1042-S" ? "doc.need.1042s" : can ? "doc.need.enter" : "doc.need.at_hand");
   return (
     <section>
       <h2 className="text-heading font-semibold">{t("doc.checklist")}</h2>
@@ -343,19 +365,28 @@ function Checklist({
           return (
             <li key={kind + status} className="flex items-start gap-3 px-4 py-3.5 sm:px-5">
               <Icon aria-hidden="true" className={have ? "mt-0.5 size-5 shrink-0 text-accent" : "mt-0.5 size-5 shrink-0 text-muted"} />
-              <div className="min-w-0 flex-1">
-                <p className="font-medium">{can ? [...new Set([formName(t, kind), kindName(t, kind)])].join(" · ") : about === "need.other" ? kind : t(about)}</p>
-                <p className="text-fine text-muted">
-                  {have ? t("doc.need.have") : when(kind, can)}
-                </p>
+              <div className="flex min-w-0 flex-1 flex-wrap items-start gap-x-4 gap-y-3">
+                <div className="min-w-0 flex-1 basis-48">
+                  <p className="font-medium">{can ? [...new Set([formName(t, kind), kindName(t, kind)])].join(" · ") : about === "need.other" ? kind : t(about)}</p>
+                  <p className="text-fine text-muted">
+                    {have ? t("doc.need.have") : when(kind, can)}
+                  </p>
+                </div>
+                {!have && can && (
+                  <div className="flex shrink-0 flex-wrap gap-2">
+                    {kind === "W-2" && stubs && !entered && (
+                      <Button asChild variant="outline">
+                        <Link to={to("new", "paystub")}>{t("doc.enter_stub")}</Link>
+                      </Button>
+                    )}
+                    <Button asChild variant={kind === "W-2" && stubs && !entered ? "ghost" : "outline"}>
+                      <Link to={to("new", kind)} aria-label={t("doc.enter_label", { kind: formName(t, kind) })}>
+                        {t("doc.enter")}
+                      </Link>
+                    </Button>
+                  </div>
+                )}
               </div>
-              {!have && can && (
-                <Button asChild variant="outline" className="shrink-0">
-                  <Link to={to("new", kind)} aria-label={t("doc.enter_label", { kind: formName(t, kind) })}>
-                    {t("doc.enter")}
-                  </Link>
-                </Button>
-              )}
             </li>
           );
         })}
@@ -364,8 +395,9 @@ function Checklist({
   );
 }
 
-function Picker({ to, kinds }: { to: ReturnType<typeof useTo>; kinds: DocumentKind[] }) {
+function Picker({ to, kinds, stubs }: { to: ReturnType<typeof useTo>; kinds: DocumentKind[]; stubs: boolean }) {
   const { t } = useI18n();
+  const first = [...kinds.filter(({ kind }) => stubs && kind === "paystub"), ...kinds.slice(0, COMMON)];
   const item = (kind: DocumentKind, big: boolean) => (
     <li key={kind.kind}>
       <Link
@@ -387,10 +419,10 @@ function Picker({ to, kinds }: { to: ReturnType<typeof useTo>; kinds: DocumentKi
   return (
     <>
       <PageHeader title={t("doc.pick.title")} intro={t("doc.pick.intro")} />
-      <ul className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">{kinds.slice(0, COMMON).map((kind) => item(kind, true))}</ul>
+      <ul className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">{first.map((kind) => item(kind, true))}</ul>
       <h2 className="mt-10 mb-3 text-heading font-semibold">{t("doc.pick.others")}</h2>
       <ul className="divide-y divide-line overflow-hidden rounded-2xl border border-line bg-surface">
-        {kinds.slice(COMMON).map((kind) => item(kind, false))}
+        {kinds.filter((kind) => !first.includes(kind)).map((kind) => item(kind, false))}
       </ul>
       <p className="mt-4 text-small text-muted">{t("doc.pick.not_listed")}</p>
     </>
@@ -480,7 +512,9 @@ function Editor({
     after(() => window.document.querySelector<HTMLElement>("main h1")?.focus());
   };
   const odd = document ? document.checks.length + document.missing.length : 0;
-  const source = safeUrl(kind.source_url);
+  const stub = kind.kind === "paystub";
+  // A paper without a number of its own has no page there.
+  const source = /\d/.test(kind.kind) ? safeUrl(kind.source_url) : undefined;
   return (
     <>
       <PageHeader
@@ -514,8 +548,8 @@ function Editor({
           </div>
         )}
         <div className="flex flex-wrap items-center gap-x-6">
-          <More summary={t("doc.copy_help")}>
-            <p>{t("doc.copy_help.body")}</p>
+          <More summary={t(stub ? "doc.copy_help.paystub" : "doc.copy_help")}>
+            <p>{t(stub ? "doc.copy_help.paystub.body" : "doc.copy_help.body")}</p>
           </More>
           {source && (
             <a
@@ -552,7 +586,7 @@ function Editor({
             }
           }
         >
-          {turn > 0 && !changed && <p>{t(odd === 0 ? "doc.saved.none" : "doc.saved.look")}</p>}
+          {turn > 0 && !changed && <p>{t(odd > 0 ? "doc.saved.look" : stub ? "doc.saved.paystub" : "doc.saved.none")}</p>}
         </DocumentForm>
       </div>
       <DeleteDocumentDialog

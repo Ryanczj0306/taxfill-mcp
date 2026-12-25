@@ -24,13 +24,13 @@ from taxfill_web import history, packets
 from taxfill_web.personal import inputs
 
 FIXTURE = Path(__file__).resolve().parents[1] / "frontend" / "tests" / "forms.fixture.json"
-YEAR = 2025
+YEARS = sorted(packet.CELL_RULES)
 # What a call of the packet's builder is given that is no parameter of the code.
 OWN = {"hand": {"needed", "key"}, "ask": {"person", "fits", "options"}, "statement": {"signed"}, "note": set()}
 # Given as ``**`` something, or with a code in a variable, so that the search below cannot see it.
 SPREAD = {"withholding_beside_25d": {"amount"}, "treaty_wages": {"article", "country"},
           **dict.fromkeys(("school", "program_director", "teaching_institution"), {"family"})}
-# The lines of these forms are in checkup.fixture.json.
+# The amounts of these forms are in checkup.fixture.json, for both years.
 NAMED = {"f1040", "f1040nr", "sched_1", "sched_1a", "sched_2", "sched_3", "sched_a", "sched_a_nr", "sched_b", "sched_d", "sched_nec",
          "sched_8812", "f8949", "f8959", "f8960", "f2441", "f8863"}
 
@@ -46,20 +46,26 @@ def params(kind: str, known: set[str]) -> dict[str, list[str]]:
     return {code: sorted(found[code]) for code in sorted(known)}
 
 
-def lines(form: str) -> dict[str, list[str]]:
+def lines(form: str, year: int) -> dict[str, list[str]]:
     """``cells``: what can be filled and looked at. ``pen``: what is named as a place to write by hand."""
-    ways = {line: {rule.how for rule in rules} for line, rules in packet.cell_rules(YEAR, form).items()}
-    money = [] if form in NAMED else [field.line for field in federal_pack(form, YEAR).fields if field.type == "money"]
+    ways = {line: {rule.how for rule in rules} for line, rules in packet.cell_rules(year, form).items()}
+    money = [] if form in NAMED else [field.line for field in federal_pack(form, year).fields if field.type == "money"]
     return {"cells": [*(line for line, how in ways.items() if how & {"calculator", "facts", "question", "scope"}), *money],
             "pen": [line for line, how in ways.items() if "by_hand" in how]}
+
+
+def personal() -> set[str]:
+    """The names of the details that somebody types only for the paper."""
+    rules = [rule for year in YEARS for form in packet.CELL_RULES[year] for of in packet.cell_rules(year, form).values() for rule in of]
+    whose = [f"dependent_1{rule.what}" if rule.what.startswith(".") else rule.what for rule in rules if rule.how == "personal"]
+    return {"home_address", *(name for what in whose for name in inputs(what))}
 
 
 def codes() -> dict:
     asked = params("ask", set(PAPER_QUESTIONS))
     return {
-        "forms": {form: lines(form) for form in packet.CELL_RULES[YEAR]},
-        "personal": sorted({*(name for form in packet.CELL_RULES[YEAR] for rules in packet.cell_rules(YEAR, form).values()
-                              for rule in rules if rule.how == "personal" for name in inputs(rule.what if rule.what[0] != "." else f"dependent_1{rule.what}")), "home_address"}),
+        "forms": {str(year): {form: lines(form, year) for form in packet.CELL_RULES[year]} for year in YEARS},
+        "personal": sorted(personal()),
         "paper_questions": [
             {"id": q.id, "control": q.control, "options": list(q.options), "optional": q.optional,
              "params": ["year", *asked[q.id]], "columns": [
@@ -102,8 +108,11 @@ def test_the_searches_above_still_find_something():
     assert found["packet_notes"]["treaty_residence_differs"] == ["residence", "treaty"]
     asked = {q["id"]: q for q in found["paper_questions"]}
     assert asked["other_citizenships"]["params"] == ["year", "country"] and len(asked["last_return"]["columns"]) > 1
-    assert "25a" not in found["forms"]["f1040"]["cells"] and "digital_assets.no" in found["forms"]["f1040"]["cells"]
-    assert "a" in found["forms"]["sched_oi"]["cells"] and found["forms"]["f8843"]["pen"] == ["3b"]
+    last, now = found["forms"]["2025"], found["forms"]["2026"]
+    assert "25a" not in last["f1040"]["cells"] and "digital_assets.no" in last["f1040"]["cells"]
+    assert "a" in last["sched_oi"]["cells"] and last["f8843"]["pen"] == ["3b"]
+    assert "4a.i" in now["sched_1a"]["cells"] and "8.yes" in now["sched_3a"]["cells"] and "sched_3a" not in last
+    assert "f1040x" in last and "f1040x" not in now  # nothing of 2026 was sent that could be corrected
     assert {"taxpayer.tax_id", "address.zip", "bank.account"} <= set(found["personal"])
     assert found["states"][0] == "open" and set(found["events"]) >= {"made", "sent", "paid", "exported"}
 

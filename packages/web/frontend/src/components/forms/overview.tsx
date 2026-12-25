@@ -7,7 +7,7 @@ import { handList, handPlaces, handText } from "@/components/export/hand";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { isFiling, STATEMENT_LINE, type Goal, type Sheet } from "@/lib/forms";
-import { backTo, exportPath, formsPath, Link, paperPath, withBack } from "@/lib/router";
+import { backTo, exportPath, formsPath, Link, paperPath, stepsPath, withBack } from "@/lib/router";
 import type { Facts } from "./facts";
 import { addressOf, itemsAt, leftAt, nextLeft, type Stop } from "./order";
 import { StateMark } from "./state";
@@ -25,14 +25,19 @@ export function Overview({ f, stops, note }: { f: Facts; stops: Stop[]; note?: R
   const other = view.goals.find((goal): goal is "compare" | "amend" => goal !== view.goal && (goal === "compare" || goal === "amend"));
   const [unchecked, setUnchecked] = useState(false);
   const hand = handList(view);
+  const estimate = view.goal === "estimate";
+  const drafts = view.notes.find(({ code }) => code === "drafts_used")?.params.forms;
+  const questions = { to: withBack(paperPath(f.id, undefined, f.goal), backTo("forms", f.goal)), text: t("forms.questions.go") };
   const actions = [
-    ...(view.questions_open > 0 ? [{ to: withBack(paperPath(f.id, undefined, f.goal), backTo("forms", f.goal)), text: t("forms.questions.go") }] : []),
+    ...(view.questions_open > 0 && !estimate ? [questions] : []),
     ...(next ? [{ to: f.path(next.at), text: t(progress.checked > 0 ? "forms.go_on" : "forms.start") }] : []),
-    ...(!next || progress.checked > 0 ? [{ to: exportPath(f.id, f.goal), text: t("forms.export") }] : []),
+    // An estimate can be saved as it is.
+    ...(!next || progress.checked > 0 || estimate ? [{ to: exportPath(f.id, f.goal), text: t(estimate ? "nav.export.estimate" : "forms.export") }] : []),
+    ...(!next && estimate ? [{ to: stepsPath(f.id), text: t("steps.title.estimate") }] : []),
   ];
   return (
     <>
-      <PageHeader title={t("nav.forms")} intro={view.sheets.length > 0 ? t(INTRO[view.goal]) : undefined} />
+      <PageHeader title={t("nav.forms")} intro={view.sheets.length > 0 ? t(INTRO[view.goal], { year: view.year }) : undefined} />
       {note && <div className="mb-6 empty:hidden">{note}</div>}
       {view.sheets.length === 0 ? (
         <div className="space-y-6">
@@ -54,8 +59,16 @@ export function Overview({ f, stops, note }: { f: Facts; stops: Stop[]; note?: R
             <div aria-hidden="true" className="h-1.5 overflow-hidden rounded-full bg-sunken">
               <div className="h-full bg-accent" style={{ width: `${progress.items === 0 ? 100 : (progress.checked / progress.items) * 100}%` }} />
             </div>
+            {estimate && (
+              <p className="max-w-[42rem]">
+                {f.sentences([
+                  ...(next ? [t("forms.estimate.optional")] : []),
+                  t(view.notes.some(({ code }) => code === "projected_from_paystub") ? "forms.estimate.w2" : "forms.estimate.later"),
+                ])}
+              </p>
+            )}
             {/* An answer can bring new places to look at, so the open questions come first. */}
-            {view.questions_open > 0 && <p>{view.questions_open === 1 ? t("forms.questions.one") : t("forms.questions", { count: view.questions_open })}</p>}
+            {view.questions_open > 0 && !estimate && <p>{view.questions_open === 1 ? t("forms.questions.one") : t("forms.questions", { count: view.questions_open })}</p>}
             <div className="flex flex-wrap gap-3">
               {actions.map(({ to, text }, i) => (
                 <Button key={to} asChild variant={i === 0 ? "primary" : "outline"}>
@@ -63,6 +76,12 @@ export function Overview({ f, stops, note }: { f: Facts; stops: Stop[]; note?: R
                 </Button>
               ))}
             </div>
+            {view.questions_open > 0 && estimate && (
+              <div>
+                <p>{t(view.questions_open === 1 ? "forms.questions.estimate_one" : "forms.questions.estimate", { count: view.questions_open })}</p>
+                <GoLink go={questions} />
+              </div>
+            )}
           </Card>
 
           {broken.length > 0 && (
@@ -84,7 +103,7 @@ export function Overview({ f, stops, note }: { f: Facts; stops: Stop[]; note?: R
             <p className="max-w-[42rem] text-muted">{t("forms.sheets.hint")}</p>
             <ul className="divide-y divide-line rounded-2xl border border-line bg-surface">
               {view.sheets.map((sheet) => (
-                <SheetRow key={sheet.key} f={f} sheet={sheet} stops={stops.filter((stop) => stop.sheet === sheet.key)} />
+                <SheetRow key={sheet.key} f={f} sheet={sheet} draft={Array.isArray(drafts) && drafts.includes(sheet.form)} stops={stops.filter((stop) => stop.sheet === sheet.key)} />
               ))}
             </ul>
           </Section>
@@ -102,8 +121,9 @@ export function Overview({ f, stops, note }: { f: Facts; stops: Stop[]; note?: R
             </Section>
           )}
 
-          {hand.length > 0 && isFiling(view.goal) && (
-            <Section id="forms-hand" title={t("forms.hand.title")}>
+          {hand.length > 0 && (isFiling(view.goal) || estimate) && (
+            <Section id="forms-hand" title={t(estimate ? "forms.hand.title.estimate" : "forms.hand.title")}>
+              {estimate && <p className="max-w-[42rem] text-muted">{t("forms.hand.body.estimate")}</p>}
               <ul className="space-y-3">
                 {hand.map((entry) => (
                   <li key={entry.code} className="border-l-2 border-line pl-4">
@@ -162,7 +182,7 @@ function Row({ to, title, sub, children }: { to: string; title: string; sub?: st
   );
 }
 
-function SheetRow({ f, sheet, stops }: { f: Facts; sheet: Sheet; stops: Stop[] }) {
+function SheetRow({ f, sheet, draft, stops }: { f: Facts; sheet: Sheet; draft: boolean; stops: Stop[] }) {
   const { t, view } = f;
   const left = stops.reduce((sum, stop) => sum + leftAt(stop).length, 0);
   const failed = stops.flatMap(({ cells }) => cells).filter(({ state }) => state === "failed").length;
@@ -171,9 +191,10 @@ function SheetRow({ f, sheet, stops }: { f: Facts; sheet: Sheet; stops: Stop[] }
     sheet.role === "statement" ? t("forms.role.statement")
     : view.goal === "amend" && sheet.role === "return" ? t("forms.role.behind")
     : undefined;
+  const sub = [role, draft && t("forms.role.draft")].filter(Boolean).join(" · ");
   const title = sheet.copy > 1 ? `${f.formTitle(sheet.form)} (${sheet.copy})` : f.formTitle(sheet.form);
   return (
-    <Row to={f.path(sheet.key)} title={title} sub={role}>
+    <Row to={f.path(sheet.key)} title={title} sub={sub}>
       {failed > 0 && <StateMark state="failed" text={t("forms.sheet.failed", { count: failed })} />}
       {left > 0 ? (
         <StateMark state="open" text={t("forms.sheet.left", { count: left })} />
