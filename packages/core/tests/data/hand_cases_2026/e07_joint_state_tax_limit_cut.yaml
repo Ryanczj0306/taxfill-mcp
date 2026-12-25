@@ -1,0 +1,201 @@
+id: e07_joint_state_tax_limit_cut
+scope: resident_common
+story: 'Married couple with 560,000 of wages: the 2026 state tax limit is cut by 30% of the income over 505,000. They
+  also owe Additional Medicare Tax, which has a new place on Schedule 2.'
+facts:
+  tax_year: 2026
+  filing_status: married filing jointly
+  people:
+  - name: Mona
+    born: '1979-04-02'
+    status: U.S. citizen, in the U.S. all of 2026
+    ssn: valid for work, issued before the due date
+    blind: false
+  - name: Nils
+    born: '1980-12-15'
+    status: U.S. citizen, in the U.S. all of 2026
+    ssn: valid for work, issued before the due date
+    blind: false
+  residency: U.S. citizen(s) or full-year resident(s) as stated under people
+  documents:
+  - form: W-2
+    for: Mona
+    box_1: 330000
+    box_2: 77000
+    box_3: 184500
+    box_4: 11439.0
+    box_5: 330000
+    box_6: 5955.0
+    box_16: 330000
+    box_17: 19000
+  - form: W-2
+    for: Nils
+    box_1: 230000
+    box_2: 43000
+    box_3: 184500
+    box_4: 11439.0
+    box_5: 230000
+    box_6: 3605.0
+    box_16: 230000
+    box_17: 12000
+  - form: real estate tax bill, main home, paid in 2026
+    for: Mona and Nils
+    amount: 14000
+  - form: '1098'
+    for: Mona and Nils
+    box_1: 17990
+    box_2: 520000
+    note: one loan, used only to buy the main home, taken out in 2020
+  answers:
+    can_be_claimed_as_dependent: false
+    digital_assets: false
+    foreign_accounts: false
+    main_home_in_us_more_than_half_of_2026: true
+    citizen_or_work_authorized_when_filing: true
+    spouse_itemizes_separately: false
+    estimated_tax_paid: 0
+    other_income: none
+    itemize: itemized deductions are larger
+expected:
+  form: '1040'
+  lines:
+    1a: 560000
+    1z: 560000
+    '9': 560000
+    11a: 560000
+    11b: 560000
+    12e: 41890
+    '14': 41890
+    '15': 518110
+    '16': 118877
+    '18': 118877
+    '22': 118877
+    '23': 2790
+    24a: 121667
+    24c: 121667
+    25a: 120000
+    25c: 1440
+    25d: 121440
+    '33': 121440
+    '37': 227
+  schedule_a:
+    5a: 31000
+    5b: 14000
+    5d: 45000
+    5e: 23900
+    '7': 23900
+    8a: 17990
+    8e: 17990
+    '10': 17990
+    '18': 41890
+  state_and_local_tax_deduction_worksheet:
+    '1': 40400
+    '2': 560000
+    3e: 0
+    '4': 560000
+    '5': 505000
+    '6': 55000
+    '7': 16500
+    '8': 23900
+    '9': 23900
+    '10': 23900
+  itemized_deduction_worksheet_line_18:
+    '1': 41890
+    '2': 560000
+    '3': 0
+    '4': 560000
+    '5': 768700
+    '6': 'No'
+  schedule_2:
+    17b: 2790
+    17d: 2790
+    '20': 2790
+    '21': 2790
+  form_8959:
+    '1': 560000
+    '4': 560000
+    '5': 250000
+    '6': 310000
+    '7': 2790
+    '12': 2790
+    '19': 9560
+    '20': 560000
+    '21': 8120
+    '22': 1440
+    '24': 1440
+  form_8960:
+    '8': 0
+    '12': 0
+    '13': 560000
+    '14': 250000
+    '15': 310000
+    '16': 0
+    '17': 0
+  amount_owed: 227
+  cells_by_pack_key:
+    f1040:
+      main_home_in_us: true
+      filing_status.mfj: true
+      digital_assets.no: true
+      citizen_or_work_authorized.you.yes: true
+      citizen_or_work_authorized.spouse.yes: true
+    sched_a:
+      18.may_be_limited: true
+working:
+- 'Form 8960 goes along although its tax is 0: "Attach Form 8960 to your return if your modified adjusted gross income
+  (MAGI) is greater than the applicable threshold amount" (draft Instructions for Form 8960 (2026), p. 1, Who Must File). No
+  investment income: lines 8, 12, 16 and 17 are 0; line 15 is 560,000 - 250,000 = 310,000; Schedule 2 line 6 stays blank.
+  Left out of this key until 2026-12-24.'
+- 'Line 1a/1z/9/11a/11b: 330,000 + 230,000 = 560,000'
+- 'Schedule A line 5a: 19,000 + 12,000 = 31,000; line 5b = 14,000; line 5d = 45,000'
+- 'State and Local Tax Deduction Worksheet (draft Instructions for Schedule A p. 8; IRC 164(b)(7)(B)): 560,000 - 505,000
+  = 55,000; x 30% = 16,500; 40,400 - 16,500 = 23,900, more than 10,000; line 5e = smaller of 23,900 and 45,000 = 23,900'
+- 'Source of the 40,400 and the 505,000: IRC 164(b)(7)(A)(ii) and (B)(ii)(II), Publication 505 (2026) p. 3 and Form
+  W-4 (2026) p. 4 line 6b, all final. The final Form 1040-ES (2026) p. 4 still prints the 2025 amounts, 40,000 and
+  500,000: do not use them'
+- Schedule A lines 8a, 8e and 10 = 17,990
+- 'Schedule A line 18: 560,000 is more than 384,350, so "Yes" and the Itemized Deduction Worksheet (draft Instructions
+  for Schedule A p. 14): 560,000 is not more than 768,700 for a joint return, so nothing is cut (same amount in Publication
+  505 (2026) p. 37, Worksheet 2-6): 23,900 + 17,990 = 41,890 -> Form 1040 line 12e (standard deduction 32,200)'
+- 'Line 15: 560,000 - 41,890 = 518,110'
+- 'Line 16: Tax Computation Worksheet, Section B, over 512,450 but not over 768,700: 518,110 x 35% = 181,338.50 less
+  62,461.50 = 118,877.00 (Publication 1040 (2026) p. 14). Check: 116,896 + 35% x 5,660 = 118,877 (Rev. Proc. 2025-32
+  sec. 4.01)'
+- 'Form 8959 (2026): line 4 = 560,000; line 5 = 250,000; line 7 = 310,000 x 0.9% = 2,790.00; line 12 = 2,790 -> Schedule
+  2 line 17b (in 2025: line 18 -> Schedule 2 line 11)'
+- 'Schedule 2: 17b = 2,790; 17d = 2,790; 20 = 2,790; 21 = 15 + 20 = 2,790 -> Form 1040 line 23'
+- 'W-2 box 6: 330,000 x 1.45% + 130,000 x 0.9% = 4,785 + 1,170 = 5,955; 230,000 x 1.45% + 30,000 x 0.9% = 3,335 +
+  270 = 3,605'
+- 'Form 8959 Part V: line 19 = 9,560; line 21 = 560,000 x 1.45% = 8,120; line 22 = line 24 = 1,440 -> Form 1040 line
+  25c'
+- 'Line 24a: 118,877 + 2,790 = 121,667 = line 24c; line 25d: 120,000 + 1,440 = 121,440; line 37: 121,667 - 121,440
+  = 227 owed'
+- 'Alternative minimum tax, check only: 518,110 + 23,900 = 542,010; less 140,200 = 401,810 (the exemption is cut only
+  from 1,000,000); x 28% - 4,890 = 107,616.80, less than 118,877, so none (Rev. Proc. 2025-32 sec. 4.10, pp. 16-17;
+  Form 6251 (2026))'
+- 'No net investment income tax: there is no investment income'
+refuse: []
+doubts:
+- Schedule A and its worksheets are still drafts (December 2026). The amounts are final; the line numbers have to
+  be checked once the final Schedule A is out.
+must_not_be:
+- line 5e = 40,400 (limit not cut)
+- line 5e = 22,000 (the 2025 limit 40,000 cut from 500,000)
+- Additional Medicare Tax on Schedule 2 line 11 (in 2026 that line is for self-employment income only)
+- the 1,440 of box 6 left out of line 25c
+basis:
+  final:
+  - Form 1040 (2026), final, created 11/17/26 (irs-prior/f1040--2026.pdf)
+  - Schedule 2 (Form 1040) (2026), final, created 4/27/26
+  - Form 8959 (2026), final, created 5/27/26
+  - Rev. Proc. 2025-32 (irs-drop/rp-25-32.pdf) sec. 4.01, 4.10 and 4.14
+  - 'Publication 1040 (2026), Aug 28, 2026: Tax Table pp. 2-13, Tax Computation Worksheet pp. 14-15, EIC Table pp.
+    16-27 (irs-prior/p1040--2026.pdf)'
+  - Publication 505 (2026), final, Mar 31, 2026 (irs-prior/p505--2026.pdf) pp. 2, 3 and 37
+  - Form W-4 (2026), final, created 12/8/25 (irs-prior/fw4--2026.pdf) p. 4
+  - IRC 164(b)(7), 68, 3101(b)(2) (uscode.house.gov)
+  - Instructions for Forms W-2 and W-3 (2026), Jan 29, 2026 (irs-prior/iw2w3--2026.pdf) p. 19 (boxes 4 and 6)
+  draft:
+  - Schedule A (Form 1040) (2026), DRAFT created 12/9/26 (irs-dft/f1040sa--dft.pdf)
+  - Instructions for Schedule A (Form 1040) (2026), DRAFT of Dec 8, 2026 (irs-dft/i1040sca--dft.pdf) pp. 7-8 and 14
+  - Instructions for Form 8960 (2026), DRAFT of Dec 14, 2026 (irs-dft/i8960--dft.pdf) p. 1

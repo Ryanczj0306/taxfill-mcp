@@ -14,7 +14,7 @@ files in [`skills/`](../skills/) teach this flow, with copy-paste recipes per sc
 |---|---|
 | `intake_checklist` | Next interview questions + required documents. The empty-profile result carries the onboarding `worksheet` and `example_profile` (the profile's exact shape); each question's `answers_into` is the exact field path; `ready_to_fill` waits for the deductions-and-payments answers (`ready_to_fill_blockers`), and for a settled residency (`residency.undetermined`); a dual-status year routes to `calc` op `dual_status_return` inside its TY2025 wage-only bounds (`residency.dual_status_return` until the inputs it lists are recorded) and is refused outside them, with the failed bound named (`residency.dual_status_unsupported`); a possible First-Year Choice is a note, never an election — the same answer `estimate_refund` gives |
 | `list_document_kinds` | The supported tax-document types (no argument: an index with box counts) and, with `kind` (one kind or a list), their official box layouts — read the kind you hold before `extract_document` |
-| `extract_document` | Structure + validate your reading of a W-2/1099/1098/1042-S/etc. into provenance-tagged fields; `fields` echoes the boxes you passed plus missing required ones (`echo_all=True`: every layout box) |
+| `extract_document` | Structure + validate your reading of a W-2/1099/1098/1042-S/etc. into provenance-tagged fields; `fields` echoes the boxes you passed plus missing required ones (`echo_all=True`: every layout box). Pass `tax_year`: box numbers and codes are read as on that year's form (box 11 of a 2021 Form 1099-DIV is box 12 of today's) |
 | `residency` | Federal NRA/RA/dual-status via the Substantial Presence Test, work shown |
 | `state_scope` | Which states to file, in what role, with which forms and candidate benefits |
 | `list_forms` / `get_form_map` | Discover form packs; line-to-field maps + math relations + page-header `mirrors` (the templates fill_form builds) + `unfillable_lines` (printed lines the blank cannot take, to hand-write; `fill_form` refuses them and `verify_form` counts the amount declared in `expected`). With `form="unmapped"`: a no-pack blank's fields, pack-blind anchors and a numbered sweep page (see [Forms with no pack](#forms-with-no-pack-formunmapped)) |
@@ -27,7 +27,7 @@ files in [`skills/`](../skills/) teach this flow, with copy-paste recipes per sc
 | `compare_scenarios` | Two or more what-if scenarios diffed against the first, with an exact per-slot ledger and a sequential input walk that telescopes to the headline delta |
 | `get_sources` | Ranked official .gov sources per topic (freshness protocol) |
 | `filing_summary` | Plain-language bottom line per jurisdiction before printing |
-| `file_and_pay` | Personalized pay/print/sign/assemble/mail checklist |
+| `file_and_pay` | Personalized pay/print/sign/assemble/mail checklist for a return, Form 843, 8843, 4868 (extension) or 1040-ES (estimated tax voucher); a form name it does not know gets no address and a sentence that says why |
 | `hand_fill_worksheet` | A line→value worksheet for the print-only state forms (CT, HI, NM, SC; WV for TY2025) and FinCEN Form 114, which have no fillable AcroForm |
 | `workspace_save` / `workspace_load` | Persist and resume the intake profile in the local workspace (`~/taxfill-workspace/<year>/`) |
 | `workspace_record_position` / `workspace_reconcile` | Record each decided position with its authority, then generate RECONCILIATION.md and CHECKLIST.md |

@@ -28,6 +28,8 @@ const BESIDE: Record<string, string[]> = {
 /** Texts of an area that stand beside its codes and belong to none. */
 const EXTRA: Record<string, RegExp> = {
   deadline: /\.(passed|ahead)$/,
+  // the sentence of one box of one form, and of a box without a number, as on a pay stub
+  problem: /^(document_box_missing|box_not_readable)\.[^.]+\.\w+$|\.(named|current|ytd)$/,
   diff: /^(other|follows\.(unchecked|too)|age_or_blindness\.hint|child_credit_used|state_tax_limit_reduced\.half|seems)$/,
 };
 
@@ -76,11 +78,22 @@ test("every question has its words", () => {
   for (const key of mine.filter((k) => k.startsWith("q."))) expect(known, key).toContain(key.split(".")[1]);
 });
 
+const OF_A_PAY_STUB = ["job_goes_on", "job_last_day", "pay_frequency", "usual_gross_pay", "last_pay_day"];
+
+test("a question about a pay stub says which one", () => {
+  for (const id of OF_A_PAY_STUB) {
+    expect(fixture.questions.map((q) => q.id)).toContain(id);
+    expect(placeholders(`q.${id}.prompt`), id).toContain("document");
+  }
+});
+
 test("a question names only what the page knows", () => {
   const special: Record<string, string[]> = {
     same_document: ["document", "other"],
     student_wages_on_w2: ["document"],
     student_arrival_in_time: ["from_year"],
+    same_job: ["document", "other"],
+    ...Object.fromEntries(OF_A_PAY_STUB.map((id) => [id, ["document"]])),
   };
   for (const key of mine.filter((k) => k.startsWith("q."))) {
     const allowed = ["year", "next", ...(special[key.split(".")[1]!] ?? [])];
@@ -142,28 +155,44 @@ test("law that is not settled is the person's own position", () => {
 
 test("every line has a name in both languages, and no name is left over", () => {
   const used = new Set<string>();
-  for (const [form, lines] of Object.entries(fixture.lines))
-    for (const line of lines) {
-      const found = lineName(form, line);
-      expect(found, `${form}.${line}`).toBeDefined();
+  const forms = [[2025, fixture.lines], [2026, fixture.lines_2026]] as const;
+  for (const [year, lines] of forms.flatMap(([year, all]) => Object.entries(all).map((entry) => [year, entry] as const)))
+    for (const line of lines[1]) {
+      const at = `${lines[0]}.${line} (${year})`;
+      const found = lineName(lines[0], line, year);
+      expect(found, at).toBeDefined();
       used.add(found!.name);
       if (found!.column) used.add(found!.column);
-      expect(Object.keys(found!.params), `${form}.${line}`).toEqual(placeholders(found!.name));
+      expect(Object.keys(found!.params), at).toEqual(placeholders(found!.name));
     }
   for (const key of Object.keys(linesEn)) expect(used, key).toContain(key);
-  for (const [form, lines] of Object.entries(fixture.key_lines)) for (const line of lines) expect(lineName(form, line)).toBeDefined();
+  for (const [form, lines] of Object.entries(fixture.key_lines)) for (const line of lines) expect(lineName(form, line, 2025)).toBeDefined();
+});
+
+test("a line that only got another number keeps its name", () => {
+  // The engine's own table of the lines that moved. These hold something else than before, or name the lines that they add.
+  const changed = ["sched_2.medicare_on_wages", "sched_2.other_additional", "f8959.for_schedule_2", "sched_a.gifts", "f1040.child_credit_income",
+    "f1040nr.child_credit_income"];
+  for (const [form, rows] of Object.entries(fixture.moved as Record<string, Record<string, string[]>>))
+    for (const [name, [before, now]] of Object.entries(rows)) {
+      const same = lineName(form, before!, 2025)!.name === lineName(form, now!, 2026)!.name;
+      expect(same, `${form}.${name}`).toBe(!changed.includes(`${form}.${name}`));
+    }
+  expect(lineName("f1040", "13b", 2026)!.name).toBe("line.f1040.13a");
+  expect(lineName("sched_2", "15", 2026)!.name).toBe("line.sched_2.income_taxes");
+  expect(lineName("sched_1a", "16c.iii", 2026)).toEqual({ name: "line.sched_1a.16.iii", params: { n: 3 } });
 });
 
 test("a table's line has its column, and a second copy the names of the first", () => {
-  expect(lineName("sched_nec", "2c.c")).toEqual({ name: "line.sched_nec.2c", column: "column.sched_nec.c", params: {} });
-  expect(lineName("sched_nec", "9c")).toEqual({ name: "line.sched_nec.9", column: "column.sched_nec.c", params: {} });
-  expect(lineName("sched_nec", "16.row2.f")).toEqual({ name: "line.sched_nec.16", column: "column.sched_nec.16.f", params: { n: 2 } });
-  expect(lineName("sched_d", "8a.h")).toEqual({ name: "line.sched_d.8a", column: "column.h", params: {} });
-  expect(lineName("f8949_2", "long_term.1.row03.h")).toEqual({ name: "line.f8949.long_term.1", column: "column.h", params: { n: 3 } });
-  expect(lineName("sched_b", "interest_12.amount")).toEqual({ name: "line.sched_b.interest", params: { n: 12 } });
-  expect(lineName("1040-NR", "25g")).toEqual({ name: "line.f1040nr.25g", params: {} });
-  expect(lineName("f1040", "8b")).toBeUndefined();
-  expect(lineName("f1040", "99")).toBeUndefined();
+  expect(lineName("sched_nec", "2c.c", 2025)).toEqual({ name: "line.sched_nec.2c", column: "column.sched_nec.c", params: {} });
+  expect(lineName("sched_nec", "9c", 2025)).toEqual({ name: "line.sched_nec.9", column: "column.sched_nec.c", params: {} });
+  expect(lineName("sched_nec", "16.row2.f", 2025)).toEqual({ name: "line.sched_nec.16", column: "column.sched_nec.16.f", params: { n: 2 } });
+  expect(lineName("sched_d", "8a.h", 2025)).toEqual({ name: "line.sched_d.8a", column: "column.h", params: {} });
+  expect(lineName("f8949_2", "long_term.1.row03.h", 2025)).toEqual({ name: "line.f8949.long_term.1", column: "column.h", params: { n: 3 } });
+  expect(lineName("sched_b", "interest_12.amount", 2025)).toEqual({ name: "line.sched_b.interest", params: { n: 12 } });
+  expect(lineName("1040-NR", "25g", 2025)).toEqual({ name: "line.f1040nr.25g", params: {} });
+  expect(lineName("f1040", "8b", 2025)).toBeUndefined();
+  expect(lineName("f1040", "99", 2025)).toBeUndefined();
 });
 
 test("every form has a name", () => {

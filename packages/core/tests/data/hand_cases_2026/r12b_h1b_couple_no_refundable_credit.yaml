@@ -1,0 +1,126 @@
+id: r12b_h1b_couple_no_refundable_credit
+scope: resident_common
+story: 'The usual H-1B household: both work, wages 95,000 and 80,000, one child. The child tax credit is used up against
+  the tax. No refundable credit, no Schedule 3-A, no question about status, and the refund is only withholding.'
+facts:
+  tax_year: 2026
+  filing_status: married filing jointly
+  people:
+  - name: Kenji
+    born: '1988-02-28'
+    status: citizen of Japan, H-1B, resident alien for the whole year
+    ssn: valid for work with DHS authorization, issued before the due date
+    blind: false
+  - name: Yuki
+    born: '1989-07-07'
+    status: citizen of Japan, H-1B, resident alien for the whole year
+    ssn: valid for work with DHS authorization, issued before the due date
+    blind: false
+  - name: Hana
+    born: '2022-01-15'
+    relationship: child, dependent, lived with the filer(s) in the U.S. 12 months, U.S. citizen, SSN valid for work
+    income: 0
+  residency: resident alien(s) for the whole year under the green card or substantial presence test, as stated under people
+  documents:
+  - form: W-2
+    for: Kenji
+    box_1: 95000
+    box_2: 12000
+    box_3: 95000
+    box_4: 5890.0
+    box_5: 95000
+    box_6: 1377.5
+  - form: W-2
+    for: Yuki
+    box_1: 80000
+    box_2: 9000
+    box_3: 80000
+    box_4: 4960.0
+    box_5: 80000
+    box_6: 1160.0
+  answers:
+    can_be_claimed_as_dependent: false
+    digital_assets: false
+    foreign_accounts: false
+    main_home_in_us_more_than_half_of_2026: true
+    citizen_or_work_authorized_when_filing: true
+    spouse_itemizes_separately: false
+    estimated_tax_paid: 0
+    other_income: none
+    itemize: standard deduction is larger
+    investment_income: 0
+    status_when_filing: both H-1B
+    wants_federal_public_benefit: true
+expected:
+  form: '1040'
+  lines:
+    1a: 175000
+    1z: 175000
+    '9': 175000
+    11a: 175000
+    11b: 175000
+    12e: 32200
+    '14': 32200
+    '15': 142800
+    '16': 20840
+    '18': 20840
+    '19': 2200
+    '21': 2200
+    '22': 18640
+    24a: 18640
+    24c: 18640
+    25a: 21000
+    25d: 21000
+    '33': 21000
+    '34': 2360
+    35a: 2360
+  schedule_8812:
+    '1': 175000
+    '3': 175000
+    '4': 1
+    '5': 2200
+    '8': 2200
+    '9': 400000
+    '10': 0
+    '11': 0
+    '12': 2200
+    '13': 20840
+    '14': 2200
+    16a: 0
+  schedule_3a: not needed, lines 27a, 28, 29 and 30 are empty
+  refund: 2360
+  refund_without_rule: 2360
+  refunded_part: 0
+  by_status:
+    citizen_national_or_qualified_alien:
+      refund: 2360
+    all_recorded_as_not_qualified:
+      refund: 2360
+    one_spouse_qualified:
+      refund: 2360
+    t_status:
+      refund: 2360
+    not_recorded:
+      count_on:
+        refund: 2360
+      at_most:
+        refund: 2360
+      ask: false
+working:
+- 'Line 15: 175,000 - 32,200 = 142,800'
+- 'Line 16: Tax Computation Worksheet, joint, over 100,800 but not over 211,400: 142,800 x 22% - 10,576 = 20,840 (Publication
+  1040 (2026) pp. 14-15). Check: 2,480 + 9,120 + 22% x 42,000 = 20,840'
+- Line 19 = 2,200, all used; line 22 = 18,640; refund 21,000 - 18,640 = 2,360
+refuse: []
+doubts: []
+must_not_be:
+- any amount held back
+- a warning that part of this refund may not be paid
+basis:
+  final:
+  - T.D. 10064 (FR Doc. 2026-26208), 26 CFR 1.24-3(a), (c) and 1.32-4(b)
+  - Form 1040 (2026), final, created 11/17/26
+  - Schedule 8812 (Form 1040) (2026), final, created 8/18/26
+  - 'Rev. Proc. 2025-32 sec. 4 (pp. 13-18): standard deduction, child tax credit, earned income credit, adoption credit'
+  - 'Publication 1040 (2026), Aug 28, 2026: Tax Table pp. 2-13, Tax Computation Worksheet pp. 14-15, EIC Table pp. 16-27'
+  draft: []

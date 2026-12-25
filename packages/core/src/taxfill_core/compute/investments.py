@@ -1,7 +1,7 @@
 """Interest, dividends and simple stock sales: Schedule B, Form 8949, Schedule D, and Form 8960.
 
 Read 2026-12-22: Instructions for Form 1040 (2025), Lines 2a to 3b and 7a, pp. 25-26 and 31; Instructions for Schedule B,
-Schedule D and Form 8949 (2025); Instructions for Form 8960 (2025), pp. 5-7."""
+Schedule D and Form 8949 (2025); Instructions for Form 8960 (2025), pp. 1 and 5-7."""
 from __future__ import annotations
 
 import re
@@ -14,7 +14,7 @@ from taxfill_core.compute.common import Work
 from taxfill_core.compute.engine import money
 from taxfill_core.compute.models import FactDocument
 from taxfill_core.compute.shared import boxes, foreign_accounts, read_day, sale_day
-from taxfill_core.compute.sheet import answer, box, line
+from taxfill_core.compute.sheet import Sheet, answer, box, line
 from taxfill_core.form_8949 import _term_from_dates, form_8949  # private: one count of "more than 1 year"
 from taxfill_core.schedule_b import schedule_b
 from taxfill_core.schedule_d import ScheduleDResult, schedule_d
@@ -32,6 +32,8 @@ DOCUMENTS = {
 }
 _REQUIRED = {"1099-INT": ("1",), "1099-DIV": ("1a",), "1099-B": ("1d", "1e")}
 _TERM_OF_BOX = {"A": "short", "B": "short", "D": "long", "E": "long"}  # printed on a Form 1099-B
+# Code X is box B or E: "the holding period is unknown" to the broker (Instructions for Form 1099-B). The dates tell it.
+_NOT_REPORTED = ("B", "E", "X")
 _ROW_OF_BOX = {"A": "1b", "B": "2", "C": "3", "D": "8b", "E": "9", "F": "10"}
 _CARRYOVER = ("capital_loss_carryover_short", "capital_loss_carryover_long")
 
@@ -269,9 +271,9 @@ def _basis_reported(w: Work, d: FactDocument) -> bool | None:
         said.add(bool(d.boxes["12"]))
     if letter in ("A", "D"):
         said.add(True)
-    if letter in ("B", "E") or d.boxes.get("5"):
+    if letter in _NOT_REPORTED or d.boxes.get("5"):
         said.add(False)
-    if letter and letter not in ("A", "B", "D", "E"):
+    if letter and letter not in ("A", "D", *_NOT_REPORTED):
         w.check.add("missing", "box_not_readable", document_id=d.id, box="applicable_8949_checkbox")
     if len(said) == 2:
         w.check.add("missing", "facts_contradict", document_id=d.id, boxes=["12", "5", "applicable_8949_checkbox"])
@@ -350,28 +352,35 @@ def carryover_note(w: Work, found: Sales) -> None:
 
 
 # ── Form 8960 ────────────────────────────────────────────────────────────────
-def form_8960(w: Work) -> int:
-    """Net investment income tax, Schedule 2 line 12. Taxable interest, dividends and line 7a are all of the investment
-    income these documents hold."""
-    s, form, f = w.s, "f8960", "f1040"
-    income = s.amount(f, "2b") + s.amount(f, "3b") + s.amount(f, "7a")
-    done = calc.niit(income, s.amount(f, "11a"), w.status, w.year)
+def form_8960(s: Sheet, status: str, year: int) -> int:
+    """Net investment income tax, on Schedule 2. Taxable interest, dividends and line 7a are all of the investment
+    income these documents hold. "Attach Form 8960 to your return if your modified adjusted gross income (MAGI) is greater
+    than the applicable threshold amount" (Instructions for Form 8960 (2025), p. 1, Who Must File): also when no tax comes
+    of it, because there is no such income. The line of Schedule 2 stays blank then."""
+    form, f = "f8960", "f1040"
+    rests = [line(f, name) for name in ("2b", "3b", "7a")]
+    income = sum(s.amount(f, ref.line) for ref in rests)
+    done = calc.niit(income, s.amount(f, "11a"), status, year)
     if not done.niit:
-        rests = [line(f, n) for n in ("2b", "3b", "7a", "11a")]
-        s.blank(form, ["*"], rests)
-        s.blank("sched_2", ["12"], rests)
+        s.blank("sched_2", ["net_investment"], [*rests, line(f, "11a")])
+    if not done.magi_excess:
+        s.blank(form, ["*"], [*rests, line(f, "11a")])
         return 0
-    for name, source in (("1", "2b"), ("2", "3b"), ("5a", "7a")):
-        w.carry(form, name, f, source)
+    for name, ref in zip(("1", "2", "5a"), rests, strict=True):
+        if s.amount(f, ref.line):
+            s.copy(form, name, f, ref.line)
+        else:
+            s.blank(form, [name], [ref])
     if s.amount(form, "5a"):
         s.derive(form, "5d")
-    for name in ("8", "12"):
-        s.derive(form, name)
+    if form in s.forms:
+        s.derive(form, "8")
+    else:
+        s.put(form, "8", 0, "calculation", "not_due", [line(f, "9")])  # none in the total income
+    s.derive(form, "12")
     s.copy(form, "13", f, "11a")
     s.put(form, "14", int(done.threshold), "law", "fixed_amount", (), [done.citation])
     s.derive(form, "15")
     s.derive(form, "16")
     s.put(form, "17", done.niit, "law", "net_investment_income_tax", [line(form, "16")], [done.citation])
-    if "sched_a" in s.forms and s.amount("sched_a", "5a"):
-        w.note("niit_state_tax_not_deducted")  # line 9b, by a method the person chooses
-    return s.copy("sched_2", "12", form, "17")
+    return s.copy("sched_2", "net_investment", form, "17") if done.niit else 0

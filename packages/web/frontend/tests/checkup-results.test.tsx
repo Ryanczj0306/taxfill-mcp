@@ -10,11 +10,13 @@ import { makeWords, placeOf, rulesOut } from "../src/components/checkup/words";
 import { LanguageProvider, translate, type MessageKey, type Params } from "../src/i18n";
 import { en as texts } from "../src/i18n/en";
 import { zh as zhTexts } from "../src/i18n/zh";
-import type { Language } from "../src/lib/api";
+import type { DocumentKind, Language } from "../src/lib/api";
 import { DRAFT, filedDrafts, type FiledDraft } from "../src/lib/filed";
 import { interviewStore } from "../src/lib/interview-store";
+import { boxNumber, kindForYear, splitLabel } from "../src/lib/paper";
 import { AmendmentPage } from "../src/pages/checkup-amend";
 import { CheckupPage } from "../src/pages/checkup";
+import backend from "./backend.fixture.json";
 import codeList from "./checkup.fixture.json";
 import routes from "./checkup-routes.fixture.json";
 import { studentReturn } from "./fake-return";
@@ -534,10 +536,10 @@ test("every code the engine can send becomes a sentence in both languages", () =
   const params: Record<string, unknown> = {
     question: "visa_periods", questions: ["taxpayer.birth_date", "spouse.blind", "other_items"], person: "dependent_2", owner: "joint",
     document_id: "d_1", documents: ["d_1", "d_2"], document_kind: "1099-INT", box: "14", boxes: ["2_short_term", "applicable_8949_checkbox"],
-    lines: [{ form: "f1040", line: "1a" }], line: "7a", form: "sched_d", filed: "single", expected: "100.00", relation: "15 == max(0, 11b - 14)",
+    lines: [{ form: "f1040", line: "1a" }], line: "7a", form: "sched_d", forms: ["f1040", "sched_3a"], filed: "single", expected: "100.00", relation: "15 == max(0, 11b - 14)",
     items: ["b", "d1", "k.alt_method", "treaty_1.months_claimed"], item: "gambling_or_prizes", income: "dividends", residency: "dual_status",
     filing_status: "single", periods: [{ start: "2025-02-01", end: "2025-12-31" }], about: "student_loan_interest", refund: "3.00", paid: "4.00",
-    paid_on: "2027-01-05", filed_on: "2026-04-16", due: "2026-04-15",
+    paid_on: "2027-01-05", filed_on: "2026-04-16", due: "2026-04-15", until: "2026-12-31",
     amount: "1.00", short_term: "1.00", long_term: "2.00", last_day: "2025-05-01", counted_from: "2026-04-15",
     children: 2, others: 1, people: 2, percent: 30, persons: ["dependent_1"], because: "resident_not_exempt", why: "article",
     statuses: ["H-1B"], kinds: ["qualified_dividends", "long_term_gain"], seems: true, answered: true, half: true,
@@ -569,15 +571,80 @@ test("every code the engine can send becomes a sentence in both languages", () =
   }
 });
 
+test("a box that the paper may leave blank has a sentence that never says to enter 0", () => {
+  // Instructions for Form 1099-B (2025), box 5: "you may ... leave boxes 1b, 1e, 1f, 1g, and 2 blank". A cost of 0 would make
+  // all of the price a gain, and a 0 is no date.
+  const documents: CheckupView["documents"] = [
+    { id: "d_1", kind: "1099-B", payer: "Example Broker", owner: "taxpayer" },
+    { id: "d_2", kind: "W-2", payer: "Example LLC", owner: "taxpayer" },
+    { id: "d_3", kind: "1042-S", payer: "Example University", owner: "taxpayer" },
+  ];
+  const zero = { en: /If it is blank there too, enter 0/, zh: /就填 0/ };
+  for (const language of ["en", "zh"] as const) {
+    const words = makeWords(say(language), language, { id: "r_1", year: 2025, documents });
+    const asks = (document_id: string, box: string) => words.say("problem", { code: "document_box_missing", params: { document_id, box } });
+    for (const [paper, box] of [["d_1", "1b"], ["d_1", "1e"], ["d_1", "2_long_term"], ["d_1", "12"], ["d_3", "10"]] as const) {
+      expect(asks(paper, box), box).not.toMatch(zero[language]);
+      expect(asks(paper, box), box).toMatch(paper === "d_1" ? /Example Broker/ : /Example University/);
+    }
+    // Every other box, and the same number on another form, keeps the general sentence.
+    for (const [paper, box] of [["d_1", "1d"], ["d_2", "12"], ["d_2", "2"], ["d_3", "2"]] as const) expect(asks(paper, box), box).toMatch(zero[language]);
+  }
+});
+
+test("a sentence names a box by the number that the paper of the return's year prints", () => {
+  // The list has today's numbers: box 14 of a 2025 Form W-2 is 14a from 2026 on.
+  let compared = 0;
+  for (const year of [...codeList.years, 2026]) {
+    for (const name of codeList.documents) {
+      const kind = kindForYear((backend.document_kinds as DocumentKind[]).find((k) => k.kind === name)!, year, new Set());
+      const words = makeWords(en, "en", { id: "r_1", year, documents: [{ id: "d_1", kind: name, payer: "", owner: "taxpayer" }] });
+      for (const { key, label } of kind.boxes) {
+        const number = boxNumber(splitLabel(label).place);
+        if (!number || !/^\d/.test(number) || !/^\d/.test(key)) continue;
+        expect(words.paperBox({ document_id: "d_1", box: key }), `${year} ${name} ${key}`).toBe(`${name}, box ${number}`);
+        compared += 1;
+      }
+    }
+  }
+  expect(compared).toBeGreaterThan(100);
+  const asked = makeWords(en, "en", { id: "r_1", year: 2025, documents: [{ id: "d_1", kind: "W-2", payer: "", owner: "taxpayer" }] });
+  expect(asked.say("problem", { code: "document_box_missing", params: { document_id: "d_1", box: "14a" } })).toMatch(/^Box 14 of W-2 is empty/);
+});
+
+test("a box of a pay stub goes by its name", () => {
+  const told = (language: Language) => {
+    const words = makeWords(say(language), language, { id: "r_1", year: 2026, documents: [{ id: "d_1", kind: "paystub", payer: "Example LLC", owner: "taxpayer" }] });
+    const problem = (code: string, params: Record<string, unknown>) => words.say("problem", { code, params: { document_id: "d_1", ...params } });
+    return [
+      problem("document_box_missing", { box: "federal_withholding_ytd" }), problem("paystub_does_not_show", { box: "16" }),
+      problem("facts_contradict", { boxes: ["gross_current", "gross_ytd"] }), problem("facts_contradict", { questions: ["last_pay_day"], person: "d_1", document_id: undefined }),
+      words.paperBox({ kind: "document", document_id: "d_1", box: "pay_date" } as never),
+    ];
+  };
+  const [empty, unseen, boxes, days, source] = told("en");
+  expect(empty).toMatch(/^“Federal income tax — year to date” is empty here on Pay stub from Example LLC\./);
+  expect(empty).toContain("add up all the pay stubs of the year");
+  const noDay = makeWords(en, "en", { id: "r_1", year: 2026, documents: [] }).say("problem", { code: "document_box_missing", params: { document_id: "d_1", box: "pay_date" } });
+  expect(noDay).toContain("“Pay date” is empty");
+  expect(noDay).not.toContain("enter 0");
+  expect(unseen).toMatch(/needs box 16 of the W-2/);
+  expect(boxes).toContain("“Gross pay — this period, Gross pay — year to date” on Pay stub from Example LLC");
+  expect(days).toContain("Pay stub from Example LLC: Last pay day of the year");
+  expect(source).toBe("Pay stub from Example LLC, “Pay date”");
+  expect(told("zh")[0]).toMatch(/^工资单（Example LLC）的“联邦所得税（今年累计）”在这里是空的/);
+});
+
 test("no line of any form goes by its id", () => {
   for (const language of LANGUAGES) {
-    const words = makeWords(say(language), language, { id: "r_1", year: 2025, documents: [] });
-    for (const [form, lines] of Object.entries(codeList.lines))
-      for (const line of lines)
+    for (const [year, all] of [[2025, codeList.lines], [2026, codeList.lines_2026]] as const)
+      for (const [form, lines] of Object.entries(all)) for (const line of lines) {
+        const words = makeWords(say(language), language, { id: "r_1", year, documents: [] });
         for (const said of [words.place({ form, line }), words.spot({ form, line }), words.name({ form, line }), words.number(line, form)]) {
           expect(said, `${form}.${line}`).toBeTruthy();
           expect(said, `${form}.${line}`).not.toMatch(/_|\.[a-z]/);
         }
+      }
   }
   const { place, number, places } = makeWords(en, "en", { id: "r_1", year: 2025, documents: [] });
   expect(place({ form: "f8949", line: "short_term.1.row03.h" })).toBe("Form 8949, line 1(h), row 3");

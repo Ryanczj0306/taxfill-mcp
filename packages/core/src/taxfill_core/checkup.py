@@ -34,7 +34,7 @@ from pydantic import BaseModel, ConfigDict, Field
 from taxfill_core import calc
 from taxfill_core.calc import fica_principal_status, irs_round
 from taxfill_core.compute import nonresident, residence
-from taxfill_core.compute.engine import YEARS, compute_return, law, money
+from taxfill_core.compute.engine import compute_return, law, money
 from taxfill_core.compute.facts import CHOICE, facts_from_workspace, without_choice
 from taxfill_core.compute.models import (
     STATUS_OF_BOX,
@@ -53,6 +53,7 @@ from taxfill_core.compute.models import (
 from taxfill_core.compute.shared import state_tax_boxes
 from taxfill_core.compute.sheet import Sheet
 from taxfill_core.compute.w2 import same_name
+from taxfill_core.compute.years import RETURN_YEARS
 from taxfill_core.discovery import load_form_pack
 from taxfill_core.entered_documents import EnteredDocumentError, list_documents
 from taxfill_core.extract import DOC_SPECS
@@ -62,6 +63,7 @@ from taxfill_core.form_1040x import form_1040x
 from taxfill_core.form_1040x_nr import amend_1040nr
 from taxfill_core.intake import _married_for_year  # private in core: who counts as married for the year
 from taxfill_core.knowledge import Citation
+from taxfill_core.presence import counted_to
 from taxfill_core.read_return import COUNT_LINES, KEY_LINES, PARENTHESES_LINES, FiledForm, FiledReturn
 from taxfill_core.residency_profile import answered
 from taxfill_core.schemas.formpack import split_relation_guard
@@ -77,7 +79,7 @@ __all__ = [
     "AmendmentDraft", "ArithmeticCheck", "Checkup", "CheckupFacts", "Deadline", "DocumentCheck", "FicaCheck", "FicaFinding", "FicaPart",
     "FilingHistory", "FormCheck", "IrsAdjusted", "LineDiff", "NotCompared", "Reason", "ReturnTotals", "TaxPayment", "Totals", "Unable",
     "WithTreaty",
-    "amendment_draft", "checkup", "checkup_facts", "claims_on",
+    "amendment_draft", "checkup", "checkup_facts", "claims_on", "known_facts",
 ]
 
 # ── codes ────────────────────────────────────────────────────────────────────
@@ -481,6 +483,9 @@ class FilingHistory(_Model):
 
     filed_on: date | None = None
     extended: bool | None = Field(default=None, description="An extension of time to file was in effect.")
+    abroad: bool | None = Field(
+        default=None, description="A U.S. citizen or resident who on April 15 lived, and had the main place of work, outside the "
+                                  "United States and Puerto Rico: two more months to file, without asking (26 CFR 1.6081-5).")
     payments: list[TaxPayment] | None = None
     refund_received: int | None = Field(default=None, ge=0, description="Without interest; 0 when none came.")
     refund_difference: Literal["treasury_offset", "not_yet_issued"] | None = None
@@ -720,18 +725,29 @@ class _Unables(list):
 
 
 # ── the facts of a workspace ─────────────────────────────────────────────────
+def _not_this_year(year: int) -> Problem:
+    return Problem(code="year_not_covered", params={"year": year}, kind="out_of_scope")
+
+
 def checkup_facts(ws: Workspace, *, today: date | None = None) -> CheckupFacts:
-    """:func:`facts_from_workspace`, and beside it everything a check can use when the return cannot be computed."""
+    """:func:`known_facts` for a check, which only a year with final law and forms has."""
+    if ws.year not in RETURN_YEARS:
+        return CheckupFacts(year=ws.year, problems=[_not_this_year(ws.year)])
+    return known_facts(ws, today=today)
+
+
+def known_facts(ws: Workspace, *, today: date | None = None) -> CheckupFacts:
+    """:func:`facts_from_workspace`, and beside it everything a check or a question can use when the return cannot be computed."""
     today = today or date.today()
     with ws.locked():
         result = facts_from_workspace(ws, today=today, sent=_sent(ws))
         out = CheckupFacts(year=ws.year, facts=result.facts, problems=result.problems, offered=result.offered,
                            choice_sent=result.first_year_choice)
-        if ws.year not in YEARS or today <= date(ws.year, 12, 31):
+        if any(p.code in ("year_not_covered", "year_not_over") for p in result.problems):
             return out
         profile = Profile.model_validate(ws.load_profile() or {})
         interview = ws.load_interview() or {}
-        out.residency, out.residency_problems, _ = residence.settle(profile, interview, ws.year, today)
+        out.residency, out.residency_problems, _ = residence.settle(profile, interview, ws.year, counted_to(ws.year, today))
         out.spouse = residence.spouse_residency(profile, interview, ws.year)
         out.choice_continues = residence.choice_continues(profile, interview, ws.year, out.residency)
         marital = profile.household.marital_status if profile.household is not None else None
@@ -1595,7 +1611,8 @@ class _Trace:
         form is blank, that form was not there: nothing is left to enter, and what it would bring is a difference on the line."""
         takes = {(form, name): other for form, lines in self.computed.forms.items() for name, line in lines.items()
                  if len(read := {r.form for r in line.source.inputs}) == 1 and (other := next(iter(read))) not in (None, form)}
-        there = {*self.filed.forms, *(self.computed.forms.keys() - takes.values())}
+        # Form 8960 goes along above a threshold, tax or none. Without a tax it changes no figure: nobody is asked for it.
+        there = {*self.filed.forms, *(self.computed.forms.keys() - takes.values() - {"f8960"})}
         for _ in self.computed.forms:  # a schedule can take from one that takes from a third
             there |= {other for node, other in takes.items() if node[0] in there and self._points_to(node, other)}
         return there
@@ -1643,7 +1660,7 @@ def _standard_amounts(year: int) -> frozenset[int]:
 def claims_on(filed: FiledReturn) -> frozenset[str]:
     """The treaty questions that this return answers itself with a claim: a standard deduction on Form 1040-NR, pay taken out
     as exempt, and income in a column of Schedule NEC below 30%."""
-    if not filed.ok or filed.year not in YEARS:
+    if not filed.ok or filed.year not in RETURN_YEARS:
         return frozenset()
     lines = _Filed(filed, filed.year)
     found = {
@@ -1880,7 +1897,7 @@ def _place(d: FactDocument, rows: dict[str, _Row], skip: set[str], abroad: bool,
         rows["qualified_dividends"].add(d, "1b")
         rows["tax_exempt_interest"].add(d, "12")
     elif d.kind == "1042-S":
-        rows["withheld_other"].add(d, "7a")
+        rows["withheld_other"].add(d, "10")  # the credit, also after box 8 (withheld by others) and box 9 (repaid)
         code, exempt = _code(d, "1"), _code(d, "3a")
         if exempt == _EXEMPT_BY_TREATY and abroad:
             rows["wages"].add(d, "2")  # line 1k holds every treaty-exempt amount, wages of a Form W-2 included
@@ -2125,13 +2142,14 @@ def _claimable(deadlines: list[Deadline], history: FilingHistory, year: int, tod
     if claim is None or not (claim.passed or prepaid is not None and prepaid.passed):
         return None
     limit = law(year).deadlines.refund_statute_of_limitations
-    due, longest = (when[code].date.replace(day=15) for code in ("return_due", "extended_due"))  # weekends: Rev. Rul. 2003-41
+    due, by, longest = (when[code].date.replace(day=15)  # weekends: Rev. Rul. 2003-41
+                        for code in ("interest_from", "return_due", "extended_due"))
 
     def counts(paid_on: date) -> bool:
         paid = max(paid_on, due).isoformat()  # tax paid early is paid on the due date: IRC 6513(a)
         if claim.passed:  # (B): the two years before the claim
             return today <= calc._roll_7503(date.fromisoformat(_plus_years(paid, limit.years_from_payment)))
-        extension = longest - due if history.extended else timedelta(0)
+        extension = (longest if history.extended else by) - due
         return today <= date.fromisoformat(_plus_years(paid, limit.years_from_filing)) + extension  # (A)
 
     return sum(p.tax for p in history.payments or () if first_payment_day(year) <= p.paid_on <= today and counts(p.paid_on))
@@ -2143,9 +2161,10 @@ def _deadlines(filed: _Filed, form: str | None, history: FilingHistory, fica: Fi
     known = law(year).deadlines
     limit = known.refund_statute_of_limitations
     # ``counted``: a return or a payment before that day counts as made on it. ``longest``: six months after it. A weekend
-    # moves the last day to act, but neither of these two: Rev. Rul. 2003-41.
-    due, longest = date.fromisoformat(known.filing_due_date), date(year + 1, 10, 15)
-    counted = date.fromisoformat(_refund_window_anchor(year, known.filing_due_date))
+    # moves the last day to act, but neither of these two (Rev. Rul. 2003-41), and nor does a postponement (26 CFR
+    # 301.7508A-1(b)(4)). Only ``reach``, the tax withheld, goes by the postponed day of 2019 and 2020 (Notice 2023-21).
+    due, counted, longest = date.fromisoformat(known.filing_due_date), date(year + 1, 4, 15), date(year + 1, 10, 15)
+    reach = date.fromisoformat(_refund_window_anchor(year, known.filing_due_date))
     cite = known.citation_1040nr if form == "1040-NR" else known.citation
     cite = cite if isinstance(cite, Citation) else Citation.model_validate(cite)
     if form == "1040-NR":  # due June 15 without wages that income tax was withheld from (p. 12)
@@ -2155,15 +2174,22 @@ def _deadlines(filed: _Filed, form: str | None, history: FilingHistory, fica: Fi
         elif not any(wages):
             # "If your regular due date is June 16, 2025, this will extend the due date to December 15, 2025" (Pub. 519
             # (2024), ch. 7).
-            due, counted, longest = (date.fromisoformat(known.nonwage_1040nr_due_date), date(year + 1, 6, 15),
-                                     date(year + 1, 12, 15))
+            # For 2019 there is no such day: Notice 2020-23 put it on July 15 like every other.
+            due, counted, longest = (date.fromisoformat(getattr(known, "nonwage_1040nr_due_date", known.filing_due_date)),
+                                     date(year + 1, 6, 15), date(year + 1, 12, 15))
+            reach = max(reach, counted)
+    # ``by``: the last day to file without having asked. The two months of someone abroad are an extension of time to file:
+    # interest runs from ``due``, and an early return still counts from April 15.
+    by = due
+    if form == "1040" and history.abroad:
+        by, reach = max(due, calc._roll_7503(date(year + 1, 6, 15))), max(reach, date(year + 1, 6, 15))
     extended = max(due, calc._roll_7503(longest))
     out: list[Deadline] = []
 
     def add(code: str, when: date, cites: list[Citation], limit: int | None = None, **params: Any) -> None:
         out.append(Deadline(code=code, date=when, passed=today > when, params=params, amount_limit=limit, citations=cites))
 
-    add("return_due", due, [cite])
+    add("return_due", by, [cite])
     add("extended_due", extended, [cite])
     add("interest_from", due, [_CITE_INTEREST])
     if any(f.code == "split_needed" or f.amount for f in fica.findings):  # nothing is left to claim once it was all repaid
@@ -2176,23 +2202,25 @@ def _deadlines(filed: _Filed, form: str | None, history: FilingHistory, fica: Fi
     if filed_on <= date(year, 12, 31) or filed_on > today:
         unable.say("filed_date_impossible")
         return out
-    if filed_on <= (last := extended if history.extended else due):
+    if filed_on <= (last := extended if history.extended else by):
         add("filed_on_time", last, [cite], filed_on=filed_on.isoformat())
     # Not considered: the longer times for a disaster, a disability, bad debts and the foreign tax credit. A return filed after
     # ``counted`` counts from the day it came in, also one filed in time on the Monday after a weekend or under an extension.
     start = max(filed_on, counted)
     claim = calc._roll_7503(date.fromisoformat(_plus_years(start.isoformat(), limit.years_from_filing)))
     add("refund_claim", claim, [_CITE_WINDOW], counted_from=start.isoformat())
-    if due < filed_on <= due + _ACCEPTED_AFTER and not history.extended:
-        unable.say("filed_just_after_due", filed_on=filed_on.isoformat(), due=due.isoformat())
-    if filed_on > due:
+    if by < filed_on <= by + _ACCEPTED_AFTER and not history.extended:
+        unable.say("filed_just_after_due", filed_on=filed_on.isoformat(), due=by.isoformat())
+    if filed_on > by:
         if history.extended is None:
             unable.say("extension_unknown")
         elif not history.extended or filed_on > extended:
             # IRC 6511(b)(2)(A): only tax paid within 3 years, plus the extension, before the claim comes back, and
-            # 6513(b) dates withholding and estimated tax at the due date. Not rolled past a weekend: Rev. Rul. 2003-41.
-            reach = longest if history.extended else counted
-            prepaid = date.fromisoformat(_plus_years(reach.isoformat(), limit.years_from_filing))
+            # 6513(b) dates withholding and estimated tax at the due date. Not rolled past a weekend, the safe reading: the
+            # IRS has named the next business day only for returns that were never filed (IR-2022-66), and Rev. Rul. 2003-41
+            # is about a weekend at the due date, not at the end of the three years.
+            prepaid = date.fromisoformat(_plus_years((longest if history.extended else reach).isoformat(),
+                                                     limit.years_from_filing))
             if prepaid < claim:
                 add("refund_claim_prepaid", prepaid, [_CITE_WINDOW])
     paid = []
@@ -2674,7 +2702,7 @@ def checkup(filed: FiledReturn, facts: ReturnFacts | CheckupFacts, history: Fili
     given, history, today = _given(facts), history or FilingHistory(), today or date.today()
     unable = _Unables()
     year = given.year
-    readable = filed.ok and filed.year == year and year in YEARS
+    readable = filed.ok and filed.year == year and year in RETURN_YEARS
     if not filed.ok:
         unable.say("filed_return_not_read", codes=[p.code for p in filed.problems if p.blocking])
     elif not readable:
@@ -2690,7 +2718,7 @@ def checkup(filed: FiledReturn, facts: ReturnFacts | CheckupFacts, history: Fili
     compared = filed if readable else FiledReturn(ok=False)
     given = _as_sent(given, compared, history)
     computed, problems = None, list(given.problems)
-    stopped = _not_judged(compared, given, history)
+    stopped = _not_judged(compared, given, history) if year in RETURN_YEARS else _not_this_year(year)
     if stopped is not None:
         problems = [stopped]
     elif given.facts is not None:
@@ -2700,7 +2728,7 @@ def checkup(filed: FiledReturn, facts: ReturnFacts | CheckupFacts, history: Fili
             problems = exc.problems
     if computed is None:
         unable.say("not_recomputed")
-    history, twice = _counted_once(lines, computed, history, year) if year in YEARS else (history, 0)
+    history, twice = _counted_once(lines, computed, history, year) if year in RETURN_YEARS else (history, 0)
     not_compared: list[NotCompared] = []
     if computed is not None and form is not None:
         computed, not_compared = _carried(computed, lines, form)
@@ -2723,10 +2751,13 @@ def checkup(filed: FiledReturn, facts: ReturnFacts | CheckupFacts, history: Fili
         undecided = trace.undecided(diffs)
     on_return = bool(lines.get("sched_3", "11"))
     arithmetic, checked = _arithmetic(lines)
-    fica = _fica(given, history, on_return, unable) if year in YEARS else FicaCheck()
+    fica = _fica(given, history, on_return, unable) if year in RETURN_YEARS else FicaCheck()
     undated = _Unables()
-    dates = _deadlines(lines, form, history, fica, year, today, undated) if year in YEARS else []
-    claimable = _claimable(dates, history, year, today) if year in YEARS else None
+    # The two months of someone abroad are for citizens and residents. Whether a nonresident who sent Form 1040 by mistake has
+    # them is written nowhere: the earlier days are the safe ones.
+    dated = history.model_copy(update={"abroad": None}) if _status(given) == "nonresident" else history
+    dates = _deadlines(lines, form, dated, fica, year, today, undated) if year in RETURN_YEARS else []
+    claimable = _claimable(dates, history, year, today) if year in RETURN_YEARS else None
     others = _others(status, computed.filing_status if computed is not None else None, history)
     totals, back = _totals(lines, form, computed, history, claimable, unable, undecided, others)
     with_treaty = None if trace is None else _with_treaty(trace, form, checks, history, claimable, others)
@@ -2768,7 +2799,7 @@ def amendment_draft(result: Checkup, filed: FiledReturn, history: FilingHistory 
     a difference alone never leads here."""
     history, out, missing = history or FilingHistory(), AmendmentDraft(), _Unables()
     computed = result.computed
-    if result.year in YEARS:
+    if result.year in RETURN_YEARS:
         history, _ = _counted_once(_Filed(filed, result.year), computed, history, result.year)
     if not filed.ok or filed.form is None or filed.year != result.year:
         missing.say("filed_return_not_read")

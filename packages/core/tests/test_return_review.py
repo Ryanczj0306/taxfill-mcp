@@ -20,7 +20,7 @@ from taxfill_core.compute.models import Dependent, OutOfScope, Ref
 from taxfill_core.compute_return import compute_return
 from taxfill_core.entered_documents import create_document, delete_document, update_document
 from taxfill_core.filed_return import delete_filed_return, save_history
-from taxfill_core.filler import REHEARSAL_STAMP
+from taxfill_core.filler import PLANNING_STAMP
 from taxfill_core.line_boxes import federal_pack
 from taxfill_core.packet_models import (
     STAMP_REASONS,
@@ -1228,7 +1228,7 @@ def test_an_export_is_noted_without_amounts(ws):
     assert [e.model_dump() for e in load_review(ws).exports] == [
         {"at": NOW, **first}, {"at": NOW, "goal": "amend", "sheets": ["f1040x"], "stamp": None, "reasons": []}]
     assert done.revision == ws.review_revision()
-    for stamp in (COMPARISON_STAMP, REHEARSAL_STAMP):  # whatever ``bind`` can print
+    for stamp in (COMPARISON_STAMP, PLANNING_STAMP):  # whatever ``stamp_of`` can give
         done = note_export(ws, {"goal": "file", "sheets": ["f1040", "sched_2", "explanation"], "stamp": stamp})
         assert load_review(ws).exports[-1].stamp == stamp
     for wrong, fields in (({"refund": 385}, ["*"]), ({"sheets": ["Jane Doe"]}, ["sheets"]), ({"at": "by Jane"}, ["at"]),

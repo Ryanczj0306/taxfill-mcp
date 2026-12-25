@@ -1,0 +1,278 @@
+id: jc10_6013g_choice_from_2024_still_in_force
+scope: joint_return_election
+story: Duc (H-1B, resident) and Thuy (F-1 student, third calendar year, nonresident) made the choice under IRC 6013(g)
+  with their joint return for 2024. It is still in force in 2025. No new statement; the box and her name again;
+  both are taxed on income from all countries; they may now file jointly or each a separate Form 1040, but Thuy
+  cannot use Form 1040-NR.
+facts:
+  tax_year: 2025
+  filing_status: married filing jointly
+  married_since: '2022-11-19'
+  state: Minnesota (no community property)
+  people:
+  - name: Duc
+    born: '1990-03-29'
+    citizen_and_resident_of: Vietnam (no income tax treaty in Pub. 901)
+    visa_timeline:
+    - H-1B from 2021-10-01 on
+    days_in_us:
+      '2025': 365
+      '2024': 366
+      '2023': 365
+    blind: false
+    ssn: valid for work, issued before the due date
+  - name: Thuy
+    born: '1993-10-06'
+    citizen_and_resident_of: Vietnam
+    visa_timeline:
+    - F-1 from 2023-08-21 on (master, then Ph.D. program)
+    days_in_us:
+      '2025': 365
+      '2024': 366
+      '2023': 133
+    exempt_days_2025: 365
+    days_counted_2025: 0
+    days_counted_2024: 0
+    days_counted_2023: 0
+    blind: false
+    ssn: valid for work, issued before the due date
+    relationship: wife of Duc
+  documents:
+  - form: W-2
+    for: Duc
+    box_1: 98000
+    box_2: 10400
+    box_3: 98000
+    box_4: 6076.0
+    box_5: 98000
+    box_6: 1421.0
+    box_17: 5200
+  - form: W-2
+    for: Thuy
+    box_1: 12600
+    box_2: 800
+    box_17: 350
+    note: work for her own university, boxes 3 to 6 empty
+  - form: 1099-INT
+    for: Duc
+    box_1: 180
+    payer: U.S. bank
+  - form: 1099-INT
+    for: Thuy
+    box_1: 60
+    payer: U.S. bank
+  - form: statement of a bank in Vietnam (no Form 1099)
+    for: Thuy
+    interest_in_us_dollars: 210
+    note: 'no foreign tax; highest total of all accounts abroad in 2025: 8,400 U.S. dollars'
+  answers:
+    can_be_claimed_as_dependent: false
+    digital_assets: false
+    foreign_accounts: true
+    foreign_trust: false
+    main_home_in_us_more_than_half_of_2025: true
+    spouse_itemizes_separately: false
+    estimated_tax_paid: 0
+    green_card: false
+    other_income: none
+    itemize: standard deduction is larger
+    earlier_choice_6013g_or_6013h_by_either_spouse: 6013(g) by both for 2024, statement attached to the joint return
+      for 2024
+    revoked: false
+    legally_separated_or_divorced: false
+    joint_return_wanted_for_2025: true
+expected:
+  form: '1040'
+  filing_status: married filing jointly
+  choice:
+    section: 6013(g), made for 2024 and still in force
+    status_on_december_31:
+      Duc: resident alien
+      Thuy: nonresident alien, treated as a resident
+    new_statement_needed: false
+    name_in_the_box: Thuy
+    stays_in_force_after_2025: true
+  lines:
+    1a: 110600
+    1z: 110600
+    2b: 450
+    '9': 111050
+    11a: 111050
+    11b: 111050
+    12e: 31500
+    '14': 31500
+    '15': 79550
+    '16': 9072
+    '18': 9072
+    '22': 9072
+    '24': 9072
+    25a: 11200
+    25d: 11200
+    '33': 11200
+    '34': 2128
+    35a: 2128
+  schedule_b:
+    '2': 450
+    '4': 450
+    7a: 'Yes'
+    fincen_114_required: 'No'
+    '8': 'No'
+  refund: 2128
+  marked: 'Box in the Filing Status section of Form 1040 (2025) checked again, name entered: Thuy'
+  attach:
+  - 'No new statement (Pub. 519 (2025) p. 13: attached "to your joint return for the first tax year for which the
+    choice applies")'
+  - Schedule B with Part III (account in Vietnam)
+  - Form 8843 (2025) of Thuy (see doubts)
+  - Two Forms W-2
+  - Signatures of both spouses on the joint return (Reg. 1.6013-1(a)(2); Pub. 501 (2025) p. 7)
+  timetable:
+    due: '2026-04-15'
+    due_with_form_4868: '2026-10-15'
+    must_wait_for_the_2026_test: false
+    end_the_choice_for_2025_until: 2026-04-15 (with an extension 2026-10-15, see doubts)
+  two_separate_returns:
+    returns:
+    - who: Duc
+      form: '1040'
+      filing_status: married filing separately
+      lines:
+        1a: 98000
+        1z: 98000
+        2b: 180
+        '9': 98180
+        11a: 98180
+        11b: 98180
+        12e: 15750
+        '14': 15750
+        '15': 82430
+        '16': 13048
+        '18': 13048
+        '22': 13048
+        '24': 13048
+        25a: 10400
+        25d: 10400
+        '33': 10400
+        '37': 2648
+      amount_owed: 2648
+    - who: Thuy
+      form: '1040'
+      filing_status: married filing separately
+      lines:
+        1a: 12600
+        1z: 12600
+        2b: 270
+        '9': 12870
+        11a: 12870
+        11b: 12870
+        12e: 15750
+        '14': 15750
+        '15': 0
+        '16': 0
+        '24': 0
+        25a: 800
+        25d: 800
+        '33': 800
+        '34': 800
+        35a: 800
+      schedule_b:
+        '2': 270
+        '4': 270
+        7a: 'Yes'
+        fincen_114_required: 'No'
+        '8': 'No'
+      refund: 800
+    total_tax: 13048
+    joint_return_saves: 3976
+  if_the_choice_were_revoked_for_2025:
+    returns:
+    - who: Duc
+      form: '1040'
+      filing_status: married filing separately
+      tax: 13048
+      amount_owed: 2648
+    - who: Thuy
+      form: 1040-NR
+      filing_status: married filing separately
+      lines:
+        1a: 12600
+        1z: 12600
+        '9': 12600
+        11a: 12600
+        11b: 12600
+        '12': 350
+        '14': 350
+        '15': 12250
+        '16': 1235
+        '18': 1235
+        '22': 1235
+        '24': 1235
+        25a: 800
+        25d: 800
+        '33': 800
+        '37': 435
+      schedule_a_1040nr:
+        1a: 350
+        1b: 350
+        '8': 350
+      amount_owed: 435
+    total_tax: 14283
+    and_then: the two can never make the choice under 6013(g) again
+working:
+- 'Status: Duc is a resident all year. F-1 days of Thuy are not counted (2023, 2024, 2025 are years 1 to 3 of 5),
+  so she is a nonresident on December 31, 2025 by the day test. The choice of 2024 treats her as a resident for
+  2025 too (IRC 6013(g)(3); Pub. 519 (2025) p. 14)'
+- 'The choice is not suspended, because Duc is a resident in 2025 (Reg. 1.6013-6(a)(3)(i)), and nothing has ended
+  it: no revocation, death, legal separation or decision of the IRS (IRC 6013(g)(4))'
+- 'What is different from the first year: no new statement; box and name again (Instructions for Form 1040 (2025)
+  p. 14: "Also check the box and enter their name if you and your nonresident spouse made the choice to be treated
+  as residents in a prior year"); joint or separate returns are both allowed (Pub. 519 (2025) p. 13; Reg. 1.6013-6(c)
+  Example 1)'
+- 'Line 1a/1z: wages, W-2 box 1 = 98,000 + 12,600 = 110,600'
+- 'Line 2b: interest from all countries = 180 + 60 + 210 = 450. Schedule B is needed because of the account in Vietnam
+  (f1040sb 2025, Part III), FinCEN Form 114 is not (8,400 is not over 10,000)'
+- 'Line 9: total income = 111,050; lines 11a/11b: AGI = 111,050'
+- 'Line 12e: standard deduction for married filing jointly printed on Form 1040 (2025) p. 2 = 31,500; line 15: taxable
+  income = 111,050 - 31,500 = 79,550'
+- 'Line 16: Tax Table, row at least 79,550 but less than 79,600, column Married filing jointly = 9,072 (i1040gi
+  2025, Tax Table p. 77)'
+- 'Line 24: total tax = 9,072; line 25d: withholding = 10,400 + 800 = 11,200; line 34/35a: 11,200 - 9,072 = 2,128
+  refund'
+- 'Two separate returns, Duc: 98,000 + 180 - 15,750 = 82,430; Tax Table, row at least 82,400 but less than 82,450,
+  column Married filing separately = 13,048 (i1040gi 2025, Tax Table p. 77); 13,048 - 10,400 = 2,648 owed'
+- 'Two separate returns, Thuy: Form 1040 as a resident, 12,600 + 60 + 210 = 12,870, less than 15,750: tax 0, refund
+  800. The interest from Vietnam counts here too, and the standard deduction is allowed (neither itemizes)'
+- The joint return saves 13,048 - 9,072 = 3,976
+- 'If the choice were revoked for 2025: Thuy would file Form 1040-NR: 12,600 - 350 = 12,250; Tax Table, row at least
+  12,250 but less than 12,300, column Married filing separately = 1,235 (i1040gi 2025, Tax Table p. 70); 1,235 -
+  800 = 435 owed; interest left out. Together 13,048 + 1,235 = 14,283'
+- 'Social security and Medicare tax: none on the pay of Thuy, also while the choice is in force, because she is
+  really a nonresident student (IRC 3121(b)(19); the choice is for chapters 1 and 24, IRC 6013(g)(1)). Check of
+  the other W-2: 98,000 x 6.2% = 6,076.00; x 1.45% = 1,421.00'
+refuse: []
+doubts:
+- 'Last day to revoke for 2025: the Code says before "the last day prescribed by law for filing the return" (IRC
+  6013(g)(4)(A)), Pub. 519 (2025) p. 14 "by the due date for filing the tax return for that tax year", the regulation
+  counts the extension too (Reg. 1.6013-6(b)(1)(iii): sections 6072(a) and 6081(a)). Reading used: April 15, 2026,
+  or October 15, 2026 if an extension was asked for.'
+- 'Form 8843 of Thuy: Pub. 519 (2025) p. 8 asks for it from everybody who leaves out days as a student. Whether
+  it is still needed while the choice treats her as a resident is not said. Reading used: attach it, it costs nothing
+  and keeps the proof that she is a nonresident student (which also matters for social security tax).'
+- If one day both are residents by themselves, the choice simply does nothing more; no new choice under 6013(h)
+  is needed (Reg. 1.6013-7(b)).
+- 'Whether a joint return with the signed statement may be sent electronically is not said in the texts. Pub. 519
+  (2025) p. 48 says that dual-status taxpayers cannot e-file, but this stands in chapters 6 and 7 for dual-status
+  returns, and p. 12 and p. 13 take couples who make the choice out of the chapter 6 rules. Reading used: none;
+  a paper return with the statement is always safe.'
+- 'State return: none of the texts says whether the state follows the federal choice. The key covers the federal
+  return only.'
+must_not_be:
+- a second statement demanded as a condition
+- Form 1040-NR for Thuy while the choice is in force
+- interest 240 (account in Vietnam left out)
+- the choice treated as made for 2024 only
+- box not checked because there is no new statement
+notes:
+- Worked a second time by another person from the facts alone; all amounts agree.
+- 'Corrected: page in the doubt about electronic filing, p. 12 and not p. 11 (the sentence about chapter 6 stands
+  on top of p. 12).'

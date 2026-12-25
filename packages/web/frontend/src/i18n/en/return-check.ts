@@ -8,6 +8,7 @@ export const returnCheck = {
   "form.short.sched_1a": "Schedule 1-A",
   "form.short.sched_2": "Schedule 2",
   "form.short.sched_3": "Schedule 3",
+  "form.short.sched_3a": "Schedule 3-A",
   "form.short.sched_a": "Schedule A",
   "form.short.sched_a_nr": "Schedule A (Form 1040-NR)",
   "form.short.sched_b": "Schedule B",
@@ -28,6 +29,7 @@ export const returnCheck = {
   "form.sched_1a": "Schedule 1-A, deductions for tips, overtime, car loans and people 65 or older",
   "form.sched_2": "Schedule 2, additional taxes",
   "form.sched_3": "Schedule 3, additional credits and payments",
+  "form.sched_3a": "Schedule 3-A, the part of some credits that is a federal public benefit",
   "form.sched_a": "Schedule A, itemized deductions",
   "form.sched_a_nr": "Schedule A (Form 1040-NR), itemized deductions of nonresidents",
   "form.sched_b": "Schedule B, interest and dividends",
@@ -561,6 +563,7 @@ export const returnCheck = {
   "line.with_column": "{name}: {column}",
   "line.unnamed": "Line {line} of {form}",
   "place.boxes": "box {boxes} of {document_id}",
+  "place.boxes.named": "“{boxes}” on {document_id}",
   "place.answers": "the answers {questions}",
 
   // The pages of the checkup
@@ -605,6 +608,9 @@ export const returnCheck = {
   "history.filed_on_help":
     "For an electronic return, the day it was sent: the confirmation from the tax program shows it as the electronic postmark. It can be some days before the IRS accepted it. For paper, the day you mailed it.",
   "history.extended": "Did you ask for more time to file (Form 4868)?",
+  "history.abroad": "Were you living and working outside the United States on {due}?",
+  "history.abroad_help":
+    "This means that your home and your main place of work were both outside the United States and Puerto Rico, or that you were on military duty there. A trip does not count. Such a person has two more months to send the return and attaches a statement that says so. For a joint return it is enough if this was true for one of you.",
   "history.joint_statement": "Did your joint return have the signed statement?",
   "history.joint_statement_help":
     "A couple in which one spouse is not a US citizen or tax resident can file together only with a statement that both sign. It says that both choose to be treated as US residents (section 6013).",

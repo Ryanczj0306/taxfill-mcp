@@ -1,0 +1,146 @@
+id: r15_nonresident_1040nr_additional_child_tax_credit
+scope: nonresident
+story: A Canadian mother lives in Windsor, Ontario, with her daughter, who was born in Detroit and is a U.S. citizen. She
+  crosses the bridge to a part-time hospital job in Detroit on TN status, wages 15,000. Her commuting days do not count,
+  so she is a nonresident alien and files Form 1040-NR. As a resident of Canada she may claim the child tax credit. The
+  additional child tax credit of 705 is held back.
+facts:
+  tax_year: 2026
+  filing_status: single (Form 1040-NR)
+  people:
+  - name: Claire
+    born: '1990-06-18'
+    status: 'citizen and resident of Canada, TN, commutes regularly from Canada: nonresident alien'
+    ssn: valid for work with DHS authorization, issued before the due date
+    blind: false
+  - name: Zoe
+    born: '2019-08-05'
+    relationship: child, dependent, lived with the filer in Canada 12 months, U.S. citizen, SSN valid for work
+    income: 0
+  residency: nonresident alien for the whole year
+  documents:
+  - form: W-2
+    for: Claire
+    box_1: 15000
+    box_2: 1100
+    box_3: 15000
+    box_4: 930.0
+    box_5: 15000
+    box_6: 217.5
+    box_17_state_income_tax: 500
+  answers:
+    can_be_claimed_as_dependent: false
+    digital_assets: false
+    citizen_or_work_authorized_when_filing: true
+    income_not_connected_with_a_us_business: 0
+    itemized_deductions: state income tax 500 (Schedule A (Form 1040-NR))
+    treaty_exemption_claimed: false
+    estimated_tax_paid: 0
+    status_when_filing: TN; none of the groups of 8 U.S.C. 1641
+    wants_federal_public_benefit: true
+expected:
+  form: 1040-NR
+  lines:
+    1a: 15000
+    1z: 15000
+    '9': 15000
+    11a: 15000
+    11b: 15000
+    12a: 500
+    '14': 500
+    '15': 14500
+    '16': 1495
+    '18': 1495
+    '19': 1495
+    '21': 1495
+    '22': 0
+    23d: 0
+    24a: 0
+    24c: 0
+    25a: 1100
+    25d: 1100
+    '28': 705
+    32a: 705
+    32b: 705
+    32c: 0
+    '33': 1100
+    '34': 1100
+    35a: 1100
+  schedule_8812:
+    '1': 15000
+    '3': 15000
+    '4': 1
+    '5': 2200
+    '8': 2200
+    '9': 200000
+    '10': 0
+    '11': 0
+    '12': 2200
+    '13': 1495
+    '14': 1495
+    16a: 705
+    16b: 1700
+    '17': 705
+    18a: 15000
+    '19': 12500
+    '20': 1875
+    '27': 705
+  schedule_3a:
+    1a: 0
+    1b: 0
+    '2': 705
+    '3': 0
+    '4': 0
+    '5': 0
+    '6': 705
+    '7': 'Yes'
+    '8': 705
+  refund: 1100
+  refund_without_rule: 1805
+  refunded_part: 705
+  by_status:
+    citizen_national_or_qualified_alien:
+      refund: 1805
+    all_recorded_as_not_qualified:
+      refund: 1100
+    one_spouse_qualified: does not apply, not a joint return
+    t_status:
+      refund: 1805
+    not_recorded:
+      count_on:
+        refund: 1100
+      at_most:
+        refund: 1805
+      ask: true
+working:
+- 'No standard deduction for a nonresident (only certain residents of India); itemized 500; line 15: 15,000 - 500 = 14,500'
+- 'Line 16: Tax Table row 14,500-14,550, Single = 1,495 (p. 4). Check: 1,240 + 12% x (14,525 - 12,400) = 1,495'
+- 'Schedule 8812: line 14 = 1,495; line 16a = 705; line 16b = 1,700; line 20 = 15% x 12,500 = 1,875; line 27 = 705 -> Form
+  1040-NR line 28. The child may live in Canada: section 24 asks for half a year with the filer, not for a home in the United
+  States'
+- No earned income credit (nonresident). Form 1040-NR line 27 is empty
+- 'Schedule 3-A for Form 1040-NR: lines 1a and 1b = 0; line 2 = line 28 and line 30 together, 705; line 5 = 0; refunded
+  part 705'
+- 'Without the rule: 1,100 + 705 = 1,805. With it: 1,100'
+refuse: []
+doubts:
+- Schedule 3-A and its instructions are drafts older than the final rule. The amounts follow the regulation; the line numbers
+  follow the draft.
+- The instructions for Form 1040-NR (2026) are a draft; the rule on dependents of residents of Canada and Mexico is in them
+  on p. 18 and in draft Publication 519 chapter 5.
+- Whether the nondiscrimination article of the treaty with Canada could change this is left open by the rule (preamble p.
+  31).
+must_not_be:
+- 1,805 as the only figure
+- line 8 answered Yes because the child is a U.S. citizen
+basis:
+  final:
+  - T.D. 10064 (FR Doc. 2026-26208), 26 CFR 1.24-3(c), (d) and 1.32-4(b)
+  - Form 1040-NR (2026), final, created 12/1/26
+  - Schedule 8812 (Form 1040) (2026), final, created 8/18/26
+  - 'Rev. Proc. 2025-32 sec. 4 (pp. 13-18): standard deduction, child tax credit, earned income credit, adoption credit'
+  - 'Publication 1040 (2026), Aug 28, 2026: Tax Table pp. 2-13, Tax Computation Worksheet pp. 14-15, EIC Table pp. 16-27'
+  draft:
+  - Schedule 3-A (Form 1040) (2026), DRAFT created 6/24/26
+  - Instructions for Form 1040-NR (2026), DRAFT, pp. 18 and 24
+  - Publication 519 (2026), DRAFT, chapters 1 and 5

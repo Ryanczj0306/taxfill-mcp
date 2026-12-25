@@ -94,7 +94,8 @@ def some(done, name, *lines):
 
 
 def notes(done):
-    return [n.code for n in done.notes]
+    """Without the one about the box beside the address, which most cases here leave open (test_compute_checks_2026.py)."""
+    return [n.code for n in done.notes if n.code != "main_home_not_answered"]
 
 
 def refused(given):
@@ -258,6 +259,29 @@ def test_the_printed_letter_and_the_term():
         dates_only.documents[1].boxes.pop(name, None)
     assert "facts_contradict" in codes(dates_only)          # held from 2020
     assert amounts(compute_return(letter("D")))["7a"] == 5000
+
+
+def test_code_x_is_box_b_or_e_by_the_dates():
+    # Instructions for Form 1099-B (2025), Code X: "if you cannot determine whether the recipient should check box B or box E
+    # on Form 8949 because the holding period is unknown". Sold 06/03/2025; bought 01/02/2020 or 01/02/2025.
+    def unknown(long=True, **more):
+        kind, owner, boxes = sale(5000, long=long, reported=False, applicable_8949_checkbox="X", **more)
+        return kind, owner, {k: v for k, v in boxes.items() if k not in ("2_long_term", "2_short_term", *(["12"] if long else []))}
+
+    def given(document):
+        return facts(w2("50000"), document, sales_adjustments=False)
+
+    for long, box_ in ((True, "long_term.box.e"), (False, "short_term.box.b")):
+        done = compute_return(given(unknown(long)))
+        assert done.boxes["f8949"] == [box_] and amounts(done)["7a"] == 5000
+    # Bought on several days: neither the broker nor the dates tell the term, so the person is asked for it.
+    several = unknown(**{"1b": "VARIOUS"})
+    assert [(code, params["box"]) for code, params in refused(given(several))] == [("document_box_missing", "2_long_term")]
+    several[2]["2_long_term"] = True
+    assert compute_return(given(several)).boxes["f8949"] == ["long_term.box.e"]
+    # A basis that was reported to the IRS would be code A or D.
+    kind, owner, boxes = unknown()
+    assert "facts_contradict" in codes(given((kind, owner, {**boxes, "12": True})))
 
 
 def test_a_wash_sale_goes_on_form_8949():

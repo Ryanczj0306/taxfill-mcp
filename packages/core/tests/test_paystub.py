@@ -49,6 +49,28 @@ def test_jp3a_employment_round_trips_through_the_workspace(tmp_path):
     assert Profile.model_validate(back).employment[2026][0] == job
 
 
+def test_the_labels_say_whose_hsa_money_and_which_plan():
+    # Instructions for Forms W-2 and W-3 (2026), p. 12: "An employee's contributions to an HSA (unless made through a cafeteria
+    # plan) are includible in income as wages and are subject to federal income tax withholding and social security and
+    # Medicare taxes": an after-tax HSA deduction read as hsa_ytd would come off boxes 1, 3 and 5.
+    labels = {b.key: b.label for b in DOC_SPECS["paystub"].boxes}
+    assert labels["hsa_ytd"] == "HSA through the cafeteria plan (pre-tax) — year to date"
+    assert labels["pretax_403b_ytd"] == "403(b) pre-tax — year to date"
+    assert labels["roth_403b_ytd"] == "403(b) Roth — year to date"
+    note = DOC_SPECS["paystub"].status_note
+    assert "are includible in income as wages" in note and "code E" in note and "code BB" in note
+
+
+def test_the_403b_of_a_job_is_kept_and_the_old_record_does_not_change():
+    plain = PayrollDeductions(pretax_401k=Decimal("400"))
+    assert "pretax_403b" not in plain.model_dump() and "roth_403b" not in plain.model_dump(mode="json")
+    teacher = PayrollDeductions(pretax_403b=Decimal("400"), roth_403b=Decimal("50"))
+    assert teacher.model_dump(mode="json")["pretax_403b"] == "400"
+    assert PayrollDeductions.model_validate(teacher.model_dump(mode="json")) == teacher
+    with pytest.raises(ValueError):
+        PayrollDeductions(pretax_403b=Decimal("-1"))
+
+
 def test_jp3a_employment_dates_are_checked():
     with pytest.raises(ValueError, match="before start"):
         EmploymentRecord(employer="Demo", start=date(2026, 5, 1), end=date(2026, 4, 1), provenance=US)

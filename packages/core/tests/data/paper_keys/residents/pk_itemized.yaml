@@ -146,7 +146,6 @@ packet:
 
 - form: f8960
   sequence: '72'
-  in_doubt: true          # by the letter of its instructions it goes along; it changes no amount; see doubts
   why: >-
     "Attach Form 8960 to your return if your modified adjusted gross income (MAGI) is greater than the applicable
     threshold amount" (Instructions for Form 8960, p. 1, Who Must File). 620,000 is more than 250,000. The sentence makes
@@ -174,7 +173,7 @@ order_in_hand:
 - Schedule 2, both pages (sequence no. 02)
 - Schedule A (sequence no. 07)
 - Form 8959 (sequence no. 71)
-- Form 8960 (sequence no. 72), see doubts
+- Form 8960 (sequence no. 72)
 - "Loose in the envelope, not stapled to anything: the check and Form 1040-V"
 
 form_1040v_by_hand:      # TaxFill has no pack for this form
@@ -264,8 +263,8 @@ doubts:
   Form 8960: its instructions tell everybody over the threshold to attach it, and Schedule 2 line 12 sends them there
   (Instructions p. 113), but the tax falls only on people who have net investment income (Instructions for Form 8960,
   p. 2: "MAGI that's over an applicable threshold amount, and (b) NII"). With no investment income the form shows only
-  zeros. The key puts it into the packet by the letter and marks it in_doubt; a packet without it has the same tax and
-  the same balance.
+  zeros. A packet without it has the same tax and the same balance. Settled on 2026-12-23: Who Must File (p. 1) has no
+  exception, so the form goes along, and it is no longer marked in_doubt.
 - >-
   "Attach Form 1040-V" (Instructions p. 64) against "Don't staple or otherwise attach" (Form 1040-V itself). The key
   follows the voucher: in the same envelope, loose.

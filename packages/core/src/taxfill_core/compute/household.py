@@ -142,16 +142,19 @@ def _member(w: Work, person: str, row: int, d: Dependent) -> Member | None:
     return m
 
 
-def tick_dependents(w: Work, members: list[Member], in_us: dict[str, bool]) -> None:
-    """Rows (5) to (7) of the Dependents section. Four people fit; the others go on a statement."""
-    f = "f1040"
+def tick_dependents(w: Work, members: list[Member]) -> None:
+    """Rows (5) to (7) of the Dependents section. Four people fit; the others go on a statement. "And in the U.S." on row (5)
+    decides the earned income credit alone (p. 41), so it is asked for that credit, and ticked whenever it is known. Form
+    1040-NR prints neither that box nor row (6)."""
+    f = w.form
     if len(members) > 4:
         w.s.tick(f, "dependents.more_than_four")
         w.note("dependents_statement_needed")
     for m in members[:4]:
-        for name, on in (("lived_with_you", m.lived_with_you), ("lived_with_you_in_us", in_us.get(m.person)),
+        for name, on in (("lived_with_you", m.lived_with_you),
+                         ("lived_with_you_in_us", m.lived_with_you and w.says("lived_with_you_in_us", m.person)),
                          ("full_time_student", m.student), ("permanently_disabled", m.disabled)):
-            if on:
+            if on and w.s.prints(f, f"dependent_{m.row}.{name}"):
                 w.s.tick(f, f"dependent_{m.row}.{name}")
         if m.credit:
             w.s.tick(f, f"dependent_{m.row}.{m.credit}")

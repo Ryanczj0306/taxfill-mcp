@@ -290,7 +290,7 @@ export function DocumentForm({
           <CheckNote key={check.code} check={check} />
         ))}
 
-      {kind.kind === "1099-INT" && <p className="text-small">{t("doc.more_boxes")}</p>}
+      {kind.more_boxes && <p className="text-small">{t("doc.more_boxes")}</p>}
       <p className="text-small text-muted">{t("doc.empty_rule")}</p>
       <More summary={t("doc.no_ssn")}>
         <p>{t("doc.no_ssn.body")}</p>
@@ -444,9 +444,12 @@ function Box({
             value={text}
             autoComplete="off"
             maxLength={500}
-            inputMode={box.type === "int" ? "numeric" : undefined}
+            inputMode={box.type === "int" ? "numeric" : box.type === "number" ? "decimal" : undefined}
             onChange={(event) => onChange(event.target.value)}
-            className={cn((box.type === "state" || box.type === "code" || box.type === "int") && "max-w-32")}
+            className={cn(
+              (box.type === "state" || box.type === "code" || box.type === "int") && "max-w-32",
+              box.type === "number" && "max-w-48 tabular-nums",
+            )}
           />
         )}
       </div>

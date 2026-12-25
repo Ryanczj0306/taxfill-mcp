@@ -102,7 +102,7 @@ class BlanksIn(BaseModel):
 
 
 def _shown(ws: Workspace, record: FiledRecord, request: Request) -> dict:
-    return view.filed(record, likely_lines(ws, today=request.app.state.today()))
+    return view.filed(record, ws.year, likely_lines(ws, today=request.app.state.today()))
 
 
 @router.get("/api/returns/{row_id}/filed")

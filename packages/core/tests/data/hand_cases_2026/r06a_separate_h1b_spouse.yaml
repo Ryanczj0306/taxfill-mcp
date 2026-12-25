@@ -1,0 +1,140 @@
+id: r06a_separate_h1b_spouse
+scope: resident_common
+story: 'A couple files separately and lives together. He is on H-1B, wages 22,000, and claims one child. She has a green
+  card (r06b). On a separate return her status does not help him: 1,607 is held back.'
+facts:
+  tax_year: 2026
+  filing_status: married filing separately
+  people:
+  - name: Emre
+    born: '1991-08-08'
+    status: 'citizen of Turkey, H-1B, in the U.S. since 2021: resident alien for the whole year'
+    ssn: valid for work with DHS authorization, issued before the due date
+    blind: false
+  - name: Can
+    born: '2020-02-02'
+    relationship: child, dependent, lived with the filer(s) in the U.S. 12 months, U.S. citizen, SSN valid for work
+    income: 0
+  residency: resident alien(s) for the whole year under the green card or substantial presence test, as stated under people
+  documents:
+  - form: W-2
+    for: Emre
+    box_1: 22000
+    box_2: 600
+    box_3: 22000
+    box_4: 1364.0
+    box_5: 22000
+    box_6: 319.0
+  answers:
+    can_be_claimed_as_dependent: false
+    digital_assets: false
+    foreign_accounts: false
+    main_home_in_us_more_than_half_of_2026: true
+    citizen_or_work_authorized_when_filing: true
+    spouse_itemizes_separately: false
+    estimated_tax_paid: 0
+    other_income: none
+    itemize: standard deduction is larger
+    investment_income: 0
+    lived_with_spouse_all_year: true
+    status_when_filing: Emre H-1B; his wife, who files her own return, has a green card
+    wants_federal_public_benefit: true
+expected:
+  form: '1040'
+  lines:
+    1a: 22000
+    1z: 22000
+    '9': 22000
+    11a: 22000
+    11b: 22000
+    12e: 16100
+    '14': 16100
+    '15': 5900
+    '16': 593
+    '18': 593
+    '19': 593
+    '21': 593
+    '22': 0
+    24a: 0
+    24c: 0
+    25a: 600
+    25d: 600
+    '28': 1607
+    32a: 1607
+    32b: 1607
+    32c: 0
+    '33': 600
+    '34': 600
+    35a: 600
+  schedule_8812:
+    '1': 22000
+    '3': 22000
+    '4': 1
+    '5': 2200
+    '8': 2200
+    '9': 200000
+    '10': 0
+    '11': 0
+    '12': 2200
+    '13': 593
+    '14': 593
+    16a: 1607
+    16b: 1700
+    '17': 1607
+    18a: 22000
+    '19': 19500
+    '20': 2925
+    '27': 1607
+  schedule_3a:
+    1a: 1607
+    1b: 0
+    '2': 1607
+    '3': 0
+    '4': 0
+    '5': 0
+    '6': 1607
+    '7': 'Yes'
+    '8': 1607
+  refund: 600
+  refund_without_rule: 2207
+  refunded_part: 1607
+  by_status:
+    citizen_national_or_qualified_alien:
+      refund: 2207
+    all_recorded_as_not_qualified:
+      refund: 600
+    one_spouse_qualified: does not apply, not a joint return
+    t_status:
+      refund: 2207
+    not_recorded:
+      count_on:
+        refund: 600
+      at_most:
+        refund: 2207
+      ask: true
+working:
+- 'Married filing separately: no earned income credit (they live together, IRC 32(d)) and no American opportunity credit'
+- 'Line 15: 22,000 - 16,100 = 5,900; line 16: Tax Table row 5,900-5,950, Married filing separately = 593 (p. 3)'
+- 'Schedule 8812: line 12 = 2,200; line 14 = 593; line 16a = 1,607; line 16b = 1,700; line 20 = 15% x 19,500 = 2,925; line
+  27 = 1,607'
+- 'Refunded part: 1,607 - 0 = 1,607'
+- Line 8 asks about "you or your spouse". On a separate return only the filer counts (preamble p. 39; draft Instructions
+  p. 122, "or your spouse if filing jointly"), so the answer is No
+- 'Without the rule: 600 + 1,607 = 2,207. With it: 600'
+refuse: []
+doubts:
+- Schedule 3-A and its instructions are drafts older than the final rule. The amounts follow the regulation; the line numbers
+  follow the draft. Line 8 of the draft can be misread on a separate return.
+must_not_be:
+- 2,207 because the wife has a green card
+basis:
+  final:
+  - T.D. 10064 (FR Doc. 2026-26208), 26 CFR 1.24-3(c), (d) and 1.32-4(b)
+  - T.D. 10064 preamble p. 39 (separate returns)
+  - Form 1040 (2026), final, created 11/17/26
+  - Schedule 8812 (Form 1040) (2026), final, created 8/18/26
+  - 'Rev. Proc. 2025-32 sec. 4 (pp. 13-18): standard deduction, child tax credit, earned income credit, adoption credit'
+  - 'Publication 1040 (2026), Aug 28, 2026: Tax Table pp. 2-13, Tax Computation Worksheet pp. 14-15, EIC Table pp. 16-27'
+  draft:
+  - Schedule 3-A (Form 1040) (2026), DRAFT created 6/24/26
+  - Instructions for Form 1040 (2026), DRAFT of Nov 24, 2026, pp. 44-52, 65 and 122-124

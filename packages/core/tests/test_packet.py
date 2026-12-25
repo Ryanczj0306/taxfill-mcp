@@ -1259,7 +1259,7 @@ def test_a_joint_return_has_two_signers_and_no_bank_without_a_refund():
 
 def test_the_box_for_the_main_home_needs_more_than_half_of_the_year():
     assert packet("rc07_eic_one_child").sheet("f1040").cells["main_home_in_us"].source.inputs[0].question == (
-        "dependent_1.lived_with_you_in_us")  # it is where the child lived with them
+        "dependent_1.lived_with_you_in_us")  # it is where the child lived with the parent
     came = packet("ds08_first_year_choice_w2_only")  # on September 15
     assert "main_home_in_us" not in came.sheet("f1040").cells | came.sheet("f1040").blanks
     # From July 2 on it is 183 days of 365, and from July 3 on 182. Who has been here for long may not have said since when.
@@ -1270,12 +1270,15 @@ def test_the_box_for_the_main_home_needs_more_than_half_of_the_year():
         came = facts.model_copy(update={"residency": who})
         given = build_packet(goal, came, done, paper=PaperAnswers())
         assert ("taxpayer.main_home_in_us" in asked(given)) == bool(state), day
-    # The calculator goes by the first of two spouses.
-    couple = common.facts(common.w2("68000", "7000"), status=common.JOINT, main_home_in_us=True, **{
-        "spouse.main_home_in_us": False})
-    done = compute_return(couple)
-    given = build_packet("file", couple, done, paper=PaperAnswers())
-    assert "main_home_in_us" in done.boxes["f1040"] and "main_home_in_us" not in ticks(given, "f1040")
+    # Of two spouses each has to say it, also with a child at home here: it may have lived with one of them.
+    home = {f"{person}.main_home_in_us": True for person in ("taxpayer", "spouse")}
+    child = common.NUMBERS | common.of("each", 1, **common.HOME, lived_with_you_in_us=True)
+    for said, ticked in ((home, True), (home | {"spouse.main_home_in_us": False}, False), ({}, False)):
+        couple = common.facts(common.w2("68000", "7000"), status=common.JOINT, kids=(common.child(),), **child, **said)
+        done = compute_return(couple)
+        given = build_packet("file", couple, done, paper=PaperAnswers())
+        assert ("main_home_in_us" in done.boxes["f1040"], "main_home_in_us" in ticks(given, "f1040")) == (ticked, ticked)
+        assert asked(given) & set(home) == (set() if said else set(home))
 
 
 def test_dependents():
@@ -2018,13 +2021,14 @@ def lines_of(statement):
 
 
 def test_the_statement_for_wages_that_a_treaty_exempts():
-    """i1040nr p. 18: what Form 8233 would have said. The number is that of its line."""
+    """i1040nr p. 18: what Form 8233 would have said. The number is that of its line. 12b (i8233, Rev. 12-2025,
+    p. 5): "the specific article of the treaty ... (for example, 'Article 14, paragraph 2'"."""
     given = page(packet(CHINA, SAID), "treaty_wages")
     found = lines_of(given)
     assert "$5,000 of the wages" in given.text[0] and "line 1a" in given.text[0]
     assert {n: words_ for n, words_ in found.items() if not words_.startswith("___")} == {
         "6, 9a": "F-1", "7a": "China", "8": "August 20, 2023", "11a": "Research assistant", "11b": "$32,000",
-        "12a": "income tax treaty between the United States and the People's Republic of China", "12b": "20",
+        "12a": "income tax treaty between the United States and the People's Republic of China", "12b": "20(c)",
         "12c": "$5,000", "12d": "China"}
     assert {at.line for at in by_hand(packet(CHINA, SAID))["statement_details"].at} == {
         "foreign_tax_id", "status_expires", "passport_number"}
@@ -2055,7 +2059,7 @@ def test_the_statement_for_wages_that_a_treaty_exempts():
     assert lines_of(page(whole, "treaty_wages"))["6, 9a"] == "H-1B since January 1, 2025"
     # For Canada: 10,000 in all, no passport line, and no student.
     canada = page(packet("canadian", SAID | {"taxpayer.tax_residence": "Canada"}), "treaty_wages")
-    assert {"7a", "7b"}.isdisjoint(lines_of(canada)) and lines_of(canada)["12b"] == "XV"
+    assert {"7a", "7b"}.isdisjoint(lines_of(canada)) and lines_of(canada)["12b"] == "XV(2)(a)"
     assert lines_of(canada)["6, 9a"] == "H-1B since November 1, 2025" and lines_of(canada)["8"] == "November 1, 2025"
     assert "not more than $10,000" in canada.text[-1]
     assert "Employer: Example Systems" in canada.text  # and not who sent the Form 1098-E
@@ -2068,7 +2072,7 @@ def test_the_statement_for_wages_that_a_treaty_exempts():
         assert "School: Example College" in text
         assert any(line.endswith(f"before the date of my arrival: {word}") for line in text)
     assert next(q for q in korea.questions if q.id == "school").params["family"] is False  # the own one
-    assert lines_of(page(korea, "treaty_wages"))["12b"] == "21(1)"
+    assert lines_of(page(korea, "treaty_wages"))["12b"] == "21(1)(b)(iii)"
     # An earlier visit is not the arrival to study.
     before = packet("here_before", SAID)
     assert "taxpayer.arrived_to_study_on" in asked(before) and lines_of(page(before, "treaty_wages"))["8"].startswith("___")

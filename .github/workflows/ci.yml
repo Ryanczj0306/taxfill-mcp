@@ -17,6 +17,7 @@ jobs:
     # the whole suite, not by surprise on a Monday. Every job in every workflow (freshness.yml,
     # finals.yml too) pins the same image.
     runs-on: ubuntu-24.04
+    timeout-minutes: 50   # it takes about 16; GitHub's own limit is six hours
     steps:
       - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09  # v5.1.0
       # Pinned by commit SHA (Dependabot proposes bumps weekly, .github/dependabot.yml); the
@@ -51,6 +52,7 @@ jobs:
   lint:
     if: github.event_name != 'schedule'
     runs-on: ubuntu-24.04
+    timeout-minutes: 10
     steps:
       - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09  # v5.1.0
       - uses: astral-sh/setup-uv@1c37ad07a6a961277cf70c0d37d6f313000f5884  # v10.3.0
@@ -70,6 +72,7 @@ jobs:
     # Uses --collect-only, so it imports test modules but runs no tests (seconds).
     if: github.event_name != 'schedule'
     runs-on: ubuntu-24.04
+    timeout-minutes: 10
     steps:
       - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09  # v5.1.0
       - uses: astral-sh/setup-uv@1c37ad07a6a961277cf70c0d37d6f313000f5884  # v10.3.0
@@ -88,6 +91,7 @@ jobs:
     # against both the mock server and the real `taxfill web`. The Python side runs in the `test` job, which needs no Node.
     if: github.event_name != 'schedule'
     runs-on: ubuntu-24.04
+    timeout-minutes: 70   # it takes about 23; GitHub's own limit is six hours
     steps:
       - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09  # v5.1.0
       - uses: astral-sh/setup-uv@1c37ad07a6a961277cf70c0d37d6f313000f5884  # v10.3.0
@@ -134,6 +138,7 @@ jobs:
     # repo, and exercise the loaders.
     if: github.event_name != 'schedule'
     runs-on: ubuntu-24.04
+    timeout-minutes: 10
     steps:
       - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09  # v5.1.0
       - uses: astral-sh/setup-uv@1c37ad07a6a961277cf70c0d37d6f313000f5884  # v10.3.0

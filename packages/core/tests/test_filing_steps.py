@@ -21,6 +21,7 @@ from taxfill_core.filing_steps import STEP_CODES, STEP_VALUES, FilingSteps, fili
 from taxfill_core.knowledge import Citation, Provisional
 from taxfill_core.packet import build_packet
 from taxfill_core.packet_models import ByHand, Cell, CellAt, CellSource, Packet, PaperAnswers, Sheet, Statement
+from taxfill_core.read_return import FiledReturn
 from test_checkup import _read_the_law_once  # noqa: F401  (a fixture that every test here uses)
 
 SEASON, LATE = date(2026, 3, 2), date(2026, 12, 22)
@@ -483,6 +484,14 @@ def test_a_weekend_moves_a_day_but_not_the_count(year, due, extended_due, deduct
     assert days(steps(unknown, today=LATE)) == {"refund_claim": refund}
 
 
+def test_the_sixteen_months_of_a_corrected_form_1040nr():
+    """Pub. 519 (2025), p. 50. Only in place of a Form 1040: whoever had filed a Form 1040-NR in time has met it."""
+    for sheets, day in ((AMENDED_NR.sheets, "2027-08-15"), ([AMENDED_NR.sheets[0], *NO_WAGES.sheets], "2027-10-15")):
+        for form, outcome in product(("1040", "1040-NR"), (REFUND, OWED)):
+            step = next((s for s in steps(corrected(form, sheets), outcome).dates if s.code == "deductions_day_corrected"), None)
+            assert (step and (step.params["date"], step.needed)) == ((day, False) if form == "1040" else None)
+
+
 def test_the_wages_of_either_part_of_a_split_year_count():
     # The wages came before the person left, so they stand on the statement, and the return was due in April.
     for before, due in (({}, "2026-06-15"), ({"1a": 900}, "2026-04-15"), ({"25a": 90}, "2026-04-15")):
@@ -548,6 +557,21 @@ def test_a_claim_ends_on_the_day_the_checkup_names(form, lines, behind, filed_on
     result = filed_returns.run(filed_returns.filed(form=form, **lines), CheckupFacts(year=2025), history, today=LATE)
     assert days(steps(behind, filed_on=filed_on, extended=extended, payments=paid, today=LATE)) == {
         d.code: d.date.isoformat() for d in result.deadlines if d.code.startswith("refund_claim")}
+
+
+def test_the_two_months_of_someone_abroad():
+    """26 CFR 1.6081-5(a)(5): an extension of time to file for citizens and residents, so the tax withheld stays in reach for
+    two more months. Interest runs from April 15 all the same."""
+    paid = [TaxPayment(kind="after_filing", amount=90, paid_on=date(2026, 12, 22))]
+    asked = dict(filed_on=date(2026, 8, 3), extended=False, payments=paid, today=LATE)
+    history = FilingHistory(filed_on=date(2026, 8, 3), extended=False, abroad=True, payments=paid)
+    for form, behind, last in (("1040", AMENDED, "2029-06-15"), ("1040-NR", AMENDED_NR, "2029-04-15")):
+        found = days(steps(behind, abroad=True, **asked))
+        assert found["refund_claim_prepaid"] == last
+        result = filed_returns.run(filed_returns.filed(form=form, l1a=100), CheckupFacts(year=2025), history, today=LATE)
+        assert found == {d.code: d.date.isoformat() for d in result.deadlines if d.code.startswith("refund_claim")}
+    owed = [one(steps(AMENDED, OWED, abroad=abroad, **asked), "amended_charges").params["since"] for abroad in (None, True)]
+    assert owed == ["2026-04-15", "2026-04-15"]
 
 
 # ── the same facts as file_and_pay ───────────────────────────────────────────
@@ -773,14 +797,15 @@ def test_the_page_behind_each_step(code, outcome, given, books):
 # Steps for a case that the person may not be in, and what is good to know. What is not here has to be done.
 IF_SO = set("""cannot_sign updated_return_signature ip_pin nothing_to_pay refund_by_check cannot_pay_all no_us_bank
     late_charges amended_charges wait_for_first_refund notice_address with_form_w7 private_delivery proof_of_mailing
-    state_return efile_possible paper_only follow_refund follow_amendment abroad_extension refund_claim_payment""".split())
+    state_return efile_possible paper_only follow_refund follow_amendment abroad_extension refund_claim_payment
+    deductions_day_corrected""".split())
 
 
 def test_what_has_to_be_done_and_what_only_in_some_cases():
     interest, seen = packet(sheet("f1040", "return", {"2b": 900})), set()
     paid = TaxPayment(kind="after_filing", amount=9, paid_on=date(2028, 9, 1))
     for what, outcome, place, online, extended in product(
-            [*PACKETS.values(), interest], (REFUND, OWED, EVEN),
+            [*PACKETS.values(), interest, corrected("1040", AMENDED_NR.sheets)], (REFUND, OWED, EVEN),
             (dict(state="NY"), dict(state="PR"), dict(state=None, foreign=True)), (True, False), (True, False, None)):
         for step in every(steps(what, outcome, paid_online=online, extended=extended, today=date(2028, 12, 1),
                                 filed_on=date(2026, 8, 3), payments=[paid], **place)):
@@ -792,7 +817,12 @@ def test_what_has_to_be_done_and_what_only_in_some_cases():
     assert seen >= IF_SO
 
 
+def corrected(form, sheets):
+    return AMENDED_NR.model_copy(update={"sheets": sheets, "filed": FiledReturn(ok=True, form=form, year=2025)})
+
+
 def everything():
+    yield steps(corrected("1040", AMENDED_NR.sheets))
     yield steps(SINGLE, stamp=["check_failed", "not_checked", "question_open", "by_hand_open"])
     more = [SINGLE.model_copy(update={"goal": goal}) for goal in ("compare", "estimate")]
     more += [ARRIVAL.model_copy(update={"statements": [CHOICE]}),

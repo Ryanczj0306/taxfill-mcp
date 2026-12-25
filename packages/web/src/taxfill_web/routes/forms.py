@@ -13,10 +13,9 @@ from starlette.concurrency import run_in_threadpool
 from taxfill_core import packet_pdf
 from taxfill_core.compute.models import Outcome
 from taxfill_core.filing_steps import filing_steps
-from taxfill_core.filler import REHEARSAL_STAMP
 from taxfill_core.line_boxes import federal_pack
 from taxfill_core.packet_models import PacketError, Personal
-from taxfill_core.packet_pdf import COMPARISON_STAMP, DRAFT_STAMP, PNG_WIDTHS, page_png
+from taxfill_core.packet_pdf import DRAFT_STAMP, PNG_WIDTHS, page_png
 from taxfill_core.paper_questions import save_paper_answer
 from taxfill_core.return_answers import ReturnAnswerError, questions_revision
 from taxfill_core.return_review import Review, acknowledge, delete_review, mark, note_export, review, save_explanation
@@ -227,7 +226,7 @@ def _file(made: Made, personal: Personal, found: State, acknowledged: list[str],
     with packet_pdf.LOCK:
         done = on_paper(made.packet, personal, found.folder, stop)
         reasons = review(done.packet, done.checks, said).stamp
-        stamp = {"compare": COMPARISON_STAMP, "estimate": REHEARSAL_STAMP}.get(made.goal, DRAFT_STAMP if reasons else None)
+        stamp = packet_pdf.stamp_of(done, DRAFT_STAMP if reasons else None)
         try:
             data = packet_pdf.bind(done, stamp=stamp)
         except PacketError as error:
@@ -254,7 +253,7 @@ def _steps(body: StepsIn, stored: Review, made: Made, today: Any) -> dict:
         line = made.draft.result.bottom_line
         outcome = Outcome(kind="refund" if line > 0 else "owed" if line < 0 else "even", amount=abs(line))
         told = made.record.history.facts()
-        history = {"filed_on": told.filed_on, "extended": told.extended, "payments": told.payments}
+        history = {"filed_on": told.filed_on, "extended": told.extended, "abroad": told.abroad, "payments": told.payments}
     stamp = view.reviewed(made, stored).stamp
     found = filing_steps(made.typeset.packet, stamp=stamp, outcome=outcome, state=body.state, foreign=body.foreign,
                          paid_online=body.paid_online, deposit=body.deposit, today=today, **history)

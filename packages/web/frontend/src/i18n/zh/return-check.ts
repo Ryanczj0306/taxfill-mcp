@@ -10,6 +10,7 @@ export const returnCheck: Record<keyof typeof english, string> = {
   "form.short.sched_1a": "Schedule 1-A",
   "form.short.sched_2": "Schedule 2",
   "form.short.sched_3": "Schedule 3",
+  "form.short.sched_3a": "Schedule 3-A",
   "form.short.sched_a": "Schedule A",
   "form.short.sched_a_nr": "Schedule A (Form 1040-NR)",
   "form.short.sched_b": "Schedule B",
@@ -30,6 +31,7 @@ export const returnCheck: Record<keyof typeof english, string> = {
   "form.sched_1a": "Schedule 1-A，小费、加班费、车贷利息和 65 岁以上人士的扣除",
   "form.sched_2": "Schedule 2，其他税",
   "form.sched_3": "Schedule 3，其他抵免和已交的税",
+  "form.sched_3a": "Schedule 3-A，抵免中属于联邦公共福利（Federal public benefit）的部分",
   "form.sched_a": "Schedule A，分项扣除",
   "form.sched_a_nr": "Schedule A (Form 1040-NR)，非税务居民的分项扣除",
   "form.sched_b": "Schedule B，利息和股息",
@@ -449,6 +451,7 @@ export const returnCheck: Record<keyof typeof english, string> = {
   "line.with_column": "{name}：{column}",
   "line.unnamed": "{form} 第 {line} 行",
   "place.boxes": "{document_id}第 {boxes} 格",
+  "place.boxes.named": "{document_id}的“{boxes}”",
   "place.answers": "{questions}这几个回答",
 
   // The pages of the checkup
@@ -488,6 +491,9 @@ export const returnCheck: Record<keyof typeof english, string> = {
   "history.filed_on": "你是哪天提交报税表的？",
   "history.filed_on_help": "网上报税填发送的那天：报税软件的确认信息里有“电子邮戳”（Electronic postmark）日期，它可能比国税局接受的日期早几天。纸质的填寄出的那天。",
   "history.extended": "你有没有申请过延期报税（Form 4868）？",
+  "history.abroad": "{due}那天，你是不是在美国以外生活和工作？",
+  "history.abroad_help":
+    "指住处和主要工作地点都在美国和波多黎各以外，或者在那里服兵役。只是出国旅行不算。这样的人可以晚两个月提交报税表，并要附上一份说明。夫妻合报的，有一方符合就可以。",
   "history.joint_statement": "你们合报时，有没有附上签名的声明？",
   "history.joint_statement_help": "夫妻中有一位不是美国公民或税务居民时，要附上一份双方签名的声明，才能合报。声明里写明两个人都选择按美国税务居民处理（税法第 6013 条）。",
   "history.paid": "提交时或之后，你有没有向国税局交过钱？",

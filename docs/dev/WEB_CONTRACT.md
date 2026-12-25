@@ -348,7 +348,7 @@ a checkup, where no form is filled.
 
 | Route | Result |
 |---|---|
-| `GET /api/document-kinds` | `[{"kind": "W-2", "title", "source_url", "owners": [...], "boxes": [{"key", "label", "type", "required"}]}]` from `DOC_SPECS`, without SSN, TIN and EIN boxes |
+| `GET /api/document-kinds` | `[{"kind": "W-2", "title", "source_url", "owners": [...], "more_boxes": false, "boxes": [{"key", "label", "type", "required"}]}]` from `DOC_SPECS`, without SSN, TIN and EIN boxes. `more_boxes`: the paper has boxes with amounts that the list leaves out, and the page says so |
 | `GET /api/returns/{id}/documents` | `{"documents": [Document], "required": [{"kind": "W-2", "status": "have" or "missing" or "not_applicable"}]}`: what is entered, and what the engine still wants |
 | `POST /api/returns/{id}/documents` `{kind, owner, payer, boxes}` | 201 `Document` |
 | `PUT`, `DELETE /api/returns/{id}/documents/{doc_id}` | `Document` (body has `revision`), 204 |
@@ -371,9 +371,14 @@ Codes: `PROBLEM_CODES` (422) and `CHECK_CODES` in `entered_documents.py`; one da
 A refused document answers 422 with the first problem as `code` and `params`, and every one in `params.problems`
 (`[{"code", "params"}]`), so the page can mark each box.
 
-The engine has one label for every year, "Box 14a (before 2026: box 14)", and marks a later box, "Box 14b (2026
-onward)". The page shows the number of the return's year and leaves out a box that year's paper does not have, unless
-it already holds something.
+The engine has one label for every year: "Box 14a (before 2026: box 14)", "Box 7 (before 2025: no number)" for a box the
+older paper prints without one, "Box 14b (2026 onward)", "Box 16 (through 2020)", for the lettered items of a Schedule
+K-1 "Part II item H (2021 onward; 2020: item G)", and for Form 1095-C "Part II line 17 (ZIP Code; 2020 onward)". The page
+(`kindForYear`) shows the number of the return's year and leaves out a box that year's paper does not have, unless it
+already holds something. The boxes are sent and stored under the keys of the list, never under a year's number.
+
+A box's `type`: `money`, `number` (a price per share or a count of shares: any decimals, stored as typed without commas,
+shown without a dollar sign), `int`, `code`, `state`, `checkbox`, `text`.
 
 First: W-2, 1042-S, 1099-INT, 1099-DIV, 1099-B, with bilingual box names. Other kinds in `DOC_SPECS` are offered with
 the printed English label. An empty box is "not entered", never zero. `checks` are arithmetic oddities to look at again
@@ -430,7 +435,7 @@ LineBox:       line, type, page, rects [LineRect(pdf (x0, y0, x1, y1), left, top
 checkup(filed, facts: ReturnFacts | CheckupFacts, history: FilingHistory | None = None, *, today=None) -> Checkup
 checkup_facts(ws, *, today=None) -> CheckupFacts     # use this, not facts_from_workspace: it survives a refusal
 amendment_draft(result: Checkup, filed, history=None) -> AmendmentDraft       # only when the person asks for one
-FilingHistory: filed_on, extended, payments [TaxPayment(kind "with_return"|"after_filing", amount, paid_on, interest: of
+FilingHistory: filed_on, extended, abroad (two more months to file, for a Form 1040 of somebody who is no nonresident), payments [TaxPayment(kind "with_return"|"after_filing", amount, paid_on, interest: of
                the amount, interest and penalties, None = not answered; .tax is the rest)],
                refund_received, refund_difference, irs_changed, irs_adjusted, amended_before, spouse_filed,
                joint_statement, fica_parts {document_id: FicaPart(social_security, medicare)}, fica_repaid {document_id:
@@ -491,7 +496,9 @@ Rules
   printed relations, carried amounts), `w2.py`, `shared.py` (the one copy of every rule two scopes need: the document
   checks, who can reach a credit, the senior deduction, Form 8959, excess Social Security, the payments, refund or owed).
 - **Amounts, dates and citations of a year are in `knowledge/federal/<year>.yaml`**, never in the code: `return_sources` has
-  the citation of each rule without one of its own (`engine.source`). `compute/years.py` is the one list of years.
+  the citation of each rule without one of its own (`engine.source`). `compute/years.py` is the one list of years:
+  `RETURN_YEARS` are those a filed return can be read and compared for, `ESTIMATE_YEARS` those whose figures are an estimate. The
+  calculator works both. A year goes from the second to the first once the IRS has posted the rest, and nothing else changes.
 - **The same income twice.** Every scope calls `shared.check_documents`: two documents of one kind, owner and payer with the
   same figures (`SAME_DOCUMENT`; a Form 1042-S also by income code, a Form 1099-B also by its dates), or a Form 1042-S and a
   Form 1099 with the same income in whole dollars, are `possible_duplicate_document`. A payer nobody typed counts as the
@@ -519,7 +526,8 @@ Rules
   a pair of documents), only when a line depends on it. Always: `birth_date`, `blind`, `claimed_as_dependent`, `other_items`
   (a checklist, `[]` = none of them), Marketplace insurance, foreign accounts, the items to deduct and the three payments.
   Only when no document says what the person was paid: `any_w2`. "Yes" is a missing document, "no" the refusal
-  `pay_without_w2_not_covered`: TaxFill does not guess that a paper is missing.
+  `pay_without_w2_not_covered`: TaxFill does not guess that a paper is missing. In a year in `ESTIMATE_YEARS` nobody may have
+  the form yet, so `any_job` stands in its place; "yes" is `pay_paper_missing {year}`, a Form W-2 or the latest pay stub.
   Within reach only: `ssn_valid_for_work`, `main_home_in_us` (read from the state periods when they settle it),
   `eic_child_of_another`, `eic_disallowed_before`, `full_time_student`, `treaty_exemption`, `student_arrival_in_time`,
   `taught_or_researched` (H-1B or O-1, from a country whose treaty can exempt the pay of a teacher or researcher).
@@ -531,7 +539,8 @@ Rules
 - Other problem codes: `document_missing` / `document_not_entered {document_kind, owner}` (the person said that there is
   one, or a list of documents does), `pay_without_w2_not_covered`, `document_damaged {id}`,
   `document_box_missing` / `box_not_readable {document_id, box}`, `possible_duplicate_document {documents, question,
-  person}`, `same_document_entered_twice {documents}`, `answer_not_readable`, `facts_contradict {questions}`,
+  person}`, `same_document_entered_twice {documents}`, `answer_not_readable`, `facts_contradict {questions, person?}` or
+  `{document_id, boxes}`,
   `residency_not_settled`, `year_not_covered`, `year_not_over`, `left_before_year_end`, `section_6013_election_not_covered`,
   `residency_not_covered`, `filing_status_not_covered`, `dependents_not_covered`, `claimed_as_dependent_not_covered`,
   `document_owner_not_covered`, `w2_code_not_covered`, `box_14_not_covered`, `negative_amount`, `excess_deferral_possible`,
@@ -632,7 +641,8 @@ Rules
 #### Nonresident and dual-status scopes (`compute/nonresident.py`, three files in `scopes/`)
 
 - `nonresident_wages`: 1040-NR, single or married filing separately. Forms W-2, 1042-S (wages codes 18 and 20 and
-  scholarship 16, exempt by treaty, code 04), 1098-E. `nonresident_income` takes over when there is a 1099-DIV, -INT, -MISC
+  scholarship 16, exempt by treaty, code 04), 1098-E. Line 25g is box 10 of Form 1042-S, the credit after boxes 8 and 9, and
+  never box 7a; an empty box 10 is asked for. `nonresident_income` takes over when there is a 1099-DIV, -INT, -MISC
   or -B or an investment 1042-S, with or without wages. `dual_status_wages`: Forms W-2 (at least one), 1099-INT (boxes 1,
   3, 4) and 1099-DIV (boxes 1a, 1b, 4), state tax as the one deduction, on `sched_a` and `sched_a_nr` by part of the year,
   arrival only; `form` is "1040" and `forms.f1040nr` is the statement, which stops at line 25d.
@@ -715,10 +725,85 @@ Rules
   `treaty_student_work_is_your_position`, `state_tax_on_exempt_wages_left_out`, `treaty_rates_not_claimed`,
   `payer_treated_as_us_person`, `payer_form_fits_now`, `payer_form_depends_on_status`, `interest_not_taxed`,
   `gains_not_taxed_under_183_days`, `gains_not_from_us_sources`,
-  `no_net_gain`, `itemized_larger_than_standard`, `student_loan_interest_not_allowed`,
+  `no_net_gain`, `itemized_larger_than_standard`, `gifts_without_itemizing`, `student_loan_interest_not_allowed`,
   `deductions_not_allowed_for_nonresident`, `dependents_not_allowed_for_nonresident`,
   `social_security_withheld_while_exempt`, `first_year_choice_available`, `first_year_choice_statement_needed`,
   `dual_status_paper_only`, `dual_status_statement_withholding {amount}` ("Stmt" and the amount beside line 25d).
+
+#### Tax year 2026, an estimate
+
+- **A line has the number printed on the form of its year**, in `forms`, in every `Ref` and in every param. Lines moved from 2025 to
+  2026: `compute/lines.py` is the one table, and the code writes a line that moved by its name (`total_tax` is 24, then 24a). A
+  name never leaves the calculator.
+- **Before the year is over** `facts_from_workspace` goes on, with the note `year_not_over_yet {until}`. Someone here today is
+  taken to stay to December 31, but for the trips on record (`presence.counted_to`, the one place of that rule). A change of
+  status, a trip or a marriage counts as it is entered. A year in `RETURN_YEARS` refuses until it is over, with `year_not_over`.
+- **A pay stub in place of the Form W-2** (`compute/paystubs.py`). In a year in `ESTIMATE_YEARS` the latest pay stub of a job stands
+  in for its Form W-2 until that one is entered: the year up to its date, and the later pay days of the year like the one on it.
+  The scopes see a Form W-2 whose `FactDocument.projected` names what each box is worked from, so that a source, a problem or a
+  question always names the pay stub's own box. A line that adds such boxes has the op `projected_from_paystub`. Notes:
+  `projected_from_paystub {documents}`, and `newer_paystub_exists {documents}` when a later pay day has passed.
+  - Boxes: `<name>_current` is this pay period and `<name>_ytd` the year so far. An amount that a pay stub shows for one is needed
+    for the other while pay is still to come.
+  - Questions, keyed `<document id>.<question>` and each asked only when a figure hangs on it: `job_goes_on` (to December 31),
+    `job_last_day`, `pay_frequency`, `usual_gross_pay` (this pay is more than 5% off the average of the year: a bonus, unpaid
+    leave, a job that began during the year) and `last_pay_day` (of the year, when the last pay can fall on either side of New
+    Year). `same_job`, keyed `<id>+<id>`: whether two papers with different employer names are about one job.
+  - Pay belongs to the year in which it is paid. The two payroll taxes follow the rates, but what the pay stub shows for them
+    comes first; somebody with F, J, M or Q status in the year has to enter it. Pay into a plan stops at the yearly limit.
+  - Problems: `paystub_of_another_year {document_id, year}`, `pay_schedule_not_covered {document_id}` (no regular pay days) and
+    `paystub_does_not_show {document_id, box}`, a box of the Form W-2 that no pay stub has and a line needs.
+  - In a year in `RETURN_YEARS` a pay stub is no document for the return.
+- `drafts_used {forms}`: the forms with a figure that rests on a draft, because the form is one or because a rule on it was read in
+  draft instructions. It follows the packs' `source_status` and the citations, so it ends by itself.
+- **The status on the day of filing.** What the profile settles is not asked (a citizen, a green card, `benefit_status.py`).
+  `citizen_or_work_authorized`, of each filer, is the new question on page 1. No amount hangs on it, so it may stay open:
+  `work_authorization_not_answered {questions}`, and the box stays empty. The box for the main home beside the address is the same:
+  `main_home_in_us` of each filer (a child who lived there with an unmarried filer answers it), or `main_home_not_answered {questions}`. `citizen_or_qualified_alien`, once for the return and yes
+  when it is true of either spouse, is line 8 of Schedule 3-A. It is asked last, with nothing else open, and only when part of the
+  earned income credit, the additional child tax credit or the American opportunity credit would be paid out. "No" takes that part
+  off on line 32b, with `federal_public_benefit_not_paid {amount}`. "I don't know" gives no figure: beside `question_unknown`
+  stands `federal_public_benefit_undecided {amount}`, what the answer decides.
+- Form W-2 box 12 code TA (employer money for a Trump account) needs nothing up to the yearly limit of one person and is
+  `trump_account_contributions_over_limit` above it.
+- **Gifts of money without Schedule A**, Form 1040 line 12f, up to $1,000 or $2,000 on a joint return (IRC 170(p)). After
+  `charity_not_cash`, `charity_not_public` asks for the part of the money that went to a donor-advised fund, a supporting
+  organization or a private foundation. Both are asked only when the line can change something. The standard deduction together
+  with this line is what Schedule A has to beat.
+- **Schedule A.** With mortgage interest `mortgage_insurance_premiums` is asked (line 8d, `mortgage_insurance_phaseout`), until the
+  income leaves nothing of them. The gifts lose 0.5% of the income (line 15, `gifts_floor`), and in the 37% bracket line 18 is less
+  than its parts (`itemized_deductions`). One of the two boxes of line 18 is always ticked.
+  Beside an income below zero Schedule A is worked unless medical costs or gifts are on it: `itemized_deductions_not_covered`,
+  because no text says how their share of the income is taken then.
+- **Four rules came with 2026 and hold for 2025 too**, whose texts say the same: the last row of the EIC Table with its note (in
+  `calc.eic_table_amount`), the cents of a couple's excess Social Security tax, the box about the main home (every filer has to say
+  yes; while somebody has not answered, the note is `main_home_not_answered {questions}`), and Schedule A beside an income below zero.
+- **Tips and overtime** count as Form W-2 box 12 shows them (and box 14b, which is read too), each employer on a line of its own
+  (Schedule 1-A lines 4a to 4e and 16a to 16e, the names in `entries.sched_1a`). Code TT is the overtime, so nobody is asked. Code
+  TP is every tip, so `qualified_tips` still is: more than the code shows is `tips_beyond_code_tp_not_covered {person}`. More than
+  five employers are `too_many_employers_not_covered {item}`. Notes: `tips_not_on_the_w2`, `overtime_not_on_the_w2`, or
+  `tips_on_the_w2_to_come`, `overtime_on_the_w2_to_come` while a pay stub stands in for a W-2,
+  `tips_occupation_not_listed {person}` (box 14b has only 000), `tips_by_employer_needed` (not all tips of several employers count,
+  so line 4 stays empty), `employer_number_needed {form, lines}` (an EIN is not kept).
+- **Education credits** need a Social Security number that is valid for work: of one filer, `education_credits_need_a_work_number`,
+  and of a student who is a dependent, `student_needs_a_work_number {person}`.
+- **Form 1040-NR: gifts of money** go the way that deducts more. One is Schedule A (Form 1040-NR), less 0.5% of the income. The other is
+  line 12b, up to $1,000 and 60% of the income, without state tax and also beside the standard deduction of a student from India; the note
+  `gifts_without_itemizing` says so when that leaves something out. `charity_not_public` is asked only when line 12b would win.
+  Above 20% of the income `charity_limit_not_covered` stands only where Schedule A could be the larger one.
+  One of the two boxes of Schedule A line 9 is always ticked, and in the 37% bracket the line is less than its parts.
+- **Dependents on Form 1040-NR**: residents of Canada and Mexico have them, and the child tax credit, as on Form 1040. Lines 1a and 1b
+  of Schedule 3-A are then 0. Residents of South Korea and India stay `dependents_not_covered`, and so does 2025.
+- **Form 1042-S**: from 2026 on, codes 02 and 04 in box 3a also stand beside a rate that is only reduced. Box 3b then says which it was;
+  a blank one is `document_box_missing`.
+- **A year with a change of status**: `dual_status.work_dual_status` takes the year, the MCP op `dual_status_return` in front of it
+  answers for 2025 only. State tax of each part goes on that part's own Schedule A, and Form 1040 line 12e adds both.
+  Itemized deductions with an income in the 37% bracket are `itemized_deductions_not_covered`: no text says how two schedules share
+  the cut. The First-Year Choice of a year waits for the days of the next one, so for 2026 it is
+  `first_year_choice_not_available`.
+- **Leaving** (`left_before_year_end`): somebody away over the New Year has not left when a day to come back is on record, also while
+  the year still runs. `presence.stays_onward` follows the trips on record to the end of the next year, and `residence.last_day_here`
+  is the one rule, for the calculator and for the residency page.
 
 #### Cases worked by hand (`packages/core/tests/data/hand_cases/`)
 
@@ -729,6 +814,11 @@ Rules
 - A key changes only where a source proves it wrong; `corrections` in the file says what, why and where it is printed.
   `calculator.refuses` marks a case that must refuse. Two of those have a hand-worked answer but are outside what is
   built: a year of departure, and Form 1042-S in a dual-status year.
+- `hand_cases_2026/e*.yaml`: 36 returns of 2026, also with every checkbox. `test_hand_cases_2026.py` compares them the same way,
+  and `test_compute_paystubs.py` the two Forms W-2 that were worked from a pay stub.
+- `hand_cases_2026/r*.yaml`: 33 cases about the credits that are paid out (T.D. 10064). `test_hand_cases_2026_refunds.py` compares the 20
+  that are a whole Form 1040 within reach, with every answer to `citizen_or_qualified_alien`, and shows that nine others refuse.
+  `r15`, a Form 1040-NR, is in `test_compute_abroad_2026.py`.
 
 ### Reading a filed return (`taxfill_core/read_return.py`, `line_boxes.py`)
 
@@ -1075,7 +1165,7 @@ Two addresses are for a page that needs one thing from another (`lib/router.tsx`
 
 | Route | Result |
 |---|---|
-| `GET /api/returns/{id}/filed` | `{"revision", "filed": Filed or null, "history": History, "key_lines": {"1040": [...], "1040-NR": [...], "sched_1": [...], ...}, "count_lines": {"sched_8812": ["4", ...], ...}, "adjusted_lines": [...], "filing_statuses": {"1040": [...], ...}}`; a row is `{form, line, label, first}`, and `first` are the lines every return has and those where this person's facts make an amount likely (`likely_lines`); `count_lines` hold a number and no money; `adjusted_lines` are `ADJUSTED_LINES`; the statuses are those the form has a box for |
+| `GET /api/returns/{id}/filed` | `{"revision", "filed": Filed or null, "due", "history": History, "key_lines": {"1040": [...], "1040-NR": [...], "sched_1": [...], ...}, "count_lines": {"sched_8812": ["4", ...], ...}, "adjusted_lines": [...], "filing_statuses": {"1040": [...], ...}}`; a row is `{form, line, label, first}`, and `first` are the lines every return has and those where this person's facts make an amount likely (`likely_lines`); `count_lines` hold a number and no money; `adjusted_lines` are `ADJUSTED_LINES`; `due` is the last day to send a Form 1040 of the year without having asked for more time; the statuses are those the form has a box for |
 | `POST /api/returns/{id}/filed/import` (multipart, one part named `file`, 20 MB) | `Preview`; saves nothing |
 | `PUT /api/returns/{id}/filed` `{form, filing_status?, lines, boxes?, copies?, confirmed?, revision}` | as GET; replaces all lines, keeps the history |
 | `DELETE /api/returns/{id}/filed` | 204 |
@@ -1099,16 +1189,17 @@ would read is a link, and 409 `answers_damaged` when the answers or `meta.json` 
   "typed" and needs no confirming.
 - `Preview` is `Filed` with `confirmed` empty, `year` and `notices` `[{code, params}]` (the reader's); it can be sent back
   as it is. `form` is null when the file holds schedules only.
-- `History`: `{filed_on, extended, payments: [{kind: "with_return" | "after_filing", amount, paid_on, interest}], refund_received,
+- `History`: `{filed_on, extended, abroad, payments: [{kind: "with_return" | "after_filing", amount, paid_on, interest}], refund_received,
   refund_difference: "treasury_offset" | "not_yet_issued", irs_changed, irs_adjusted: {total_tax, total_payments, overpaid,
   owed, columns}, amended_before, spouse_filed, joint_statement, fica_parts: {document id: {social_security, medicare}},
   fica_repaid: {document id: amount}}`. Money is a string; null is "not answered", an empty `payments` is "none". It can be
-  saved before the lines. `interest` is the part of a payment that was interest and penalties, never more than its amount;
+  saved before the lines. `abroad` is asked only about a Form 1040 sent after `due` without an extension: a citizen or resident
+  who lived and worked outside the United States on that day had two more months (26 CFR 1.6081-5). `interest` is the part of a payment that was interest and penalties, never more than its amount;
   the page asks for it of one after filing, and of one with a late return. `columns` counts only with all of `ADJUSTED_LINES` (column A of Form
   1040-X, lines 1 to 15).
   A payment is dated from January 1 after the tax year to today; another date is 422 `invalid_request` with the field
   `body.history.payments.N.paid_on`. Amounts about a document that was deleted are dropped with it.
-- `ReturnQuestion`: `{id, person, control: "yes_no" | "money" | "choice" | "items" | "amounts", options, state: "open" |
+- `ReturnQuestion`: `{id, person, control: "yes_no" | "money" | "choice" | "items" | "amounts" | "date", options, state: "open" |
   "unknown" | "answered", value, needed, optional, documents, year?, treaty?: {country, citations}, problem?:
   "facts_contradict" | "answer_not_readable", note?: "joint_return_needs_choice" | "joint_return_not_open" | "used_on_return"}`. `person` is sent
   back as it is: a person, `dependent_N`, a document id, or
@@ -1360,7 +1451,7 @@ forms_revision(ws, *, today) -> (revision, figures)
 
 # filing_steps.py: what to do with the paper, as codes
 filing_steps(packet, *, stamp: Reviewed.stamp, outcome, state, foreign, paid_online, deposit, filed_on=None, extended=None,
-             payments=None, today) -> FilingSteps      # STEP_CODES, STEP_VALUES
+             abroad=None, payments=None, today) -> FilingSteps      # STEP_CODES, STEP_VALUES
 ```
 
 Rules
@@ -1418,9 +1509,10 @@ Rules
   line)`. The one that is allowed: pdfium cuts a letter in the last point before the border of its cell, or does not.
   Where `read_return` knows the form, a test reads the same file with it too.
 - **The stamp** stands on every page and says in English why, because the paper is English: `DRAFT - NOT CHECKED - DO NOT
-  FILE`; `COMPARISON - NOT FOR FILING` for the goal `compare`; for a planning-only year the engine's rehearsal stamp.
-  `stamp_check` must pass on every stamped page. `bind` puts the last two whatever it is given; the first is the
-  caller's: `DRAFT_STAMP` whenever `Reviewed.stamp` has a reason, else None.
+  FILE`; `COMPARISON - NOT FOR FILING` for the goal `compare`; for a planning-only year the engine's rehearsal stamp, which
+  on each form says whether the form itself is still a draft. `stamp_check` must pass on every stamped page. `bind` puts the
+  last two whatever it is given; the first is the caller's: `DRAFT_STAMP` whenever `Reviewed.stamp` has a reason, else None.
+  `stamp_of(typeset, stamp)` gives the words that stand on the packet then, for the log and the screen.
 - **pdfium is not thread-safe.** All work with it in the server's own process holds one lock (`packet_pdf.LOCK`).
 - **Files.** `fill_form` needs a path, so the sheets pass through `<return>/.work/`, mode 0700, for as long as one call
   takes. At its end they are overwritten and the folder is gone. What a killed call left goes with the next one, with
@@ -1609,7 +1701,7 @@ moves to `RETURN_YEARS`.
 
   | Key | What |
   |---|---|
-  | `problem.<code>`, `note.<code>`, `op.<step>` | the calculator; a problem without a text there is one of the documents: `code.<code>` |
+  | `problem.<code>`, `note.<code>`, `op.<step>` | the calculator; a problem without a text there is one of the documents: `code.<code>`. `problem.<code>.<kind>.<box>`: the sentence of one box, as of a cost that the broker left blank, where the general "enter 0" would be wrong |
   | `q.<id>.<part>`, `.option.<code>`, `.option.<code>.hint` | as in the questionnaire; `.prompt.spouse` and `.prompt.dependent` where the words differ, `.hint.resident` for a choice that a tax resident makes on another line, `.sent` for the other wording of `first_year_choice` |
   | `items.group.<group>`; `treaty_when.<country>.<who>` | the groups of `other_items`; when a treaty usually applies |
   | `formcheck.`, `formcheck.condition.`, `formcheck.choice_closed.`, `doccheck.`, `doccheck.name.<check>`, `dochint.`, `diff.`, `fica.`, `fica.condition.`, `fica.not_checked.`, `fica.route.`, `total.`, `total.note.`, `total.connection.`, `not_compared.`, `next.`, `unable.` | `CheckupView`; `results.next.*` has the words of a step that has to name something, and its button; a hint among the reasons is `dochint.<code>`, `follows` with `checked: false` is `diff.follows.unchecked` |
@@ -1619,14 +1711,14 @@ moves to `RETURN_YEARS`.
   | `amendment.still_open.<code>`, `amendment.paper`, `amendment.attached` | what is open about a draft, a paper that goes with it, a schedule with its new amounts |
   | `head.<reason>`, `head.<reason>_answered`, `head.not_deducted`, `head.kind.<kind>`, `results.form.brief.<condition>`, `results.now.*`, `results.first.*`, `results.detail.*` | the first card and the lines beside the folded parts, in `results.ts`. A `head` text also has `{line}` ("Tax withheld on Forms W-2 (line 25a)"), `{was}` and `{now}` |
   | `read.<code>`; `code.<code>` | the reader's notices and `params.reason` of a refusal; the errors of the routes |
-  | `line.<form>.<line>`, `column.…`, `form.<form>`, `form.short.<form>` | `lineName(form, line)` and `formKey(form)` in `i18n/lines.ts` find the key, also for a row, a column or a second copy |
+  | `line.<form>.<line>`, `column.…`, `form.<form>`, `form.short.<form>` | `lineName(form, line, year)` and `formKey(form)` in `i18n/lines.ts` find the key, also for a row, a column or a second copy. A name stands at the number that the line has in 2025; the table there says where a line from 2026 on has its name |
 
   The page turns a param into words before it goes into a text:
 
   | Param | Words |
   |---|---|
   | `question`, `questions` | `q.<id>.name`, joined with `list.separator` |
-  | `person`, `owner` | `person.taxpayer`, `person.spouse`, the dependent's name or `person.unnamed`; of `same_document` the two documents |
+  | `person`, `owner` | `person.taxpayer`, `person.spouse`, the dependent's name or `person.unnamed`; the document, or the two, that a question is about |
   | `name` (in `q.…`) | the dependent's name; the prompt is `.prompt.dependent`, or `.prompt` when only dependents are asked |
   | `document_id`, `documents`; `document`, `other` (in `q.…`) | the document as `results.paper` names it: "W-2 from Example Systems", "W-2（Example Systems）"; no space around it in a Chinese text |
   | `places` of `facts_contradict` | `place.answers` with `questions`, or `place.boxes` with `document_id` and `boxes` |
@@ -1635,10 +1727,10 @@ moves to `RETURN_YEARS`.
   | `residency`; `income`; `item` | `residency.<status>`; `treaty_income.<kind>`; `q.other_items.option.<item>` or `q.itemized_amounts.option.<item>` |
   | `line`, `lines` | the number printed on the form: `lineNumber` in `lib/filed.ts`, "1(h)" for "short_term.1.row03.h"; an entry of a list has none and goes by its name |
   | `relation` | the same numbers and signs, rates as percentages, dollars as money; it is empty for a step that is no formula, and then the sentence is `results.lines.arithmetic` |
-  | `box`, `boxes`, `page`, `pages` | as sent, joined with `list.separator` |
+  | `box`, `boxes`; `page`, `pages` | a box by the number that the paper of the return's year prints ("2_long_term" is 2, "14a" of a 2025 W-2 is 14), one of a pay stub by its name: `paystub.<box>` with `paystub.current` or `paystub.ytd`, and the text is then `<key>.named` where one exists, for an amount `<key>.current` or `<key>.ytd` before it; a page as sent; joined with `list.separator` |
   | `items` of `schedule_oi_open` | `oi_item.<item>`, joined with `answer.separator` because they have commas of their own |
   | `periods` | from and to as dates, both ends named; joined with `answer.separator` |
-  | `amount`, `limit`, `short_term`, `long_term`, `refund`, `paid`, `owed`, `before`, `after`, `difference` (without its sign), the other `expected` | money; `last_day`, `counted_from`, `test_met_on`, `paid_on`, `filed_on`, `due`, `joint_choice_until` are dates |
+  | `amount`, `limit`, `short_term`, `long_term`, `refund`, `paid`, `owed`, `before`, `after`, `difference` (without its sign), the other `expected` | money; `last_day`, `counted_from`, `test_met_on`, `paid_on`, `filed_on`, `due`, `joint_choice_until`, `until` are dates |
   | `statuses`; `about`; `kinds`; `because` | names of visas; `about.<x>`; `head.kind.<kind>`; `results.fica.because.<x>` |
   | `check`; `kind` of `treaty_rate_not_claimed` and `treaty_rate_not_covered` | `doccheck.name.<check>`; `treaty_income.<kind>` |
   | `seems`, `half`, `used` of the child credit | a sentence more after the reason: `diff.seems`, `diff.state_tax_limit_reduced.half`, `diff.child_credit_used`. `answered` picks one of two headlines |

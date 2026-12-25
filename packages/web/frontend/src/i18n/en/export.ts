@@ -309,6 +309,8 @@ export const exporting = {
   "paper_step.refund_claim_payment": "After that and until {date}, at most {amount} can come back: what you paid on {counted_from}.",
   "paper_step.deductions_last_day":
     "Form 1040-NR has to arrive in time for its deductions to count: by {date}, and before the IRS writes that no return was filed. After that, only the tax withheld counts.",
+  "paper_step.deductions_day_corrected":
+    "To be safe, mail it by {date}. The deductions on a Form 1040-NR count only if it is sent in within 16 months of its due date. The official texts do not say whether that also holds for somebody who had sent a Form 1040 in time.",
 
   "step_value.people.taxpayer": "you",
   "step_value.people.spouse": "your spouse",

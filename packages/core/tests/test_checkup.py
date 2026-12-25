@@ -508,8 +508,8 @@ def test_other_documents_on_a_resident_return():
     given = CheckupFacts(year=2025, residency=Residency(status="resident"), documents=[
         w2(kind="1099-INT", id_="i", b1="120.40", b3="30.20", b8="15"),
         w2(kind="1099-DIV", id_="d", b1a="200", b1b="150", b4="20"),
-        w2(kind="1042-S", id_="s", b1="06", b2="50", b7a="7"),
-        w2(kind="1042-S", id_="t", b1="19", b2="5000", b3a="04"), w2(kind="1098-T", id_="x"),
+        w2(kind="1042-S", id_="s", b1="06", b2="50", b7a="7", b10="7"),
+        w2(kind="1042-S", id_="t", b1="19", b2="5000", b3a="04", b10="0"), w2(kind="1098-T", id_="x"),
         w2(b1="1000", b2="10", id_="sp", owner="spouse")])
     result = run(filed(l2b=151, l2a=15, l3a=150, l3b=250, l25b=0, l25c=7), given)
     assert {c.check: c.code for c in result.document_checks} == {
@@ -523,8 +523,8 @@ def test_other_documents_on_a_resident_return():
 def test_documents_on_a_nonresident_return():
     # Wages 40,000 in box 1 with the 5,000 of a treaty on a Form 1042-S: line 1a 40,000 and line 1k 5,000.
     given = CheckupFacts(year=2025, residency=Residency(status="nonresident"), documents=[
-        w2(b1="40000", b2="4000"), w2(kind="1042-S", id_="t", b1="19", b2="5000", b3a="4", b7a="0"),
-        w2(kind="1042-S", id_="d", b1="06", b2="300", b7a="30"), w2(kind="1099-INT", id_="i", b1="80")])
+        w2(b1="40000", b2="4000"), w2(kind="1042-S", id_="t", b1="19", b2="5000", b3a="4", b7a="0", b10="0"),
+        w2(kind="1042-S", id_="d", b1="06", b2="300", b7a="30", b10="30"), w2(kind="1099-INT", id_="i", b1="80")])
     lines = dict(form="1040-NR", l1a=40000, l1k=5000, l25a=4000, l25g=30, l23a=30)
     result = run(filed(schedules={"sched_nec": {"1a.a": 300, "13a": 300, "14a": 30, "15": 30}}, **lines), given)
     assert {c.check: c.code for c in result.document_checks} == dict.fromkeys(
@@ -532,6 +532,21 @@ def test_documents_on_a_nonresident_return():
     assert "nonresident_interest_not_compared" in unable(result)
     assert check(run(filed(**lines), given), "dividends").code == "line_not_read"  # Schedule NEC was not given
     assert check(run(filed(**{**lines, "l23a": 0}), given), "dividends").code == "return_lower"
+
+
+def test_the_credit_of_a_1042_s_is_box_10():
+    # Instructions for Form 1040-NR (2025), Line 25g: "The withholding credit should be shown in box 10 of your Form(s) 1042-S".
+    # Withheld 700 in box 7a, 500 of it repaid in the year (box 9): box 10 is 200.
+    def told(credit, **boxes):
+        given = CheckupFacts(year=2025, residency=Residency(status="nonresident"), documents=[
+            w2(kind="1042-S", id_="s", b1="16", b2="5000", b7a="700", **boxes)])
+        found = check(run(filed(form="1040-NR", l25g=credit), given), "withheld_other")
+        return found.code, found.difference
+
+    assert told(200, b10="200") == ("matches", 0)
+    assert told(700, b10="200") == ("return_higher", -500)
+    assert told(850, b10="850") == ("matches", 0)       # 150 more withheld by another agent (box 8)
+    assert told(700)[0] == "document_box_missing"
 
 
 def test_a_box_or_a_line_that_is_not_known_is_never_zero():
@@ -1331,6 +1346,15 @@ def test_a_workspace_that_cannot_be_computed_is_still_checked(tmp_path):
     assert result.form_check.code == "other_form" and result.fica.amount == Decimal("3825.00")
     assert [(c.check, c.code) for c in result.document_checks] == [("wages", "matches"), ("withheld_w2", "matches")]
     assert result.fica.findings[0].document_id == doc.id and result.computed is None and result.problems
+
+
+def test_a_year_that_is_only_an_estimate_is_not_compared(tmp_path):
+    """The calculator works 2026 too, on forms that are drafts in part. A filed return is not judged by it."""
+    for given in (checkup_facts(Workspace.open(tmp_path, 2026), today=TODAY), facts().model_copy(update={"year": 2026})):
+        result = run(filed(l1a=68000), given)
+        assert [(p.code, p.params) for p in result.problems] == [("year_not_covered", {"year": 2026})]
+        assert unable(result) == {"year_differs", "not_recomputed"}
+        assert (result.computed, result.line_diffs, result.deadlines, result.totals.difference) == (None, [], [], None)
 
 
 # ── the codes ────────────────────────────────────────────────────────────────

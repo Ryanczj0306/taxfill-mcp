@@ -1,0 +1,256 @@
+id: jc04_6013g_child_born_2025_spouse_itin
+scope: joint_return_election
+story: 'Diego works part-time on H-1B, resident all year. His wife Paula came on H-4 on October 20, 2025 and has
+  only an ITIN. Their son Mateo was born in the United States on December 5, 2025 and has a social security number.
+  Joint return with the choice under IRC 6013(g): the child tax credit is allowed and most of it is refunded; the
+  earned income credit is not, because Paula has no social security number.'
+facts:
+  tax_year: 2025
+  filing_status: married filing jointly
+  married_since: '2023-01-14'
+  state: North Carolina (no community property)
+  people:
+  - name: Diego
+    born: '1991-11-30'
+    citizen_and_resident_of: Colombia
+    visa_timeline:
+    - H-1B from 2022-10-01 on
+    days_in_us:
+      '2025': 365
+      '2024': 366
+      '2023': 365
+    blind: false
+    ssn: valid for work, issued before the due date
+  - name: Paula
+    born: '1994-04-25'
+    citizen_and_resident_of: Colombia
+    visa_timeline:
+    - H-4 from 2025-10-20 on; never in the U.S. before
+    days_in_us:
+      '2025': 73
+      '2024': 0
+      '2023': 0
+    blind: false
+    ssn: none, not allowed to work
+    itin: applied for with Form W-7 together with the return, before the due date
+    relationship: wife of Diego
+    income_2025_from_all_countries: 0
+  - name: Mateo
+    born: '2025-12-05'
+    relationship: child, dependent, born in the U.S., U.S. citizen, lived with both parents in the U.S. since birth,
+      SSN valid for work issued in January 2026
+    income: 0
+  documents:
+  - form: W-2
+    for: Diego
+    box_1: 34000
+    box_2: 900
+    box_3: 34000
+    box_4: 2108.0
+    box_5: 34000
+    box_6: 493.0
+    box_17: 900
+  answers:
+    can_be_claimed_as_dependent: false
+    digital_assets: false
+    foreign_accounts: false
+    main_home_in_us_more_than_half_of_2025: false
+    spouse_itemizes_separately: false
+    estimated_tax_paid: 0
+    green_card: false
+    income_from_abroad_of_either_spouse_in_2025: 0
+    other_income: none
+    itemize: standard deduction is larger
+    investment_income: 0
+    wants_eic: true
+    pays_more_than_half_of_the_home: Diego
+    joint_return_choice_wanted: true
+    earlier_choice_6013g_or_6013h_by_either_spouse: false
+expected:
+  form: '1040'
+  filing_status: married filing jointly
+  choice:
+    section: 6013(g)
+    status_on_december_31:
+      Diego: resident alien
+      Paula: nonresident alien
+    first_year_choice_needed: false
+    name_in_the_box: Paula
+    stays_in_force_after_2025: true
+  lines:
+    1a: 34000
+    1z: 34000
+    '9': 34000
+    11a: 34000
+    11b: 34000
+    12e: 31500
+    '14': 31500
+    '15': 2500
+    '16': 251
+    '18': 251
+    '19': 251
+    '21': 251
+    '22': 0
+    '24': 0
+    25a: 900
+    25d: 900
+    '28': 1700
+    '32': 1700
+    '33': 2600
+    '34': 2600
+    35a: 2600
+  line_27c_checked: true
+  schedule_8812:
+    '1': 34000
+    '3': 34000
+    '4': 1
+    '5': 2200
+    '8': 2200
+    '9': 400000
+    '10': 0
+    '11': 0
+    '12': 2200
+    '13': 251
+    '14': 251
+    16a: 1949
+    16b: 1700
+    '17': 1700
+    18a: 34000
+    '19': 31500
+    '20': 4725
+    '27': 1700
+  credits:
+    child_tax_credit: 251
+    additional_child_tax_credit: 1700
+    earned_income_credit: 0
+  refund: 2600
+  marked: 'Box in the Filing Status section of Form 1040 (2025) checked, name entered: Paula. Dependent Mateo: lived
+    with you more than half of 2025: Yes, and in the U.S.; child tax credit'
+  attach:
+  - 'Statement for the choice under IRC 6013(g), signed by both: (1) declaration that on December 31, 2025 one spouse
+    was a nonresident alien and the other a U.S. citizen or resident alien, and that they choose to be treated as
+    U.S. residents for the entire tax year; (2) name, address and SSN or ITIN of each (Pub. 519 (2025) p. 13; Reg.
+    1.6013-6(a)(4)(ii))'
+  - Form W-7 for the ITIN of Paula, by the due date
+  - Schedule 8812
+  - Form W-2
+  - Signatures of both spouses on the joint return (Reg. 1.6013-1(a)(2); Pub. 501 (2025) p. 7)
+  timetable:
+    due: '2026-04-15'
+    due_with_form_4868: '2026-10-15'
+    must_wait_for_the_2026_test: false
+  without_choice:
+    returns:
+    - who: Diego
+      form: '1040'
+      filing_status: head of household (allowed because his wife was a nonresident in 2025, no choice is made, and
+        Mateo is the qualifying person)
+      lines:
+        1a: 34000
+        1z: 34000
+        '9': 34000
+        11a: 34000
+        11b: 34000
+        12e: 23625
+        '14': 23625
+        '15': 10375
+        '16': 1038
+        '18': 1038
+        '19': 1038
+        '21': 1038
+        '22': 0
+        '24': 0
+        25a: 900
+        25d: 900
+        '28': 1162
+        '32': 1162
+        '33': 2062
+        '34': 2062
+        35a: 2062
+      schedule_8812:
+        '1': 34000
+        '3': 34000
+        '4': 1
+        '5': 2200
+        '8': 2200
+        '9': 200000
+        '10': 0
+        '11': 0
+        '12': 2200
+        '13': 1038
+        '14': 1038
+        16a: 1162
+        16b: 1700
+        '17': 1162
+        18a: 34000
+        '19': 31500
+        '20': 4725
+        '27': 1162
+      refund: 2062
+    - who: Paula
+      form: none
+      why: no income
+    refund: 2062
+    choice_brings: 538
+working:
+- 'Status of Paula: October 20-31 = 12 days, November 30, December 31 = 73 days, less than 183: nonresident on December
+  31. Diego is a resident all year. So IRC 6013(g) (Pub. 519 (2025) pp. 5 and 13)'
+- 'Line 1a/1z: wages, W-2 box 1 = 34,000'
+- 'Line 9: total income = 34,000; lines 11a/11b: AGI = 34,000'
+- 'Line 12e: standard deduction for married filing jointly printed on Form 1040 (2025) p. 2 = 31,500'
+- 'Line 14 = 31,500; line 15: taxable income = 34,000 - 31,500 = 2,500'
+- 'Line 16: Tax Table, row at least 2,500 but less than 2,525, column Married filing jointly = 251 (i1040gi 2025,
+  Tax Table p. 68)'
+- 'Child: born in 2025 and lived with them since birth counts as more than half of the year (Instructions for Form
+  1040 (2025) p. 21); U.S. citizen; own SSN valid for work and issued before the due date: qualifying child for
+  the child tax credit'
+- 'Tax numbers for the child tax credit: on a joint return it is enough that one spouse has a valid SSN; the other
+  needs an SSN or ITIN by the due date (Schedule 8812 instructions 2025 p. 1; Pub. 519 (2025) p. 41; IRC 24(h)(7)).
+  Diego has the SSN, Paula applies for the ITIN in time. An ITIN that is applied for by the due date and then issued
+  counts as issued in time (Instructions for Form 1040 (2025) p. 22)'
+- 'Schedule 8812: line 5 = 1 x 2,200; line 8 = 2,200; AGI under 400,000; line 13: Credit Limit Worksheet A = 251
+  (instructions p. 4); line 14 = 251 -> Form 1040 line 19'
+- 'Line 22 = 0; line 24: total tax = 0'
+- 'Schedule 8812 Part II-A: 16a = 2,200 - 251 = 1,949; 16b = 1 x 1,700; 17 = 1,700; 19 = 34,000 - 2,500 = 31,500;
+  20 = 15% x 31,500 = 4,725; line 27 = 1,700 -> line 28'
+- 'Earned income credit: the choice removes one obstacle (a nonresident spouse is no bar on a joint return, Pub.
+  596 (2025) p. 6), but both spouses need an SSN valid for work by the due date; an ITIN is not enough (Pub. 596
+  (2025) p. 5; IRC 32(m)). So 0, and the box on line 27c is checked. Only for comparison: the EIC Table shows 3,760
+  (row 34,000-34,050, joint, one child, Instructions for Form 1040 (2025) p. 54)'
+- 'Line 25d: withholding = 900 (W-2 box 2)'
+- 'Line 32 = 1,700; line 33 = 900 + 1,700 = 2,600; line 34/35a: 2,600 - 0 = 2,600 refund'
+- 'Without the choice: Diego counts as unmarried for head of household, because his wife was a nonresident and is
+  not treated as a resident (Pub. 501 (2025) p. 8; IRC 2(b)(2)(B)). 34,000 - 23,625 = 10,375; Tax Table, row at
+  least 10,350 but less than 10,400, column Head of household = 1,038 (i1040gi 2025, Tax Table p. 69); child tax
+  credit 1,038; additional 2,200 - 1,038 = 1,162; refund 900 + 1,162 = 2,062. No earned income credit either: for
+  that credit he still counts as married (Pub. 519 (2025) p. 36), and the rule for separated spouses does not help,
+  because Paula lived with him from October 20 and so not apart for the last 6 months (Pub. 596 (2025) p. 6; IRC
+  32(d)(2)(B))'
+- The choice brings 2,600 - 2,062 = 538 more
+refuse: []
+doubts:
+- 'For tax year 2026 the same family gets less: the refunded part of the credit is paid only if at least one spouse
+  is a U.S. citizen, U.S. national or "qualified alien" when the return is filed; H-1B and H-4 are not on that list
+  (draft Schedule 3-A (2026) and draft Instructions for Form 1040 (2026) pp. 122-123).'
+- 'If the ITIN were neither issued nor applied for by the due date (with extension), the child tax credit would
+  be lost too (Schedule 8812 instructions 2025 p. 1): the joint return would then give 900 - 251 = 649 and not 2,600.'
+- If Paula gets an SSN valid for work after the due date, the earned income credit for 2025 stays closed, also with
+  an amended return (Pub. 596 (2025) p. 5).
+- 'Whether a joint return with the signed statement may be sent electronically is not said in the texts. Pub. 519
+  (2025) p. 48 says that dual-status taxpayers cannot e-file, but this stands in chapters 6 and 7 for dual-status
+  returns, and p. 12 and p. 13 take couples who make the choice out of the chapter 6 rules. Reading used: none;
+  a paper return with the statement is always safe.'
+- 'State return: none of the texts says whether the state follows the federal choice. The key covers the federal
+  return only.'
+must_not_be:
+- line 27a = 3,760 (refund 6,360)
+- child tax credit refused because Paula has no SSN
+- the credit for other dependents (500) for Mateo, or a credit for Paula as a dependent
+- filing status head of household together with the choice
+- line 28 = 1,949
+notes:
+- Worked a second time by another person from the facts alone; all amounts agree.
+- 'Corrected: page in the doubt about electronic filing, p. 12 and not p. 11 (the sentence about chapter 6 stands
+  on top of p. 12).'
+- 'Corrected: the reason why there is no earned income credit without the choice was not complete (the test of the
+  last 6 months was missing), and the source for an ITIN applied for in time is now named.'

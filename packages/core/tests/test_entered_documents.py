@@ -68,6 +68,7 @@ def test_the_kinds_never_offer_a_tax_id():
     kinds = document_kinds()
     assert [k["kind"] for k in kinds[:5]] == list(FIRST_KINDS) and {k["kind"] for k in kinds} == set(DOC_SPECS)
     assert not {b["type"] for k in kinds for b in k["boxes"]} & {"ssn", "tin", "ein"}
+    assert {k["kind"]: k["more_boxes"] for k in kinds} == {kind: spec.more_boxes for kind, spec in DOC_SPECS.items()}
 
 
 @pytest.mark.parametrize("typed,stored", [
@@ -426,19 +427,52 @@ def test_the_2026_tip_boxes():
     ("1042-S", {"1": "16", "2": "5000", "3b": "14.00", "7a": "1500"}, [("tax_off_printed_rate", ["7a", "2", "3b"])]),
     ("1042-S", {"1": "20", "2": "5000", "3a": "04", "3b": "00.00", "7a": "0"}, []),
     ("1042-S", {"2": "100", "3b": "see note", "7a": "200"}, [("withholding_over_income", ["7a", "2"])]),
+    # Box 10 is the credit that is used: 700 typed as 7000.
+    ("1042-S", {"1": "16", "2": "5000", "3b": "14.00", "7a": "700", "10": "7000"}, [("withholding_over_income", ["10", "2"])]),
     ("1099-INT", {"1": "10", "3": "100", "4": "24"}, []),
     ("1099-INT", {"1": "10", "4": "24"}, [("withholding_over_income", ["4", "1"])]),
     ("1099-DIV", {"1a": "100", "1b": "120", "5": "10"}, [("part_over_total", ["1b", "1a"])]),
     ("1099-DIV", {"1a": "100", "1b": "80", "5": "10"}, []),
+    # Forms 1099-NEC, 1099-MISC and 1099-K for 2026: tips and overtime are "included in the amount reported in" the box.
+    ("1099-NEC", {"1": "100", "1b": "120", "1d": "10"}, [("part_over_total", ["1b", "1"])]),
+    ("1099-MISC", {"3": "100", "13a": "20", "14": "130"}, [("part_over_total", ["14", "3"])]),
+    ("1099-K", {"1a": "100", "1c": "130"}, [("part_over_total", ["1c", "1a"])]),
     ("1099-B", {"1d": "100", "2_short_term": True, "2_long_term": True},
      [("both_terms_checked", ["2_short_term", "2_long_term"])]),
     ("1099-B", {"1d": "100", "12": True}, [("basis_reported_without_term", ["12"])]),
     ("1099-B", {"1d": "100", "12": True, "2_short_term": True, "applicable_8949_checkbox": "B"},
      [("form_8949_box_disagrees", ["applicable_8949_checkbox"])]),
+    ("1099-B", {"1d": "100", "applicable_8949_checkbox": "X"}, []),
+    ("1099-B", {"1d": "100", "2_long_term": True, "applicable_8949_checkbox": "X"}, []),
+    ("1099-B", {"1d": "100", "12": True, "2_long_term": True, "applicable_8949_checkbox": "X"},
+     [("form_8949_box_disagrees", ["applicable_8949_checkbox"])]),
+    ("1095-A", {"void": True, "33a": "100"}, [("form_is_void", ["void"])]),
+    ("1095-A", {"corrected": True, "33a": "100"}, []),
     ("paystub", {"gross_current": "100", "gross_ytd": "50"}, [("engine_finding", ["gross_current", "gross_ytd"])]),
 ])
 def test_other_kinds(kind, boxes, expected):
     assert found(kind, boxes) == expected
+
+
+def test_a_price_per_share_keeps_its_decimals():
+    # Form 3922: 100 dollars of pay buy 5.3937 shares at 18.54 each. As money both were refused after two decimals.
+    boxes = read_boxes("3922", {"3": "185.123456", "4": "1,023.40", "5": "18.5404", "6": "5.3937", "8": "$17.0001"})
+    assert boxes == {"3": "185.123456", "4": "1023.40", "5": "18.5404", "6": "5.3937", "8": "17.0001"}
+    assert read_boxes("K-1 (1120-S)", {"d_shares_end": "100,000,000", "h_shares_end": "33.333"}) == {
+        "d_shares_end": "100000000", "h_shares_end": "33.333"}
+    for typed, code in (("12,5", "box_invalid"), ("-3", "box_invalid"), ("5 shares", "box_invalid"),
+                        ("999881234", "looks_like_tax_id"), ("999-88-1234", "looks_like_tax_id")):
+        with pytest.raises(EnteredDocumentError) as refused:
+            read_boxes("3922", {"6": typed})
+        assert [(p.code, p.params["box"]) for p in refused.value.problems] == [(code, "6")], typed
+
+
+def test_a_typed_paper_is_filed_under_the_lists_keys_whatever_number_its_year_prints():
+    # Box 11 of a 2021 Form 1099-DIV is typed under the key "12": the page prints that year's number beside it. Read as a
+    # printed number it would be the private activity bond box of that year.
+    for year in range(2019, 2027):
+        assert check_document("1099-DIV", {"1a": "10.00", "12": "900.00"}, year) == [], year
+        assert check_document("1099-K", {"1a": "10.00", "6": "1.00", "8": "OH"}, year) == [], year
 
 
 def test_every_kind_can_be_entered_empty(ws):

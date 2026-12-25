@@ -1,0 +1,118 @@
+id: e10_student_loan_phase_out
+scope: resident_common
+story: Married couple who paid 2,900 of student loan interest. For 2026 the joint range is 175,000 to 205,000; it
+  was 170,000 to 200,000 in 2025. The range for single filers did not change.
+facts:
+  tax_year: 2026
+  filing_status: married filing jointly
+  people:
+  - name: Rosa
+    born: '1993-05-05'
+    status: U.S. citizen, in the U.S. all of 2026
+    ssn: valid for work, issued before the due date
+    blind: false
+  - name: Sami
+    born: '1992-01-19'
+    status: U.S. citizen, in the U.S. all of 2026
+    ssn: valid for work, issued before the due date
+    blind: false
+  residency: U.S. citizen(s) or full-year resident(s) as stated under people
+  documents:
+  - form: W-2
+    for: Rosa
+    box_1: 104000
+    box_2: 13000
+    box_3: 104000
+    box_4: 6448.0
+    box_5: 104000
+    box_6: 1508.0
+  - form: W-2
+    for: Sami
+    box_1: 80000
+    box_2: 9000
+    box_3: 80000
+    box_4: 4960.0
+    box_5: 80000
+    box_6: 1160.0
+  - form: 1098-E
+    for: Rosa
+    box_1: 2900
+    note: her own loan for her own degree; she is legally obligated to pay it
+  answers:
+    can_be_claimed_as_dependent: false
+    digital_assets: false
+    foreign_accounts: false
+    main_home_in_us_more_than_half_of_2026: true
+    citizen_or_work_authorized_when_filing: true
+    spouse_itemizes_separately: false
+    estimated_tax_paid: 0
+    other_income: none
+    itemize: standard deduction is larger
+expected:
+  form: '1040'
+  lines:
+    1a: 184000
+    1z: 184000
+    '9': 184000
+    '10': 1750
+    11a: 182250
+    11b: 182250
+    12e: 32200
+    '14': 32200
+    '15': 150050
+    '16': 22435
+    '18': 22435
+    '22': 22435
+    24a: 22435
+    24c: 22435
+    25a: 22000
+    25d: 22000
+    '33': 22000
+    '37': 435
+  schedule_1:
+    '21': 1750
+    '26': 1750
+  student_loan_interest_deduction_worksheet:
+    '1': 2500
+    '2': 184000
+    '3': 0
+    '4': 184000
+    '5': 175000
+    '6': 9000
+    '7': 0.3
+    '8': 750
+    '9': 1750
+  amount_owed: 435
+  cells_by_pack_key:
+    f1040:
+      main_home_in_us: true
+      filing_status.mfj: true
+      digital_assets.no: true
+      citizen_or_work_authorized.you.yes: true
+      citizen_or_work_authorized.spouse.yes: true
+working:
+- 'Line 1a/1z/9: 104,000 + 80,000 = 184,000'
+- 'Student Loan Interest Deduction Worksheet (draft Instructions for Form 1040 (2026) p. 103): line 1 = 2,900, not
+  more than 2,500 = 2,500; line 5 = 175,000 (Rev. Proc. 2025-32 sec. 4.29, p. 23); line 6 = 9,000; line 7 = 9,000
+  / 30,000 = 0.300; line 8 = 750; line 9 = 1,750 -> Schedule 1 line 21'
+- 'Schedule 1 line 26 = 1,750 -> Form 1040 line 10; lines 11a/11b: 184,000 - 1,750 = 182,250'
+- 'Line 12e: 32,200; line 15: 182,250 - 32,200 = 150,050'
+- 'Line 16: Tax Computation Worksheet, Section B, over 100,800 but not over 211,400: 150,050 x 22% = 33,011.00 less
+  10,576.00 = 22,435.00 (Publication 1040 (2026) p. 14)'
+- 'Line 24a = line 24c = 22,435; line 33: 13,000 + 9,000 = 22,000; line 37: 435 owed; under 1,000, so no penalty for
+  underpaid tax (IRC 6654(e)(1))'
+refuse: []
+doubts: []
+must_not_be:
+- line 21 of Schedule 1 = 2,500 (no phase-out), 2,900 (no limit) or 1,333 (the 2025 range from 170,000)
+basis:
+  final:
+  - Form 1040 (2026), final, created 11/17/26 (irs-prior/f1040--2026.pdf)
+  - Schedule 1 (Form 1040) (2026), final, created 4/24/26
+  - Rev. Proc. 2025-32 (irs-drop/rp-25-32.pdf) sec. 4.01, 4.14 and 4.29
+  - 'Publication 1040 (2026), Aug 28, 2026: Tax Table pp. 2-13, Tax Computation Worksheet pp. 14-15, EIC Table pp.
+    16-27 (irs-prior/p1040--2026.pdf)'
+  - IRC 221 (uscode.house.gov)
+  draft:
+  - Instructions for Form 1040 (2026), DRAFT of Nov 24, 2026 (irs-dft/i1040gi--dft.pdf) p. 103 (worksheet; the amounts
+    are in the final Rev. Proc.)

@@ -1,0 +1,124 @@
+id: e29_born_january_1_1962
+scope: resident_common
+story: Born January 1, 1962, so 65 for this return. Overtime with code TT, interest, a gift beside the standard deduction,
+  and a senior deduction that the income lowers.
+facts:
+  tax_year: 2026
+  filing_status: single
+  people:
+  - name: Jan
+    born: '1962-01-01'
+    status: U.S. citizen, in the U.S. all of 2026
+    ssn: valid for work, issued before the due date
+    blind: false
+  residency: U.S. citizen(s) or full-year resident(s) as stated under people
+  documents:
+  - form: W-2
+    for: Jan
+    employer: Mill Creek Paper (invented)
+    box_1: 84300
+    box_2: 9000
+    box_3: 84300
+    box_4: 5226.6
+    box_5: 84300
+    box_6: 1222.35
+    box_12:
+    - code: TT
+      amount: 7000
+  - form: 1099-INT
+    for: Jan
+    box_1: 1640
+  - form: receipts for gifts of money to public charities in 2026
+    for: Jan
+    amount: 250
+    note: bank records and acknowledgments kept; no donor-advised fund, no supporting organization
+  answers:
+    can_be_claimed_as_dependent: false
+    digital_assets: false
+    foreign_accounts: false
+    main_home_in_us_more_than_half_of_2026: true
+    citizen_or_work_authorized_when_filing: true
+    spouse_itemizes_separately: false
+    estimated_tax_paid: 0
+    other_income: none
+    itemize: standard deduction is larger
+    social_security_benefits: 0
+expected:
+  form: '1040'
+  lines:
+    1a: 84300
+    1z: 84300
+    2b: 1640
+    '9': 85940
+    11a: 85940
+    11b: 85940
+    12e: 18150
+    12f: 250
+    13a: 12344
+    '14': 30744
+    '15': 55196
+    '16': 6851
+    '18': 6851
+    '22': 6851
+    24a: 6851
+    24c: 6851
+    25a: 9000
+    25d: 9000
+    '33': 9000
+    '34': 2149
+    35a: 2149
+  schedule_b:
+    '1': 1640
+    '2': 1640
+    '4': 1640
+  schedule_1a:
+    '1': 85940
+    '3': 85940
+    16a(iii): 7000
+    '17': 7000
+    '20': 7000
+    '21': 7000
+    '22': 85940
+    '23': 150000
+    '27': 7000
+    '37': 85940
+    '38': 75000
+    '39': 10940
+    '40': 656
+    '41': 5344
+    42a: 5344
+    '43': 5344
+    '44': 12344
+  refund: 2149
+  cells_by_pack_key:
+    f1040:
+      main_home_in_us: true
+      filing_status.single: true
+      digital_assets.no: true
+      citizen_or_work_authorized.you.yes: true
+      12d.you_born_before_jan_2_1962: true
+    sched_1a:
+      16a.i: Mill Creek Paper
+    sched_b:
+      7a.no: true
+      8.no: true
+working:
+- 'Line 12e: 16,100 + 2,050 (unmarried, born before January 2, 1962) = 18,150'
+- 'Schedule 1-A Part V: 6% x (85,940 - 75,000) = 656.40 -> 656; 6,000 - 656 = 5,344'
+- 'Line 13a: 7,000 + 5,344 = 12,344'
+- 'Line 16: Tax Table, row at least 55,150 but less than 55,200, column Single = 6,851'
+refuse: []
+doubts: []
+must_not_be:
+- line 12e = 16,100
+- line 42a = 6,000
+basis:
+  final:
+  - Form 1040 (2026), final, created 11/17/26 (irs-prior/f1040--2026.pdf)
+  - Schedule 1-A (2026), Schedule B (2026), final
+  - Rev. Proc. 2025-32 (irs-drop/rp-25-32.pdf) sec. 4
+  - 'Publication 1040 (2026), Aug 28, 2026: Tax Table pp. 2-13, Tax Computation Worksheet pp. 14-15, EIC Table pp. 16-27
+    (irs-prior/p1040--2026.pdf)'
+  - IRC 151(d)(5)(C), 225
+  draft:
+  - Instructions for Form 1040 (2026), DRAFT of Nov 24, 2026 (irs-dft/i1040gi--dft.pdf) pp. 37-39 and 109-112

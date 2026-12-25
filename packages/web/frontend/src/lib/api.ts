@@ -122,7 +122,15 @@ export type AnswerChange = {
 
 export type Owner = "taxpayer" | "spouse" | "joint";
 export type BoxSpec = { key: string; label: string; type: string; required: boolean };
-export type DocumentKind = { kind: string; title: string; source_url: string; owners: Owner[]; boxes: BoxSpec[] };
+/** `more_boxes`: the paper has boxes with amounts that are not in `boxes`. */
+export type DocumentKind = {
+  kind: string;
+  title: string;
+  source_url: string;
+  owners: Owner[];
+  more_boxes: boolean;
+  boxes: BoxSpec[];
+};
 export type BoxValues = Record<string, string | boolean>;
 export type DocumentCheck = { code: string; boxes: string[]; params: Record<string, unknown> };
 export type TaxDocument = {
@@ -177,6 +185,8 @@ export type Adjusted = {
 export type FilingHistory = {
   filed_on: string | null;
   extended: boolean | null;
+  /** Lived and worked outside the United States on the due date: two more months without asking. */
+  abroad: boolean | null;
   payments: Payment[] | null;
   refund_received: string | null;
   refund_difference: "treasury_offset" | "not_yet_issued" | null;
@@ -192,6 +202,8 @@ export type FilingHistory = {
 export type FiledRecord = {
   revision: string;
   filed: Filed | null;
+  /** The last day to send a Form 1040 of the year for somebody who did not ask for more time. */
+  due: string;
   history: FilingHistory;
   /** What to ask for when a return is typed: by main form, and by form key for each schedule. */
   key_lines: Record<string, KeyLine[]>;
@@ -208,7 +220,7 @@ export type ReturnQuestion = {
   id: string;
   /** Sent back as it is: a person, `dependent_2`, a document's id, or two ids joined by "+". */
   person: string;
-  control: "yes_no" | "money" | "choice" | "items" | "amounts";
+  control: "yes_no" | "money" | "choice" | "items" | "amounts" | "date";
   options: string[];
   state: "open" | "answered" | "unknown";
   value: unknown;

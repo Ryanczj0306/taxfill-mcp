@@ -103,6 +103,7 @@ class Facts:
     wants_first_day: set[str] = field(default_factory=set)
     computed: dict[str, dict[int, dict[str, Any]]] = field(default_factory=dict)
     stays: dict[str, list[tuple[date, date]]] = field(default_factory=dict)  # person: the time in the US, up to today
+    onward: dict[str, list[tuple[date, date]]] = field(default_factory=dict)  # and on to the end of the next year
     papers: dict[str, tuple[str, dict[str, Any]]] = field(default_factory=dict)  # file: kind and boxes, as entered
 
     def model(self) -> Profile:

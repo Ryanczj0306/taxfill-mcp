@@ -204,7 +204,7 @@ export const interview: Record<keyof typeof english, string> = {
     "W-2 上没有列出的州税或地方税、房产税、房贷利息、给美国慈善机构的捐款、大额医疗费。比如写：“捐款 600；房产税 3,200”。",
   "q.itemizable_items.none": "都没有",
   "q.itemizable_items.why":
-    "税务居民会拿这些支出和标准扣除（Standard deduction）比较，用较高的那个。多数非税务居民没有标准扣除，而且只能扣除其中一部分（见 Form 1040-NR 说明）。",
+    "税务居民会拿这些支出和标准扣除（Standard deduction）比较，用较高的那个。从 2026 年起，捐给慈善机构的钱在标准扣除之外也可以扣除一部分。多数非税务居民没有标准扣除，而且只能扣除其中一部分（见 Form 1040-NR 说明）。",
   "q.estimated_payments.name": "自己预缴的税",
   "q.estimated_payments.prompt": "你有没有为 {year} 年自己预缴过税（Estimated tax），联邦或州的都算？",
   "q.estimated_payments.help": "指你自己用 Form 1040-ES 或在网上交的，不是从工资里预扣的。写下每次的日期和金额。",

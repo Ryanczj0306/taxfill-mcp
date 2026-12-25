@@ -38,7 +38,7 @@ import pypdfium2.raw as pdfium_c
 from pypdf import PageObject, PdfReader, PdfWriter
 
 from taxfill_core.fetch import cached_blank_path, fetch_pack_blank
-from taxfill_core.filler import REHEARSAL_STAMP, fill_form, rehearsal_only
+from taxfill_core.filler import PLANNING_STAMP, fill_form, rehearsal_only, rehearsal_stamp
 from taxfill_core.line_boxes import LineBox, Rect, federal_pack, line_boxes
 from taxfill_core.overlay import _overlay_page, _text_op, text_width
 from taxfill_core.packet_models import (
@@ -73,6 +73,7 @@ from taxfill_core.verify import (
     FilingItem,
     VerifyReport,
     _lines_read,
+    clipping_scan,
     digits_only,
     expected_rendering,
     normalize_text,
@@ -82,8 +83,8 @@ from taxfill_core.verify import (
 )
 from taxfill_core.workspace import WorkspaceMissingError, scrub_file
 
-__all__ = ["COMPARISON_STAMP", "DRAFT_STAMP", "LOCK", "FilledSheet", "Typeset", "bind", "clear_work", "page_png", "typeset",
-           "unprintable"]
+__all__ = ["COMPARISON_STAMP", "DRAFT_STAMP", "LOCK", "FilledSheet", "Typeset", "bind", "clear_work", "page_png", "stamp_of",
+           "typeset", "unprintable"]
 
 LOCK = threading.RLock()
 
@@ -111,7 +112,7 @@ class FilledSheet:
     numbers: tuple[int, ...]
     printed: dict[str, str | bool]  # what stands in each filled cell; True is a tick
     blank: Path
-    stamped: bool  # the filler put the rehearsal stamp on it
+    stamped: bool  # the filler put its rehearsal stamp on it, which says whether the form is a draft
 
     @property
     def pages(self) -> int:
@@ -180,6 +181,19 @@ def _joined(*parts: str, by: str = " ") -> str:
     return by.join(" ".join(_plain(part).split()) for part in parts if _plain(part))
 
 
+def _details(personal: Personal, sheet: Sheet, pack: FormPack, blank: Path, joint: bool) -> dict[str, str | bool]:
+    """Every personal detail of a sheet, by its line."""
+    out = {line: _detail(personal, entry.field, line, joint) for line, entry in sheet.blanks.items() if entry.field}
+    couples = {qualified_field_name(pack, field): field.line for field in pack.fields
+               if field.line in out and sheet.blanks[field.line].field == "couple.full"} if joint else {}
+    if couples:
+        widgets = [widget.model_copy(update={"value": out[couples[widget.name]]})
+                   for widget in read_text_widgets(blank, bound_names=couples) if widget.name in couples]
+        for name in {check.name for check in clipping_scan(widgets) if check.status == "FAIL"}:
+            out[couples[name]] = _detail(personal, "couple.full", couples[name], joint, short=True)
+    return out
+
+
 def _in_one_line(address: Address) -> str:
     apt = _plain(address.apt)
     if apt and not re.match(r"[A-Za-z]{2,}\W|#", apt):
@@ -188,8 +202,9 @@ def _in_one_line(address: Address) -> str:
                    _joined(address.foreign_province, address.foreign_postal), address.foreign_country, by=", ")
 
 
-def _detail(personal: Personal, field: str, line: str, joint: bool) -> str | bool:
-    """The detail that a :class:`Blank` names, written for the cell ``line``. Empty: it is written by hand."""
+def _detail(personal: Personal, field: str, line: str, joint: bool, *, short: bool = False) -> str | bool:
+    """The detail that a :class:`Blank` names, written for the cell ``line``. Empty: it is written by hand. ``short``: a last
+    name that a couple shares only once, for a cell that is too short for both names."""
     owner, _, part = field.rpartition(".")
     if not owner:
         return _joined(getattr(personal, part))
@@ -204,8 +219,11 @@ def _detail(personal: Personal, field: str, line: str, joint: bool) -> str | boo
     if owner == "couple":
         people = [personal.people.get(person) or PersonLine() for person in ("taxpayer", "spouse")[:1 + joint]]
         names = [_joined(person.first, person.last) for person in people]
-        if joint and _joined(people[0].last) == _joined(people[1].last):
-            names[0] = _joined(people[0].first)  # "Ana & Luis Example": the cell is not long
+        # "Enter your name (and your spouse's name if filing a joint return) exactly as it is entered on your return"
+        # (Instructions for Form 8959 (2025), p. 3): Form 1040 has the first and the last name of each. The other schedules
+        # say only "Name(s) shown on return".
+        if short and joint and _joined(people[0].last) == _joined(people[1].last):
+            names[0] = _joined(people[0].first)  # "Ana & Luis Example"
         return " & ".join(names) if all(names) else ""  # half of the names would look like all of them
     person = personal.people.get(owner) or PersonLine()
     if part == "full":
@@ -388,8 +406,7 @@ def _typeset(packet: Packet, personal: Personal, folder: Path, download: bool) -
     with LOCK, _quiet(), _work(folder) as work:
         sheets: dict[str, FilledSheet] = {}
         for sheet in packet.sheets:
-            details = {line: _detail(personal, blank.field, line, joint)
-                       for line, blank in sheet.blanks.items() if blank.field}
+            details = _details(personal, sheet, packs[sheet.key], blanks[sheet.key], joint)
             values = {line: value for line, value in details.items() if value}
             values |= {line: _plain(cell.value) if isinstance(cell.value, str) else cell.value
                        for line, cell in sheet.cells.items()}
@@ -584,6 +601,8 @@ def _laid_out(statement: Statement, packet: Packet, personal: Personal, joint: b
     your name and social security number (SSN) on the statements and attach them at the end of your return" (i1040sb (2025)
     p. 1). Without personal details there are lines to write on."""
     name = _detail(personal, "couple.full", "", joint)
+    if text_width(name, 11) > _NUMBER_X - 18 - _LEFT:
+        name = _detail(personal, "couple.full", "", joint, short=True)
     tax_id = _detail(personal, "taxpayer.tax_id", "", joint)
     main = federal_pack(packet.sheets[0].pack, packet.year)
     form = main.form if main.form.startswith(("Form", "Schedule")) else f"Form {main.form}"
@@ -662,23 +681,28 @@ class _Expected(NamedTuple):
 
     form: str
     page: int
+    stamp: str | None
     empty: bytes
     written: bytes
     number: int  # of the page in both, from 0
     cells: dict[str, tuple[list[Rect], str | bool]]  # "" for a cell that stays empty
 
 
-def bind(typeset: Typeset, *, stamp: str | None) -> bytes:
-    """One flat PDF: the sheets in the packet's order, the statements last, ``stamp`` on every page.
-
-    An estimate always has the engine's rehearsal stamp and a comparison its own, whatever ``stamp`` says. The file is read
-    back first: :class:`PacketError` ``read_back_failed`` or ``stamp_failed`` (for a statement ``form`` is its code), and
-    there is no file.
-    """
+def stamp_of(typeset: Typeset, stamp: str | None) -> str | None:
+    """The packet's stamp when its caller asks for ``stamp``: an estimate always has the engine's and a comparison its own."""
     if any(sheet.stamped for sheet in typeset.sheets.values()) or typeset.packet.goal == "estimate":
-        stamp = REHEARSAL_STAMP
-    elif typeset.packet.goal == "compare":
-        stamp = COMPARISON_STAMP
+        return PLANNING_STAMP
+    return COMPARISON_STAMP if typeset.packet.goal == "compare" else stamp
+
+
+def bind(typeset: Typeset, *, stamp: str | None) -> bytes:
+    """One flat PDF: the sheets in the packet's order, the statements last, :func:`stamp_of` on every page. A sheet that the
+    filler stamped keeps the words it has, for a draft form is to be called one.
+
+    The file is read back first: :class:`PacketError` ``read_back_failed`` or ``stamp_failed`` (for a statement ``form`` is
+    its code), and there is no file.
+    """
+    stamp = stamp_of(typeset, stamp)
     with LOCK, _quiet():
         out = PdfWriter()
         expected: list[_Expected] = []
@@ -686,10 +710,11 @@ def bind(typeset: Typeset, *, stamp: str | None) -> bytes:
             pack = federal_pack(typeset.packet.sheet(key).pack, typeset.packet.year)
             blank = _empty(sheet.blank, pack.pdf_sha256)
             pages = _stamped_pages(key, sheet, stamp, blank.fields)
-            empty = _empty_stamped(sheet.blank, pack.pdf_sha256, stamp) if stamp else blank.pdf
+            own = rehearsal_stamp(pack) if sheet.stamped else stamp
+            empty = _empty_stamped(sheet.blank, pack.pdf_sha256, own) if own else blank.pdf
             for page, number in enumerate(sheet.numbers, 1):
                 _add_page(out, pages[number - 1])
-                expected.append(_Expected(key, page, empty, sheet.form, number - 1, {
+                expected.append(_Expected(key, page, own, empty, sheet.form, number - 1, {
                     line: ([rect.pdf for rect in box.rects], sheet.printed.get(line, ""))
                     for line, box in sheet.boxes.items() if box.page == page}))
         if typeset.papers:
@@ -697,10 +722,10 @@ def bind(typeset: Typeset, *, stamp: str | None) -> bytes:
             for number, page in enumerate(PdfReader(io.BytesIO(written)).pages):
                 _add_page(out, page)
                 paper = typeset.papers[number]
-                own = sum(other.statement == paper.statement for other in typeset.papers[:number]) + 1
+                nth = sum(other.statement == paper.statement for other in typeset.papers[:number]) + 1
                 # Measured on every letter: the ink reaches 0.22 of the size down, 0.90 up, 0.05 to the left of its place and
                 # 0.24 beyond its width.
-                expected.append(_Expected(paper.statement, own, empty, written, number, {
+                expected.append(_Expected(paper.statement, nth, stamp, empty, written, number, {
                     str(n): ([(x - 0.1 * size, y - 0.25 * size, x + text_width(text, size) + 0.3 * size, y + size)], text)
                     for n, (x, y, size, text) in enumerate(paper.words, 1)}))
         out.metadata = None
@@ -710,7 +735,7 @@ def bind(typeset: Typeset, *, stamp: str | None) -> bytes:
         wishes = out.create_viewer_preferences()
         wishes.duplex, wishes.print_scaling = "/Simplex", "/None"
         data = _written(out)
-        _read_back(data, expected, stamp)
+        _read_back(data, expected)
     return data
 
 
@@ -843,7 +868,7 @@ def _within(letter: _Letter, rects: Iterable[Rect]) -> bool:
     return any(rect[0] <= x <= rect[2] and rect[1] <= y <= rect[3] for rect in rects)
 
 
-def _read_back(data: bytes, expected: Sequence[_Expected], stamp: str | None) -> None:
+def _read_back(data: bytes, expected: Sequence[_Expected]) -> None:
     """Raises at the first place where the file does not say what the packet says, or says more."""
     with closing(pdfium.PdfDocument(data)) as document:
         reader = PdfReader(io.BytesIO(data))
@@ -852,8 +877,9 @@ def _read_back(data: bytes, expected: Sequence[_Expected], stamp: str | None) ->
         for want, page in zip(expected, reader.pages, strict=True):
             if page.keys() - _OF_A_PAGE:  # a note over an amount, or a page of twice the size, is not in every picture of it
                 raise PacketError("read_back_failed", form=want.form, line=None)
-        for want, page in zip(expected, stamp_check(data, stamp)["pages"] if stamp else []):
-            if not page["ok"]:
+        checks = {stamp: stamp_check(data, stamp)["pages"] for stamp in {want.stamp for want in expected} - {None}}
+        for index, want in enumerate(expected):
+            if want.stamp and not checks[want.stamp][index]["ok"]:
                 raise PacketError("stamp_failed", form=want.form, page=want.page)
         for index, want in enumerate(expected):
             with closing(pdfium.PdfDocument(want.empty)) as blank, closing(pdfium.PdfDocument(want.written)) as form:

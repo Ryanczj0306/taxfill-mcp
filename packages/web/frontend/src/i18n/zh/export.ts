@@ -300,6 +300,8 @@ export const exporting: Record<keyof typeof english, string> = {
   "paper_step.refund_claim_payment": "在那之后，到{date}为止，最多能退 {amount}，也就是你在{counted_from}交的税。",
   "paper_step.deductions_last_day":
     "Form 1040-NR 要在{date}之前提交，而且要赶在国税局来信说没有收到报税表之前，上面的扣除才算数。在那之后，只有预扣的税还算数。",
+  "paper_step.deductions_day_corrected":
+    "为稳妥起见，请在{date}之前寄出。Form 1040-NR 要在截止日期后的 16 个月内提交，上面的扣除才算数。如果当初按时交过 Form 1040，是否也受这个限制，官方文件没有写明。",
 
   "step_value.people.taxpayer": "你",
   "step_value.people.spouse": "你的配偶",

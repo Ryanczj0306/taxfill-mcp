@@ -3,7 +3,7 @@ import userEvent from "@testing-library/user-event";
 import axe from "axe-core";
 import { beforeEach, expect, test, vi } from "vitest";
 import { App } from "../src/app";
-import { sayQuestion } from "../src/components/return-questions/card";
+import { describe, sayQuestion } from "../src/components/return-questions/card";
 import { translate, type MessageKey, type Params } from "../src/i18n";
 import { makeWords } from "../src/components/checkup/words";
 import type { Language, ReturnQuestion } from "../src/lib/api";
@@ -202,6 +202,21 @@ test("an amount stays as it is typed through a pause, and is written out once th
   expect(field).toHaveValue("15,000.00");
   await pause();
   expect(sent).toHaveLength(2);
+});
+
+test("a day is saved once it is whole, and shown as a date where another window has it", async () => {
+  const day = question({ id: "job_last_day", person: fake.documents[0]!.id, documents: [fake.documents[0]!.id], control: "date" });
+  fake.checkup.sheet = { revision: "", questions: [day], elsewhere: [], problems: [] };
+  await open();
+  const field = screen.getByLabelText<HTMLInputElement>(/what is your last day in this job/, { selector: "input[type=date]" });
+  expect(field.type).toBe("date");
+  await userEvent.type(field, "2026-11-20");
+  await pause();
+  expect(sent).toMatchObject([{ question: "job_last_day", value: "2026-11-20" }]);
+  await clean();
+  expect(describe((key, params) => say(key, params), "en", { ...day, state: "answered", value: "2026-11-20" }, String)).toBe("Nov 20, 2026");
+  expect(toValue(day, "")).toBeNull();
+  for (const unfinished of ["half", "0002-11-20", "2026-02-30"]) expect(toValue(day, unfinished)).toBeUndefined();
 });
 
 test("an earlier answer that is emptied to be typed again stays where it is, with the focus in it", async () => {

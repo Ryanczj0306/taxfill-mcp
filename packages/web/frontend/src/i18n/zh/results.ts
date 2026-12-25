@@ -6,6 +6,7 @@ export const results: Record<keyof typeof en, string> = {
   "results.more": "{list}，另外还有 {count} 项",
   "results.paper": "{kind}（{payer}）",
   "results.box": "{document}第 {box} 格",
+  "results.box.named": "{document}的“{box}”",
   "results.load_failed": "没能加载结果",
 
   "results.unsaved": "你在别的页面填的内容还没有保存，所以这里没有计算在内。",

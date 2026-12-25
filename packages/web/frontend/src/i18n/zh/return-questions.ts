@@ -28,13 +28,13 @@ export const returnQuestions: Record<keyof typeof english, string> = {
   "q.claimant_has_to_file.help": "如果那个人不必报税，而且没有报，或者报税只是为了拿回预扣或预缴的税，就选“否”。",
   "q.claimant_has_to_file.why": "如果选“否”，在某些抵免上你就不算别人的受抚养人。",
   "q.ssn_valid_for_work.name": "可以用来工作的社会安全号",
-  "q.ssn_valid_for_work.prompt": "到 {year} 年报税表的截止日期为止，你有没有可以用来工作的社会安全号（SSN）？",
+  "q.ssn_valid_for_work.prompt": "你有没有在 {year} 年报税表截止日期之前签发的、可以用来工作的社会安全号（SSN）？",
   "q.ssn_valid_for_work.prompt.spouse":
-    "到 {year} 年报税表的截止日期为止，你的配偶有没有可以用来工作的社会安全号（SSN）？",
+    "你的配偶有没有在 {year} 年报税表截止日期之前签发的、可以用来工作的社会安全号（SSN）？",
   "q.ssn_valid_for_work.prompt.dependent":
-    "到 {year} 年报税表的截止日期为止，{name}有没有可以用来工作的社会安全号（SSN）？",
+    "{name}有没有在 {year} 年报税表截止日期之前签发的、可以用来工作的社会安全号（SSN）？",
   "q.ssn_valid_for_work.help":
-    "卡上写着“Valid for work only with DHS authorization”的，在工作许可有效期间算“有”。写着“Not valid for employment”的不算。不要在这里填写号码。",
+    "卡上写着“Valid for work only with DHS authorization”的，在工作许可有效期间算“有”。写着“Not valid for employment”的不算。如果号码还没有下来，只有能在 {next} 年 4 月的截止日期之前签发时才选“有”；申请延期后，这个日期会推后。不要在这里填写号码。",
   "q.ssn_valid_for_work.why": "有几项抵免和扣除必须有这样的号码，只有个人报税识别号（ITIN）不行。",
   "q.has_ssn.name": "受抚养人的社会安全号",
   "q.has_ssn.prompt": "{name}有没有社会安全号（SSN）？",
@@ -51,7 +51,20 @@ export const returnQuestions: Record<keyof typeof english, string> = {
   "q.main_home_in_us.prompt": "{year} 年有没有一半以上的时间，你的主要住处在美国？",
   "q.main_home_in_us.prompt.spouse": "{year} 年有没有一半以上的时间，你的配偶的主要住处在美国？",
   "q.main_home_in_us.help": "只算 50 个州和华盛顿特区。波多黎各等属地在这里不算。",
-  "q.main_home_in_us.why": "低收入工作者抵免（Earned income credit，EIC）要看这一点。",
+  "q.main_home_in_us.why": "报税表第 1 页要填这一点，低收入工作者抵免（Earned income credit，EIC）也要看它。",
+  "q.citizen_or_work_authorized.name": "可以在美国合法工作",
+  "q.citizen_or_work_authorized.prompt": "到你报税的那天，你会不会是美国公民、美国国民，或者可以在美国合法工作的人？",
+  "q.citizen_or_work_authorized.prompt.spouse":
+    "到你们报税的那天，你的配偶会不会是美国公民、美国国民，或者可以在美国合法工作的人？",
+  "q.citizen_or_work_authorized.help":
+    "“可以合法工作”是指有可以用来工作的社会安全号（SSN），或者可以申请到，例如有绿卡或工作签证。如果过了截止日期才报税，就按截止日期那天的情况回答。",
+  "q.citizen_or_work_authorized.why": "报税表第 1 页会问这一点。它不影响这里的金额。",
+  "q.citizen_or_qualified_alien.name": "公民、绿卡或受保护的身份",
+  "q.citizen_or_qualified_alien.prompt":
+    "到你报税的那天，你（合报时你的配偶也可以）会不会是美国公民、美国国民或“合格外国人”（Qualified alien）？",
+  "q.citizen_or_qualified_alien.help":
+    "合格外国人包括：绿卡持有人、获得庇护的人、难民、获准假释入境（Parole）至少一年的人、古巴和海地入境者、按《自由联合协定》（Compact of Free Association）住在美国的密克罗尼西亚、马绍尔群岛和帕劳人，以及其他几类人。只有工作或学生签证（例如 H-1B、F-1）不够。完整的名单在 Schedule 3-A 的说明里。",
+  "q.citizen_or_qualified_alien.why": "有些抵免会超过你的所得税。超过的部分，国税局只付给这些人。",
   "q.eic_child_of_another.name": "是不是算作别人的孩子",
   "q.eic_child_of_another.prompt":
     "在低收入工作者抵免（Earned income credit，EIC）上，你是不是算作别人的孩子，比如和你同住的父母的孩子？",
@@ -183,6 +196,8 @@ export const returnQuestions: Record<keyof typeof english, string> = {
   "q.other_items.option.clergy_or_church_wages": "神职人员的报酬，或教会发的工资",
   "q.other_items.option.medicaid_waiver_payments": "居家照护的 Medicaid waiver 补助",
   "q.other_items.option.other_income": "其他任何收入",
+  "q.other_items.option.other_income.hint":
+    "2026 年还包括：以前通过合格机会基金（Qualified opportunity fund，Form 8997）推迟交税的收益，没有卖出也算。",
   "q.other_items.option.capital_loss_carryover": "以前年度卖投资的亏损，结转到 {year} 年",
   "q.other_items.option.overtime_pay": "加班费",
   "q.other_items.option.tip_income": "小费",
@@ -225,7 +240,8 @@ export const returnQuestions: Record<keyof typeof english, string> = {
   "q.itemized_amounts.prompt": "{year} 年，下面每一项你付了多少？",
   "q.itemized_amounts.help": "别人已经报销的钱不要算。W-2 上的州税已经算进去了，不用再填。没有的那一项就空着。",
   "q.itemized_amounts.none": "都没有",
-  "q.itemized_amounts.why": "这些加起来有可能比标准扣除更多。TaxFill 会比较两者。",
+  "q.itemized_amounts.why":
+    "这些加起来有可能比标准扣除更多。TaxFill 会比较两者。从 2026 年起，捐出的钱在标准扣除之外也可以扣除一部分。",
   "q.itemized_amounts.option.state_local_tax": "不在这里的 W-2 上的州和地方所得税",
   "q.itemized_amounts.option.real_estate_tax": "美国房产或土地的房产税",
   "q.itemized_amounts.option.personal_property_tax": "按价值每年收的汽车税等财产税",
@@ -238,17 +254,28 @@ export const returnQuestions: Record<keyof typeof english, string> = {
   "q.mortgage_fully_deductible.help":
     "限额是贷款总共不超过 75 万美元，夫妻分报时是 37.5 万美元。2017 年 12 月 16 日以前的贷款，限额更高。",
   "q.mortgage_fully_deductible.why": "如果不是，就只有一部分利息可以扣除，而 TaxFill 不计算这一部分。",
+  "q.mortgage_insurance_premiums.name": "房贷保险",
+  "q.mortgage_insurance_premiums.prompt": "{year} 年你付了多少房贷保险费（Mortgage insurance，PMI 或 MIP）？",
+  "q.mortgage_insurance_premiums.help":
+    "这种保险保障的是贷款机构，首付较少时通常要买。金额在 Form 1098 第 5 格。保险必须是 2007 年或以后开始的。如果一次付了好几年，只填属于 {year} 年的部分。VA 或 USDA 贷款的费用例外，在第一年可以全部算进去。房屋保险（Home insurance）不算。没有就填 0。",
+  "q.mortgage_insurance_premiums.why": "从 2026 年起，它和房贷利息一样，可以算进分项扣除。",
   "q.charity_not_cash.name": "捐出的物品",
   "q.charity_not_cash.prompt": "你填的捐款里，有多少不是钱，而是衣服、股票等物品？",
   "q.charity_not_cash.help": "填捐出时的价值。如果全部是钱，就填 0。",
   "q.charity_not_cash.why": "捐物品要填在单独的一行，超过 500 美元还要多交一张表。",
+  "q.charity_not_public.name": "捐给基金和基金会的钱",
+  "q.charity_not_public.prompt":
+    "捐的钱里，有多少给了捐赠者建议基金（Donor-advised fund）、支持组织（Supporting organization）或私人基金会（Private foundation）？",
+  "q.charity_not_public.help":
+    "捐赠者建议基金是一种账户，先把钱放进去，以后再分给慈善机构。给退伍军人会、兄弟会或公墓的捐款也算在这里。如果全部给了教堂、学校、医院、食物银行等由公众支持的慈善机构，就填 0。",
+  "q.charity_not_public.why": "给这些机构的捐款，只有用分项扣除时才可能扣除。",
 
   // Pay and new deductions
   "q.qualified_tips.name": "可以扣除的小费",
   "q.qualified_tips.prompt": "你 {year} 年的收入里，有多少是顾客自愿给的小费？",
   "q.qualified_tips.prompt.spouse": "你的配偶 {year} 年的收入里，有多少是顾客自愿给的小费？",
   "q.qualified_tips.help":
-    "只算通常会收小费的工作，而且只算 W-2 第 7 格里有的。商家自动加在账单上的服务费不算。没有就填 0。",
+    "只算通常会收小费的工作，而且只算 W-2 上写明的小费：第 7 格，从 2026 年起是第 12 格代码 TP。商家自动加在账单上的服务费不算。没有就填 0。",
   "q.qualified_tips.why": "其中一部分可以在 Schedule 1-A 上扣除。",
   "q.qualified_overtime.name": "加班费多出来的部分",
   "q.qualified_overtime.prompt": "{year} 年加班时，你比正常时薪多拿了多少钱？",
@@ -258,7 +285,7 @@ export const returnQuestions: Record<keyof typeof english, string> = {
   "q.qualified_overtime.why": "其中一部分可以在 Schedule 1-A 上扣除。",
   "q.car_loan_interest.name": "车贷利息",
   "q.car_loan_interest.prompt": "{year} 年，你为购买在美国组装的新车付了多少贷款利息？",
-  "q.car_loan_interest.help": "贷款必须是 2024 年以后开始的，车必须是自己用的。租车（Lease）不算。没有就填 0。",
+  "q.car_loan_interest.help": "贷款必须是 2024 年以后开始的，车必须是自己用的。租车（Lease）不算。从 2026 年起，利息满 600 美元的，贷款机构会寄 Form 1098-VLI，上面有这个数字。没有就填 0。",
   "q.car_loan_interest.why": "其中一部分可以在 Schedule 1-A 上扣除。表上还要填车辆识别号（VIN）。",
   "q.traditional_ira.name": "存进传统 IRA 的钱",
   "q.traditional_ira.prompt": "你为 {year} 年往传统 IRA（Traditional IRA）里存了多少钱？",
@@ -291,8 +318,8 @@ export const returnQuestions: Record<keyof typeof english, string> = {
   "q.sales_adjustments.name": "卖出投资的特殊情况",
   "q.sales_adjustments.prompt": "你卖出的投资，有没有什么特殊情况？",
   "q.sales_adjustments.help":
-    "如果 Form 1099-B 上的成本有错或没写，或者卖的是雇主给的股票（ESPP、RSU 或期权）、别人赠送或继承的东西、收藏品，请选“是”。自己买的普通股票和基金，选“否”。",
-  "q.sales_adjustments.why": "这些情况下，表上的收益常常偏高，需要自己另外计算。",
+    "如果 Form 1099-B 上的成本有错，或者没写、你也不知道当初花了多少钱，或者卖的是雇主给的股票（ESPP、RSU 或期权）、别人赠送或继承的东西、收藏品，请选“是”。做过期货、指数期权或外汇合约交易（Form 1099-B 第 8 到 11 格），也选“是”。自己买的普通股票和基金，选“否”。",
+  "q.sales_adjustments.why": "这些情况下，表上的收益常常偏高，或者要按别的规则计税，需要自己另外计算。",
   "q.capital_loss_carryover_short.name": "以前年度的短期亏损",
   "q.capital_loss_carryover_short.prompt": "上一年有多少卖投资的短期亏损，结转到了 {year} 年？",
   "q.capital_loss_carryover_short.help":
@@ -516,6 +543,11 @@ export const returnQuestions: Record<keyof typeof english, string> = {
   "q.first_year_choice_last_year.help":
     "这叫“首年选择”（First-Year Choice），那份报税表会附一份签名的声明。如果你从来没听说过，多半是“否”。",
   "q.first_year_choice_last_year.why": "如果选过，{year} 年 1 月 1 日你就已经是税务居民了。",
+  "q.any_job.name": "{year} 年的工作",
+  "q.any_job.prompt": "{year} 年你有没有受雇工作？",
+  "q.any_job.help":
+    "只要是雇主发工资的工作都算，已经结束的也算。{year} 年的 W-2 表要到 {next} 年一月才寄出，在那之前用最新一份工资单就可以。",
+  "q.any_job.why": "这里还没有 W-2 表，也没有工资单，而大多数报税表都要从工资算起。",
   "q.any_w2.name": "{year} 年的 W-2 表",
   "q.any_w2.prompt": "你有没有收到 {year} 年的 W-2 表？",
   "q.any_w2.help": "雇主会在第二年一月寄出，上面写着全年的工资。按税收协定免税的工资，以及很多奖学金，写在 Form 1042-S 上。",
@@ -566,4 +598,40 @@ export const returnQuestions: Record<keyof typeof english, string> = {
   "q.taught_or_researched.name": "教学或研究工作",
   "q.taught_or_researched.prompt": "{year} 年你有没有在大学或类似的学校教书或做研究？",
   "q.taught_or_researched.why": "有些税收协定让这种工资在一段时间内免税。TaxFill 不计算它，但会在可能有关时提醒你。",
+
+  // W-2 还没有来，先用工资单
+  "q.same_job.name": "是不是同一份工作",
+  "q.same_job.prompt": "{document}和{other}说的是同一份工作吗？",
+  "q.same_job.help": "同一个雇主可能有两个名称：工资单上写一个，W-2 上写的是法定名称。如果是两份工作，请选“否”。",
+  "q.same_job.why": "同一笔工资出现在两份文件上时，只能算一次。",
+  "q.job_goes_on.name": "这份工作会不会做到年底",
+  "q.job_goes_on.prompt": "{document}：这份工作你会一直做到 {year} 年 12 月 31 日吗？",
+  "q.job_goes_on.help": "如果工作已经结束，或者你知道会在那以前结束，请选“否”。",
+  "q.job_goes_on.why": "在收到 W-2 以前，TaxFill 会把 {year} 年还没有发的工资加到已经发的工资上。",
+  "q.job_last_day.name": "工作的最后一天",
+  "q.job_last_day.prompt": "{document}：这份工作的最后一天是哪天？",
+  "q.job_last_day.help": "请填最后上班的日子，不是最后一次发工资的日子。",
+  "q.job_last_day.why": "TaxFill 只把工资算到发放最后这几天工资的那个发薪日。",
+  "q.pay_frequency.name": "多久发一次工资",
+  "q.pay_frequency.prompt": "{document}：多久发一次工资？",
+  "q.pay_frequency.help": "看工资单上的工资周期就知道：7 天、14 天、半个月或一个月。",
+  "q.pay_frequency.why": "这样才知道 {year} 年还有几个发薪日。",
+  "q.pay_frequency.option.weekly": "每周一次",
+  "q.pay_frequency.option.biweekly": "每两周一次",
+  "q.pay_frequency.option.biweekly.hint": "每次都在一周的同一天，多数年份发 26 次。",
+  "q.pay_frequency.option.semimonthly": "每月两次，15 日和月底最后一天",
+  "q.pay_frequency.option.semimonthly_other": "每月两次，在另外两个日子",
+  "q.pay_frequency.option.semimonthly_other.hint": "比如 1 日和 15 日，或者 5 日和 20 日。",
+  "q.pay_frequency.option.monthly": "每月一次",
+  "q.pay_frequency.option.other": "其他方式，或者日子不固定",
+  "q.usual_gross_pay.name": "以后每次发的工资",
+  "q.usual_gross_pay.prompt": "{document}：{year} 年剩下的每个发薪日，你预计税前工资是多少？",
+  "q.usual_gross_pay.help":
+    "税前工资（Gross pay）是减去税和其他扣款以前的工资。只发一次的奖金不要算进去。如果今年不会再发工资，比如在休无薪假，就填 0。",
+  "q.usual_gross_pay.why": "这份工资单上的工资和你今年的平均数相差较多。原因可能是奖金、无薪假，或者工作是年中才开始的。",
+  "q.last_pay_day.name": "今年最后一个发薪日",
+  "q.last_pay_day.prompt": "{document}：你在 {year} 年最后一次拿到工资是哪天？",
+  "q.last_pay_day.help":
+    "你有一个发薪日很靠近新年。如果这笔工资在 12 月 31 日或之前发，就填发的日子。如果到 1 月才发，就填再前一个发薪日。雇主的发薪日历上有这些日子。",
+  "q.last_pay_day.why": "工资算在拿到钱的那一年，而不是干活的那一年。",
 };

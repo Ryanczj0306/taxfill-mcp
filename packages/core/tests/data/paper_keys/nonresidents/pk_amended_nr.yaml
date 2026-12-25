@@ -231,23 +231,25 @@ by_hand:
 papers_to_attach:
 - 'One copy of Form W-2 to the front of Form 1040-X, not to the Form 1040-NR behind it: "Attach to the front of Form 1040-X: A copy of any Form W-2 ... that supports changes made on this return" (i1040x p. 11). It proves the 3,900 of state tax (box 17), which is new on this return, and the 10,500.'
 - 'No copy of the first Form 1040: "Don''t attach a copy of your original return, correspondence, or other items unless required to do so" (i1040x p. 11).'
-- No Form 1040-V; it goes with an original return.
+- 'Form 1040-V (2025) only with a check: "Mail a check or money order payable to United States Treasury with Form 1040-V, Payment Voucher" (irs.gov, File an amended return, updated November 2, 2026). It is not a part of the packet and lies loose in the envelope. Corrected on 2026-12-23: this key said "No Form 1040-V; it goes with an original return".'
 sign:
 - 'The person signs and dates Form 1040-X; without it the packet is no valid return ("isn''t considered a valid return unless you sign it", i1040x p. 11).'
 - The attached Form 1040-NR is a complete new return and is signed and dated too; Form 8843 behind it is not.
 pay:
 - 'Amount 2,607: line 37 shows 2,042, and the refund of 565 that was paid out goes back as well. 12,542 less 10,500 plus 565; the same as the rise in tax, 12,542 less 9,935.'
 - 'Online: IRS Direct Pay, reason "Amended return", apply to "1040-X", year 2025. The IRS recommends paying online (i1040x p. 10, Line 20).'
-- 'By check or money order instead: payable to "United States Treasury" (irs.gov writes "U.S. Treasury"), $ 2607.00, with name, address, phone, SSN and "2025 Form 1040-X". It lies loose in the envelope: "enclose (don''t attach)" (i1040x p. 12). No voucher is asked for.'
+- 'By check or money order instead: payable to "United States Treasury" (irs.gov writes "U.S. Treasury"), $ 2607.00, with name, address, phone, SSN and "2025 Form 1040-X". It lies loose in the envelope: "enclose (don''t attach)" (i1040x p. 12). Fill in the voucher Form 1040-V (2025) for it (irs.gov, File an amended return). Corrected on 2026-12-23: this key said that no voucher is asked for.'
 - 'Interest from April 15, 2026 to the day of payment is not figured on the return. The IRS sends a bill. A late payment penalty starts only when that bill is not paid within 21 days (i1040x p. 3). Paying at once keeps the interest small.'
 mail:
   no_payment: [Department of the Treasury, Internal Revenue Service, 'Austin, TX 73301-0215']
   with_payment: [Department of the Treasury, Internal Revenue Service, 'Austin, TX 73301-0215']
   use: 'one address for both: the line "with Form 1040-NR or 1040-NR-EZ" (i1040x p. 12), not the address for people in California'
-due: 2029-04-17
+due: null
 due_rule: >-
-  Money is owed, so nothing is claimed and the packet should go at once; interest runs since April 15, 2026. The limit for
-  a refund claim, 3 years from filing (a return filed early counts as filed on the due date, April 15, 2026; i1040x p. 3;
+  Money is owed, so nothing is claimed and the packet should go at once; interest runs since April 15, 2026. There is no
+  last day for the form: "Generally, for a credit or refund, you must file Form 1040-X within 3 years" (i1040x p. 3) is
+  about money that comes back, and steps_nonresidents.yaml says so too. Corrected on 2026-12-23: this key had 2029-04-17
+  here, the last day of a claim that this packet does not make. The limit for a refund claim, 3 years from filing (a return filed early counts as filed on the due date, April 15, 2026; i1040x p. 3;
   IRC sections 6511(a), 6513(a)), would end on Sunday, April 15, 2029; Monday, April 16 is Emancipation Day in Washington,
   so it moves to Tuesday, April 17, 2029 (IRC section 7503). Another limit is earlier: a nonresident keeps deductions only
   with a true and accurate return filed "within 16 months of the due date" (Pub. 519 (2025) p. 50). 16 months after

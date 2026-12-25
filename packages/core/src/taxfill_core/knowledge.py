@@ -938,11 +938,11 @@ class PtcParams(BaseModel):
     repayment_limitation: list[PtcRepaymentLimitationRow] = Field(
         description="Form 8962 Table 5. EMPTY = no limitation at any FPL: for taxable years beginning after "
                     "December 31, 2025 OBBBA §71305 removes IRC 36B(f)(2)(B) (Rev. Proc. 2025-32 §2.04), and the "
-                    "draft 2026 Form 8962 prints lines 28 and 29 'Reserved for future use'.",
+                    "2026 Form 8962 prints lines 28 and 29 'Reserved for future use'.",
     )
     no_400_pct_cliff: bool = Field(
         description="True (2023-2025): the top band is open. False (2026): the top band is bounded and household "
-                    "income over 400% of the FPL is not eligible (the draft 2026 Form 8962 line 6: 'Did you enter "
+                    "income over 400% of the FPL is not eligible (the 2026 Form 8962 line 6: 'Did you enter "
                     "401% on line 5?' — 'Yes. You are not eligible to take the PTC').",
     )
 
@@ -1392,16 +1392,16 @@ class FederalPublicBenefitParams(BaseModel):
 
     The refunded portion of four refundable credits is a "Federal public benefit" (8 U.S.C. 1611(c)) that an alien
     who is not a qualified alien (8 U.S.C. 1641) may not receive. Top-level for the sources-coverage meta-test. The
-    rule is PROPOSED (REG-119882-25): the estimator prices the forfeiture on the LOW end of its range, never the
-    point, which is why ``rule_status`` admits only 'proposed' — a final rule belongs in the point (a ledger slot),
-    so widening the Literal is where that change starts.
+    rule is FINAL (T.D. 10064) and the estimator takes the forfeiture off the point (ledger slot
+    ``public_benefit_held_back``), which is why ``rule_status`` admits only 'final': a year whose rule is a proposal
+    again needs an estimator that keeps it out of the point first.
     """
 
     model_config = ConfigDict(extra="forbid")
 
     citation: Citation
-    rule_status: Literal["proposed"]
-    applicability: str = Field(description="When the rule applies, quoted.")
+    rule_status: Literal["final"]
+    applicability: str = Field(description="When the rule applies: a sentence the estimate prints, with the rule's words.")
     affected_credits: list[Literal["eitc", "actc_refundable", "aotc_refundable", "adoption_refundable"]] = Field(
         min_length=1,
         description="The credits whose refunded portion is the benefit, by the estimator's ledger slot names "
@@ -1409,15 +1409,16 @@ class FederalPublicBenefitParams(BaseModel):
     )
     refunded_portion: str = Field(description="How the refunded portion is measured, quoted.")
     form_flow: str = Field(description="The schedule's own lines, quoted.")
-    qualified_alien_definition: str = Field(description="The proposed rule's definition, quoted.")
+    qualified_alien_definition: str = Field(description="The rule's definition, quoted.")
     joint_return_rule: str = Field(description="One qualifying spouse on a joint return, quoted.")
     status_date_rule: str = Field(description="The date status is judged on, quoted.")
     qualified_categories: list[QualifiedAlienCategory] = Field(
-        min_length=1, description="8 U.S.C. 1641(b)(1)-(8), the list the proposed definition cites.")
+        min_length=1, description="8 U.S.C. 1641(b)(1)-(8).")
     statute_also_includes: list[QualifiedAlienCategory] = Field(
         default_factory=list,
         description="8 U.S.C. 1641(c): 'For purposes of this chapter, the term \"qualified alien\" includes' these "
-                    "— categories the proposed definition's 1641(b) citation does not name.",
+                    "— the final definition cites all of 1641, so they count; a battered alien only if the IRS "
+                    "finds the connection 1641(c) asks for.",
     )
 
     @model_validator(mode="after")
@@ -2707,15 +2708,15 @@ class KnowledgePack(BaseModel):
 
     @model_validator(mode="after")
     def _public_benefit_rides_with_credits(self) -> "KnowledgePack":
-        # JT1c (P-023): from 2026 a refundable credit's refunded portion may be a federal public benefit
+        # JT1c (P-023): from 2026 a refundable credit's refunded portion is a federal public benefit
         # (Schedule 3-A), so a federal credits block without the block that says so would price the refund
         # without the question the schedule asks.
         if (self.jurisdiction == "federal" and self.tax_year >= 2026 and self.credits is not None
                 and self.federal_public_benefit is None):
             raise ValueError(
                 f"the federal {self.tax_year} pack carries a credits block but no federal_public_benefit block — "
-                f"from 2026 Schedule 3-A asks whether the refunded portion of the EIC, the ACTC, the refundable "
-                f"AOTC and the refundable adoption credit is a federal public benefit (REG-119882-25; 8 U.S.C. "
+                f"from 2026 Schedule 3-A holds back the refunded portion of the EIC, the ACTC, the refundable AOTC "
+                f"and the refundable adoption credit from a filer who is not qualified (T.D. 10064; 8 U.S.C. "
                 f"1611, 1641): author the block (knowledge/federal/2026.yaml is the template) before the credits"
             )
         return self

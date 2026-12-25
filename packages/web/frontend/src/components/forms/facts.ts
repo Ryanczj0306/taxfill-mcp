@@ -33,7 +33,7 @@ export function makeFacts(words: Words, view: FormsView, known: Known) {
   /** A place in words. The third column of Form 1040-X is named too: the other two stand beside it. */
   const name = (sheet: string, line: string): string => {
     const form = view.sheets.find(({ key }) => key === sheet)?.form ?? sheet;
-    const found = lineName(form, line);
+    const found = lineName(form, line, view.year);
     if (!found) return t("line.unnamed", { line: lineNumber(line) || line, form: words.form(form) });
     const column = found.column ?? (isNew(form, line) ? "column.f1040x.new" : undefined);
     const called = t(found.name, found.params);

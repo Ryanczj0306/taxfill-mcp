@@ -71,6 +71,6 @@ test("no words are left for a code that nobody sends", () => {
 
 test("every cell that can be looked at has a name", () => {
   const bare = Object.entries(fixture.forms).flatMap(([form, { cells, pen }]) =>
-    [...cells, ...pen].filter((line) => lineName(form, line) === undefined).map((line) => `${form} ${line}`));
+    [...cells, ...pen].filter((line) => lineName(form, line, 2025) === undefined).map((line) => `${form} ${line}`));
   expect(bare).toEqual([]);
 });

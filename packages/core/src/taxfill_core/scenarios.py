@@ -54,11 +54,15 @@ interaction); this module is pure computation.
 
 from __future__ import annotations
 
+from datetime import date
 from typing import Any
 
 from pydantic import BaseModel, ConfigDict, Field
 
 from taxfill_core.estimate import (
+    BENEFIT_HELD,
+    BENEFIT_OPEN,
+    BENEFIT_RULE,
     INCOME_LINKED_FIELDS,
     DeltaLine,
     IncomeSnapshot,
@@ -306,8 +310,8 @@ def _apply_overrides(base_income: IncomeSnapshot, overrides: dict[str, Any]) -> 
     return IncomeSnapshot.model_validate({**base_income.model_dump(), **overrides})
 
 
-def _override_steps(overrides: dict[str, Any]) -> list[list[str]]:
-    """The walk's override steps, in the scenario's key order: a key alone, or — for the
+def _override_steps(overrides: list[str]) -> list[list[str]]:
+    """The walk's override steps, in the order of the keys: a key alone, or — for the
     fields the snapshot validator checks against each other (estimate.INCOME_LINKED_FIELDS:
     a subset and its parent, dependent-care expenses and persons) — every overridden member of
     its group together, at the first member's position (JF1b.6). One member alone could leave
@@ -331,21 +335,30 @@ def _run(
     spec: ScenarioSpec,
     set_year: int,
     knowledge_dir,
-    *,
-    overrides_upto: int | None = None,
+    today: date | None = None,
 ) -> RefundEstimate:
-    """Run one scenario (optionally with only the first N overrides applied — the
-    telescoping walk's intermediate configurations)."""
-    keys = list(spec.income_overrides)
-    if overrides_upto is not None:
-        keys = keys[:overrides_upto]
-    income = _apply_overrides(base_income, {k: spec.income_overrides[k] for k in keys})
+    """Run one scenario, or one configuration of the telescoping walk."""
     return estimate_refund(
         _scenario_profile(base_profile, spec),
         spec.year or set_year,
-        income,
+        _apply_overrides(base_income, spec.income_overrides),
         knowledge_dir=knowledge_dir,
+        today=today,
     )
+
+
+def _signed(amount: int) -> str:
+    return f"{'+' if amount >= 0 else ''}{amount:,}"
+
+
+def _other_figure(estimate: RefundEstimate) -> str:
+    """The figure on the other side of an open Schedule 3-A answer (P-023), '' when nothing is open: a scenario has one
+    bottom line and no range to show it in."""
+    swing = estimate._benefit_swing
+    if not swing:
+        return ""
+    return (f"{'With' if swing > 0 else 'Without'} the credits that Schedule 3-A may hold back: "
+            f"{_signed(estimate.point + swing)}.")
 
 
 _UNSETTLED_NOTE_STARTS = ("RESIDENCY NOT SETTLED", "RESIDENCY NOT DETERMINED")
@@ -401,6 +414,7 @@ def compare_scenarios(
     income: IncomeSnapshot,
     scenarios: list[ScenarioSpec] | list[dict],
     knowledge_dir=None,
+    today: date | None = None,
 ) -> ScenarioComparison:
     """Run every scenario and diff each against the FIRST (the baseline), with
     two exact attributions per diff (see the module docstring).
@@ -427,7 +441,7 @@ def compare_scenarios(
                 f"{', '.join(_VALID_STATUSES)}"
             )
 
-    results = {s.name: _run(profile, income, s, year, knowledge_dir) for s in specs}
+    results = {s.name: _run(profile, income, s, year, knowledge_dir, today) for s in specs}
     # How the §6013(g)/(h) election stands in each scenario (P-018) — the estimator's own
     # reading, so the comparison names exactly what each figure ran under.
     elections = {s.name: _election_state(_scenario_profile(profile, s), s.year or year) for s in specs}
@@ -448,7 +462,7 @@ def compare_scenarios(
             filing_status=s.filing_status,
             year=s.year or year,
             missing_blocks=results[s.name].missing_blocks,
-            note=s.note,
+            note=" ".join(filter(None, (s.note, _other_figure(results[s.name])))),
             section_6013_election=elections[s.name].election,
             residency_caveat=_with_unsettled_note(results[s.name]) if unsettled[s.name]
             else results[s.name].residency_caveat,
@@ -477,7 +491,7 @@ def compare_scenarios(
         walk = ScenarioSpec(
             name=s.name, filing_status=baseline_spec.filing_status,
             year=baseline_spec.year, us_resident_election=baseline_spec.us_resident_election,
-            income_overrides={},
+            income_overrides=baseline_spec.income_overrides,
         )
         def _reading(spec: ScenarioSpec) -> bool:
             return _election_state(_scenario_profile(profile, spec), spec.year or year).election
@@ -490,7 +504,7 @@ def compare_scenarios(
             walk = walk.model_copy(update={"year": s.year})
             after = _reading(walk)
             _step(f"year: {baseline_spec.year or year} -> {s.year or year}{_with_reading(reading, after)}",
-                  _run(profile, income, walk, year, knowledge_dir))
+                  _run(profile, income, walk, year, knowledge_dir, today))
             reading = after
         # The election stage, at the baseline status (P-018). The walk carries the scenario's
         # OWN flag, so it always ends on the scenario's exact configuration; an omitted flag
@@ -507,7 +521,7 @@ def compare_scenarios(
         if target_flag != walk.us_resident_election:
             prev_flag = walk.us_resident_election
             walk = walk.model_copy(update={"us_resident_election": target_flag})
-            est = _run(profile, income, walk, year, knowledge_dir)
+            est = _run(profile, income, walk, year, knowledge_dir, today)
             after = _reading(walk)
             if after != reading:
                 how = (
@@ -525,29 +539,33 @@ def compare_scenarios(
             # The election's reading can change WITH the status (it needs a married status, and an
             # implied election is read only from a joint one) — the step says so.
             _step(f"filing_status: {baseline_spec.filing_status} -> {s.filing_status}{_with_reading(reading, after)}",
-                  _run(profile, income, walk, year, knowledge_dir))
+                  _run(profile, income, walk, year, knowledge_dir, today))
             reading = after
         if walk.us_resident_election != s.us_resident_election:
             prev_flag = walk.us_resident_election
             walk = walk.model_copy(update={"us_resident_election": s.us_resident_election})
-            est = _run(profile, income, walk, year, knowledge_dir)
+            est = _run(profile, income, walk, year, knowledge_dir, today)
             after = _reading(walk)
             if est.point != current or after != reading:
                 _step(f"us_resident_election flag: {_flag(prev_flag)} -> {_flag(s.us_resident_election)} "
                       f"(as specified){_with_reading(reading, after)}", est)
             reading = after
-        applied: list[str] = []
-        for members in _override_steps(s.income_overrides):
+        # The walk stands on the baseline's own overrides: a key the scenario does not repeat goes back to the base income.
+        old, new = baseline_spec.income_overrides, s.income_overrides
+        for members in _override_steps([*new, *(k for k in old if k not in new)]):
             # A linked group (a subset and its parent, ...) is ONE step, so no intermediate
             # snapshot fails the validator (JF1b.6); the label names every member.
-            applied.extend(members)
-            walk = walk.model_copy(update={"income_overrides": {k: s.income_overrides[k] for k in applied}})
+            if all(k in old and k in new and old[k] == new[k] for k in members):
+                continue
+            kept = {k: v for k, v in walk.income_overrides.items() if k not in members}
+            walk = walk.model_copy(update={"income_overrides": kept | {k: new[k] for k in members if k in new}})
             label = "; ".join(
-                f"income.{key}: {getattr(income, key, None)!r} -> {s.income_overrides[key]!r}" for key in members
+                f"income.{key}: {old.get(key, getattr(income, key, None))!r} -> {new.get(key, getattr(income, key, None))!r}"
+                for key in members
             )
             if len(members) > 1:
                 label += " (applied together: the snapshot checks these fields against each other)"
-            _step(label, _run(profile, income, walk, year, knowledge_dir))
+            _step(label, _run(profile, income, walk, year, knowledge_dir, today))
 
         if current != res.point:
             raise RuntimeError(
@@ -733,6 +751,26 @@ def compare_scenarios(
             f"Scenario {name!r} is a separate figure under a 6013(h) choice read from a joint status, and \"You and "
             f"your spouse must file a joint return for the year of the choice\" (Pub 519 ch. 1) — never recommended."
         )
+    # P-023: the scenarios that lose the refunded part of the credits, or may lose it, and whether the best one depends on
+    # an answer that is still open.
+    benefit = [(s.name, a) for s in specs for a in results[s.name].assumptions
+               if a.startswith((BENEFIT_HELD, BENEFIT_OPEN))]
+    assumptions.extend(f"Scenario {name!r}: {a}" for name, a in benefit)
+    swing = {o.name: results[o.name]._benefit_swing for o in outcomes}
+    caution = ""
+    for words, part in (("Without", min), ("With", max)) if options else ():
+        figure = {o.name: o.bottom_line + part(0, swing[o.name]) for o in options}
+        best = max(figure, key=figure.__getitem__)
+        if figure[best] > figure[recommended]:
+            caution += (f" {words} the credits that Schedule 3-A may hold back it is {best!r}: {_signed(figure[best])} "
+                        f"against {_signed(figure[recommended])}.")
+    if any(swing.values()):
+        assumptions.append(
+            f"The recommendation is not settled while a status is open.{caution} Once it is clear, record it "
+            f"(identity.qualified_alien_status, household.spouse.qualified_alien_status) and rerun."
+        )
+    if benefit:
+        assumptions.append(next(a for s in specs for a in results[s.name].assumptions if a.startswith(BENEFIT_RULE)))
     cross_year = {o.year for o in outcomes}
     if len(cross_year) > 1:
         assumptions.append(
@@ -759,9 +797,9 @@ def compare_scenarios(
         )
         if unsettled.get(o.name) and o.name not in unsettled_hoh:
             why_not += " — RESIDENCY NOT SETTLED (see its residency_caveat)"
-        lines.append(
-            f"* {o.name}: {'+' if o.bottom_line >= 0 else ''}{o.bottom_line:,} ({o.filing_status}, {o.year}){why_not}"
-        )
+        if swing[o.name]:
+            why_not += f". {_other_figure(results[o.name])}"
+        lines.append(f"* {o.name}: {_signed(o.bottom_line)} ({o.filing_status}, {o.year}){why_not}")
     for d in deltas:
         lines.append(f"Δ {d.name} vs baseline: {'+' if d.delta >= 0 else ''}{d.delta:,}")
         for st in d.input_attribution:
@@ -771,6 +809,7 @@ def compare_scenarios(
             lines.append("    ledger view: " + "; ".join(f"{r.slot} {'+' if r.delta >= 0 else ''}{r.delta:,}" for r in top))
     lines.append(
         f"Recommended (highest bottom line{' among the filing options' if excluded else ''}): {recommended}"
+        f"{'.' + caution if caution else ''}"
         if recommended is not None else
         "Recommended: none — no scenario is a filing option on the recorded facts (see the assumptions)."
     )

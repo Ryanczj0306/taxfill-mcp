@@ -1,0 +1,105 @@
+id: e28_tips_code_tp_over_150000
+scope: resident_common
+story: Waiter whose W-2 shows 28,000 of tips with code TP and the occupation code 102 in box 14b. The limit of 25,000
+  loses 600, because the income is over 150,000.
+facts:
+  tax_year: 2026
+  filing_status: single
+  people:
+  - name: Ivo
+    born: '1988-04-04'
+    status: U.S. citizen, in the U.S. all of 2026
+    ssn: valid for work, issued before the due date
+    blind: false
+  residency: U.S. citizen(s) or full-year resident(s) as stated under people
+  documents:
+  - form: W-2
+    for: Ivo
+    employer: Harbor Lane Grill (invented)
+    box_1: 156700
+    box_2: 24000
+    box_3: 156700
+    box_4: 9715.4
+    box_5: 156700
+    box_6: 2272.15
+    box_16: 156700
+    box_17: 8000
+    box_12:
+    - code: TP
+      amount: 28000
+    box_14b: '102'
+  answers:
+    can_be_claimed_as_dependent: false
+    digital_assets: false
+    foreign_accounts: false
+    main_home_in_us_more_than_half_of_2026: true
+    citizen_or_work_authorized_when_filing: true
+    spouse_itemizes_separately: false
+    estimated_tax_paid: 0
+    other_income: none
+    itemize: standard deduction is larger
+    tips_customers_chose_to_give: 28000
+expected:
+  form: '1040'
+  lines:
+    1a: 156700
+    1z: 156700
+    '9': 156700
+    11a: 156700
+    11b: 156700
+    12e: 16100
+    13a: 24400
+    '14': 40500
+    '15': 116200
+    '16': 20486
+    '18': 20486
+    '22': 20486
+    24a: 20486
+    24c: 20486
+    25a: 24000
+    25d: 24000
+    '33': 24000
+    '34': 3514
+    35a: 3514
+  schedule_1a:
+    '1': 156700
+    '3': 156700
+    4a(iii): 28000
+    4a(v): 28000
+    '5': 28000
+    '8': 28000
+    '9': 25000
+    '10': 156700
+    '11': 150000
+    '12': 6700
+    '13': 6
+    '14': 600
+    '15': 24400
+    '44': 24400
+  refund: 3514
+  cells_by_pack_key:
+    f1040:
+      main_home_in_us: true
+      filing_status.single: true
+      digital_assets.no: true
+      citizen_or_work_authorized.you.yes: true
+    sched_1a:
+      4a.i: Harbor Lane Grill
+working:
+- 'Schedule 1-A: 28,000, at most 25,000; 156,700 - 150,000 = 6,700, 6 whole thousands x 100 = 600; 24,400'
+- 'Line 15: 156,700 - 16,100 - 24,400 = 116,200'
+- 'Line 16: 116,200 x 24% = 27,888 less 7,402 = 20,486'
+refuse: []
+doubts: []
+must_not_be:
+- line 13a = 25,000
+- 7 thousands (the excess is rounded down)
+basis:
+  final:
+  - Form 1040 (2026), final, created 11/17/26 (irs-prior/f1040--2026.pdf)
+  - Schedule 1-A (2026), final
+  - Instructions for Forms W-2 and W-3 (2026) pp. 23-24
+  - 'Publication 1040 (2026), Aug 28, 2026: Tax Table pp. 2-13, Tax Computation Worksheet pp. 14-15, EIC Table pp. 16-27
+    (irs-prior/p1040--2026.pdf)'
+  draft:
+  - Instructions for Form 1040 (2026), DRAFT of Nov 24, 2026 (irs-dft/i1040gi--dft.pdf) pp. 105-109

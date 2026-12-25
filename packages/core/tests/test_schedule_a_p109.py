@@ -1,4 +1,4 @@
-"""P1-09 (P-040): calc op schedule_a_deductions, Schedule A (Form 1040) for TY2023-2025.
+"""P1-09 (P-040): calc op schedule_a_deductions, Schedule A (Form 1040) for TY2023-2025, and its 2026 working.
 
 Every expected figure is worked by hand below from the printed Schedule A lines and the 2025 Instructions for
 Schedule A's State and Local Tax Deduction Worksheet (quoted in taxfill_core/schedule_a.py). All names and numbers
@@ -11,13 +11,14 @@ from decimal import Decimal
 from pathlib import Path
 
 import pytest
+import yaml
 
 from taxfill_core.calc import standard_deduction
 from taxfill_core.estimate import _salt_limit
 from taxfill_core.fetch import cached_blank_path
 from taxfill_core.filler import fill_form
 from taxfill_core.knowledge import form_line, load_knowledge
-from taxfill_core.schedule_a import _GAMBLING_RE, salt_limit, schedule_a_deductions
+from taxfill_core.schedule_a import _GAMBLING_RE, salt_limit, schedule_a_deductions, work_schedule_a
 from taxfill_core.schemas.formpack import load_pack
 from taxfill_core.verify import relations, verify_form
 
@@ -493,3 +494,100 @@ def test_p040_the_describe_text_lists_every_refusal():
     for refusal in ("2026", "TY2022 and earlier", "line 8b interest to the seller without the payee",
                     "a negative AGI with medical expenses", "gambling losses", "gambling_losses"):
         assert refusal in text, refusal
+
+
+# ── 2026, worked by hand from the drafts read 2026-12-22 (Schedule A Created 12/9/26; its instructions, Dec 8) ──
+
+
+def _work_2026(agi, status, **given):
+    """The working only compute/ calls; the calc op refuses 2026 (output freeze KG8)."""
+    return work_schedule_a(load_knowledge("federal", 2026), agi, status, **given)
+
+
+def test_2026_the_working_answers_and_the_op_in_front_of_it_refuses():
+    assert _work_2026(180_000, "single", state_local_income_taxes=20_000).itemized_total == 20_000
+    with pytest.raises(ValueError, match="REFUSED: the 2026 Schedule A renumbers its lines"):
+        schedule_a_deductions(180_000, "single", 2026, state_local_income_taxes=20_000)
+    with pytest.raises(TypeError, match="mortgage_insurance_premiums"):
+        schedule_a_deductions(180_000, "single", 2026, mortgage_insurance_premiums=1)
+
+
+@pytest.mark.parametrize("year", [2023, 2024, 2025])
+def test_the_op_is_the_working_in_its_own_years(year):
+    given = dict(state_local_income_taxes=20_000, gifts_cash=500, mortgage_interest_1098=9_000, **MORTGAGE_OK)
+    assert (work_schedule_a(load_knowledge("federal", year), 180_000, "single", **given)
+            == schedule_a_deductions(180_000, "single", year, **given))
+
+
+def test_2026_a_joint_return_over_the_37_percent_bracket():
+    """AGI 900,000. 5e: 40,400 less 30% of 395,000 is below zero, so 10,000. 15: 20,000 - 0.5% x 900,000 = 15,500.
+    Worksheet, line 18: (1) 10,000 + 24,000 + 15,500 = 49,500; (4) 900,000 - 0; (5) 768,700; (6) 131,300; (7) 49,500;
+    (8) 49,500 x 5.4% = 2,673; (9) 46,827. The standard deduction is 32,200."""
+    r = _work_2026(900_000, "married_filing_jointly", state_local_income_taxes=45_000,
+                              mortgage_interest_1098=24_000, gifts_cash=20_000, schedule_1a_deduction=0,
+                              qbi_deduction=0, **MORTGAGE_OK)
+    assert r.lines == {"5a": 45_000, "5d": 45_000, "5e": 10_000, "7": 10_000, "8a": 24_000, "8e": 24_000,
+                       "10": 24_000, "11": 20_000, "15": 15_500, "18": 46_827, "18.may_be_limited": True}
+    assert (r.itemized_total, r.standard_deduction, r.deduction, r.better) == (46_827, 32_200, 46_827, "itemized")
+    assert "f1040sa--dft.pdf" in r.citations[1].url and any("Line 18, p. 14" in c.source for c in r.citations)
+
+
+def test_2026_the_worksheet_takes_the_smaller_excess_and_lines_13a_and_13b():
+    """Single, AGI 650,000, line 13b 0: excess 9,400 x 5.4% = 507.60, so 508 off 30,000. With 10,000 on lines 13a and
+    13b the excess is gone, and the face's question (over 384,350) is still yes."""
+    base = dict(state_local_income_taxes=45_000, mortgage_interest_1098=20_000, **MORTGAGE_OK)
+    r = _work_2026(650_000, "single", schedule_1a_deduction=0, qbi_deduction=0, **base)
+    assert r.itemized_total == 30_000 - 508
+    r = _work_2026(650_000, "single", schedule_1a_deduction=4_000, qbi_deduction=6_000, **base)
+    assert r.itemized_total == 30_000 and r.lines["18.may_be_limited"] is True
+    with pytest.raises(ValueError, match="REFUSED: AGI .*lines 13a .*and 13b .*Pass schedule_1a_deduction"):
+        _work_2026(650_000, "single", **base)
+
+
+@pytest.mark.parametrize("status,agi,deductible", [
+    ("single", 100_000, 1_500), ("single", 102_500, 1_050), ("single", 109_001, 0),
+    ("married_filing_separately", 52_500, 750)])
+def test_2026_mortgage_insurance_premiums(status, agi, deductible):
+    """Line 8d worksheet, 1,500 of premiums: 2,500 over 100,000 counts as 3,000, so 30% is lost; on a separate return
+    2,500 over 50,000 is 5 steps of 500, so 50%."""
+    r = _work_2026(agi, status, mortgage_insurance_premiums=1_500, **MORTGAGE_OK)
+    assert r.lines.get("8d", 0) == deductible and r.lines.get("8e", 0) == deductible
+
+
+@pytest.mark.parametrize("winnings,allowed", [(9_000, 4_500), (4_000, 4_000)])
+def test_2026_gambling_losses_count_at_90_percent_up_to_the_winnings(winnings, allowed):
+    r = _work_2026(60_000, "single", gambling_losses=5_000, gambling_winnings=winnings)
+    assert r.lines["17a"] == r.lines["17z"] == r.lines["18"] == allowed
+
+
+def test_2026_other_deductions_go_on_their_own_lines():
+    r = _work_2026(60_000, "single", gifts_cash=400, other_itemized=[
+        {"type": "Amortizable bond premium", "amount": 200}, {"type": "17e", "amount": 50}])
+    assert r.lines == {"11": 400, "15": 100, "17e": 50, "17f": 200, "17z": 250, "18": 350, "18.not_limited": True}
+    for kind in ("miscellaneous", "net qualified disaster loss"):
+        with pytest.raises(ValueError, match="has a line for each kind"):
+            _work_2026(60_000, "single", other_itemized=[{"type": kind, "amount": 200}])
+    with pytest.raises(ValueError, match="gambling_winnings"):
+        _work_2026(60_000, "single", other_itemized=[{"type": "17a", "amount": 200}])
+
+
+def test_the_2026_inputs_are_refused_in_an_earlier_year():
+    with pytest.raises(ValueError, match="REFUSED: mortgage insurance premiums"):
+        work_schedule_a(load_knowledge("federal", 2025), 60_000, "single", mortgage_insurance_premiums=100, **MORTGAGE_OK)
+    with pytest.raises(ValueError, match="from 2026"):
+        work_schedule_a(load_knowledge("federal", 2025), 60_000, "single", qbi_deduction=100)
+
+
+@pytest.mark.parametrize("case,given", [
+    ("e06_joint_itemized_state_tax_at_2026_limit", dict(state_local_income_taxes=16_700, real_estate_taxes=25_000,
+                                                       mortgage_interest_1098=14_275, gifts_cash=6_400)),
+    ("e06b_joint_itemized_state_tax_below_limit", dict(state_local_income_taxes=16_700, real_estate_taxes=23_550,
+                                                      mortgage_interest_1098=14_275, gifts_cash=6_400)),
+    ("e07_joint_state_tax_limit_cut", dict(state_local_income_taxes=31_000, real_estate_taxes=14_000,
+                                           mortgage_interest_1098=17_990))])
+def test_2026_the_working_gives_the_hand_cases_of_another_author(case, given):
+    data = yaml.safe_load((Path(__file__).parent / f"data/hand_cases_2026/{case}.yaml").read_text(encoding="utf-8"))
+    expected, agi = data["expected"]["schedule_a"], data["expected"]["lines"]["11b"]
+    r = _work_2026(agi, "married_filing_jointly", **given, **MORTGAGE_OK)
+    assert {k: v for k, v in r.lines.items() if not isinstance(v, bool)} == {
+        k: v for k, v in expected.items() if isinstance(v, int) and not isinstance(v, bool)}

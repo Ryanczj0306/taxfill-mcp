@@ -28,7 +28,7 @@ from taxfill_core.checkup import FilingHistory, TaxPayment, amendment_draft
 from taxfill_core.compute import engine
 from taxfill_core.compute_return import compute_return
 from taxfill_core.fetch import cached_blank_path
-from taxfill_core.filler import REHEARSAL_STAMP
+from taxfill_core.filler import PLANNING_STAMP, REHEARSAL_STAMP
 from taxfill_core.line_boxes import federal_pack
 from taxfill_core.overlay import _overlay_page
 from taxfill_core.packet import build_packet
@@ -48,7 +48,7 @@ from taxfill_core.packet_models import (
     Sheet,
     Statement,
 )
-from taxfill_core.packet_pdf import COMPARISON_STAMP, DRAFT_STAMP, bind, clear_work, page_png, unprintable
+from taxfill_core.packet_pdf import COMPARISON_STAMP, DRAFT_STAMP, bind, clear_work, page_png, stamp_of, unprintable
 from taxfill_core.stamp import stamp_check
 from taxfill_core.textfit import BORDER_PT
 from taxfill_core.workspace import Workspace, WorkspaceMissingError
@@ -283,14 +283,38 @@ def test_nothing_that_was_typed_is_written_otherwise(printed):
 
 
 def test_two_names_on_one_line():
-    def head(*names, joint=True):
+    """i8959 (2025) p. 3: "Enter your name (and your spouse's name if filing a joint return) exactly as it is entered on your
+    return", where each has a first and a last name."""
+    def head(*names, joint=True, short=False):
         people = {who: PersonLine(first=first, last=last) for who, (first, last) in zip(("taxpayer", "spouse"), names)}
-        return packet_pdf._detail(Personal(people=people), "couple.full", "name", joint)
+        return packet_pdf._detail(Personal(people=people), "couple.full", "name", joint, short=short)
 
-    assert head(("Ana", "Example"), ("Luis", "Example")) == "Ana & Luis Example"
+    assert head(("Ana", "Example"), ("Luis", "Example")) == "Ana Example & Luis Example"
+    assert head(("Ana", "Example"), ("Luis", "Example"), short=True) == "Ana & Luis Example"
+    assert head(("Ana", "Example"), ("Luis", "Sample"), short=True) == "Ana Example & Luis Sample"
     assert head(("Ana", "Example"), ("Luis", "Sample")) == "Ana Example & Luis Sample"
     assert head(("Ana", "Example"), ("Luis", "Example"), joint=False) == "Ana Example"
     assert head(("Ana", "Example"), ("", "")) == ""  # one name alone would look like both
+
+
+def test_a_shared_last_name_once_where_both_names_are_too_long(printed):
+    """Only in a cell that would cut them off. Every other sheet keeps both names as on Form 1040."""
+    packet = packet_of(computed("rc01_joint_interest_below_threshold"))
+    packet.sheets += [sheet(key, {}, joint=True) for key in ("f8959", "sched_2")]
+    seen = set()
+    for last in ("Example", "Featherstonehaugh", "Featherstonehaugh-Exampleton"):
+        who = PERSONAL.model_copy(update={"people": {**PERSONAL.people, **{
+            role: PersonLine(first=first, last=last, tax_id=PERSONAL.people[role].tax_id)
+            for role, first in (("taxpayer", "Bartholomew Montgomery"), ("spouse", "Wilhelmina Marguerite"))}}})
+        given = printed(packet, who)
+        for key, filled in given.sheets.items():
+            for line, blank in packet.sheet(key).blanks.items():
+                if blank.field == "couple.full":
+                    full = f"Bartholomew Montgomery {last} & Wilhelmina Marguerite {last}"
+                    assert filled.printed[line] in (full, f"Bartholomew Montgomery & Wilhelmina Marguerite {last}")
+                    seen.add((last, filled.printed[line] == full))
+    assert ("Example", False) not in seen and ("Example", True) in seen
+    assert ("Featherstonehaugh-Exampleton", False) in seen
 
 
 def test_no_details_no_failure(printed):
@@ -1131,11 +1155,11 @@ def test_a_page_without_its_stamp_is_refused(printed, monkeypatch):
     assert refused(bind, given, stamp=DRAFT_STAMP) == ("stamp_failed", {"form": "f1040", "page": 2})
 
 
-@pytest.mark.parametrize("goal, own", [("compare", COMPARISON_STAMP), ("estimate", REHEARSAL_STAMP)])
+@pytest.mark.parametrize("goal, own", [("compare", COMPARISON_STAMP), ("estimate", PLANNING_STAMP)])
 def test_a_comparison_and_an_estimate_never_leave_without_their_stamp(goal, own, printed):
     given = printed(packet_of(computed("rw01_single_68000"), goal=goal))
     for stamp in (None, DRAFT_STAMP):
-        assert stamp_check(bind(given, stamp=stamp), own)["ok"]
+        assert stamp_of(given, stamp) == own and stamp_check(bind(given, stamp=stamp), own)["ok"]
 
 
 def everything(key, year):
@@ -1162,11 +1186,27 @@ def test_every_line_of_a_form_at_once(key, year, pages, printed):
     draft. A form of a year that is planning-only has the engine's stamp, whatever is asked for."""
     given = printed(Packet(goal="file", year=year, sheets=[sheet(key, everything(key, year), year=year)]), None)
     data = bind(given, stamp=DRAFT_STAMP)
+    own = DRAFT_STAMP if year == 2025 else REHEARSAL_STAMP if federal_pack(key, year).source_status == "draft" else PLANNING_STAMP
     assert given.sheets[key].pages == len(PdfReader(io.BytesIO(data)).pages) == pages
-    assert stamp_check(data, REHEARSAL_STAMP if year == 2026 else DRAFT_STAMP)["ok"]
+    assert stamp_check(data, own)["ok"]
     assert {box.page for box in given.sheets[key].boxes.values()} == set(range(1, pages + 1))
     if year == 2026:
-        assert stamp_check(bind(given, stamp=None), REHEARSAL_STAMP)["ok"]
+        assert stamp_check(bind(given, stamp=None), own)["ok"]
+
+
+def test_a_draft_form_is_called_one_beside_final_forms(printed, monkeypatch):
+    """A packet of a planning-only year: each sheet has the filler's words, and what TaxFill adds has the packet's."""
+    status = {"f1040": "final", "sched_a": "draft"}
+    real = packet_pdf.federal_pack
+    monkeypatch.setattr(packet_pdf, "federal_pack",
+                        lambda key, year: real(key, year).model_copy(update={"source_status": status[key]}))
+    packet = Packet(goal="estimate", year=2026, sheets=[sheet(key, everything(key, 2026), year=2026) for key in status],
+                    statements=[Statement(code="note", title="Note", text=["Text."])])
+    given = printed(packet, None)
+    data = bind(given, stamp=None)
+    assert [sheet.stamped for sheet in given.sheets.values()] == [True, True]
+    found = {stamp: [page["ok"] for page in stamp_check(data, stamp)["pages"]] for stamp in (PLANNING_STAMP, REHEARSAL_STAMP)}
+    assert found == {PLANNING_STAMP: [True, True, False, False, True], REHEARSAL_STAMP: [False, False, True, True, False]}
 
 
 # ── an amended return ────────────────────────────────────────────────────────

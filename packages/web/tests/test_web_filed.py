@@ -419,7 +419,8 @@ def test_the_pdfs_of_these_tests_hold_a_name_and_a_number(tmp_path):
 
 def test_the_page_gets_the_statuses_and_adjusted_lines_the_store_takes():
     """The page offers these; every one is accepted, and no other."""
-    shown = checkup_view.filed(FiledRecord(revision=""))
+    shown = checkup_view.filed(FiledRecord(revision=""), 2025)
+    assert shown["due"] == "2026-04-15"
     assert shown["adjusted_lines"] == list(ADJUSTED_LINES)
     lines = {"1040": "f1040", "1040-NR": "f1040nr"}
     for form, statuses in shown["filing_statuses"].items():

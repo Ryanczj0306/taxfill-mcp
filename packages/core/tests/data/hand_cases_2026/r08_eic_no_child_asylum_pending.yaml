@@ -1,0 +1,113 @@
+id: r08_eic_no_child_asylum_pending
+scope: resident_common
+story: Single, 30, no children, asylum applied for but not decided, work permit, wages 16,400. The earned income credit
+  of 238 is 207 more than the tax. Applying is not enough; an asylum grant before the day of filing would be.
+facts:
+  tax_year: 2026
+  filing_status: single
+  people:
+  - name: Selam
+    born: '1996-06-06'
+    status: 'citizen of Ethiopia, asylum application pending since 2023, work permit (C08), in the U.S. all of 2024, 2025
+      and 2026: resident alien for the whole year'
+    ssn: valid for work with DHS authorization, issued before the due date
+    blind: false
+  residency: resident alien(s) for the whole year under the green card or substantial presence test, as stated under people
+  documents:
+  - form: W-2
+    for: Selam
+    box_1: 16400
+    box_2: 35
+    box_3: 16400
+    box_4: 1016.8
+    box_5: 16400
+    box_6: 237.8
+  answers:
+    can_be_claimed_as_dependent: false
+    digital_assets: false
+    foreign_accounts: false
+    main_home_in_us_more_than_half_of_2026: true
+    citizen_or_work_authorized_when_filing: true
+    spouse_itemizes_separately: false
+    estimated_tax_paid: 0
+    other_income: none
+    itemize: standard deduction is larger
+    investment_income: 0
+    wants_eic: true
+    can_be_a_qualifying_child_of_someone_else: false
+    status_when_filing: asylum pending; none of the groups of 8 U.S.C. 1641
+    wants_federal_public_benefit: true
+expected:
+  form: '1040'
+  lines:
+    1a: 16400
+    1z: 16400
+    '9': 16400
+    11a: 16400
+    11b: 16400
+    12e: 16100
+    '14': 16100
+    '15': 300
+    '16': 31
+    '18': 31
+    '22': 31
+    24a: 31
+    24c: 31
+    25a: 35
+    25d: 35
+    27a: 238
+    32a: 238
+    32b: 207
+    32c: 31
+    '33': 66
+    '34': 35
+    35a: 35
+  schedule_3a:
+    1a: 238
+    1b: 0
+    '2': 238
+    '3': 31
+    '4': 0
+    '5': 31
+    '6': 207
+    '7': 'Yes'
+    '8': 207
+  refund: 35
+  refund_without_rule: 242
+  refunded_part: 207
+  by_status:
+    citizen_national_or_qualified_alien:
+      refund: 242
+    all_recorded_as_not_qualified:
+      refund: 35
+    one_spouse_qualified: does not apply, not a joint return
+    t_status:
+      refund: 242
+    not_recorded:
+      count_on:
+        refund: 35
+      at_most:
+        refund: 242
+      ask: true
+working:
+- 'Line 15: 16,400 - 16,100 = 300; line 16: Tax Table row 300-325, Single = 31 (p. 2)'
+- 'Line 27a: EIC Table row 16,400-16,450, not joint, no child = 238 (p. 18). Check: 664 - 7.65% x (16,425 - 10,860) = 238.28'
+- 'Refunded part: 238 - 31 = 207'
+- 'Without the rule: 35 + 238 - 31 = 242. With it: 35'
+refuse: []
+doubts:
+- Schedule 3-A and its instructions are drafts older than the final rule. The amounts follow the regulation; the line numbers
+  follow the draft.
+must_not_be:
+- 242 as the only figure
+- 4 (the whole credit taken away)
+basis:
+  final:
+  - T.D. 10064 (FR Doc. 2026-26208), 26 CFR 1.32-4(c), (d) and 1.32-4(b)
+  - 8 U.S.C. 1641(b)(2) ("is granted asylum")
+  - Form 1040 (2026), final, created 11/17/26
+  - 'Rev. Proc. 2025-32 sec. 4 (pp. 13-18): standard deduction, child tax credit, earned income credit, adoption credit'
+  - 'Publication 1040 (2026), Aug 28, 2026: Tax Table pp. 2-13, Tax Computation Worksheet pp. 14-15, EIC Table pp. 16-27'
+  draft:
+  - Schedule 3-A (Form 1040) (2026), DRAFT created 6/24/26
+  - Instructions for Form 1040 (2026), DRAFT of Nov 24, 2026, pp. 44-52, 65 and 122-124

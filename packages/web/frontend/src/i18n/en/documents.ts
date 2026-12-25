@@ -30,7 +30,7 @@ export const documents = {
   "doc.need.have": "Entered",
   "doc.need.enter": "Not entered yet. Skip it if you did not get one.",
   "doc.need.w2": "If you had a job in {year}, your employer sent it in January {next}.",
-  "doc.need.w2_coming": "If you had a job in {year}, your employer sends it by the end of January {next}.",
+  "doc.need.w2_coming": "If you had a job in {year}, your employer sends it by the end of January {next}. Until then, your latest pay stub can stand in for it.",
   "doc.need.1042s": "Comes as well if a scholarship paid for more than tuition, or if a tax treaty freed pay from tax.",
   "doc.need.at_hand": "Good to have at hand. There is nothing to enter here.",
   "doc.enter": "Enter",
@@ -148,9 +148,23 @@ export const documents = {
   "box.W-2.15_state.hint":
     "Only one state line fits here. If the paper has two, copy the first and keep the second for later. Do not add another W-2 for it: the wages would count twice.",
   "box.1042-S.1.hint": "Two digits, for example 16 for a scholarship.",
+  "box.1042-S.10.hint": "The tax that counts as already paid for you. It is not the same as box 7a when box 8 or 9 is filled in.",
   "box.1099-DIV.1b.hint": "Part of box 1a.",
+  "box.1099-B.applicable_8949_checkbox.hint":
+    "One letter. X means that the broker did not report the cost to the IRS and does not know how long you held it.",
   "box.1099-B.1a.hint": "For example: 100 shares of XYZ.",
-  "box.1099-B.1e.hint": "What you paid. If it is empty on the paper, leave it empty.",
+  "box.1099-B.1e.hint": "What you paid. If it is empty on the paper, take it from your own records, or leave it empty until you know it.",
+  "box.1099-NEC.1b.hint": "Part of box 1a.",
+  "box.1099-NEC.1d.hint": "Part of box 1a.",
+  "box.1099-MISC.13a.hint": "Part of box 3.",
+  "box.1099-MISC.14.hint": "Part of box 3.",
+  "box.1099-K.1c.hint": "Part of box 1a.",
+  "box.K-1.14.hint": "Only the amount beside the letter A, without the letter. Leave out the amounts beside B and C.",
+  "box.SSA-1099.6.hint":
+    "Only from Form SSA-1099. On Form SSA-1042S, which nonresidents get, box 6 is a tax rate. Do not enter it here.",
+  "box.1095-A.void.hint":
+    "If it is checked, this form was sent by mistake. Use neither this form nor the earlier one for the same policy.",
+  "box.1095-A.corrected.hint": "If it is checked, use this form and not the first one for the same policy.",
 
   "check.other": "Box contents that do not seem to fit together. Code: {code}",
   "check.ss_tax_off_rate":
@@ -176,6 +190,31 @@ export const documents = {
   "check.basis_reported_without_term": "When box 12 is checked, box 2 normally says short-term or long-term.",
   "check.loss_not_allowed": "Box 7 says that a loss on this sale is not allowed. Keep the broker’s notes for it.",
   "check.form_8949_box_disagrees": "The letter for Form 8949 does not fit boxes 2 and 12.",
+  "check.form_is_void":
+    "The VOID box is checked: this form was sent by mistake. Use neither its figures nor those of the earlier form for the same policy.",
   "check.engine_finding": "TaxFill’s check found that these boxes do not fit together. Compare them with the paper.",
   "money.sign": "$",
+
+  // The boxes of a pay stub have no numbers, so a sentence calls them as the page of the document does.
+  "paystub.employer_name": "Employer",
+  "paystub.pay_date": "Pay date",
+  "paystub.period_start": "Pay period start",
+  "paystub.period_end": "Pay period end",
+  "paystub.gross": "Gross pay",
+  "paystub.federal_withholding": "Federal income tax",
+  "paystub.social_security": "Social security tax",
+  "paystub.medicare": "Medicare tax",
+  "paystub.state_withholding": "State income tax",
+  "paystub.pretax_401k": "401(k) pre-tax",
+  "paystub.roth_401k": "401(k) Roth",
+  "paystub.pretax_403b": "403(b) pre-tax",
+  "paystub.roth_403b": "403(b) Roth",
+  "paystub.section_125": "Cafeteria-plan (section 125) premiums",
+  "paystub.hsa": "HSA through the cafeteria plan (pre-tax)",
+  "paystub.health_fsa": "Health FSA",
+  "paystub.dependent_care_fsa": "Dependent care FSA",
+  "paystub.commuter": "Commuter (section 132(f))",
+  "paystub.net_pay": "Net pay",
+  "paystub.current": "{name} — this period",
+  "paystub.ytd": "{name} — year to date",
 } as const;

@@ -480,7 +480,7 @@ def fill_form(
     nonresident-alien spouse has no SSN/ITIN (and needs none) writes 'NRA' in the MFS ENTRY
     SPACE (the Instructions for Form 1040: "enter 'NRA' in the entry space") —
     `filing_status.spouse_or_qualifying_person_name` on the 2023/2024 1040 packs,
-    `filing_status.mfs_spouse_name` on 2025 and the 2026 draft — and leaves `spouse.identifying_number` blank.
+    `filing_status.mfs_spouse_name` on 2025 and 2026 — and leaves `spouse.identifying_number` blank.
 
     PRINT-ONLY (hand-fill) packs — CT ct1040, HI n11, NM pit1, SC sc1040: when the pack carries
     overlay coordinates the worksheet values are STAMPED onto the blank and the result is
@@ -1206,9 +1206,9 @@ _CALC_OP_DOCS: dict[str, str] = {
         "  remaining_pay_dates?} (JP3b: the stub's YTD actuals plus the checks still to be PAID on or before\n"
         "  December 31 — \"The entries on Form W-2 must be based on wages paid during the calendar year\", so a check\n"
         "  paid January 1 is next year's; an ended job adds nothing, nothing is annualized. Box 1 = gross - pre-tax\n"
-        "  401(k) - the cafeteria-plan reductions (IRC 125 premiums, HSA code W, health and dependent care FSA,\n"
+        "  401(k) and 403(b) - the cafeteria-plan reductions (IRC 125 premiums, HSA code W, health and dependent care FSA,\n"
         "  132(f)); boxes 3/5 exclude only the cafeteria-plan reductions, box 3 capped at the wage base; boxes 4/6\n"
-        "  at this employer's own rates; box 10; box 12 D/AA/W. Returns w2 ready for estimate_refund's\n"
+        "  at this employer's own rates; box 10; box 12 D/E/AA/BB/W. Returns w2 ready for estimate_refund's\n"
         "  IncomeSnapshot.w2s)"
     ),
     "claim_of_right_repayment": (
@@ -1239,7 +1239,8 @@ _CALC_OP_DOCS: dict[str, str] = {
         "args {direction (roth_to_traditional | traditional_to_roth), amount,\n"
         "  contribution_year, contribution_date, contributed_total?, transfer_date?, source_kind?, deducted?, the NIA\n"
         "  inputs (opening_fmv, contributions_during, closing_fmv, distributions_during?, whole_account?),\n"
-        "  extension_filed?, return_filed_date?, magi?, filing_status?, covered_by_employer_plan?,\n"
+        "  extension_filed?, return_filed_date?, due_date_override? (a due date a notice postponed),\n"
+        "  nonresident_without_wages? (a Form 1040-NR due June 15: its 6 months end December 15), magi?, filing_status?, covered_by_employer_plan?,\n"
         "  elect_nondeductible?, readings?, then_convert?} (JR2b, P-021: the fix for an ineligible contribution.\n"
         "  REFUSES a conversion (408A(d)(6)(B)(iii)), a rollover (A-4), SEP/SIMPLE employer money (A-5) and a\n"
         "  deducted amount; returns the net income, the deadline status (timely / late under 301.9100-2 with an\n"
@@ -1370,9 +1371,13 @@ _CALC_OP_DOCS: dict[str, str] = {
         "  before anyone contributes the bigger number. (3) EMPLOYER MONEY IS NOT A SECOND DEDUCTION: W-2\n"
         "  box 12 code W is the employer's contributions AND the employee's own cafeteria-plan payroll\n"
         "  deferrals, all already excluded from box 1 — it goes in employer_contributions (line 9), where\n"
-        "  it SUBTRACTS room; only DIRECT contributions (line 2 = 5498-SA box 2 minus code W minus any\n"
-        "  funding distribution) reach Schedule 1's HSA-deduction line. Deducting code W as well is the most\n"
-        "  common HSA filing error. (4) A GENERAL-PURPOSE HEALTH FSA — INCLUDING ONE FROM THE SPOUSE'S\n"
+        "  it SUBTRACTS room; only DIRECT contributions (line 2) reach Schedule 1's HSA-deduction line.\n"
+        "  Deducting code W as well is the most common HSA filing error. Both lines count the money FOR the\n"
+        "  year: line 2 = 5498-SA box 2, minus the part of box 2 paid this year for last year (the form does\n"
+        "  not show it apart: ask, or read box 3 of last year's form), plus box 3 (paid next year for this\n"
+        "  one), minus the employer's part (line 9), minus any funding distribution; line 9 = code W, moved\n"
+        "  the same way when the employer paid across a year end (Employer Contribution Worksheet, i8889).\n"
+        "  (4) A GENERAL-PURPOSE HEALTH FSA — INCLUDING ONE FROM THE SPOUSE'S\n"
         "  EMPLOYER (Rev. Rul. 2004-45) — is disqualifying coverage; health_fsa='general_purpose' is\n"
         "  REFUSED with the fix, while 'limited_purpose' (dental/vision) and 'post_deductible' are fine.\n"
         "  Also: 223(b)(7) zeroes every month from the first month of Medicare entitlement onward\n"
@@ -1452,8 +1457,8 @@ _CALC_OP_DOCS: dict[str, str] = {
         "  gross income to be qualified passive income — one dollar of foreign wages, foreign\n"
         "  self-employment income, foreign rent or a 951A inclusion ends it for the WHOLE YEAR no matter\n"
         "  how small the tax); all_reported_on_payee_statement (904(j)(3)(A)/(B) need the income AND the\n"
-        "  tax shown on a payee statement — 1099-DIV, 1099-INT, Schedule K-1 (1041), Schedule K-3 (1065),\n"
-        "  Schedule K-3 (1120-S) or a substitute; foreign tax on a foreign bank account with no US\n"
+        "  tax shown on a payee statement — 1099-DIV, 1099-INT, Schedule K-1 (1041), Schedule K-3 (1065 or\n"
+        "  1120-S; for 2019 and 2020 their K-1) or a substitute; foreign tax on a foreign bank account with no US\n"
         "  information return fails it); and `elect` (904(j)(2)(C) is the taxpayer's own act, so\n"
         "  election_available and election_made are reported SEPARATELY — a filer who qualifies may still\n"
         "  prefer Form 1116). ESTATES AND TRUSTS ARE EXCLUDED OUTRIGHT (904(j)(3)(D)). QUOTE THE COST, it\n"
@@ -1569,7 +1574,8 @@ _ESTIMATE_REFUND_GUIDE = (
     "  residency starting date of a dual-status year, from the account statements - never prorated;\n"
     "  only that part is excluded on a dual-status payee's return, Treas. Reg. 1.871-13(a)(1), and the\n"
     "  rest is taxed), dividends (1099-DIV 1a), qualified_dividends (1b subset), capital_gain_long (signed),\n"
-    "  capital_gain_short (signed), self_employment_net (signed), retirement_income_taxable (the\n"
+    "  capital_gain_short (signed), self_employment_net (signed; the IRC 199A deduction is taken where the\n"
+    "  year's pack has Form 8995, else named in missing_blocks), retirement_income_taxable (the\n"
     "  TAXABLE amount, not simply 1099-R box 2a: a traditional-IRA distribution or Roth conversion shows\n"
     "  the GROSS amount in 2a with 2b checked, so a filer with basis runs calc op ira_pro_rata and\n"
     "  enters its taxable figure; box 7 codes N/R and H are $0, code G is $0 except a Roth-bound\n"
@@ -1626,12 +1632,21 @@ _ESTIMATE_REFUND_GUIDE = (
     "the state return(s) the state footprint requires; every dollar figure is the federal return only.\n"
     "\n"
     "Schedule 3-A (JT1c, 2026 onward, P-023): the refunded portion of the EIC, the ACTC and the refundable\n"
-    "AOTC — the part over the subtitle A tax — is a PRWORA \"Federal public benefit\" under the PROPOSED rule\n"
-    "REG-119882-25. When no one on the return is recorded as a U.S. citizen, U.S. national or qualified\n"
-    "alien (8 U.S.C. 1641 — not tax residency: an H-1B or F-1 resident alien is not one), the LOW end of\n"
-    "the range holds it back and the point keeps it while the rule is proposed. Record\n"
-    "profile identity.qualified_alien_status (and household.spouse's): a joint return needs one spouse\n"
-    "who qualifies, and the answer is the one on the date the return is filed.\n"
+    "AOTC — the part over the subtitle A tax — is a PRWORA \"Federal public benefit\" under the FINAL rule\n"
+    "T.D. 10064 (Treas. Reg. 1.32-4). It is paid only to a U.S. citizen, a U.S. national or a qualified alien\n"
+    "(8 U.S.C. 1641 — not tax residency: an H-1B or F-1 resident alien is not one). Recorded as none of these,\n"
+    "or with a visa that is not on that list: the point, the range and every status leave it out, on the ledger\n"
+    "line public_benefit_held_back. In doubt, with a recorded fact against it (a status that has ended or not\n"
+    "begun, words that fit no list, an H-1B filer whose spouse is not recorded): only the HIGH end counts it.\n"
+    "Nothing recorded, or a battered alien (the IRS decides): only the LOW end leaves it out, and the assumptions\n"
+    "name the figure to count on. Record profile identity.qualified_alien_status (and household.spouse's): a joint\n"
+    "return needs one spouse who qualifies, and the answer is the one on the day the return that first claims the\n"
+    "credit is filed. Asylum or a green card applied for is not granted yet.\n"
+    "\n"
+    "Who may take the EIC and the child credits: the tax_id and dob of identity and household.spouse decide. An\n"
+    "ITIN (it starts with 9) ends the EIC, on a joint return either spouse's, and from 2025 the child tax credit\n"
+    "when no filer has an SSN ($500 per child instead). Without a qualifying child the EIC needs a filer aged 25\n"
+    "to 64. Not recorded: the credit is counted and the assumptions say so.\n"
     "\n"
     "Residency (P-018): record the §6013(g)/(h) election as profile residency_facts.section_6013_election\n"
     "(true = elected or still in effect) — it makes both spouses residents for the whole year, so the\n"
@@ -2098,7 +2113,9 @@ def extract_document(
     surfaces unreadable values as `invalid`, and returns a confirm-table. Never invent a box: any
     box you omit stays null. The result's `fields` lists the boxes you passed plus the required boxes you
     did not read (`echo_all=True`: every layout box, unread ones null). `kind` is e.g. "W-2", "1099-INT", "1042-S". Pass `tax_year` (the year the form
-    reports): a Form 1099-R's box 7 codes are then read against THAT year's distribution-code table (Y is new
+    reports): a box number is then read as THAT year's paper prints it (box 11 of a 2021 Form 1099-DIV is box 12 of
+    today's; without the year a number that changed boxes is taken as on the current form, with a finding that asks
+    for it), a Form 1099-R's box 7 codes are read against that year's distribution-code table (Y is new
     in 2025, S pairs with J from 2025, N/R/P name years relative to the form's own), and `findings` lists the
     semantic checks — an error keeps the box 'ok' (a payer error is a real reading) and says to request a
     CORRECTED form; `interpretation` says what each code means.
@@ -2212,9 +2229,9 @@ def estimate_refund(profile: dict, year: int, income: dict) -> dict:
     result's residency_caveat and its FIRST assumption carry the election and any contradiction — quote them.
     JR1: federal_return 'undetermined' or 'dual_status' means do not file from it (dual-status: calc op
     dual_status_return if in bounds).
-    Schedule 3-A (2026 onward): record identity.qualified_alien_status (and household.spouse's); without a
-    U.S. citizen, national or qualified alien on the return the LOW end holds back the refunded EIC, ACTC and
-    AOTC.
+    Schedule 3-A (from 2026): record identity.qualified_alien_status (and household.spouse's). Refunded
+    EIC/ACTC/AOTC need a U.S. citizen, national or qualified alien on the return, else no figure has them;
+    in doubt only HIGH does; unrecorded LOW does not.
 
     The result's `composition` is a ledger whose effects sum EXACTLY to `point`; with >=2 statuses,
     comparison.delta_lines itemizes the difference. `missing_blocks` lists items a planning year's pack does

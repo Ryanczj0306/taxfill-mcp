@@ -186,6 +186,45 @@ def test_the_year(save):
     assert said(save(*plain(), year=2024)) == [("out_of_scope", "year_not_covered", {"year": 2024})]
 
 
+# ── the forms from 2026 on ask about the day the return is filed ─────────────
+WORK, BENEFIT = "taxpayer.citizen_or_work_authorized", "taxpayer.citizen_or_qualified_alien"
+
+
+def plain_2026():
+    profile, interview = plain()
+    profile["deductions_and_payments"] = {"2026": profile["deductions_and_payments"]["2025"]}
+    return profile, interview
+
+
+def on_the_filing_day(save, profile, interview, today=date(2027, 2, 1)):
+    given = save(profile, interview, W2, year=2026, today=today)
+    assert given.problems == []
+    return given.facts.answers.get(WORK), given.facts.answers.get(BENEFIT), WORK in given.offered
+
+
+def test_a_citizen_is_asked_neither(save):
+    assert on_the_filing_day(save, *plain_2026()) == (True, True, True)
+    # 2025 has no such questions, and nothing is settled there that no form asks.
+    given = save(*plain(), W2)
+    assert not {WORK, BENEFIT} & set(given.facts.answers) and WORK not in given.offered
+
+
+@pytest.mark.parametrize("unknown", [[], [BENEFIT, WORK]])  # "I don't know" stands only where the record is silent
+def test_a_visa_settles_who_is_paid_the_credit_and_not_who_may_work(save, unknown):
+    profile, interview = plain_2026()
+    alien(profile, interview, [("H-1B", None, "2020-01-10", None)])
+    interview["unknown"] = unknown
+    assert on_the_filing_day(save, profile, interview) == (None, False, True)
+
+
+def test_a_green_card_counts_from_its_first_day(save):
+    profile, interview = plain_2026()
+    alien(profile, interview, [("H-1B", None, "2020-01-10", None)])
+    profile["identity"] |= {"us_person": a(True), "lpr_start": a("2026-06-01")}
+    interview["us_status"] = {"taxpayer": "green_card"}
+    assert on_the_filing_day(save, profile, interview) == (True, True, True)
+
+
 # ── filing status ────────────────────────────────────────────────────────────
 @pytest.mark.parametrize("household,status,open_", [
     ({"marital_status": a("unmarried")}, None, "home_for_relative"),

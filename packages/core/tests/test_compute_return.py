@@ -8,6 +8,7 @@ import pytest
 
 from taxfill_core import calc, form_8959
 from taxfill_core.compute import engine, sheet
+from taxfill_core.compute.questions import ABOUT_PAYSTUBS
 from taxfill_core.compute_return import (
     OPS,
     OTHER_ITEMS,
@@ -357,8 +358,9 @@ def test_an_empty_box_matters_only_where_it_could_change_a_line():
     found = refused(facts(("170000", "30000"), ("40000", "4000")))
     assert {(p["document_id"], p["box"]) for c, p in found if c == "document_box_missing"} == {
         (w, b) for w in ("w0", "w1") for b in ("4", "5", "6")}
-    assert refused(facts({"1": "68000", "2": "6800", "6": "986"})) == [
-        ("document_box_missing", {"document_id": "w0", "box": "5"})]
+    for taxed in ({"6": "986"}, {"12a": "N 40.00"}):  # 40 on Form 8959 line 24 against no wages would be a refund
+        assert refused(facts({"1": "68000", "2": "6800", **taxed})) == [
+            ("document_box_missing", {"document_id": "w0", "box": "5"})]
 
 
 def test_the_same_form_twice():
@@ -449,8 +451,8 @@ def test_an_unplanned_fact_is_noticed():
         assert "document_kind_not_covered" in codes(given), kind
     resident_w2 = next(s for s in scopes() if s.id == "resident_w2")
     for id_, question in all_questions().items():
-        if id_ in resident_w2.answers or len(question.neutral) == 2:
-            continue
+        if id_ in resident_w2.answers or len(question.neutral) == 2 or id_ in ABOUT_PAYSTUBS:
+            continue  # compute/paystubs.py reads the answers about a pay stub, before any scope
         check = engine.Check(facts(("68000", "6800"), **{id_: "something"}))
         engine._coverage(resident_w2, check)
         assert [p.code for p in check.problems] == ["answer_not_covered"], id_
@@ -475,6 +477,7 @@ def test_words_that_say_nothing():
     ("estimated_tax_paid", "99,999,999.99", Decimal("99999999.99")), ("estimated_tax_paid", "999884586", None),
     ("extension_paid", "999,884,586.00", None), ("itemized_amounts", {"charity": "999884586"}, None),
     ("itemized_amounts", {"rent": "5"}, None), ("treaty_exemption", "maybe", None), ("birth_date", "1995-01-01", None),
+    ("job_last_day", "2026-11-20", date(2026, 11, 20)), ("job_last_day", "2026-02-30", None), ("job_last_day", "20261120", None),
 ])
 def test_reading_a_stored_answer(id_, value, stored):
     question = all_questions()[id_]

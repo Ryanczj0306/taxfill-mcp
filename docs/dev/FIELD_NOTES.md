@@ -318,8 +318,17 @@ that failed and where the fix lives — never a person's facts.
   table's $50 bands exactly (2019–2023 phase out from the unrounded maximum, 2024 onward from the
   printed one).
 - **Residency is not the federal-public-benefit test (P-023).** A hypothetical H-1B resident alien is
-  a tax resident but not a "qualified alien" under 8 U.S.C. 1641, so from 2026 Schedule 3-A can
-  claw back the refunded part of the EIC and ACTC.
+  a tax resident but not a "qualified alien" under 8 U.S.C. 1641, so from 2026 the refunded part of
+  the EIC, the ACTC and the AOTC is not paid (Schedule 3-A). Fix: while the rule was a proposal the
+  estimate left the money out of its low end only; it is final since December 2026 (T.D. 10064), so
+  the point leaves it out too. The status that counts is the one on the filing day, read off closed
+  lists: the review's first tries were a green card that starts next month, a visa that has ended and
+  "green card pending".
+- **Conditions tied to a label.** The EIC's own conditions (Social Security numbers, ages 25 to 64)
+  were printed only beside the words "formula approximation". When the packs got the printed EIC Table
+  the label went, and the conditions with it: a hypothetical ITIN parent's 2025 estimate promised
+  $5,323 instead of $362. Fix: the profile's tax IDs and dates of birth lower the figure, and a fact
+  that is not recorded is named with its amount.
 - **The stale port.** A form revision swapped two printed rows (Schedule C 2025 lines 27a/27b) while
   the widget names followed the rows; a name-diff port kept the old keys, so the "other expenses"
   total landed in the energy-deduction box. Found by a one-off audit comparing every numeric key
