@@ -1683,7 +1683,7 @@ def _qss_window_open(hh, year: int | None) -> bool:
 
 def _candidate_statuses(
     profile: Profile, classification: str | None = None, year: int | None = None, *, no_joint: bool = False,
-    election_candidate: bool = False, nra_spouse_hoh: bool = False,
+    election_candidate: bool = False, nra_spouse_hoh: bool = False, spouse_settled_nra: bool = False,
 ) -> tuple[list[str], bool]:
     """Return (ordered candidate statuses, status_assumed). Primary (headline) is first.
 
@@ -1720,7 +1720,11 @@ def _candidate_statuses(
     candidate behind the joint and separate figures, on the same qualifying-person test — Pub 501,
     Considered Unmarried: "You are considered unmarried for head of household purposes if your
     spouse was a nonresident alien at any time during the year and you don't choose to treat your
-    nonresident spouse as a resident alien." It exists only if the couple does not elect.
+    nonresident spouse as a resident alien." It exists only if the couple does not elect. ``spouse_settled_nra``: the facts
+    settle that the spouse was a nonresident for all or part of the year. IRC 6013(a)(1): "no joint return shall be made if
+    either the husband or wife at any time during the taxable year is a nonresident alien", so the joint return exists only
+    by a choice nobody recorded. It comes last, behind the return without it: head of household where the person who opens
+    it is recorded, else married filing separately.
     """
     hh = profile.household
     restricted = classification in ("nonresident", "dual_status_candidate")
@@ -1754,8 +1758,11 @@ def _candidate_statuses(
             return ["married_filing_separately", *(["married_filing_jointly"] if election_candidate else [])], True
         if no_joint or nra_spouse_hoh:
             hoh = kept_home or (home_for and kept_home is not False)
-            first = [] if no_joint else ["married_filing_jointly"]
-            return [*first, "married_filing_separately", *(["head_of_household"] if hoh else [])], True
+            apart = ["married_filing_separately", *(["head_of_household"] if hoh else [])]
+            joint = [] if no_joint else ["married_filing_jointly"]
+            if not spouse_settled_nra:
+                return [*joint, *apart], True
+            return [*(apart[::-1] if kept_home else apart), *joint], True
         hoh = ["head_of_household"] if hh is not None and _can_be_head(profile, year, False) else []
         return ["married_filing_jointly", "married_filing_separately", *hoh], True
     more: list[str] = []
@@ -1852,17 +1859,26 @@ _NONRESIDENT_CONDITIONAL_CAVEAT = (
 # person / resident alien, and it is the SPOUSE who is (or may be) the nonresident.
 # §6013(a)(1) bars a joint return when EITHER spouse is a nonresident alien absent the
 # election, so MFJ stays a CANDIDATE here but only with the election + its trade-offs.
-def _spouse_6013_caveat(direction: str, spouse_has_tin: bool, *, mfj_shown: bool = True) -> str:
+def _spouse_6013_caveat(
+    direction: str, spouse_has_tin: bool, *, mfj_shown: bool = True, part_year: bool = False, joint: str | None = None,
+) -> str:
     """Compose the NRA-spouse §6013(g)/(h) caveat: confirmed vs conditional lead, the
     shared worldwide-income-inputs warning, and the W-7/ITIN last mile when the spouse
     has no SSN/ITIN on file. ``mfj_shown`` False (a confirmed non-joint status) drops the
-    'shown as a candidate' clause the figure would contradict (P-018)."""
+    'shown as a candidate' clause the figure would contradict (P-018). ``part_year``: the spouse's own dual-status year.
+    ``joint``: the joint return's figure in words, where the estimate is the one without it."""
     lead = (
         "Your spouse's own residency result is NONRESIDENT alien"
         if direction == "nonresident"
+        else "Your spouse was a nonresident alien for part of the year"
+        if part_year
         else "Your spouse may be a nonresident alien (their residency is not confirmed)"
     )
     shown = "married-filing-jointly is shown as a candidate, but " if mfj_shown else ""
+    if joint is not None:
+        lead = (
+            "This estimate is the return without your spouse on it, because nobody recorded the choice that a joint return "
+            f"needs here (residency_facts.section_6013_election). With that choice the joint return gives {joint}. " + lead)
     text = (
         f"{lead}: {shown}a joint return with a "
         "nonresident-alien spouse is only valid by electing under §6013(g)/(h) to treat the "
@@ -6491,9 +6507,12 @@ def estimate_refund(
         and classification not in ("nonresident", "dual_status_candidate")
         and _spouse_nra_direction(profile, year) is not None
     )
+    # The spouse's own facts settle a nonresident for all or part of the year: without the election, which nobody recorded,
+    # there is no joint return, so it is never the point.
+    spouse_settled_nra = nra_hoh_candidate and _spouse_own_classification(profile, year) is not None
     statuses, status_assumed = _candidate_statuses(
         profile, classification, year, no_joint=state.no_joint, election_candidate=election_candidate,
-        nra_spouse_hoh=nra_hoh_candidate,
+        nra_spouse_hoh=nra_hoh_candidate, spouse_settled_nra=spouse_settled_nra,
     )
     if state.joint_blocked:
         # P-018: a confirmed joint status the facts rule out (a recorded decline with a
@@ -6801,7 +6820,8 @@ def estimate_refund(
             )
         # A married head of household with no spouse snapshot: the same EITC rule (above).
         married_hoh = status == "head_of_household" and married and not election
-        alone = status == _MFS and _MFJ not in statuses   # your own amounts: nobody said what the spouse has
+        # Your own amounts: nobody said what the spouse has.
+        alone = status == _MFS and (_MFJ not in statuses or spouse_settled_nra)
         box = alone and may_box[1] and "spouse_box"
         return _priced_return(
             income, status, nonresident=self_nra, reading=self_reading, deps=deps, notes=sink,
@@ -8601,7 +8621,9 @@ def estimate_refund(
         # resident-alien filer whose SPOUSE is (or may be) the nonresident. MFJ
         # stayed a candidate, so the §6013 election trade-offs (worldwide income,
         # the signed statement, the W-7/ITIN last mile) must ride along.
-        residency_caveat = _spouse_6013_caveat(spouse_direction, _spouse_has_tin(profile), mfj_shown=_MFJ in statuses)
+        residency_caveat = _spouse_6013_caveat(
+            spouse_direction, _spouse_has_tin(profile), mfj_shown=_MFJ in statuses, part_year=spouse_dual_status,
+            joint=_phrase(outcomes[_MFJ].bottom) if spouse_settled_nra else None)
     if classification in ("nonresident", "dual_status_candidate") and _confirmed_status(profile) == "head_of_household":
         # Pub 519 ch. 5 (read 2026-09-27) bars the status outright; the confirmed status is
         # priced as given (JF1b.12), and the caveat says it is not open — prepended to whatever

@@ -8,7 +8,7 @@ from __future__ import annotations
 from datetime import date
 
 import pytest
-from test_estimate_facts_dec23 import US, _amount, _ans, _child, _estimate, _figures, _filer, _says, _spouse
+from test_estimate_facts_dec23 import US, _ans, _child, _estimate, _figures, _filer, _says, _spouse
 
 from taxfill_core.estimate import IncomeSnapshot
 from taxfill_core.schemas.profile import Immigration, ResidencyFacts, Spouse, VisaPeriod
@@ -94,3 +94,27 @@ def test_the_joint_choice_makes_a_resident_of_somebody_who_was_never_here():
         "residency_facts": ResidencyFacts(days_in_us={2025: _ans(0)}, section_6013_election=_ans(True))})
     est = _estimate(couple, 2025, wages=60_000, federal_withholding=7_000)
     assert est.point == 4_054 and est.federal_return == "1040"
+
+
+# ── a joint return that needs a choice nobody made ───────────────────────────
+@pytest.mark.parametrize("spouse", [
+    _alien_spouse(days=_days(y2025=0)),
+    _alien_spouse(_stay("F-2", "2024-08-01"), days=_days(y2023=0, y2024=140, y2025=330)),
+    _alien_spouse(_stay("H-1B", "2025-06-10"), days=_days(y2023=0, y2024=0, y2025=200)),   # a nonresident until June
+])
+def test_a_joint_return_with_a_nonresident_is_not_the_estimate_until_it_is_chosen(spouse):
+    # IRC 6013(a)(1), (g). A citizen, 60,000 of pay, 7,000 withheld. Separately 44,250 at 5,075: 1,925 back. Jointly 28,500, row
+    # 28,500-28,550: 2,385 + 12% x 4,675 = 2,946: 4,054 back.
+    income = dict(wages=60_000, federal_withholding=7_000)
+    est = _estimate(_filer(None, spouse=spouse), 2025, **income)
+    assert est.filing_status_used == "married_filing_separately" and (est.point, est.high) == (1_925, 4_054)
+    assert _says(est, "residency_facts.section_6013_election", "the joint return gives a refund of about $4,054")
+    # A child at home, more than half of its cost paid: head of household, 36,375 at 1,700 + 2,325 less 2,200 for the child.
+    kid = _child("2016-05-05", lived_with_you=True)
+    est = _estimate(_filer(None, kid, spouse=spouse, hoh_qualifying_person=True), 2025, **income)
+    assert est.filing_status_used == "head_of_household" and (est.point, est.high) == (5_175, 6_254)
+
+
+def test_a_spouse_who_may_be_a_resident_leaves_the_joint_return_first():
+    est = _estimate(_filer(None, spouse=_alien_spouse()), 2025, wages=60_000, federal_withholding=7_000)
+    assert (est.filing_status_used, est.point) == ("married_filing_jointly", 4_054)

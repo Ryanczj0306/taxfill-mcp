@@ -1300,7 +1300,10 @@ def test_nra_spouse_confirmed_by_own_facts_asserts_the_caveat():
     est = estimate_refund(_us_filer_married(spouse), 2023, IncomeSnapshot(wages=90_000, federal_withholding=9_000))
     caveats = [a for a in est.assumptions if "§6013" in a]
     assert len(caveats) == 1
-    assert caveats[0].startswith("Your spouse's own residency result is NONRESIDENT alien")
+    # IRC 6013(a)(1), (g): no joint return without the election, which nobody recorded: it is named, not the estimate.
+    assert est.filing_status_used == "married_filing_separately"
+    assert caveats[0].startswith("This estimate is the return without your spouse on it")
+    assert "Your spouse's own residency result is NONRESIDENT alien" in caveats[0]
     assert "may be a nonresident alien" not in caveats[0]
 
 
@@ -2687,7 +2690,7 @@ def test_p018_a_recorded_decline_drops_the_joint_candidate():
     income = IncomeSnapshot(wages=60_000, federal_withholding=6_000,
                             spouse=IncomeSnapshot(wages=20_000, federal_withholding=1_000))
     control = estimate_refund(_us_filer_married(_nra_spouse()), 2023, income)
-    assert control.filing_status_used == "married_filing_jointly"      # without the fact, MFJ is a candidate
+    assert "married_filing_jointly" in {c.status for c in control.comparison.candidates}   # without the fact, a candidate
     est = estimate_refund(_declined(_us_filer_married(_nra_spouse())), 2023, income)
     assert est.filing_status_used == _MFS
     assert est.comparison is None or "married_filing_jointly" not in {c.status for c in est.comparison.candidates}
@@ -4354,9 +4357,11 @@ def test_p018_niit_default_prices_the_joint_candidate_of_a_nonresident_spouse_to
     elected = niit(35_000, 275_000, _MFJ_, 2023).niit
     assert (default, elected) == (760, 950)
     mfj = next(c for c in est.comparison.candidates if c.status == _MFJ_)
-    assert est.filing_status_used == _MFJ_ and mfj.bottom_line == est.point
-    assert _niit_line(est) == default
-    assert est.low <= est.point + default - elected <= est.high     # the second election's figure bounds it
+    assert est.filing_status_used == _MFS_ and _niit_line(est) == default   # the point is the return without the election
+    # Joint: 235,000 + 40,000 less 27,700 = 247,300. The wages are under 250,000, so no Additional Medicare Tax.
+    joint = 40_000 - tax_from_taxable_income(247_300, _MFJ_, 2023).tax
+    assert mfj.bottom_line == joint - default
+    assert est.low <= mfj.bottom_line + default - elected <= est.high     # the second election's figure bounds it
     assert "the U.S. citizen or resident spouse — owe $760" in _niit_note(est)
 
 
@@ -4837,7 +4842,9 @@ def test_jf1b10_head_of_household_is_a_candidate_with_no_election_recorded():
     for spouse in (_nra_spouse(), Spouse(us_person=_ans(False))):   # a nonresident, and one of unknown residency
         est = estimate_refund(_parent_married_to(spouse), 2023, income)
         statuses = [c.status for c in est.comparison.candidates]
-        assert statuses == ["married_filing_jointly", _MFS, "head_of_household"]
+        # The joint return needs an election nobody recorded: behind the others where the spouse is known to be a nonresident.
+        assert set(statuses) == {"married_filing_jointly", _MFS, "head_of_household"}
+        assert est.filing_status_used == (_MFS if spouse.immigration is not None else "married_filing_jointly")
         note = next(a for a in est.assumptions if a.startswith("The head-of-household figure is your own"))
         assert "on Form 1040-NR rules" in note and "rests on your spouse being a nonresident alien" in note
         assert "exists only if you and your spouse do NOT make it" in note
