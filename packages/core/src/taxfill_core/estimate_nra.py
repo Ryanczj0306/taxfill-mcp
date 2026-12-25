@@ -635,7 +635,8 @@ def nonresident_readings(
     if from_india is None:
         treaty = _treaty("india", knowledge_dir)
         return point, low, high, high._replace(
-            standard_taken=True, dividends=treaty.dividends.rate, gains=high.gains if _days(profile, person, year) is None else point.gains)
+            standard_taken=True, dividends=treaty.dividends.rate if treaty is not None else high.dividends,
+            gains=high.gains if _days(profile, person, year) is None else point.gains)
     return point, low, high._replace(standard_taken=from_india)
 
 

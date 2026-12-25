@@ -1227,3 +1227,43 @@ def test_the_credit_for_a_dependent_without_a_number_names_its_condition(year, r
     assert est.point == refund and _says(est, "an ITIN or ATIN", f"due date of your {year} return", without)
     numbered = _child(f"{year - 10}-05-05", lived_with_you=True, is_us_citizen_national_or_resident=True)
     assert not _says(_estimate(_filer("head_of_household", numbered), year, wages=30_000), "an ITIN or ATIN")
+
+
+# ── who files is not recorded ────────────────────────────────────────────────
+def test_nobody_recorded_whether_the_filer_is_a_citizen_or_resident():
+    # Single, 60,000 of pay, 6,000 withheld: 925 back. A nonresident has no standard deduction: tax on 60,000 is 8,120.
+    unknown = _filer("single")
+    unknown.identity.us_person = None
+    est = _estimate(unknown, 2025, wages=60_000, federal_withholding=6_000)
+    assert _figures(est) == (925,) * 3 and _says(est, "identity.us_person", "owing about $2,120")
+    assert any("identity.us_person" in line for line in est.what_would_change_it)
+    assert not _says(_estimate(_filer("single"), 2025, wages=60_000), "identity.us_person")
+
+
+# ── pay without a word on the tax withheld ───────────────────────────────────
+def test_pay_without_the_tax_withheld_from_it_is_told():
+    silent, given = _filer("single"), "federal income tax withheld from your pay is not recorded"
+    assert _says(_estimate(silent, 2025, wages=60_000), given) and not _says(_estimate(silent, 2025, wages=60_000, federal_withholding=0), given)
+    forms = [W2Facts(employer="Mill", box1=40_000, box2=4_000), W2Facts(employer="Dock", box1=20_000)]
+    assert _says(_estimate(silent, 2025, w2s=forms), given) and not _says(_estimate(silent, 2025, w2s=forms[:1]), given)
+    assert not _says(_estimate(silent, 2025, w2s=forms, federal_withholding=6_000), given)
+    assert not _says(_estimate(silent, 2025, interest=5_000), given)
+    couple = _filer("married_filing_jointly", spouse=_spouse())
+    est = _estimate(couple, 2025, wages=60_000, federal_withholding=6_000, spouse=IncomeSnapshot(wages=20_000))
+    assert _says(est, "withheld from your spouse's pay is not recorded")
+
+
+# ── the conditions of the American opportunity credit ────────────────────────
+def test_the_american_opportunity_credit_names_its_conditions():
+    # Single, 60,000 of pay, 6,000 withheld: 925 and the credit for 4,000 of expenses, 2,000 + 25% of 2,000.
+    income = dict(wages=60_000, federal_withholding=6_000, aotc_qualified_expenses=[4_000])
+    est = _estimate(_filer("single"), 2025, **income)
+    assert est.point == 3_425
+    assert _says(est, "American opportunity credit ($2,500 here)", "first four years of college", "a refund of about $925")
+    # No credit on a separate return, so no conditions.
+    assert not _says(_estimate(_filer("married_filing_separately", spouse=_spouse()), 2025, **income), "first four years of college")
+    # A couple with the expenses on the spouse's side: 80,000 - 31,500 = 48,500 at 5,346, 654 back without the credit.
+    couple = _filer("married_filing_jointly", spouse=_spouse())
+    est = _estimate(couple, 2025, wages=60_000, federal_withholding=6_000,
+                    spouse=IncomeSnapshot(wages=20_000, federal_withholding=0, aotc_qualified_expenses=[4_000]))
+    assert est.point == 3_154 and _says(est, "first four years of college", "a refund of about $654")

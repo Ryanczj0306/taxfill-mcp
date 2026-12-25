@@ -7211,6 +7211,15 @@ def estimate_refund(
         )
     else:
         assumptions.append(f"Filing status: {primary}.")
+    citizen_note: str | None = None
+    if residency_result is None and not election and tp_us_for_year is None:
+        # Nobody said who files: the figure is that of a citizen or resident.
+        abroad = _reading(_outcome(other_status, self_nra=True, self_dual=False, record=False))
+        citizen_note = (
+            "Whether you are a U.S. citizen or resident is not recorded (identity.us_person). This is the result of a citizen or "
+            "resident." + (f" A nonresident files Form 1040-NR: the estimate then comes to {_phrase(abroad)}." if abroad != point
+                           else ""))
+        assumptions.append(citizen_note)
     widowed_note = _widowed_note(profile, year, priced)
     # A married filer who can be head of household, and has recorded no status (then it is in the range) or a separate return.
     head_note: str | None = None
@@ -7220,6 +7229,15 @@ def estimate_refund(
         elif _confirmed_status(profile) is None and not hoh_spouse_nra and "head_of_household" in priced:
             head_note = _head_note(year, False, priced["head_of_household"])
     assumptions.extend(note for note in (unmarried_note, widowed_note, head_note) if note is not None)
+    # Pay without a word on the tax that was taken from it is no pay without withholding.
+    untold = [whose for whose, snap in (("your", income), ("your spouse's", income.spouse if spouse_split else None))
+              if snap is not None and _withholding_missing(snap)]
+    no_withholding = (
+        f"The federal income tax withheld from {' and '.join(untold)} pay is not recorded, or not for every job (W-2 box 2). This "
+        "is the result without it: every dollar that was withheld makes it a dollar better. Enter it (federal_withholding, or "
+        "box2 of every form in w2s), 0 if there was none." if untold else None)
+    if no_withholding is not None:
+        assumptions.append(no_withholding)
     if income.itemized_deductions is None and not nonresident and not dual:
         # A dual-status point takes none (Pub 519 ch. 6 — the dual-status caveat says so).
         counted = [what for what, on in (("age 65 or older", "age_65_counted" in notes), ("blindness", "blind_counted" in notes)) if on]
@@ -8228,6 +8246,24 @@ def estimate_refund(
                 f"income over ${int(limitation['bracket_starts_over'][s]):,} (the amount for {s.replace('_', ' ')}) loses "
                 f"{Decimal(str(limitation['worksheet_rate'])) * 100:.1f}% of the deductions, or of the income over that amount "
                 f"if that is less (IRC 68; the Itemized Deduction Worksheet in the instructions for Schedule A).")
+    # The expenses are entered as if they qualify: the credit has conditions that no field asks for.
+    aotc_note: str | None = None
+    studying = {s: sum(-ln.amount for ln in r.lines if ln.slot in ("education_credits_nonrefundable", "aotc_refundable"))
+                for s, r in outcomes.items()}
+    if (s := next((s for s in (primary, *priced) if studying.get(s)), None)) is not None:
+        def without_expenses(snap: IncomeSnapshot) -> IncomeSnapshot:
+            return snap.model_copy(update={"aotc_qualified_expenses": [], "aotc_students_ssn_ok": []})
+
+        kept = income
+        income = without_expenses(income.model_copy(update={"spouse": without_expenses(income.spouse)}) if income.spouse else income)
+        no_credit = _point_outcome(s, record=False).bottom
+        income = kept
+        aotc_note = (
+            f"The American opportunity credit (${studying[s]:,} here) is only for a student who worked toward a degree at least "
+            f"half-time and had not finished the first four years of college before {year}, and for at most four tax years (Form "
+            f"8863). If that is not so, the estimate comes to {_phrase(no_credit)}. The lifetime learning credit may be open "
+            "then; it is not in this estimate.")
+        assumptions.append(aotc_note)
     # JT1e (P-024): the 2026 SSN rule, disclosed from the candidates' notes.
     edu_rule = pack_for_gaps.tax.education_credits.ssn_requirement if pack_for_gaps.tax.education_credits else None
     if edu_rule is not None:
@@ -8667,12 +8703,12 @@ def estimate_refund(
             + " — and, if the Schedule A total is more than the standard deduction, rerun with itemized_deductions "
               "set to that total (the state and local taxes line has its own limit: see the itemizing note)."
         )
-    changes.extend(note for note in (salt_not_deducted, foreign_tax_note, *india_notes) if note is not None)
+    changes.extend(note for note in (salt_not_deducted, foreign_tax_note, *india_notes, no_withholding) if note is not None)
     pending = [d for d in profile.income_documents if d.status == "missing"]   # never 'not_applicable' (JW2a)
     if pending:
         kinds = ", ".join(sorted({d.kind for d in pending}))
         changes.append(f"You have unconfirmed or missing documents ({kinds}); what they show can change this estimate.")
-    changes.extend(note for note in (unmarried_note, widowed_note, head_note) if note is not None)
+    changes.extend(note for note in (citizen_note, unmarried_note, widowed_note, head_note, aotc_note) if note is not None)
     figure = {s: {ln.slot: ln.amount for ln in outcomes[s].lines} for s in priced}
     own_claim = view.facts(primary).claim
     education = load_knowledge("federal", year, base_dir=knowledge_dir).tax.education_credits

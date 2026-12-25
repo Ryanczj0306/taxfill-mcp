@@ -677,7 +677,7 @@ def test_a_nonresident_is_not_asked_for_tuition():
 def test_nothing_is_asked_for_when_everything_is_answered():
     profile = _filer("single").model_copy(update={"income_documents": [
         IncomeDocument(kind=kind, status="not_applicable", provenance=US) for kind in ("1095-A", "1098-T")]})
-    assert _estimate(profile, 2025, wages=60_000).what_would_change_it == []
+    assert _estimate(profile, 2025, wages=60_000, federal_withholding=6_000).what_would_change_it == []
 
 
 def test_an_open_filing_status_is_a_range_only_with_two_candidates():
