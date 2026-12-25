@@ -429,8 +429,9 @@ person checks, signs and files.
   return deducted every label it knew in box 14 of a Form W-2, whatever the state, and all of box 19. It now goes by
   Publication 17, the Instructions for Schedule A, Rev. Rul. 2025-4 and what each state says. What was wrong, and for whom,
   if they itemize or file Form 1040-NR:
-  - *A voluntary or private plan* cannot be deducted: VPDI in California (up to 1.2% of the pay in 2025), and the insurance
-    that an employer in Hawaii buys (TDI). With $90,000 of pay and $1,080 of VPDI, the refund came out $242 too high.
+  - *A voluntary or private plan* cannot be deducted: VPDI in California (up to 1.2% of the pay in 2025; it can stand in box
+    14 or 19), and the insurance that an employer in Hawaii buys (TDI). With $90,000 of pay and $1,080 of VPDI, the refund
+    came out $242 too high.
   - *A flat local tax for having a job there* is not an income tax: LST in Pennsylvania ($52 a year), and in box 19 a head
     tax in Colorado or a city's weekly fee in West Virginia ($69 a year in Denver, $156 in Morgantown).
   - *No figures at all* came with labels it did not know. These work now, and count: NYS PFL and DBL in New York, UI and FLI
@@ -438,7 +439,8 @@ person checks, signs and files.
     Oregon's transit tax (STT), and UC, PA SUI and AK SUI for the unemployment funds of Pennsylvania and Alaska.
   - *WA Cares:* no IRS publication says whether it counts, so it is left out and the page says so.
 
-  Where the same letters stand for something else in another state, box 15 decides, and it is asked for when it is empty.
+  Where the same letters stand for something else in another state, box 15 decides, and it is asked for when it is empty. So
+  is box 20 beside an amount in box 19 in California, which can be SDI or VPDI.
   What to do: if your Form W-2 has one of these, open the check again. It works everything out anew, and names such an
   amount if the return you sent deducted it. In `estimate_refund`, leave such a plan or flat tax out of
   `other_state_local_taxes`; its description says so now. `intake_checklist` tells nonresidents too that a contribution to a

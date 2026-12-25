@@ -542,9 +542,10 @@ Rules
   Contributions to a state's own fund count. A voluntary or private plan (VPDI; in New Jersey a row with a "P.P. #"), a flat
   local tax (LST; in box 19 by the name in box 20, in Colorado and West Virginia always) and WA Cares do not. The notes
   `voluntary_plan_not_deducted`, `flat_local_tax_not_deducted` and `wa_cares_not_deducted {document_id, box, amount}` say so, one
-  for each row, and only where state tax is deducted or the row alone would have made Schedule A the larger one. Where the
-  label needs the state and box 15 is empty, `document_box_missing` asks for "15_state". Any other label can be a deduction or
-  another tax: `box_14_not_covered`, except those without an effect (dues, health plans).
+  for each row, and only where state tax is deducted or the row alone would have made Schedule A the larger one. There too,
+  `document_box_missing` asks for "15_state" where the label needs the state, and in California for "20" beside an amount in
+  box 19: that can be SDI or VPDI. Any other label can be a deduction or another tax: `box_14_not_covered`, except those
+  without an effect (dues, health plans).
 - **A filer someone else can claim** (`claimed_as_dependent`; both resident scopes, and either spouse of a joint return):
   box 12a, and the standard deduction from the worksheet for dependents. Two more questions, each only when a line depends on
   it. `claimed_on_another_return`: does somebody claim them for the year? Then there is no student loan interest deduction, no

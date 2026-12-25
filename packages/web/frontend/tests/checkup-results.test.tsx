@@ -583,9 +583,10 @@ test("a box that the paper may leave blank has a sentence that never says to ent
   for (const language of ["en", "zh"] as const) {
     const words = makeWords(say(language), language, { id: "r_1", year: 2025, documents });
     const asks = (document_id: string, box: string) => words.say("problem", { code: "document_box_missing", params: { document_id, box } });
-    for (const [paper, box] of [["d_1", "1b"], ["d_1", "1e"], ["d_1", "2_long_term"], ["d_1", "12"], ["d_3", "10"]] as const) {
+    const payer = { d_1: /Example Broker/, d_2: /Example LLC/, d_3: /Example University/ };
+    for (const [paper, box] of [["d_1", "1b"], ["d_1", "1e"], ["d_1", "2_long_term"], ["d_1", "12"], ["d_2", "15_state"], ["d_2", "20"], ["d_3", "10"]] as const) {
       expect(asks(paper, box), box).not.toMatch(zero[language]);
-      expect(asks(paper, box), box).toMatch(paper === "d_1" ? /Example Broker/ : /Example University/);
+      expect(asks(paper, box), box).toMatch(payer[paper]);
     }
     // Every other box, and the same number on another form, keeps the general sentence.
     for (const [paper, box] of [["d_1", "1d"], ["d_2", "12"], ["d_2", "2"], ["d_3", "2"]] as const) expect(asks(paper, box), box).toMatch(zero[language]);

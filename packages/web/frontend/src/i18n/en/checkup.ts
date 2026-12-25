@@ -63,6 +63,8 @@ export const checkup = {
     "Box 10 of {document_id} is empty here. It is the tax that counts as already paid for you. Copy it from the paper. If it is blank there, add boxes 7a and 8 and take off box 9.",
   "problem.document_box_missing.W-2.15_state":
     "Box 15 of {document_id} is empty here. The state decides what a label in box 14 stands for, such as DI or PFML. Enter it from the paper. If it is blank there too, enter the state you worked in.",
+  "problem.document_box_missing.W-2.20":
+    "Box 20 of {document_id} is empty here. In California, box 19 can be state disability insurance (SDI), which counts as state tax, or your employer’s own plan (VPDI), which does not. Enter the name printed there. If there is none, your pay stub shows which one it was.",
   "problem.box_not_readable":
     "What is entered in box {box} of {document_id} cannot be used. Compare it with the paper and enter it again.",
   "problem.box_not_readable.1099-B.applicable_8949_checkbox":

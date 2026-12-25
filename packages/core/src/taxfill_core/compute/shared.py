@@ -291,7 +291,10 @@ def check_box14_state(check: Check, documents: list[FactDocument]) -> None:
     """Asked only where state tax is deducted: the same letters are a state's fund here and a private plan there. A row of
     another state than the one in box 15 has to say so itself ("NJ DI")."""
     for d in documents:
-        if any(kind == w2.UNCLEAR for _, kind, _ in w2.state_rows(d)):
+        unclear = {name for name, kind, _ in w2.state_rows(d) if kind == w2.UNCLEAR}
+        if "19" in unclear:
+            check.need_box(d, "20")
+        if "14a" in unclear:
             if d.boxes.get("15_state"):
                 check.refuse("box_14_not_covered", document_id=d.id, box="14a")
             else:

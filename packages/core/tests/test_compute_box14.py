@@ -85,6 +85,15 @@ def test_box_19_by_the_name_in_box_20(town, state, counts):
         {"fund": "1069"} if counts else {"fund": "1000", "flat_local_tax": "69"})
 
 
+@pytest.mark.parametrize("name,kind", [
+    ("CASDI", "fund"), ("SDI", "fund"), ("CA SDI", "fund"), ("VPDI", "voluntary_plan"), ("CA VPDI", "voluntary_plan"), ("", "unclear")])
+def test_california_shows_its_insurance_in_box_19(name, kind):
+    # For 2025: "Box 19 (local income tax): The abbreviation CASDI or SDI withheld ... If Box 19 has local taxes, use Box
+    # 14-Other" (EDD, DE 44 (1-25), p. 70).
+    rest = {"fund": "1480"} if kind == "fund" else {"fund": "1000", kind: "480"}
+    assert kinds("", "CA", b17="1000", b19="480", b20=name) == rest
+
+
 # ── on the returns ───────────────────────────────────────────────────────────
 def test_a_voluntary_plan_on_form_1040_nr():
     # Schedule A line 1a is box 17 alone: 1,000. 40,000 - 1,000 = 39,000; row 39,000-39,050 at 39,025: 1,192.50 + 12% x 27,100
@@ -98,6 +107,18 @@ def test_a_voluntary_plan_on_form_1040_nr():
     # Nothing else to deduct: no schedule, and still a word about it.
     done = compute_return(abroad.facts("Brazil", w2(b1="40000", b2="4500", b14a="VPDI 480.00")))
     assert "sched_a_nr" not in done.forms and [code for code, _ in told(done)] == [PLAN]
+
+
+def test_the_name_beside_box_19_in_california():
+    paid = dict(b1="40000", b2="4500", b15_state="CA", b17="1000", b19="480.00")
+    done = compute_return(abroad.facts("Brazil", w2(**paid, b20="VPDI")))
+    assert amounts(done, "sched_a_nr")["1a"] == 1000 and told(done) == [(PLAN, {"document_id": "w", "box": "19", "amount": 480})]
+    done = compute_return(abroad.facts("Brazil", w2(**paid, b20="CASDI")))
+    assert amounts(done, "sched_a_nr")["1a"] == 1480 and told(done) == []
+    # Without the name it can be either. Nobody is asked where the standard deduction is the larger one.
+    assert stops(abroad.facts("Brazil", w2(**paid))) == [("document_box_missing", {"document_id": "w", "box": "20"})]
+    done = compute_return(common.facts(common.w2("70000", "9000", b15_state="CA", b17="3600", b19="840.00")))
+    assert amounts(done, "f1040")["12e"] == 15750
 
 
 def test_a_student_from_india_with_the_standard_deduction_needs_no_word():

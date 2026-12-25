@@ -47,7 +47,8 @@ _NO_ENTRY = frozenset({"C", "J", "L", "P", "V", "Y", "DD", "FF", "GG", "HH"})
 # FLAT: none. A fixed amount for having a job in a place could only be a miscellaneous deduction, and "you can't claim them as a
 # deduction for taxes elsewhere on your return" (Pub. 529 (2017), p. 5, Occupational Taxes); that kind ended with 2017.
 # WA_CARES: Washington's insurance for long-term care. No text of the IRS says what it is, so it is left out and said.
-# UNCLEAR: the label needs the state. Counted, as the most it can be, until shared.check_box14_state has settled it.
+# UNCLEAR: the label needs the state, or box 19 its name. Counted, as the most it can be, until shared.check_box14_state has
+# settled it.
 FUND, PLAN, FLAT, WA_CARES, UNCLEAR = "fund", "voluntary_plan", "flat_local_tax", "wa_cares", "unclear"
 
 
@@ -58,7 +59,7 @@ def _in(funds: str, plans: str = "") -> dict[str, str]:
 # By the state in front of the name, or in box 15 ("*": the same with any other state). Hawaii has no fund ("does not assess a
 # disability tax (SDI)", its labor department): the employer buys the insurance. New York's comes from insurers too, but there
 # the IRS names the fund, and "state family leave programs" in general. New Hampshire's leave insurance is voluntary (RSA
-# 21-I:99). WF and SWF (New Jersey) and STT (Oregon's statewide transit tax) stand in no list of the IRS. They pass its test for
+# 21-I:100). WF and SWF (New Jersey) and STT (Oregon's statewide transit tax) stand in no list of the IRS. They pass its test for
 # an income tax, a compulsory percentage of the wages (Rev. Rul. 2025-4, p. 10).
 _PROGRAMS = {
     **dict.fromkeys(("SDI", "DI", "TDI"), _in("CA NJ NY RI", "HI")), "DBL": _in("NY"),
@@ -152,10 +153,15 @@ def state_rows(document: FactDocument) -> list[tuple[str, str, Decimal]]:
     """(box, kind, amount) of all that the form shows for a state or a town. Box 19 goes by the name in box 20. In two states it
     can only be a fixed amount. Colorado: "No new ... local district income tax shall be imposed" (its constitution, article X,
     20(8)(a)). West Virginia: its Tax Division lists sales and business taxes and fees of the cities (TSD-100), no income tax;
-    Morgantown takes $3 a week."""
-    state = _state(document)
-    town = _kind(str(document.boxes.get("20") or ""), state) or (FLAT if state in ("CO", "WV") else FUND)
-    rows = [("17", FUND, money(document, "17")), ("19", FUND if town == UNCLEAR else town, money(document, "19")),
+    Morgantown takes $3 a week. In California only the name can say it: for 2025 the state wants "CASDI or SDI withheld" there
+    unless a local tax fills the box, and "VPDI" from an employer with its own plan (EDD, DE 44 (1-25), p. 70)."""
+    state, name = _state(document), str(document.boxes.get("20") or "")
+    town = _kind(name, state) or (FLAT if state in ("CO", "WV") else FUND)
+    if town == UNCLEAR:
+        town = FUND
+    if state == "CA" and not name:
+        town = UNCLEAR
+    rows = [("17", FUND, money(document, "17")), ("19", town, money(document, "19")),
             *(("14a", kind, amount) for _, kind, amount in _box14(document) or () if kind is not None)]
     return [(box, kind, amount) for box, kind, amount in rows if amount]
 
