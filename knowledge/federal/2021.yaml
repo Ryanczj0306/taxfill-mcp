@@ -344,6 +344,22 @@ tax:
         Unused 2020 FSA carryovers permitted into 2021 are ADDED to the 2021
         line 21 maximum (i2441--2021, line 13).
 
+  # Cash gifts to charity without itemizing, read 2026-12-24, for the estimate. The pack of 2026 has this block at the top
+  # level. Here it stands under tax, because calc op charitable_deduction reads the top level and would begin to answer for
+  # 2021 with the rules and the words of 2026.
+  charitable_contributions:
+    citation:
+      source: >-
+        Instructions for Form 1040 (2021), Line 12b, p. 32: "Enter the total amount of your contributions on line 12b. Don't
+        enter more than $300 ($600 if married filing jointly)"; Instructions for Form 1040-NR (2021), Line 12b, p. 21: "only
+        available to you if you are a student or business apprentice eligible for benefits under Article 21(2) of the United
+        States-India Income Tax Treaty who has elected to use the standard deduction"; IRC 170(p) as it read for 2021
+        (Pub. L. 116-260, div. EE, title II, sec. 212)
+      url: "https://www.irs.gov/pub/irs-prior/i1040gi--2021.pdf"
+    nonitemizer:
+      cap: { married_filing_jointly: 600, married_filing_separately: 300, other: 300 }
+      adjustment_to_income: false   # line 12b, beside the standard deduction
+
 # Pub 501 (2021) Table 1 (Filing Requirements Chart for Most Taxpayers): the
 # gross-income level at or above which a return is required, by status and age.
 # Non-elderly amounts equal that status's standard deduction; each 65+ person
@@ -1522,4 +1538,11 @@ form_lines:
     url: https://www.irs.gov/pub/irs-prior/f1040--2021.pdf
     read: '2026-09-27'
     printed: "Charitable contributions if you take the standard deduction (see instructions) 12b"
-    note: "2021's is the $300 ($600 joint) deduction of the Consolidated Appropriations Act, 2021 — not IRC 170(p), which begins with 2026."
+    note: "2021's is IRC 170(p) as the Consolidated Appropriations Act, 2021 wrote it for that year alone: $300 ($600 joint)."
+  f1040nr.charitable_nonitemizer:
+    line: 12b
+    line_source: final
+    url: https://www.irs.gov/pub/irs-prior/f1040nr--2021.pdf
+    read: '2026-12-24'
+    printed: "Charitable contributions for certain residents of India. See instructions 12b"
+    note: "Only for a student or business apprentice from India who takes the standard deduction (Instructions for Form 1040-NR (2021), Line 12b)."

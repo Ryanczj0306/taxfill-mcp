@@ -7,8 +7,9 @@ from __future__ import annotations
 
 import pytest
 from test_estimate_facts_dec23 import _amount, _child, _estimate, _figures, _filer, _says, _spouse
+from test_estimate_nonresidents_dec23 import nonresident
 
-from taxfill_core.estimate import W2Facts
+from taxfill_core.estimate import IncomeSnapshot, W2Facts, estimate_refund
 
 
 def _w2(pay, withheld=0, *, box6=None, box5=None, employer="Mill"):
@@ -88,3 +89,62 @@ def test_only_a_deduction_that_counts_is_named_as_not_checked():
     # The joint return deducts both: 50,000 - 32,200 - 8,000 = 9,800, tax 983.
     joint = _estimate(_filer("married_filing_jointly", spouse=_spouse()), 2026, **income)
     assert _figures(joint) == (3_017,) * 3 and _says(joint, "Not checked: that the tips come from an occupation")
+
+
+# ── cash gifts without itemizing in 2020 (Form 1040 line 10b) and 2021 (line 12b) ─
+@pytest.mark.parametrize("year, status, income, gift, refund", [
+    # 2020, above the AGI: 18,000 - 250 - 12,400 = 5,350, tax 538.
+    (2020, "single", dict(wages=18_000, federal_withholding=700, charitable_cash_nonitemizer=250), -250, 162),
+    # At most $150 on a separate return: 40,000 - 150 - 12,400 = 27,450: 987.50 + 12% x 17,600 = 3,099.50, so 3,100.
+    (2020, "married_filing_separately", dict(wages=40_000, federal_withholding=4_000, charitable_cash_nonitemizer=300), -150, 900),
+    # At most $300 on a joint return: 60,000 - 300 - 24,800 = 34,900: 1,975 + 12% x 15,175 = 3,796.
+    (2020, "married_filing_jointly", dict(wages=60_000, federal_withholding=5_000, charitable_cash_nonitemizer=800), -300, 1_204),
+    # Itemized deductions win only over the standard deduction and the gift together, 12,700. 47,300: 4,617.50 + 22% x 7,200 =
+    # 6,201.50, so 6,202. 47,200: 6,180.
+    (2020, "single", dict(wages=60_000, federal_withholding=7_000, charitable_cash_nonitemizer=300, itemized_deductions=12_650),
+     -300, 798),
+    (2020, "single", dict(wages=60_000, federal_withholding=7_000, charitable_cash_nonitemizer=300, itemized_deductions=12_800),
+     0, 820),
+    # 2021, below the AGI and $600 for a couple: 60,000 - 25,100 - 600 = 34,300: 1,990 + 12% x 14,425 = 3,721.
+    (2021, "married_filing_jointly", dict(wages=60_000, federal_withholding=5_000, charitable_cash_nonitemizer=800), -600, 1_279),
+    # 40,000 - 12,550 - 300 = 27,150: 995 + 12% x 17,225 = 3,062.
+    (2021, "single", dict(wages=40_000, federal_withholding=4_000, charitable_cash_nonitemizer=300), -300, 938),
+])
+def test_cash_gifts_count_without_itemizing_in_2020_and_2021(year, status, income, gift, refund):
+    spouse = _spouse() if status.startswith("married") else None
+    est = _estimate(_filer(status, spouse=spouse, spouses_lived_apart_all_year=False), year, **income)
+    assert _figures(est) == (refund,) * 3
+    assert _amount(est, "nonitemizer_charitable_deduction") == gift
+    assert _says(est, "cash gifts", "public charity" if gift else "itemizing is better here")
+    assert not _says(est, "ignored for") and not _says(est, "2026")
+
+
+def test_the_gift_of_2020_comes_off_before_the_worksheets_that_read_the_income():
+    # Born 1950, benefits 20,000, an IRA payment of 20,000, a gift of 300. Social Security Benefits Worksheet (2020): line 5
+    # 30,000, line 6 (with Form 1040 line 10b) 300, line 9 29,700 - 25,000 = 4,700, half is 2,350. AGI 20,000 + 2,350 - 300 =
+    # 22,050, less 14,050 = 8,000: 802.50, so 803.
+    est = _estimate(_filer("single", born="1950-06-01"), 2020, retirement_income_taxable=20_000, social_security_benefits=20_000,
+                    federal_withholding=1_000, charitable_cash_nonitemizer=300)
+    assert _amount(est, "taxable_social_security") == 2_350 and _amount(est, "agi") == 22_050
+    assert _figures(est) == (197,) * 3
+    # Student Loan Interest Deduction Worksheet (2020): line 3 has line 10b too. 75,300 - 300 = 75,000 is 5,000 over 70,000:
+    # a third of 2,400 is lost, 1,600 left. 75,000 - 1,600 - 12,400 = 61,000: 4,617.50 + 22% x 20,900 = 9,215.50, so 9,216.
+    loan = _estimate(_filer("single"), 2020, wages=75_300, federal_withholding=9_000, student_loan_interest_paid=2_400,
+                     charitable_cash_nonitemizer=300)
+    assert _amount(loan, "student_loan_interest_deduction") == -1_600 and _figures(loan) == (-216,) * 3
+
+
+@pytest.mark.parametrize("year, country, itemized, gift, refund", [
+    # Form 1040-NR (2021) line 12b: only a student from India with the standard deduction. 21,000 - 12,550 - 300 = 8,150:
+    # 817.50, so 818. Without the gift 8,450: 848.
+    (2021, "India", 12_550, -300, 1_100 - 818),
+    # Form 1040-NR (2020) line 10b. 21,000 - 300 - 12,400 = 8,300: 833.
+    (2020, "India", 12_400, -300, 1_100 - 833),
+    # Anybody else itemizes a gift or has nothing for it. 21,000: 995 + 12% x 11,075 = 2,324.
+    (2021, "Brazil", None, 0, 1_100 - 2_324),
+])
+def test_on_form_1040_nr_only_a_student_from_india_has_the_gift_of_2020_and_2021(year, country, itemized, gift, refund):
+    est = estimate_refund(nonresident(country, year=year), year, IncomeSnapshot(
+        wages=21_000, federal_withholding=1_100, charitable_cash_nonitemizer=300, itemized_deductions=itemized))
+    assert _figures(est) == (refund,) * 3 and _amount(est, "nonitemizer_charitable_deduction") == gift
+    assert _says(est, "cash gifts", "India", "deducted without itemizing" if gift else "not in this estimate")

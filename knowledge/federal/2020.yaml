@@ -319,6 +319,22 @@ tax:
       exclusion_max: 5000        # Form 2441 line 21
       exclusion_max_mfs: 2500
 
+  # Cash gifts to charity without itemizing, read 2026-12-24, for the estimate. The pack of 2026 has this block at the top
+  # level. Here it stands under tax, because calc op charitable_deduction reads the top level and would begin to answer for
+  # 2020 with the rules and the words of 2026.
+  charitable_contributions:
+    citation:
+      source: >-
+        Instructions for Form 1040 (2020), Line 10b, p. 30: "Enter the total amount of your contributions on line 10b. Don't
+        enter more than" $300, or "$150 if married filing separately"; Instructions for Form 1040-NR (2020), Line 10b, p. 22:
+        "only available to you if you are a student or business apprentice eligible for benefits under Article 21(2) of the
+        United States-India Income Tax Treaty who has elected to use the standard deduction"; Pub. L. 116-136, div. A,
+        title II, sec. 2204 (IRC 62(a)(22) as it read for 2020)
+      url: "https://www.irs.gov/pub/irs-prior/i1040gi--2020.pdf"
+    nonitemizer:
+      cap: { married_filing_jointly: 300, married_filing_separately: 150, other: 300 }
+      adjustment_to_income: true   # line 10b, above the adjusted gross income on line 11
+
 # Pub 501 (2020) Table 1 (Filing Requirements Chart for Most Taxpayers): the
 # gross-income level at or above which a return is required, by status and age.
 # Non-elderly amounts equal that status's standard deduction; each 65+ person
@@ -1457,3 +1473,10 @@ form_lines:
     read: '2026-09-27'
     printed: "Charitable contributions if you take the standard deduction. See instructions 10b"
     note: "2020's was an ADJUSTMENT to income (line 10, up to $300 under the CARES Act), not IRC 170(p)."
+  f1040nr.charitable_nonitemizer:
+    line: 10b
+    line_source: final
+    url: https://www.irs.gov/pub/irs-prior/f1040nr--2020.pdf
+    read: '2026-12-24'
+    printed: "Charitable contributions for certain residents of India. See instructions 10b"
+    note: "Only for a student or business apprentice from India who takes the standard deduction (Instructions for Form 1040-NR (2020), Line 10b)."
