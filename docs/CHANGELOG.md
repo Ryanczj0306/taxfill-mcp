@@ -701,6 +701,9 @@ person checks, signs and files.
     estimate had it. The other $3,500 go on to the next year.
   - *Additional Medicare Tax* (Form 8959) starts at $125,000 of pay beside a nonresident spouse in the home, not at $200,000 (IRC
     3101(b)(2)(B)). With $190,000 of wages $585 were missing. Boxes 5 and 6 of Form W-2 are asked for from there on.
+  - *Net investment income tax* (Form 8960) starts at an income of $125,000 for the same people (26 CFR 1.1411-2(a)(2)(iii)(A); the
+    form's instructions, line 14). With $150,000 of wages and $20,000 of interest $760 were missing, and $225 on Form 8959. After
+    six months apart with an own child it stays at $200,000, and a note names the other limit.
   What to do: open the check again. If your case is here, look at the line that is named, also on a return you have sent.
 
 ### Not in this release

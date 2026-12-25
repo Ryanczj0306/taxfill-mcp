@@ -422,6 +422,24 @@ def test_box_5_is_asked_for_above_the_lower_limit(tmp_path):
     assert {p.params["box"] for p in result.problems if p.code == "document_box_missing"} >= {"5", "6"}
 
 
+@both(-15023, -14576)
+def test_investment_tax_beside_a_nonresident_spouse(tmp_path, year, back):
+    # 150,000 and 20,000 of interest. 2025: 146,375 -> 1,700 + 5,742 + 8,470 + 24% x 43,025 = 26,238. 2026: 145,850 -> 1,770 +
+    # 5,970 + 8,415 + 24% x 40,150 = 25,791. Less 2,200; 0.9% of 25,000 = 225; 3.8% of 20,000 = 760, with the 125,000 of 26 CFR
+    # 1.1411-2(a)(2)(iii)(A) and of the instructions for Form 8960 (2025), line 14.
+    pay = {"wages": 150000, "withheld": 10000, "w2": {"5": "150000.00", "6": "2175.00"}}
+    interest = "1099-INT", {"1": "20000.00"}
+    done, got, _ = worked(tmp_path / "home", head_beside_a_spouse_abroad(year, interest, **pay))
+    assert (got, done.forms["f8960"]["14"].amount, done.forms["f8960"]["17"].amount) == (back, 125000, 760)
+    assert told(done, "investment_tax_limit_while_married") == [{"amount": 760}]
+    # Apart from July on: IRC 1411(b)(2) asks for "a married taxpayer (as defined in section 7703)". The note has the other words.
+    done, got, _ = worked(tmp_path / "apart", head_beside_a_spouse_abroad(year, interest, **pay, says=APART))
+    assert got == back + 985 and "f8960" not in done.forms
+    assert told(done, "investment_tax_limit_after_living_apart") == [{"amount": 760}]
+    done, *_ = worked(tmp_path / "citizen", head_beside_a_spouse_abroad(year, interest, **pay, says=APART, spouse="citizen"))
+    assert not told(done, "investment_tax_limit_after_living_apart")
+
+
 @both(2415, 2495)
 def test_a_senior_with_a_husband_abroad(tmp_path, year, back):
     # 60,000 at 67, with a grandchild: 23,625 + 2,000 leaves 34,375 -> 1,700 + 12% x 17,375 = 3,785, less 2,200. 2026: 24,150 +

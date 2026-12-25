@@ -274,6 +274,12 @@
    "gains_not_taxed_under_183_days": [],
    "gifts_without_itemizing": [],
    "interest_not_taxed": [],
+   "investment_tax_limit_after_living_apart": [
+    "amount"
+   ],
+   "investment_tax_limit_while_married": [
+    "amount"
+   ],
    "itemized_larger_than_standard": [],
    "main_home_not_answered": [],
    "medicare_tax_limit_while_married": [

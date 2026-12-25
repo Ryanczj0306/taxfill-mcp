@@ -312,6 +312,10 @@ export const checkup = {
     "You are married and file without your spouse, so a loss from sales lowers your other income by at most $1,500 a year. Schedule D names this limit only for Married filing separately. Going by those words alone, you could use {amount} this year. What is not used goes on to next year.",
   "note.medicare_tax_limit_while_married":
     "The Additional Medicare Tax (Form 8959) starts at $125,000 of pay here, because for this tax the law still sees you as married and filing without your spouse. The form itself lists $200,000 for Head of household. With that limit the tax would be {amount} lower.",
+  "note.investment_tax_limit_while_married":
+    "The Net investment income tax (Form 8960) starts at an income of $125,000 here. Its instructions say that somebody married to a nonresident counts as Married filing separately for this tax. With the $200,000 that they list for Head of household, the tax would be {amount} lower.",
+  "note.investment_tax_limit_after_living_apart":
+    "The Net investment income tax (Form 8960) starts at an income of $200,000 here, because the law sees you as unmarried after six months apart with your child at home. The form’s instructions name $125,000 for anybody married to a nonresident and say nothing about living apart. With that limit the tax would be {amount} higher.",
   "note.credits_need_a_tax_number":
     "The credits for children and other dependents are left out, because by your answers {person} has no US tax number and did not apply for one in time.",
   "note.not_a_dependent":
