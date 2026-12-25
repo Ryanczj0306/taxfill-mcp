@@ -108,6 +108,7 @@ from taxfill_core.estimate_nra import (
     nonresidents_by_end,
     resident_readings,
     self_employment_notes,
+    single_while_married,
     split_year_dividends_note,
     student_from_india,
     untold_exempt_pay,
@@ -1684,6 +1685,7 @@ def _qss_window_open(hh, year: int | None) -> bool:
 def _candidate_statuses(
     profile: Profile, classification: str | None = None, year: int | None = None, *, no_joint: bool = False,
     election_candidate: bool = False, nra_spouse_hoh: bool = False, spouse_settled_nra: bool = False,
+    single_apart: bool = False,
 ) -> tuple[list[str], bool]:
     """Return (ordered candidate statuses, status_assumed). Primary (headline) is first.
 
@@ -1725,6 +1727,9 @@ def _candidate_statuses(
     either the husband or wife at any time during the taxable year is a nonresident alien", so the joint return exists only
     by a choice nobody recorded. It comes last, behind the return without it: head of household where the person who opens
     it is recorded, else married filing separately.
+
+    ``single_apart``: a nonresident who may file as single although married (estimate_nra.single_while_married) and of whom the
+    profile speaks of living apart or of the home. The headline where all of it is recorded.
     """
     hh = profile.household
     restricted = classification in ("nonresident", "dual_status_candidate")
@@ -1755,7 +1760,10 @@ def _candidate_statuses(
         # dual-status-year filer absent a §6013 election — the primary becomes MFS, and the
         # joint return the election opens stays a candidate (JF5b part 3b).
         if restricted:
-            return ["married_filing_separately", *(["married_filing_jointly"] if election_candidate else [])], True
+            single = ["single"] if single_apart else []
+            ways = ([*single, "married_filing_separately"] if kept_home and apart_with_a_child(profile) else
+                    ["married_filing_separately", *single])
+            return [*ways, *(["married_filing_jointly"] if election_candidate else [])], True
         if no_joint or nra_spouse_hoh:
             hoh = kept_home or (home_for and kept_home is not False)
             apart = ["married_filing_separately", *(["head_of_household"] if hoh else [])]
@@ -5121,6 +5129,18 @@ def _head_note(year: int, spouse_nra: bool, result: BottomLineResult) -> str:
         + f" The result is then {_phrase(result.bottom)}. Record household.filing_status if that is you.")
 
 
+def _single_apart_note(year: int, result: BottomLineResult, *, counted: bool) -> str:
+    """When a married filer of Form 1040-NR can file as single (Instructions for Form 1040-NR, Filing Status). ``counted``: it
+    is the estimate."""
+    tests = (f"your child lived in your home for more than half of {year}, you paid more than half of its cost, and your spouse "
+             "did not live there in the last six months of the year")
+    return (
+        f"You are married and still file Form 1040-NR as single here, because {tests} (Instructions for Form 1040-NR, Filing "
+        "Status). If one of these is not so, the separate return counts." if counted else
+        f"You can file Form 1040-NR as single although you are married, if {tests} (Instructions for Form 1040-NR, Filing "
+        f"Status). The result is then {_phrase(result.bottom)}. Record household.filing_status if that is you.")
+
+
 def _childless_age(cfg: dict, year: int, dobs: tuple[date | None, ...]) -> bool | None:
     """IRC 32(c)(1)(A)(ii)(II): without a qualifying child the filer "(or, if the individual is married, either the
     individual or the individual's spouse) has attained age 25 but not attained age 65 before the close of the taxable
@@ -6507,12 +6527,16 @@ def estimate_refund(
         and classification not in ("nonresident", "dual_status_candidate")
         and _spouse_nra_direction(profile, year) is not None
     )
+    # A married filer of Form 1040-NR who lives apart with a child can be single on it.
+    single_apart = (
+        married and not election and classification in ("nonresident", "dual_status_candidate")
+        and _can_be_head(profile, year, False) and single_while_married(profile, year, split_year=dual))
     # The spouse's own facts settle a nonresident for all or part of the year: without the election, which nobody recorded,
     # there is no joint return, so it is never the point.
     spouse_settled_nra = nra_hoh_candidate and _spouse_own_classification(profile, year) is not None
     statuses, status_assumed = _candidate_statuses(
         profile, classification, year, no_joint=state.no_joint, election_candidate=election_candidate,
-        nra_spouse_hoh=nra_hoh_candidate, spouse_settled_nra=spouse_settled_nra,
+        nra_spouse_hoh=nra_hoh_candidate, spouse_settled_nra=spouse_settled_nra, single_apart=single_apart,
     )
     if state.joint_blocked:
         # P-018: a confirmed joint status the facts rule out (a recorded decline with a
@@ -6808,6 +6832,14 @@ def estimate_refund(
                 if record:
                     notes.update(local)
                     mfs_method["hoh_method"] = method
+                return result
+            if status == "single":
+                # A married nonresident who counts as single: your return, and the spouse's separate one.
+                result, _, local = _mfs_pair(
+                    spouse_nonresident, status, lived_apart_hoh=True, self_nra=self_nra, self_dual=self_dual,
+                    self_reading=self_reading, spouse_dual=spouse_dual, spouse_reading=spouse_reading, facts=facts)
+                if record:
+                    notes.update(local)
                 return result
             # Combined (joint) return: income is summed, but the per-PERSON pieces are worked on
             # each spouse's own snapshot. (A dual-status year has no joint return without the
@@ -7280,6 +7312,10 @@ def estimate_refund(
             head_note = _head_note(year, hoh_spouse_nra, _point_outcome("head_of_household", record=False))
         elif _confirmed_status(profile) is None and not hoh_spouse_nra and "head_of_household" in priced:
             head_note = _head_note(year, False, priced["head_of_household"])
+    if single_apart and _confirmed_status(profile) != "single":
+        apart = priced["single"] if "single" in priced else _point_outcome("single", record=False)
+        if apart.bottom != point or primary == "single":
+            head_note = _single_apart_note(year, apart, counted=primary == "single")
     assumptions.extend(note for note in (unmarried_note, widowed_note, head_note) if note is not None)
     # Pay without a word on the tax that was taken from it is no pay without withholding.
     untold = [whose for whose, snap in (("your", income), ("your spouse's", income.spouse if spouse_split else None))

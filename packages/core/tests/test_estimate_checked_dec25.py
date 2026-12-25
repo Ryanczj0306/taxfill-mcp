@@ -11,6 +11,7 @@ import pytest
 from test_estimate_facts_dec23 import US, _ans, _child, _estimate, _figures, _filer, _says, _spouse
 
 from taxfill_core.estimate import IncomeSnapshot
+from taxfill_core.estimate_nra import single_while_married
 from taxfill_core.schemas.profile import Immigration, ResidencyFacts, Spouse, VisaPeriod
 
 
@@ -118,3 +119,37 @@ def test_a_joint_return_with_a_nonresident_is_not_the_estimate_until_it_is_chose
 def test_a_spouse_who_may_be_a_resident_leaves_the_joint_return_first():
     est = _estimate(_filer(None, spouse=_alien_spouse()), 2025, wages=60_000, federal_withholding=7_000)
     assert (est.filing_status_used, est.point) == ("married_filing_jointly", 4_054)
+
+
+# ── married, on Form 1040-NR, and single by the instructions ─────────────────
+@pytest.mark.parametrize("country, more, statuses, figures", [
+    # Instructions for Form 1040-NR (2025), p. 17. 60,000 of pay, 4,000 of it an overtime premium, 7,000 withheld, 3,000 paid for
+    # the care of one child. Separately: no overtime deduction and no care credit; 60,000 at 5,578.50 + 22% x 11,550 = 8,120 less
+    # 2,200 for the child: 1,080 back. As single: 56,000 at 7,240, less 2,200 and 20% of 3,000: 2,560 back.
+    ("Canada", {}, ("married_filing_separately", "single"), (1_080, 1_080, 2_560)),
+    ("Canada", dict(hoh_qualifying_person=True), ("single", "married_filing_separately"), (1_080, 2_560, 2_560)),
+    # Not for a resident of Brazil, who has no credit for the child either: 1,120 to pay.
+    ("Brazil", {}, None, (-1_120,) * 3),
+])
+def test_a_married_nonresident_who_lives_apart_with_a_child_can_be_single(country, more, statuses, figures):
+    spouse = _alien_spouse(_stay("F-2", "2023-08-20"), days=_days(y2023=134, y2024=366, y2025=365), tax_id="123-45-6780")
+    me = _alien(country, _stay("F-1", "2023-08-20", doing="student"), days=_days(y2023=134, y2024=366, y2025=365), status=None,
+                children=[_child("2016-05-05", lived_with_you=True)], spouse=spouse, spouses_lived_apart_all_year=True, **more)
+    income = dict(wages=60_000, federal_withholding=7_000, qualified_overtime_premium=4_000, dependent_care_expenses=3_000,
+                  dependent_care_persons=1, **NO_TREATY)
+    est = _estimate(me, 2025, **income)
+    assert _figures(est) == figures and _says(est, "as single") == (statuses is not None)
+    if statuses is not None:
+        assert tuple(c.status for c in est.comparison.candidates) == statuses
+        # With the spouse's own amounts: that return, 10,000 of pay on Form 1040-NR, stands beside yours.
+        both = _estimate(me, 2025, spouse=IncomeSnapshot(wages=10_000, **NO_TREATY), **income)
+        spouse_tax = _estimate(_alien("Brazil", _stay("F-1", "2023-08-20"), days=_days(y2023=134, y2024=366, y2025=365)), 2025,
+                               wages=10_000, **NO_TREATY).point
+        assert both.point == est.point + spouse_tax
+
+
+def test_from_which_year_a_married_student_from_india_can_be_single():
+    # The instructions of 2019 name Canada, Mexico, South Korea and U.S. nationals; those of 2020 add Article 21(2) with India.
+    me = _alien("India", _stay("F-1", "2018-08-20"))
+    assert [single_while_married(me, year, split_year=False) for year in (2019, 2020, 2026)] == [False, True, True]
+    assert not single_while_married(me, 2025, split_year=True)

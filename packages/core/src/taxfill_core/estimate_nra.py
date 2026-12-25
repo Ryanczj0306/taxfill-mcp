@@ -53,7 +53,7 @@ __all__ = [
     "FLAT_TAX_SOURCE", "DependentsRule", "ExemptPay", "Reading", "benefits_note", "country_key", "country_name", "departure_note",
     "departure_readings", "dependents_note", "dependents_rule", "dividends_before_arrival", "exempt_pay", "exempt_pay_notes",
     "flat_rate_part", "investment_notes", "nonresident_readings", "nonresidents_by_end", "resident_readings",
-    "self_employment_notes", "split_year_dividends_note", "student_from_india", "untold_exempt_pay",
+    "self_employment_notes", "single_while_married", "split_year_dividends_note", "student_from_india", "untold_exempt_pay",
 ]
 
 # How a citizenship can be written beside the names normalize_treaty_country knows: ISO codes and the word for a citizen.
@@ -174,6 +174,15 @@ def dependents_rule(profile: Profile, year: int) -> DependentsRule:
     if key == "india":
         return DependentsRule("open", "india") if _student(profile, 0, year) else DependentsRule("no", "not_student")
     return DependentsRule("no", "other")
+
+
+def single_while_married(profile: Profile, year: int, *, split_year: bool) -> bool:
+    """Whether the rate column for single people is open to this married filer of Form 1040-NR, who lives apart with a child at
+    home: residents of Canada, Mexico and South Korea, U.S. nationals, and from 2020 on students and business apprentices from
+    India (Instructions for Form 1040-NR, "Married persons who live apart", of every year from 2019 to the draft for 2026).
+    In a split year the same without India (Pub. 519, chapter 6, Tax rates)."""
+    rule = dependents_rule(profile, year)
+    return rule.why in ("national", "resident", "korea") or rule.why == "india" and year >= 2020 and not split_year
 
 
 def dependents_note(
