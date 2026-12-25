@@ -747,6 +747,8 @@ person checks, signs and files.
 - **The checkup of a return that was sent gives the right reason for a deduction.** It said that itemized deductions "come to more"
   also where they are less, for example $6,000 against a standard deduction of $23,625 that is not open because the spouse itemizes
   (IRC 63(c)(6)(A)). It now names the answer or the filing status behind the difference. The figures were right.
+  On a separate return with a box ticked for a spouse of 65 or older it also names the answer about the spouse's income ($17,350 on the
+  return, $16,000 of own costs), and not only the filer's own birth date and blindness (Pub. 501 (2025), p. 23).
   Where a return itemizes more state and local tax than counts, and the standard deduction is larger with the limit, the limit is named:
   $28,000 of property tax and $90,000 of wages of a married head of household, for example. Before, a smaller deduction seemed to
   take the place of a larger one without a cause. The sentence about half of the limit names married heads of household too.

@@ -93,11 +93,25 @@ def test_itemized_deductions_below_the_standard_deduction_of_the_return(tmp_path
                       says={**itemizes, "taxpayer.spouse_no_income_not_filing": False})
     alone = common.facts(common.w2("60000", "7000"), itemizable_items="yes", mortgage_fully_deductible=True,
                          itemized_amounts={"mortgage_interest": D(17000)})
+    own = ["taxpayer.birth_date", "taxpayer.blind"]
+
+    def older(born, folder, says):
+        # 15,750 and 1,600 for a spouse of 65 or older who had no income (IRC 63(f)(1)(B), 151(b); Pub. 501 (2025), p. 23): 17,350.
+        # Here the spouse does not count, and 16,000 of own costs are more than 15,750.
+        given = person(wages=60000, marital="married", spouse="citizen", status="married_filing_separately", spouse_born=f"{born}-03-03", says=says)
+        return answered(tmp_path / folder, itemizing(given, 16000))[0].facts
+
     for name, given, status, sent, right, code, params in (
             ("head", married_head(tmp_path / "head", 0, 6000, wages=60000, says=itemizes), "hoh", 23625, 6000,
              "answers_differ", {"questions": ["taxpayer.spouse_itemizes"]}),
             ("separate", answered(tmp_path / "separate", itemizing(separate, 6000))[0].facts, "mfs", 15750, 6000,
              "answers_differ", {"questions": ["taxpayer.spouse_itemizes"]}),
+            ("the spouse's box", older(1955, "income", {"taxpayer.spouse_no_income_not_filing": False}), "mfs", 17350, 16000,
+             "answers_differ", {"questions": [*own, "taxpayer.spouse_no_income_not_filing"]}),
+            ("a young spouse", older(1985, "young", ALONE), "mfs", 17350, 16000,
+             "answers_differ", {"questions": [*own, "taxpayer.spouse_no_income_not_filing", "spouse.birth_date", "spouse.blind"]}),
+            ("somebody's dependent", older(1955, "claimed", {**ALONE, "spouse.claimed_as_dependent": True}), "mfs", 17350, 16000,
+             "answers_differ", {"questions": [*own, "taxpayer.spouse_no_income_not_filing", "spouse.claimed_as_dependent"]}),
             ("blind", married_head(tmp_path / "blind", 0, 25400, wages=60000, says=blind), "hoh", 25625, 25400,
              "answers_differ", {"questions": ["taxpayer.marital_status", "taxpayer.apart_last_six_months"]}),
             ("more", married_head(tmp_path / "more", 0, 25700, wages=60000, says=blind), "hoh", 25625, 25700,
