@@ -400,3 +400,26 @@ def test_the_nonresident_spouse_ends_the_education_credit_also_for_who_lives_apa
                     wages=60_000, federal_withholding=6_000, aotc_qualified_expenses=[4_000])
     assert _figures(est) == (4_175,) * 3
     assert _says(est, "you do not count as married (IRC 7703(b))", "no education credit", "Treas. Reg. 1.25A-1(h)")
+
+
+# ── the limit of a capital loss for a married head of household ─
+@pytest.mark.parametrize("year, nonresident_spouse, by_law, by_form", [
+    # Wages 60,000, 5,000 withheld, one child, a net loss of 5,000. IRC 1211(b)(1): $1,500 "in the case of a married individual
+    # filing a separate return"; Schedule D (2025), line 21: "($3,000), or if married filing separately, ($1,500)".
+    # 2025: 58,500 - 23,625 = 34,875, tax 3,845, less 2,200; with 3,000: 33,375, 3,665, less 2,200.
+    (2025, False, 3_355, 3_535),
+    # 2019, the spouse a nonresident alien: 58,500 - 18,350 = 40,150, 4,544, less 2,000; with 3,000: 38,650, 4,364.
+    (2019, True, 2_456, 2_636),
+])
+def test_the_range_holds_both_limits_of_a_loss_for_a_married_head_of_household(year, nonresident_spouse, by_law, by_form):
+    child = _child(f"{year - 7}-05-05", lived_with_you=True)
+    couple = dict(spouse=_f2_spouse(year) if nonresident_spouse else _spouse(), spouses_lived_apart_all_year=True)
+    income = dict(wages=60_000, federal_withholding=5_000)
+    est = _estimate(_filer("head_of_household", child, **couple), year, capital_gain_long=-5_000, **income)
+    assert _figures(est) == (by_law, by_law, by_form)
+    assert _says(est, "The law and the form give different limits", f"With $3,000 the result is ${by_form - by_law:,} higher")
+    # A loss within $1,500, and a head of household without a spouse: one figure, and no word.
+    small = _estimate(_filer("head_of_household", child, **couple), year, capital_gain_long=-1_500, **income)
+    alone = _estimate(_filer("head_of_household", child), year, capital_gain_long=-5_000, **income)
+    assert _figures(small) == (by_law,) * 3 and _figures(alone) == (by_form,) * 3
+    assert not _says(small, "different limits") and not _says(alone, "different limits")

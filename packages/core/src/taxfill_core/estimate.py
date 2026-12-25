@@ -3659,6 +3659,10 @@ _OPEN_FACTS = {
     "age_65":
         "No date of birth is recorded for {whom}, so this estimate takes the amounts for people under 65. If {born} before "
         "January 2, {birth_year}{number}, the result is {by}.",
+    "loss_1211":
+        "The law and the form give different limits for the capital loss of a head of household who is still married. The law "
+        "allows $1,500 on every separate return of a married person (IRC 1211(b)(1)), and this estimate follows it. Schedule D has "
+        "$1,500 only for the status married filing separately, and $3,000 for yours. With $3,000 the result is {by}.",
     "apart_7703":
         "You can be head of household because your spouse is a nonresident alien. Many other rules still take you as married and "
         "filing separately. That changes if your spouse did not live in your home in the last six months of {year} and your child "
@@ -5246,6 +5250,10 @@ def _price(
         comp.append(_line("capital_gain", label="Capital gain (net short-term + long-term)", amount=capital))
     elif combined_gain < 0:
         loss_cap = 1500 if (separate or married_separate) else 3000
+        if loss_cap == 1500 and not mfs and combined_gain < -loss_cap:   # a married head of household: form and law differ
+            open_facts.add("loss_1211")
+            if "loss_1211" in other_way:
+                loss_cap = 3000
         capital = max(combined_gain, -loss_cap)
         if married_7703 and combined_gain < -loss_cap and notes is not None:
             notes.add("m7703_capital_loss")
@@ -8037,8 +8045,7 @@ def estimate_refund(
             "unmarried for head of household does not reach it — Pub 501: \"You may be considered unmarried "
             "for the purpose of using head of household status but not for other purposes\"; Treas. Reg. "
             "1.1211-1(b)(7)(i): \"In the case of a husband or a wife who files a separate return\". The "
-            "Schedule D instructions word the limit \"($1,500 if married filing separately)\"; the $3,000 "
-            "that reading would allow is not priced."
+            "Schedule D instructions word the limit \"($1,500 if married filing separately)\"."
         )
     # FICA withheld in error on an exempt nonresident is recovered OFF-return.
     # The election does not reach FICA (IRC 6013(g)(1): chapters 1 and 24 only), so this
