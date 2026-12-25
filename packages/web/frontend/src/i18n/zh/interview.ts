@@ -249,7 +249,7 @@ export const interview: Record<keyof typeof english, string> = {
 
   "q.filed_forms.name": "以前用过的报税表",
   "q.filed_forms.prompt": "前几年，你分别交的是哪一种联邦报税表？",
-  "q.filed_forms.help": "表格名称印在第一页左上角。“Form 1040-NR”和“Form 1040”是两种不同的表。",
+  "q.filed_forms.help": "表格名称印在第一页左上角。“Form 1040-NR”和“Form 1040”是两种不同的表。如果和不是美国税务居民的配偶合报了 Form 1040，请选带“选择”的那一项。",
   "q.filed_forms.why": "如果去年已经是税务居民，今年的税务居民身份从哪天开始算，可能会不一样。",
   "q.filed_forms.option.1040": "Form 1040（税务居民用）",
   "q.filed_forms.option.1040-NR": "Form 1040-NR（非税务居民用）",

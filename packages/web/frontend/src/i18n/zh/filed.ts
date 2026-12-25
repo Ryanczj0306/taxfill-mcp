@@ -104,7 +104,7 @@ export const filed: Record<keyof typeof english, string> = {
   "history.adjusted_help": "请照着国税局的信或你的 Form 1040-X 填写。对比时用的是全年应交税款和已交税款合计。找不到的就留空。",
   "history.spouse_filed_help": "配偶单独报的税算，你们一起报的也算。",
   "history.spouse_filed_short": "配偶报过税",
-  "history.joint_statement_short": "合报时附了签名的声明",
+  "history.joint_statement_short": "这次或以前合报时附了签名的声明",
   "history.fica": "{document}上的社会安全税和医疗保险税",
   "history.fica_help": "这两种税（合称 FICA）由雇主从工资里预扣。F-1 学生很多时候不用交，所以要看预扣了多少、雇主已经退了多少。",
   "history.fica_repaid_help": "问过雇主但没有退还，就填 0。",

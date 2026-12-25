@@ -68,6 +68,7 @@ ORDINARY = {
     "eic_child_of_another": False, "eic_disallowed_before": False, "ssn_valid_for_work": True, "worked_outside_us": False,
     "community_property_state": False, "spouse_no_income_not_filing": False, "credits_disallowed_before": False,
     "interest_adjustments": False, "dividend_adjustments": False, "sales_adjustments": False, "sold_employer_stock": False, "foreign_trust": False,
+    "loan_in_own_name": True, "stock_pay_not_in_cost": 0,
     "married_at_year_end": False, "charity_not_cash": 0, "charity_not_public": 0, "mortgage_insurance_premiums": 0,
     "child_care": False, "care_paid_to_family": 0, "eic_other_has_to_file": True, "claimed_as_dependent": False, "education_books": 0, "eligible_school": True,
     "interest_from_bank_deposits": True, "main_home_in_us": True, "spouse_itemizes": False, "treaty_exemption": "do_not_claim",
@@ -457,7 +458,6 @@ def _about_documents(read: _Case, ids: list[str]) -> dict[str, Any]:
         assert read.student_payer in read.payers
         out |= {f"{id_}.student_wages_on_w2": read.told["student_pay_YEAR"] if payer == read.student_payer else 0
                 for id_, payer in zip(ids, read.payers)}
-    out |= {f"{id_}.loan_in_own_name": True for id_, (kind, *_) in zip(ids, read.documents) if kind == "1098-E"}
     stubs = [id_ for id_, (kind, *_) in zip(ids, read.documents) if kind == "paystub"]
     return out | {f"{id_}.{q}": answer for id_, said in zip(stubs, read.pay_stubs) for q, answer in said.items()}
 

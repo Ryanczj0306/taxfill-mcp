@@ -120,7 +120,7 @@ export const checkup = {
   "problem.section_6013_election_not_covered":
     "By what is entered here, you and your spouse chose to have a nonresident spouse treated as a tax resident (section 6013). TaxFill does not work out a return with that choice.",
   "problem.joint_statement_unknown":
-    "It is not known whether your joint return had the signed statement that a couple needs when one spouse was not a tax resident for all of the year. Without the answer there is no figure.",
+    "It is not known whether this joint return, or one of an earlier year, had the signed statement that a couple needs when one spouse was not a tax resident for all of the year. Without the answer there is no figure.",
   "problem.filing_status_not_covered":
     "TaxFill does not work out this return with the filing status “{filing_status}”. For a nonresident it covers only Single and Married filing separately.",
   "problem.dependents_not_covered":

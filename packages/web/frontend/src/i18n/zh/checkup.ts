@@ -108,7 +108,7 @@ export const checkup: Record<keyof typeof english, string> = {
   "problem.left_before_year_end":
     "你在美国的时间似乎到{last_day}就结束了。税务居民身份也可能在那时结束，这一年就要分成两段。TaxFill 不计算这种情况，可以请专业报税人士帮忙。",
   "problem.section_6013_election_not_covered": "按这里填的内容，你们夫妻选择了把非税务居民的一方当作税务居民（税法第 6013 条）。TaxFill 不计算作了这个选择的报税表。",
-  "problem.joint_statement_unknown": "还不知道你们合报时有没有附上签名的声明。夫妻中有一位不是全年都是税务居民时，合报需要这份声明。缺少这个回答，就算不出数字。",
+  "problem.joint_statement_unknown": "还不知道你们这次或以前合报时有没有附上签名的声明。夫妻中有一位不是全年都是税务居民时，合报需要这份声明。缺少这个回答，就算不出数字。",
   "problem.filing_status_not_covered":
     "报税身份是“{filing_status}”时，TaxFill 不计算这份报税表。非税务居民只支持单身（Single）和夫妻分报（Married filing separately）。",
   "problem.dependents_not_covered":

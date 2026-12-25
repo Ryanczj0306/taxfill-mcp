@@ -153,7 +153,7 @@ export const returnCheck = {
   "formcheck.residency_not_settled":
     "It is not settled whether you were a tax resident, so TaxFill cannot say which form to expect. The page “Tax residency” shows what is missing.",
   "formcheck.joint_statement_unknown":
-    "You used {filed} as a joint return, and one of you was not a US citizen or tax resident for all of the year. Such a couple can file together only with a statement signed by both (section 6013), and then the income of both from the whole world belongs on the return. Did your return have that statement? The answer decides which form to expect.",
+    "You used {filed} as a joint return, and one of you was not a US citizen or tax resident for all of the year. Such a couple can file together only with a statement signed by both (section 6013), and then the income of both from the whole world belongs on the return. Did this return, or one of an earlier year, have that statement? The answer decides which form to expect.",
   "formcheck.joint_choice_not_covered":
     "You and your spouse chose to have both treated as tax residents (section 6013). TaxFill does not cover a return with that choice yet, so it does not say which form to expect.",
   "formcheck.condition.joint_return_without_statement":
@@ -614,9 +614,9 @@ export const returnCheck = {
   "history.filed_on_help":
     "For an electronic return, the day it was sent: the confirmation from the tax program shows it as the electronic postmark. It can be some days before the IRS accepted it. For paper, the day you mailed it.",
   "history.extended": "Did you ask for more time to file (Form 4868)?",
-  "history.joint_statement": "Did your joint return have the signed statement?",
+  "history.joint_statement": "Did this joint return, or one of an earlier year, have the signed statement?",
   "history.joint_statement_help":
-    "A couple in which one spouse is not a US citizen or tax resident can file together only with a statement that both sign. It says that both choose to be treated as US residents (section 6013).",
+    "A couple in which one spouse is not a US citizen or tax resident can file together only with a statement that both sign. It says that both choose to be treated as US residents (section 6013). It goes only with the joint return of the first year. If you sent it then and did not end the choice, the answer is yes.",
   "history.paid": "Did you pay the IRS with the return or later?",
   "history.paid_none": "No payment",
   "history.payment.date": "Date paid",

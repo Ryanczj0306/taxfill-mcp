@@ -411,6 +411,7 @@ export const returnQuestions: Record<keyof typeof english, string> = {
   "q.sales_adjustments.why": "这些情况下，表上的收益常常偏高，或者要按别的规则计税，需要自己另外计算。",
   "q.sold_employer_stock.name": "公司给的股票",
   "q.sold_employer_stock.prompt": "你卖出的股票里，有没有公司给的，比如 RSU、ESPP 或股票期权？",
+  "q.sold_employer_stock.prompt.joint": "你和配偶卖出的股票里，有没有公司给的，比如 RSU、ESPP 或股票期权？",
   "q.sold_employer_stock.why": "这类股票的一部分价值已经当作工资交过税，可以算进成本，而 Form 1099-B 上常常没有写。",
   "q.stock_pay_not_in_cost.name": "可以算进成本的工资",
   "q.stock_pay_not_in_cost.prompt":

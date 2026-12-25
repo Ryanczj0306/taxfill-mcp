@@ -564,6 +564,8 @@ person checks, signs and files.
     count, and of double time only half of the extra part does. If you gave more than that, change your answer.
   - *Student loan interest*: a Form 1098-E of a loan that somebody else has to pay back brings no deduction. Now it is asked;
     it was $550 too little tax on $2,500 of interest.
+  - *The signed statement of a couple with a nonresident spouse* goes only with the first joint return. The check of a sent
+    return asked whether this return had it, and an honest no made it work out a separate return, $7,724 more in one example.
   - *Unlisted end of the questions entry*
 
 ### Not in this release

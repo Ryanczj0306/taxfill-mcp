@@ -269,7 +269,7 @@ export const results = {
     "Nothing differs so far. Some lines of your return still wait for your look, and a difference could be there.",
   "head.parts_open": "Nothing differs so far, but a part of the return could not be compared.",
   "head.joint_statement_unknown":
-    "Did your joint return have the statement signed by both of you? Without that answer there are no new figures, because it decides which form fits.",
+    "Did this joint return, or one of an earlier year, have the statement signed by both of you? Without that answer there are no new figures, because it decides which form fits.",
   "head.joint_choice_not_covered":
     "You both chose to be treated as tax residents. TaxFill does not work out such a return.",
   "head.other_form": "You sent {filed}. By your answers, {expected} would be expected.",

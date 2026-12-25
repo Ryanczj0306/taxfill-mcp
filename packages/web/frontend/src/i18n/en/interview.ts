@@ -255,7 +255,7 @@ export const interview = {
 
   "q.filed_forms.name": "Forms filed before",
   "q.filed_forms.prompt": "Which federal form did you file for each earlier year?",
-  "q.filed_forms.help": "The form’s name is at the top left of the first page. “Form 1040-NR” and “Form 1040” are different forms.",
+  "q.filed_forms.help": "The form’s name is at the top left of the first page. “Form 1040-NR” and “Form 1040” are different forms. A joint Form 1040 with a spouse who was not a US tax resident is the answer with the choice.",
   "q.filed_forms.why": "Being a tax resident last year can change when this year’s residency starts.",
   "q.filed_forms.option.1040": "Form 1040 (resident)",
   "q.filed_forms.option.1040-NR": "Form 1040-NR (nonresident)",

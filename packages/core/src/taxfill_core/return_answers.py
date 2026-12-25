@@ -50,7 +50,8 @@ _WITH_DEDUCTION = ("blind", "claimed_as_dependent")  # the claim takes these too
 # expenses on one return" (Instructions for Form 1040 (2025), p. 13).
 OF_BOTH = frozenset({
     "other_items", "itemized_amounts", "estimated_tax_paid", "overpayment_applied", "extension_paid", "foreign_account_income",
-    "foreign_accounts_over_10000", "foreign_trust", "capital_loss_carryover_short", "capital_loss_carryover_long"})
+    "foreign_accounts_over_10000", "foreign_trust", "capital_loss_carryover_short", "capital_loss_carryover_long",
+    "loan_in_own_name", "sold_employer_stock"})
 _TREATY = frozenset({"treaty_exemption", "treaty_standard_deduction", "treaty_investment_rates", _ARRIVAL})
 
 

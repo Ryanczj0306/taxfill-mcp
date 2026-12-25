@@ -136,7 +136,7 @@ export const returnCheck: Record<keyof typeof english, string> = {
   "formcheck.residency_not_settled":
     "还没有确定你是不是税务居民，所以 TaxFill 说不出应该用哪种表。“税务居民身份”页面会说明还缺什么。",
   "formcheck.joint_statement_unknown":
-    "你们用 {filed} 合报，而你们当中有一位不是全年都是公民或税务居民。这种情况下，要附上双方签名的声明（税法第 6013 条）才能合报，而且两个人在全世界的收入都要写进去。当时有没有附这份声明？知道了这一点，才能说应该用哪种表。",
+    "你们用 {filed} 合报，而你们当中有一位不是全年都是公民或税务居民。这种情况下，要附上双方签名的声明（税法第 6013 条）才能合报，而且两个人在全世界的收入都要写进去。这次或以前合报时有没有附过这份声明？知道了这一点，才能说应该用哪种表。",
   "formcheck.joint_choice_not_covered": "你们夫妻选择了两个人都按税务居民处理（税法第 6013 条）。TaxFill 目前不支持作了这个选择的报税表，所以不说应该用哪种表。",
   "formcheck.condition.joint_return_without_statement":
     "这是夫妻合报的报税表，而你们当中有一位不是全年都是公民或税务居民。这种情况下，要附上双方签名的声明（税法第 6013 条）才能合报，而且两个人在全世界的收入都要写进去。你说当时没有附这份声明。以后仍然可以用更正后的合报（Form 1040-X）加上声明来作这个选择。在这之前，请先和两个人分开报税比较一下。",
@@ -497,8 +497,8 @@ export const returnCheck: Record<keyof typeof english, string> = {
   "history.filed_on": "你是哪天提交报税表的？",
   "history.filed_on_help": "网上报税填发送的那天：报税软件的确认信息里有“电子邮戳”（Electronic postmark）日期，它可能比国税局接受的日期早几天。纸质的填寄出的那天。",
   "history.extended": "你有没有申请过延期报税（Form 4868）？",
-  "history.joint_statement": "你们合报时，有没有附上签名的声明？",
-  "history.joint_statement_help": "夫妻中有一位不是美国公民或税务居民时，要附上一份双方签名的声明，才能合报。声明里写明两个人都选择按美国税务居民处理（税法第 6013 条）。",
+  "history.joint_statement": "这次合报，或者以前某一年的合报，有没有附上签名的声明？",
+  "history.joint_statement_help": "夫妻中有一位不是美国公民或税务居民时，要附上一份双方签名的声明，才能合报。声明里写明两个人都选择按美国税务居民处理（税法第 6013 条）。这份声明只需要附在第一次合报的那年。如果那年附过，之后也没有取消，就选“有”。",
   "history.paid": "提交时或之后，你有没有向国税局交过钱？",
   "history.paid_none": "没有交过",
   "history.payment.date": "付款日期",

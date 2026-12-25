@@ -474,6 +474,8 @@ export const returnQuestions = {
   "q.sold_employer_stock.name": "Shares from the employer",
   "q.sold_employer_stock.prompt":
     "Were any of the shares you sold from an employer, such as RSUs, an ESPP or stock options?",
+  "q.sold_employer_stock.prompt.joint":
+    "Were any of the shares you or your spouse sold from an employer, such as RSUs, an ESPP or stock options?",
   "q.sold_employer_stock.why":
     "A part of their value was already taxed as pay. It counts as a cost, and Form 1099-B often leaves it out.",
   "q.stock_pay_not_in_cost.name": "Pay that counts as cost",

@@ -91,6 +91,8 @@ test("a question names only what the page knows", () => {
   const special: Record<string, string[]> = {
     same_document: ["document", "other"],
     student_wages_on_w2: ["document"],
+    stock_pay_not_in_cost: ["document"],
+    loan_in_own_name: ["document"],
     student_arrival_in_time: ["from_year"],
     same_job: ["document", "other"],
     income_under_limit: ["limit"],

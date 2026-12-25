@@ -233,7 +233,7 @@ export const results: Record<keyof typeof en, string> = {
   "head.missing": "还没有新的数字。{reason}",
   "head.lines_open": "目前没有看到差别。报税表上还有几行没有确认，差别也可能在那里。",
   "head.parts_open": "目前没有看到差别，但报税表有一部分没能对比。",
-  "head.joint_statement_unknown": "你们合报时，有没有附上双方签名的声明？缺少这个回答就算不出新的数字，因为它决定应该用哪种表。",
+  "head.joint_statement_unknown": "这次合报，或者以前某一年的合报，有没有附上双方签名的声明？缺少这个回答就算不出新的数字，因为它决定应该用哪种表。",
   "head.joint_choice_not_covered": "你们夫妻选择了两个人都按税务居民处理。这样的报税表，TaxFill 不能计算。",
   "head.other_form": "你提交的是 {filed}。按你的回答，应该用的是 {expected}。",
   "head.joint_return_of_two_nonresidents": "你们是合报的。按你的回答，你们两位当时一般不能合报。",

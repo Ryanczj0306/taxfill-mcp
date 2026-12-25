@@ -782,7 +782,7 @@ test("a draft after a change that already gave these totals says that nothing is
 test("a joint return whose statement is not known asks for it, without a word on the form", async () => {
   const view = fixture.checkup_statement_unknown!;
   await results(view);
-  expect(came()).toMatch(/^Did your joint return have the statement signed by both of you\?/);
+  expect(came()).toMatch(/^Did this joint return, or one of an earlier year, have the statement signed by both of you\?/);
   expect(within(next()[0]!).getByRole("link")).toHaveAttribute("href", "#/returns/r_1/filed/history?back=results");
   for (const place of [first(), section("results.form.title")])
     expect(place).not.toHaveTextContent(/would be expected|the form to expect\. |other form/);
@@ -1109,7 +1109,7 @@ test("an amount without a paper goes by the question it comes from, and counts o
   view.line_diffs = [left("f1040", "20", "schedule_not_on_return", { form: "sched_3", line: "8" }),
     left("sched_3", "3", "line_left_out", { form: "sched_3", line: "3", amount: "1560.00", seems: true })] as LineDiff[];
   const said = headline(inWords(view), view);
-  expect(said.first).toMatch(/^Your return seems to leave out \$1,560: .+ It comes from your answer to “What you paid for school”\.$/);
+  expect(said.first).toMatch(/^Your return seems to leave out \$1,560: .+ It comes from your answer to “Tuition and fees”\.$/);
   expect(said.more).toEqual([]);
 });
 

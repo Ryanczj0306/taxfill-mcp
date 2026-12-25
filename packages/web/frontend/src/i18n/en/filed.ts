@@ -119,7 +119,7 @@ export const filed = {
     "Copy them from the letter from the IRS or from your Form 1040-X. The comparison uses total tax and total payments. Leave empty what you do not find.",
   "history.spouse_filed_help": "A return your spouse sent alone counts, and so does one you sent together.",
   "history.spouse_filed_short": "Your spouse sent a return",
-  "history.joint_statement_short": "The signed statement was with the joint return",
+  "history.joint_statement_short": "The signed statement was with this joint return or an earlier one",
   "history.fica": "Social Security and Medicare tax on {document}",
   "history.fica_help":
     "These two taxes (FICA) are withheld from pay. Students on F-1 are often exempt from them, so it matters how much was withheld and how much the employer has already returned.",
