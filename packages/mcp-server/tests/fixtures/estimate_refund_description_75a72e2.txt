@@ -118,7 +118,8 @@ Facts about the people that no document shows (all optional, None = not recorded
   23 who is a student, or of any age who is disabled, counts for the EIC. Neither recorded at 19 to 23: not in
   the point, but in the high end.
 - household.dependents[].relationship and .is_us_citizen_national_or_resident: only a child, stepchild, foster
-  child, brother, sister or a descendant of one brings the child credits. relationship not recorded: counted, and
+  child, brother, sister or a descendant of one brings the child credits; a partner's child or "other" does not.
+  relationship not recorded, or in a word that leaves it open (other_relative): counted, and
   the low end is without them. The U.S. status not recorded: counted; a sentence names the other result where a
   number or a home with the filer speaks for the status, else the low end is that result.
 - household.apart_last_six_months or spouses_lived_apart_all_year true and a child with lived_with_you true: the EIC on a separate
