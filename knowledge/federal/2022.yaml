@@ -134,6 +134,13 @@ tax:
       single: 200000
       head_of_household: 200000
       qualifying_surviving_spouse: 200000
+    # The estimate's credit for box 6, read 2026-12-24: Form 8959 (2022) line 21, "Multiply line 20 by
+    # 1.45% (0.0145). This is your regular Medicare tax withholding on Medicare wages"; Instructions for
+    # Form 8959 (2022), Who Must File: "Your Medicare wages and tips on any single Form W-2 (box 5) are
+    # greater than $200,000" and "Your RRTA compensation on any single Form W-2 (box 14) is greater than
+    # $200,000".
+    regular_medicare_withholding_rate: 0.0145
+    single_w2_filing_trigger: 200000
   niit:
     citation:
       source: "IRS Topic No. 559, Net Investment Income Tax (Form 8960): 3.8% of the lesser of net investment income or MAGI above the filing-status threshold; thresholds statutory under IRC section 1411, not indexed"

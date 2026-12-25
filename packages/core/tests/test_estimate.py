@@ -5088,7 +5088,7 @@ def test_p019_schedule_se_subtracts_boxes_3_and_7():
     assert any("box 1 wages stood in for them because ss_wages was not given" in a for a in standin.assumptions)
 
 
-def test_p019_box_6_above_the_regular_rate_is_credited():
+def test_p019_box_6_above_the_regular_rate_is_credited(tmp_path):
     income = IncomeSnapshot(wages=260_000, federal_withholding=60_000, medicare_wages=260_000,
                             medicare_tax_withheld=[4_310])
     est = estimate_refund(_single_filer(), 2025, income)
@@ -5101,10 +5101,16 @@ def test_p019_box_6_above_the_regular_rate_is_credited():
     assert f"Form 1040 line {form_line(2025, 'f1040.additional_medicare_withholding')}" in line.label
     assert est.point == estimate_refund(_single_filer(), 2025, income.model_copy(
         update={"medicare_tax_withheld": []})).point + 540
-    # P1-09 review: 2023 has no employee Medicare rate but Form 8959 line 21's own rate, so it is credited too.
-    assert _slot(estimate_refund(_single_filer(), 2023, income), "additional_medicare_withholding") == -540
+    # P1-09 review: 2019 to 2024 have no employee Medicare rate but Form 8959 line 21's own rate, so they are credited too.
+    for year in (2019, 2022, 2023):
+        assert _slot(estimate_refund(_single_filer(), year, income), "additional_medicare_withholding") == -540
     # A year whose pack has neither rate says so, never a silent $0.
-    old = estimate_refund(_single_filer(), 2022, income)
+    from taxfill_core.datadir import knowledge_dir  # noqa: PLC0415
+    pack = (knowledge_dir() / "federal" / "2022.yaml").read_text(encoding="utf-8")
+    (tmp_path / "federal").mkdir()
+    (tmp_path / "federal" / "2022.yaml").write_text(
+        pack.replace("    regular_medicare_withholding_rate: 0.0145\n", ""), encoding="utf-8")
+    old = estimate_refund(_single_filer(), 2022, income, knowledge_dir=tmp_path)
     assert _slot(old, "additional_medicare_withholding") is None
     assert any(a.startswith("NOT ESTIMATED — Additional Medicare Tax withholding") for a in old.assumptions)
     with pytest.raises(ValueError, match="requires medicare_wages"):
