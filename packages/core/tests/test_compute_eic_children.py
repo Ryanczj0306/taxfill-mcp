@@ -26,7 +26,8 @@ def low(*rows, year, says=None, **more):
 # ── head of household beside the same tests ──────────────────────────────────
 @both(-75, -23)
 @pytest.mark.parametrize("age,says", [
-    (10, MOVED)])  # "No other person can take any of the five tax benefits": p. 44, and 2(b)(1)(A)(i) with 152(c)(4)
+    (10, MOVED),  # "No other person can take any of the five tax benefits": p. 44, and 2(b)(1)(A)(i) with 152(c)(4)
+    (17, {"dependent_1.married_at_year_end": True})])  # 2(b)(1)(A)(i): married, and no dependent by 152(b)(3)
 def test_a_foreign_child_who_opens_no_status(tmp_path, year, back, age, says):
     # 60,000 as single: 44,250 -> 5,075. 2026: 43,900 -> 5,020, row 43,900-43,950: 5,023. Withheld 5,000.
     done, got, _ = worked(tmp_path, low(foreign(year, age, ssn=False), year=year, wages=60000, withheld=5000, says=says))

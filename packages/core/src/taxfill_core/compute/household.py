@@ -188,7 +188,7 @@ def _seen(w: Work, i: int, d: Dependent) -> people.Person:
         if d.us_status and d.only_canada_or_mexico is None:  # the row held both answers in one until 2026-12-25
             w.check.add("missing", "question_open", question="us_status", person=person)
     # A child who is no citizen or resident matters where a filing status can hang on it. The earned income credit looks again.
-    return people.look(w.year, person, d, _filers(w), w.need, joint=w.joint,
+    return people.look(w.year, person, d, _filers(w), w.need, joint=w.joint, married=True,
                        for_home=not w.joint and w.status != SEPARATE and w.form == "f1040")
 
 

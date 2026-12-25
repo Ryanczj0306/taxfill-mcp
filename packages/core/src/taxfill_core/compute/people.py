@@ -73,10 +73,11 @@ class Person:
 
 
 def look(year: int, key: str, row: Dependent, filers: Sequence[date], ask: Ask, *, for_home: bool = False,
-         joint: bool = False) -> Person:
+         joint: bool = False, married: bool = False) -> Person:
     """``filers``: the birth dates of those whose return it is. ``for_home``: also what only a filing status hangs on, the
     tests of a child who is no citizen or resident. ``joint``: the return of a couple, on which a stepchild is the child of
-    one of the two. A birth date that is missing is asked by the caller."""
+    one of the two. ``married``: ask of a child who cannot be a dependent whether they are married.
+    A birth date that is missing is asked by the caller."""
     p = Person(key, row)
 
     def say(question: str, person: str) -> Any:
@@ -87,10 +88,10 @@ def look(year: int, key: str, row: Dependent, filers: Sequence[date], ask: Ask, 
 
     if row.born is None or row.us_status is None:
         p.open = True
-    return _look(p, year, filers, say, for_home, joint)
+    return _look(p, year, filers, say, for_home, joint, married)
 
 
-def _look(p: Person, year: int, filers: Sequence[date], ask: Ask, unlisted: bool, joint: bool) -> Person:
+def _look(p: Person, year: int, filers: Sequence[date], ask: Ask, unlisted: bool, joint: bool, married: bool) -> Person:
     key, row = p.key, p.row
 
     def no(question: str) -> Person:
@@ -142,13 +143,17 @@ def _look(p: Person, year: int, filers: Sequence[date], ask: Ask, unlisted: bool
                 if said:
                     p.qualifying = False
                     return no("supports_self")
-                if age >= 18:
-                    said = ask("joint_return", key)
+                # "An individual who is married as of the close of the taxpayer's taxable year" counts only as a dependent:
+                # IRC 32(c)(3)(B), and 2(b)(1)(A)(i) for the home ("Your unmarried qualifying child who isn't your dependent":
+                # Instructions for Form 1040 (2025), p. 14). It settles the joint return as well.
+                question = "married_at_year_end" if married and p.dependent is False else "joint_return"
+                if age >= 18 or question != "joint_return":
+                    said = ask(question, key)
                     if said is None:
                         return p
                     if said:
                         p.qualifying = False
-                        return no("joint_return")
+                        return no(question)
             p.qualifying = True
         elif of_age and relation in OWN_CHILD:  # parents who live apart have rules of their own (p. 20)
             p.qualifying, p.elsewhere, p.claim = False, True, "elsewhere"

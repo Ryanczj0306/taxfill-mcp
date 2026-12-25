@@ -135,6 +135,11 @@ export const returnQuestions = {
     "Answer yes if you were married but lived apart, without a divorce or legal separation.",
   "q.married_at_year_end.why":
     "A married person can file as Head of household only in some cases, and other rules then apply.",
+  "q.married_at_year_end.prompt.dependent": "Was {name} married on December 31, {year}?",
+  "q.married_at_year_end.help.dependent":
+    "Also answer yes if {name}’s husband or wife died in {year} and {name} files a joint return for that year.",
+  "q.married_at_year_end.why.dependent":
+    "A married child who cannot be your dependent does not count for the earned income credit (EIC) or for your filing status.",
   "q.spouse_itemizes.name": "How your spouse deducts",
   "q.spouse_itemizes.prompt": "Does your spouse itemize deductions on a separate {year} return?",
   "q.spouse_itemizes.help":

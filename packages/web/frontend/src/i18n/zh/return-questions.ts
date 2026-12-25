@@ -114,6 +114,10 @@ export const returnQuestions: Record<keyof typeof english, string> = {
   "q.married_at_year_end.prompt": "{year} 年 12 月 31 日那天，你是已婚吗？",
   "q.married_at_year_end.help": "如果已婚但分开住，没有离婚也没有依法分居，请选“是”。",
   "q.married_at_year_end.why": "已婚的人只有在某些情况下才能用户主（Head of household）身份，而且会有别的规则。",
+  "q.married_at_year_end.prompt.dependent": "{year} 年 12 月 31 日那天，{name}是已婚吗？",
+  "q.married_at_year_end.help.dependent": "如果{name}的配偶在 {year} 年去世，而{name}为这一年和配偶合报，也选“是”。",
+  "q.married_at_year_end.why.dependent":
+    "已婚而且不能算你的受抚养人的孩子，不能算进低收入工作者抵免（EIC），也不影响你的报税身份。",
   "q.spouse_itemizes.name": "配偶用哪种扣除",
   "q.spouse_itemizes.prompt": "你的配偶单独报 {year} 年的税时，用的是分项扣除（Itemized deductions）吗？",
   "q.spouse_itemizes.help":

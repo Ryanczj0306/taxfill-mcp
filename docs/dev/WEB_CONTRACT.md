@@ -637,7 +637,8 @@ Rules
   `who_comes_first` ("other_parent_first", "relative_first", "neither"): with "neither" the child still counts, with the note
   `claim_stays_with_you {person}`. A child whom nobody can list, because of the citizenship or their own support, can still count
   for one person (IRC 152(c)(4)): the same two questions then come with the variants `own_child_unlisted` and
-  `other_child_unlisted`, and without Form 8332.
+  `other_child_unlisted`, and without Form 8332. From 16 on `married_at_year_end` is asked of such a child, because a married one
+  counts only as a dependent (IRC 2(b)(1)(A)(i), 32(c)(3)(B)).
   A no to `paid_most_support` brings `multiple_support` (Form 2120): a yes makes the person a dependent who never
   counts for Head of household, with the note `form_2120_needed {person}`. The status Head of household and Qualifying surviving
   spouse follow from the same people and `paid_home_cost`. The two old profile answers about a home count as the whole test only in a profile that the questionnaire

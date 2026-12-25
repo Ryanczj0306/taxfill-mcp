@@ -746,8 +746,11 @@ person checks, signs and files.
     Head of household with $975 back ($1,049). It is Single, with $75 owed ($23).
   - *A parent whose husband or wife never was in the US, with a child at home who is no US citizen or resident*, was not offered
     Head of household. The same income gives $975 back with it ($1,049), and $75 owed on a separate return ($23).
+  - *A married child who cannot be a dependent* opens no Head of household (IRC 2(b)(1)(A)(i); Instructions, p. 14) and does not
+    count for the EIC (IRC 32(c)(3)(B)). An unmarried parent with that income has $75 owed ($23) and not $975 back ($1,049).
 
-  What to do: open the check again if you have a child like that. It asks who can count the child. The child does not go
+  What to do: open the check again if you have a child like that. It asks who can count the child, and from 16 on whether the child
+  is married. The child does not go
   into the list of dependents.
 - **The checkup of a return that was sent gives the right reason for a deduction.** It said that itemized deductions "come to more"
   also where they are less, for example $6,000 against a standard deduction of $23,625 that is not open because the spouse itemizes
