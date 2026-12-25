@@ -2104,7 +2104,7 @@ def _spouse_separate_return_note(
                 "resident, so the spouse of unknown residency is priced as the nonresident"
             )
         else:
-            because = "the spouse's own visa timeline and day counts classify them as a nonresident alien"
+            because = "what is recorded about the spouse's time in the U.S. makes them a nonresident alien"
         if assumed and dual_status:
             return (
                 f"The spouse's separate return was computed under NONRESIDENT rules (Form 1040-NR), because "
@@ -2125,7 +2125,7 @@ def _spouse_separate_return_note(
     if sp is not None and sp.us_person is not None and sp.us_person.value is True:
         why = "the spouse is a declared U.S. citizen or lawful permanent resident"
     elif _spouse_own_classification(profile, year) in ("resident", "dual_status_candidate"):
-        why = "the spouse's own visa timeline and day counts do not classify them as a nonresident alien"
+        why = "what is recorded about the spouse's time in the U.S. does not make them a nonresident alien"
     else:
         why = (
             "the spouse's own residency is not established (no visa timeline and day counts that classify them) — "
@@ -2402,12 +2402,44 @@ def _facts_in_words(questions: Iterable[str], *, spouse: bool = False) -> str:
     return " and ".join(facts)
 
 
+def _timeline_problem_in_words(problem: str, *, spouse: bool = False) -> str:
+    """What the residency engine cannot read in a visa timeline (its own message), as a fact to record; '' for another
+    message."""
+    whose, at = ("the spouse's", "household.spouse.") if spouse else ("your", "")
+    field = f"({at}immigration.visa_timeline)"
+    quoted = re.search(r"status (['\"])(.+?)\1", problem)
+    status = quoted.group(2) if quoted else "a status"
+    if "is ambiguous for the exempt-individual rules" in problem:
+        letter = status[:1].upper()
+        paper = " (box 4 of Form DS-2019 says which)" if letter == "J" else ""
+        return (f"whether {whose} {status} status was that of a student or of a teacher, researcher or trainee{paper}, in the "
+                f"status itself, for example '{letter}-1 student' or '{letter}-1 researcher' {field},")
+    if "names a WORK AUTHORIZATION" in problem:
+        return f"the status behind '{status}', which is a permission to work and no status, for example 'F-1 OPT' {field},"
+    if (alone := re.search(r"reports (\d+) day\(s\) present in (\d{4}) but the visa timeline", problem)) is not None:
+        count, in_year = alone.groups()
+        return (f"{whose} U.S. status in {in_year}, with its dates ({at}immigration.visa_timeline: {count} days in the U.S. are "
+                f"recorded for {in_year} and no status)")
+    if "foreign government-related" in problem:
+        return f"{whose} days in the U.S. without the days in {status} status, which do not count ({at}residency_facts.days_in_us)"
+    if "first_day_present" in problem:
+        return (f"{whose} first day in the U.S. in the year so that it agrees with the day count and the statuses "
+                f"({at}residency_facts.first_day_present)")
+    return ""
+
+
 def _residency_ask(profile: Profile, year: int, *, spouse: bool = False) -> str:
-    """What to record so that your residency, or your spouse's, can be judged: the facts that are missing, no others."""
+    """What to record so that your residency, or your spouse's, can be judged: the facts that are missing or that the
+    residency engine cannot read, no others."""
     person = profile.household.spouse if spouse and profile.household is not None else None if spouse else profile
-    asks = residency_profile.unrecorded(
-        getattr(person, "immigration", None), getattr(person, "residency_facts", None), year)
-    return _facts_in_words(asks, spouse=spouse) or (
+    imm, facts = getattr(person, "immigration", None), getattr(person, "residency_facts", None)
+    problem = residency_profile.classify_problem(
+        imm, facts, year, person=person if spouse else profile.identity,
+        prior_year_resident=None if spouse else _prior_year_resident(profile, year),
+        prior_year_return_form=None if spouse else _prior_year_form(profile, year)) or ""
+    asks = [_facts_in_words(residency_profile.unrecorded(imm, facts, year), spouse=spouse),
+            _timeline_problem_in_words(problem, spouse=spouse)]
+    return " and ".join(a for a in asks if a) or (
         f"what is wrong or left out in {'the spouse' if spouse else 'your'}{chr(39) + 's' if spouse else ''} visa timeline and "
         "days in the U.S.")
 

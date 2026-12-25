@@ -5,8 +5,8 @@ surfaces reading the same profile differently: intake applied the gate to a gree
 but not to one that starts inside it, the estimate fell back to the raw ``us_person`` answer, and intake settled a
 recount from I-94 counts that the estimate still called open. Every rule that decides those questions lives here
 now, so ``intake_checklist`` is ready exactly when ``estimate_refund`` is definitive for the same profile — but for day
-counts that are missing and cannot change the answer (:func:`open_counts`): the estimate does without them, the intake
-asks for them, since the forms report them:
+counts and statuses that are missing and cannot change the answer (:func:`open_counts`): the estimate does without them,
+the intake asks for them, since the forms report them:
 
 * :func:`lpr_view` — whether the person was a lawful permanent resident in the year. ``identity.us_person`` True is a
   citizen or green-card holder, and a recorded green-card start (``lpr_start``) AFTER the year means the person
@@ -260,9 +260,35 @@ class OpenCounts(NamedTuple):
     possible: frozenset[str]                       # every classification that the missing counts allow
 
 
+def _nonresident_whatever_the_status(imm: Any, rf: Any, year: int, **facts: Any) -> OpenCounts | None:
+    """classify's nonresident answer for somebody who is no U.S. person and whose statuses do not classify, or None.
+
+    A status can only take days out of the substantial presence test (IRC 7701(b)(5)), never add any. So where every day
+    recorded counts, every day not recorded was a day in the country, and the test is still not met, no status and no
+    number of days makes a resident of this person."""
+    if us_person_for_year(facts.get("person"), year) is not False:
+        return None
+    entry = imm.first_us_entry.value if imm is not None and answered(imm.first_us_entry) else None
+    rf = ResidencyFacts() if rf is None else rf
+    stay = [{"status": "status not recorded", "start": date(year - 2, 1, 1), "end": None}]
+    days = days_by_year(rf)
+    few = days.get(year, 31) < 31   # then the test is not met whatever the years before hold ((3)(A)(i))
+    counted = {y: 0 if few else residency.most_days(stay, y, entry) for y in range(year - 2, year + 1)} | days
+    first_day = rf.first_day_present.get(year)
+    try:
+        answer = residency.classify(
+            stay, counted, year, prior_year_resident=facts.get("prior_year_resident"),
+            section_6013_election=facts.get("section_6013_election", False),
+            first_day_present=first_day.value if answered(first_day) else None, documented_days=documented_years(rf),
+            prior_year_return_form=facts.get("prior_year_return_form"))
+    except (ValueError, AssertionError):
+        return None
+    return OpenCounts([answer], frozenset({answer.classification})) if answer.classification == "nonresident" else None
+
+
 def open_counts(imm: Any, rf: Any, year: int, **facts: Any) -> OpenCounts | None:
-    """classify's answers where it lacks nothing but day counts, or None where none is missing or it still has no answer
-    with them. ``facts`` are :func:`classify_person`'s.
+    """classify's answers where it lacks nothing but day counts, or where no status changes them
+    (:func:`_nonresident_whatever_the_status`), or None. ``facts`` are :func:`classify_person`'s.
 
     More days only push towards residency (IRC 7701(b)(3)(A); an exempt year without a day is not used up), so every
     answer lies between the most days that the recorded statuses leave room for and none at all. The third reading is a
@@ -270,7 +296,7 @@ def open_counts(imm: Any, rf: Any, year: int, **facts: Any) -> OpenCounts | None
     many days as leave the year before a nonresident's."""
     missing = missing_day_counts(imm, rf, year) if imm is not None and imm.visa_timeline else []
     if not missing:
-        return None
+        return _nonresident_whatever_the_status(imm, rf, year, **facts)
     most = {y: n for y, n in most_day_counts(imm, rf, year).items() if y in missing}
     fewest = {y: int(rf is not None and answered(rf.first_day_present.get(y))) for y in missing}
     rf = ResidencyFacts() if rf is None else rf
@@ -288,7 +314,7 @@ def open_counts(imm: Any, rf: Any, year: int, **facts: Any) -> OpenCounts | None
         late[last] = max(bisect_left(range(most[last] + 1), True, key=resident_before) - 1, fewest[last])
     answers = [classified(counts, **facts) for counts in (most, fewest, late)]
     if None in answers:
-        return None
+        return _nonresident_whatever_the_status(imm, rf, year, **facts)
     possible = {r.classification for r in answers}
     if any(r.classification == "resident" and "residency.first_day_present" in r.open_questions for r in answers):
         possible.add("dual_status_candidate")

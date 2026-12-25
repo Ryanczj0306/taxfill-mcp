@@ -1,0 +1,96 @@
+"""What two more independent checks of estimate_refund found (2026-12-25): nonresidents, and a reader of the whole answer.
+
+Everybody is fictional. Every figure is worked by hand first; the comment beside it is that working, from the forms and the
+instructions of its year. The Tax Table prints the tax at the middle of each row of $50, the EIC Table the credit at the
+middle of each row of $50."""
+from __future__ import annotations
+
+from datetime import date
+
+import pytest
+from test_estimate_facts_dec23 import US, _amount, _ans, _child, _estimate, _figures, _filer, _says, _spouse
+
+from taxfill_core.estimate import IncomeSnapshot
+from taxfill_core.schemas.profile import Immigration, ResidencyFacts, Spouse, VisaPeriod
+
+
+def _stay(status, start, end=None, doing=None):
+    return VisaPeriod(status=status, sub_status=doing, start=date.fromisoformat(start),
+                      end=date.fromisoformat(end) if end else None, provenance=US)
+
+
+def _days(**counts):
+    """_days(y2025=300): the days in the U.S. of each year."""
+    return ResidencyFacts(days_in_us={int(y[1:]): _ans(n) for y, n in counts.items()})
+
+
+def _alien(country="China", *stays, days=None, status="single", children=(), spouse=None, me=(), **household):
+    """Somebody who is neither a citizen nor a green card holder, with an SSN, born in 1996."""
+    profile = _filer(status, *children, born="1996-01-01", spouse=spouse, **household,
+                     me={"us_person": False, "citizenship_country": country, "qualified_alien_status": "none_of_these"} | dict(me))
+    return profile.model_copy(update={"immigration": Immigration(visa_timeline=list(stays)) if stays else None,
+                                      "residency_facts": days})
+
+
+def _alien_spouse(*stays, days=None, **facts):
+    return Spouse(name=_ans("Sam Test"), us_person=_ans(False), dob=_ans(date(1990, 6, 1)), residency_facts=days,
+                  immigration=Immigration(visa_timeline=list(stays)) if stays else None, **{k: _ans(v) for k, v in facts.items()})
+
+
+NO_TREATY = {"treaty_exempt_income": 0}
+
+
+# ── what the residency engine cannot read is said in plain words ─────────────
+def test_a_j1_student_is_read_from_what_the_person_did():
+    # 2025, in J-1 status since August 2023, wages 20,000, 1,500 withheld. A student's days do not count for five years: a
+    # Form 1040-NR without the standard deduction. 20,000 (row 20,000-20,050): 1,192.50 + 12% x 8,100 = 2,164.50, so 2,165.
+    income, days = dict(wages=20_000, federal_withholding=1_500, **NO_TREATY), _days(y2023=140, y2024=366, y2025=365)
+    est = _estimate(_alien("Brazil", _stay("J-1", "2023-08-14", doing="student"), days=days), 2025, **income)
+    assert _figures(est) == (-665,) * 3 and est.federal_return == "1040-NR"
+    assert _figures(_estimate(_alien("Brazil", _stay("J-1 student", "2023-08-14"), days=days), 2025, **income)) == (-665,) * 3
+    # Without it the answer turns on the kind of program, and that is what is asked for.
+    bare = _estimate(_alien("Brazil", _stay("J-1", "2023-08-14"), days=days), 2025, **income)
+    assert bare.low == -665 < bare.high
+    assert _says(bare, "whether your J-1 status was that of a student or of a teacher, researcher or trainee", "DS-2019")
+    assert not _says(bare, "what is wrong or left out")
+
+
+@pytest.mark.parametrize("stays, days, words", [
+    ([_stay("OPT", "2023-06-01")], _days(y2023=214, y2024=366, y2025=365), ("the status behind 'OPT'", "'F-1 OPT'")),
+    ([_stay("F-1", "2024-01-10")], _days(y2023=45, y2024=357, y2025=365),
+     ("your U.S. status in 2023, with its dates", "45 days in the U.S. are recorded for 2023 and no status")),
+])
+def test_what_is_wrong_in_the_visa_history_is_named(stays, days, words):
+    est = _estimate(_alien("Brazil", *stays, days=days), 2025, wages=20_000, federal_withholding=1_500, **NO_TREATY)
+    assert _says(est, "RESIDENCY NOT DETERMINED", *words) and not _says(est, "what is wrong or left out")
+
+
+# ── few days settle the residency without any status ─────────────────────────
+def test_somebody_who_was_hardly_here_is_a_nonresident_without_a_visa_history():
+    # Dividends of 5,000 from the United States, 30% withheld: Schedule NEC taxes them at 30% (no treaty with Brazil). 0.
+    income = dict(dividends=5_000, federal_withholding=1_500)
+    for days in (_days(y2025=0), _days(y2025=30, y2024=366, y2023=365), _days(y2025=100, y2024=100, y2023=100)):
+        # IRC 7701(b)(3)(A): fewer than 31 days in the year, or 100 + 33 1/3 + 16 2/3 = 150, under 183: whatever the status was.
+        est = _estimate(_alien("Brazil", days=days), 2025, **income)
+        assert _figures(est) == (0, 0, 0) and est.federal_return == "1040-NR"
+    # 122 + 40 2/3 + 20 1/3 = 183 meets the test unless days are exempt: open.
+    est = _estimate(_alien("Brazil", days=_days(y2025=122, y2024=122, y2023=122)), 2025, **income)
+    assert est.low == 0 < est.high and _says(est, "immigration.visa_timeline")
+    # The years without a count can have 366 and 365 days: 100 + 122 + 60 5/6 is over 183.
+    assert _estimate(_alien("Brazil", days=_days(y2025=100)), 2025, **income).high > 0
+
+
+def test_a_spouse_who_was_never_here_is_a_nonresident_without_a_visa_history():
+    # A citizen with 60,000 of pay and 7,000 withheld on a separate return: 44,250 at 5,075, 1,925 back. The spouse's Form
+    # 1040-NR: 2,000 of dividends at 30%, or at 10% where a treaty with the spouse's country, which nobody knows, says so.
+    est = _estimate(_filer("married_filing_separately", spouse=_alien_spouse(days=_days(y2025=0))), 2025,
+                    wages=60_000, federal_withholding=7_000, spouse=IncomeSnapshot(dividends=2_000))
+    assert _figures(est) == (1_325, 1_325, 1_725) and not _says(est, "own visa timeline")
+
+
+def test_the_joint_choice_makes_a_resident_of_somebody_who_was_never_here():
+    # The couple chose to be taxed as residents: 60,000 - 31,500 = 28,500, row 28,500-28,550: 2,385 + 12% x 4,675 = 2,946.
+    couple = _filer("married_filing_jointly", spouse=_spouse(), me={"us_person": False}).model_copy(update={
+        "residency_facts": ResidencyFacts(days_in_us={2025: _ans(0)}, section_6013_election=_ans(True))})
+    est = _estimate(couple, 2025, wages=60_000, federal_withholding=7_000)
+    assert est.point == 4_054 and est.federal_return == "1040"

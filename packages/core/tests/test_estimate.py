@@ -4638,9 +4638,9 @@ def test_p018_the_dual_status_range_never_reprices_the_joint_candidate_without_i
                             spouse=IncomeSnapshot(wages=0, federal_withholding=0, dividends=300_000))
     est = estimate_refund(profile, 2025, income)
     if est.comparison is not None and _MFJ_ in _candidates(est):
-        # The spouse's residency is open: the low end is the spouse's Form 1040-NR, 30% of the dividends (Schedule NEC).
+        # Nobody here on 0 days is a resident (IRC 7701(b)(3)(A)): the spouse's Form 1040-NR, 30% of the dividends (Schedule NEC).
         on_1040nr = 9_000 - tax_from_taxable_income(70_000, "married_filing_separately", 2025).tax - 90_000
-        assert est.low == on_1040nr < min(_candidates(est).values())
+        assert est.low == on_1040nr == _candidates(est)[_MFS_]
 
 
 def test_p018_a_confirmed_joint_status_with_a_prior_election_return_is_read_as_it_continuing():

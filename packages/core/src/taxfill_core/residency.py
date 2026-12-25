@@ -1159,7 +1159,9 @@ def _normalize_periods(visa_periods: Any) -> list[_Period]:
                 f"{start.isoformat()} — swap or fix the dates; use end=None while the period is ongoing"
             )
         sub_status = _pick(raw, "sub_status")
-        out.append(_Period(status=status, start=start, end=end, category=_categorize_status(status, index=index),
+        # A bare "J-1" with "student" recorded as what the person did is the 'J-1 student' the categories ask for.
+        said = f"{status} student" if sub_status == "student" and _JQ_STATUS_RE.match(status.lower()) else status
+        out.append(_Period(status=status, start=start, end=end, category=_categorize_status(said, index=index),
                            sub_status=sub_status if isinstance(sub_status, str) else None))
     return out
 
