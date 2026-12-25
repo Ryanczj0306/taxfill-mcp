@@ -516,6 +516,19 @@ def test_mortgage_insurance_of_a_married_head_of_household(tmp_path):
     assert told(done, "itemized_limits_while_married") == [{"amount": 26000}]
 
 
+def test_the_words_for_a_mortgage_over_the_limit(tmp_path):
+    # "$375,000 ... in the case of a married individual filing a separate return": IRC 163(h)(3)(B)(ii) and (F)(i)(II), which do not
+    # refer to section 7703. Schedule A, line 8, and Pub. 936 have it "if married filing separately".
+    for name, given, code in (
+            ("home", head_beside_a_spouse_abroad(2025, wages=90000), "mortgage_interest_limit_while_married"),
+            ("apart", head_beside_a_spouse_abroad(2025, wages=90000, says=APART, spouse="citizen"), "mortgage_interest_limit_while_married"),
+            ("alone", person(row("child", "2016-05-05"), wages=90000), "mortgage_interest_limit_not_covered")):
+        given = itemizing(given, 25000)
+        given[1]["return_answers"]["taxpayer.mortgage_fully_deductible"] = False
+        result, *_ = answered(tmp_path / name, given)
+        assert [p.code for p in result.problems] == [code], name
+
+
 @both(-9463, -9016)
 def test_medicare_tax_beside_a_nonresident_spouse(tmp_path, year, back):
     # 150,000 as head. 2025: 126,375 -> 1,700 + 5,742 + 22% x 38,500 + 24% x 23,025 = 21,438. 2026: 125,850 -> 1,770 + 5,970 +

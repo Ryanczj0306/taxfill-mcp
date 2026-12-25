@@ -147,6 +147,8 @@ export const checkup = {
     "You entered an amount under “Another deductible cost”. TaxFill cannot tell which rule applies to it. Set it to 0 to see the figures without it.",
   "problem.mortgage_interest_limit_not_covered":
     "Only part of the mortgage interest can be deducted. The worksheet for that is in IRS Publication 936, and TaxFill does not work it out.",
+  "problem.mortgage_interest_limit_while_married":
+    "By your answer, only part of the mortgage interest can be deducted. The worksheet for that is in IRS Publication 936, and TaxFill does not work it out. The limit here is $375,000 of debt, or $500,000 for a loan from before December 16, 2017, because you are married and file without your spouse. Publication 936 and the instructions for Schedule A name these limits only for Married filing separately. Going by those words alone, the limits would be $750,000 and $1,000,000. All of the interest could then count if your debt is below that and the whole loan was used for the home.",
   "problem.gifts_of_property_not_covered":
     "Gifts of things worth more than $500 need Form 8283, which TaxFill does not cover.",
   "problem.gifts_over_limit_not_covered":
@@ -171,10 +173,10 @@ export const checkup = {
     "{amount} of your credits is more than the income tax on this return. The IRS pays that part only if you, or your spouse on a joint return, are a US citizen, a US national or a “qualified alien”, such as a green card holder. TaxFill shows no figure until that is settled.",
   "problem.alternative_minimum_tax_not_covered":
     "Another way of figuring tax, the Alternative minimum tax (Form 6251), may apply. TaxFill does not work it out.",
-  "problem.child_unearned_income_tax_not_covered":
-    "Because of your age and your interest or dividends, part of the tax may follow your parents’ rate (Form 8615). TaxFill does not work that out.",
   "problem.alternative_minimum_tax_while_married":
     "Another way of figuring tax, the Alternative minimum tax (Form 6251), may apply. TaxFill does not work it out. For this tax the law still sees you as married and filing without your spouse, although your filing status is Head of household. So the income free of this tax, called the exemption, is at most {exemption}. Form 6251 lists {amount} for Head of household. Going by those words alone, the form may show no tax.",
+  "problem.child_unearned_income_tax_not_covered":
+    "Because of your age and your interest or dividends, part of the tax may follow your parents’ rate (Form 8615). TaxFill does not work that out.",
   "problem.interest_adjustments_not_covered": "Your interest needs an adjustment that TaxFill does not work out.",
   "problem.dividend_adjustments_not_covered": "Your dividends need an adjustment that TaxFill does not work out.",
   "problem.nondividend_over_basis_not_covered":

@@ -133,6 +133,8 @@ export const checkup: Record<keyof typeof english, string> = {
     "你在“其他可以扣除的支出”里填了金额，TaxFill 不知道该用哪条规则。改成 0，就可以看到不含这一项的数字。",
   "problem.mortgage_interest_limit_not_covered":
     "房贷利息只有一部分可以扣除。计算用的工作表在国税局第 936 号出版物（Publication 936）里，TaxFill 不计算。",
+  "problem.mortgage_interest_limit_while_married":
+    "按你的回答，房贷利息只有一部分可以扣除。计算用的工作表在国税局第 936 号出版物（Publication 936）里，TaxFill 不计算。你已婚，又没有和配偶合报，所以这里的贷款限额是 37.5 万美元，2017 年 12 月 16 日以前的贷款是 50 万美元。第 936 号出版物和 Schedule A 的说明只写了夫妻分报适用这些限额，单看这句话，限额是 75 万美元和 100 万美元。如果你的贷款没有超过这个数，又全部用在房子上，利息就可以全部扣除。",
   "problem.gifts_of_property_not_covered": "捐出的物品超过 500 美元，需要填 Form 8283，TaxFill 不支持这张表。",
   "problem.gifts_over_limit_not_covered": "你的捐款相对收入来说比较多，可能有上限，TaxFill 不计算这种情况。",
   "problem.charity_limit_not_covered": "你的捐款超过了收入的 20%，可能有上限。对非税务居民，TaxFill 不计算这种情况。",
@@ -154,10 +156,10 @@ export const checkup: Record<keyof typeof english, string> = {
     "你的抵免中有 {amount} 超过了这份报税表上的所得税。只有你（合报时你的配偶也可以）是美国公民、美国国民或“合格外国人”（Qualified alien，例如绿卡持有人），国税局才会付这部分。先确定这一点，TaxFill 才显示数字。",
   "problem.alternative_minimum_tax_not_covered":
     "可能还要按另一种方法算税，叫替代性最低税（Alternative minimum tax，Form 6251）。TaxFill 不计算它。",
-  "problem.child_unearned_income_tax_not_covered":
-    "因为你的年龄，以及利息或股息的金额，一部分税可能要按父母的税率计算（Form 8615）。TaxFill 不计算这种情况。",
   "problem.alternative_minimum_tax_while_married":
     "可能还要按另一种方法算税，叫替代性最低税（Alternative minimum tax，Form 6251）。TaxFill 不计算它。你的报税身份是“户主”，但对这项税来说，法律仍把你当作已婚而没有合报的人，所以免税额（Exemption）最多是 {exemption}。Form 6251 上给“户主”写的是 {amount}，单看这个数，表上可能算不出税。",
+  "problem.child_unearned_income_tax_not_covered":
+    "因为你的年龄，以及利息或股息的金额，一部分税可能要按父母的税率计算（Form 8615）。TaxFill 不计算这种情况。",
   "problem.interest_adjustments_not_covered": "你的利息需要调整，TaxFill 不计算这种调整。",
   "problem.dividend_adjustments_not_covered": "你的股息需要调整，TaxFill 不计算这种调整。",
   "problem.nondividend_over_basis_not_covered":

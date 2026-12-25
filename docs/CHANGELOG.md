@@ -712,7 +712,7 @@ person checks, signs and files.
   - *State and local taxes* on Schedule A count up to half the limit, $20,000 for 2025 and $20,200 for 2026, also after living apart
     (IRC 164(b)(6)). With $150,000 of wages and $28,000 of property tax the refund was $1,050 too high ($6,587, now $5,537). From
     2026 on mortgage insurance is cut from an income of $50,000 (IRC 163(h)(3)(E)). The question about a mortgage names the limit
-    of $375,000 for these people too.
+    of $375,000 for these people too, and says like the message after a no that Publication 936 names it for separate returns alone.
   - *The standard deduction* is zero when the spouse itemizes on an own return, for example with Form 1040-NR (IRC 63(c)(6)(A) and (g)).
     The page asks about it now. With $60,000 of wages and one child $1,337 come back for 2025 instead of $4,175. Nothing changes
     after six months apart with an own child at home.

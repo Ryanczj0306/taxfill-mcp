@@ -447,7 +447,7 @@ export const returnQuestions = {
   "q.mortgage_fully_deductible.prompt":
     "Was the whole mortgage used to buy, build or improve the home, and within the limit?",
   "q.mortgage_fully_deductible.help":
-    "The limit is $750,000 of debt in total, or $375,000 if you are married and file without your spouse, also as Head of household. For a loan from before December 16, 2017 it is higher.",
+    "The limit is $750,000 of debt in total, or $375,000 if you are married and file separately. For a loan from before December 16, 2017 it is higher. If you are married and file as Head of household, use $375,000 as well, because the law gives half to every married person without a joint return. The instructions for Schedule A and IRS Publication 936 name the half only for Married filing separately. Going by those words alone, your limit would be $750,000, and all of the interest could count up to there.",
   "q.mortgage_fully_deductible.why":
     "If not, only part of the interest counts, and TaxFill does not work out that part.",
   "q.mortgage_insurance_premiums.name": "Mortgage insurance",

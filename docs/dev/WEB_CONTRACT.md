@@ -653,6 +653,8 @@ Rules
   asked, and `spouse_age_as_head_of_household {amount}` has the deduction by the words of the instructions, which leave them out.
 - **A married head of household has the limits of a separate return on Schedule A**, also after living apart: half the amount for
   state and local taxes (IRC 164(b)(6)) and, from 2026 on, half the income for mortgage insurance (163(h)(3)(E)).
+  `mortgage_interest_limit_while_married` stops in place of `mortgage_interest_limit_not_covered`: the limits of debt are half as well
+  (163(h)(3)(B)(ii) and (F)), which the forms say of married filing separately alone.
   `itemized_limits_while_married {amount}`: the itemized deductions by the words of the instructions, where they would be more.
 - **Beside a nonresident spouse in the home a head of household has the limit of $125,000** on Form 8959 (IRC 3101(b)(2)(B)):
   `medicare_tax_limit_while_married {amount}`, the tax more than with the $200,000 the form lists. Form 8960 has the same limit for them (26 CFR 1.1411-2(a)(2)(iii)(A)):

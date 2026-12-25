@@ -253,7 +253,8 @@ def _itemize(w: Work, items: dict[str, Decimal], w2s: list[Any], standard: int, 
     if other:
         w.refuse("other_itemized_not_covered")
     if items.get("mortgage_interest") and w.need("mortgage_fully_deductible") is False:
-        w.refuse("mortgage_interest_limit_not_covered")  # Pub 936's worksheet
+        # Pub 936's worksheet. Half the limit here as well (IRC 163(h)(3)(B)(ii) and (F)), by the law and not by the words.
+        w.refuse("mortgage_interest_limit_while_married" if halved else "mortgage_interest_limit_not_covered")
     if gifts:
         not_cash = w.need("charity_not_cash") or Decimal(0)
         if not_cash > gifts:

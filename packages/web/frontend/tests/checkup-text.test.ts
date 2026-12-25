@@ -111,6 +111,15 @@ test("each rule about who can list a person has its own help, and none lets the 
     }
 });
 
+test("where the law and the words of a form differ for a married head of household, a stop names both", () => {
+  // IRC 55(d)(1) against Form 6251, line 5, and 163(h)(3)(B)(ii) and (F) against Schedule A, line 8, and Pub. 936.
+  for (const [catalog, half, whole] of [[texts, "$375,000", "$750,000"], [chinese, "37.5 万", "75 万"]] as const) {
+    for (const key of ["problem.mortgage_interest_limit_while_married", "q.mortgage_fully_deductible.help"])
+      for (const said of [half, whole, "936", "Schedule A"]) expect(catalog[key], key).toContain(said);
+    for (const said of ["{exemption}", "{amount}", "Form 6251"]) expect(catalog["problem.alternative_minimum_tax_while_married"]).toContain(said);
+  }
+});
+
 test("time at home is counted from a birth or a placement and until a death", () => {
   // "or if the person was an eligible foster child placed with you during 2025 ... more than half the time since the person was
   // adopted or placed with you": Instructions for Form 1040 (2025), p. 21, and pp. 15 and 43.
