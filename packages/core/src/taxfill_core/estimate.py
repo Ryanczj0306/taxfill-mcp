@@ -118,9 +118,11 @@ from taxfill_core.filer_facts import (
     dependent_deduction,
     can_be_a_child,
     dependents_of,
+    homes,
     idle,
     is_housemate,
     lives_elsewhere,
+    poverty_line_of,
     tax_at_the_parents_rate,
 )
 from taxfill_core.knowledge import (
@@ -3618,6 +3620,10 @@ def _overwithheld_notes(
 # A fact that nobody recorded and that moves the result: what this estimate takes for it, the effect of the other answer
 # ({by}), and the field that settles it. The keys are those of BottomLineResult.open_facts.
 _OPEN_FACTS = {
+    "home":
+        "No home is recorded for {year}, so the premium tax credit takes the federal poverty line of the 48 states and DC. "
+        "Alaska and Hawaii have a higher one: with a home in Alaska the result is {by}. Record where you lived "
+        "(state_footprint).",
     "employer_names":
         "The credit for too much Social Security tax takes every Form W-2 without an employer's name as another employer. "
         "Only different employers can bring this credit: if one employer gave you several of these forms, the result is {by}. "
@@ -5449,7 +5455,7 @@ def _price(
     # Premium tax credit reconciliation (Form 8962, annual method). Household income
     # is approximated as AGI + the NONTAXABLE part of Social Security (the 8962 MAGI
     # add-back); household size counts the filer, the spouse on a joint return, and
-    # every dependent. The contiguous-48 table is used ('other') — AK/HI differ. An excess advance payment is part of
+    # every dependent. An excess advance payment is part of
     # the tax that the credits below pay: Schedule 2 Part I -> Form 1040 line 18 "Add lines 16 and 17" (2019: line 12b).
     net_ptc = 0
     ptc_repayment = 0
@@ -5458,6 +5464,8 @@ def _price(
     if (slcsp > 0 or income.aca_aptc > 0) and facts.claim < CLAIMED and pack_tax.ptc is not None:
         household_income = max(0, agi + (income.social_security_benefits - taxable_ss))
         household_size = 1 + (1 if status == _MFJ else 0) + (len(deps) if facts.claim < CLAIMABLE else 0)
+        if facts.home is None:
+            open_facts.add("home")
         ptc_res = ptc_annual(
             household_income,
             household_size,
@@ -5466,7 +5474,7 @@ def _price(
             income.aca_aptc,
             filing_status=sep_status,
             year=year,
-            state="other",
+            state=facts.home or ("alaska" if "home" in other_way else "other"),
             knowledge_dir=knowledge_dir,
         )
         if married_7703 and notes is not None:
@@ -7401,7 +7409,7 @@ def estimate_refund(
         f"you were a full-time student, {support}, and {parent}")
     open_notes = [
         _OPEN_FACTS[f].format(by=f"${abs(by):,} {'lower' if by < 0 else 'higher'}", whom=whom, born=born_words,
-                              birth_year=year - 64, number=number, aotc_if=aotc_if) for f, by in open_facts.items()]
+                              birth_year=year - 64, number=number, aotc_if=aotc_if, year=year) for f, by in open_facts.items()]
     assumptions.extend(open_notes)
     if income.spouse is not None and not spouse_split:
         # Never infer 'married' from income data: the spouse snapshot is IGNORED until
@@ -7732,9 +7740,13 @@ def estimate_refund(
                 f"income is taxed, and the refund is then smaller."
             )
     if "(Form 8962)" in labels:
+        lived = homes(profile, year)
         assumptions.append(
-            "Premium tax credit reconciled with the Form 8962 ANNUAL method using the contiguous-48/DC "
-            "poverty table; Alaska/Hawaii tables exist via the calc tool. Household income approximated "
+            "Premium tax credit reconciled with the Form 8962 ANNUAL method, with the federal poverty line of "
+            + {"alaska": "Alaska", "hawaii": "Hawaii"}.get(poverty_line_of(lived), "the 48 states and DC")
+            + (" (you lived in more than one state, and Form 8962 then takes the higher line)"
+               if len(lived - {"ABROAD"}) > 1 and poverty_line_of(lived) != "other" else "")
+            + ". Household income approximated "
             "as AGI plus nontaxable Social Security. The 1095-A amounts here are treated as FULL-YEAR "
             "totals — for part-year or month-varying coverage, compute the real Form 8962 lines 12-23 "
             "grid with the calc op ptc_monthly (12 rows of 1095-A monthly premium/SLCSP/APTC) and use "

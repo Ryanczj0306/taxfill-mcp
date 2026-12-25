@@ -32,7 +32,7 @@ from taxfill_core.compute.w2 import same_name
 from taxfill_core.schemas.profile import Dependent, Profile
 
 __all__ = ["CLAIMABLE", "CLAIMED", "LIMITED", "NOBODY", "FilerFacts", "FilerView", "can_be_a_child", "dependent_deduction",
-           "dependents_of", "idle", "is_housemate", "lives_elsewhere", "tax_at_the_parents_rate"]
+           "dependents_of", "homes", "idle", "is_housemate", "lives_elsewhere", "poverty_line_of", "tax_at_the_parents_rate"]
 
 # How far somebody else's claim to the filer reaches; each step holds the one before it.
 NOBODY, LIMITED, CLAIMABLE, CLAIMED = range(4)
@@ -66,6 +66,7 @@ class FilerFacts(NamedTuple):
     spouse_blind: bool | str = False  # the same of a spouse who is no filer of it; the key of an open fact when it is not sure
     tips: int = 0  # cash tips on the W-2s, all taken as qualified tips: a deduction on Schedule 1-A
     child_ssns: bool = False  # every dependent for whom that is not recorded has a Social Security number valid for work
+    home: str | None = None  # whose federal poverty line the premium tax credit takes: alaska, hawaii, other; None: no home recorded
 
 
 # ── the figures ──────────────────────────────────────────────────────────────
@@ -121,6 +122,18 @@ def dependents_of(profile: Profile) -> list[Dependent]:
     elsewhere (152(d)(2)(H)). The one list for every place that names a dependent by its position."""
     return [d for d in (profile.household.dependents if profile.household is not None else [])
             if d.is_us_citizen_national_or_resident is not False and not (is_housemate(d) and d.lived_with_you is False)]
+
+
+def homes(profile: Profile, year: int) -> set[str]:
+    """The states where the filer lived in the year, as recorded."""
+    footprint = profile.state_footprint.get(year)
+    return {period.state.strip().upper() for period in footprint.lived} if footprint is not None else set()
+
+
+def poverty_line_of(lived: set[str]) -> str | None:
+    """The table of Form 8962. Who moved in the year takes the one "with the higher dollar amounts" (Instructions for Form
+    8962, line 4): Alaska's are the highest of every year, Hawaii's come next."""
+    return "alaska" if "AK" in lived else "hawaii" if "HI" in lived else "other" if lived else None
 
 
 def idle(snap: Any) -> bool:
@@ -218,7 +231,8 @@ class FilerView:
         ``students``: with everybody of 19 to 23 of whom that is not recorded."""
         filers = self.people if status == _JOINT else (self.people[spouse],)
         claimable = _value(self.people[spouse], "claimed_as_dependent") is True and status != _JOINT
-        facts = FilerFacts(claim=CLAIMABLE if claimable else NOBODY, blind=sum(_value(p, "blind") is True for p in filers))
+        facts = FilerFacts(claim=CLAIMABLE if claimable else NOBODY, blind=sum(_value(p, "blind") is True for p in filers),
+                           home=poverty_line_of(homes(self.profile, self.year)))
         if spouse or not self.dependents:   # the dependents are on your return
             return facts
         counted = [on or on is None and students for on in self._eic(status, ssns)]

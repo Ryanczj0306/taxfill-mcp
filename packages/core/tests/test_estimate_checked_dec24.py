@@ -6,7 +6,7 @@ middle of each row of $50."""
 from __future__ import annotations
 
 import pytest
-from test_estimate_facts_dec23 import _amount, _child, _estimate, _figures, _filer, _says, _spouse
+from test_estimate_facts_dec23 import _amount, _child, _estimate, _figures, _filer, _living_in, _says, _spouse
 from test_estimate_nonresidents_dec23 import nonresident
 
 from taxfill_core.estimate import IncomeSnapshot, W2Facts, estimate_refund
@@ -148,3 +148,39 @@ def test_on_form_1040_nr_only_a_student_from_india_has_the_gift_of_2020_and_2021
         wages=21_000, federal_withholding=1_100, charitable_cash_nonitemizer=300, itemized_deductions=itemized))
     assert _figures(est) == (refund,) * 3 and _amount(est, "nonitemizer_charitable_deduction") == gift
     assert _says(est, "cash gifts", "India", "deducted without itemizing" if gift else "not in this estimate")
+
+
+# ── Form 8962 line 4: the federal poverty line of the home ───────────────────
+ALASKAN = dict(wages=70_000, federal_withholding=8_000, aca_premiums=12_000, aca_slcsp=12_500, aca_aptc=5_000)
+
+
+@pytest.mark.parametrize("year, status, states, income, refund", [
+    # Draft Instructions for Form 8962 (2026), Table 1-2: 19,550 for one person in Alaska. 358% of it: 9.96% of 70,000 is
+    # 6,972, the credit 12,500 - 6,972 = 5,528, 528 more than the advance. 70,000 - 16,100 = 53,900: 6,576. 8,000 - 6,576 + 528.
+    (2026, "single", ["AK"], ALASKAN, 1_952),
+    # "If you moved during 2026 and you lived in Alaska and/or Hawaii ... use the table with the higher dollar amounts".
+    (2026, "single", ["WA", "AK"], ALASKAN, 1_952),
+    # In the other states 70,000 is over 400% of 15,650: no credit, and all of the advance goes back. 8,000 - 6,576 - 5,000.
+    (2026, "single", ["WA", "CA"], ALASKAN, -3_576),
+    # Instructions for Form 8962 (2023), Table 1-2: 22,890 for two in Alaska. 270%: 4.80% of 62,000 is 2,976, the credit 17,024,
+    # 2,024 more than the advance. 62,000 - 27,700 = 34,300: 3,679. 5,000 - 3,679 + 2,024.
+    (2023, "married_filing_jointly", ["AK"], dict(wages=62_000, federal_withholding=5_000, aca_premiums=21_000, aca_slcsp=20_000,
+                                                  aca_aptc=15_000), 3_345),
+    # 2026, Table 1-3: 24,320 for two in Hawaii. 287%: 9.56% of 70,000 is 6,692, the credit 8,308 of 11,000: 2,692 go back.
+    # 70,000 - 32,200 = 37,800: 4,043. 5,000 - 4,043 - 2,692.
+    (2026, "married_filing_jointly", ["HI"], dict(wages=70_000, federal_withholding=5_000, aca_premiums=16_000, aca_slcsp=15_000,
+                                                  aca_aptc=11_000), -1_735),
+])
+def test_the_home_picks_the_poverty_line_of_the_premium_credit(year, status, states, income, refund):
+    spouse = _spouse() if status.startswith("married") else None
+    est = _estimate(_living_in(_filer(status, spouse=spouse), year, *states), year, **income)
+    assert _figures(est) == (refund,) * 3
+    line = {"AK": "poverty line of Alaska", "HI": "poverty line of Hawaii"}.get(states[-1], "poverty line of the 48 states")
+    assert _says(est, line) and _says(est, "Form 8962 then takes the higher line") == (states == ["WA", "AK"])
+    assert not _says(est, "No home is recorded")
+
+
+def test_a_home_that_is_not_recorded_leaves_the_poverty_line_open():
+    est = _estimate(_filer("single"), 2026, **ALASKAN)
+    assert _figures(est) == (-3_576, -3_576, 1_952)
+    assert _says(est, "No home is recorded for 2026", "with a home in Alaska the result is $5,528 higher", "state_footprint")

@@ -9,6 +9,7 @@ from decimal import Decimal
 import pytest
 import yaml
 from test_dec23_estimate_fixes import _amount, _ans, _child, _filer, _says
+from test_estimate_facts_dec23 import _living_in
 
 from taxfill_core.datadir import knowledge_dir
 from taxfill_core.estimate import IncomeSnapshot, W2Facts, estimate_refund
@@ -682,7 +683,7 @@ def test_a_roommate_counts_in_the_premium_credit_as_for_the_credit_of_500():
     # 2025, single, 40,000 of pay: 24,250, tax 2,675. With the roommate as a dependent a household of two: 195% of 20,440, 1.80%, 720
     # one's own, premium credit 5,280. Alone: 265% of 15,060, 4.60%, 1,840, premium credit 4,160, and no 500.
     income = IncomeSnapshot(wages=40_000, federal_withholding=3_000, aca_premiums=6_000, aca_slcsp=6_000)
-    est = estimate_refund(_filer("single", _relative("roommate")), 2025, income)
+    est = estimate_refund(_living_in(_filer("single", _relative("roommate")), 2025, "CA"), 2025, income)
     assert (est.low, est.point, est.high) == (3_000 - 2_675 + 4_160, *(3_000 - 2_175 + 5_280,) * 2) == (4_485, 6_105, 6_105)
 
 

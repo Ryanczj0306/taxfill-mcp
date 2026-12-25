@@ -21,8 +21,10 @@ from taxfill_core.schemas.profile import (
     IncomeDocument,
     Profile,
     Provenance,
+    ResidencePeriod,
     ResidencyFacts,
     Spouse,
+    StateFootprintYear,
     VisaPeriod,
 )
 
@@ -60,6 +62,12 @@ def _filer(status, *children, born="1990-06-01", spouse=None, me=(), **household
                           **_given({"us_person": True, "tax_id": "123-45-6789"} | dict(me))),
         household=Household(filing_status=_ans(status) if status else None, dependents=list(children), spouse=spouse,
                             **_given({"marital_status": "married" if spouse else "unmarried"} | household)))
+
+
+def _living_in(profile, year, *states):
+    """The profile with a home in each of these states, one after the other."""
+    lived = [ResidencePeriod(state=state, start=date(year, 1 + 6 * i, 1), provenance=US) for i, state in enumerate(states)]
+    return profile.model_copy(update={"state_footprint": {year: StateFootprintYear(lived=lived)}})
 
 
 def _estimate(profile, year, **income):
@@ -519,7 +527,7 @@ IN_FULL, TABLE_5 = "from tax year 2026 on no limit protects you", "up to the Tab
 ])
 def test_advance_payments_are_repaid_as_the_year_has_it(year, status, wages, repaid, point, said, not_said):
     spouse = _spouse() if status != "single" else None
-    est = _estimate(_filer(status, spouse=spouse), year, wages=wages, federal_withholding=4_000, **INSURED)
+    est = _estimate(_living_in(_filer(status, spouse=spouse), year, "CA"), year, wages=wages, federal_withholding=4_000, **INSURED)
     assert _amount(est, "aptc_repayment") == repaid and _figures(est) == (point,) * 3
     assert all(_says(est, words) for words in said) and not any(_says(est, words) for words in not_said)
 
