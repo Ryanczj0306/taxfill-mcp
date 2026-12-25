@@ -693,8 +693,14 @@ def _colorado_taxable_income(filing: _Filing, form: _Form, rule: _Rule, other: _
     mine = irs_round(form.amount(rule.line))
     income = other.number("11b", "11")
     below = irs_round(other.amount(income)) - irs_round(other.amount("14"))
-    if mine >= 0 or mine != below or not other.blank(rule.theirs):
+    if below >= 0 or not other.blank(rule.theirs):
         return None
+    if mine not in (0, below):
+        return _hold(form, rule.text, Decimal(mine), Decimal(below),
+                     f"line {income} less line 14 of '{other.key}', because line {rule.theirs} stops at 0")
+    if mine == 0:
+        return _skip(form, rule.text, f"line {income} less line 14 of '{other.key}' is {below}, and line {rule.line} has 0. The "
+                                      f"state takes the amount below zero; see its instructions for line {rule.line}")
     return _skip(form, rule.text, f"line {rule.theirs} stops at 0, and line {rule.line} has {mine}, which is line {income} less "
                                   f"line 14 of '{other.key}'. The state takes the amount below zero; see its instructions for line "
                                   f"{rule.line}")

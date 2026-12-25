@@ -958,7 +958,12 @@ def test_colorado_line_1_and_the_refund_lines(year):
 
     negative = result("1", {"1": 10_000 - standard}, 10_000, 0)
     assert negative.status == "SKIPPED" and f"has {10_000 - standard}" in negative.detail
-    assert [result("1", {"1": amount}, 10_000, 0).status for amount in (0, -1000, 500)] == ["PASS", "FAIL", "FAIL"]
+    zero = result("1", {"1": 0}, 10_000, 0)
+    assert zero.status == "SKIPPED" and f"is {10_000 - standard}, and line 1 has 0" in zero.detail
+    for amount in (-1000, 500, 10_000, standard - 10_000):
+        wrong = result("1", {"1": amount}, 10_000, 0)
+        assert (wrong.status, wrong.rhs) == ("FAIL", 10_000 - standard)
+    assert result("1", {"1": 0}, standard, 0).status == "PASS"
     assert [result("1", {"1": amount}, 50_000, 34_000).status for amount in (34_000, -1000)] == ["PASS", "FAIL"]
 
     refund = str(first + 4)
