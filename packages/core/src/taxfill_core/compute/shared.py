@@ -178,6 +178,11 @@ def eic_in_reach(year: int, earned: int, agi: int, children: int, *, joint: bool
     return 0 < earned < top and agi < top and invested <= rule["investment_income_limit"]
 
 
+def eic_income_below_limit(year: int, agi: int, children: int, *, joint: bool = False) -> bool:
+    """Step 1, question 1: line 11b alone. The box on line 27c is named only from question 2 on."""
+    return eic_in_reach(year, 1, agi, children, joint=joint)
+
+
 def eic_age(year: int, born: date | None) -> bool:
     """The age a filer without a qualifying child needs: Step 4."""
     age = law(year).credits.earned_income_tax_credit["childless_age"]

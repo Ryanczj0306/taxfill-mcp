@@ -327,6 +327,22 @@ def test_on_what_terms_a_couple_can_file_jointly(save, mine, theirs, terms):
     assert found == ([("facts_contradict", ["filing_status", "marital_status"])] if terms == "not_open" else [])
 
 
+@pytest.mark.parametrize("theirs, status, before, known", [
+    ("never here", "married_filing_separately", None, False), ("never here", "head_of_household", None, False),
+    (WORKER, "married_filing_separately", None, None), ("citizen", "married_filing_separately", None, True),
+    ("never here", "married_filing_separately", {"2024": "1040_with_6013_election"}, None),     # still treated as a resident
+])
+def test_a_separate_return_knows_of_a_spouse_who_was_no_resident(save, theirs, status, before, known):
+    profile, interview = couple("citizen", theirs, before)
+    if theirs == "citizen":
+        interview["us_status"]["spouse"] = "citizen"
+    profile["household"]["filing_status"] = a(status)
+    interview["return_answers"] |= {"taxpayer.spouse_itemizes": False, "taxpayer.community_property_state": False,
+                                    "taxpayer.spouse_no_income_not_filing": False}
+    result = save(profile, interview, W2)
+    assert result.problems == [] and result.facts.answers.get("spouse.resident_all_year") is known
+
+
 def test_the_first_year_choice_can_open_a_joint_return():
     # It makes the end of the year a resident's, and IRC 6013(h) asks for that.
     result = {"first_year_choice": {"available": True}}

@@ -546,6 +546,18 @@ person checks, signs and files.
   What to do: open the check again, and if you sent the return after April 15, 2026, answer the new questions under "What happened
   afterwards". If you meant to claim money back by a day in June 2029 and one of the first two points is yours, go by April 15, 2029.
   Every last day now says that it includes itself.
+- **Corrected in the return calculator: the box on line 27c of Form 1040 (no earned income credit).** The program asked the
+  questions of the instructions in another order and left the box out in cases that name it, for 2025 and in the draft for 2026.
+  No amount changes. With an income below the credit's limit the box is now checked too for
+  - a filer, or a spouse on a joint return, without a Social Security number valid for work who is under 25 or over 64, files
+    separately, or has more than $11,950 of investment income. The number is asked for in these cases now;
+  - a person who passes every other step but had no earned income, such as somebody with bank interest alone;
+  - a married person who files without the spouse, gets no credit anyway, and whose spouse was a nonresident for a part of the
+    year, where the answers say so.
+
+  *Separated parents whose spouse was a nonresident* keep the credit, which the law gives by the filer's own residency. A note
+  now says that the steps in the instructions name the spouse too, and what follows from them.
+  What to do: look at line 27c again if you filled in a Form 1040 from this program and one of these is you.
 
 ### Not in this release
 

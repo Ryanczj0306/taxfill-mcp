@@ -226,6 +226,7 @@
    "education_credits_need_a_work_number": [],
    "education_credits_not_for_a_dependent": [],
    "education_credits_not_on_separate_return": [],
+   "eic_spouse_was_nonresident": [],
    "employer_number_needed": [
     "form",
     "lines"

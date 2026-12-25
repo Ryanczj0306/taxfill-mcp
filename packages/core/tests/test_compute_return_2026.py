@@ -203,8 +203,11 @@ def test_the_credit_is_asked_about_only_when_it_is_in_reach():
         given = facts((wages, "0"), birth_date=born)
         if open_:
             assert set(EIC) <= asked(given)
-        else:
-            assert "27a" not in amounts(compute_return(given))
+            continue
+        if wages == "9000":
+            assert asked(given) == {"ssn_valid_for_work"}
+            given = facts((wages, "0"), birth_date=born, ssn_valid_for_work=True)
+        assert "27a" not in amounts(compute_return(given))
 
 
 def test_a_paper_that_has_nothing_on_the_return():

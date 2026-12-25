@@ -302,6 +302,8 @@ export const checkup = {
     "Your forms show foreign tax, and the figures do not use a credit for it, as you chose.",
   "note.foreign_tax_over_the_tax_is_lost":
     "{amount} of the foreign tax is above the US tax, so it brings nothing back. In the short way without Form 1116 it cannot be kept for another year.",
+  "note.eic_spouse_was_nonresident":
+    "Your return has the earned income credit, and your spouse was a nonresident for tax for at least part of the year. The law and IRS Publication 596 ask only about your own residency, so TaxFill counts the credit. But the steps in the Form 1040 instructions also ask about your spouse, and by them you would not get the credit and would check the box on line 27c. The IRS may ask about it. If you want to be sure, ask a tax professional before you claim it.",
   "note.niit_state_tax_not_deducted":
     "The Net investment income tax (Form 8960) could be a little lower with part of your state tax on line 9b. How to split that tax is your choice, so TaxFill left it at 0.",
   "note.sales_tax_not_considered":

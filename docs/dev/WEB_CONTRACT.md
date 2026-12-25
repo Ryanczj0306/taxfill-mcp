@@ -622,7 +622,8 @@ Rules
   {person}`, `tips_over_wage_base_not_covered {person}`, `too_many_payers_not_covered`, `unlisted_child_not_covered`.
 - More note codes: `capital_loss_left_for_next_year {short_term, long_term}`, `care_provider_needed`,
   `care_statement_needed`, `child_credit_income_too_high`, `dependents_statement_needed`,
-  `education_credits_income_too_high`, `education_credits_not_on_separate_return`, `fbar_due`, `form_8938_not_checked`,
+  `education_credits_income_too_high`, `education_credits_not_on_separate_return`,
+  `eic_spouse_was_nonresident`, `fbar_due`, `form_8938_not_checked`,
   `niit_state_tax_not_deducted`, `sales_tax_not_considered`, `schedule_eic_needed`, `scholarship_more_than_tuition
   {document_id}`, `school_details_needed`, `spouse_must_itemize_too`, `student_loan_interest_not_on_separate_return`,
   `tips_and_overtime_not_on_separate_return`, `treaty_green_card_not_checked`, `vehicle_number_needed`.
@@ -781,6 +782,13 @@ Rules
   `calc.eic_table_amount`; when the table gives nothing for the earned income, line 27c is checked), the cents of a couple's excess
   Social Security tax, the box about the main home (every filer has to say yes; while somebody has not answered and nobody has said
   no, the note is `main_home_not_answered {questions}`), and Schedule A beside an income below zero.
+- **The box on line 27c** follows the order of the instructions (Lines 27a, 27b, and 27c, Steps 1 to 6), because only some stops name
+  it: with line 11b below the limit, a filer without a number valid for work has it whatever the age, the status or the
+  investment income, and so has somebody without earned income who passes every step before Worksheet A. A spouse who was a
+  nonresident for a part of the year (`spouse.resident_all_year`, on a separate or head of household return filled from what is
+  known, never asked) ticks it where there is no credit anyway. A separated spouse with a child keeps the credit, which the law
+  gives by the filer's own residency (IRC 32(c)(1)(D)), with the note `eic_spouse_was_nonresident`: the instructions name the
+  spouse too.
 - **Tips and overtime** count as Form W-2 box 12 shows them (and box 14b, which is read too), each employer on a line of its own
   (Schedule 1-A lines 4a to 4e and 16a to 16e, the names in `entries.sched_1a`). Code TT is the overtime, so nobody is asked. Code
   TP is every tip, so `qualified_tips` still is: more than the code shows is `tips_beyond_code_tp_not_covered {person}`. More than
