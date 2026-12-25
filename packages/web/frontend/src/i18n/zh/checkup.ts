@@ -95,6 +95,8 @@ export const checkup: Record<keyof typeof english, string> = {
   "problem.income_code_not_covered":
     "{document_id}第 1 格的收入代码（Income code）是 {income_code}，TaxFill 不计算这种收入。",
   "problem.item_not_covered": "你说这一年有这种情况：{item}。TaxFill 目前还不计算它，所以不显示数字，以免漏掉这一项。",
+  "problem.property_sale_not_covered":
+    "你卖过房子、土地或其他财产。对美国税务居民来说，国外的房产赚了钱也要算；自己住过的房子，赚的钱可能部分或全部免税。TaxFill 目前还不计算这一项，所以不显示数字。",
   "problem.year_not_covered": "TaxFill 在这里不计算 {year} 年的报税表。",
   "problem.year_not_over": "{year} 年还没有结束，数字还可能变化。",
   "problem.residency_not_settled":

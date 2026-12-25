@@ -12,7 +12,7 @@ const GROUPS = {
     "household_work_without_w2", "unreported_tips", "inmate_wages", "clergy_or_church_wages", "medicaid_waiver_payments",
     "educator_expenses", "military_or_performer_expenses", "incentive_stock_options",
   ],
-  property: ["rental_or_royalty", "partnership_estate_or_trust", "capital_loss_carryover"],
+  property: ["property_sale", "rental_or_royalty", "partnership_estate_or_trust", "capital_loss_carryover"],
   retirement: [
     "social_security", "retirement_distribution", "disability_pension", "retirement_savings_distribution",
     "early_retirement_withdrawal",

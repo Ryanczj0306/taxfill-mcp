@@ -24,7 +24,7 @@ from taxfill_core.schedule_a import ScheduleAParams, _year_rules  # Private in c
 __all__ = [
     "NO_FIGURES", "PAYMENTS", "SAME_DOCUMENT", "ask_for_w2", "born_65", "boxes", "check_box14_state", "check_box14_told", "check_documents",
     "check_payments", "check_paystubs", "check_savers_credit", "child_of_another", "check_words", "eic_age", "eic_in_reach", "entered", "excess_social_security",
-    "foreign_accounts", "main_home_in_us", "no_state_tax", "no_state_tax_notes", "refund_or_owed", "refundable_credits", "sale_day",
+    "foreign_accounts", "main_home_in_us", "no_state_tax", "no_state_tax_notes", "refund_or_owed", "refuse_item", "refundable_credits", "sale_day",
     "stock_pay",
     "schedule_a_figures", "senior_deduction", "standard_deduction", "state_tax_boxes", "student_time", "taxes_on_wages",
     "work_authorization",
@@ -183,6 +183,14 @@ def eic_age(year: int, born: date | None) -> bool:
     """The age a filer without a qualifying child needs: Step 4."""
     age = law(year).credits.earned_income_tax_credit["childless_age"]
     return born is not None and date.fromisoformat(age["born_after"]) < born < date.fromisoformat(age["born_before"])
+
+
+def refuse_item(check: Check, item: str) -> None:
+    """The sale of a home has a reason of its own: many do not take it for income."""
+    if item == "property_sale":
+        check.refuse("property_sale_not_covered")
+    else:
+        check.refuse("item_not_covered", item=item)
 
 
 def stock_pay(check: Check, documents: Iterable[FactDocument]) -> dict[str, Decimal]:

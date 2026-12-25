@@ -258,6 +258,7 @@ export const returnQuestions: Record<keyof typeof english, string> = {
   "q.other_items.option.investment_sales": "卖过股票、基金等投资，但没有在这里输入税表",
   "q.other_items.option.digital_assets": "卖出、交换、收到或花掉过加密货币等数字资产",
   "q.other_items.option.rental_or_royalty": "租金或版税",
+  "q.other_items.option.property_sale": "卖过房子、土地或其他财产，在美国或国外都算",
   "q.other_items.option.partnership_estate_or_trust": "来自合伙企业、S 类公司、遗产或信托的收入（Schedule K-1）",
   "q.other_items.option.unemployment": "失业救济金",
   "q.other_items.option.state_tax_refund": "州所得税的退税",

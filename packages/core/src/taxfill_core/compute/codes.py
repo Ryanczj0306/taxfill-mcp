@@ -17,7 +17,7 @@ PROBLEM_CODES = frozenset({
     "foreign_account_income_not_covered", "foreign_tax_credit_not_covered", "foreign_trust_not_covered",
     "gifts_of_property_not_covered", "gifts_over_limit_not_covered", "income_code_not_covered",
     "interest_adjustments_not_covered", "interest_not_covered", "internal_check_failed",
-    "investment_income_not_covered", "item_not_covered", "itemized_deductions_not_covered",
+    "investment_income_not_covered", "item_not_covered", "property_sale_not_covered", "itemized_deductions_not_covered",
     "itemizing_may_be_larger", "left_before_year_end", "mortgage_interest_limit_not_covered", "negative_amount",
     "no_investment_income", "nondividend_over_basis_not_covered", "other_itemized_not_covered", "pay_schedule_not_covered",
     "pay_paper_missing", "pay_without_w2_not_covered", "paystub_does_not_show", "paystub_of_another_year",

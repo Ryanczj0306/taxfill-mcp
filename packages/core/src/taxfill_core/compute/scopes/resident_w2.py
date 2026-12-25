@@ -92,7 +92,7 @@ def _check(check: Check) -> None:
         if said:
             check.refuse("answer_not_covered", question=question, person=ME)
     for item in check.need("other_items") or ():
-        check.refuse("item_not_covered", item=item)
+        shared.refuse_item(check, item)
     shared.check_payments(check)
     shared.check_box14_told(check, documents)
     resident_treaty.check_treaty(check, worked=False)

@@ -55,7 +55,7 @@ def _start(w: Work, w2s: list[Any]) -> dict[str, Decimal]:
         w.refuse("answer_not_covered", question="marketplace_insurance", person="taxpayer")
     for item in w.need("other_items") or ():
         if item not in _ITEMS:
-            w.refuse("item_not_covered", item=item)
+            shared.refuse_item(w.check, item)
     shared.check_payments(check)
     shared.check_box14_told(check, w2s)
     resident_treaty.check_treaty(check, worked=True)

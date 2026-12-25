@@ -126,7 +126,7 @@ def _check(c: Check) -> None:
             c.refuse("answer_not_covered", question=question, person=ME)
     for item in c.need("other_items") or ():
         if item != nonresident.SCHOOL_COSTS:
-            c.refuse("item_not_covered", item=item)
+            shared.refuse_item(c, item)
     shared.check_payments(c)
     shared.check_box14_told(c, documents)
     shared.check_box14_state(c, documents)

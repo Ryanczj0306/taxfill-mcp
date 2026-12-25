@@ -550,7 +550,7 @@ def check(c: Check, *, investments: bool) -> None:
             if not _of(facts, "1098-E"):
                 c.add("missing", "document_missing", document_kind="1098-E", owner=ME)
         elif item != SCHOOL_COSTS:
-            c.refuse("item_not_covered", item=item)
+            shared.refuse_item(c, item)
     shared.check_payments(c)
     shared.check_box14_told(c, documents)
     shared.check_box14_state(c, documents)

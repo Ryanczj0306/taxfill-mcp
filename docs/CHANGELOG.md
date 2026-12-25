@@ -554,6 +554,8 @@ person checks, signs and files.
   - *Shares from an employer* (RSUs, ESPP, options) were taxed twice when Form 1099-B prints a cost of 0: $6,000 for a student on
     OPT who sold $20,000 of vested shares. The pay on Form W-2 is asked for now and counts as cost. For residents, who were
     turned away, the return is worked out with code B on Form 8949.
+  - *A home, land or other property that was sold*, also abroad, has an option of its own among the other items and stops with
+    its own reason. Until now nothing named it, and a gain could stay out of the return without a word.
   - *Unlisted end of the questions entry*
 
 ### Not in this release

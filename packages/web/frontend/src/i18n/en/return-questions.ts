@@ -301,6 +301,7 @@ export const returnQuestions = {
   "q.other_items.option.investment_sales": "Sold stocks, funds or other investments, without a form here",
   "q.other_items.option.digital_assets": "Sold, traded, received or spent crypto or other digital assets",
   "q.other_items.option.rental_or_royalty": "Rent or royalties",
+  "q.other_items.option.property_sale": "Sold a home, land or other property, in the US or abroad",
   "q.other_items.option.partnership_estate_or_trust":
     "Income from a partnership, S corporation, estate or trust (Schedule K-1)",
   "q.other_items.option.unemployment": "Unemployment benefits",

@@ -529,7 +529,7 @@ Rules
   `residency_not_settled`, `year_not_covered`, `year_not_over`, `left_before_year_end`, `section_6013_election_not_covered`,
   `residency_not_covered`, `filing_status_not_covered`, `dependents_not_covered`, `claimed_as_dependent_not_covered`,
   `document_owner_not_covered`, `w2_code_not_covered`, `box_14_not_covered`, `negative_amount`, `excess_deferral_possible`,
-  `item_not_covered {item}`, `itemizing_may_be_larger`, `savers_credit_may_be_due`, `eic_after_disallowance_not_covered`,
+  `item_not_covered {item}`, `property_sale_not_covered` (a home or land, in place of the general reason), `itemizing_may_be_larger`, `savers_credit_may_be_due`, `eic_after_disallowance_not_covered`,
   `treaty_claim_not_covered` (a claim that no scope works, on Form 1040 or 1040-NR), `treaty_exempt_pay_not_settled {about}`
   (below), `internal_check_failed {form, relation}`. `CHECKUP_PROBLEMS` in `checkup.py` has one more,
   `joint_statement_unknown`.

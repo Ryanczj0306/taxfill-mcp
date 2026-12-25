@@ -104,6 +104,8 @@ export const checkup = {
     "{document_id} has income code {income_code} in box 1. TaxFill does not work out this kind of income.",
   "problem.item_not_covered":
     "You said this happened in the year: {item}. TaxFill does not work that out yet, so it shows no figure rather than one that leaves it out.",
+  "problem.property_sale_not_covered":
+    "You sold a home, land or other property. For a US tax resident a gain counts even when the property is abroad, and a home you lived in can be partly or fully exempt. TaxFill does not work that out yet, so it shows no figure.",
   "problem.year_not_covered": "TaxFill does not work out returns for {year} here.",
   "problem.year_not_over": "{year} is not over yet, so its figures can still change.",
   "problem.residency_not_settled":

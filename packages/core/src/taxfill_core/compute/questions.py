@@ -26,7 +26,7 @@ OTHER_ITEMS = (
     "digital_assets", "rental_or_royalty", "partnership_estate_or_trust", "unemployment", "state_tax_refund",
     "social_security", "retirement_distribution", "disability_pension", "taxable_scholarship", "gambling_or_prizes",
     "alimony", "cancelled_debt", "foreign_income", "inmate_wages", "clergy_or_church_wages", "medicaid_waiver_payments",
-    "other_income", "capital_loss_carryover",
+    "property_sale", "other_income", "capital_loss_carryover",
     # deductions
     "overtime_pay", "tip_income", "car_loan_interest", "student_loan_interest", "educator_expenses", "ira_contribution",
     "hsa_contribution", "military_or_performer_expenses", "casualty_or_disaster_loss",
