@@ -739,19 +739,20 @@ person checks, signs and files.
   - *Child care after six months apart* counts for any person whose care brings the credit, for example a grandchild, also beside a
     nonresident spouse (IRC 21(e)(4)). It wanted an own child: $600 more back with $60,000 of wages and $3,000 of care for 2025.
   What to do: open the check again. If your case is here, look at the line that is named, also on a return you have sent.
-- **A child who is nobody's dependent can still count, and for one person alone.** The return calculator did not ask who.
-  What changes, for 2025 (2026):
-  - *A child who is no US citizen or resident, and of whom the other parent comes first*, does not count (IRC
-    152(c)(4)). Nobody was asked, and an unmarried parent with $60,000 of wages and $5,000 withheld was
-    Head of household with $975 back ($1,049). It is Single, with $75 owed ($23).
+- **A child who is nobody's dependent can still count, and for one person alone.** The return calculator tied the earned income
+  credit (EIC) to tests that it does not have. What changes, for 2025 (2026):
+  - *A child who pays for most of their own support* counts for the EIC, which has no support test (IRC 32(c)(3)(A); Instructions
+    for Form 1040 (2025), Line 27a, Step 3, p. 41). Single, $25,000 of wages, $1,000 withheld and a child of 17: $4,132 back
+    ($4,353), $72 before ($107). The filing status Head of household keeps the test.
+  - *Such a child of whom the other parent comes first* does not count (IRC 152(c)(4)). Nobody was asked, and an unmarried parent
+    with $60,000 of wages and $5,000 withheld was Head of household with $975 back ($1,049). It is Single, with $75 owed ($23).
   - *A parent whose husband or wife never was in the US, with a child at home who is no US citizen or resident*, was not offered
     Head of household. The same income gives $975 back with it ($1,049), and $75 owed on a separate return ($23).
   - *A married child who cannot be a dependent* opens no Head of household (IRC 2(b)(1)(A)(i); Instructions, p. 14) and does not
     count for the EIC (IRC 32(c)(3)(B)). An unmarried parent with that income has $75 owed ($23) and not $975 back ($1,049).
 
   What to do: open the check again if you have a child like that. It asks who can count the child, and from 16 on whether the child
-  is married. The child does not go
-  into the list of dependents.
+  is married. The child goes on Schedule EIC and not into the list of dependents.
 - **The checkup of a return that was sent gives the right reason for a deduction.** It said that itemized deductions "come to more"
   also where they are less, for example $6,000 against a standard deduction of $23,625 that is not open because the spouse itemizes
   (IRC 63(c)(6)(A)). It now names the answer or the filing status behind the difference. The figures were right.

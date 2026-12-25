@@ -13,7 +13,7 @@ from taxfill_core.compute.common import SEPARATE, Work
 from taxfill_core.compute.models import Dependent
 
 __all__ = ["Member", "can_be_claimed", "check_filers", "claimed_elsewhere", "considered_age", "couple", "dependent_taxpayer", "dependents",
-           "filer_ssn", "reached", "still_married", "tick_dependents",
+           "filer_ssn", "for_credit", "reached", "still_married", "tick_dependents",
            "without_spouse"]
 
 _CHILDREN = people.OWN_CHILD | {"grandchild", "sibling", "niece_or_nephew"}
@@ -24,7 +24,8 @@ class Member:
     """One person who counts for something. ``qualifying`` is Step 1's qualifying child; ``credit`` is the box in row (7).
 
     Not every member is a ``dependent``: a child the other parent claims by Form 8332 still counts for the home, the earned
-    income credit and the cost of care (p. 20), and a child who is no citizen or resident can for the first two."""
+    income credit and the cost of care (p. 20), a child who is no citizen or resident can for the first two, and one who pays
+    for most of their own support for the credit alone (for_credit)."""
 
     person: str
     row: int  # among the dependents, as the form lists them; 0 for a child who is none
@@ -138,7 +139,7 @@ def dependents(w: Work) -> list[Member]:
     """The dependents, in their order, and after them the children who count although they are none."""
     if w.facts.dependents and can_be_claimed(w) and dependent_taxpayer(w):
         w.refuse("dependents_of_a_dependent_not_covered")  # "You can't claim any dependents"
-    seen = [_seen(w, i, d) for i, d in enumerate(w.facts.dependents, 1)]
+    seen = w.listed = [_seen(w, i, d) for i, d in enumerate(w.facts.dependents, 1)]
     out: list[Member] = []
     for p in seen:
         if p.row.born is not None and w.year < p.row.born.year:
@@ -173,6 +174,28 @@ def dependents(w: Work) -> list[Member]:
                 m.credit, m.decided_by = None, f"{p}.has_itin_or_atin"
             w.note("credits_need_a_tax_number", person=p)
     return out
+
+
+def for_credit(w: Work, members: list[Member], ask: people.Ask | None = None) -> list[people.Person]:
+    """Those on the list who are no dependents because of their own support, held against the tests of the earned income
+    credit, which does not ask for it: IRC 32(c)(3)(A); Instructions for Form 1040 (2025), Line 27a, Step 3,
+    p. 41. ``ask``: for a look that asks nothing yet."""
+    counted, out = {m.person for m in members}, []
+    for p in w.listed:
+        if p.key in counted or p.dependent is not False or p.why.partition(".")[2] != "supports_self":
+            continue
+        if ask is None:
+            for question, value in (("birth_date", p.row.born), ("has_ssn", p.row.has_ssn)):
+                if value is None:
+                    w.check.add("missing", "question_open", question=question, person=p.key)
+        elif p.row.born is not None and p.row.born.year > w.year:
+            continue
+        out.append(people.look(w.year, p.key, p.row, _filers(w), ask or w.need, joint=w.joint, for_credit=True))
+    return out
+
+
+def as_member(w: Work, p: people.Person) -> Member:
+    return _member(w, p, 0)
 
 
 def _filers(w: Work) -> list[date]:

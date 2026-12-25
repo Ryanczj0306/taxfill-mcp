@@ -350,6 +350,8 @@ export const checkup = {
     "The Net investment income tax (Form 8960) could be a little lower with part of your state tax on line 9b. How to split that tax is your choice, so TaxFill left it at 0.",
   "note.sales_tax_not_considered":
     "You can deduct state sales tax in place of state income tax. TaxFill did not compare the two. It can matter if you live in a state without income tax.",
+  "note.eic_child_not_listed":
+    "{person} counts for the earned income credit, although {person} is not your dependent. This credit does not ask who paid for a child’s support, or whether the child is a US citizen or resident. {person} goes on Schedule EIC, not into the list of dependents.",
   "note.schedule_eic_needed":
     "The earned income credit with a child also needs Schedule EIC. TaxFill does not make that page yet.",
   "note.scholarship_more_than_tuition":

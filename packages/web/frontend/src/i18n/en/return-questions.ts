@@ -231,7 +231,7 @@ export const returnQuestions = {
   "q.supports_self.prompt": "Did {name} pay for more than half of their own support in {year}?",
   "q.supports_self.help":
     "Support is food, housing, clothing, school, medical care and the like. A scholarship does not count as money the child paid.",
-  "q.supports_self.why": "Someone who pays most of their own way is not a qualifying child.",
+  "q.supports_self.why": "Someone who pays most of their own way cannot be your dependent. They can still count for the earned income credit (EIC).",
   "q.joint_return.name": "A joint return with a spouse",
   "q.joint_return.prompt": "Does {name} file a joint return with a husband or wife for {year}?",
   "q.joint_return.help":

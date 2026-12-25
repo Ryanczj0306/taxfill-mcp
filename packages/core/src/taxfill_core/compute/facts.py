@@ -530,7 +530,7 @@ def people_on_list(profile: Profile, interview: Mapping[str, Any], year: int) ->
     answers, _ = _answers(profile, interview, year, [], set())
     joint = _of_household(profile, "filing_status") == "married_filing_jointly"
     filers = [born for who in ("taxpayer", *(("spouse",) if joint else ())) if (born := answers.get(f"{who}.birth_date"))]
-    return [people.look(year, f"dependent_{i}", d, filers, _peek(answers), for_home=True, joint=joint, married=True)
+    return [people.look(year, f"dependent_{i}", d, filers, _peek(answers), joint=joint, for_credit=True)
             for i, d in enumerate(_listed(profile), 1)]
 
 

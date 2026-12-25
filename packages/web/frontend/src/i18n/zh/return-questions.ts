@@ -199,7 +199,7 @@ export const returnQuestions: Record<keyof typeof english, string> = {
   "q.supports_self.name": "孩子靠谁供养",
   "q.supports_self.prompt": "{year} 年，{name}自己负担了自己一半以上的开销吗？",
   "q.supports_self.help": "开销包括吃饭、住房、衣服、上学、看病等。奖学金不算孩子自己出的钱。",
-  "q.supports_self.why": "自己负担大部分开销的人，不算“符合条件的孩子”（Qualifying child）。",
+  "q.supports_self.why": "自己负担大部分开销的人，不能算你的受抚养人，但仍然可能算进低收入工作者抵免（EIC）。",
   "q.joint_return.name": "和配偶合报",
   "q.joint_return.prompt": "{year} 年，{name}有没有和自己的配偶一起合报？",
   "q.joint_return.help": "没有结婚的，选“否”。如果两个人只是为了退回预扣的税才报，而且分开报时谁都不用交税，也选“否”。",

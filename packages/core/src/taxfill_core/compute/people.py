@@ -5,8 +5,8 @@ than two questions. The filing status and the credits both read the same look (f
 
 Read 2026-12-25: Instructions for Form 1040 (2025), Head of household and Qualifying surviving spouse, pp. 14-15, and Who
 Qualifies as Your Dependent, Steps 1 to 4, pp. 17-21; Pub. 501 (2025), Table 4, p. 10, and Tiebreaker rules, pp. 15-18.
-For a child who is no dependent: IRC 2(b)(1)(A)(i) and 152(c)(4); Instructions for Form 1040 (2025), Test 2, p. 14, and
-Qualifying child of more than one person, p. 44."""
+For a child who is no dependent: IRC 32(c)(3), 2(b)(1)(A)(i) and 152(c)(4); Instructions for Form 1040 (2025), Line 27a, Step 3,
+p. 41, and Married child and Qualifying child of more than one person, p. 44."""
 from __future__ import annotations
 
 from collections.abc import Callable, Iterable, Sequence
@@ -68,30 +68,35 @@ class Person:
     claim: str = ""  # which rule decides who can claim: CLAIMS. The words of "can_be_claimed" follow it
     why: str = ""  # the question whose answer keeps the person from being a dependent
     elsewhere: bool = False  # an own child of the age who lived with somebody else
-    unlisted: bool = False  # no dependent, and a child of the filer all the same
+    unlisted: bool = False  # no dependent, and a child of the filer all the same: for the home, or for the credit looked at
     open: bool = False  # a question about them is still open
+    last: str = ""  # the last question that was answered
 
 
 def look(year: int, key: str, row: Dependent, filers: Sequence[date], ask: Ask, *, for_home: bool = False,
-         joint: bool = False, married: bool = False) -> Person:
+         joint: bool = False, married: bool = False, for_credit: bool = False) -> Person:
     """``filers``: the birth dates of those whose return it is. ``for_home``: also what only a filing status hangs on, the
     tests of a child who is no citizen or resident. ``joint``: the return of a couple, on which a stepchild is the child of
-    one of the two. ``married``: ask of a child who cannot be a dependent whether they are married.
-    A birth date that is missing is asked by the caller."""
+    one of the two. ``married``: ask of a child who cannot be a dependent whether they are married. ``for_credit``: the tests
+    of the earned income credit, for which a child need not be a dependent, and which has no support test ("determined without
+    regard to paragraph (1)(D)", IRC 32(c)(3)(A)). A birth date that is missing is asked by the caller."""
     p = Person(key, row)
 
     def say(question: str, person: str) -> Any:
         said = ask(question, person)
         if said is None:
             p.open = True
+        else:
+            p.last = f"{person}.{question}"
         return said
 
     if row.born is None or row.us_status is None:
         p.open = True
-    return _look(p, year, filers, say, for_home, joint, married)
+    return _look(p, year, filers, say, for_home or for_credit, joint, married or for_credit, for_credit)
 
 
-def _look(p: Person, year: int, filers: Sequence[date], ask: Ask, unlisted: bool, joint: bool, married: bool) -> Person:
+def _look(p: Person, year: int, filers: Sequence[date], ask: Ask, unlisted: bool, joint: bool, married: bool,
+          for_credit: bool) -> Person:
     key, row = p.key, p.row
 
     def no(question: str) -> Person:
@@ -137,12 +142,15 @@ def _look(p: Person, year: int, filers: Sequence[date], ask: Ask, unlisted: bool
             p.disabled = of_age = bool(disabled)
         if of_age and p.lived:
             if age >= 16:
-                said = ask("supports_self", key)
-                if said is None:
-                    return p
-                if said:
-                    p.qualifying = False
-                    return no("supports_self")
+                if not (for_credit and p.dependent is False):
+                    said = ask("supports_self", key)
+                    if said is None:
+                        return p
+                    if said:
+                        no("supports_self")
+                        if not for_credit:
+                            p.qualifying = False
+                            return p
                 # "An individual who is married as of the close of the taxpayer's taxable year" counts only as a dependent:
                 # IRC 32(c)(3)(B), and 2(b)(1)(A)(i) for the home ("Your unmarried qualifying child who isn't your dependent":
                 # Instructions for Form 1040 (2025), p. 14). It settles the joint return as well.
