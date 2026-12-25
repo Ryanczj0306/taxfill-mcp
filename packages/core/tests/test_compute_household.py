@@ -618,16 +618,30 @@ def test_how_the_spouse_deducts_is_asked_only_where_it_counts(tmp_path):
         assert "taxpayer.spouse_itemizes" not in worked(tmp_path / name, given)[2], name
 
 
-@both(2415, 2495)
+@both(2367, 2447)
 def test_a_senior_with_a_husband_abroad(tmp_path, year, back):
-    # 60,000 at 67, with a grandchild: 23,625 + 2,000 leaves 34,375 -> 1,700 + 12% x 17,375 = 3,785, less 2,200. 2026: 24,150 +
-    # 2,050 leaves 33,800 -> 1,770 + 12% x 16,100 = 3,702, row 3,705, less 2,200. Nothing of the 6,000 for seniors: six months
-    # apart make somebody unmarried only for an own child.
+    # 60,000 at 67, with a grandchild: 23,625 + 1,600 leaves 34,775 -> 1,700 + 12% x 17,775 = 3,833, less 2,200. 2026: 24,150 +
+    # 1,650 leaves 34,200 -> 1,770 + 12% x 16,500 = 3,750, row 3,753, less 2,200. The higher 2,000 (2,050) is for somebody "who is
+    # not married", by section 7703: IRC 63(f)(3) and (g). Nothing of the 6,000 for seniors: six months apart make somebody
+    # unmarried only for an own child.
     given = person(row("grandchild", f"{year - 9}-04-04"), year=year, wages=60000, withheld=4000, marital="married", spouse="abroad",
                    status="head_of_household", born=f"{year - 67}-02-02")
     done, got, seen = worked(tmp_path, given)
     assert got == back
     assert "taxpayer.apart_last_six_months" not in seen and "deductions_need_a_joint_return" in notes(done)
+    assert told(done, "age_amount_while_married") == [{"amount": {2025: 25625, 2026: 26200}[year]}]
+
+
+@both(4055, 4126)
+def test_a_blind_parent_beside_a_nonresident_spouse(tmp_path, year, back):
+    # 70,000 less 25,225 -> 44,775: 1,700 + 12% x 27,775 = 5,033. 2026: 70,000 less 25,800 -> 44,200: 1,770 + 12% x 26,500 =
+    # 4,950, row 4,953. Less 2,200, and 6,888 (6,879) withheld. With 2,000 (2,050) for somebody unmarried 48 less.
+    given = {"withheld": {2025: 6888, 2026: 6879}[year], "says": {"taxpayer.blind": True}}
+    done, got, _ = worked(tmp_path / "home", head_beside_a_spouse_abroad(year, **given))
+    assert got == back and told(done, "age_amount_while_married") == [{"amount": {2025: 25625, 2026: 26200}[year]}]
+    given["says"] = {**given["says"], **APART}
+    done, got, _ = worked(tmp_path / "apart", head_beside_a_spouse_abroad(year, **given))
+    assert got == back + 48 and not told(done, "age_amount_while_married")
 
 
 @both(1762, 1812)

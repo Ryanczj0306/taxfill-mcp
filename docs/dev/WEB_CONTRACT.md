@@ -645,7 +645,8 @@ Rules
   (2025), p. 101): `capital_loss_limit_while_married {amount}`, what the words of Schedule D line 21 would allow.
 - **Beside a nonresident spouse in the home a head of household has no standard deduction when the spouse itemizes** (IRC 63(c)(6)(A)
   and (g)): `spouse_itemizes` is asked, line 12b is checked, and `standard_deduction_while_married {amount}` has the deduction by
-  the words of the form.
+  the words of the form. What age and blindness add is the amount of somebody married (63(f)(3) and (g)):
+  `age_amount_while_married {amount}` has the standard deduction by the chart of the instructions.
 - **A married head of household has the limits of a separate return on Schedule A**, also after living apart: half the amount for
   state and local taxes (IRC 164(b)(6)) and, from 2026 on, half the income for mortgage insurance (163(h)(3)(E)).
   `itemized_limits_while_married {amount}`: the itemized deductions by the words of the instructions, where they would be more.

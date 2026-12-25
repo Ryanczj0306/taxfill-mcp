@@ -716,6 +716,9 @@ person checks, signs and files.
   - *The standard deduction* is zero when the spouse itemizes on an own return, for example with Form 1040-NR (IRC 63(c)(6)(A) and (g)).
     The page asks about it now. With $60,000 of wages and one child $1,337 come back for 2025 instead of $4,175. Nothing changes
     after six months apart with an own child at home.
+  - *Age 65 and blindness* add $1,600 each for 2025 and $1,650 for 2026, the amount of married people, not $2,000 and $2,050 (IRC
+    63(f)(3) and (g)). The chart of the instructions has the higher amount for every head of household, so a note names it. It was
+    $48 too much back on $70,000 of wages.
   - *Additional Medicare Tax* (Form 8959) starts at $125,000 of pay beside a nonresident spouse in the home, not at $200,000 (IRC
     3101(b)(2)(B)). With $150,000 of wages $225 were missing. Boxes 5 and 6 of Form W-2 are asked for from there on.
   - *Net investment income tax* (Form 8960) starts at an income of $125,000 for the same people (26 CFR 1.1411-2(a)(2)(iii)(A); the

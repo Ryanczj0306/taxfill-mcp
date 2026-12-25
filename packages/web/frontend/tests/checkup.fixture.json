@@ -201,6 +201,9 @@
    ]
   },
   "note": {
+   "age_amount_while_married": [
+    "amount"
+   ],
    "capital_loss_left_for_next_year": [
     "long_term",
     "short_term"

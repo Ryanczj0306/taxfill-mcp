@@ -284,6 +284,8 @@ export const checkup: Record<keyof typeof english, string> = {
     "你已婚，又没有和配偶合报，所以分项扣除里有两个限额只有一半：一个是州税和地方税的上限，另一个从 2026 年起适用，是房贷保险费开始减少扣除的收入线。Schedule A 的说明只写了夫妻分报适用这些限额，单看这句话，你的分项扣除最多可以到 {amount}。",
   "note.standard_deduction_while_married":
     "这里没有标准扣除，因为你的配偶用的是分项扣除。你的报税身份是“户主”，但在这条规则上，法律仍把你当作已婚而没有合报的人。表上只写了夫妻分报适用这条规则，单看这句话，标准扣除是 {amount}。",
+  "note.age_amount_while_married":
+    "标准扣除里因年满 65 岁或失明而增加的部分，这里用的是已婚者的较低金额，因为你的报税身份虽然是“户主”，法律在这一点上仍把你当作已婚。表格说明里的对照表给所有“户主”都用较高的金额。按那张表，标准扣除是 {amount}。",
   "note.medicare_tax_limit_while_married":
     "附加医疗保险税（Additional Medicare Tax，Form 8959）在这里从 $125,000 的工资开始算，因为对这项税来说，法律仍把你当作已婚而没有合报的人。表上给“户主”写的是 $200,000。按那个数，税会少 {amount}。",
   "note.investment_tax_limit_while_married":

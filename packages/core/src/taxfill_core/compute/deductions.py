@@ -113,17 +113,25 @@ def deduction(w: Work, items: dict[str, Decimal], w2s: list[Any]) -> None:
     old = sum(reached(w, p, 65) for p in counted)
     blind = sum(bool(w.says("blind", p)) for p in counted)
     standard, cited = standard_deduction(w.year, w.status, old, blind, claimed=bool(claimed), earned=s.amount(f, "1z"))
+    printed = standard
+    if (old or blind) and w.status != SEPARATE and still_married(w):
+        # The higher amount for age and blindness is for somebody "who is not married and is not a surviving spouse", again by
+        # section 7703: IRC 63(f)(3) and (g). The charts have it for every head of household.
+        extra = w.law.tax.standard_deduction.additional_aged_or_blind
+        standard -= (old + blind) * (extra.unmarried - extra.married)
     if forced:
         s.tick(f, "12b")
     itemized = _itemize(w, items, w2s, 0 if forced else standard, forced)
-    if forced and w.status != SEPARATE and standard > s.amount(f, "12e"):
-        w.note("standard_deduction_while_married", amount=standard)
+    if w.status != SEPARATE and printed > max(s.amount(f, "12e"), 0 if forced else standard):
+        w.note("standard_deduction_while_married" if forced else "age_amount_while_married", amount=printed)
     if itemized:
         return
     if forced:
         s.put(f, "12e", 0, "law", "standard_deduction", [answer("taxpayer.spouse_itemizes")], [w.cite("deduction_line")])
     else:
         read = [answer(f"{p}.{q}") for p in counted for q in ("birth_date", "blind")]
+        if printed > standard:
+            read.append(answer("taxpayer.marital_status"))
         if claimed:
             read = [line(f, "1z"), *(answer(f"{p}.claimed_as_dependent") for p in claimed), *read]
         s.put(f, "12e", standard, "law", "standard_deduction", read, [*cited, w.cite("deduction_line")])
