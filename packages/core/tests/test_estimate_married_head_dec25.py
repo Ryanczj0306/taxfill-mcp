@@ -1,0 +1,72 @@
+"""What estimate_refund counts for a head of household who is still married (2026-12-25), as the return calculator does.
+
+A spouse who was a nonresident "at any time during the year" opens the filing status and nothing more (Pub. 501 (2025), p. 8).
+Six months apart with an own child at home make somebody unmarried wherever section 7703 decides (7703(b)). Everybody is
+fictional, every figure worked by hand first. The household used most: one child of 10, wages of 60,000, 6,000 withheld.
+Head of household 2025: 60,000 - 23,625 = 36,375, tax 4,025, less 2,200 for the child: 4,175 back. 2026: 60,000 - 24,150 =
+35,850, tax 3,951: 4,249 back."""
+from __future__ import annotations
+
+from datetime import date
+
+import pytest
+from test_estimate_facts_dec23 import _amount, _ans, _child, _estimate, _figures, _filer, _nonresident_spouse, _says, _spouse
+
+from taxfill_core.schemas.profile import ResidencyFacts, Spouse
+
+HOH = "head_of_household"
+HOME = {"lived_with_you": True, "is_us_citizen_national_or_resident": True}
+TOGETHER = {"apart_last_six_months": False}
+APART = {"apart_last_six_months": True, "paid_home_cost": True}
+AT_WORK = dict(wages=60_000, federal_withholding=6_000)
+
+
+def _abroad(**facts):
+    """A spouse who was never in the United States."""
+    return Spouse(name=_ans("Sam Test"), us_person=_ans(False), dob=_ans(date(1990, 6, 1)), residency_facts=ResidencyFacts(
+        days_in_us={y: _ans(0) for y in range(2022, 2027)})).model_copy(update={k: _ans(v) for k, v in facts.items()})
+
+
+def _kid(year, age=10, **facts):
+    return _child(f"{year - age}-05-05", **(HOME | facts))
+
+
+def _head(year, *people, spouse=None, status=HOH, born="1985-06-01", me=(), **household):
+    """Married, one child at home, in a home that the filer pays for."""
+    return _filer(status, *(people or (_kid(year),)), born=born, spouse=spouse or _abroad(), me=me,
+                  **(TOGETHER | {"paid_home_cost": True} | household))
+
+
+# ── state and local taxes ────────────────────────────────────────────────────
+@pytest.mark.parametrize("year, facts, point, high, half, whole", [
+    # Wages 150,000, 25,000 withheld, 28,000 of property tax. 2025: 126,375 at 1,700 + 5,742 + 8,470 + 24% x 23,025 = 21,438,
+    # less 2,200, and 0.9% x 25,000 = 225 on Form 8959: 19,463. With all 28,000 itemized, 24% x 4,375 = 1,050 less.
+    (2025, {}, 5_537, 6_587, "$20,000", "$40,000"),
+    # 2026: 125,850 at 1,770 + 5,970 + 8,415 + 24% x 20,150 = 20,991, less 2,200, and 225. Itemized: 24% x 3,850 = 924 less.
+    (2026, {}, 5_984, 6_908, "$20,200", "$40,400"),
+    # After six months apart, also beside a citizen, the half stays (IRC 164(b)(6) does not refer to section 7703), the 225 go.
+    (2025, dict(APART), 5_762, 6_812, "$20,000", "$40,000"),
+    (2025, dict(APART, spouse=_spouse()), 5_762, 6_812, "$20,000", "$40,000"),
+])
+def test_half_the_limit_for_state_and_local_taxes(year, facts, point, high, half, whole):
+    est = _estimate(_head(year, **facts), year, wages=150_000, federal_withholding=25_000, other_state_local_taxes=28_000)
+    assert _figures(est) == (point, point, high) and est.filing_status_used == HOH
+    found = est.itemizing_comparison
+    assert (found.deductible, found.limit) == (int(half[1:].replace(",", "")),) * 2
+    assert all(w in found.message for w in (f"limit of {half}", "IRC 164(b)(6)", f"By its words the limit is {whole}", f"about ${high:,}"))
+
+
+def test_an_unmarried_head_of_household_has_the_whole_limit():
+    est = _estimate(_filer(HOH, _kid(2025), born="1985-06-01"), 2025, wages=150_000, federal_withholding=25_000,
+                    other_state_local_taxes=28_000)
+    assert est.itemizing_comparison.limit == 40_000 and "164(b)(6)" not in est.itemizing_comparison.message
+
+
+@pytest.mark.parametrize("spouse, said", [(_abroad(), True), (None, False)])
+def test_an_itemized_total_comes_with_the_two_half_limits(spouse, said):
+    # 60,000 - 45,000 = 15,000: tax 1,503 (row 15,000 to 15,050). The credit of 2,200 pays it, and the other 697 come back too.
+    status = {} if spouse else {"marital_status": "unmarried"}
+    profile = _filer(HOH, _kid(2025), born="1985-06-01", spouse=spouse, **(status | (TOGETHER if spouse else {})))
+    est = _estimate(profile, 2025, **AT_WORK, itemized_deductions=45_000)
+    assert _amount(est, "deduction") == -45_000 and est.point == 6_697
+    assert _says(est, "$20,000 for 2025", "$375,000", "163(h)(3)", "$40,000 for you") == said

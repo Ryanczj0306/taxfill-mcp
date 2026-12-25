@@ -958,6 +958,12 @@ person checks, signs and files.
   - *Child care after six months apart* counts for any person whose care brings the credit, for example a grandchild, also beside a
     nonresident spouse (IRC 21(e)(4)). It wanted an own child: $600 more back with $60,000 of wages and $3,000 of care for 2025.
   What to do: open the check again. If your case is here, look at the line that is named, also on a return you have sent.
+- **`estimate_refund` and `intake_checklist` follow the same rules for a married head of household.** The figures now agree with the
+  return calculator. Where the words of a form say something else, a sentence names both, and the range holds both.
+  - *State and local taxes* count up to half the limit (IRC 164(b)(6)), also after living apart. With $150,000 of wages, a child and
+    $28,000 of property tax the message named the limit of $40,000. It is $20,000, and the range still goes up to the $6,587 of the
+    form's words. Beside an itemized total that you enter, a sentence names the two half limits.
+  What to do: if this is you, ask for the estimate again.
 - **The checkup of a return that was sent gives the right reason for a deduction.** It said that itemized deductions "come to more"
   also where they are less, for example $6,000 against a standard deduction of $23,625 that is not open because the spouse itemizes
   (IRC 63(c)(6)(A)). It now names the answer or the filing status behind the difference. The figures were right.

@@ -7460,13 +7460,19 @@ def estimate_refund(
         def _agi_of(result: BottomLineResult) -> int:
             return next((ln.amount for ln in result.lines if ln.slot == "agi"), 0)
 
-        def _salt_case(s: str) -> tuple[IncomeSnapshot, int, int, int, bool]:
+        def _salt_case(s: str, *, printed: bool = False) -> tuple[IncomeSnapshot, int, int, int, bool]:
             """(the snapshot that itemizes the tax alone, paid, limit, deductible, phase-down applied) for
             status ``s`` — the figures are the return's own: yours on a two-return pair (the spouse's
-            separate return is limited on its own figures), the couple's on a joint return."""
+            separate return is limited on its own figures), the couple's on a joint return.
+
+            A married head of household has half the limit: "a married individual filing a separate return", IRC 164(b)(6),
+            which does not refer to section 7703, so that living apart changes nothing; and "a separate return includes a
+            return claiming ... head of household filing status", Pub. 501 (2025), p. 8. ``printed``: the whole limit, by the
+            words of Schedule A."""
+            own = _MFS if s == "head_of_household" and married and not printed else s
             if spouse_split and s in (_MFS, "head_of_household"):
                 own_paid = _state_local_tax_paid(income)
-                own_limit, reduced = _salt_limit(salt_block, _agi_of(outcomes[s]), s)
+                own_limit, reduced = _salt_limit(salt_block, _agi_of(outcomes[s]), own)
                 spouse_agi = _agi_of(_bottom_line(
                     income.spouse, _MFS, year, knowledge_dir, spouses_apart_all_year=apart_all_year))
                 spouse_limit, _ = _salt_limit(salt_block, spouse_agi, _MFS)
@@ -7477,7 +7483,7 @@ def estimate_refund(
                 })
                 return snapshot, own_paid, own_limit, min(own_paid, own_limit), reduced
             paid = salt_paid_all if spouse_split else _state_local_tax_paid(income)
-            limit, reduced = _salt_limit(salt_block, _agi_of(outcomes[s]), s)
+            limit, reduced = _salt_limit(salt_block, _agi_of(outcomes[s]), own)
             return income.model_copy(update={"itemized_deductions": min(paid, limit)}), paid, limit, min(paid, limit), reduced
 
         def _priced_with(snapshot: IncomeSnapshot, s: str) -> BottomLineResult:
@@ -7518,6 +7524,17 @@ def estimate_refund(
                 itemized = _reading(_priced_with(case[0], s))   # an equal one too: what Schedule 3-A may hold back can differ
                 if itemized != outcomes[s].bottom:
                     salt_alternatives[s] = itemized
+            by_the_form = ""
+            if married and "head_of_household" in cases:
+                whole = _salt_case("head_of_household", printed=True)
+                if whole[3] > cases["head_of_household"][3]:
+                    figure = _reading(_priced_with(whole[0], "head_of_household"))
+                    if figure != salt_alternatives.get("head_of_household", outcomes["head_of_household"].bottom):
+                        by_the_form = (
+                            f" As head of household you are still married and file without your spouse, so half of the year's "
+                            f"limit counts (IRC 164(b)(6)). Schedule A has the half only for the status married filing "
+                            f"separately. By its words the limit is ${whole[2]:,}, and with ${whole[3]:,} itemized the "
+                            f"head-of-household return comes to {_phrase(figure)}. The range holds that figure too.")
             _, paid, limit, deductible, reduced = cases[primary]
             limited = (
                 f"${deductible:,} after the {year} limit of ${limit:,} (Schedule A's state and local taxes line"
@@ -7538,23 +7555,23 @@ def estimate_refund(
                     + (f"Itemizing it alone gives {_phrase(salt_alternatives[primary])} — the point stays on the "
                        f"standard deduction until you pass itemized_deductions."
                        if primary in salt_alternatives else "Itemizing it alone does not move this bottom line.")
-                    + others_text
+                    + others_text + by_the_form
                     + " Other Schedule A items only add to it: the what_would_change_it list names what to collect."
                 )
             elif Decimal(deductible) >= _SALT_CLOSE_SHARE * standard:
                 verdict, text = "close", (
                     f"Compare itemizing with the standard deduction before settling it: {known} — "
                     f"${standard - deductible:,} short of the ${standard:,} standard deduction the point uses, so "
-                    f"the point is unchanged.{others_text} The what_would_change_it list names what could close "
+                    f"the point is unchanged.{others_text}{by_the_form} The what_would_change_it list names what could close "
                     f"the gap."
                 )
             else:
                 verdict, text = "below", (
-                    f"Compare itemizing with the standard deduction under the other status: {known}, well under "
-                    f"the ${standard:,} standard deduction the point uses.{others_text} The what_would_change_it "
+                    f"Compare itemizing with the standard deduction{' under the other status' if others else ''}: {known}, well "
+                    f"under the ${standard:,} standard deduction the point uses.{others_text}{by_the_form} The what_would_change_it "
                     f"list names what else to collect."
                 )
-            if verdict != "below" or others:
+            if verdict != "below" or others or by_the_form:
                 salt_comparison = ItemizingComparison(
                     verdict=verdict, state_local_tax_paid=paid, limit=limit, deductible=deductible,
                     standard_deduction=standard, itemized_bottom_line=salt_alternatives.get(primary),
@@ -7719,6 +7736,18 @@ def estimate_refund(
             assumptions.append(f"This estimate takes the standard deduction of ${-used.amount:,}, because it is not less than the "
                                f"itemized deductions of ${income.itemized_deductions:,} you entered.")
         assumptions.extend(view.blind_note(primary, outcomes[primary], partial(_with_facts, primary), _phrase))
+    if married and (head := outcomes.get("head_of_household")) is not None and any(
+            ln.slot == "deduction" and ln.label.startswith("Less: itemized deductions") and ln.amount for ln in head.lines):
+        block = getattr(load_knowledge("federal", year, base_dir=knowledge_dir).tax, "salt_cap", None)
+        limits = [_salt_limit(block, next(ln.amount for ln in head.lines if ln.slot == "agi"), s)[0] for s in (
+            _MFS, "head_of_household")] if isinstance(block, dict) else []
+        assumptions.append(
+            "The itemized deductions you entered are used as they are. As head of household you are still married and file without "
+            "your spouse, so two limits are half of what other heads of household have, also if you lived apart: state and local "
+            "taxes" + (f" (${limits[0]:,} for {year})" if limits else "") + " and interest on a mortgage (on a debt of up to "
+            "$375,000; $500,000 if it is from before December 16, 2017), IRC 164(b)(6) and 163(h)(3)(B) and (F). The words of "
+            "Schedule A and Publication 936 have the half only for married filing separately"
+            + (f", and ${limits[1]:,} for you" if limits else "") + ". If you counted more than the half, enter a lower total.")
     range_notes: list[str] = []   # the sentences on open facts, which the list of changes repeats
     for s in dict.fromkeys([primary, *([_MFJ] if _MFJ in priced else [])]):
         about = view.notes(s, outcomes[s], partial(_with_facts, s), _phrase)
