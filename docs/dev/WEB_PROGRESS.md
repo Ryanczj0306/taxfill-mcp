@@ -57,8 +57,8 @@ is invented. A phase starts only after the gate of the phase before it has passe
   a change-of-status year refuse. No source settles the share of state tax tied to exempt pay, or whether OPT pay is
   student pay: both are the filer's position. While a First-Year Choice return has an open question, the checkup
   still compares its documents as if the year were nonresident. 2025 only; no OCR; Form 1040-SR is typed by hand.
-- **2026-12-22, state lane passed** (merged from `feat/state-ty2026`): VA 760, NJ-1040, AZ 140 for 2026, each read box by
-  box by a second reader. 15,881 offline tests, 0 failed; earlier output identical. Fill refuses until federal 2026 is
+- **2026-12-22, state lane passed** (merged from `feat/state-ty2026`): VA 760, NJ-1040, AZ 140 for 2026, each checked box by
+  box a second time, independently. 15,881 offline tests, 0 failed; earlier output identical. Fill refuses until federal 2026 is
   filing-grade; then re-check the three blanks for re-issues. No 2026 nonresident or part-year packs. IL 2025 still
   points at a rotating address because no stable copy is posted yet.
 - **2026-12-23, accuracy first:** a wrong figure found in an existing tool is corrected at once, with an official source,

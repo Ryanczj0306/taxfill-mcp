@@ -1,5 +1,5 @@
 # The refunded part of the four refundable credits, tax year 2026 and later. Written from the official texts
-# before any program of TaxFill was opened. "td p." is the page of td.pdf (T.D. 10064 as filed for public inspection).
+# before any program of TaxFill was opened. "td p." is the page of T.D. 10064 as filed for public inspection.
 id: refunded_part_of_refundable_credits
 applies_to: federal individual returns for tax years that end on or after the day of publication (calendar year 2026 and later)
 in_one_line: >-
@@ -336,7 +336,7 @@ doubts:
 - Two credits first claimed on different days with a different status (child tax credit in February on H-1B, earned income
   credit in July with a green card). The rule judges each credit on its own day but measures one refunded part for all, and
   Schedule 3-A has a single Yes or No. How to split the amount then is not said. A program should not give one figure here.
-- The regulation takes effect 60 days after publication (td p. 1), paragraph (g) goes by the tax year. A 2026 return filed
+- The regulation takes effect on February 22, 2027 (91 FR 85190), paragraph (g) goes by the tax year. A 2026 return filed
   before that day is not dealt with. The draft forms and IR-2026-153 apply the rule to all of tax year 2026; followed here.
 - A joint return for a year in which the only qualified spouse died before the return is filed. Neither the rule nor the
   draft instructions speak of it.
