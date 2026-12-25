@@ -4,7 +4,7 @@ A code that is not in these lists fails test_compute_codes.py, and so does a lis
 __all__ = ["NOTE_CODES", "PROBLEM_CODES"]
 
 PROBLEM_CODES = frozenset({
-    "age_65_not_covered", "alternative_minimum_tax_not_covered", "answer_not_covered", "answer_not_readable",
+    "age_65_not_covered", "alternative_minimum_tax_not_covered", "alternative_minimum_tax_while_married", "answer_not_covered", "answer_not_readable",
     "box_14_not_covered", "box_not_covered", "box_not_readable", "care_benefits_on_separate_return_not_covered",
     "care_benefits_over_limit_not_covered", "care_for_unlisted_person_not_covered", "charity_limit_not_covered",
     "child_elsewhere_not_covered", "child_unearned_income_tax_not_covered", "claimed_as_dependent_not_covered",

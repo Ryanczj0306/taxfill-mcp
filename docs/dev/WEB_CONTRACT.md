@@ -659,7 +659,8 @@ Rules
   `investment_tax_limit_while_married {amount}`. After six months apart with an own child it is $200,000, and beside a
   nonresident spouse `investment_tax_limit_after_living_apart {amount}` has the tax more by the words of the instructions.
 - **Form 6251 is tested for them with the exemption and the 28% rate of a separate return** too (IRC 55(b)(1)(C) and (d)(1)), and with
-  the rates of a head of household on a gain. Where that adds tax it is `alternative_minimum_tax_not_covered`.
+  the rates of a head of household on a gain. Where only that adds tax it is
+  `alternative_minimum_tax_while_married {exemption, amount}`: the exemption of the law, and the one Form 6251 lists.
 - More note codes: `capital_loss_left_for_next_year {short_term, long_term}`, `care_costs_left_out`, `care_credit_needs_a_joint_return`,
   `care_provider_needed`, `credits_need_a_tax_number {person}`, `deductions_need_a_joint_return`,
   `education_credits_need_a_joint_return`, `eic_spouse_was_nonresident`, `not_a_dependent {person, question}`,
@@ -1548,7 +1549,7 @@ the stored file cannot be read; it can still be deleted.
   | `statuses`; `about`; `kinds`; `because` | names of visas; `about.<x>`; `head.kind.<kind>`; `results.fica.because.<x>` |
   | `check`; `kind` of `treaty_rate_not_claimed` and `treaty_rate_not_covered` | `doccheck.name.<check>`; `treaty_income.<kind>` |
   | `seems`, `half`, `used` of the child credit | a sentence more after the reason: `diff.seems`, `diff.state_tax_limit_reduced.half`, `diff.child_credit_used`. `answered` picks one of two headlines |
-  | `old`, `full`, `cut`, `over`, `threshold`, `lowest`, `standard`, `itemized`, `each`, `on_return`, `child_amount`, `other_amount`, `used`, `bill`, `state_tax`, `wages`, `state_wages`; `income` of `state_tax_limit_reduced` | money as well. `percent`, `usual`, `children`, `others`, `people`, `days`, `needed`, `window` are numbers. The list is `_MONEY` in `checkup_view.py`; a test puts every param into one kind |
+  | `old`, `exemption`, `full`, `cut`, `over`, `threshold`, `lowest`, `standard`, `itemized`, `each`, `on_return`, `child_amount`, `other_amount`, `used`, `bill`, `state_tax`, `wages`, `state_wages`; `income` of `state_tax_limit_reduced` | money as well. `percent`, `usual`, `children`, `others`, `people`, `days`, `needed`, `window` are numbers. The list is `_MONEY` in `checkup_view.py`; a test puts every param into one kind |
   | the amount of a line in `count_lines` | a whole number, without a dollar sign, where it is shown and where it is typed |
   | `year` of `student_arrival_in_time` | `from_year` |
 

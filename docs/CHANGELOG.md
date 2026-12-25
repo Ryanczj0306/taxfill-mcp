@@ -730,7 +730,7 @@ person checks, signs and files.
     six months apart with an own child it stays at $200,000, and a note names the other limit.
   - *The alternative minimum tax* (Form 6251) has half of a couple's exemption for them, $68,500 for 2025 and $70,100 for 2026, and not
     the $88,100 and $90,100 that the form lists for every head of household (IRC 55(b)(1)(C) and 55(d)(1)). TaxFill does not work
-    out this tax. It gave a figure without a word, and now it stops and says why: with one child and the standard deduction from
+    out this tax. It gave a figure without a word. Now it stops and names both exemptions: with one child and the standard deduction from
     about $163,000 of wages for 2025 and $161,000 for 2026. On $190,000 of wages the tax is $591 more for 2025 and $583 for 2026.
   - *Six months apart with a grown child:* any own child at home who is a dependent makes somebody unmarried, not only one under 19 or a
     student (IRC 7703(b)(1); Instructions for Form 1040 (2025), p. 15). With $60,000 of wages and a child of 30 without income, Head of

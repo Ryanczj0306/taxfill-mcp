@@ -683,5 +683,8 @@ def alternative_minimum_tax(w: Work, found: Sales) -> None:
     # "50 percent ... in the case of a married individual who files a separate return", with "marital status ... determined under
     # section 7703": IRC 55(d)(1) for the exemption, 55(b)(1)(C) for the 28% rate. The rates on a gain stay those of section 1(h)
     # (55(b)(3)). Form 6251 lists the larger exemption for every head of household.
-    if more(w.status) or w.status == "head_of_household" and more(SEPARATE) and still_married(w):
+    if more(w.status):
         w.refuse("alternative_minimum_tax_not_covered")
+    elif w.status == "head_of_household" and more(SEPARATE) and still_married(w):
+        listed = w.law.credits.alternative_minimum_tax["exemption"]
+        w.refuse("alternative_minimum_tax_while_married", exemption=listed[SEPARATE], amount=listed[w.status])

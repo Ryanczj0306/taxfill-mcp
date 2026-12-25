@@ -539,7 +539,7 @@ def test_medicare_tax_over_both_limits(tmp_path):
 def alternative(tmp_path, year, wages, **given):
     pay = {"wages": wages, "withheld": 10000, "w2": {"5": f"{wages}.00", "6": f"{wages * 0.0145:.2f}"}}
     result, *_ = answered(tmp_path, head_beside_a_spouse_abroad(year, **pay, **given))
-    return [p.code for p in result.problems if p.code == "alternative_minimum_tax_not_covered"]
+    return [(p.code, p.params) for p in result.problems if p.code.startswith("alternative_minimum_tax")]
 
 
 @pytest.mark.parametrize("year,under,over", [(2025, 162000, 163000), (2026, 160000, 161000)])
@@ -550,7 +550,9 @@ def test_the_alternative_minimum_tax_beside_a_nonresident_spouse(tmp_path, year,
     # and 240: 24,570 and 24,558. 2026: 160,000 - 70,100 = 89,900 x 26% = 23,374, and 135,850 are 16,155 + 24% x 30,150 = 23,391;
     # then 23,634 and 23,631.
     assert not alternative(tmp_path / "under", year, under)
-    assert alternative(tmp_path / "over", year, over)
+    # The reason is the smaller exemption, and somebody with Form 6251 in hand reads the other one there.
+    assert alternative(tmp_path / "over", year, over) == [("alternative_minimum_tax_while_married", {
+        2025: {"exemption": 68500, "amount": 88100}, 2026: {"exemption": 70100, "amount": 90100}}[year])]
     assert not alternative(tmp_path / "apart", year, over, says=APART)
     assert not alternative(tmp_path / "citizen", year, over, says=APART, spouse="citizen")
 

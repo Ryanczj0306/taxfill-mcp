@@ -3,6 +3,10 @@
   "problem": {
    "age_65_not_covered": [],
    "alternative_minimum_tax_not_covered": [],
+   "alternative_minimum_tax_while_married": [
+    "amount",
+    "exemption"
+   ],
    "answer_not_covered": [
     "person",
     "question"

@@ -15,7 +15,7 @@ type Place = "filed" | "lines" | "history" | "questions" | "documents" | "identi
 
 const list = (value: unknown): unknown[] => (Array.isArray(value) ? value : [value]);
 const DATES = new Set(["last_day", "counted_from", "test_met_on", "paid_on", "filed_on", "due", "joint_choice_until", "until", "date"]);
-const MONEY = new Set(["amount", "limit", "short_term", "long_term", "expected", "amount_limit", "refund", "paid", "owed",
+const MONEY = new Set(["amount", "limit", "short_term", "long_term", "expected", "amount_limit", "exemption", "refund", "paid", "owed",
   "before", "after", "old", "full", "threshold", "over", "cut", "lowest", "standard", "itemized", "each", "on_return", "child_amount",
   "other_amount", "used", "education_credit", "bill", "state_tax", "wages", "state_wages"]);
 /** Names in a sentence before "and N more". */

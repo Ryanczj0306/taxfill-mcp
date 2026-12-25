@@ -173,6 +173,8 @@ export const checkup = {
     "Another way of figuring tax, the Alternative minimum tax (Form 6251), may apply. TaxFill does not work it out.",
   "problem.child_unearned_income_tax_not_covered":
     "Because of your age and your interest or dividends, part of the tax may follow your parents’ rate (Form 8615). TaxFill does not work that out.",
+  "problem.alternative_minimum_tax_while_married":
+    "Another way of figuring tax, the Alternative minimum tax (Form 6251), may apply. TaxFill does not work it out. For this tax the law still sees you as married and filing without your spouse, although your filing status is Head of household. So the income free of this tax, called the exemption, is at most {exemption}. Form 6251 lists {amount} for Head of household. Going by those words alone, the form may show no tax.",
   "problem.interest_adjustments_not_covered": "Your interest needs an adjustment that TaxFill does not work out.",
   "problem.dividend_adjustments_not_covered": "Your dividends need an adjustment that TaxFill does not work out.",
   "problem.nondividend_over_basis_not_covered":

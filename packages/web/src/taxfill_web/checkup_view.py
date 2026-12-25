@@ -96,7 +96,7 @@ assert set(READER_ERRORS) == BLOCKING_CODES - TYPED_REASONS
 # The params that are amounts, wherever the engine names them. ``income`` and ``expected`` can be words too.
 _MONEY = frozenset({
     "expected", "amount", "limit", "paid", "refund", "short_term", "long_term", "owed", "before", "after", "old", "full", "income",
-    "threshold", "over", "cut", "lowest", "standard", "itemized", "each", "on_return", "child_amount", "other_amount", "used",
+    "exemption", "threshold", "over", "cut", "lowest", "standard", "itemized", "each", "on_return", "child_amount", "other_amount", "used",
     "bill", "state_tax", "wages", "state_wages"})
 
 

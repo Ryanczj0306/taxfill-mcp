@@ -156,6 +156,8 @@ export const checkup: Record<keyof typeof english, string> = {
     "可能还要按另一种方法算税，叫替代性最低税（Alternative minimum tax，Form 6251）。TaxFill 不计算它。",
   "problem.child_unearned_income_tax_not_covered":
     "因为你的年龄，以及利息或股息的金额，一部分税可能要按父母的税率计算（Form 8615）。TaxFill 不计算这种情况。",
+  "problem.alternative_minimum_tax_while_married":
+    "可能还要按另一种方法算税，叫替代性最低税（Alternative minimum tax，Form 6251）。TaxFill 不计算它。你的报税身份是“户主”，但对这项税来说，法律仍把你当作已婚而没有合报的人，所以免税额（Exemption）最多是 {exemption}。Form 6251 上给“户主”写的是 {amount}，单看这个数，表上可能算不出税。",
   "problem.interest_adjustments_not_covered": "你的利息需要调整，TaxFill 不计算这种调整。",
   "problem.dividend_adjustments_not_covered": "你的股息需要调整，TaxFill 不计算这种调整。",
   "problem.nondividend_over_basis_not_covered":
