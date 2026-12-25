@@ -55,6 +55,11 @@ def diffs(view):
     return {d["line"]: d for d in view["line_diffs"]}
 
 
+def words(view):
+    """The answer as text, without the ids of the documents: those are random and can hold any three digits."""
+    return re.sub(r"\bd_[0-9a-f]{16}\b", "document", json.dumps(view))
+
+
 def assert_no_figure(view):
     assert view["computed"] is None and view["line_diffs"] == [] and view["totals"]["recomputed"] is None
     assert view["totals"]["difference"] is None and view["totals"]["still_open"] is None and view["totals"]["code"] is None
@@ -189,7 +194,7 @@ def test_no_incomplete_answer_set_gives_a_figure(tmp_path):
                     elif gap == "unknown":
                         story.put(question, state="unknown")
                 view, draft = story.get("checkup"), story.ok("POST", "checkup/amendment")
-                text = json.dumps([view, draft, story.get("return-questions")])
+                text = words([view, draft, story.get("return-questions")])
                 assert view["residency"] is None, given
                 assert_no_figure(view)
                 assert not [f for f in figures if f in text], (given, gap)
@@ -205,7 +210,7 @@ def test_an_open_answer_of_a_citizen_gives_no_figure(tmp_path, missing):
     story.say(missing, state="clear")
     view = story.get("checkup")
     assert_no_figure(view)
-    assert "385" not in json.dumps(view)
+    assert "385" not in words(view)
     assert view["summary"]["income_tax"] != "none_found"
 
 
@@ -639,7 +644,7 @@ def test_an_amendment_draft_says_what_is_missing_and_then_shows_the_columns(tmp_
     assert (draft["filed_status"], draft["expected_status"], draft["further"]) == ("single", "single", False)
     assert re.search(r"withheld.+\$6,200.+Form W-2 shows \$6,800", draft["result"]["explanation"][0])
     # Only that there is a draft is known to the results. Its own figures wait until the person asks.
-    assert "read_draft" in [s["code"] for s in view["next"]] and "7015" not in json.dumps(view) and "Form W-2 shows" not in json.dumps(view)
+    assert "read_draft" in [s["code"] for s in view["next"]] and "7015" not in words(view) and "Form W-2 shows" not in json.dumps(view)
 
 
 def test_a_draft_names_the_schedules_papers_and_states_that_go_with_it(tmp_path):
