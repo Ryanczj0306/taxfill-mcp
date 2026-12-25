@@ -759,6 +759,20 @@ def _state_tax_limit(filing: _Filing, form: _Form) -> Iterable[CrossFormCheck]:
                     "the limit for a married person who files a separate return" if separate else "the limit of the year")
 
 
+def _least_standard_deduction(main: _Form) -> int:
+    """The basic standard deduction of the filing status on Form 1040, or 0 when a box beside it can make it smaller: somebody who
+    is a dependent, whose spouse itemizes on a separate return, or who had two residencies in the year."""
+    from taxfill_core.compute.engine import law  # noqa: PLC0415
+
+    smaller = [f.line for f in main.pack.fields if re.match(r"standard_deduction\.|12[abc]\b", f.line) and f.type == "checkbox"]
+    status = {"filing_status.single": "single", "filing_status.mfj": "married_filing_jointly", "filing_status.hoh": "head_of_household",
+              "filing_status.mfs": "married_filing_separately", "filing_status.qss": "married_filing_jointly"}
+    ticked = [name for line, name in status.items() if main.says(line)]
+    if len(ticked) != 1 or any(main.says(line) for line in smaller):
+        return 0
+    return int(law(main.year).tax.standard_deduction.amounts[ticked[0]])
+
+
 def _itemized_deductions(filing: _Filing, form: _Form) -> Iterable[CrossFormCheck]:
     """Schedule A (Form 1040), line 2: "Enter amount from Form 1040 or 1040-SR, line 11" (11b from 2025), blank without medical
     expenses; the last line: "Also, enter this amount on Form 1040 or 1040-SR, line 12" (12e from 2025). The second is no rule,
@@ -798,7 +812,9 @@ def _itemized_deductions(filing: _Filing, form: _Form) -> Iterable[CrossFormChec
         line = nonresident.number("9", "8")
         check = _hold(form, text, form.amount(total) + nonresident.amount(line), main.amount(deduction),
                       f"line {total} and {nonresident.key}.{line}, the deductions of the nonresident part")
-    if check.status == FAIL:
+    if check.status == FAIL and not two_parts and irs_round(main.amount(deduction)) < _least_standard_deduction(main):
+        check.detail += (f". Line {deduction} is less than the standard deduction, so it can only be the total of Schedule A")
+    elif check.status == FAIL:
         check = _skip(form, text, f"line {total} has {irs_round(form.amount(total))} and line {deduction} of Form 1040 {check.rhs}, "
                                   f"so Schedule A is not the deduction of this return. That is right only if you took the standard "
                                   f"deduction and the schedule is there for a state return, as in California, or in a year with "

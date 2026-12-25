@@ -494,6 +494,25 @@ def test_schedule_a_beside_form_1040(year):
     assert note.status == "SKIPPED" and "standard deduction" in note.detail and "17000" in note.detail and "15750" in note.detail
 
 
+@pytest.mark.parametrize(("year", "status", "standard"), [
+    (2023, "single", 13_850), (2024, "mfj", 29_200), (2025, "single", 15_750), (2025, "hoh", 23_625), (2025, "qss", 31_500),
+    (2025, "mfs", 15_750), (2026, "single", 16_100),
+])
+def test_a_deduction_below_the_standard_one_has_to_be_schedule_a(year, status, standard):
+    """Schedule A has 35,000 and Form 1040 2,500, a slip of the pen: nobody with this status has so small a standard deduction."""
+    total, line = ("18" if year == 2026 else "17"), ("12e" if year >= 2025 else "12")
+
+    def result(deduction, **boxes):
+        forms = {"f1040": {f"filing_status.{status}": True, line: deduction, **boxes}, "sched_a": {"11": 35_000, total: 35_000}}
+        return _check(year, forms, "sched_a", f"sched_a.{total} ==").status
+
+    assert (result(35_000), result(2500), result(0), result(standard - 1), result(standard)) == (
+        "PASS", "FAIL", "FAIL", "FAIL", "SKIPPED")
+    boxes = (["12a.you_dependent", "12a.spouse_dependent", "12b", "12c"] if year >= 2025 else [
+        f"standard_deduction.{box}" for box in ("you_dependent", "spouse_dependent", "spouse_itemizes_or_dual_status")])
+    assert [result(2500, **{box: True}) for box in boxes] == ["SKIPPED"] * len(boxes)
+
+
 def test_schedule_a_leaves_line_2_blank_without_medical_expenses():
     forms = {"f1040": {**_agi(2025, 80_000), "12e": 21_000}, "sched_a": {"5a": 8000, "5e": 8000, "17": 21_000}}
     relations = [c.relation for c in _checks([_item(2025, k, v) for k, v in forms.items()]) if c.form_key == "sched_a"]
