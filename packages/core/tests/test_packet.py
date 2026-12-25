@@ -1,10 +1,12 @@
 """What stands on the sheets of a packet. The computing hand cases, more returns that none of them has, and amended ones are
 put together and read cell by cell: no amount changed, nothing without a source, no place open without a reason. What a
-single place has to say is worked by hand from the forms and their instructions. All data is invented."""
+single place has to say is worked by hand from the forms and their instructions. The lists are those of every year; the
+returns of 2026 are in test_packet_2026.py. All data is invented."""
+import json
 import random
 import re
 import tempfile
-from collections import Counter, defaultdict
+from collections import defaultdict
 from datetime import date
 from decimal import Decimal as D
 from fnmatch import fnmatchcase
@@ -24,6 +26,7 @@ from taxfill_core import calc, form_8949, form_8959, knowledge, packet_pdf, resi
 from taxfill_core import packet as packet_module
 from taxfill_core.checkup import FilingHistory, IrsAdjusted, TaxPayment, Unable, amendment_draft
 from taxfill_core.compute import engine, nonresident, resident_treaty, shared
+from taxfill_core.compute.years import ESTIMATE_YEARS
 from taxfill_core.compute_return import OPS, FactDocument, OutOfScope, Residency, compute_return
 from taxfill_core.fetch import cached_blank_path
 from taxfill_core.knowledge import list_treaty_countries, load_treaty
@@ -34,6 +37,7 @@ from taxfill_core.packet import (
     _INCOME_WORDS,
     _PAGES,
     _SETTLED,
+    _SIZE,
     _TREATY_FACTS,
     _X_STEPS,
     BY_HAND_CODES,
@@ -371,6 +375,12 @@ def korean():
     return abroad.facts("South Korea", abroad.w2(b1="30000", b2="2000", b16="30000", b17="900"), treaty_exemption="claim")
 
 
+def two_treaty_rows():
+    """Wages and a scholarship, both exempt under the one article for students."""
+    return abroad.facts("China", abroad.w2(b1="27000", b2="2000", b16="27000", b17="900"),
+                        abroad.slip(b1="16", b2="9000", b3a="04", b3b="0"), treaty_exemption="claim")
+
+
 def two_residencies(stays=(("2022-08-15", "2025-12-31"),)):
     """A student until May 31, and then H-1B."""
     who = split.arrival()
@@ -416,9 +426,9 @@ RETURNS = {make.__name__: make for make in (
     care_and_more, three_students, own_studies, high_income, five_children, accounts_abroad, long_words,
     paid_by_somebody_long, head_and_married, alone, spouse_abroad, widowed, child_of_the_other_parent, scholar, trainee,
     beyond_the_limits, many_visits, scholar_before, two_changes, days_only, days_unknown, another_status, visa_waiver,
-    well_paid, here_before, never_here, canadian, korean, two_residencies, green_card, spouse_itemizes, one_can_be_claimed,
-    small_account_abroad, three_children, small_wages, young_student, not_the_first_credit, surviving, short_and_long,
-    sales_of_two_kinds, twelve_sales, another_rate, wages_and_dividends, scholar_again, dual_treaty_rate,
+    well_paid, here_before, never_here, canadian, korean, two_treaty_rows, two_residencies, green_card, spouse_itemizes,
+    one_can_be_claimed, small_account_abroad, three_children, small_wages, young_student, not_the_first_credit, surviving,
+    short_and_long, sales_of_two_kinds, twelve_sales, another_rate, wages_and_dividends, scholar_again, dual_treaty_rate,
     card_after_the_year, bitcoin_by_a_broker)}
 
 
@@ -665,6 +675,11 @@ ANSWERS = {
     **dict.fromkeys(("school", "program_director", "teaching_institution"), [{**PLACE, "phone": "(217) 555-0101"}])}
 
 
+def later(value, years=1):
+    """The same words with each year in them so many later."""
+    return json.loads(re.sub(r"\b20\d\d\b", lambda year: str(int(year[0]) + years), json.dumps(value)))
+
+
 def answer(question):
     """An ordinary answer; to a yes or no question the one with consequences."""
     if question.id == "days_present":
@@ -673,14 +688,16 @@ def answer(question):
         return question.params["between"][0]
     if question.id == "treaty_months_claimed":
         return [{"article": article, "months": 24} for article in question.params["articles"]]
-    return question.id != "regular_commuter" if question.control == "yes_no" else ANSWERS[question.id]
+    if question.control == "yes_no":
+        return question.id != "regular_commuter"
+    return later(ANSWERS[question.id], question.params["year"] - YEAR)
 
 
-def answered(name, **more):
+def answered(name, *, make=packet, **more):
     """The packet when nothing is open any more, and the answers. One answer can bring another question."""
     said = {}
     for _ in range(4):
-        given = packet(name, said, **more)
+        given = make(name, said, **more)
         still_open = [q for q in given.questions if q.state == "open"]
         if not still_open:
             return given, said
@@ -728,6 +745,9 @@ def asked(given, state="open"):
 
 
 # ── the lists ────────────────────────────────────────────────────────────────
+WITH_ROOM = [(pack, year) for year, packs in ROOM.items() for pack in packs]
+
+
 def test_every_cell_of_every_form_has_one_rule():
     for year, packs in CELL_RULES.items():
         for pack, patterns in packs.items():
@@ -749,8 +769,8 @@ def test_rules_name_only_what_there_is():
     all_rules = [rule for packs in CELL_RULES.values() for patterns in packs.values() for rules in patterns.values()
                  for rule in rules]
     assert {rule.what for rule in all_rules if rule.how == "never"} == NEVER_CODES
-    for packs in CELL_RULES.values():
-        lines = {pack: {field.line for field in federal_pack(pack, YEAR).fields} for pack in packs}
+    for year, packs in CELL_RULES.items():
+        lines = {pack: {field.line for field in federal_pack(pack, year).fields} for pack in packs}
         for pack, patterns in packs.items():
             for rule in (rule for rules in patterns.values() for rule in rules):
                 known = {"question": PAPER_QUESTIONS, "by_hand": BY_HAND_CODES, "scope": SCOPE_FACTS, "never": NEVER_CODES}
@@ -770,12 +790,20 @@ def test_rules_name_only_what_there_is():
                                 r"@\w+|(taxpayer|spouse|dependent_\*)?\.\w+", name), (pack, name)
 
 
+# What only the forms of 2026 ask or need, and what only an amended return does, which there is none of for 2026.
+ONLY_2026 = {"citizen_or_work_authorized", "employer_number", "tips_by_employer", "information_on_1040nr"}
+ONLY_AMENDED = {"dependents_changed", "change_reason", "explanation", "tax_year", "amended_return", "dependent_counts"}
+
+
 def test_all_that_changes_with_the_year_is_there_for_each_year():
-    assert CELL_RULES.keys() == SEQUENCE.keys() == ROOM.keys() == _EIC_SEQUENCE.keys() == _DOCUMENTS.keys() == _PAGES.keys()
+    assert CELL_RULES.keys() == {2025, 2026}
+    for table in (SEQUENCE, ROOM, _SIZE, _EIC_SEQUENCE, _DOCUMENTS, _PAGES):
+        assert table.keys() == CELL_RULES.keys()
     for year, packs in CELL_RULES.items():
         assert SEQUENCE[year].keys() == packs.keys() - {"f1040", "f1040nr", "f1040x"}  # the main forms have no number
-        assert ROOM[year].keys() <= packs.keys()
-        assert _PAGES[year].keys() == PAPER_QUESTIONS.keys() | STATEMENT_CODES - {"visits"} | SCOPE_FACTS.keys()
+        assert _SIZE[year].keys() == ROOM[year].keys() <= packs.keys()
+        assert _PAGES[year].keys() == (PAPER_QUESTIONS.keys() | STATEMENT_CODES - {"visits"} | SCOPE_FACTS.keys()) - (
+            ONLY_2026 if year == 2025 else ONLY_AMENDED)
 
 
 def test_every_code_is_used_and_every_form_seen():
@@ -793,61 +821,62 @@ def test_every_code_is_used_and_every_form_seen():
         "taxpayer.foreign_account_countries": [{"country": "Brazil"}] * 40}).statements}
     seen["notes"] |= {note.code for note in packet("green_card", {"taxpayer.green_card_steps": False}).notes}
     assert seen["forms"] == CELL_RULES[YEAR].keys()
-    assert seen["questions"] == PAPER_QUESTIONS.keys()
-    assert seen["pen"] == BY_HAND_CODES
+    assert seen["questions"] == PAPER_QUESTIONS.keys() - ONLY_2026
+    assert seen["pen"] == BY_HAND_CODES - ONLY_2026
     assert seen["pages"] == STATEMENT_CODES
     assert PACKET_NOTES <= seen["notes"] and not _SETTLED & seen["notes"]
     assert SCOPE_FACTS.keys() == seen["scope"] - {None}
 
 
-def blank_of(pack):
-    form = federal_pack(pack, YEAR)
+def blank_of(pack, year=YEAR):
+    form = federal_pack(pack, year)
     path = cached_blank_path(form.source_url, form.pdf_sha256)
     if path is None:
-        pytest.skip(f"the {YEAR} {form.form} blank is not cached: fetch_blank({form.source_url})")
+        pytest.skip(f"the {year} {form.form} blank is not cached: fetch_blank({form.source_url})")
     return path
 
 
-@pytest.mark.parametrize("pack", CELL_RULES[YEAR])
-def test_the_sequence_number_is_the_one_printed_on_the_form(pack):
-    text = PdfReader(blank_of(pack)).pages[0].extract_text()
+@pytest.mark.parametrize("pack, year", [(pack, year) for year, packs in CELL_RULES.items() for pack in packs])
+def test_the_sequence_number_is_the_one_printed_on_the_form(pack, year):
+    first = federal_pack(pack, year).source_status == "draft"  # the IRS puts a cover before a draft
+    text = PdfReader(blank_of(pack, year)).pages[int(first)].extract_text()
     printed = set(re.findall(r"Sequence\s*No\.?\s*(\d+[A-Z]?)", text))
-    assert printed == ({SEQUENCE[YEAR][pack]} if pack in SEQUENCE[YEAR] else set())
+    assert printed == ({SEQUENCE[year][pack]} if pack in SEQUENCE[year] else set())
 
 
-@pytest.mark.parametrize("pack", ROOM[YEAR])
-def test_words_that_fit_a_cell_here_fit_it_on_paper(pack, tmp_path):
-    boxes = line_boxes(pack, YEAR, blank=blank_of(pack), download=False)
+@pytest.mark.parametrize("pack, year", WITH_ROOM)
+def test_words_that_fit_a_cell_here_fit_it_on_paper(pack, year, tmp_path):
+    boxes = line_boxes(pack, year, blank=blank_of(pack, year), download=False)
     texts, seen = [line for line, box in boxes.items() if box.type == "text"], set()
-    longest = {}
-    for names, (width, lines) in ROOM[YEAR][pack].items():
+    longest, height = {}, _SIZE[year][pack] + 2  # a line of 8 pt takes 10, and one of 9 pt takes 11 where another follows
+    for names, (width, lines) in ROOM[year][pack].items():
         own = [line for line in texts if line not in seen and any(fnmatchcase(line, name) for name in names.split())]
         seen |= set(own)
         areas = [boxes[line].rects[0].pdf for line in own]
         assert min(round(right - left, 1) for left, _, right, _ in areas) == width, names
-        assert {int((top - bottom) // 10) for _, bottom, _, top in areas} == {lines}, names  # a line of 8 pt takes 10
+        assert {max(1, int((top - bottom) // height)) for _, bottom, _, top in areas} == {lines}, names
         for line in own:
-            count = next(n for n in range(1, 500) if not _fits(YEAR, pack, line, " ".join(["Example"] * (n + 1))))
+            count = next(n for n in range(1, 500) if not _fits(year, pack, line, " ".join(["Example"] * (n + 1))))
             longest[line] = " ".join(["Example"] * count)
-    assert left_for_the_pen(pack, longest, tmp_path) == {}
+    assert left_for_the_pen(pack, longest, tmp_path, year) == {}
 
 
-def on_paper(pack, texts, folder):
+def on_paper(pack, texts, folder, year=YEAR):
     cells = {line: Cell(kind="text", value=text, source=CellSource(kind="answer")) for line, text in texts.items()}
     sheet = Sheet(key=pack, pack=pack, role="attachment", cells=cells)
-    return packet_pdf.typeset(Packet(goal="file", year=YEAR, sheets=[sheet]), folder=folder / "work")
+    return packet_pdf.typeset(Packet(goal="file", year=year, sheets=[sheet]), folder=folder / "work")
 
 
-def left_for_the_pen(pack, texts, folder):
-    given = on_paper(pack, texts, folder)
+def left_for_the_pen(pack, texts, folder, year=YEAR):
+    given = on_paper(pack, texts, folder, year)
     assert packet_pdf.bind(given, stamp=None)
     return {at.line: texts[at.line] for entry in given.packet.by_hand for at in entry.at}
 
 
-@pytest.mark.parametrize("pack", ROOM[YEAR])
-def test_any_words_up_to_the_limit_of_a_cell_stand_in_it(pack, tmp_path):
+@pytest.mark.parametrize("pack, year", WITH_ROOM)
+def test_any_words_up_to_the_limit_of_a_cell_stand_in_it(pack, year, tmp_path):
     """Letters of all widths and the marks at which a line is not broken: "TRUST - CLASS C", "4 ( 5", "O'Neil"."""
-    blank_of(pack)
+    blank_of(pack, year)
     some = random.Random(pack)
     kinds = ["abcdefghijklmnopqrstuvwxyz", "ABCDEFGHIJKLMNOPQRSTUVWXYZ", "mwMW@%", "0123456789", "-./,;:!?()[]'\"&#",
              "".join(sorted(packet_pdf._LETTERS - {" "}))]
@@ -858,15 +887,15 @@ def test_any_words_up_to_the_limit_of_a_cell_stand_in_it(pack, tmp_path):
 
     def fill(line):
         text = ""
-        while _fits(YEAR, pack, line, longer := f"{text} {word()}".strip()):
+        while _fits(year, pack, line, longer := f"{text} {word()}".strip()):
             text = longer
         for letter in some.choices("il.,'-ab1", k=20):
-            text += letter if _fits(YEAR, pack, line, text + letter) else ""
+            text += letter if _fits(year, pack, line, text + letter) else ""
         return text
 
-    lines = [field.line for field in federal_pack(pack, YEAR).fields if field.type == "text" and any(
-        fnmatchcase(field.line, name) for names in ROOM[YEAR][pack] for name in names.split())]
-    assert left_for_the_pen(pack, {line: text for line in lines if (text := fill(line))}, tmp_path) == {}
+    lines = [field.line for field in federal_pack(pack, year).fields if field.type == "text" and any(
+        fnmatchcase(field.line, name) for names in ROOM[year][pack] for name in names.split())]
+    assert left_for_the_pen(pack, {line: text for line in lines if (text := fill(line))}, tmp_path, year) == {}
 
 
 def explained(text, folder):
@@ -973,12 +1002,21 @@ def test_every_packet(name):
     goal, facts, done, arguments = material(name)
     assert (given.goal, given.year, given.facts, given.computed, given.filed) == (
         goal, YEAR, facts, done, arguments.get("filed"))
+    as_computed(given)
+    if name in COMPUTED:
+        assert not any(re.search(rf"\b{person['name']}\b", given.model_dump_json())
+                       for person in hand_cases.load(name)["facts"]["people"])
+
+
+def as_computed(given):
+    """The forms, amounts, ticks and words of the calculator, and nothing else of its own."""
+    done = given.computed
     own = {"f1040x", "f8843"} | ({"sched_oi"} if any(sheet.role == "statement" for sheet in given.sheets) else set())
     left_out = {form for note in given.notes if note.code == "schedules_not_changed" for form in note.params["forms"]}
     made = {*done.forms, *done.boxes, *done.entries}
     assert set(keys(given)) - own == made - left_out and left_out <= made
     for sheet in given.sheets:
-        types = {field.line: field.type for field in federal_pack(sheet.pack, YEAR).fields}
+        types = {field.line: field.type for field in federal_pack(sheet.pack, given.year).fields}
         assert {line for line, cell in sheet.cells.items() if types[line] == "money"} == set(amounts(given, sheet.key))
         assert {line for line, cell in sheet.cells.items() if cell.kind == "count"} == (
             sheet.cells.keys() & set(COUNT_LINES.get(sheet.pack, ())))
@@ -995,9 +1033,6 @@ def test_every_packet(name):
     # By this name return_review.forget_deleted knows that a number for the pen can come from a document.
     assert {what for entry in given.by_hand for what, value in entry.params.items() if type(value) is int} <= {
         "amount", "count", "page"}
-    if name in COMPUTED:
-        assert not any(re.search(rf"\b{person['name']}\b", given.model_dump_json())
-                       for person in hand_cases.load(name)["facts"]["people"])
 
 
 def one_thing_less(facts):
@@ -1041,8 +1076,8 @@ def look_at(given):
         assert sheet.copy_no == (1 if sheet.key == sheet.pack else int(sheet.key.removeprefix(f"{sheet.pack}_")))
         if any((blank.field or "").startswith("bank.") for blank in sheet.blanks.values()):  # for a refund, and only there
             assert sheet.role == "return" and given.goal != "amend" and given.computed.outcome.kind == "refund"
-        rules = cell_rules(YEAR, sheet.pack)
-        types = {field.line: field.type for field in federal_pack(sheet.pack, YEAR).fields}
+        rules = cell_rules(given.year, sheet.pack)
+        types = {field.line: field.type for field in federal_pack(sheet.pack, given.year).fields}
         never = {line for line, found in rules.items() if found[0].how == "never"}
         assert not never & (sheet.cells.keys() | sheet.blanks.keys()) and not sheet.cells.keys() & sheet.blanks.keys()
         for line, cell in sheet.cells.items():
@@ -1059,7 +1094,7 @@ def look_at(given):
             if lines and source.kind not in ("scope", "law", "filed"):
                 # Of the lines that the rule names, those that have something in them; if none has, all of them.
                 named = [name.partition(".") for rule in rules[line] if rule.how in ("calculator", "facts")
-                         for name in rule.what.split() if name.partition(".")[0] in CELL_RULES[YEAR]]
+                         for name in rule.what.split() if name.partition(".")[0] in CELL_RULES[given.year]]
                 named = {(sheet.key if form == sheet.pack else form, name) for form, _, name in named}
                 there = {(form, name) for form, name in named if name in given.computed.forms.get(form, {})}
                 assert not named or lines == (there or named), (sheet.key, line)
@@ -1075,9 +1110,10 @@ def look_at(given):
                 assert CellAt(sheet=sheet.key, line=line) in questions[blank.question].at
             else:
                 assert ("by_hand", blank.by_hand) in ways or blank.by_hand in (
-                    "not_printed", "not_on_document", "paper_question") or line == "care_provider_1.amount_paid"
+                    "not_printed", "not_on_document", "paper_question") or types[line] == "money" and blank.by_hand in (
+                    "care_providers", "tips_by_employer")
                 assert CellAt(sheet=sheet.key, line=line) in pen[blank.by_hand].at
-        fields, left = federal_pack(sheet.pack, YEAR).fields, set(sheet.not_asked)
+        fields, left = federal_pack(sheet.pack, given.year).fields, set(sheet.not_asked)
         assert len(left) == len(sheet.not_asked) and left <= types.keys()
         assert not left & (sheet.cells.keys() | sheet.blanks.keys())
         for name in {field.group for field in fields if field.required and field.group}:
@@ -1136,12 +1172,16 @@ def in_order(given):
     for part in (given.sheets[order.index(main[0]) + 1:end], given.sheets[end + 1:]):
         numbers = [(int(re.match(r"\d+", sheet.sequence)[0]), sheet.sequence, sheet.copy_no) for sheet in part]
         assert numbers == sorted(numbers)
-        assert all(sheet.sequence == SEQUENCE[YEAR][sheet.pack] for sheet in part)
+        assert all(sheet.sequence == SEQUENCE[given.year][sheet.pack] for sheet in part)
 
 
 @pytest.mark.parametrize("name", EVERY)
 def test_questions_go_when_they_are_answered(name):
-    first, (full, said) = packet(name), answered(name)
+    as_answered(name, packet)
+
+
+def as_answered(name, make):
+    first, (full, said) = make(name), answered(name, make=make)
     look_at(full)
     in_order(full)
     # Where somebody lives can settle whether they commute from Mexico.
@@ -1159,37 +1199,45 @@ def test_questions_go_when_they_are_answered(name):
                 empty = places - now.cells.keys() - now.blanks.keys()
                 assert empty < places and all(line.endswith((".yes", ".no")) or line == "7b.continued" for line in empty)
     # Whoever would sooner write all of it has one job for it, and nothing is open either.
-    pen = packet(name, by_hand=[q.key for q in first.questions])
+    pen = make(name, by_hand=[q.key for q in first.questions])
     look_at(pen)
     assert asked(pen) == set() and asked(pen, "by_hand") == asked(first)
     if first.questions:
         entry = by_hand(pen)["paper_question"]
         assert sorted(entry.params["questions"]) == sorted(asked(first))  # each once
-        assert entry.needed == any(not q.optional for q in first.questions)
+        assert entry.needed == (pen.year not in ESTIMATE_YEARS and any(not q.optional for q in first.questions))
+
+
+# What stands in the packet instead of the note.
+SETTLED = {
+    "schedule_oi_open": "sched_oi", "form_8843_goes_with_it": "f8843",
+    "first_year_choice_statement_needed": "first_year_choice", "treaty_statement_for_w2_wages": "treaty_wages",
+    "schedule_eic_needed": "schedule_eic",
+    "care_provider_needed": "care_providers", "care_statement_needed": "care_persons_statement",
+    "dependents_statement_needed": "dependents_statement", "school_details_needed": "schools",
+    "vehicle_number_needed": "vehicle_number", "dual_status_statement_withholding": "withholding_beside_25d"}
+SETTLED_2026 = {
+    "employer_number_needed": "employer_number", "tips_by_employer_needed": "tips_by_employer",
+    "work_authorization_not_answered": "citizen_or_work_authorized"}
 
 
 def test_a_note_of_the_calculator_that_the_packet_settles():
     """It asks for a sheet, a page or a job, and that is in the packet instead."""
-    settled = {
-        "schedule_oi_open": "sched_oi", "form_8843_goes_with_it": "f8843",
-        "first_year_choice_statement_needed": "first_year_choice", "treaty_statement_for_w2_wages": "treaty_wages",
-        "schedule_eic_needed": "schedule_eic",
-        "care_provider_needed": "care_providers", "care_statement_needed": "care_persons_statement",
-        "dependents_statement_needed": "dependents_statement", "school_details_needed": "taxpayer.schools",
-        "vehicle_number_needed": "vehicle_number", "dual_status_statement_withholding": "withholding_beside_25d"}
-    assert settled.keys() == _SETTLED
-    seen = Counter()
-    for name in [*COMPUTED, *RETURNS]:
-        given = packet(name)
-        there = {*keys(given), *by_hand(given), *asked(given), *(each.code for each in given.statements)}
-        there |= {re.sub(r"^\w+\.schools$", "taxpayer.schools", key) for key in there}
-        for note in material(name)[2].notes:
-            if note.code in settled:
-                assert settled[note.code] in there, (name, note.code)
-                seen[note.code] += 1
+    assert SETTLED.keys() | SETTLED_2026.keys() == _SETTLED
+    assert settled_in(map(packet, [*COMPUTED, *RETURNS])) == SETTLED.keys()
+
+
+def settled_in(packets):
+    seen = set()
+    for given in packets:
+        there = {*keys(given), *by_hand(given), *(q.id for q in given.questions), *(each.code for each in given.statements)}
+        for note in given.computed.notes:
+            if note.code in _SETTLED:
+                assert (SETTLED | SETTLED_2026)[note.code] in there, note.code
+                seen.add(note.code)
             else:
                 assert note in given.notes
-    assert seen.keys() == settled.keys()
+    return seen
 
 
 # ── a resident's return, place by place ──────────────────────────────────────
@@ -1569,6 +1617,17 @@ def test_item_l_is_for_an_exemption():
         given = packet(name)
         assert (waits(given, "sched_oi").keys() & both) == (both if exempt else set()), name
         assert ({"taxpayer.treaty_taxed_abroad", "taxpayer.treaty_competent_authority"} <= asked(given)) is exempt, name
+
+
+def test_each_row_of_item_l_has_the_months_of_its_article():
+    """Column (c): "the number of months in prior tax years for which you claimed an exemption from U.S. tax based on the
+    specified treaty article" (i1040nr p. 46). It is asked once for an article, and that can have two rows."""
+    lines = [f"treaty_{i}.months_claimed" for i in (1, 2)]
+    question, = (q for q in packet("two_treaty_rows").questions if q.id == "treaty_months_claimed")
+    assert question.params["articles"] == ["20"] and question.at == [CellAt(sheet="sched_oi", line=line) for line in lines]
+    given = packet("two_treaty_rows", {"taxpayer.treaty_months_claimed": [{"article": "20", "months": 17}]})
+    assert [words(given, "sched_oi")[line] for line in lines] == ["17", "17"]
+    assert [amounts(given, "sched_oi")[f"treaty_{i}.exempt_amount"] for i in (1, 2)] == [5000, 9000]
 
 
 def test_a_yes_on_schedule_oi_and_form_8843():

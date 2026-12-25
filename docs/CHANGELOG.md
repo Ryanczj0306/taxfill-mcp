@@ -476,7 +476,15 @@ person checks, signs and files.
   - The last row of the EIC Table gives the credit in the table's own note, and none from the end on. The cents of a couple's
     excess Social Security tax are added before rounding. The box about the main home in the U.S. needs a yes from both
     spouses. A negative income no longer stops an itemized deduction without medical costs or gifts. These four hold for
-    2025 too, see the next two entries.
+    2025 too, see the next entries.
+- **The paper forms of a 2026 return, filled as an estimate.** Where the calculator works a 2026 return, core now fills its
+  federal forms too: which sheets go together, every word and box with its source, and the questions that only the paper
+  asks, typed on the official blanks and read back. A Schedule EIC, which has no pack, is named as missing. Every page is
+  stamped as planning only, and a form that the IRS has only as a draft says so. Nothing is to be signed, paid or mailed. The
+  steps say what to wait for: the papers of the year, each with the last day to send it, and the final forms. Compared cell
+  by cell with eight returns filled in by hand from the official forms by somebody who had not seen the program. No tool
+  answer changes. For 2025 too, Schedule OI now has the months claimed in earlier years in each row of item L, also where
+  wages and a scholarship are exempt under the same treaty article.
 - **Corrected for 2019 to 2026: the end of the earned income credit, in `calc` `eitc`, `estimate_refund` and
   `compare_scenarios`.** In the last $50 before the income limit the IRS's EIC Table has a note in place of a figure. Somebody
   whose earned income or adjusted gross income was in that row got a figure up to $3 too low, or up to $5 too high from the

@@ -573,9 +573,12 @@ def _forms_in(relation: str) -> set[str]:
 def _of_two_returns(relation: str, form: str, packet: Packet) -> bool:
     """Whether a relation holds a dual-status statement against a schedule of the return. The engine knows both main forms
     and not whose a schedule is: line 10 of the statement would have to repeat the return's Schedule 1. A nonresident's own
-    three schedules go with the Form 1040-NR, whichever of the two that is."""
+    three schedules go with the Form 1040-NR, whichever of the two that is. Line 12e of the return adds up the deductions of
+    both parts of the year, so it is not the total of Schedule A alone."""
     statement = {sheet.key for sheet in packet.sheets if sheet.role == "statement"}
     forms = _forms_in(relation) | {form}
+    if form == "sched_a" and "f1040.12e" in relation and packet.sheet("sched_a_nr") is not None:
+        return True
     return bool(statement & forms and forms - {"f1040", "f1040nr", "sched_a_nr", "sched_nec", "sched_oi"})
 
 
