@@ -8,7 +8,7 @@ from __future__ import annotations
 from datetime import date
 
 import pytest
-from test_estimate_facts_dec23 import US, _amount, _child, _estimate, _figures, _filer, _living_in, _says, _spouse
+from test_estimate_facts_dec23 import CLAIMABLE, US, _amount, _ans, _child, _estimate, _figures, _filer, _living_in, _says, _spouse
 from test_estimate_nonresidents_dec23 import arrival, in_us, nonresident, periods
 
 from taxfill_core import residency
@@ -672,3 +672,119 @@ def test_below_the_poverty_line_somebody_without_citizenship_can_have_the_credit
     # The exception ended with 2025 (P.L. 119-21, sec. 71302), and it never was one for citizens. EIC of 2026: 422.
     assert _figures(_estimate(_filer("single", me=card), 2026, **plan)) == (722,) * 3
     assert _figures(_estimate(_filer("single"), 2025, **plan)) == (689,) * 3
+
+
+# ── rules of past years, named with what they can bring ──────────────────────
+LATER = date(2026, 12, 24)
+
+
+def _past(profile, year, *, today=LATER, **income):
+    return estimate_refund(profile, year, IncomeSnapshot(**income), today=today)
+
+
+@pytest.mark.parametrize("year, filer, pay, extra, worth", [
+    # 2020: 1,200 + 600. 2021: 1,400.
+    (2020, ("single",), 18_000, {}, 1_800),
+    (2021, ("single",), 45_000, {}, 1_400),
+    # Head of household, 120,000: 5% of 7,500 is 375, off each payment of 2020: 1,700 - 375 = 1,325 and 1,200 - 375 = 825.
+    (2020, ("head_of_household", _child("2010-02-02")), 120_000, {}, 2_150),
+    # 2021, single, 78,000: (80,000 - 78,000) / 5,000 x 1,400 = 560.
+    (2021, ("single",), 78_000, {}, 560),
+    # 2021, a couple with a child and a parent, 155,000: (160,000 - 155,000) / 10,000 x 5,600 = 2,800. A parent counts in 2021 ...
+    (2021, ("married_filing_jointly", _child("2010-02-02"),
+            Dependent(name="Mum", relationship="parent", dob=date(1950, 1, 5), has_ssn=True, provenance=US)),
+     155_000, {"spouse": _spouse()}, 2_800),
+    # ... and not in 2020, where a child counts under 17 only: 2,400 + 1,200 and 500 + 600 for the younger one.
+    (2020, ("married_filing_jointly", _child("2010-02-02"), _child("2003-02-02")), 60_000, {"spouse": _spouse()}, 4_700),
+])
+def test_the_stimulus_payments_that_somebody_did_not_get_are_named(year, filer, pay, extra, worth):
+    est = _past(_filer(*filer, **extra), year, wages=pay, federal_withholding=pay // 8)
+    assert _says(est, "recovery rebate credit", f"up to ${worth:,}, less what you were paid")
+    assert est.low == est.point == est.high   # in words only
+    assert not _says(_past(_filer(*filer, **extra), 2022, wages=pay), "recovery rebate credit")
+
+
+def test_the_stimulus_payments_go_to_people_with_a_number_whom_nobody_can_claim():
+    single = dict(wages=18_000, federal_withholding=700)
+    assert not _says(_past(_filer("single", me=CLAIMABLE), 2020, **single), "recovery rebate")
+    assert not _says(_past(_filer("single", me={"tax_id": "999-88-0001"}), 2020, **single), "recovery rebate")
+    assert not _says(_past(_filer("single"), 2021, wages=80_000), "recovery rebate")   # nothing left from 80,000 on
+    # A couple with one number: one share, 1,200 + 600 and 1,400. Two separate returns: each its own.
+    one = _filer("married_filing_jointly", spouse=_spouse().model_copy(update={"tax_id": _ans("999-88-0002")}))
+    assert _says(_past(one, 2020, **single), "recovery rebate credit", "up to $1,800,")
+    assert _says(_past(one, 2021, **single), "recovery rebate credit", "up to $1,400,")
+    apart = _filer("married_filing_separately", spouse=_spouse())
+    assert _says(_past(apart, 2020, spouse=IncomeSnapshot(wages=20_000), **single), "recovery rebate credit", "up to $3,600,")
+    # A student on Form 1040-NR has none, but is told that the refund cannot be claimed any more.
+    student = _past(nonresident("Brazil", year=2021), 2021, wages=15_000, federal_withholding=2_000)
+    assert student.point > 0 and not _says(student, "recovery rebate")
+    assert student.assumptions[0].startswith("The time to claim a refund for 2021 is over")
+
+
+@pytest.mark.parametrize("year, today, last", [
+    (2019, LATER, "July 17, 2023"), (2020, LATER, "May 17, 2024"), (2021, LATER, "April 15, 2025"), (2022, LATER, "April 15, 2026"),
+    (2021, date(2025, 4, 15), None), (2022, date(2026, 4, 15), None), (2023, LATER, None), (2025, LATER, None),
+])
+def test_a_refund_that_cannot_be_claimed_any_more_is_said_first(year, today, last):
+    # IRC 6511(a) and (b)(2)(A), 6513(b): three years after the day the withheld tax counts as paid. Notice 2023-21 for the two
+    # years whose due date moved.
+    est = _past(_filer("single"), year, today=today, wages=100_000, federal_withholding=30_000)
+    assert est.point > 0 and est.assumptions[0].startswith("The time to claim a refund") == (last is not None)
+    assert last is None or last in est.assumptions[0]
+    if year in (2019, 2022):   # tax due, and nothing else to claim: no word
+        assert not _says(_past(_filer("single"), year, today=today, wages=100_000), "The time to claim a refund")
+
+
+def test_what_was_earned_in_2019_can_raise_two_credits():
+    # 2020, head of household, a child of 10, 9,000 earned: earned income credit 34% x 9,025 = 3,069 (at most 3,584), additional
+    # child tax credit 15% x 6,500 = 975 (at most 1,400). 200 withheld.
+    kid = _filer("head_of_household", _child("2010-02-02", lived_with_you=True))
+    est = _past(kid, 2020, wages=9_000, federal_withholding=200)
+    assert _figures(est) == (4_244,) * 3
+    assert _says(est, "earn more in 2019 than in 2020",
+                 "the earned income credit and the additional child tax credit", "up to $940 more")
+    # Three children, 10,000 earned. One amount of 2019 for both: with 19,330, where the first credit starts to fall, 6,660 -
+    # 4,511 (45% x 10,025) = 2,149 and 15% x 16,830 = 2,525 - 1,125 = 1,400.
+    three = _filer("head_of_household", *(_child(f"201{n}-02-02", lived_with_you=True) for n in (0, 2, 4)))
+    assert _says(_past(three, 2020, wages=10_000), "in 2019", "up to $3,549 more")
+    # 2021: the earned income credit only. No child, 5,000 earned: 15.3% x 5,025 = 769 of at most 1,502.
+    assert _says(_past(_filer("single"), 2021, wages=5_000), "in 2019 for the earned income credit (Pub.", "up to $733 more")
+    # Nothing to win at the full credit, and no such choice in 2022.
+    assert not _says(_past(_filer("single"), 2021, wages=11_000), "in 2019") and not _says(
+        _past(kid, 2022, wages=9_000), "in 2019")
+
+
+def test_unemployment_pay_of_2020_is_partly_free_of_tax():
+    # A couple with two children, 62,000 of wages and 8,000 of other income. 70,000 - 24,800 = 45,200, row 45,200-45,250: 1,975 +
+    # 12% x 25,475 = 5,032. Without the 8,000: 37,200, row 37,200-37,250: 1,975 + 12% x 17,475 = 4,072. 4,000 of child tax
+    # credit, 3,800 withheld.
+    joint = _filer("married_filing_jointly", _child("2013-04-04"), _child("2016-04-04"), spouse=_spouse())
+    est = _past(joint, 2020, wages=62_000, federal_withholding=3_800, other_income=8_000)
+    assert _figures(est) == (2_768,) * 3
+    assert _says(est, "$8,000 of other income", "$10,200 for each person", "up to $960 more")
+    # Single, 30,000 and 20,000: only 10,200 is free. 37,600: 987.50 + 12% x 27,750 = 4,318; 27,400: 3,094.
+    assert _says(_past(_filer("single"), 2020, wages=30_000, other_income=20_000), "other income", "up to $1,224 more")
+    # The income without that pay is 150,000 or more, or the year is another one: nothing.
+    assert not _says(_past(_filer("single"), 2020, wages=150_000, other_income=8_000), "unemployment")
+    assert not _says(_past(_filer("single"), 2021, wages=30_000, other_income=8_000), "unemployment")
+
+
+def test_benefits_paid_for_an_earlier_year_can_be_taxed_less():
+    # Single, 64, benefits 24,000 and 30,000 from an IRA: 11,300 is taxed. 41,300 - 15,750 = 25,550: 1,192.50 + 12% x 13,650 =
+    # 2,831. Without: 14,250, row 14,250-14,300: 1,192.50 + 12% x 2,350 = 1,475. 1,356 less.
+    ira = [RetirementDistribution(gross=30_000, taxable_amount=30_000, codes="7", ira_sep_simple=True)]
+    filer = _filer("single", born="1961-01-02")
+    est = _past(filer, 2025, retirement_distributions=ira, social_security_benefits=24_000, federal_withholding=2_500)
+    assert _figures(est) == (-331,) * 3 and _says(est, "$11,300 of the Social Security benefits", "Pub. 915", "up to $1,356 more")
+    assert not _says(_past(filer, 2025, wages=5_000, social_security_benefits=12_000), "paid for an earlier year")
+
+
+@pytest.mark.parametrize("pay, credit", [(232_000, 400), (260_000, 0)])
+def test_advance_child_tax_credit_payments_above_the_credit_are_owed(pay, credit):
+    # 2021, head of household, a child of 9: 2,000 less 5% of what is over 200,000. Up to half of 3,000 was paid in advance.
+    est = _past(_filer("head_of_household", _child("2012-02-02", lived_with_you=True)), 2021, wages=pay, federal_withholding=50_000)
+    assert _amount(est, "ctc_refundable_2021") == -credit
+    assert _says(est, "Letter 6419", "up to $1,500 for the children", "you owe the difference", "Part III")
+    two = _past(_filer("married_filing_jointly", _child("2012-02-02"), _child("2017-02-02"), spouse=_spouse()), 2021, wages=90_000)
+    assert _says(two, "Letter 6419", "up to $3,300 for the children")
+    assert not _says(_past(_filer("head_of_household", _child("2002-02-02")), 2021, wages=50_000), "Letter 6419")

@@ -66,7 +66,7 @@ from typing import Annotated, Any, Literal, NamedTuple
 
 from pydantic import BaseModel, BeforeValidator, ConfigDict, Field, PrivateAttr, model_validator
 
-from taxfill_core import dual_status, residency, residency_profile
+from taxfill_core import dual_status, past_years, residency, residency_profile
 from taxfill_core.benefit_status import BenefitStatus, benefit_answer, benefit_people, benefit_view, refunded_part
 from taxfill_core.calc import (
     FICA_STATUS_CHANGE,
@@ -113,6 +113,7 @@ from taxfill_core.estimate_nra import (
 from taxfill_core.filer_facts import (
     CLAIMABLE,
     CLAIMED,
+    NOBODY,
     FilerFacts,
     FilerView,
     apart_with_a_child,
@@ -1205,6 +1206,7 @@ _LEDGER_SLOTS: dict[str, str] = {
     "aotc_refundable": _OPERAND,
     "public_benefit_held_back": _OPERAND,   # P-023: the refunded part of the credits above that is not paid
     "net_ptc": _OPERAND,
+    "recovery_rebate": _OPERAND,   # in no figure: past_years asks what the credit can bring
     # the true-two-return MFS path folds the spouse's whole return into one row;
     # its effect is +amount (the spouse's bottom line adds directly), the one
     # exception to effect = -amount.
@@ -5389,7 +5391,8 @@ def _price(
     taxable_ss = 0
     if income.social_security_benefits > 0 and notes is not None:
         notes.add("ss_worksheet" if pack_tax.taxable_social_security is not None else "ss_worksheet_absent")
-    if income.social_security_benefits > 0 and pack_tax.taxable_social_security is not None:
+    if (income.social_security_benefits > 0 and pack_tax.taxable_social_security is not None
+            and facts.past != past_years.BENEFITS):
         ss_other_income = base + capital - half_se - adjustments
         ss_res = taxable_social_security(
             income.social_security_benefits,
@@ -5472,6 +5475,8 @@ def _price(
     if gift_above_agi:
         comp.append(gift_line(gift_above_agi))
     agi = total_income - half_se - sli - adjustments
+    if facts.past == past_years.UNEMPLOYMENT:
+        agi -= past_years.untaxed_unemployment(agi, [p.other_income for p in people], status == _MFJ and len(people) == 1)
     comp.append(_line("agi", label="Adjusted gross income (AGI)", amount=agi))
 
     # ── Deduction and taxable income ────────────────────────────────────────
@@ -5851,7 +5856,7 @@ def _price(
                 # 15% of earned income over $2,500). ODC never refunds, but the
                 # per-child cap bounds any leftover the way Schedule 8812 does.
                 actc_cap = int(ctc_cfg["additional_ctc_refundable_cap_per_child"]) * len(qc_ages)
-                ei_limit = irs_round(max(Decimal(0), Decimal("0.15") * (earned - 2500)))
+                ei_limit = irs_round(max(Decimal(0), Decimal("0.15") * (max(earned, facts.earned_2019) - 2500)))
                 actc_room = max(0, min(after_phaseout - used_ctc, actc_cap))
                 actc = min(actc_room, ei_limit)   # three or more children: also Part II-B, once the EITC is known
 
@@ -6058,13 +6063,15 @@ def _price(
     own_child = facts.has_child(year)
     barred = facts.claim >= CLAIMABLE and not (own_child and dobs[0] is not None and year - dobs[0].year >= 24)
     married_here = (mfs or married_for_eitc) and not (facts.separated and own_child)
-    if eitc_cfg and not nonresident and not dual_status and not married_here and not barred and earned > 0:
+    # What the credit goes by: the year's earned income, or that of 2019 where past_years asks what the choice can bring.
+    pay = {earned, max(earned, facts.earned_2019)} - {0}
+    if eitc_cfg and not nonresident and not dual_status and not married_here and not barred and pay:
         # Pub 596 Worksheet 1: investment income uses the NET capital gain (Form 1040
         # line 7, floored at 0) — the loss-limited `capital` figure — never the gross
         # positive short/long legs summed separately.
         eitc_investment_income = income.interest + income.dividends + max(0, capital)
         if eitc_investment_income <= int(eitc_cfg["investment_income_limit"]):
-            eitc = _eitc_amount(eitc_cfg, status, agi, earned, n_qc_eitc)
+            eitc = max(_eitc_amount(eitc_cfg, status, agi, amount, n_qc_eitc) for amount in pay)
             # IRC 32(c)(1)(E) and 32(m): the filer's SSN and, on a joint return, the spouse's too.
             no_ssn = _ssn_missing(income, status)[0]
             of_age = own_child or _childless_age(eitc_cfg, year, dobs)
@@ -6108,6 +6115,12 @@ def _price(
     if net_ptc:
         payments += net_ptc
         comp.append(_line("net_ptc", label="Less: net premium tax credit (Form 8962)", amount=-net_ptc))
+    if facts.past == past_years.REBATE and resident and (facts.claim == NOBODY or status == _MFJ):
+        persons = [d for d in deps if d.ssn is not False and (year == 2021 or d.child and d.age is not None and 0 <= d.age < 17)]
+        rebate = past_years.recovery_rebate(
+            year, status, agi, sum(n is not False for n in numbers[:2 if status == _MFJ else 1]), len(persons))
+        payments += rebate
+        comp.append(_line("recovery_rebate", label="Less: recovery rebate credit", amount=-rebate))
 
     # P-023: Schedule 3-A. Two taxes in the total are outside subtitle A, and Schedule 2 (2026) puts both in Section B,
     # which Schedule 3-A leaves out: the wage part of the Additional Medicare Tax (subtitle C) and the excise on excess
@@ -6524,7 +6537,8 @@ def estimate_refund(
                 niit_override=_NIIT_ZERO if 1 in niit_zero else None, spouses_apart_all_year=apart_all_year,
                 benefit_kind=benefit_sp.kind, aged=(aged[1], own_box and aged[0]),
                 facts=view.facts(_MFS, spouse=True)._replace(
-                    spouse_blind=own_box and blind[0], left_out=facts.left_out, child_ssns=facts.child_ssns),
+                    spouse_blind=own_box and blind[0], left_out=facts.left_out, child_ssns=facts.child_ssns, past=facts.past,
+                    earned_2019=facts.earned_2019),
                 other=self_income, other_owes_se_tax=0 not in nonresidents[0],
             )
             return rs, rp, local
@@ -7581,6 +7595,16 @@ def estimate_refund(
     open_notes = [
         _OPEN_FACTS[f].format(ptc_alien=ptc_alien, by=f"${abs(by):,} {'lower' if by < 0 else 'higher'}", whom=whom, born=born_words,
                               birth_year=year - 64, number=number, aotc_if=aotc_if, year=year) for f, by in open_facts.items()]
+    # Rules that no figure here holds, with what they can bring; and whether a refund can still be claimed at all.
+    year_pack = load_knowledge("federal", year, base_dir=knowledge_dir)
+    past_notes = past_years.notes(
+        year, view.facts(primary), outcomes[primary], partial(_with_facts, primary),
+        0 if nonresident else sum(snap.other_income for snap in joint_snapshots),
+        getattr(year_pack.credits, "earned_income_tax_credit", None))
+    over = past_years.last_day(year, year_pack.deadlines, today or date.today())
+    if over is not None and (high > 0 or past_notes):
+        assumptions.insert(0, over)
+    open_notes += past_notes
     assumptions.extend(open_notes)
     if income.spouse is not None and not spouse_split:
         # Never infer 'married' from income data: the spouse snapshot is IGNORED until
@@ -7641,13 +7665,9 @@ def estimate_refund(
                   "figure. Confirm each dependent's has_ssn."
             )
             assumptions.append(ssn_demotion_msg)
-    if "fully refundable" in labels:
-        assumptions.append(
-            "2021 ARPA Child Tax Credit applied ($3,600 under age 6 / $3,000 under 18, two-tier "
-            "phase-out, fully refundable) — this assumes a U.S. principal place of abode for more than "
-            "half of 2021, and advance CTC payments already received (Letter 6419) are NOT reconciled "
-            "here; they would reduce the credit left to claim."
-        )
+    if year == 2021 and (advance := past_years.advance_note(
+            [d.age for d in deps_shown if d.child and d.age is not None and d.ssn is not False])):
+        assumptions.append(advance)
     if "earned income tax credit (refundable, formula approximation)" in labels:
         assumptions.append(
             "EITC approximated by the formula (this year's pack carries no EIC Table rule); the official EIC "

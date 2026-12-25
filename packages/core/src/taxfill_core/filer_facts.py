@@ -77,6 +77,8 @@ class FilerFacts(NamedTuple):
     apart: bool | None = False  # a child at home and the spouse not: unmarried wherever section 7703 decides; None: not recorded
     immigrant: bool = False  # recorded as no U.S. citizen: below the poverty line the premium tax credit had an exception
     care_persons: int | None = None  # how many qualifying persons for care the profile leaves; None: it speaks against nobody
+    past: str = ""  # a rule of past_years taken as if it applied in full, to see what it can bring
+    earned_2019: int = 0  # the same for the choice to use what was earned in 2019
 
     def has_child(self, year: int) -> bool:
         """For the earned income credit a filer with a qualifying child: no limits of age, and an exception for separated
