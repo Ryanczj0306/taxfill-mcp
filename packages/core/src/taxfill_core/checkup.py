@@ -164,6 +164,7 @@ REASON_CODES = frozenset({
     "tax_lookup_differs",       # params: expected
     "age_or_blindness",         # the standard deduction with another number of those boxes; params: expected
     "itemized_on_return",
+    "itemized_over_state_tax_limit",    # params: limit, itemized (with the limit), expected (the standard deduction), and half
     "standard_deduction_larger",    # params: itemized, expected; the return itemizes less than the standard deduction
     "itemized_deduction_larger",    # params: standard, expected; the other way round
     "standard_deduction_differs",
@@ -1656,6 +1657,8 @@ class _Trace:
                 "questions": claimed or [f"{p}.{q}" for p in people for q in ("birth_date", "blind")]})
         if node == ("f1040nr", "12") and amount not in _standard_amounts(year):
             return Reason(code="treaty_standard_deduction_not_used", params={"itemized": amount, "expected": expected})
+        if self.status in (None, mine) and (limited := self._over_state_tax_limit(amount, expected)) is not None:
+            return limited
         if attached and attached == amount:
             return Reason(code="standard_deduction_larger", params={"itemized": amount, "expected": expected}) if (
                 amount < expected) else Reason(code="itemized_on_return")
@@ -1666,6 +1669,28 @@ class _Trace:
         if amount in _deductions(mine, year) and not claimed:
             return Reason(code="age_or_blindness", params={"expected": self.right(node)})
         return Reason(code="standard_deduction_differs", params={"expected": self.right(node)})
+
+    def _over_state_tax_limit(self, amount: int, expected: int) -> Reason | None:
+        """The return itemizes more state and local tax than counts (IRC 164(b)(6)), and without that the standard deduction is
+        larger. Where Schedule A was not entered, the amount has to be the one the answers give without the half limit."""
+        if self.main != "f1040":
+            return None
+        attached, used = self.filed.get("sched_a", "17"), self.filed.get("sched_a", "5e")
+        income, status = self.amount(("f1040", "11b")), self._limit_status()
+        if "sched_a" not in self.filed.forms and any(
+                n.code == "itemized_limits_while_married" and n.params["amount"] == amount for n in self.computed.notes):
+            told = self.facts.answers.get("taxpayer.itemized_amounts") or {}
+            paid = sum((told.get(k, 0) for k in ("state_local_tax", "real_estate_tax", "personal_property_tax")), Decimal(0))
+            paid += sum(state_tax_boxes([d for d in self.facts.documents if d.kind == "W-2"]).values(), Decimal(0))
+            used = min(irs_round(paid), salt_limit(law(self.computed.year).tax.salt_cap, income, self.computed.filing_status)[0])
+        elif attached != amount or used is None:
+            return None
+        limit = self._state_tax_limit(income)
+        itemized = amount - (used - limit)
+        if used <= limit or not itemized < expected < amount:
+            return None
+        return Reason(code="itemized_over_state_tax_limit", params={
+            "limit": limit, "itemized": itemized, "expected": expected, "half": status == "married_filing_separately"})
 
     def _while_married(self, amount: int) -> Reason | None:
         """The answer about the spouse that leaves another standard deduction than the one on the return, or none."""
@@ -3306,6 +3331,8 @@ _WHY = {
     "state_tax_limit": "The limit for state and local taxes is {limit}.",
     "state_tax_limit_reduced": "The limit for state and local taxes is {limit}.",
     "state_tax_limit_old": "The limit for state and local taxes is {limit}, not {old} as on the original return.",
+    "itemized_over_state_tax_limit": "The limit for state and local taxes is {limit}. With it my itemized deductions are "
+                                     "{itemized}, and the standard deduction of {expected} is larger.",
     "standard_deduction_larger": "The standard deduction of {expected} is larger than the itemized deductions of {itemized} on "
                                  "the original return.",
     "itemized_deduction_larger": "My itemized deductions of {expected} are larger than the standard deduction of {standard} on "

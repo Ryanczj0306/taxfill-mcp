@@ -543,7 +543,7 @@ test("every code the engine can send becomes a sentence in both languages", () =
     amount: "1.00", short_term: "1.00", long_term: "2.00", last_day: "2025-05-01", counted_from: "2026-04-15",
     children: 2, others: 1, people: 2, percent: 30, persons: ["dependent_1"], because: "resident_not_exempt", why: "article",
     statuses: ["H-1B"], kinds: ["qualified_dividends", "long_term_gain"], seems: true, answered: true, half: true,
-    ...Object.fromEntries(["on_return", "child_amount", "other_amount", "used", "cut", "old", "full", "income", "over", "threshold", "lowest", "standard",
+    ...Object.fromEntries(["on_return", "child_amount", "other_amount", "used", "cut", "old", "full", "income", "over", "threshold", "lowest", "exemption", "standard",
       "itemized", "each", "before", "after", "owed", "bill", "state_tax", "wages", "state_wages"].map((name) => [name, "1.00"])),
     income_code: "18", w2_code: "Q", year: 2025, op: "copy", places: "", limit: "40000.00",
     check: "1a", kind: "dividends", usual: 30, days: 86, needed: 90, window: 120,

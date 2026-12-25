@@ -306,6 +306,7 @@ export function makeWords(t: T, locale: string, { id, year, documents, interview
       ...(from ? [t("results.lines.origin", { source: from })] : []),
       ...(r.code.startsWith("child_credit_") && r.params.used != null ? [fill("diff.child_credit_used", r.params)] : []),
       ...(r.code === "state_tax_limit_reduced" && r.params.half ? [t("diff.state_tax_limit_reduced.half")] : []),
+      ...(r.code === "itemized_over_state_tax_limit" && r.params.half ? [t("diff.itemized_over_state_tax_limit.half")] : []),
       ...(r.code === "state_tax_on_exempt_wages" && r.params.wages != null && r.params.state_wages != null ? [fill("results.lines.state_tax_sum", r.params)] : []),
       ...(r.params.seems ? [t("diff.seems")] : []),
     ]);

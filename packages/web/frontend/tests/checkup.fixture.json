@@ -523,6 +523,12 @@
     "standard"
    ],
    "itemized_on_return": [],
+   "itemized_over_state_tax_limit": [
+    "expected",
+    "half",
+    "itemized",
+    "limit"
+   ],
    "line_left_out": [
     "about",
     "amount",

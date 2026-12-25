@@ -215,6 +215,10 @@ export const returnCheck: Record<keyof typeof english, string> = {
   "diff.tax_lookup_differs": "按报税表上的应税收入，税额应该是 {expected}。",
   "diff.age_or_blindness": "标准扣除对 65 岁或失明的计算似乎不同。按你的回答是 {expected}。",
   "diff.itemized_on_return": "报税表用的是分项扣除，这里的数字用的是标准扣除。",
+  "diff.itemized_over_state_tax_limit":
+    "报税表的分项扣除里，州税和地方税超过了能算的数额。这里的上限是 {limit}。按这个上限，分项扣除是 {itemized}，标准扣除更多，是 {expected}。",
+  "diff.itemized_over_state_tax_limit.half":
+    "已婚而没有合报的人只能用上限的一半，用“户主”身份的人也一样。",
   "diff.standard_deduction_differs": "这种报税身份的标准扣除应该是 {expected}。",
   "diff.no_standard_deduction_split_year":
     "分成两段的年度没有标准扣除（Standard deduction），只能用分项扣除（Itemized deductions），比如州所得税。依据是国税局第 519 号出版物（Publication 519）第 6 章。",

@@ -276,6 +276,8 @@ export const results: Record<keyof typeof en, string> = {
   "head.tax_lookup_differs": "按你报税表上的应税收入，税额是 {expected}，而报税表上是 {was}。",
   "head.age_or_blindness": "标准扣除对 65 岁或失明的算法好像不同：报税表上是 {was}，按你的回答是 {expected}。",
   "head.itemized_on_return": "你的报税表用的是 {was} 的分项扣除，这里用的是 {now}。",
+  "head.itemized_over_state_tax_limit":
+    "你的报税表用了 {was} 的分项扣除。州税和地方税的上限是 {limit}，按这个上限，分项扣除是 {itemized}，标准扣除更多：{now}。",
   "head.standard_deduction_larger": "你的报税表用了 {itemized} 的分项扣除，而标准扣除更多：{expected}。",
   "head.itemized_deduction_larger": "你的报税表用了 {standard} 的标准扣除，而分项扣除更多：{expected}。",
   "head.standard_deduction_differs": "报税表上的标准扣除是 {was}，这种报税身份应该是 {expected}。",

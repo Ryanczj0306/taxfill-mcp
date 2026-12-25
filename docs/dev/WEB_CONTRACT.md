@@ -955,6 +955,7 @@ Rules
   |---|---|
   | `state_tax_limit`, `state_tax_limit_old` | `limit`; the second also `old`, the limit of the years before that the return used |
   | `state_tax_limit_reduced` | `limit` = `full` less `cut`; `cut` = `percent` of `over`, and `over` = `income` less `threshold`; never below `lowest`; `half`: a separate return, half of it |
+  | `itemized_over_state_tax_limit` | `limit`; `itemized`: what the return itemizes with that limit; `expected`: the standard deduction, which is larger; `half`: the limit of a married person without a joint return |
   | `standard_deduction_larger`; `itemized_deduction_larger` | `itemized`; `standard`: what the return has, and `expected` |
   | `preferential_rates_not_used` | `expected`, `kinds` (`qualified_dividends`, `long_term_gain`) |
   | `senior_deduction_not_used` | `amount`, `each`, `people`, `questions` (the birth dates) |
@@ -1550,7 +1551,7 @@ the stored file cannot be read; it can still be deleted.
   | `amount`, `limit`, `short_term`, `long_term`, `refund`, `paid`, `owed`, `before`, `after`, `difference` (without its sign), the other `expected` | money; `last_day`, `counted_from`, `test_met_on`, `paid_on`, `filed_on`, `due`, `joint_choice_until`, `until` are dates |
   | `statuses`; `about`; `kinds`; `because` | names of visas; `about.<x>`; `head.kind.<kind>`; `results.fica.because.<x>` |
   | `check`; `kind` of `treaty_rate_not_claimed` and `treaty_rate_not_covered` | `doccheck.name.<check>`; `treaty_income.<kind>` |
-  | `seems`, `half`, `used` of the child credit | a sentence more after the reason: `diff.seems`, `diff.state_tax_limit_reduced.half`, `diff.child_credit_used`. `answered` picks one of two headlines |
+  | `seems`, `half`, `used` of the child credit | a sentence more after the reason: `diff.seems`, `diff.state_tax_limit_reduced.half`, `diff.itemized_over_state_tax_limit.half`, `diff.child_credit_used`. `answered` picks one of two headlines |
   | `old`, `exemption`, `full`, `cut`, `over`, `threshold`, `lowest`, `standard`, `itemized`, `each`, `on_return`, `child_amount`, `other_amount`, `used`, `bill`, `state_tax`, `wages`, `state_wages`; `income` of `state_tax_limit_reduced` | money as well. `percent`, `usual`, `children`, `others`, `people`, `days`, `needed`, `window` are numbers. The list is `_MONEY` in `checkup_view.py`; a test puts every param into one kind |
   | the amount of a line in `count_lines` | a whole number, without a dollar sign, where it is shown and where it is typed |
   | `year` of `student_arrival_in_time` | `from_year` |

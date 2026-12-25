@@ -103,6 +103,30 @@ def test_itemized_deductions_below_the_standard_deduction_of_the_return(tmp_path
         assert [(r.code, r.params) for d in found.line_diffs if d.line == "12e" for r in d.reasons] == [(code, params)], name
 
 
+def test_the_limit_for_state_taxes_behind_a_standard_deduction(tmp_path):
+    # 28,000 of property tax count up to 20,000 (IRC 164(b)(6)(B)), and 23,625 are more. 66,375 -> 1,700 + 5,742 + 22% x 1,525 =
+    # 7,778 with the row's middle. The return took 28,000: 62,000 -> 1,700 + 12% x 45,025 = 7,103, so 675 less come back.
+    given = married_head(tmp_path / "head", 28000, wages=90000, withheld=9000)
+    lines = {f"l{n}": x.amount for n, x in compute_return(given).forms["f1040"].items()}
+    assert (lines["l12e"], lines["l16"], lines["l34"]) == (23625, 7778, 9000 - 5578)
+    lines |= dict(l12e=28000, l14=28000, l15=62000, l16=7103, l18=7103, l22=4903, l24=4903, l34=4097, l35a=4097)
+    half = {"limit": 20000, "itemized": 20000, "expected": 23625, "half": True}
+    whole = {"5b": 28000, "5d": 28000, "5e": 28000, "7": 28000, "17": 28000}
+    for schedules in ({"sched_a": whole}, None):  # and where Schedule A was not entered
+        found = run(filed(status="hoh", schedules=schedules, **lines), given)
+        assert found.totals.difference == -675
+        assert causes(found)["f1040.12e"] == [("itemized_over_state_tax_limit", half)]
+    # Gifts that nobody entered here leave more than the standard deduction also with the limit: that is not the reason.
+    more = {**whole, "11": 5000, "14": 5000, "17": 33000}
+    found = run(filed(status="hoh", schedules={"sched_a": more}, **{**lines, "l12e": 33000}), given)
+    assert causes(found)["f1040.12e"] == [("itemized_on_return", {})]
+    # Somebody unmarried: 41,000 leave 40,000 with the limit, more than the standard deduction too.
+    alone = common.facts(common.w2("90000", "9000"))
+    found = run(filed(schedules={"sched_a": {**whole, "5b": 41000, "5d": 41000, "5e": 41000, "7": 41000, "17": 41000}},
+                      l1a=90000, l1z=90000, l9=90000, l11a=90000, l11b=90000, l12e=41000), alone)
+    assert causes(found)["f1040.12e"] == [("itemized_on_return", {})]
+
+
 # ── the First-Year Choice of a return that was sent ──────────────────────────
 def changed_status(country, since):
     """F-1 until September 30, 2025, H-1B from October 1, here to this day. 92 days count in 2025, so 2026 needs 183 - 92/3 =
