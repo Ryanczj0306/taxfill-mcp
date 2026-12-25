@@ -75,6 +75,7 @@ for (const [language, texts] of [["en", en], ["zh", zh]] as const)
         "questions_without_w2"] as const) {
         filed.sheet = structuredClone(ROUTES[story]);
         await open("/settings", texts["settings.title"]);
+        await page.reload(); // or the page shows the sheet of the story before until this one is there
         await open("/returns/r_a/questions", texts["checkup.part.questions"]);
         // The answers given before stand folded, with headings of their own.
         const earlier = page.locator("main details > summary", { has: page.getByRole("heading", { level: 2 }) });
