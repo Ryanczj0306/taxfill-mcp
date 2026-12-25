@@ -104,3 +104,35 @@ def test_a_spouse_who_itemizes_on_an_own_return(facts, figures, words):
     est = _estimate(_head(2025, spouse=_nonresident_spouse(), **facts), 2025, **AT_WORK,
                     spouse=IncomeSnapshot(wages=5_000, itemized_deductions=4_000))
     assert _figures(est) == figures and _says(est, *words)
+
+
+# ── age and blindness ────────────────────────────────────────────────────────
+OLD_ABROAD = _abroad(dob=date(1950, 1, 1), claimed_as_dependent=False)
+CHART = ("The law gives each the amount of married people", "With the chart the result is")
+
+
+@pytest.mark.parametrize("year, facts, spouse, figures, chart", [
+    # The filer is 75. IRC 63(f)(3) has the higher amount for somebody "who is not married", by section 7703 (63(g)): 1,600 and
+    # not 2,000. 60,000 - 25,225 = 34,775, tax 3,833 (row 34,750 to 34,800), less 2,200: 4,367. By the chart 34,375, 3,785: 4,415.
+    (2025, dict(born="1950-01-01"), IDLE, (4_367, 4_367, 4_415), True),
+    # 2026: 1,650 and 2,050. 34,200, tax 1,770 + 12% x 16,525 = 3,753: 4,447. By the chart 33,800, 3,705: 4,495.
+    (2026, dict(born="1950-01-01"), IDLE, (4_447, 4_447, 4_495), True),
+    # The spouse is 75 and has no income: "if an additional exemption is allowable ... for such spouse under section 151(b)"
+    # (63(f)(1)(B)). The same 1,600. Pub. 501 (2025), p. 23, has it for a separate return; the instructions, p. 33, have none: 4,175.
+    (2025, dict(spouse=OLD_ABROAD), IDLE, (4_175, 4_367, 4_367), True),
+    # Blind as well: 3,200. 33,175, tax 3,641: 4,559.
+    (2025, dict(spouse=_abroad(dob=date(1950, 1, 1), claimed_as_dependent=False, blind=True)), IDLE, (4_175, 4_559, 4_559), True),
+    # Somebody can claim the spouse as a dependent: no exemption, so nothing is added.
+    (2025, dict(spouse=_abroad(dob=date(1950, 1, 1), claimed_as_dependent=True)), IDLE, (4_175,) * 3, False),
+    # Six months apart: unmarried there, so 2,000 for the filer and nothing for the spouse. The 6,000 of IRC 151(d)(5): 5,135.
+    (2025, dict(APART, born="1950-01-01", spouse=OLD_ABROAD), IDLE, (5_135,) * 3, False),
+])
+def test_age_and_blindness_of_a_married_head_of_household(year, facts, spouse, figures, chart):
+    est = _estimate(_head(year, **facts), year, **AT_WORK, spouse=spouse)
+    assert _figures(est) == figures and _says(est, *CHART) == chart
+
+
+def test_nobody_said_whether_the_old_spouse_has_income():
+    # Low end: the spouse itemizes. High end: no income, so 1,600 more.
+    est = _estimate(_head(2025, spouse=OLD_ABROAD), 2025, **AT_WORK)
+    assert _figures(est) == (1_337, 4_175, 4_367) and _says(est, "had no income, files no return", "$192 higher")

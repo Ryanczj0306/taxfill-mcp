@@ -967,6 +967,10 @@ person checks, signs and files.
     apart with an own child at home. Where nobody gave the spouse's amounts, the estimate said nothing about it: with $60,000 of
     wages and one child $4,175 back, now $1,337 to $4,175 with the reason. An empty `income.spouse` settles it. Living apart from a
     nonresident spouse who itemizes no longer costs the deduction: $3,672 back, now $4,074.
+  - *Age 65 and blindness* add $1,600 each for 2025 and $1,650 for 2026, the amount of married people (IRC 63(f)(3) and (g)): 75 years
+    old, $60,000 of wages, one child: $4,415 back, now $4,367. A spouse of 75 without income whom nobody can claim adds the
+    same (IRC 63(f)(1)(B)): $4,175 back, now $4,367. A sentence has the figure by the chart of the instructions. After six months
+    apart with an own child at home the $2,000 and $2,050 stay.
   What to do: if this is you, ask for the estimate again.
 - **The checkup of a return that was sent gives the right reason for a deduction.** It said that itemized deductions "come to more"
   also where they are less, for example $6,000 against a standard deduction of $23,625 that is not open because the spouse itemizes

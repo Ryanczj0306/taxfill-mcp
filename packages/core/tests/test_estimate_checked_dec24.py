@@ -368,8 +368,9 @@ def _f2_spouse(year):
     # home in its last six months, "shall not be considered as married". 2025, wages 60,000, 6,000 withheld: 36,375 taxable,
     # 4,025, less 2,200 for the child: 4,175. Overtime of 5,000 (IRC 225(e) asks 7703): 31,375, 3,425: 4,775.
     (2025, 1985, {"qualified_overtime_premium": 5_000}, 1_337, 4_175, 4_775),
-    # 70 years old: 2,000 more of standard deduction, 34,375, 3,785: 4,415. The 6,000 of IRC 151(d)(5): 28,375, 3,065: 5,135.
-    (2025, 1955, {}, 1_337, 4_415, 5_135),
+    # 70 years old: 1,600 more of standard deduction while married (63(f)(3) and (g)), 34,775, 3,833: 4,367. Unmarried 2,000, and
+    # the 6,000 of IRC 151(d)(5): 28,375, 3,065: 5,135.
+    (2025, 1955, {}, 1_337, 4_367, 5_135),
     # Care: 20% of 3,000 = 600 (IRC 21(e)(4)). Student loan interest: 2,000 x 12% = 240 (IRC 221(e)(3)).
     (2025, 1985, {"dependent_care_expenses": 3_000, "dependent_care_persons": 1}, 1_337, 4_175, 4_775),
     (2025, 1985, {"student_loan_interest_paid": 2_000}, 1_337, 4_175, 4_415),
@@ -396,7 +397,8 @@ def test_apart_from_a_nonresident_spouse_a_parent_is_unmarried_where_section_770
         assert _figures(est) == (low, married, unmarried)
         assert _says(est, "did not live in your home in the last six months", f"${unmarried - married:,} higher")
     # A nephew is no child in the meaning of that rule (IRC 152(f)(1)); but the earned income credit has its own from 2021.
-    assert _figures(ask("nephew", spouses_lived_apart_all_year=True)) == (low, married, married)
+    assert _figures(ask("nephew", spouses_lived_apart_all_year=True)) == (
+        low, married, 4_415 if born == 1955 else married)   # the chart has 2,000 for every head of household
 
 
 def test_the_nonresident_spouse_ends_the_education_credit_also_for_who_lives_apart():

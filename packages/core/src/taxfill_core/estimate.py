@@ -4032,6 +4032,11 @@ _OPEN_FACTS = {
     "spouse_died":
         "Your spouse died in the year of the 65th birthday. A person counts as 65 from the day before that birthday on. This "
         "estimate takes it that your spouse died earlier; if not, the result is {by}. Record the day (household.spouse_died_on).",
+    "age_head":
+        "For age 65 and blindness the law and the instructions for Form 1040 differ when a head of household is still married. The "
+        "law gives each the amount of married people, ${age_each:,}, and counts your spouse too if your spouse has no income and "
+        "is nobody's dependent (IRC 63(f) and (g)); this estimate follows it. The chart for the standard deduction has ${age_chart:,} "
+        "for every head of household, and nothing for the spouse. With the chart the result is {by}.",
     "spouse_box":
         "On a separate return your spouse's age or blindness raises your standard deduction only if your spouse had no income, files no "
         "return and nobody can claim your spouse as a dependent. This estimate does not count it; if all three are true, the "
@@ -5874,13 +5879,24 @@ def _price(
     # The standard deduction, and the cash gifts beside it. 2020 took them off above AGI (Form 1040 line 10b), and both the
     # worksheet for social security benefits (line 6) and the one for student loan interest (line 3) subtract that line.
     resident = not (nonresident or dual_status)   # for the others it is what the treaty gives a student from India
-    std = standard_deduction(status, year, age_65_plus=sum(is_65) * resident, blind=(facts.blind + is_blind) * resident,
-                             knowledge_dir=knowledge_dir)
-    standard, std_citations = _Deduction(std.amount, "Less: standard deduction"), [std.citation]
+    head = status == "head_of_household"
+    std = standard_deduction(status, year, age_65_plus=sum(is_65[:1] if head else is_65) * resident,
+                             blind=(facts.blind + is_blind * (not head)) * resident, knowledge_dir=knowledge_dir)
+    whole = std.amount
+    if head and married_7703 and resident and (any(is_65) or facts.blind or is_blind):
+        # Married under section 7703 (IRC 63(g)): the amount of married people for age and blindness (63(f)(3)), and the spouse's
+        # own, once "an additional exemption is allowable to the taxpayer for such spouse" (63(f)(1)(B) and (2)(B)). The caller
+        # passes only a spouse without income whom nobody can claim. The chart and p. 33 of the instructions say otherwise.
+        extra = pack_tax.standard_deduction.additional_aged_or_blind
+        by_law = whole - (is_65[0] + facts.blind) * (extra.unmarried - extra.married) + (sum(is_65[1:]) + is_blind) * extra.married
+        if by_law != whole:
+            open_facts.add("age_head")
+            whole = whole if "age_head" in other_way else by_law
+    standard, std_citations = _Deduction(whole, "Less: standard deduction"), [std.citation]
     if facts.claim and resident:
         rule = credits_block.dependent_standard_deduction
         standard = _Deduction(dependent_deduction(
-            std.amount, status, year, rule=rule, knowledge_dir=knowledge_dir,
+            whole, status, year, rule=rule, knowledge_dir=knowledge_dir,
             earned=earned + (income.other_income if facts.scholarship else 0)),
             standard.label + " (limited: somebody can claim you as a dependent)")
         std_citations.append(Citation(**rule["citation"]))
@@ -7072,7 +7088,7 @@ def estimate_refund(
         spouse_nra = spouse_nra and not spouse_dual
         spouse_period = spouse_period_rule or spouse_dual if spouse_period is None else spouse_period
         facts = view.facts(self_status) if facts is None else facts
-        box = self_status == _MFS and may_box[1] and idle(income.spouse)
+        box = (self_status == _MFS or married_7703) and may_box[1] and idle(income.spouse)
         own_box = may_box[0] and idle(self_income)
         self_deps, spouse_deps = ([], deps) if _spouse_claims(self_nra, spouse_nra) else (deps, [])
 
@@ -7215,7 +7231,7 @@ def estimate_refund(
         married_hoh = status == "head_of_household" and married and not election
         # Your own amounts: nobody said what the spouse has.
         alone = status == _MFS and (_MFJ not in statuses or joint_by_choice)
-        box = alone and may_box[1] and "spouse_box"
+        box = (alone or married_hoh and hoh_spouse_nra) and may_box[1] and "spouse_box"
         return _priced_return(
             income, status, nonresident=self_nra, reading=self_reading, deps=deps, notes=sink,
             married_for_eitc=married_hoh and (hoh_spouse_nra or _apart_without_eitc(facts)), dual_status=self_dual,
@@ -8296,6 +8312,7 @@ def estimate_refund(
     year_pack = load_knowledge("federal", year, base_dir=knowledge_dir)
     own_itemized = (f"${income.itemized_deductions:,} recorded" if income.itemized_deductions and 0 not in by_treaty else
                     "none are recorded")
+    age_amounts = year_pack.tax.standard_deduction.additional_aged_or_blind
     itemize_head = (", also as head of household while you are still married (63(g)), although Form 1040 has that box only for "
                     "married filing separately") if "head_of_household" in outcomes else ""
     w2_why, w2_if = _w2_tax_words(joint_snapshots, year_pack.tax.employee_social_security,
@@ -8310,7 +8327,7 @@ def estimate_refund(
     open_notes = [_OPEN_FACTS[fact].format(
         by=f"${abs(by):,} {'lower' if by < 0 else 'higher'}", year=year, whom=whom, born=born_words, birth_year=year - 64,
         number=number, aotc_if=aotc_if, ptc_alien=ptc_alien, ptc_gap=ptc_gap, ptc_most=ptc_most, own_itemized=own_itemized,
-        w2_if=w2_if, w2_why=w2_why, itemize_head=itemize_head, treaty_pay=untold_pay[0].text if untold_pay[0] is not None else "",
+        w2_if=w2_if, w2_why=w2_why, age_each=age_amounts.married, age_chart=age_amounts.unmarried, itemize_head=itemize_head, treaty_pay=untold_pay[0].text if untold_pay[0] is not None else "",
     ) for fact, by in open_facts.items()]
     open_notes += [pay.text for pay in untold_pay if pay is not None and not pay.amount]
     # Rules that no figure here holds, with what they can bring; and whether a refund can still be claimed at all.
