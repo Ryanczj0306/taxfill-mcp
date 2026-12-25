@@ -300,7 +300,8 @@ person checks, signs and files.
   - Several copies of a form. The Schedules SE of two spouses and the Schedules C of several businesses are added up. Of
     several Forms 1116, Forms 8863, Schedules B, E or 1-A, the copy with the totals is checked.
   - A part that stays empty: Part II of Form 2441 when the employer's benefits used up the costs; line 41 of a Schedule E with
-    rentals only, where line 26 goes to Schedule 1; a part of Schedule B with no more than $1,500.
+    rentals only, where line 26 goes to Schedule 1 (`verify_form` no longer asks for it on the schedule alone, TY2023-2026); a
+    part of Schedule B with no more than $1,500.
   - A year with two residencies. The schedules are held against the return and not against the form that is only its
     statement, and the deductions of both parts are added.
   - Returns of two years in one filing: each goes with the schedules of its own year. Somebody with a Form 1040-NR is no
