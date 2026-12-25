@@ -248,6 +248,23 @@ def test_a_gain_against_last_years_loss():
         ("taxpayer", "capital_loss_carryover_short"), ("taxpayer", "capital_loss_carryover_long")}
 
 
+def test_losses_of_both_terms_are_carried_over():
+    # The worksheet for lines 6 and 14 can leave both. Line 7: -1,000. Line 15: 20,000 - 8,000 = 12,000. Line 16: 11,000.
+    # Taxable 91,000 + 11,000 - 15,750 = 86,250, of it 11,000 at 15% = 1,650. On 75,250 (middle 75,275): 5,578.50 + 22% x
+    # 26,800 = 11,474.50 -> 11,475. 13,125.
+    both = {"capital_loss_carryover_short": D(1000), "capital_loss_carryover_long": D(8000)}
+    given = [w2("91000", "14000"), sale(20000)]
+    said = {"other_items": ["capital_loss_carryover"], "sales_adjustments": False}
+    done = compute_return(facts(*given, **said, **both))
+    assert some(done, "sched_d", "6", "7", "14", "15", "16") == (1000, -1000, 8000, 12000, 11000)
+    assert some(done, "f1040", "7a", "15", "16") == (11000, 86250, 13125)
+    for name, amount in both.items():  # the second is still asked for when the first has an amount, or is all there is
+        other = ("taxpayer", next(x for x in both if x != name))
+        assert asked(facts(*given, **said, **{name: amount})) == {other}
+        assert asked(facts(*given, sales_adjustments=False, **{name: amount})) == {other}
+    assert codes(facts(*given, **said, **dict.fromkeys(both, D(0)))) == {"facts_contradict"}
+
+
 def test_the_printed_letter_and_the_term():
     # Form 8949: A and B are short-term, D and E long-term. The letter won over the ticked box and moved the tax.
     letter = lambda said, **kw: facts(  # noqa: E731
@@ -490,6 +507,22 @@ def test_education_credits():
     assert amounts(done, "f8863_2")["30"] == 2500 and amounts(done, "f8863_3") == {"31": 3000}
     assert done.boxes["f8863_3"] == ["23.no", "24.yes", "25.yes"]
     assert some(done, "f1040", "16", "19", "20", "22", "29", "34") == (15898, 1000, 3450, 11448, 1900, 5452)
+
+
+def test_no_line_about_a_student_is_printed_without_an_answer():
+    # Form 8863: "No—Stop!" stands at line 24, but line 23 comes before it and is printed too. After the line that stops,
+    # nothing is asked: the form skips to line 31.
+    said = {"other_items": ["education_costs"], "education_expenses": D(4000), **NUMBERS}
+    lines = [("aotc_claimed_four_years", True), ("half_time_toward_degree", False), ("finished_four_years", True),
+             ("drug_felony", True)]
+    assert asked(facts(w2("85000", "9000"), **said)) == {("taxpayer", name) for name, _ in lines}
+    printed = [["23.yes"], ["23.no", "24.no"], ["23.no", "24.yes", "25.yes"], ["23.no", "24.yes", "25.no", "26.yes"]]
+    for i, (name, stops) in enumerate(lines):
+        before = lines[:i]
+        if before:
+            assert asked(facts(w2("85000", "9000"), **said, **{name: stops})) == {("taxpayer", n) for n, _ in before}
+        done = compute_return(facts(w2("85000", "9000"), **said, **{n: not s for n, s in before}, **{name: stops}))
+        assert done.boxes["f8863"] == printed[i] and amounts(done, "f8863")["31"] == 4000
 
 
 def test_the_education_credits_phase_out():

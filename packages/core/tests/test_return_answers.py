@@ -7,7 +7,7 @@ from test_compute_facts import FAMILY, STUDENT, alien, couple, plain
 from hand_cases import TODAY, load, settle
 from taxfill_core.checkup import checkup_facts
 from taxfill_core.compute.questions import Question
-from taxfill_core.compute_return import all_questions
+from taxfill_core.compute_return import all_questions, compute_return
 from taxfill_core.entered_documents import create_document, delete_document
 from taxfill_core.filed_return import save_filed_return
 from taxfill_core.return_answers import (
@@ -64,6 +64,19 @@ def test_only_a_question_that_is_asked_and_only_a_fitting_answer(tmp_path):
             say(ws, question, value, person=person)
         assert caught.value.code == code and "ZZ" not in str(caught.value)
     assert ws.load_interview() == before
+
+
+@pytest.mark.parametrize("first, second", [("short", "long"), ("long", "short")])
+def test_losses_of_both_terms_are_answered_one_after_the_other(tmp_path, first, second):
+    _, _, ws = settle(load("rw01_single_68000"), tmp_path)
+    say(ws, "other_items", ["capital_loss_carryover"])
+    say(ws, f"capital_loss_carryover_{first}", "1000")
+    assert (q := shown(ws)[f"taxpayer.capital_loss_carryover_{second}"]).needed and q.state == "open"
+    assert not any(q.needed for q in say(ws, f"capital_loss_carryover_{second}", "8000").questions)
+    done = compute_return(checkup_facts(ws, today=TODAY).facts)
+    assert {n: done.forms["sched_d"][n].amount for n in ("6", "14", "16", "21")} == (
+        {"6": 1000, "14": 8000, "16": -9000, "21": 3000} if first == "short" else
+        {"6": 8000, "14": 1000, "16": -9000, "21": 3000})
 
 
 def test_a_change_in_another_window_is_a_conflict(tmp_path):

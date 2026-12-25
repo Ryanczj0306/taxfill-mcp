@@ -226,6 +226,12 @@ def care_credit(w: Work, care: Care, w2s: list[Any]) -> None:
 
 
 # ── Form 8863 ────────────────────────────────────────────────────────────────
+# In the form's order, each with the answer that says "Go to line 31", the lifetime learning credit. The form prints every
+# answer up to that one, so each of them is asked; what comes after it is not.
+_LINES_23_TO_26 = (("23", "aotc_claimed_four_years", True), ("24", "half_time_toward_degree", False),
+                   ("25", "finished_four_years", True), ("26", "drug_felony", True))
+
+
 def education(w: Work, members: list[Member]) -> None:
     """Both education credits: the nonrefundable part on Schedule 3 line 3, the refundable part on Form 1040 line 29."""
     s, form = w.s, "f8863"
@@ -261,10 +267,8 @@ def education(w: Work, members: list[Member]) -> None:
             if any(m.person == person and not m.has_ssn for m in members):
                 w.note("student_needs_a_work_number", person=person)
                 continue
-        # Lines 23 to 26: one wrong answer leaves the lifetime learning credit.
-        first = w.need("half_time_toward_degree", person) is not False and not any([
-            w.need("aotc_claimed_four_years", person), w.need("finished_four_years", person), w.need("drug_felony", person)])
-        (aotc if first else lifetime).append((person, spent))
+        stopped = any(w.need(question, person) is stops for _, question, stops in _LINES_23_TO_26)
+        (lifetime if stopped else aotc).append((person, spent))
     if not aotc and not lifetime:
         return None
     if aotc and w.need("credits_disallowed_before"):
@@ -338,9 +342,8 @@ def _check_education(w: Work, first: list[int]) -> None:
 
 def _why_not_first(w: Work, person: str, page: str) -> None:
     """Lines 23 to 26 as far as the first answer that leads to line 31."""
-    for name, question, stops in (("23", "aotc_claimed_four_years", True), ("24", "half_time_toward_degree", False),
-                                  ("25", "finished_four_years", True), ("26", "drug_felony", True)):
-        said = bool(w.says(question, person))
+    for name, question, stops in _LINES_23_TO_26:
+        said = w.says(question, person)
         w.s.tick(page, f"{name}.{'yes' if said else 'no'}")
         if said is stops:
             return
