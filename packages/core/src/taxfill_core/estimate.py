@@ -4039,9 +4039,9 @@ _OPEN_FACTS = {
         "of a couple's exemption, ${amt_half:,} (IRC 55(d)(1)), and this estimate follows it. Form 6251 has ${amt_head:,} for every "
         "head of household. With that the result is {by}.",
     "amt_state_tax":
-        "You entered itemized deductions, and no state tax is recorded. The alternative minimum tax (Form 6251) does not allow the "
-        "deduction for state and local taxes. If your total holds as much of them as the limit allows, the result is {by}. Record "
-        "them (W-2 box 17 in w2s, or other_state_local_taxes).",
+        "The alternative minimum tax (Form 6251) does not allow the deduction for state and local taxes. Of the itemized deductions "
+        "you entered, only what is in W-2 box 17 is known to be such tax. If your total holds as much of it as the limit allows, "
+        "real estate tax for example, the result is {by}. Record it (other_state_local_taxes; 0 if there is none).",
     "niit_apart":
         "The net investment income tax starts at an income of $200,000 here, because you lived apart from your spouse with your "
         "child at home, so the law does not take you as married (IRC 1411(b)(2) and 7703(b)). The regulation and the instructions "
@@ -6269,9 +6269,9 @@ def _price(
             known, block = _state_local_tax_paid(income), getattr(pack_tax, "salt_cap", None)
             limit = _salt_limit(block, agi, _MFS if married_separate or married_7703 else status)[0] if isinstance(block, dict) else known
             back = deduction if deduction <= known else min(known, limit)
-            if not known:   # the total can hold state tax, up to the limit
+            if income.other_state_local_taxes is None and back < min(deduction, limit):   # the total can hold more, up to the limit
                 open_facts.add("amt_state_tax")
-                back = min(deduction, limit) if "amt_state_tax" in other_way else 0
+                back = min(deduction, limit) if "amt_state_tax" in other_way else back
         if married_7703:   # a married head of household: Form 6251 has the exemption of an unmarried one
             open_facts.add("amt_55")
             amt_status = status if "amt_55" in other_way else _MFS

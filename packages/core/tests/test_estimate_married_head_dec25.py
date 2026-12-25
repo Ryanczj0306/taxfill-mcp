@@ -191,14 +191,18 @@ def test_the_alternative_minimum_tax_is_a_row_of_its_own(year, status, spouse, i
     assert any("Form 6251" in entry for entry in est.roadmap.returns_and_forms) == (more > 0)
 
 
-@pytest.mark.parametrize("told, more, low", [({"other_state_local_taxes": 45_000}, 332, 0), ({}, 0, -332)])
+@pytest.mark.parametrize("told, more, low", [
+    ({"other_state_local_taxes": 45_000}, 332, 0), ({}, 0, -332),
+    # Box 17 shows 5,000 of it. The total can hold real estate tax as well, and nobody said that it does not.
+    ({"w2s": [{"box1": "257300", "box17": "5000"}]}, 0, -332),
+    ({"w2s": [{"box1": "257300", "box17": "5000"}], "other_state_local_taxes": 0}, 0, 0)])
 def test_state_tax_in_an_itemized_total_counts_for_the_alternative_minimum_tax(told, more, low):
     # Unmarried, wages 257,300, 60,000 itemized: 197,300 at 15,912 + 24% x 93,950 = 38,460. With the limit of 40,000 added back:
     # 237,300 - 88,100 = 149,200, x 26% = 38,792. When nobody said what the total holds, the range has it.
-    est = _estimate(_filer(HOH, _kid(2025), born="1985-06-01"), 2025, wages=257_300, federal_withholding=50_000,
-                    itemized_deductions=60_000, **told)
+    est = _estimate(_filer(HOH, _kid(2025), born="1985-06-01"), 2025, federal_withholding=50_000, itemized_deductions=60_000,
+                    **{} if "w2s" in told else {"wages": 257_300}, **told)
     assert (_amount(est, "income_tax"), _amount(est, "alternative_minimum_tax"), est.low - est.point) == (38_460, more, low)
-    assert _says(est, "does not allow the deduction for state and local taxes", "$332 lower") == (not told)
+    assert _says(est, "does not allow the deduction for state and local taxes", "$332 lower") == (low < 0)
 
 
 # ── the choice of an earlier joint return to treat the spouse as a resident ──
