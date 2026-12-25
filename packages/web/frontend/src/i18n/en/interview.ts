@@ -230,27 +230,9 @@ export const interview = {
   "q.w2_box14.why": "Some state insurance contributions shown there are deductible taxes.",
   "q.hsa_coverage.name": "Health savings account",
   "q.hsa_coverage.prompt": "Does box 12 of any W-2 show code W?",
-  "q.hsa_coverage.prompt.code_w":
-    "Which months did you have the health plan for your health savings account, and whom did it cover?",
   "q.hsa_coverage.help":
     "Code W is money paid into a health savings account (HSA). If you see it, write which months you had the health plan for it, and whether the plan covered only you or your family.",
-  "q.hsa_coverage.help.code_w":
-    "A W-2 you entered has code W in box 12: money paid into a health savings account (HSA). Write the months, and whether the plan covered only you or your family.",
-  "q.hsa_coverage.none.code_w": "No such plan in {year}",
   "q.hsa_coverage.why": "An HSA needs one more form with the return, Form 8889.",
-  "q.ira_basis.name": "Traditional IRA",
-  "q.ira_basis.prompt": "Did you ever put already-taxed money into a traditional IRA, and what were all your traditional IRAs worth on December 31, {year}?",
-  "q.ira_basis.help": "Include SEP and SIMPLE IRAs. The already-taxed amount is on your last Form 8606, if you have one.",
-  "q.ira_basis.why": "It decides how much of a withdrawal is taxed.",
-  "q.employer_stock_sales.name": "Employer stock sales",
-  "q.employer_stock_sales.prompt": "Was any stock you sold from your employer, such as RSUs, ESPP or options?",
-  "q.employer_stock_sales.help": "Write which sales, and whether you have Form 3921 or 3922 or the vesting records.",
-  "q.employer_stock_sales.why": "Part of that income may already be on your W-2. Without this check it can be taxed twice.",
-  "q.dividend_boxes.name": "Dividend boxes 5 and 7",
-  "q.dividend_boxes.prompt": "What do box 5 and box 7 on each 1099-DIV show?",
-  "q.dividend_boxes.help": "Box 5 is Section 199A dividends, box 7 is foreign tax paid.",
-  "q.dividend_boxes.none": "Nothing in either box",
-  "q.dividend_boxes.why": "Each can lower the tax a little.",
   "q.none.option": "No",
 
   "q.filed_forms.name": "Forms filed before",

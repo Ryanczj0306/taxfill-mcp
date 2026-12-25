@@ -76,7 +76,7 @@ QUESTIONS: tuple[Question, ...] = (
     # In words. "none" is the neutral answer (is_none).
     *(_known(name, "words") for name in (
         "itemizable_items", "estimated_payments", "extension", "prior_year_overpayment_applied", "w2_box14",
-        "hsa_coverage", "ira_basis", "employer_stock_sales", "dividend_boxes")),
+        "hsa_coverage")),
     # From the profile's retirement_contributions, which the questionnaire does not ask.
     *(_known(name, "money", (0,)) for name in ("traditional_ira", "roth_ira", "hsa")),
     Question("any_w2", "yes_no", (True, False)),  # only when no Form W-2 is entered: is one missing, or was there none?

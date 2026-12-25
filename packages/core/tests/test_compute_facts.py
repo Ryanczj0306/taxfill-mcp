@@ -539,3 +539,12 @@ def test_nothing_is_written_and_no_answer_is_repeated(save, tmp_path):
     assert facts_from_workspace(ws, today=TODAY) == result
     assert before == {p: p.read_bytes() for p in tmp_path.rglob("*") if p.is_file()}
     assert "PRIVATE" not in json.dumps(result.model_dump(mode="json"))
+
+
+@pytest.mark.parametrize(("words", "sold"), [("none", False), ("RSUs sold in May", True)])
+def test_employer_stock_told_in_words_answers_the_question(save, words, sold):
+    # Another program keeps it in words: which sales, or "none".
+    profile, interview = plain()
+    profile["deductions_and_payments"]["2025"]["employer_stock_sales"] = a(words)
+    result = save(profile, interview, W2)
+    assert result.problems == [] and result.facts.answers["taxpayer.sold_employer_stock"] is sold

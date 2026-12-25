@@ -581,6 +581,7 @@ person checks, signs and files.
   - *Box 5 of Form 1099-DIV*, common with index funds, is worked out on Form 8995 for 2025. It stopped the return.
   - *Smaller words*: gifts to one person do not count; a payment marked for an extension is a request for more time; a CP2000 only
     proposes a change; a scholarship is not a student's own money when parents ask whether they can claim them.
+  - *Questions that no figure used* are gone: the months of an HSA plan, the basis of an IRA, and boxes 5 and 7 in words.
   - *Unlisted end of the questions entry*
 
 ### Not in this release

@@ -29,7 +29,6 @@ from taxfill_core.intake import (
 )
 from taxfill_core.presence import presence_years
 from taxfill_core.schemas.profile import Profile
-from taxfill_core.w2_codes import parse_box12
 from taxfill_web.countries import COUNTRIES, code_of
 from taxfill_web.errors import ApiError
 
@@ -662,20 +661,10 @@ def may_file_jointly(f: Facts) -> bool:
     return f.value("household", "marital_status") == "married" or _died_in_year(f)
 
 
-def reports_hsa(f: Facts) -> bool:
-    """An entered W-2 has code W in box 12."""
-    return any((p := parse_box12(boxes.get(key))) is not None and p[0] == "W"
-               for boxes in _on_paper(f, _mentions_w2) or () for key in ("12a", "12b", "12c", "12d"))
-
-
 def _paper_says(f: Facts, name: str) -> bool:
     """Whether the entered documents already answer this question. The form asks for every box as printed, so for these
-    three an empty box is one the paper leaves empty. With code W, the months and the kind of plan are still to ask."""
-    if name == "w2_box14":
-        return _on_paper(f, _mentions_w2) is not None
-    if name == "hsa_coverage":
-        return _on_paper(f, _mentions_w2) is not None and not reports_hsa(f)
-    return False
+    two an empty box is one the paper leaves empty. Code W stops the calculation, whatever the months and the plan are."""
+    return name in ("w2_box14", "hsa_coverage") and _on_paper(f, _mentions_w2) is not None
 
 
 # ── earlier years ────────────────────────────────────────────────────────────

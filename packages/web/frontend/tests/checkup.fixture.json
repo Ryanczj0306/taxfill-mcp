@@ -1237,12 +1237,6 @@
    "stored": true
   },
   {
-   "id": "dividend_boxes",
-   "control": "words",
-   "options": [],
-   "stored": false
-  },
-  {
    "id": "dividends_from_us_companies",
    "control": "yes_no",
    "options": [],
@@ -1295,12 +1289,6 @@
    "control": "yes_no",
    "options": [],
    "stored": true
-  },
-  {
-   "id": "employer_stock_sales",
-   "control": "words",
-   "options": [],
-   "stored": false
   },
   {
    "id": "estimated_payments",
@@ -1469,12 +1457,6 @@
    "control": "yes_no",
    "options": [],
    "stored": true
-  },
-  {
-   "id": "ira_basis",
-   "control": "words",
-   "options": [],
-   "stored": false
   },
   {
    "id": "itemizable_items",

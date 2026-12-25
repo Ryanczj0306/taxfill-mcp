@@ -85,7 +85,7 @@ export type Question = {
   optional_years?: number[];
   computed?: Record<string, YearCount>;
   notes?: Note[];
-  /** Other words for the same question: `code_w` when an entered W-2 shows code W. */
+  /** Other words for the same question: `couple` where two people can file together. */
   variant?: string;
   /** Recorded by another program in a way this page cannot change. */
   fixed?: boolean;

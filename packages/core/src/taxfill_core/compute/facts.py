@@ -39,7 +39,7 @@ _MARKERS = {
     "child_care": _mentions_dependent_care,
 }
 _WORDS = ("itemizable_items", "estimated_payments", "extension", "prior_year_overpayment_applied", "w2_box14",
-          "hsa_coverage", "ira_basis", "employer_stock_sales", "dividend_boxes")
+          "hsa_coverage", "employer_stock_sales")  # ira_basis and dividend_boxes say nothing that the documents do not
 _IRA_HSA = ("traditional_ira", "roth_ira", "hsa")
 # Where a box, or a ticked item, usually brings an amount on Form 1040 or a schedule. _NONRESIDENT_TOO: the lines of these
 # that a nonresident's interest, dividends and sales do not reach, so they have the same use on Form 1040-NR.

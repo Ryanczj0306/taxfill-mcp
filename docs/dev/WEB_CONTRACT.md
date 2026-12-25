@@ -219,7 +219,7 @@ Interview = {"revision": "...", "year": 2025,
   "steps": [{"id": "status" | "presence" | "household" | "states" | "documents" | "earlier", "state": "todo" | "started" | "done"}],
   "questions": [Question], "conclusion": Conclusion, "handled_later": ["tax_id", "address", "bank_account", ...]}
 Question = {"id": "visa_periods", "person": "taxpayer" | "spouse", "step": "status", "control": Control,
-  "state": "open" | "answered" | "unknown", "value": ... or null, "needed": bool, "fixed"?: true, "variant"?: "code_w" | "couple",
+  "state": "open" | "answered" | "unknown", "value": ... or null, "needed": bool, "fixed"?: true, "variant"?: "couple",
   "options"?: [code], "min"?, "max"?, "years"?: [2025, 2024, 2023], "optional_years"?: [2026],
   "activities"?: {"F-1": [code]}, "computed"?: {...}, "notes"?: [{"code", "params"}]}
 Conclusion = {"status": "resident" | "nonresident" | "dual_status" | "undetermined", "return_form": "1040" | "1040-NR"
@@ -239,8 +239,7 @@ dependents, somebody else files, a year's form not known), although the engine g
 make pointless is not in the list; its stored answer is kept and comes back when it matters again. "I don't know" on a
 list (visa periods, trips, states, dependents) sets the rows aside in `interview.json`, and `clear` brings them back.
 
-`variant` asks the same question in other words, `q.<id>.prompt.<variant>`: `hsa_coverage` has `code_w` when an entered
-W-2 shows code W. The page adds `running` to `marital_status` itself while `year_running`.
+`variant` asks the same question in other words, `q.<id>.prompt.<variant>`. The page adds `running` to `marital_status` itself while `year_running`.
 
 | Control | Value |
 |---|---|
@@ -295,8 +294,7 @@ shows an id it does not know with a general text.
 - Saying again what is stored changes nothing, provenance included. A changed row keeps the fields not asked about.
 - A tax year still running is counted up to today at every read, without saving; `optional_years` is the year after the
   tax year, for the First-Year Choice. The page shows it as an optional row, and the choice's text links to it.
-- An entered document answers for itself: `w2_box14`, `hsa_coverage` and `dividend_boxes` are not asked when every such
-  document is typed in, except `hsa_coverage` when one shows code W, for the months and who was covered. For this an
+- An entered document answers for itself: `w2_box14` and `hsa_coverage` are not asked when every such document is typed in. For this an
   empty box is read as empty on the paper, the one exception to "an empty box is not entered".
 - The `visa_periods` note `starts_after_first_entry` (`period`, `here_from`, `visa_from`) says that the list begins
   after the first entry.
