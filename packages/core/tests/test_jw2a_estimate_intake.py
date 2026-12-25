@@ -16,7 +16,7 @@ import pytest
 from pydantic import BaseModel
 
 from taxfill_core.calc import standard_deduction
-from taxfill_core.estimate import IncomeSnapshot, W2Facts, _salt_limit, estimate_refund
+from taxfill_core.estimate import _ITEMS_TO_COLLECT, IncomeSnapshot, W2Facts, _salt_limit, estimate_refund
 from taxfill_core import intake as intake_module
 from taxfill_core.intake import example_profile, intake_checklist
 from taxfill_core.knowledge import load_knowledge
@@ -534,6 +534,20 @@ def test_2a_a_nonresident_is_asked_the_schedule_a_form_1040_nr_items_only():
     assert "itemized_deductions" in items          # the only way the estimate deducts on this return
 
 
+def test_2a_box_14_a_states_fund_counts_on_both_schedules_and_a_private_plan_on_neither():
+    # Rev. Rul. 2025-4, holding 1: contributions that a state's leave law takes from the pay "are employee payments of State
+    # income tax", the first line of Schedule A (Form 1040-NR). Pub. 17 (2025) p. 97: "Employee contributions to private or
+    # voluntary disability plans aren't deductible." A flat occupational tax is no income tax.
+    resident = _filer(_doc("W-2"))
+    nonresident = _visa_filer("F-1", date(2024, 8, 1), {2024: 150, 2025: 340})
+    assert "leave contribution in W-2 box 14" in _dp_text(intake_checklist(nonresident, tax_year=YEAR), "itemizable_items")
+    for profile in (resident, nonresident):
+        box14 = _dp_text(intake_checklist(profile, tax_year=YEAR), "w2_box14")
+        assert "VPDI in California" in box14 and "LST in Pennsylvania" in box14 and "are not state income tax" in box14
+    for text in (_ITEMS_TO_COLLECT[0], IncomeSnapshot.model_fields["other_state_local_taxes"].description):
+        assert "VPDI" in text and "LST" in text
+
+
 def test_2a_a_dual_status_year_takes_the_resident_items_for_the_period_of_residence():
     # Arrived 2025-06-01 with no earlier U.S. days: a dual-status year. Instructions for Form 1040-NR (2025): "You
     # can't take the standard deduction even for the part of the year you were a resident alien"; "For the period
@@ -569,8 +583,6 @@ def test_2a_state_estimated_payments_count_by_the_date_paid_not_the_year_they_ar
         assert f"made during {YEAR}" in text and "by payment date" in text, field
         assert f"state refund from {YEAR - 1} applied to {YEAR}" in text, field
     assert "state tax paid when itemizing" not in _dp_text(cl, "estimated_payments")
-    from taxfill_core.estimate import _ITEMS_TO_COLLECT
-
     assert "state estimated payments made during the year (by payment date" in _ITEMS_TO_COLLECT[0]
 
 

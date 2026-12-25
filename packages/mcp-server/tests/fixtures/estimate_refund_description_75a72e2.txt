@@ -35,8 +35,9 @@ rejected):
   assumption names where it is reported for the profile's residency: Schedule OI for a
   nonresident, in parentheses on Schedule 1's other-income line for a resident alien),
   itemized_deductions? (only if itemizing; else standard deduction — NRAs itemize only),
-  other_state_local_taxes? (JW2a: state and local taxes paid beyond W-2 box 17 — box 14 disability or
-  family leave, box 19, state estimated payments, real estate tax, a value-based vehicle fee; never priced
+  other_state_local_taxes? (JW2a: state and local taxes paid beyond W-2 box 17 — a mandatory state
+  disability or family leave contribution in box 14 (not a private plan such as VPDI, nor a flat tax such
+  as LST), box 19, state estimated payments, real estate tax, a value-based vehicle fee; never priced
   alone), foreign_tax_paid? (1099-DIV box 7; named in the roadmap, the credit is NOT estimated)
 - Schedule 1-A (JF7, P.L. 119-21, TY2025-2028 — BELOW AGI, after the deduction; never pre_agi_adjustments
   or itemized_deductions): qualified_tips, qualified_overtime_premium (the FLSA premium half only),
