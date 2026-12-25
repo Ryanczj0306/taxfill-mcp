@@ -2010,9 +2010,15 @@ def test_jt5d_schedule_a_renumbers_the_gift_and_other_lines():
     assert {"16.type", "17"}.isdisjoint(f) and "16.type" in {pf.line for pf in old.fields}
     radio = [(pf.line, pf.on_state) for pf in new.fields if pf.group == "line18_limited"]
     assert radio == [("18.not_limited", "/1"), ("18.may_be_limited", "/2")]
-    # Line 18 is not a relation (the "Yes" answer prices it on the unposted worksheet); both legs are printed.
+    # Line 18 is not a relation (the "Yes" answer prices it on the unposted worksheet).
     assert not any(r.startswith("18 ==") for r in new.relations)
-    assert set(new.cross_form) == {"2 == f1040.11b", "18 == f1040.12e"}
+
+
+@pytest.mark.parametrize("year", [2023, 2024, 2025, 2026])
+def test_schedule_a_is_not_held_against_form_1040(year):
+    """Line 2 is empty without medical costs, and the total is not the deduction of Form 1040 when a filer who took the
+    standard deduction attaches Schedule A to a California return, or in a year with two residencies."""
+    assert _fed_pack(year, "sched_a").cross_form == []
 
 
 def test_jt5d_schedule_c_splits_the_address_and_line_16():

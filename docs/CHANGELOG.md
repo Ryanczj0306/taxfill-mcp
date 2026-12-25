@@ -293,6 +293,10 @@ person checks, signs and files.
 - **Form 1040 line 37 includes the estimated tax penalty.** The 2023-2026 Form 1040 and 1040-NR packs now check
   line 37 as the tax owed plus line 38, and the overpayment lines as the overpayment less line 38, as the Form 1040
   instructions direct; a return that added the penalty used to fail `verify_form`.
+- **Corrected: `verify_filing` no longer fails a correct Schedule A for TY2023, TY2024 and TY2026.** Two of its checks held
+  Schedule A against Form 1040: line 2 (which stays empty without medical costs) against the adjusted gross income, and the
+  total against the deduction (which differs in a year with two residencies, and when a filer who took the standard deduction
+  attaches a federal Schedule A to a California return). Both are gone, as in the TY2025 pack.
 - **A printed count is checked against its boxes (pitfall P-047).** `verify_form` and `verify_filing` read a form's
   printed math from the PDF for check boxes (ticked is 1) and typed numbers too, not for money lines only. The Delaware
   PIT-RES (2023-2025) and PIT-NON (2023) packs now compare "Enter number of boxes checked" with the 60-or-over boxes; a

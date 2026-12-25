@@ -154,9 +154,11 @@ relations:
   - "10 == 8e + 9"
   - "14 == 11 + 12 + 13"
   - "17 == 4 + 7 + 10 + 14 + 15 + 16"
-cross_form:
-  - "2 == f1040.11"                    # "Enter amount from Form 1040 or 1040-SR, line 11"
-  - "17 == f1040.12"                   # "Also, enter this amount on Form 1040 or 1040-SR, line 12"
+cross_form: []
+# 2026-12-24: no "2 == f1040.11", though line 2 prints "Enter amount from Form 1040 or 1040-SR, line 11": without medical
+# costs lines 1 to 4 stay empty, and a blank counts as zero, so the rule failed on every such return. No "17 == f1040.12"
+# either, for the reason the 2025 pack gives: the 2023 Form 540 booklet too has a filer who took the federal standard
+# deduction attach a federal Schedule A to the California return. A cross_form rule takes no guard.
 identity_fields: [name, identifying_number]
 signature: null                        # attachment-only schedule: no signature block of its own
 mailing: null                          # mailed inside the parent Form 1040 envelope
