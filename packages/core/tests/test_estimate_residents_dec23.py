@@ -255,7 +255,7 @@ def test_two_open_facts_together_count_for_both_ends():
     # earned nothing: 46,602, tax 5,357, the 3,443 left, 3,943.
     children = [_child(born) for born in ("2025-06-15", "2015-06-15", "2015-06-15", "2024-06-15")]
     est = estimate_refund(_filer("married_filing_separately", *children, spouse=_spouse()), 2025,
-                          _with_care(37_002, 500, 5_000, 3_000, dividends=4_600))
+                          _with_care(37_002, 500, 5_000, 3_000, dividends=4_600, qualified_dividends=0))
     assert (est.low, est.point, est.high) == (3_943, 6_050, 6_073)
     for alone in ("$217 lower", "$300 lower"):
         assert any(alone in line for line in est.what_would_change_it)
@@ -787,7 +787,7 @@ def test_the_refunded_education_credit_on_a_joint_return_and_without_a_date_of_b
 ])
 def test_a_small_foreign_tax_is_in_the_high_end(year, status, paid, by):
     couple = {"spouse": _spouse()} if status == JOINT else {}
-    income = IncomeSnapshot(wages=60_000, dividends=3_000, federal_withholding=6_000)
+    income = IncomeSnapshot(wages=60_000, dividends=3_000, qualified_dividends=0, federal_withholding=6_000)
     plain = estimate_refund(_filer(status, **couple), year, income).point
     est = estimate_refund(_filer(status, **couple), year, income.model_copy(update={"foreign_tax_paid": Decimal(paid)}))
     assert (est.low, est.point, est.high) == (plain, plain, plain + by)

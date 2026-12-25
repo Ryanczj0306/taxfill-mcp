@@ -4195,8 +4195,8 @@ def test_p018_niit_default_example_a_the_default_is_the_point_and_the_elected_fi
     # Example A (6013(g)): Alex, the U.S. citizen, owes NIIT on his own figures; the couple's
     # combined figure against $250,000 owes none. The default is always open, so it is the
     # point; the second election's $0 is reachable only in the first year Alex is subject.
-    income = IncomeSnapshot(wages=110_000, federal_withholding=20_000, interest=5_000, dividends=15_000,
-                            spouse=IncomeSnapshot(other_income=60_000, dividends=40_000))
+    income = IncomeSnapshot(wages=110_000, federal_withholding=20_000, interest=5_000, dividends=15_000, qualified_dividends=0,
+                            spouse=IncomeSnapshot(other_income=60_000, dividends=40_000, qualified_dividends=0))
     est = estimate_refund(_elected_couple(), 2023, income)
     default = niit(20_000, 130_000, _MFS_, 2023).niit
     elected = niit(60_000, 230_000, _MFJ_, 2023).niit
@@ -4220,7 +4220,7 @@ def test_p018_niit_default_example_b_the_second_election_is_not_available():
     # figures and this is not "the first taxable year ... in which the United States taxpayer
     # is subject to tax under section 1411" — the joint NIIT is $0, never the combined $1,596.
     income = IncomeSnapshot(wages=90_000, federal_withholding=12_000, interest=2_000,
-                            spouse=IncomeSnapshot(dividends=200_000))
+                            spouse=IncomeSnapshot(dividends=200_000, qualified_dividends=0))
     est = estimate_refund(_elected_couple(), 2023, income)
     assert niit(2_000, 92_000, _MFS_, 2023).niit == 0
     elected = niit(202_000, 292_000, _MFJ_, 2023).niit
@@ -4243,7 +4243,7 @@ def test_p018_niit_default_example_c_6013h_takes_the_lower_and_names_the_residen
     # couple takes the lower: $380.
     profile = _h1b_arrival_2025(filing_status=_ans(_MFJ_), spouse=Spouse(us_person=_ans(True), dob=_BORN))
     income = IncomeSnapshot(wages=70_000, federal_withholding=15_000, interest=4_000, capital_gain_long=20_000,
-                            dividends=30_000,
+                            dividends=30_000, qualified_dividends=0,
                             spouse=IncomeSnapshot(wages=150_000, federal_withholding=25_000, interest=10_000))
     est = estimate_refund(profile, 2025, income)
     elected = niit(64_000, 284_000, _MFJ_, 2025).niit
@@ -4269,7 +4269,7 @@ def test_p018_niit_default_example_c_bounds_when_the_arriving_spouse_owes_on_the
     # high end and the combined figure; the range prices the low end too.
     profile = _h1b_arrival_2025(filing_status=_ans(_MFJ_), spouse=Spouse(us_person=_ans(True), dob=_BORN))
     income = IncomeSnapshot(wages=90_000, federal_withholding=15_000, interest=4_000, capital_gain_long=20_000,
-                            dividends=30_000,
+                            dividends=30_000, qualified_dividends=0,
                             spouse=IncomeSnapshot(wages=150_000, federal_withholding=25_000, interest=10_000))
     est = estimate_refund(profile, 2025, income)
     elected = niit(64_000, 304_000, _MFJ_, 2025).niit
@@ -4328,7 +4328,7 @@ def test_p018_niit_default_either_keeps_the_elected_point_and_covers_both_readin
     profile = _h1b_arrival_2025(spouse=Spouse(us_person=_ans(True), dob=_BORN), filing_status=_ans(_MFJ_))
     profile.residency_facts.section_6013_election = _ans(True)
     income = IncomeSnapshot(wages=90_000, federal_withholding=15_000, interest=4_000, capital_gain_long=20_000,
-                            dividends=30_000,
+                            dividends=30_000, qualified_dividends=0,
                             spouse=IncomeSnapshot(wages=150_000, federal_withholding=25_000, interest=10_000))
     est = estimate_refund(profile, 2025, income)
     elected = niit(64_000, 304_000, _MFJ_, 2025).niit
@@ -4348,7 +4348,7 @@ def test_p018_niit_default_prices_the_joint_candidate_of_a_nonresident_spouse_to
     # only under IRC 6013(g), so its NIIT is the default too — the spouse's own facts classify
     # nonresident, so their separate return stays a 1040-NR's (no NIIT) either way.
     income = IncomeSnapshot(wages=200_000, federal_withholding=40_000, interest=20_000,
-                            spouse=IncomeSnapshot(wages=40_000, dividends=15_000))
+                            spouse=IncomeSnapshot(wages=40_000, dividends=15_000, qualified_dividends=0))
     est = estimate_refund(_us_filer_married(_nra_spouse()), 2023, income)
     default = niit(20_000, 220_000, _MFS_, 2023).niit
     elected = niit(35_000, 275_000, _MFJ_, 2023).niit
@@ -4371,7 +4371,7 @@ def test_p018_niit_default_a_dual_status_us_spouse_under_6013g_is_bounded():
     )
     profile = _h1b_arrival_2025(filing_status=_ans(_MFJ_), spouse=nra_spouse_2025)
     income = IncomeSnapshot(wages=150_000, federal_withholding=30_000, interest=10_000,
-                            spouse=IncomeSnapshot(dividends=40_000))
+                            spouse=IncomeSnapshot(dividends=40_000, qualified_dividends=0))
     est = estimate_refund(profile, 2025, income)
     yours = niit(10_000, 160_000, _MFS_, 2025).niit
     elected = niit(50_000, 200_000, _MFJ_, 2025).niit

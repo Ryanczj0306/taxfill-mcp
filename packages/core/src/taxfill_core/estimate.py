@@ -3697,6 +3697,10 @@ def _overwithheld_notes(
 # A fact that nobody recorded and that moves the result: what this estimate takes for it, the effect of the other answer
 # ({by}), and the field that settles it. The keys are those of BottomLineResult.open_facts.
 _OPEN_FACTS = {
+    "qualified_dividends":
+        "Qualified dividends are taxed less than others, and which part of yours is qualified is not recorded (Form 1099-DIV, box "
+        "1b). This estimate takes none of them as qualified. If all of them are, the result is {by}. Record box 1b in "
+        "qualified_dividends, 0 if it is empty.",
     "treaty_pay":
         "{treaty_pay} Nothing is recorded in treaty_exempt_income, so this estimate taxes all of the pay entered. If that contains "
         "the untaxed part, the result is {by}: record the amount. If Form 1042-S shows the untaxed part, box 1 of your Form W-2 "
@@ -5271,6 +5275,10 @@ def _price(
         if rest != income:
             citations.append(FLAT_TAX_SOURCE)
         income = rest
+    if (ordinary := sum(p.dividends for p in people or (income,) if "qualified_dividends" not in p.model_fields_set)) and income.dividends:
+        open_facts.add("qualified_dividends")
+        if "qualified_dividends" in other_way:
+            income = income.model_copy(update={"qualified_dividends": income.qualified_dividends + ordinary})
     pack = load_knowledge("federal", year, base_dir=knowledge_dir)
     pack_tax = pack.tax
     credits_block = pack.credits

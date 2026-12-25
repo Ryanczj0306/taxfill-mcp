@@ -1134,3 +1134,35 @@ def test_the_limit_on_investment_income_is_named_only_where_it_takes_a_credit():
     # Single without a child, 40 years, 35,000 in all: no credit with or without the limit.
     est = _estimate(_filer("single"), 2025, wages=15_000, interest=20_000)
     assert not _says(est, "No earned income credit") and not _says(est, "tax-exempt interest of more than")
+
+
+# ── dividends without box 1b of Form 1099-DIV ────────────────────────────────
+BOX_1B = "which part of yours is qualified is not recorded (Form 1099-DIV, box 1b)"
+
+
+@pytest.mark.parametrize("year, none, all_of_them", [
+    # Single, 60,000 of pay, 6,000 withheld, dividends 10,000. 2025: 54,250, tax 5,578.50 + 22% x 5,800 = 6,855; all qualified:
+    # 44,250 at 5,075, 4,100 up to 48,350 free, 15% of 5,900 = 885.
+    (2025, 6_000 - 6_855, 6_000 - 5_960),
+    # 2019: 57,800, 4,543 + 22% x 18,350 = 8,580; 47,800 at 4,543 + 22% x 8,350 = 6,380 and 15% of 10,000.
+    (2019, 6_000 - 8_580, 6_000 - 7_880),
+])
+def test_dividends_that_may_be_qualified_are_in_the_range(year, none, all_of_them):
+    income, today = dict(wages=60_000, federal_withholding=6_000, dividends=10_000), date(year + 1, 3, 1)
+    est = _past(_filer("single"), year, today=today, **income)
+    assert _figures(est) == (none, none, all_of_them) and _says(est, BOX_1B, f"${all_of_them - none:,} higher")
+    assert _figures(_past(_filer("single"), year, today=today, **income, qualified_dividends=0)) == (none,) * 3
+
+
+def test_who_is_asked_for_box_1b():
+    # Of a couple only the one without it. 120,000 of pay, 2,000 of qualified dividends and 10,000 of the spouse: 98,500 at
+    # 11,157 + 22% x 1,575 = 11,504, and 15% of 2,000. If the 10,000 are qualified too: 88,500 at 10,146, 8,200 up to 96,700
+    # free, 15% of 3,800 = 570.
+    couple, mine = _filer("married_filing_jointly", spouse=_spouse()), dict(wages=90_000, dividends=2_000, qualified_dividends=2_000)
+    est = _estimate(couple, 2025, spouse=IncomeSnapshot(wages=30_000, dividends=10_000), **mine)
+    assert _figures(est) == (-11_804, -11_804, -10_716) and _says(est, BOX_1B, "$1,088 higher")
+    given = _estimate(couple, 2025, spouse=IncomeSnapshot(wages=30_000, dividends=10_000, qualified_dividends=10_000), **mine)
+    assert _figures(given) == (est.high,) * 3
+    # A nonresident's dividends have one flat rate, and income without a tax has nothing to win.
+    assert not _says(_estimate(nonresident("Brazil"), 2025, wages=20_000, dividends=1_000), BOX_1B)
+    assert not _says(_estimate(_filer("single"), 2025, wages=9_000, dividends=500), BOX_1B)

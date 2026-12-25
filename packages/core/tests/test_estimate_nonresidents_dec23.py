@@ -351,7 +351,7 @@ def test_a_nonresident_spouses_dividends_have_the_flat_rate_and_the_citizens_do_
     assert "the profile has no place for your spouse's country" in note(est, "On your spouse's Form 1040-NR the dividends")
     # The citizen's own dividends of 1,000, not qualified, are in the brackets: 25,250, tax 2,795.
     own = estimate_refund(profile, 2025, IncomeSnapshot(
-        wages=40_000, federal_withholding=3_000, dividends=1_000, spouse=IncomeSnapshot()))
+        wages=40_000, federal_withholding=3_000, dividends=1_000, qualified_dividends=0, spouse=IncomeSnapshot()))
     assert ends(own) == (3_000 - 2_795,) * 3 and silent(own, "Form 1040-NR your") and silent(own, "Form 1040-NR the")
 
 
@@ -642,7 +642,7 @@ def test_the_rule_is_the_same_in_every_year(year, split, resident):
               "all of it, this estimate is owing about $612.")])
 def test_dividends_from_before_the_arrival_are_told_with_their_amount(country, words):
     profile = arrival(CAME_IN_MAY, in_us(y2023=0, y2024=0, y2025=234), citizenship_country=a(country))
-    income = IncomeSnapshot(wages=64_000, federal_withholding=7_940, dividends=800, itemized_deductions=2_400)
+    income = IncomeSnapshot(wages=64_000, federal_withholding=7_940, dividends=800, qualified_dividends=0, itemized_deductions=2_400)
     est = estimate_refund(profile, 2025, income)
     assert ends(est) == (-708,) * 3 and words in note(est, "The dividends of $800")
     assert silent(estimate_refund(profile, 2025, IncomeSnapshot(wages=64_000)), "The dividends of")
@@ -695,7 +695,7 @@ LEFT_DAYS = in_us(y2023=365, y2024=366, y2025=181)
 # ds02 of the hand cases: wages 60,000, 8,350 withheld, 220 of bank interest, 500 of dividends, 2,500 of state tax. A resident
 # until December 31: 60,720 - 15,750 = 44,970, tax 1,192.50 + 12% of 33,050 = 5,158.50, so 5,159: 3,191 back.
 DS02 = {"wages": 60_000, "federal_withholding": 8_350, "interest": 220, "bank_deposit_interest": 220, "dividends": 500,
-        "itemized_deductions": 2_500}
+        "qualified_dividends": 0, "itemized_deductions": 2_500}
 
 
 @pytest.mark.parametrize("more,low,words", [
