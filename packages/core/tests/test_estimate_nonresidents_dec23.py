@@ -671,8 +671,6 @@ def test_a_residents_return_for_a_year_without_31_days_is_questioned():
     (CAME_IN_MAY, in_us(y2025=245), None, 3_717,
      "Record the spouse's days in the U.S. in 2024 (household.spouse.residency_facts.days_in_us) to settle it."),
     (STUDENT, STUDENT_DAYS, None, 3_717, "Record the spouse's first entry into the U.S. (household.spouse.immigration.first_us"),
-    (CAME_IN_MAY, in_us(y2023=0, y2024=0, y2025=245), "1040_with_6013_election", 3_717,
-     "right if the election on your 2024 joint return still applies for 2025"),
 ])
 def test_the_same_holds_for_a_spouse_who_came_in_the_year(immigration, days, form, high, words):
     income = IncomeSnapshot(wages=70_000, federal_withholding=9_000, spouse=IncomeSnapshot(
@@ -683,6 +681,16 @@ def test_the_same_holds_for_a_spouse_who_came_in_the_year(immigration, days, for
         assert silent(est, "The spouse's own facts show a DUAL-STATUS year") and silent(est, "The range also prices that return")
     else:
         assert words in note(est, "The spouse's own facts show a DUAL-STATUS year") and silent(est, "Under NONRESIDENT rules")
+
+
+def test_the_choice_of_the_joint_return_before_goes_on_for_a_spouse_who_came_in_the_year():
+    # The same couple with a joint return for 2024 under the section 6013 choice, which goes on (IRC 6013(g)(3)): the spouse is a
+    # resident all year, 2,145 + 1,572 = 3,717. If the choice ended, the split year: 1,880.
+    income = IncomeSnapshot(wages=70_000, federal_withholding=9_000, spouse=IncomeSnapshot(
+        wages=25_000, federal_withholding=2_500, dividends=1_000, qualified_dividends=1_000))
+    est = estimate_refund(arrival(CAME_IN_MAY, in_us(y2023=0, y2024=0, y2025=245), form="1040_with_6013_election", married=True), 2025, income)
+    assert ends(est) == (1_880, 3_717, 3_717)
+    assert "If the choice ended, this estimate comes to a refund of about $1,880" in est.residency_caveat
 
 
 # ── B5: the year of a departure ──────────────────────────────────────────────

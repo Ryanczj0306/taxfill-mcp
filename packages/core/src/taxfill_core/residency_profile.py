@@ -106,6 +106,22 @@ def prior_year_form(profile: Any, year: int | None) -> str | None:
     return residency.prior_year_return_form(pf.return_forms, year)
 
 
+def earlier_choice(profile: Any, year: int | None) -> int | None:
+    """The year of the last joint return under the section 6013 choice, where nothing recorded says whether that choice still
+    goes on in ``year``. IRC 6013(g)(3): it applies "to all subsequent taxable years until terminated". A Form 1040-NR or a
+    dual-status return after it leaves nothing to go on; a Form 1040 does not. Three years back, as the return calculator."""
+    filed, facts = getattr(profile, "prior_filings", None), getattr(profile, "residency_facts", None)
+    if year is None or filed is None or (facts is not None and answered(facts.section_6013_election)):
+        return None
+    for before in range(year - 1, year - 4, -1):
+        form = residency.prior_year_return_form(filed.return_forms, before + 1)
+        if form == "1040_with_6013_election":
+            return before
+        if form in ("1040-NR", "dual_status"):
+            return None
+    return None
+
+
 def prior_year_resident(profile: Any, year: int | None) -> bool | None:
     """The TAXPAYER's prior-year residency fact for ``year``: PriorFilings.return_forms[year - 1] only (JF5b;
     never filed_years), read with the taxpayer's visa timeline and day counts — so a 'not_filed' prior year whose

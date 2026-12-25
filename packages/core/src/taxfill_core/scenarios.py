@@ -654,6 +654,8 @@ def compare_scenarios(
         def _how(s: ScenarioSpec) -> str:
             if elections[s.name].implied:
                 return "read from its confirmed married-filing-jointly status of a nonresident"
+            if elections[s.name].goes_on:
+                return f"taken as going on since the joint return for {elections[s.name].goes_on}"
             return "flagged" if s.us_resident_election is True else "recorded on the profile"
 
         kinds = {elections[s.name].kind for s in elected}

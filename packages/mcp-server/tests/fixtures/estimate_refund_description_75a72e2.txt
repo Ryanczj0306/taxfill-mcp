@@ -180,7 +180,10 @@ whichever the facts point to (a recorded election in a dual-status year gives bo
 an earlier 6013(g) election still in effect - unless the taxpayer's prior-year return is recorded
 as '1040_with_6013_election', which makes it IRC 6013(g): IRC 6013(g)(3), the election applies "to
 all subsequent taxable years until terminated", and 6013(h)(2) bars a second 6013(h); with that
-prior-year return and NO answer recorded for the year the election is NOT applied from that return
+prior-year return (up to three years back) and NO answer recorded for the year, a citizen or
+resident with a nonresident spouse is priced with the election going on, which closes head of
+household except after six months apart with an own child, and the range holds the figure if it
+ended; for a nonresident or dual-status taxpayer the election is NOT applied from that return
 alone (a confirmed joint status of a nonresident or dual-status taxpayer is still read as the
 election, JF5a) - an assumption
 and intake's household.section_6013_election ask whether it is still in effect). With no answer

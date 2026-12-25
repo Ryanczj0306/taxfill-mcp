@@ -980,6 +980,12 @@ person checks, signs and files.
     status: before, the estimate only said that it was not modeled. A married head of household has half of a couple's exemption (IRC
     55(d)(1)): on $190,000 of wages $591 more tax for 2025 and $583 for 2026, and the range holds the exemption that the form lists.
     Single with $100,000 of wages and a long-term gain of $700,000: $926 more. A nonresident's return is still without it.
+  - *An earlier choice to treat a nonresident spouse as a resident* goes on until it is ended (IRC 6013(g)(3)). Where a joint return
+    under it is recorded for one of the last three years, and nobody said whether it ended, the estimate no longer offers head of
+    household beside the nonresident spouse: with $80,000 of wages and one child $3,775 back, now $4,854 on a joint return, and
+    a sentence has the $3,775 for a choice that ended. Six months apart with an own child at home still open the status. If you
+    confirmed head of household all the same, the first sentence says what does not fit. `intake_checklist` asks and says the same.
+  - *A choice recorded beside head of household* after six months apart is no longer passed over: the spouse counts as a resident.
   What to do: if this is you, ask for the estimate again.
 - **The checkup of a return that was sent gives the right reason for a deduction.** It said that itemized deductions "come to more"
   also where they are less, for example $6,000 against a standard deduction of $23,625 that is not open because the spouse itemizes

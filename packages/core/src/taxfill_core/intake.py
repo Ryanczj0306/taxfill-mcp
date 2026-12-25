@@ -328,6 +328,34 @@ def _election_in_effect(profile: Profile, tax_year: int | None = None) -> bool:
     return married and not _election_unavailable(profile, tax_year)
 
 
+def _choice_applies(profile: Profile, tax_year: int | None = None) -> bool:
+    """:func:`_election_in_effect`, and the same beside a confirmed head of household who lived apart from the spouse for six
+    months with an own child at home (IRC 7703(b), 2(c)): that status does not need a nonresident spouse, so the recorded
+    choice stands. The estimator's rule (estimate._election_marriage_ok)."""
+    if _election_in_effect(profile, tax_year):
+        return True
+    return (_election_recorded(profile) and _confirmed_status(profile) == "head_of_household" and tax_year is not None
+            and _married_for_year(profile, tax_year) and apart_with_a_child(profile, tax_year) is True
+            and death_year(profile.household) != tax_year
+            and kept_home(profile, tax_year) is not False and not _election_unavailable(profile, tax_year))
+
+
+def _earlier_choice_taken(profile: Profile, tax_year: int | None) -> int | None:
+    """The year of the joint return whose section 6013 choice the estimate takes as going on, because nobody recorded that it
+    ended: for a citizen or resident beside a spouse who is no resident on their own (estimate._election_state)."""
+    earlier = residency_profile.earlier_choice(profile, tax_year)
+    own, ident = _classification_without_election(profile, tax_year), profile.identity
+    resident = own == "resident" or own is None and ident is not None and _has(ident.us_person) and ident.us_person.value is True
+    if earlier is None or not resident or not _married_for_year(profile, tax_year) or _confirmed_status(profile) not in (
+            None, *_MARRIED_STATUSES, "head_of_household"):
+        return None
+    spouse = profile.household.spouse
+    if spouse is None or _has(spouse.us_person) and spouse.us_person.value is True or not _has(spouse.us_person) and not (
+            spouse.immigration is not None and spouse.immigration.visa_timeline):
+        return None
+    return earlier if _spouse_classification(profile, tax_year, honor_election=False) != "resident" else None
+
+
 def _classification_without_election(profile: Profile, tax_year: int | None) -> str | None:
     """The TAXPAYER's classification from the visa timeline and day counts alone.
 
@@ -349,7 +377,7 @@ def _residency_classification(profile: Profile, tax_year: int | None) -> str | N
     'resident' whenever the §6013(g)/(h) election is in effect (P-018): "you and
     your spouse are treated for income tax purposes as residents for your entire
     tax year" (Pub 519 ch. 1), whatever the day counts say."""
-    if _election_in_effect(profile, tax_year):
+    if _choice_applies(profile, tax_year):
         return "resident"
     return _classification_without_election(profile, tax_year)
 
@@ -368,7 +396,7 @@ def _spouse_classification(profile: Profile, tax_year: int | None, *, honor_elec
     sp = hh.spouse if hh is not None else None
     if sp is None:
         return None
-    if honor_election and _election_in_effect(profile, tax_year):
+    if honor_election and _choice_applies(profile, tax_year):
         return "resident"
     return _classification_from_facts(sp.immigration, sp.residency_facts, tax_year, person=sp)
 
@@ -408,10 +436,9 @@ def _prior_year_election_return(profile: Profile, tax_year: int | None) -> bool:
 
 
 def _continuing_election_open(profile: Profile, tax_year: int | None) -> bool:
-    """A prior-year joint return under the election with NO election answer recorded for this year:
+    """A joint return of the last three years under the election with NO election answer recorded for this year:
     the election it rests on may continue (IRC 6013(g)(3)), so intake asks the fact (JF5b part 3b)."""
-    rf = profile.residency_facts
-    return _prior_year_election_return(profile, tax_year) and not (rf is not None and _has(rf.section_6013_election))
+    return residency_profile.earlier_choice(profile, tax_year) is not None
 
 
 def _election_in_effect_note(profile: Profile, tax_year: int | None) -> str:
@@ -792,7 +819,7 @@ def _household_questions(
         _spouse_classification(profile, tax_year, honor_election=False) != "resident"
     )
 
-    election = _election_in_effect(profile, tax_year)
+    election = _choice_applies(profile, tax_year)
     kind = _section_6013_kind(profile, tax_year)
     unavailable = married and _election_unavailable(profile, tax_year)
     # The not-applied reason judges unavailability on the ESTIMATOR's marriage (married for the
@@ -812,7 +839,8 @@ def _household_questions(
             why = ("head of household exists only WITHOUT the election (Pub 501, Considered Unmarried: \"You are "
                    "considered unmarried for head of household purposes if your spouse was a nonresident alien at any "
                    "time during the year and you don't choose to treat your nonresident spouse as a resident alien\")"
-                   " — for an election made earlier that means ending it: Pub 519 ch. 1 (Ending the Choice), \"If the "
+                   ", unless you lived apart for the last six months of the year with your own child at home (IRC 7703(b); "
+                   "household.apart_last_six_months) — for an election made earlier that means ending it: Pub 519 ch. 1 (Ending the Choice), \"If the "
                    "choice is ended in one of the following ways, neither spouse can make this choice in any later "
                    "tax year.\"")
         elif _confirmed_status(profile) is not None and _confirmed_status(profile) not in _MARRIED_STATUSES:
@@ -1239,15 +1267,17 @@ def _section_6013_fact_question(profile: Profile, out: list[IntakeQuestion], tax
     JF5b part 3b: the same question is asked, whatever the status, when the TAXPAYER's
     prior-year return is recorded as a joint Form 1040 under the election and no answer
     is recorded for this year — IRC 6013(g)(3): the election applies "to all subsequent
-    taxable years until terminated", so it may still be in effect (the estimate never
-    applies it from the prior-year return alone).
+    taxable years until terminated", so it may still be in effect. Until the answer the estimate takes
+    it as going on for a citizen or resident with a nonresident spouse, and not where the taxpayer is the
+    nonresident (:func:`_earlier_choice_taken`).
     """
     hh = profile.household
     rf = profile.residency_facts
     if rf is not None and _has(rf.section_6013_election):
         return
     if _continuing_election_open(profile, tax_year) and not _election_unavailable(profile, tax_year):
-        prior = tax_year - 1
+        prior = residency_profile.earlier_choice(profile, tax_year)
+        taken = _earlier_choice_taken(profile, tax_year) is not None
         out.append(_q("household.section_6013_election", "household",
                       f"Your {prior} return is recorded as a joint Form 1040 under the §6013(g)/(h) election. Is that "
                       f"election still in effect for {tax_year}? (An IRC 6013(g) election continues until it is ended "
@@ -1257,7 +1287,9 @@ def _section_6013_fact_question(profile: Profile, out: list[IntakeQuestion], tax
                       "While it is in effect both spouses are \"treated for income tax purposes as residents for your "
                       "entire tax year\" (Pub 519 ch. 1) — Form 1040, the standard deduction, NIIT, worldwide income "
                       "and no deposit-interest exclusion, on a joint or a separate return — so the estimate needs the "
-                      "answer: it never applies the election from the prior-year return alone.",
+                      "answer: " + ("until then it takes the choice as going on, and a nonresident spouse does not open head of "
+                                    "household." if taken else
+                                    "it never applies the election from the prior-year return alone."),
                       "residency_facts.section_6013_election",
                       disambiguation="Answer true if the election is still in effect (a later year of it: on a joint "
                                      "return check the box and enter the spouse's name — no new statement), or false "
@@ -1371,7 +1403,7 @@ def _spouse_residency_questions(
                       "household.spouse.residency_facts.days_in_us",
                       disambiguation=spouse_days_disambiguation))
 
-    if _election_in_effect(profile, tax_year):
+    if _choice_applies(profile, tax_year):
         return  # the election is recorded: the spouse is a resident for the year (the household note says so).
     classification = _spouse_classification(profile, tax_year)
     if classification == "resident":
@@ -2119,7 +2151,7 @@ def _fica_exemption_note(profile: Profile, notes: list[str], tax_year: int | Non
         "['8316']) produces the claim's own mailing checklist."
     )
     election = (" The recorded §6013(g)/(h) election does not change this: " + residency.SECTION_6013_FICA
-                if _election_in_effect(profile, tax_year) else "")
+                if _choice_applies(profile, tax_year) else "")
     if dual_start is not None:
         # JR1 review (TR-7): a dual-status year is a resident period from the residency starting date — FICA on
         # wages from it is owed (the exemption "does not apply to F-1, J-1, or M-1 students who become resident
@@ -2368,6 +2400,10 @@ def _prior_year_residency_note(profile: Profile, notes: list[str], tax_year: int
         return
     pf = profile.prior_filings
     form = residency.prior_year_return_form(pf.return_forms if pf is not None else None, tax_year)
+    taken = _earlier_choice_taken(profile, tax_year)
+    if taken is not None:
+        notes.append(residency.earlier_election_goes_on(tax_year, taken))
+        return
     if form == "1040_with_6013_election":
         notes.append(residency.prior_year_election_reason(tax_year))
         # JF5b part 3b: the election that return rests on may continue — ask, never apply it
@@ -2518,7 +2554,7 @@ def _residency_blockers(profile: Profile, tax_year: int | None) -> list[str]:
     the estimate too."""
     year = _dp_year(profile, tax_year)
     applies, result = _residency_view(profile, year)
-    if not applies or (year is not None and _election_in_effect(profile, year)):
+    if not applies or (year is not None and _choice_applies(profile, year)):
         return []
     if result is None:
         return [RESIDENCY_UNDETERMINED]
@@ -2814,7 +2850,7 @@ def _residency_follow_ups(profile: Profile, out: list[IntakeQuestion], notes: li
                                      "starting date); the two parts must add to boxes 1 and 2. Any income other than "
                                      "W-2 wages, a credit, a dependent or a treaty-exempt wage puts the year outside "
                                      "the op's bounds — record it, and the interview says so instead."))
-    if result is not None and result.classification == "dual_status_candidate" and not _election_in_effect(profile, year):
+    if result is not None and result.classification == "dual_status_candidate" and not _choice_applies(profile, year):
         start = f" ({result.residency_starting_date})" if result.residency_starting_date else ""
         lead = (f"{year} reads as a DUAL-STATUS year (a nonresident before the residency starting date{start}, a "
                 f"resident from it). ")
@@ -2844,7 +2880,7 @@ def _residency_follow_ups(profile: Profile, out: list[IntakeQuestion], notes: li
                 + dual_status.HANDOFF
             )
     if (result is not None and result.classification == "nonresident" and year == 2025
-            and result.first_year_choice is not None and not _election_in_effect(profile, year)):
+            and result.first_year_choice is not None and not _choice_applies(profile, year)):
         fyc = result.first_year_choice
         waiting = (not fyc.available and fyc.following_year_spt_met is None and fyc.refused_reason is not None
                    and fyc.refused_reason.startswith(f"the substantial presence test for {year + 1} is not recorded"))

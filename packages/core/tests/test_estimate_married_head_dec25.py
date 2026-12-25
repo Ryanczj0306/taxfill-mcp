@@ -12,8 +12,10 @@ from datetime import date
 import pytest
 from test_estimate_facts_dec23 import _amount, _ans, _child, _estimate, _figures, _filer, _nonresident_spouse, _says, _spouse
 
+from taxfill_core.dual_status import profile_scope
 from taxfill_core.estimate import IncomeSnapshot
-from taxfill_core.schemas.profile import ResidencyFacts, Spouse
+from taxfill_core.intake import intake_checklist
+from taxfill_core.schemas.profile import PriorFilings, ResidencyFacts, Spouse
 
 HOH = "head_of_household"
 HOME = {"lived_with_you": True, "is_us_citizen_national_or_resident": True}
@@ -197,3 +199,99 @@ def test_state_tax_in_an_itemized_total_counts_for_the_alternative_minimum_tax(t
                     itemized_deductions=60_000, **told)
     assert (_amount(est, "income_tax"), _amount(est, "alternative_minimum_tax"), est.low - est.point) == (38_460, more, low)
     assert _says(est, "does not allow the deduction for state and local taxes", "$332 lower") == (not told)
+
+
+# ── the choice of an earlier joint return to treat the spouse as a resident ──
+def _after_a_joint_choice(year, *, before=1, choice=None, **facts):
+    profile = _head(year, spouse=_nonresident_spouse() if year == 2025 else None, **facts)
+    return profile.model_copy(update={
+        "prior_filings": PriorFilings(return_forms={year - before: _ans("1040_with_6013_election")}),
+        "residency_facts": None if choice is None else ResidencyFacts(section_6013_election=_ans(choice))})
+
+
+@pytest.mark.parametrize("before", [1, 2, 3])
+@pytest.mark.parametrize("year, joint, separate, head", [
+    # Wages 80,000, 8,000 withheld. IRC 6013(g)(3): the choice goes on "until terminated", and then "you are considered married"
+    # (Pub. 501 (2025), p. 9). Joint: 48,500, 2,385 + 12% x 24,675 = 5,346, less 2,200. Separate: 64,250 at 1,192.50 + 4,386 +
+    # 22% x 15,800 = 9,055. As head of household, if the choice ended: 56,375 at 1,700 + 12% x 39,400 = 6,425.
+    (2025, 4_854, 1_145, 3_775),
+    # 2026: 47,800, 2,480 + 12% x 23,025 = 5,243. 63,900 at 8,776. 55,850 at 1,770 + 12% x 38,175 = 6,351.
+    (2026, 4_957, 1_424, 3_849),
+])
+def test_an_earlier_choice_goes_on_and_closes_head_of_household(year, joint, separate, head, before):
+    income = dict(wages=80_000, federal_withholding=8_000)
+    est = _estimate(_after_a_joint_choice(year, before=before, status=None), year, **income)
+    assert {c.status: c.bottom_line for c in est.comparison.candidates} == {
+        "married_filing_jointly": joint, "married_filing_separately": separate}
+    assert est.point == joint and _says(est, f"Your joint return for {year - before} treated your spouse", "until terminated",
+                                        f"If the choice ended, this estimate comes to a refund of about ${head:,} as head of household")
+    # Head of household was confirmed all the same: the figure stays, and the first sentence says what does not fit.
+    kept = _estimate(_after_a_joint_choice(year, before=before), year, **income)
+    first = next(text for text in kept.assumptions if not text.startswith("PROJECTION"))
+    assert kept.point == head and first.startswith("CHECK YOUR FILING STATUS")
+    assert all(w in first for w in ("does not open that status", f"${separate:,} as married filing separately", f"${joint:,} as"))
+
+
+def test_the_choice_ends_with_a_no_or_a_nonresident_return_in_between():
+    income = dict(wages=80_000, federal_withholding=8_000)
+    ended = _after_a_joint_choice(2025, before=2, status=None)
+    ended.prior_filings.return_forms[2024] = _ans("1040-NR")
+    for profile in (ended, _after_a_joint_choice(2025, status=None, choice=False)):
+        est = _estimate(profile, 2025, **income)
+        assert est.filing_status_used == HOH and est.point == 3_775
+
+
+@pytest.mark.parametrize("choice", [None, True])
+def test_after_six_months_apart_head_of_household_stays_beside_the_choice(choice):
+    # IRC 7703(b): not married, so the status does not need a nonresident spouse, and the choice is applied.
+    est = _estimate(_after_a_joint_choice(2025, choice=choice, **APART), 2025, **AT_WORK)
+    assert _figures(est) == (4_175,) * 3 and est.filing_status_used == HOH
+    assert not _says(est, "NOT applied") and not _says(est, "CHECK YOUR FILING STATUS")
+    assert "RESIDENT rules for both spouses" in est.residency_caveat
+    # Still half the limits that do not go by section 7703: a loss of 5,000 counts with 1,500 (IRC 1211(b)(1)): 58,500 less
+    # 23,625 = 34,875, 3,845, less 2,200: 4,355.
+    assert _estimate(_after_a_joint_choice(2025, choice=choice, **APART), 2025, **AT_WORK, capital_gain_long=-5_000).point == 4_355
+
+
+def test_the_recorded_choice_does_not_fit_head_of_household_at_home():
+    est = _estimate(_after_a_joint_choice(2025, choice=True), 2025, **AT_WORK)
+    assert est.point == 4_175 and est.assumptions[0].startswith("CHECK YOUR FILING STATUS")
+    assert "you recorded the choice to treat your spouse as a U.S. resident" in est.assumptions[0]
+    assert _says(est, "NOT applied", "unless you lived apart for the last six months")
+
+
+def _intake(profile, year=2025):
+    done = intake_checklist(profile, tax_year=year)
+    return {q.id: q for q in done.next_questions}, " ".join(done.notes)
+
+
+def test_intake_reads_the_earlier_choice_like_the_estimate():
+    ask = "household.section_6013_election"
+    for before in (1, 2):
+        asked, notes = _intake(_after_a_joint_choice(2025, before=before, status=None))
+        assert f"Your {2025 - before} return" in asked[ask].prompt and "until then it takes the choice as going on" in asked[ask].why
+        assert f"Your joint return for {2025 - before} treated your spouse as a U.S. resident" in notes and "NOT applied" not in notes
+    # A nonresident return in between, or an answer: nothing to go on.
+    between = _after_a_joint_choice(2025, before=2, status=None)
+    between.prior_filings.return_forms[2024] = _ans("1040-NR")
+    for profile in (between, _after_a_joint_choice(2025, status=None, choice=False)):
+        asked, notes = _intake(profile)
+        assert ask not in asked and "treated your spouse as a U.S. resident" not in notes
+
+
+def test_intake_does_not_ignore_a_recorded_choice_beside_head_of_household():
+    # Six months apart with an own child: the status and the choice stand together (IRC 7703(b)).
+    notes = _intake(_after_a_joint_choice(2025, choice=True, **APART))[1]
+    assert "both spouses are RESIDENTS for the whole year" in notes and "NOT applied" not in notes
+    # At home they do not, and the note says when they would.
+    notes = _intake(_after_a_joint_choice(2025, choice=True))[1]
+    assert "NOT applied" in notes and "unless you lived apart for the last six months" in notes
+
+
+@pytest.mark.parametrize("died, married", [(2024, False), (2025, True), (2026, True)])
+def test_a_spouse_who_died_after_the_year_counts_for_a_dual_status_return_too(died, married):
+    # "If your spouse died in 2026 before filing a return for 2025", the year 2025 is one of a married couple: Instructions for
+    # Form 1040 (2025), p. 12. Then "single" is no status for the split year (Pub. 519 (2025) ch. 6).
+    profile = _filer("single", spouse=_spouse(), marital_status="widowed", spouse_death_year=died)
+    failed = " ".join(profile_scope(profile, 2025).failed)
+    assert ("filing status single while married" in failed) == married

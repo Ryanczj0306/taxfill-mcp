@@ -671,6 +671,22 @@ SECTION_6013_ENDING = (
 )
 
 
+def earlier_election_goes_on(target_year: int, prior: int, otherwise: str = "") -> str:
+    """The choice behind the joint return of ``prior``, taken as going on: nobody recorded that it ended. ``otherwise``: the
+    result if it did. One text for the estimate and intake."""
+    return (
+        f"Your joint return for {prior} treated your spouse as a U.S. resident (the section 6013 choice, "
+        f"prior_filings.return_forms). Nobody recorded that this choice ended, so for {target_year} it is taken as going on: "
+        f"IRC 6013(g)(3), and \"This choice remains in effect in subsequent years until terminated\" (Instructions for Form 1040 "
+        f"(2025), p. 13). Both of you count as residents with your worldwide income, on a joint or "
+        f"separate return, and a nonresident spouse does not open head of household: \"You are considered married if you choose "
+        f"to treat your spouse as a resident alien\" (Pub. 501). Only six months apart with your own child at home still open "
+        f"it.{otherwise} It ended if one of you revoked it, or by a legal separation or an earlier death. It also does not go on if it was the "
+        f"choice for the year in which your spouse became a resident (6013(h)), which holds for that year only. Record "
+        f"residency_facts.section_6013_election: true if it is still in effect, false if not."
+    )
+
+
 def prior_year_election_continues(target_year: int) -> str:
     """The prior-year joint return under the §6013(g)/(h) election, with no election recorded for
     ``target_year``: the election it rests on may continue, so the fact must be recorded — never

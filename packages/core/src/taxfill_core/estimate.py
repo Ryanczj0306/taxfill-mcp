@@ -150,7 +150,7 @@ from taxfill_core.knowledge import (
     provisional_marker,
 )
 from taxfill_core.schedule_a import salt_limit
-from taxfill_core.schemas.profile import Answer, Profile, Provenance, Spouse
+from taxfill_core.schemas.profile import Answer, Profile, Provenance, ResidencyFacts, Spouse
 
 __all__ = [
     "IncomeSnapshot",
@@ -1735,8 +1735,14 @@ def _election_marriage_ok(profile: Profile, year: int | None) -> bool:
     or the year of a spouse's death with no confirmed status, whose only candidate
     here was 'single' until JF1b.9 gave it the married candidates. An explicit 'unmarried'
     (or a widowed status outside the year of death) is not a marriage at all.
+
+    Head of household goes with the election in one case: after six months apart with an own child at home (IRC 7703(b),
+    2(c)), where it does not need a nonresident spouse.
     """
     status = _confirmed_status(profile)
+    if status == "head_of_household" and year is not None and apart_with_a_child(profile, year) is True and (
+            _can_be_head(profile, year, False)):
+        return True
     if status is not None and status not in _MARRIED_STATUSES:
         return False
     if _married_for_year(profile, year):   # the year of death has MFJ/MFS candidates (JF1b.9)
@@ -1763,7 +1769,8 @@ def _election_not_applied_reason(profile: Profile, year: int | None, *, unavaila
             "the confirmed status is head of household, which exists only WITHOUT the election (Pub 501, Considered "
             "Unmarried: \"You are considered unmarried for head of household purposes if your spouse was a "
             "nonresident alien at any time during the year and you don't choose to treat your nonresident spouse as "
-            "a resident alien\") — for an election made in an earlier year that means ending it, and Pub 519 ch. 1 "
+            "a resident alien\"), unless you lived apart for the last six months of the year with your own child at home "
+            "(IRC 7703(b); household.apart_last_six_months, lived_with_you of the child) — for an election made in an earlier year that means ending it, and Pub 519 ch. 1 "
             "(Ending the Choice): \"If the choice is ended in one of the following ways, neither spouse can make "
             "this choice in any later tax year.\""
         )
@@ -3018,7 +3025,7 @@ _SECTION_6013_ITIN_NOTE = (
 
 def _section_6013_caveat_in_effect(
     *, implied: bool, mfs_candidate: bool, own_classification: str | None = None, kind: str = "either",
-    marital_inferred: bool = False, spouse_needs_itin: bool = False,
+    marital_inferred: bool = False, spouse_needs_itin: bool = False, goes_on: str = "",
 ) -> str:
     """The caveat for an estimate computed UNDER the §6013(g)/(h) election (P-018).
 
@@ -3031,10 +3038,13 @@ def _section_6013_caveat_in_effect(
     statement. ``marital_inferred`` means the marital status is unanswered and the
     confirmed married status stood in for it; ``spouse_needs_itin`` adds the W-7 last
     mile for a non-US spouse with no TIN. (An election the facts rule out is never
-    applied — see :func:`_section_6013_no_joint_caveat`.)
+    applied — see :func:`_section_6013_no_joint_caveat`.) ``goes_on``: the choice of an earlier joint return that nobody
+    recorded as ended, in words (residency.earlier_election_goes_on).
     """
     effect, precondition, statement = residency.section_6013_texts(kind)
-    if implied:
+    if goes_on:
+        lead = goes_on
+    elif implied:
         own = (
             "a dual-status year (nonresident for part of it)"
             if own_classification == "dual_status_candidate"
@@ -4364,6 +4374,7 @@ class _ElectionState(NamedTuple):
 
     residency_result: Any
     election: bool          # the figures run under the election
+    goes_on: int | None     # the year of the joint return whose choice is taken as going on: nobody recorded that it ended
     implied: bool           # read from a confirmed joint status, not recorded
     declined: bool          # residency_facts.section_6013_election recorded False
     marital_inferred: bool  # a recorded election applied on an unanswered marital status + a married status
@@ -4403,6 +4414,15 @@ def _election_state(profile: Profile, year: int) -> _ElectionState:
     confirmed = _confirmed_status(profile)
     marriage_ok = _election_marriage_ok(profile, year)
     recorded = _section_6013_recorded(profile) and marriage_ok
+    spouse_direction = _spouse_nra_direction(profile, year) if _married_for_year(profile, year) or (
+        _marital(profile) is None and confirmed in _MARRIED_STATUSES) else None
+    # A choice made with an earlier return goes on (IRC 6013(g)(3)) for a citizen or resident beside a spouse who is no
+    # resident on their own. Where the filer is the nonresident, the point still waits for the answer (JF5b part 3b).
+    us = _us_person_for_year(profile, year)
+    earlier = residency_profile.earlier_choice(profile, year) if spouse_direction is not None and (
+        us is True or own == "resident" or own is None and us is None and not _foreign_citizen(profile)) and (
+        own not in ("nonresident", "dual_status_candidate")) else None
+    goes_on = earlier if marriage_ok else None
     implied = (
         not recorded and not declined and own in ("nonresident", "dual_status_candidate")
         and marriage_ok and confirmed == _MFJ
@@ -4427,24 +4447,23 @@ def _election_state(profile: Profile, year: int) -> _ElectionState:
     )
     unavailable = certain == ("nonresident", "nonresident")
     unmet = (recorded or implied) and unavailable
-    election = (recorded or implied) and not unmet
+    election = (recorded or implied or goes_on is not None) and not unmet
     residency_result = _classify_residency(profile, year, section_6013_election=True) if election else base
-    spouse_direction = _spouse_nra_direction(profile, year) if _married_for_year(profile, year) or (
-        _marital(profile) is None and confirmed in _MARRIED_STATUSES) else None
     nonresident_in_couple = own in ("nonresident", "dual_status_candidate") or spouse_direction is not None
     no_joint = not election and ((declined and nonresident_in_couple) or unmet)
     return _ElectionState(
         residency_result=residency_result,
         election=election,
+        goes_on=goes_on,
         implied=implied and election,
         declined=declined,
-        marital_inferred=election and not implied and _marital(profile) is None,
+        marital_inferred=election and not implied and goes_on is None and _marital(profile) is None,
         own_classification=own,
         # A recorded answer on (h) facts may be an earlier 6013(g) election still in effect
         # ('either'); a joint status read as the election, or the election as a CANDIDATE with
         # no answer recorded (JF5b part 3b), is a new choice. A prior-year joint return under the
         # election makes it 6013(g), which continues (residency.section_6013_kind).
-        kind=residency.section_6013_kind(
+        kind="g" if goes_on is not None else residency.section_6013_kind(
             taxpayer, spouse, recorded=_section_6013_recorded(profile),
             prior_year_election=_prior_year_form(profile, year) == "1040_with_6013_election",
         ),
@@ -5428,6 +5447,16 @@ def _status_conflict(profile: Profile, year: int) -> str | None:
             return ("you recorded that you kept up no home for a qualifying person (household.hoh_qualifying_person)"
                     if household.hoh_qualifying_person is not None else
                     "you recorded that you did not pay more than half the cost of your home (household.paid_home_cost)")
+        chosen = residency_profile.earlier_choice(profile, year)
+        if wed and (chosen or _section_6013_recorded(profile)) and _spouse_nra_direction(profile, year) is not None and (
+                apart_with_a_child(profile, year) is not True):
+            return ((f"your joint return for {chosen} treated your spouse as a U.S. resident (prior_filings.return_forms), and "
+                     "nobody recorded that this choice ended" if chosen else
+                     "you recorded the choice to treat your spouse as a U.S. resident (residency_facts.section_6013_election)")
+                    + ". While it is in effect, a nonresident spouse does not open that status (IRC 6013(g)(3); Pub. 501: \"You are "
+                    "considered married if you choose to treat your spouse as a resident alien\"). Only the last six months of the "
+                    "year apart, with your own child at home, open it, and that is not recorded (household.apart_last_six_months). If the choice "
+                    "ended, record residency_facts.section_6013_election as false")
         return (f"{nobody} a child or a relative who opens that status" if opens_head(profile, year) is False else None)
     if marital not in (None, "widowed"):
         return f"you are recorded as {marital}, not as widowed (household.marital_status)"
@@ -5559,6 +5588,7 @@ def _price(
     other_way: frozenset[str] = frozenset(),
     reading: Reading = Reading(),
     facts: FilerFacts = FilerFacts(),
+    nra_by_choice: bool = False,
 ) -> BottomLineResult:
     """Compute the signed bottom line for one filing status. Returns (value, composition, citations).
 
@@ -5680,6 +5710,9 @@ def _price(
     nobody recorded puts its key into ``open_facts`` and takes one reading; _bottom_line runs the other one for the range.
 
     ``reading`` (estimate_nra): how this figure reads the facts of a nonresident's return the profile can leave open.
+
+    ``nra_by_choice``: the spouse counts as a resident only by the section 6013 choice, which does not reach the net investment
+    income tax (IRC 6013(g)(1): chapter 1 and chapter 24).
 
     ``facts`` (filer_facts): what the profile says about the filer of THIS return beyond the income: whether somebody else
     can claim this person, how many children count for the earned income credit, and what a reading of the range assumes.
@@ -6514,7 +6547,7 @@ def _price(
         # apart with a child at home the filer is no "married taxpayer (as defined in section 7703)", IRC 1411(b)(2), and neither
         # text speaks of that.
         niit_status = sep_status
-        if nra_spouse and not married_7703:
+        if nra_spouse and not married_7703 or nra_by_choice and head:
             open_facts.add("niit_apart")
             niit_status = _MFS if "niit_apart" in other_way else status
         niit_res = niit(investment_income, agi, niit_status, year, knowledge_dir=knowledge_dir)
@@ -7047,6 +7080,7 @@ def estimate_refund(
     # filer is still married outside the filing-status subsection (IRC 2(b)(2)(B): "For purposes of
     # this subsection"), so the return carries _bottom_line(married_7703=True).
     hoh_spouse_nra = spouse_nra_reading or nra_hoh_candidate
+    nra_by_choice = election and _spouse_nra_direction(profile, year) is not None
     # JF2.5: the spouses lived apart at ALL times (IRC 86(c)(1)(C)(ii)) — recorded, never assumed.
     death = getattr(getattr(profile.household, "spouse_died_on", None), "value", None)
     apart_all_year = married and profile.household is not None and _confirmed_true(
@@ -7168,7 +7202,7 @@ def estimate_refund(
                 niit_override=_NIIT_ZERO if 0 in niit_zero else None, married_7703=married_7703,
                 married_separate=True, spouses_apart_all_year=apart_all_year, benefit_kind=benefit_tp.kind,
                 dobs=born[:1], aged=(aged[0], box and aged[1]), facts=facts._replace(spouse_blind=box and blind[1]),
-                other=income.spouse, other_owes_se_tax=1 not in nonresidents[0],
+                other=income.spouse, other_owes_se_tax=1 not in nonresidents[0], nra_by_choice=nra_by_choice,
             )
             rp = _priced_return(
                 income.spouse, _MFS, nonresident=spouse_nra, person=1, reading=spouse_reading, deps=spouse_deps, notes=local,
@@ -7296,7 +7330,7 @@ def estimate_refund(
                 facts=facts,
             )
         # A married head of household with no spouse snapshot: the same EITC rule (above).
-        married_hoh = status == "head_of_household" and married and not election
+        married_hoh = status == "head_of_household" and married
         # Your own amounts: nobody said what the spouse has.
         alone = status == _MFS and (_MFJ not in statuses or joint_by_choice)
         box = (alone or married_hoh and hoh_spouse_nra) and may_box[1] and "spouse_box"
@@ -7308,7 +7342,7 @@ def estimate_refund(
             benefit_kind=benefit_answer(status, benefit_tp, benefit_sp), dobs=born if status == _MFJ else born[:1],
             aged=aged if status == _MFJ else (aged[0], aged[1] is True and box),
             facts=facts._replace(spouse_blind=blind[1] and box),
-            deduction_mode="open" if alone or married_hoh and hoh_spouse_nra else None,
+            deduction_mode="open" if alone or married_hoh and hoh_spouse_nra else None, nra_by_choice=nra_by_choice,
         )
 
     def _joint_after_first_year_choice() -> str:
@@ -7689,6 +7723,13 @@ def estimate_refund(
         for facts in view.ends(s, outcomes[s]):
             filer_open |= _reading(_with_facts(s, facts)) != outcomes[s].bottom
     low, high = min(r.low for r in figures), max(r.high for r in figures)
+    # The choice of an earlier joint return taken as going on: the range holds the estimate for the case that it ended.
+    ended: RefundEstimate | None = None
+    if state.goes_on is not None:
+        ended = estimate_refund(profile.model_copy(update={"residency_facts": (profile.residency_facts or ResidencyFacts()).model_copy(
+            update={"section_6013_election": Answer(value=False, provenance=Provenance.computed())})}),
+            year, entered, knowledge_dir=knowledge_dir, today=today)
+        low, high = min(low, ended.low), max(high, ended.high)
     public_benefit_bracketed = any(r.public_benefit_open or r.public_benefit_possible for r in figures)
     # A fact that nobody recorded: of a nonresident's return (estimate_nra) or of any other (_OPEN_FACTS).
     facts_bracketed = filer_open or any(r.low < r.bottom - r.public_benefit_open or r.high > r.bottom + r.public_benefit_possible
@@ -7789,7 +7830,7 @@ def estimate_refund(
             f"that choice (IRC 6013(a)(1)): the estimate then comes to {_phrase(other.point)} as {other.filing_status_used.replace('_', ' ')}.")
     # A married filer who can be head of household, and has recorded no status (then it is in the range) or a separate return.
     head_note: str | None = None
-    if married and not election and not nonresident and not dual and _can_be_head(profile, year, hoh_spouse_nra):
+    if married and not nonresident and not dual and _can_be_head(profile, year, hoh_spouse_nra):
         if _confirmed_status(profile) == _MFS:
             head_note = _head_note(year, hoh_spouse_nra, _point_outcome("head_of_household", record=False))
         elif _confirmed_status(profile) is None and not hoh_spouse_nra and "head_of_household" in priced:
@@ -7965,7 +8006,7 @@ def estimate_refund(
             self_nonresident=nonresident, spouse_nonresident=spouse_nonresident, self_dual=dual,
             spouse_dual=spouse_dual_point,
         ))
-    if "head_of_household" in outcomes and married and not election:
+    if "head_of_household" in outcomes and married:
         assumptions.append(_hoh_pair_note(
             spouse_nra=hoh_spouse_nra, weighed=mfs_method.get("hoh_method") is not None,
             unsettled=spouse_direction == "conditional", alternative=hoh_alternative, snapshot=spouse_split,
@@ -8071,7 +8112,7 @@ def estimate_refund(
     # its character — and so does every joint figure of a nonresident: the MFJ gate taxes the interest there
     # too, even on a contradictory profile the election was not read into.
     joint_posture = election_figures or (nonresident and _MFJ in statuses)
-    recorded_election = election and not election_implied
+    recorded_election = election and not election_implied and state.goes_on is None
     if deposit_total > 0:
         where = (
             ""
@@ -9184,6 +9225,9 @@ def estimate_refund(
         # P-018: the figures ran UNDER the election — say so, with the worldwide-income,
         # FICA, how-to and precondition caveats (the direction caveats below are moot).
         residency_caveat = _section_6013_caveat_in_effect(
+            goes_on=residency.earlier_election_goes_on(
+                year, state.goes_on, f" If the choice ended, this estimate comes to {_phrase(ended.point)} as "
+                f"{ended.filing_status_used.replace('_', ' ')}." if ended is not None else "") if state.goes_on is not None else "",
             implied=election_implied,
             own_classification=own_classification,
             mfs_candidate=_MFS in statuses,
@@ -9337,14 +9381,17 @@ def estimate_refund(
         and (_married_for_year(profile, year) or _marital(profile) is None)
         and not state.unavailable   # suspended this year (IRC 6013(g)(3)) — the residency caveat says so
     ):
-        if election:
+        if state.goes_on is not None or conflict_note is not None and _confirmed_status(profile) == "head_of_household":
+            pass   # the caveat on the choice, or the note on the filing status, says all of it
+        elif election:
             # A confirmed joint status is read as the election (JF5a): say it continues, not "NOT applied".
             continuing_note = residency.prior_year_election_read_as_continuing(year)
         elif _confirmed_status(profile) == _MFJ and spouse_nonresident:
             continuing_note = residency.prior_year_election_read_as_continuing(year, confirmed_joint_candidate=True)
         else:
             continuing_note = residency.prior_year_election_continues(year)
-        assumptions.append(continuing_note)
+        if continuing_note is not None:
+            assumptions.append(continuing_note)
     # JF5b: an unsettled nonresident answer (a CONTRADICTION with the recorded prior year, or
     # classify's "may be WRONG") is read before anything else, the taxpayer's first.
     residency_front = _unsettled_residency_notes(
