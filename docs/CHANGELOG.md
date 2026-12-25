@@ -636,7 +636,9 @@ person checks, signs and files.
   - *Another filing status than on the return* came with no reason. The results now name the answers it rests on, each with the
     way to it, because one wrong answer about a child is enough for a wrong suggestion.
   - *Married to a nonresident, and head of household:* the deductions for tips, overtime and seniors, and the credits for care,
-    education and low income, were given although the law still sees a married person.
+    education and low income, were given although the law still sees a married person. After six months apart with an own child at
+    home the deductions and the credits for care and low income stay (IRC 21(e)(4), 32(d)(2) and 7703(b)). On $32,000 of wages with
+    one child the earned income credit is $2,942 for 2025, and beside a spouse in the same home there is none.
   - *An earlier choice to treat a nonresident spouse as a resident* goes on until it is ended, also on separate returns. The spouse
     is a resident then, so Head of household needs six months apart and an own child at home. It was offered without that: with
     $80,000 of wages and one child $3,775 back in 2025 instead of $1,145 as Married filing separately. For parents who did live
