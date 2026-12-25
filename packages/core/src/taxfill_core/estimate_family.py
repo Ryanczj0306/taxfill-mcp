@@ -94,8 +94,10 @@ def makes_a_surviving_spouse(d: Dependent) -> bool:
 
 
 def _taken(d: Dependent) -> bool:
-    """Somebody else claims this person, and by right: not the other parent by Form 8332, which is another matter."""
-    return d.can_be_claimed is False and not d.released_to_other_parent and d.who_comes_first != "neither"
+    """Somebody else claims this person, and by right. Of your own child alone two more answers count: the other parent has them by
+    Form 8332, which is another matter, or nobody comes first."""
+    own = is_own_child(d) and not is_foster_child(d)
+    return d.can_be_claimed is False and not (own and (d.released_to_other_parent or d.who_comes_first == "neither"))
 
 
 @dataclass(frozen=True)
@@ -141,7 +143,7 @@ class Member:
         return self.seen.elsewhere and self.dependent and self.row.can_be_claimed is None
 
 
-def _look(place: int, d: Dependent, year: int, filers: list[date], asked: list[str] | None = None) -> Member:
+def _look(place: int, d: Dependent, year: int, filers: list[date], joint: bool, asked: list[str] | None = None) -> Member:
     relation = next((name for words, name in _AS if _word(d) in words), "child")
     child = relation in ("child", "stepchild", "foster_child", "sibling", "niece_or_nephew", "grandchild")
     row = Row(name=d.name, relationship=relation, us_status=d.is_us_citizen_national_or_resident is not False,
@@ -155,7 +157,14 @@ def _look(place: int, d: Dependent, year: int, filers: list[date], asked: list[s
             return False
         return _LIKELY.get(question, False) if said is None else said
 
-    return Member(d, people.look(year, str(place), row, filers, ask, for_home=True), year)
+    return Member(d, people.look(year, str(place), row, filers, ask, for_home=True, joint=joint), year)
+
+
+def _filers(profile: Profile) -> tuple[list[date], bool]:
+    """The birth dates of the couple, and whether it is their return: on it a stepchild is the child of one of the two."""
+    household = profile.household
+    born = [b for p in (profile.identity, household.spouse if household else None) if (b := _value(p, "dob")) is not None]
+    return born, _value(household, "marital_status") == "married" and _value(household, "filing_status") in (None, "married_filing_jointly")
 
 
 def family(profile: Profile, year: int) -> list[Member]:
@@ -163,8 +172,8 @@ def family(profile: Profile, year: int) -> list[Member]:
     household = profile.household
     if household is None:
         return []
-    filers = [born for p in (profile.identity, household.spouse) if (born := _value(p, "dob")) is not None]
-    return [_look(i, d, year, filers) for i, d in enumerate(household.dependents)]
+    filers, joint = _filers(profile)
+    return [_look(i, d, year, filers, joint) for i, d in enumerate(household.dependents)]
 
 
 def open_questions(profile: Profile, year: int) -> list[list[str]]:
@@ -174,8 +183,7 @@ def open_questions(profile: Profile, year: int) -> list[list[str]]:
     for i, d in enumerate(household.dependents if household is not None else []):
         asked: list[str] = []
         if d.dob is not None and d.dob.year <= year and not untold(d):
-            filers = [born for p in (profile.identity, household.spouse) if (born := _value(p, "dob")) is not None]
-            _look(i, d, year, filers, asked)
+            _look(i, d, year, *_filers(profile), asked)
         elif d.dob is not None and d.dob.year <= year and d.lived_with_you is None:
             asked.append("lived_with_you")
         out.append(asked)

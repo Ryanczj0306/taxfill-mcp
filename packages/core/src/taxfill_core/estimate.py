@@ -892,8 +892,8 @@ class IncomeSnapshot(BaseModel):
     dependent_care_persons: int = Field(
         default=0, ge=0,
         description=(
-            "Number of qualifying persons the care expenses were for (child under 13 / spouse or "
-            "dependent incapable of self-care) — 1 vs 2+ sets the Form 2441 expense cap."
+            "Number of qualifying persons the care expenses were for (your qualifying child under 13, not the child of a "
+            "friend whom you support / spouse or dependent incapable of self-care) — 1 vs 2+ sets the Form 2441 expense cap."
         ),
     )
     aca_premiums: int = Field(default=0, ge=0, description="Form 1095-A line 33A — annual enrollment premiums.")
@@ -3774,7 +3774,8 @@ _MARRIED_7703_RULES = {
     "m7703_addmed": (
         "Additional Medicare Tax uses the $125,000 threshold — IRC 3101(b)(2)(B): \"in the case of a married "
         "taxpayer (as defined in section 7703) filing a separate return, ½ of the dollar amount determined under "
-        "subparagraph (A)\""
+        "subparagraph (A)\"; the table in the Instructions for Form 8959 prints $200,000 for every head of household and "
+        "does not speak of this case"
     ),
     "m7703_social_security": (
         "the taxable-Social-Security worksheet uses a $0 base amount, assuming you and your spouse did not live "

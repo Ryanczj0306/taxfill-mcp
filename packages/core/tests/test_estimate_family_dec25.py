@@ -78,6 +78,18 @@ def test_the_whole_test_decides_who_counts(person, single, head):
         assert _says(est, "Not counted as your dependent: one person, because")
 
 
+def test_who_comes_first_without_form_8332_is_a_question_about_your_own_child():
+    # For a brother or sister a no in can_be_claimed is the answer (p. 21), whatever else is recorded: 925 and not 3,125.
+    taken = dict(can_be_claimed=False, who_comes_first="neither")
+    assert _figures(_of(_person("sister", "2015-05-05", **taken), status="single")) == (925,) * 3
+    pay = dict(wages=30_000, federal_withholding=1_000)
+    sister = _filer("single", _person("sister", "2015-05-05", **taken))
+    assert _figures(_estimate(sister, 2025, **pay)) == (1_000 - 1_475,) * 3   # and no earned income credit
+    # On a joint return a stepchild is the child of one of the two: 28,500 at 2,946, less 2,200.
+    couple = _filer("married_filing_jointly", _person("stepchild", "2015-05-05", **taken), spouse=_spouse())
+    assert _figures(_estimate(couple, 2025, **AT_WORK)) == (6_000 - 746,) * 3
+
+
 def test_a_relative_whose_income_and_support_nobody_recorded_is_open():
     # The person counts, and the range holds the result without them.
     for person in (_person("mother"), _kid("1998-05-05")):

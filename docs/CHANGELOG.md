@@ -441,6 +441,8 @@ person checks, signs and files.
     3,907 back, now 3,054 with the day recorded (`household.spouse_died_on`).
   - *Six months apart are enough* (`household.apart_last_six_months`) for a married parent to have the earned income credit on a
     separate return: 25,000 of pay, 500 withheld, 1,772 back, now 5,832 (IRC 7703(b), 32(d)(2)(B)).
+  - *A nonresident spouse of a head of household.* The figure keeps the 125,000 of the law for the 0.9% (IRC 3101(b)(2)(B)), and the note
+    now says that the table in the Instructions for Form 8959 prints 200,000.
   - *A young parent whose own parents need not file* keeps the credits (`identity.claimant_has_to_file`, `eic_other_has_to_file`): 22
     years old, a child of 2, 14,000 of pay, 500 withheld: 500 back, now 6,528 (IRC 152(b)(1), 32(c)(1)(B)).
   - *Form 1040-NR.* The country of the home decides about the dependents, not the passport (`residency_facts.home_country`): from
