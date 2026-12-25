@@ -639,7 +639,23 @@ Rules
   dependent who never counts for Head of household, with the note `form_2120_needed {person}`. The status Head of household and Qualifying surviving spouse follow from the same people and
   `paid_home_cost`. The two old profile answers about a home count as the whole test only in a profile that the questionnaire
   did not write.
-- **Head of household beside a nonresident spouse** is still married for tips, overtime, seniors, care and education.
+- **Head of household beside a nonresident spouse** is still married for tips, overtime, seniors, care and education,
+  and for student loan interest: `student_loan_interest_needs_a_joint_return {amount}`, what the instructions' words would leave.
+- **A married head of household deducts at most $1,500 of a capital loss**, also after living apart (IRC 1211(b)(1); Pub. 550
+  (2025), p. 101): `capital_loss_limit_while_married {amount}`, what the words of Schedule D line 21 would allow.
+- **Beside a nonresident spouse in the home a head of household has no standard deduction when the spouse itemizes** (IRC 63(c)(6)(A)
+  and (g)): `spouse_itemizes` is asked, line 12b is checked, and `standard_deduction_while_married {amount}` has the deduction by
+  the words of the form. What age and blindness add is the amount of somebody married (63(f)(3) and (g)):
+  `age_amount_while_married {amount}` has the standard deduction by the chart of the instructions.
+- **A married head of household has the limits of a separate return on Schedule A**, also after living apart: half the amount for
+  state and local taxes (IRC 164(b)(6)) and, from 2026 on, half the income for mortgage insurance (163(h)(3)(E)).
+  `itemized_limits_while_married {amount}`: the itemized deductions by the words of the instructions, where they would be more.
+- **Beside a nonresident spouse in the home a head of household has the limit of $125,000** on Form 8959 (IRC 3101(b)(2)(B)):
+  `medicare_tax_limit_while_married {amount}`, the tax more than with the $200,000 the form lists. Form 8960 has the same limit for them (26 CFR 1.1411-2(a)(2)(iii)(A)):
+  `investment_tax_limit_while_married {amount}`. After six months apart with an own child it is $200,000, and beside a
+  nonresident spouse `investment_tax_limit_after_living_apart {amount}` has the tax more by the words of the instructions.
+- **Form 6251 is tested for them with the exemption and the 28% rate of a separate return** too (IRC 55(b)(1)(C) and (d)(1)), and with
+  the rates of a head of household on a gain. Where that adds tax it is `alternative_minimum_tax_not_covered`.
 - More note codes: `capital_loss_left_for_next_year {short_term, long_term}`, `care_costs_left_out`, `care_credit_needs_a_joint_return`,
   `care_provider_needed`, `credits_need_a_tax_number {person}`, `deductions_need_a_joint_return`,
   `education_credits_need_a_joint_return`, `eic_spouse_was_nonresident`, `not_a_dependent {person, question}`,
@@ -808,7 +824,7 @@ Rules
   it: with line 11b below the limit, a filer without a number valid for work has it whatever the age, the status or the
   investment income, and so has somebody without earned income who passes every step before Worksheet A. A spouse who was a
   nonresident for a part of the year (`spouse.resident_all_year`, on a separate or head of household return filled from what is
-  known, never asked) ticks it where there is no credit anyway. A separated spouse with a child keeps the credit, which the law
+  known, never asked; yes while the choice of an earlier joint return goes on) ticks it where there is no credit anyway. A separated spouse with a child keeps the credit, which the law
   gives by the filer's own residency (IRC 32(c)(1)(D)), with the note `eic_spouse_was_nonresident`: the instructions name the
   spouse too.
 - **Tips and overtime** count as Form W-2 box 12 shows them (and box 14b, which is read too), each employer on a line of its own

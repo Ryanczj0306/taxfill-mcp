@@ -59,10 +59,11 @@ CASES = {
     # Permanently disabled: no age limit. 500 of no tax; EIC with a child 4,328.
     "a disabled daughter of 30": (person(
         row("child", "1995-05-05"), wages=20000, withheld=500, born="1970-03-01", says=one(permanently_disabled=True)), HEAD, 0, 0, 4828),
-    # 66, wife never in the US: head of household for the grandchild, and no deduction for seniors, IRC 151(d)(5)(C)(v).
+    # 66, wife never in the US: head of household for the grandchild, no deduction for seniors, IRC 151(d)(5)(C)(v), and 1,600 for
+    # the age, not the 2,000 of somebody unmarried, IRC 63(f)(3) and (g).
     "a senior with a wife abroad and a grandchild": (person(
         row("grandchild", "2015-05-05"), wages=60000, withheld=5000, born="1959-03-01", marital="married", spouse="abroad", status=HEAD),
-        HEAD, 34375, 3785, 3415),
+        HEAD, 34775, 3833, 3367),
     # The same age, apart from his wife with his own child: not married under IRC 7703(b), so the 6,000 are his.
     "a senior apart from his wife, with a daughter": (person(
         row("child", "2010-05-05"), wages=60000, withheld=5000, born="1959-03-01", marital="married", spouse="citizen", status=HEAD,

@@ -117,8 +117,8 @@ export const returnQuestions: Record<keyof typeof english, string> = {
   "q.spouse_itemizes.name": "配偶用哪种扣除",
   "q.spouse_itemizes.prompt": "你的配偶单独报 {year} 年的税时，用的是分项扣除（Itemized deductions）吗？",
   "q.spouse_itemizes.help":
-    "分项扣除就是把州税、捐款等支出一项一项列出来，代替标准扣除。配偶的报税表里如果有 Schedule A，就选“是”。",
-  "q.spouse_itemizes.why": "夫妻分报时，只要一方用分项扣除，另一方就不能用标准扣除。",
+    "分项扣除就是把州税、捐款等支出一项一项列出来，代替标准扣除。配偶的报税表里如果有 Schedule A，就选“是”，Form 1040-NR 也一样。配偶如果不用报美国的税，就选“否”。",
+  "q.spouse_itemizes.why": "夫妻没有合报时，只要一方用分项扣除，另一方就不能用标准扣除。",
   "q.community_property_state.name": "夫妻共同财产州",
   "q.community_property_state.prompt":
     "{year} 年已婚期间，你有没有住在实行夫妻共同财产制的州（Community property state）？",
@@ -174,7 +174,7 @@ export const returnQuestions: Record<keyof typeof english, string> = {
   "q.relation.option.distant_relative": "堂表亲或其他亲属",
   "q.lived_all_year.name": "全年和你同住",
   "q.lived_all_year.prompt": "{year} 年全年，{name}都住在你家吗？",
-  "q.lived_all_year.help": "在外上学、住院或度假的时间，都算住在家里。如果{name}是在 {year} 年出生、被收养或去世的，只看从那时起或到那时为止的时间。其他人年中才搬来或搬走的，不算全年。",
+  "q.lived_all_year.help": "在外上学、住院或度假的时间，都算住在家里。如果{name}是在 {year} 年出生、被收养或去世的，或者是在 {year} 年作为寄养子女或待收养的孩子安置到你家的，只看从那时起或到那时为止的时间。其他人年中才搬来或搬走的，不算全年。",
   "q.lived_all_year.why": "不是近亲的人，要全年和你同住，才能算受抚养人。",
   "q.lived_all_year.why.own_child":
     "“符合条件的丧偶者”（Qualifying surviving spouse）这种报税身份可以用夫妻合报的税率，但要求孩子全年和你同住。",
@@ -234,12 +234,12 @@ export const returnQuestions: Record<keyof typeof english, string> = {
   "q.relation.option.other": "没有亲属关系",
   "q.lived_with_you.name": "和你同住",
   "q.lived_with_you.prompt": "{year} 年有没有一半以上的时间，{name}和你住在一起？",
-  "q.lived_with_you.help": "在外上学、住院或度假的时间，都算住在家里。如果是在 {year} 年出生、被收养或去世的，只看从那时起或到那时为止的时间，超过这段时间的一半就可以。",
+  "q.lived_with_you.help": "在外上学、住院或度假的时间，都算住在家里。如果是在 {year} 年出生、被收养或去世的，或者是在 {year} 年作为寄养子女或待收养的孩子安置到你家的，只看从那时起或到那时为止的时间，超过这段时间的一半就可以。",
   "q.lived_with_you.why": "大多数和孩子有关的抵免都要求这一点。",
   "q.lived_with_you_in_us.name": "在美国和你同住",
   "q.lived_with_you_in_us.prompt": "{year} 年有没有一半以上的时间，{name}是在美国和你住在一起的？",
   "q.lived_with_you_in_us.help":
-    "只算 50 个州和华盛顿特区。如果孩子是在 {year} 年出生、被收养或去世的，只看从那时起或到那时为止的时间。",
+    "只算 50 个州和华盛顿特区。如果孩子是在 {year} 年出生、被收养或去世的，或者是在 {year} 年作为寄养子女或待收养的孩子安置到你家的，只看从那时起或到那时为止的时间。",
   "q.lived_with_you_in_us.why": "低收入工作者抵免（EIC）只算在美国和你同住的孩子。",
   "q.permanently_disabled.name": "永久残疾",
   "q.permanently_disabled.prompt": "{year} 年，{name}是否属于永久且完全残疾？",
@@ -386,7 +386,7 @@ export const returnQuestions: Record<keyof typeof english, string> = {
   "q.mortgage_fully_deductible.name": "房贷的用途",
   "q.mortgage_fully_deductible.prompt": "这笔房贷是不是全部用来购买、建造或改善这套房子，而且没有超过限额？",
   "q.mortgage_fully_deductible.help":
-    "限额是贷款总共不超过 75 万美元，夫妻分报时是 37.5 万美元。2017 年 12 月 16 日以前的贷款，限额更高。",
+    "限额是贷款总共不超过 75 万美元，已婚但没有和配偶合报的人（包括用“户主”身份的人）是 37.5 万美元。2017 年 12 月 16 日以前的贷款，限额更高。",
   "q.mortgage_fully_deductible.why": "如果不是，就只有一部分利息可以扣除，而 TaxFill 不计算这一部分。",
   "q.mortgage_insurance_premiums.name": "房贷保险",
   "q.mortgage_insurance_premiums.prompt": "{year} 年你付了多少房贷保险费（Mortgage insurance，PMI 或 MIP）？",

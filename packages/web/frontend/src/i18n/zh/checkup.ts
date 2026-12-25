@@ -276,6 +276,22 @@ export const checkup: Record<keyof typeof english, string> = {
   "note.education_credits_need_a_joint_return": "你的配偶是非税务居民，你们又没有合报，所以你不能用教育抵免。",
   "note.deductions_need_a_joint_return":
     "小费、加班费和 65 岁以上的扣除在这里是 0。已婚的人只有合报才能用，用“户主”身份也不行。",
+  "note.student_loan_interest_needs_a_joint_return":
+    "学生贷款利息在这里没有扣除。法律规定，已婚的人只有合报才能扣除，用“户主”身份也不行。表格说明只提到夫妻分报不能扣除，单看这句话，可以扣除 {amount}。",
+  "note.capital_loss_limit_while_married":
+    "你已婚，又没有和配偶合报，所以卖出投资的亏损，每年最多只能抵减 $1,500 的其他收入。Schedule D 上只写了夫妻分报适用这个上限，单看这句话，你今年可以用 {amount}。没用完的部分留到下一年。",
+  "note.itemized_limits_while_married":
+    "你已婚，又没有和配偶合报，所以分项扣除里有两个限额只有一半：一个是州税和地方税的上限，另一个从 2026 年起适用，是房贷保险费开始减少扣除的收入线。Schedule A 的说明只写了夫妻分报适用这些限额，单看这句话，你的分项扣除最多可以到 {amount}。",
+  "note.standard_deduction_while_married":
+    "这里没有标准扣除，因为你的配偶用的是分项扣除。你的报税身份是“户主”，但在这条规则上，法律仍把你当作已婚而没有合报的人。表上只写了夫妻分报适用这条规则，单看这句话，标准扣除是 {amount}。",
+  "note.age_amount_while_married":
+    "标准扣除里因年满 65 岁或失明而增加的部分，这里用的是已婚者的较低金额，因为你的报税身份虽然是“户主”，法律在这一点上仍把你当作已婚。表格说明里的对照表给所有“户主”都用较高的金额。按那张表，标准扣除是 {amount}。",
+  "note.medicare_tax_limit_while_married":
+    "附加医疗保险税（Additional Medicare Tax，Form 8959）在这里从 $125,000 的工资开始算，因为对这项税来说，法律仍把你当作已婚而没有合报的人。表上给“户主”写的是 $200,000。按那个数，税会少 {amount}。",
+  "note.investment_tax_limit_while_married":
+    "净投资收入税（Net investment income tax，Form 8960）在这里从 $125,000 的收入开始算。表格说明写明，配偶是非税务居民的人，在这项税上按夫妻分报算。如果按说明里“户主”的 $200,000，税会少 {amount}。",
+  "note.investment_tax_limit_after_living_apart":
+    "净投资收入税（Net investment income tax，Form 8960）在这里从 $200,000 的收入开始算，因为你和配偶分开住了六个月以上，孩子又和你同住，法律把你当作未婚。表格说明给配偶是非税务居民的人写的是 $125,000，没有提到分开住的情况。按那个数，税会多 {amount}。",
   "note.credits_need_a_tax_number":
     "子女和其他受抚养人的抵免没有算进来，因为按你的回答，{person}没有美国的报税号码，也没有按时申请。",
   "note.not_a_dependent": "按你的回答，{person}这一年不算你的受抚养人，所以没有列进去。决定这一点的回答是：{question}。",

@@ -19,6 +19,7 @@ from test_checkup import (  # noqa: F401 - the fixture works by being imported
     w2,
 )
 from test_compute_facts import TOLD, W2, a, alien, plain
+from test_compute_household import APART, answered, head_beside_a_spouse_abroad, itemizing
 
 from hand_cases import TODAY
 from taxfill_core import residency
@@ -39,6 +40,41 @@ def notes(result):
 def money(result):
     t = result.totals
     return t.recomputed.total_tax, t.recomputed.total_payments, t.difference
+
+
+# ── head of household beside a nonresident spouse ────────────────────────────
+def married_head(tmp_path, taxes=0, mortgage=0, **given):
+    given = head_beside_a_spouse_abroad(2025, **given)
+    return answered(tmp_path, itemizing(given, mortgage, taxes) if taxes else given)[0].facts
+
+
+def test_state_taxes_over_half_of_the_limit_on_a_return_that_was_sent(tmp_path):
+    # 28,000 of property tax and 10,000 of mortgage interest. The return has line 5e by the words of the instructions, 28,000. By
+    # IRC 164(b)(6) it is 20,000: 30,000 in all, so 90,000 - 30,000 = 60,000 and not 52,000 -> 6,863 instead of 5,903.
+    given = married_head(tmp_path, 28000, 10000, wages=90000, withheld=9000)
+    lines = {f"l{n}": x.amount for n, x in compute_return(given).forms["f1040"].items()}
+    assert (lines["l12e"], lines["l16"], lines["l34"]) == (30000, 6863, 9000 - 4663)
+    lines |= dict(l12e=38000, l14=38000, l15=52000, l16=5903, l18=5903, l22=3703, l24=3703, l34=5297, l35a=5297)
+    whole = {"5b": 28000, "5d": 28000, "5e": 28000, "7": 28000, "8a": 10000, "8e": 10000, "10": 10000, "17": 38000}
+    found = run(filed(status="hoh", schedules={"sched_a": whole}, **lines), given)
+    assert found.totals.difference == 4337 - 5297
+    assert {(d.form, d.line): [(r.code, r.params) for r in d.reasons] for d in found.line_diffs}["sched_a", "5e"] == [
+        ("state_tax_limit", {"limit": 20000})]
+
+
+def test_the_standard_deduction_beside_a_nonresident_spouse_on_a_return_that_was_sent(tmp_path):
+    # The reason is the answer about the spouse, and not a box for age or blindness.
+    for name, says, sent, right, questions in (
+            ("itemizes", {"taxpayer.spouse_itemizes": True}, 23625, 0, ["taxpayer.spouse_itemizes"]),
+            ("blind", {"taxpayer.blind": True}, 25625, 25225, ["taxpayer.marital_status", "taxpayer.apart_last_six_months"])):
+        given = married_head(tmp_path / name, wages=60000, says=says)
+        lines = {f"l{n}": x.amount for n, x in compute_return(given).forms["f1040"].items()}
+        assert lines["l12e"] == right
+        found = run(filed(status="hoh", **{**lines, "l12e": sent, "l14": sent, "l15": 60000 - sent}), given)
+        assert [(r.code, r.params) for d in found.line_diffs if d.line == "12e" for r in d.reasons] == [
+            ("answers_differ", {"questions": questions})], name
+    apart = married_head(tmp_path / "apart", wages=60000, says={"taxpayer.blind": True, **APART})
+    assert compute_return(apart).forms["f1040"]["12e"].amount == 25625
 
 
 # ── the First-Year Choice of a return that was sent ──────────────────────────
@@ -783,14 +819,14 @@ def test_dividends_at_the_rate_of_a_treaty():
     claim, no = (given.model_copy(update={"answers": {**given.answers, "taxpayer.treaty_investment_rates": said}})
                  for said in ("claim", "do_not_claim"))
     lower, usual = sent_with(claim), sent_with(given)
-    for facts, answered in ((given, False), (no, True)):
-        told = [("treaty_rate_not_claimed", {"percent": 10, "usual": 30, "kind": "dividends", "answered": answered})]
+    for facts, refused in ((given, False), (no, True)):
+        told = [("treaty_rate_not_claimed", {"percent": 10, "usual": 30, "kind": "dividends", "answered": refused})]
         found = run(lower, facts)
         assert causes(found)["sched_nec.1a.a"] == told and found.totals.difference == -600
         # Line 15 adds up column (c), which nobody typed. It is the same income, and nothing was left out.
         assert {r for line, reasons in causes(found).items() if line.startswith(("sched_nec", "f1040nr.23")) for r, _ in reasons} == {
             "treaty_rate_not_claimed"}
-        assert ("treaty_claim_left_out" in {n.code for n in found.totals.notes}) != answered
+        assert ("treaty_claim_left_out" in {n.code for n in found.totals.notes}) != refused
         # Only the main form is typed: line 23a alone shows the rate.
         main = filed(form="1040-NR", **{f"l{n}": a for n, a in abroad.amounts(compute_return(claim)).items()})
         assert causes(run(main, facts))["f1040nr.23a"] == told

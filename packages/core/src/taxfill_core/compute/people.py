@@ -14,7 +14,8 @@ from typing import Any
 
 from taxfill_core.compute.models import Dependent
 
-__all__ = ["CLAIMS", "FIRST", "OWN_CHILD", "Ask", "Person", "income_limit", "keeps_home_for", "look", "surviving_child"]
+__all__ = ["CLAIMS", "FIRST", "OWN_CHILD", "Ask", "Person", "income_limit", "keeps_home_for", "look", "may_be_child",
+           "surviving_child"]
 
 Ask = Callable[[str, str], Any]  # (question, person): the answer, or None while it is open
 
@@ -171,6 +172,14 @@ def look(year: int, key: str, row: Dependent, filers: Sequence[date], ask: Ask, 
                 return p
     p.taken = not p.released
     return no("can_be_claimed")
+
+
+def may_be_child(relationship: str | None) -> bool:
+    """Whether these words, which another program may have chosen, can mean "a child or stepchild (not a foster child)": Pub. 501
+    (2025), Qualifying Surviving Spouse, p. 11. IRC 2(a)(1)(B)(i) says "a son, stepson, daughter, or stepdaughter", without the
+    foster child of 152(f)(1)."""
+    words = (relationship or "").strip().casefold().replace(" ", "_")
+    return words in ("child", "stepchild") or words not in _LINES and "foster" not in words and "grand" not in words
 
 
 def keeps_home_for(people: Iterable[Person], ask: Ask, *, own_child: bool = False) -> bool | None:

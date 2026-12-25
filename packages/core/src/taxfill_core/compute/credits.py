@@ -110,7 +110,7 @@ def care_benefits(w: Work, members: list[Member], w2s: list[Any]) -> Care:
                 w.check.add("missing", "facts_contradict", questions=["care_expenses", "care_paid_to_family"])
             care.cost[m.person] = max(Decimal(0), cost - family)
     if paid and not any(care.cost.values()) and all(w.says("care_expenses", m.person) is not None for m in care.people):
-        if any(w.says("care_expenses", m.person) for m in care.people) or members and not care.people:
+        if any(w.says("care_expenses", m.person) for m in care.people) or len(care.people) < len(members):
             w.note("care_costs_left_out")  # paid to the family, or for somebody on the list who does not count
         else:
             w.refuse("care_for_unlisted_person_not_covered")

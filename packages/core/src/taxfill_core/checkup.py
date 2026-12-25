@@ -1108,8 +1108,14 @@ class _Trace:
             return _Rule(kind="opaque", inputs=inputs, work=left)
         return _Rule(kind="opaque", inputs=inputs)
 
+    def _limit_status(self) -> str:
+        """A married head of household has the limit of a separate return for state taxes: IRC 164(b)(6)."""
+        status = self.computed.filing_status
+        married = status == "head_of_household" and self.facts.answers.get("taxpayer.married_at_year_end")
+        return "married_filing_separately" if married else status
+
     def _state_tax_limit(self, income: int) -> int:
-        return salt_limit(law(self.computed.year).tax.salt_cap, income, self.computed.filing_status)[0]
+        return salt_limit(law(self.computed.year).tax.salt_cap, income, self._limit_status())[0]
 
     def _tax(self, on: Mapping[_Node, int], status: str, *, ordinary: bool = False) -> int:
         """Line 16. ``ordinary``: without the lower rates for qualified dividends and long-term gains."""
@@ -1230,11 +1236,11 @@ class _Trace:
 
     def _limit_cause(self, amount: int, paid: int, income: int) -> Reason:
         """State tax on Schedule A against the smaller of what was paid and the limit: IRC 164(b)(6) and (7)."""
-        block, mine = law(self.computed.year).tax.salt_cap, self.computed.filing_status
+        block, mine = law(self.computed.year).tax.salt_cap, self._limit_status()
         half = mine == "married_filing_separately"
         limit, lowered, _ = salt_limit(block, income, mine)
         old = law(self.computed.year - 1).tax.salt_cap["cap_mfs" if half else "cap"]
-        if self.status not in (None, mine) and amount == min(paid, salt_limit(block, income, self.status)[0]):
+        if self.status not in (None, self.computed.filing_status) and amount == min(paid, salt_limit(block, income, self.status)[0]):
             return self._status_reason()
         if amount == min(paid, old):
             return Reason(code="state_tax_limit_old", params={"limit": limit, "old": old})
@@ -1646,7 +1652,12 @@ class _Trace:
                 amount < expected) else Reason(code="itemized_on_return")
         if self.status not in (None, mine) and amount in _deductions(self.status, year):
             return self._status_reason()
-        claimed = {"12a.you_dependent", "12a.spouse_dependent"} & set(self.computed.boxes.get("f1040", ()))
+        boxes = set(self.computed.boxes.get("f1040", ()))
+        if "12b" in boxes:  # nothing, because the spouse itemizes
+            return Reason(code="answers_differ", params={"questions": ["taxpayer.spouse_itemizes"]})
+        if any(n.code == "age_amount_while_married" and n.params["amount"] == amount for n in self.computed.notes):
+            return Reason(code="answers_differ", params={"questions": ["taxpayer.marital_status", "taxpayer.apart_last_six_months"]})
+        claimed = {"12a.you_dependent", "12a.spouse_dependent"} & boxes
         if amount in _deductions(mine, year) and not claimed:
             return Reason(code="age_or_blindness", params={"expected": self.right(node)})
         return Reason(code="standard_deduction_differs", params={"expected": self.right(node)})

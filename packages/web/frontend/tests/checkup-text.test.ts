@@ -111,10 +111,12 @@ test("each rule about who can list a person has its own help, and none lets the 
     }
 });
 
-test("time at home is counted from a birth and until a death", () => {
+test("time at home is counted from a birth or a placement and until a death", () => {
+  // "or if the person was an eligible foster child placed with you during 2025 ... more than half the time since the person was
+  // adopted or placed with you": Instructions for Form 1040 (2025), p. 21, and pp. 15 and 43.
   for (const id of ["lived_with_you", "lived_with_you_in_us", "lived_all_year"]) {
-    expect(texts[`q.${id}.help`], id).toMatch(/born, adopted or died/);
-    expect(chinese[`q.${id}.help`], id).toMatch(/出生、被收养或去世/);
+    expect(texts[`q.${id}.help`], id).toMatch(/born, adopted or died in \{year\}, or was placed with you in \{year\} as a foster child or for adoption/);
+    expect(chinese[`q.${id}.help`], id).toMatch(/出生、被收养或去世的，或者是在 \{year\} 年作为寄养子女或待收养的孩子安置到你家/);
   }
   expect(texts["q.paid_home_cost.help.dependent"]).toMatch(/died/);
   expect(texts["q.lived_all_year.why.own_child"]).toMatch(/Qualifying surviving spouse/);

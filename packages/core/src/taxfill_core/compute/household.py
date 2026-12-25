@@ -13,7 +13,8 @@ from taxfill_core.compute.common import SEPARATE, Work
 from taxfill_core.compute.models import Dependent
 
 __all__ = ["Member", "can_be_claimed", "check_filers", "claimed_elsewhere", "considered_age", "couple", "dependent_taxpayer", "dependents",
-           "filer_ssn", "reached", "still_married", "tick_dependents"]
+           "filer_ssn", "reached", "still_married", "tick_dependents",
+           "without_spouse"]
 
 _CHILDREN = people.OWN_CHILD | {"grandchild", "sibling", "niece_or_nephew"}
 
@@ -100,6 +101,14 @@ def still_married(w: Work) -> bool:
     if w.status != "head_of_household":
         return w.status == SEPARATE
     return bool(w.says("married_at_year_end")) and not (w.home_child and w.need("apart_last_six_months"))
+
+
+def without_spouse(w: Work) -> bool:
+    """A married person's return without the spouse, for a rule that does not refer to IRC 7703, so that living apart changes
+    nothing. "A separate return includes a return claiming married filing separately, single, or head of household filing
+    status", and "you may be considered unmarried for the purpose of using head of household status but not for other
+    purposes": Pub. 501 (2025), p. 8."""
+    return w.status == SEPARATE or w.status == "head_of_household" and bool(w.says("married_at_year_end"))
 
 
 def reached(w: Work, person: str, age: int, *, day_before: bool = True) -> bool:

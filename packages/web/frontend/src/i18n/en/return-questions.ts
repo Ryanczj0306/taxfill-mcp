@@ -138,8 +138,8 @@ export const returnQuestions = {
   "q.spouse_itemizes.name": "How your spouse deducts",
   "q.spouse_itemizes.prompt": "Does your spouse itemize deductions on a separate {year} return?",
   "q.spouse_itemizes.help":
-    "To itemize is to list costs one by one, such as state tax and gifts, in place of the standard deduction. Schedule A with your spouse’s return means yes.",
-  "q.spouse_itemizes.why": "On separate returns, if one spouse itemizes, the other cannot take the standard deduction.",
+    "To itemize is to list costs one by one, such as state tax and gifts, in place of the standard deduction. Schedule A with your spouse’s return means yes, also with Form 1040-NR. A spouse who files no US return does not itemize.",
+  "q.spouse_itemizes.why": "If a couple does not file jointly and one spouse itemizes, the other cannot take the standard deduction.",
   "q.community_property_state.name": "Community property state",
   "q.community_property_state.prompt": "While married in {year}, did you live in a community property state?",
   "q.community_property_state.help":
@@ -202,7 +202,7 @@ export const returnQuestions = {
   "q.lived_all_year.name": "Living with you all year",
   "q.lived_all_year.prompt": "Did {name} live in your home for all of {year}?",
   "q.lived_all_year.help":
-    "Time away at school, in hospital or on vacation counts as time at home. If {name} was born, adopted or died in {year}, count only the time from then or until then. Anybody else who moved in or out during the year did not live there all year.",
+    "Time away at school, in hospital or on vacation counts as time at home. If {name} was born, adopted or died in {year}, or was placed with you in {year} as a foster child or for adoption, count only the time from then or until then. Anybody else who moved in or out during the year did not live there all year.",
   "q.lived_all_year.why":
     "A person who is not a close relative can be a dependent only after living with you for the whole year.",
   "q.lived_all_year.why.own_child":
@@ -273,12 +273,12 @@ export const returnQuestions = {
   "q.lived_with_you.name": "Living with you",
   "q.lived_with_you.prompt": "Did {name} live with you for more than half of {year}?",
   "q.lived_with_you.help":
-    "Time away at school, in hospital or on vacation counts as time at home. For someone who was born, adopted or died in {year}, count only the time from then or until then: more than half of that time is enough.",
+    "Time away at school, in hospital or on vacation counts as time at home. For someone who was born, adopted or died in {year}, or was placed with you in {year} as a foster child or for adoption, count only the time from then or until then: more than half of that time is enough.",
   "q.lived_with_you.why": "Most credits for a child need it.",
   "q.lived_with_you_in_us.name": "Living with you in the US",
   "q.lived_with_you_in_us.prompt": "Was the home where {name} lived with you in the US for more than half of {year}?",
   "q.lived_with_you_in_us.help":
-    "Count the 50 states and the District of Columbia. For a child who was born, adopted or died in {year}, count only the time from then or until then.",
+    "Count the 50 states and the District of Columbia. For a child who was born, adopted or died in {year}, or was placed with you in {year} as a foster child or for adoption, count only the time from then or until then.",
   "q.lived_with_you_in_us.why": "The earned income credit (EIC) counts only children who lived with you in the US.",
   "q.permanently_disabled.name": "Permanent disability",
   "q.permanently_disabled.prompt": "Was {name} permanently and totally disabled in {year}?",
@@ -445,7 +445,7 @@ export const returnQuestions = {
   "q.mortgage_fully_deductible.prompt":
     "Was the whole mortgage used to buy, build or improve the home, and within the limit?",
   "q.mortgage_fully_deductible.help":
-    "The limit is $750,000 of debt in total, or $375,000 on a separate return. For a loan from before December 16, 2017 it is higher.",
+    "The limit is $750,000 of debt in total, or $375,000 if you are married and file without your spouse, also as Head of household. For a loan from before December 16, 2017 it is higher.",
   "q.mortgage_fully_deductible.why":
     "If not, only part of the interest counts, and TaxFill does not work out that part.",
   "q.mortgage_insurance_premiums.name": "Mortgage insurance",

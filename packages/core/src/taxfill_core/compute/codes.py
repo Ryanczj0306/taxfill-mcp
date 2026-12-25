@@ -35,7 +35,7 @@ PROBLEM_CODES = frozenset({
 })
 
 NOTE_CODES = frozenset({
-    "capital_loss_left_for_next_year", "care_costs_left_out", "care_credit_needs_a_joint_return", "care_provider_needed", "care_statement_needed", "claim_stays_with_you",
+    "age_amount_while_married", "capital_loss_left_for_next_year", "capital_loss_limit_while_married", "care_costs_left_out", "care_credit_needs_a_joint_return", "care_provider_needed", "care_statement_needed", "claim_stays_with_you",
     "child_credit_income_too_high", "credits_need_a_tax_number", "deductions_need_a_joint_return", "closer_connection_not_considered", "deductions_not_allowed_for_nonresident",
     "dependents_not_allowed_for_nonresident", "dependents_statement_needed", "drafts_used", "dual_status_paper_only",
     "dual_status_statement_withholding", "education_credit_not_open", "education_credits_income_too_high",
@@ -45,13 +45,13 @@ NOTE_CODES = frozenset({
     "first_year_choice_available", "first_year_choice_closed", "first_year_choice_statement_needed", "flat_local_tax_not_deducted",
     "foreign_tax_credit_not_claimed", "foreign_tax_over_the_tax_is_lost", "form_2120_needed", "form_8843_goes_with_it", "form_8938_not_checked",
     "gains_not_from_us_sources", "gains_not_taxed_under_183_days", "gifts_without_itemizing", "interest_not_taxed",
-    "itemized_larger_than_standard", "main_home_not_answered", "new_york_insurance_not_deducted", "newer_paystub_exists",
+    "investment_tax_limit_after_living_apart", "investment_tax_limit_while_married", "itemized_larger_than_standard", "itemized_limits_while_married", "main_home_not_answered", "medicare_tax_limit_while_married", "new_york_insurance_not_deducted", "newer_paystub_exists",
     "niit_state_tax_not_deducted", "no_net_gain", "not_a_dependent",
     "one_employer_withheld_too_much_social_security", "overtime_not_on_the_w2", "overtime_on_the_w2_to_come", "payer_form_depends_on_status", "payer_form_fits_now",
     "payer_treated_as_us_person", "projected_from_paystub", "sales_tax_not_considered",
     "schedule_eic_needed", "schedule_oi_open", "scholarship_above_tuition", "scholarship_more_than_tuition", "school_details_needed",
-    "social_security_withheld_while_exempt", "spouse_must_itemize_too", "state_tax_on_exempt_wages_left_out",
-    "student_loan_interest_not_allowed", "student_loan_interest_not_for_a_dependent",
+    "social_security_withheld_while_exempt", "spouse_must_itemize_too", "standard_deduction_while_married", "state_tax_on_exempt_wages_left_out",
+    "student_loan_interest_not_allowed", "student_loan_interest_needs_a_joint_return", "student_loan_interest_not_for_a_dependent",
     "student_loan_interest_not_on_separate_return", "student_loan_of_another", "espp_purchase_not_taxed", "foreign_tax_credit_not_for_nonresident",
     "roth_ira_changes_nothing", "form_3520_due", "state_refund_not_taxed", "foreign_income_not_taxed_here", "school_not_eligible", "student_needs_a_number", "student_needs_a_work_number", "tips_and_overtime_not_on_separate_return",
     "tips_by_employer_needed", "tips_not_on_the_w2", "tips_on_the_w2_to_come", "tips_occupation_not_listed",
