@@ -1812,7 +1812,7 @@ def _deposit_line(est: RefundEstimate):
 def test_p013_characterized_deposit_interest_is_excluded_for_a_nonresident():
     # P-013: characterized deposit interest comes off a nonresident's income.
     income = IncomeSnapshot(wages=18_000, federal_withholding=1_400, interest=900, bank_deposit_interest=900)
-    est = estimate_refund(_nra_profile(), 2023, income)
+    est = estimate_refund(_nra_profile_with_country("Brazil"), 2023, income)
     # The registered explanatory ledger slot carries the exclusion (effect 0 — it
     # moves the bottom line only through Total income, like the treaty exclusion).
     line = _deposit_line(est)
@@ -1825,7 +1825,7 @@ def test_p013_characterized_deposit_interest_is_excluded_for_a_nonresident():
     assert labels["Income tax"] == tax and est.point == 1_400 - tax
     assert sum(ln.effect for ln in est.composition) == est.point
     # The same snapshot WITHOUT the character taxes the $900 at a flat 30% (Schedule NEC), and not at all at the high end.
-    taxed = estimate_refund(_nra_profile(), 2023, income.model_copy(update={"bank_deposit_interest": 0}))
+    taxed = estimate_refund(_nra_profile_with_country("Brazil"), 2023, income.model_copy(update={"bank_deposit_interest": 0}))
     assert _labels(taxed)["Total income"] == 18_000
     assert est.point - taxed.point == 270 and taxed.high == est.point
     # The disclosure names the amount and every pinpoint the exclusion rests on.
@@ -1844,7 +1844,7 @@ def test_p013_partial_characterization_excludes_only_the_deposit_part():
     # P-013: $900 characterized, $300 not (say, brokerage sweep interest): only the $900 is free, and the $300 is taxed at a
     # flat 30% (Schedule NEC) AND said to be — rule (b), never a guess.
     est = estimate_refund(
-        _nra_profile(), 2023,
+        _nra_profile_with_country("Brazil"), 2023,
         IncomeSnapshot(wages=18_000, federal_withholding=1_400, interest=1_200, bank_deposit_interest=900),
     )
     assert _deposit_line(est).amount == -900
@@ -2691,7 +2691,9 @@ def test_p018_a_recorded_decline_drops_the_joint_candidate():
     est = estimate_refund(_declined(_us_filer_married(_nra_spouse())), 2023, income)
     assert est.filing_status_used == _MFS
     assert est.comparison is None or "married_filing_jointly" not in {c.status for c in est.comparison.candidates}
-    assert est.low == est.high == est.point
+    # The spouse is a student whose country is not recorded. From India the standard deduction is open (Pub. 519 ch. 5): 20,000 -
+    # 13,850 = 6,150, tax 618, instead of 2,183.
+    assert (est.low, est.high) == (est.point, est.point + 1_565)
     assert est.point == next(c.bottom_line for c in control.comparison.candidates if c.status == _MFS)
     caveat = est.residency_caveat
     assert "recorded as FALSE (declined)" in caveat and "not a candidate here" in caveat and _FAQ in caveat
@@ -3359,7 +3361,7 @@ def _prior(forms: dict[int, str]) -> PriorFilings:
 
 def _visa_profile(periods, days, *, prior=None, marital="unmarried", **household_kwargs) -> Profile:
     return Profile(
-        identity=Identity(us_person=_ans(False), dob=_BORN),
+        identity=Identity(us_person=_ans(False), dob=_BORN, citizenship_country=_ans("Brazil")),
         household=Household(marital_status=_ans(marital), **household_kwargs),
         immigration=Immigration(visa_timeline=[
             VisaPeriod(status=s, start=start, end=end, provenance=US) for s, start, end in periods

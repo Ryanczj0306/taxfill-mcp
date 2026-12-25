@@ -103,11 +103,11 @@ def test_only_some_nonresidents_have_a_child_credit(year, country, right):
 
 @pytest.mark.parametrize("country,visa,answer,words", [
     # N2 of the sweep: wages 60,000, 8,000 withheld. Tax 5,578.50 + 22% of 11,550 = 8,119.50, so 8,120: 120 owed. With the
-    # credit 2,080 back.
+    # credit 2,080 back. A student from India may also take the standard deduction: 44,250, tax 5,075, so 5,125 back.
     ("South Korea", "F-1", (-120, -120, 2_080), "a child who lived with you in the United States at some time in 2025"),
-    ("India", "F-1", (-120, -120, 2_080), "a student or business apprentice under Article 21(2) of the tax treaty"),
+    ("India", "F-1", (-120, -120, 5_125), "a student or business apprentice under Article 21(2) of the tax treaty"),
     ("India", "H-1B", (-120, -120, -120), "No student status is recorded for 2025."),
-    (None, "F-1", (-120, -120, 2_080), "Record identity.citizenship_country."),
+    (None, "F-1", (-120, -120, 5_125), "Record identity.citizenship_country."),
     ("Brazil", "F-1", (-120, -120, -120), "only U.S. nationals and residents of Canada and Mexico"),
 ])
 def test_what_is_not_recorded_about_the_child_credit_is_in_the_range(country, visa, answer, words):
@@ -276,8 +276,8 @@ W20 = {"wages": 20_000, "federal_withholding": 2_500}   # 2025: tax 1,192.50 + 1
     # The treaty with China: 10% (Art. 9(2)), of qualified dividends too.
     ("China", 2025, {}, {"dividends": 640, "qualified_dividends": 500}, -64, 64),
     ("China", 2025, {}, {"dividends": 2_000, "federal_withholding": 600}, 400, 200),
-    # India 25% (Art. 10(2)(b)). Wages 20,000 of 2024: 1,160 + 12% of 8,425 = 2,171.
-    ("India", 2024, {}, {**W20, "dividends": 1_000}, 2_500 - 2_171 - 250, 250),
+    # India 25% (Art. 10(2)(b)). Wages 20,000 of 2024 less India's standard deduction of 14,600 = 5,400, tax 543.
+    ("India", 2024, {}, {**W20, "dividends": 1_000, "itemized_deductions": 14_600}, 2_500 - 543 - 250, 250),
     # Interest on a bank deposit is free: wages 30,000: 1,192.50 + 12% of 18,100 = 3,365.
     ("Vietnam", 2025, {}, {"wages": 30_000, "federal_withholding": 3_500, "interest": 900, "bank_deposit_interest": 900}, 135, 0),
     # In H-1B status since September, 153 days: a gain of 4,000 is not taxed. Wages 45,000: 1,192.50 + 12% of 33,100 = 5,165.
@@ -323,9 +323,10 @@ def test_gains_are_taxed_from_183_days_on(country, days, right, words):
 
 def test_what_is_not_recorded_is_in_the_range_with_the_field_that_settles_it():
     income = IncomeSnapshot(**W20, dividends=1_000, capital_gain_long=2_000)
-    # No country: 335 - 300 - 600; at the high end 10%, the lowest treaty rate here, and no tax on the gains: 335 - 100.
+    # No country: 335 - 300 - 600. Better by treaty: 10%, the lowest rate here, and no tax on the gains: 335 - 100. Best for a
+    # student from India, with the standard deduction: 20,000 - 15,750 = 4,250, tax 428; dividends 25%; gains 600.
     est = estimate_refund(nonresident(), 2025, income)
-    assert ends(est) == (-565, -565, 235)
+    assert ends(est) == (-565, -565, 2_500 - 428 - 250 - 600)
     assert "record identity.citizenship_country. The high end has 10%." in note(est, "your dividends of $1,000")
     assert "so the high end leaves it out: record identity.citizenship_country." in note(est, "your net gains of $2,000")
     # No days of 2025, the third year as a student: a nonresident on any count, but the gains are taxed from 183 days on:
@@ -556,6 +557,8 @@ def in_us(**days):   # y2024=0 is a recorded 0; a year left out is not recorded
 def arrival(immigration, days, *, form=None, married=False, **me):
     """An unmarried Brazilian, or a U.S. citizen (separate returns) whose spouse has these facts."""
     alien = {"us_person": a(False), "dob": a("1989-04-19"), "qualified_alien_status": a("none_of_these"), **me}
+    if not married:
+        alien.setdefault("citizenship_country", a("Brazil"))
     facts = {"immigration": immigration, "residency_facts": days}
     profile = {"identity": alien, "household": {"marital_status": a("unmarried"), "filing_status": a("single")}, **facts}
     if married:
@@ -863,7 +866,8 @@ def two(year, status=None, elect=None, spouse_changes=True, i_change=True, **day
     household = {"marital_status": a("married"), "spouse": spouse}
     if status is not None:
         household["filing_status"] = a(status)
-    return Profile.model_validate({"identity": {"us_person": me.pop("us_person"), "dob": me.pop("dob")}, "household": household, **me})
+    identity = {"us_person": me.pop("us_person"), "dob": me.pop("dob"), "citizenship_country": a("Brazil")}
+    return Profile.model_validate({"identity": identity, "household": household, **me})
 
 
 # jc02 and jc22 of the hand cases. 2025, joint: 96,000 + 240 of interest - 31,500 = 64,740, tax 2,385 + 12% of 40,875 = 7,290:

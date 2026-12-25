@@ -818,3 +818,58 @@ def test_two_parents_abroad_bring_no_credit():
     parents = [_relative("mother", "1950-05-05", ssn=False, lived=False), _relative("father", "1949-05-05", ssn=False, lived=False)]
     est = _estimate(_filer("married_filing_jointly", *parents, spouse=_spouse()), 2019, wages=90_000, federal_withholding=6_000)
     assert _figures(est) == (-1_487, -487, -487) and _says(est, "For 2 dependents that is not recorded", "$1,487")
+
+
+# ── the standard deduction of students from India (Pub. 519, ch. 5; treaty, Art. 21(2)) ──
+@pytest.mark.parametrize("country, visa, year, figures", [
+    # Wages 15,000, 1,000 withheld, no deduction. 2025: 1,192.50 + 12% x 3,100 = 1,565; less 15,750 nothing is taxed.
+    ("India", "F-1", 2025, (-565, -565, 1_000)), (None, "F-1", 2025, (-565, -565, 1_000)), ("Brazil", "F-1", 2025, (-565,) * 3),
+    ("India", "H-1B", 2025, (-565,) * 3), ("India", "F-2", 2025, (-565,) * 3),
+    # 2024: 1,160 + 12% x 3,425 = 1,571; 15,000 - 14,600 = 400, tax 41. 2019: 970 + 12% x 5,325 = 1,609; 2,800, tax 281.
+    ("India", "J-1 student", 2024, (-571, -571, 959)), ("India", "F-1", 2019, (-609, -609, 719)),
+    # 2026: 1,240 + 12% x 2,625 = 1,555; 16,100 is more than the pay.
+    ("India", "F-1", 2026, (-555, -555, 1_000)),
+])
+def test_the_standard_deduction_of_a_student_from_india_is_the_high_end(country, visa, year, figures):
+    est = _past(nonresident(country, visa=visa, days=40 if visa == "H-1B" else 365, year=year), year, today=date(year + 1, 3, 1),
+                wages=15_000, federal_withholding=1_000)
+    assert _figures(est) == figures
+    named = _says(est, "a student or business apprentice from India may take the standard deduction", f"${figures[2]:,}")
+    assert named == (figures[2] > 0) and _says(est, "Your citizenship is not recorded") == (country is None)
+
+
+def test_the_deduction_of_a_student_from_india_that_is_entered_is_no_itemized_one():
+    income = dict(wages=15_000, federal_withholding=1_000, itemized_deductions=15_750)
+    est = _estimate(nonresident("India"), 2025, **income)
+    assert _figures(est) == (1_000,) * 3
+    assert _says(est, "This estimate takes the standard deduction of $15,750 for you.")
+    assert not _says(est, "cannot take the standard deduction") and not _says(est, "To count it, enter")
+    assert [line.label for line in est.composition if line.slot == "deduction"] == [
+        "Less: standard deduction (Form 1040-NR, tax treaty with India, Art. 21(2))"]
+    # Real itemized deductions of another amount stay, with the better one named.
+    assert _figures(_estimate(nonresident("India"), 2025, **income | {"itemized_deductions": 700})) == (-481, -481, 1_000)
+
+
+def _student_spouse(visa="F-1"):
+    student = nonresident("Brazil", visa=visa)
+    return Spouse(name=_ans("Sam Test"), us_person=_ans(False), dob=_ans(date(1991, 2, 2)), immigration=student.immigration,
+                  residency_facts=student.residency_facts)
+
+
+def test_a_couple_with_a_student_from_india_keeps_both_standard_deductions():
+    # Two separate returns of 2025: 60,000, 6,000 withheld: 44,250, tax 5,075, 925 back. The student: -565, or 1,000.
+    citizen = dict(wages=60_000, federal_withholding=6_000)
+    student = dict(wages=15_000, federal_withholding=1_000)
+    couple = _filer("married_filing_separately", spouse=_student_spouse())
+    est = _estimate(couple, 2025, spouse=IncomeSnapshot(**student), **citizen)
+    assert _figures(est) == (360, 360, 1_925) and _says(est, "If your spouse is one", "$1,925", "no place for your spouse's country")
+    entered = _estimate(couple, 2025, spouse=IncomeSnapshot(**student, itemized_deductions=15_750), **citizen)
+    assert _figures(entered) == (1_925,) * 3 and _says(entered, "standard deduction by the tax treaty with India")
+    assert not _says(entered, "$0 of the spouse's itemized deductions")
+    # The other way round, entered: it was lost beside the citizen's standard deduction (360).
+    mine = nonresident("India", spouse=_spouse().model_dump(mode="json", exclude_none=True))
+    est = _estimate(mine, 2025, spouse=IncomeSnapshot(**citizen), itemized_deductions=15_750, **student)
+    assert est.point == 1_925
+    # The spouse of a student is no student.
+    assert _figures(_estimate(_filer("married_filing_separately", spouse=_student_spouse("F-2")), 2025,
+                              spouse=IncomeSnapshot(**student), **citizen)) == (360,) * 3

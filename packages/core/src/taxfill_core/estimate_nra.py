@@ -40,11 +40,11 @@ from datetime import date
 from decimal import Decimal
 from typing import TYPE_CHECKING, Literal, NamedTuple
 
-from taxfill_core import residency, residency_profile
-from taxfill_core.calc import irs_round
+from taxfill_core import residency_profile
+from taxfill_core.calc import fica_principal_status, irs_round
 from taxfill_core.compute.nonresident import InvestmentIncome, investment_rates
 from taxfill_core.knowledge import Citation, list_treaty_countries, normalize_treaty_country
-from taxfill_core.schemas.profile import Profile
+from taxfill_core.schemas.profile import Profile, Spouse
 
 if TYPE_CHECKING:
     from taxfill_core.estimate import IncomeSnapshot
@@ -53,7 +53,7 @@ __all__ = [
     "FLAT_TAX_SOURCE", "DependentsRule", "Reading", "benefits_note", "country_key", "country_name", "departure_note",
     "departure_readings", "dependents_note", "dependents_rule", "dividends_before_arrival", "exempt_pay_notes",
     "flat_rate_part", "investment_notes", "nonresident_readings", "nonresidents_by_end", "resident_readings",
-    "self_employment_notes", "split_year_dividends_note", "untold_exempt_pay",
+    "self_employment_notes", "split_year_dividends_note", "student_from_india", "untold_exempt_pay",
 ]
 
 # How a citizenship can be written beside the names normalize_treaty_country knows: ISO codes and the word for a citizen.
@@ -95,6 +95,7 @@ class Reading(NamedTuple):
     exempt_elsewhere: int = 0  # how much of the treaty-exempt pay no income field contains, beyond what is recorded
     no_se_tax: tuple[int, ...] = ()  # which persons of the return owe no self-employment tax, by their place on it
     standard_by_treaty: bool = False  # an itemized amount that equals the standard deduction is that of a student from India
+    standard_taken: bool = False  # a student from India takes that deduction, though nobody entered it
     as_nonresident: tuple[str, ...] = ()  # the kinds of a split year's investments that were all paid while a nonresident
 
 
@@ -127,6 +128,26 @@ class DependentsRule(NamedTuple):
         return {"yes": (True, True, True), "no": (False, False, False), "open": (False, False, True)}[self.answer]
 
 
+def _who(profile: Profile, person: int) -> Profile | Spouse | None:
+    """You, or your spouse for ``person`` 1."""
+    return profile if person == 0 else profile.household.spouse if profile.household is not None else None
+
+
+def _student(profile: Profile, person: int, year: int) -> bool:
+    """In a status for one's own studies or training in the year, or no visa timeline that could say so."""
+    immigration = getattr(_who(profile, person), "immigration", None)
+    periods = immigration.visa_timeline if immigration is not None else []
+    return not periods or any(
+        fica_principal_status(p.status) and p.start.year <= year and (p.end is None or p.end.year >= year) for p in periods)
+
+
+def student_from_india(profile: Profile, year: int, person: int) -> bool | None:
+    """Somebody whom Art. 21(2) of the treaty with India can give the standard deduction (Pub. 519, ch. 5, "Students and business
+    apprentices from India"). None: the citizenship is not recorded; a spouse's never is."""
+    country = _country(profile, person)
+    return (country == "india" or None) if country in (None, "india") and _student(profile, person, year) else False
+
+
 def dependents_rule(profile: Profile, year: int) -> DependentsRule:
     said = profile.identity.qualified_alien_status if profile.identity is not None else None
     if said is not None and said.value == "us_national":
@@ -139,11 +160,7 @@ def dependents_rule(profile: Profile, year: int) -> DependentsRule:
     if key == "korea":
         return DependentsRule("open", "korea")
     if key == "india":
-        periods = profile.immigration.visa_timeline if profile.immigration is not None else []
-        student = not periods or any(
-            residency.is_exempt_category_status(p.status) and p.start.year <= year and (p.end is None or p.end.year >= year)
-            for p in periods)
-        return DependentsRule("open", "india") if student else DependentsRule("no", "not_student")
+        return DependentsRule("open", "india") if _student(profile, 0, year) else DependentsRule("no", "not_student")
     return DependentsRule("no", "other")
 
 
@@ -267,7 +284,7 @@ def _treaty(country: str | None, knowledge_dir) -> InvestmentIncome | None:
 
 def _days(profile: Profile, person: int, year: int) -> int | None:
     """The recorded days in the United States in the year, those of an exempt student included."""
-    who = profile if person == 0 else profile.household.spouse if profile.household is not None else None
+    who = _who(profile, person)
     return residency_profile.days_by_year(who.residency_facts if who is not None else None).get(year)
 
 
@@ -382,7 +399,7 @@ def departure_readings(
     profile: Profile, year: int, person: int, income: IncomeSnapshot, knowledge_dir,
 ) -> tuple[Reading, Reading]:
     """How much came in after the departure is not recorded: the reading with the most tax, and the one with the least."""
-    most, _low, least = nonresident_readings(profile, year, person, income, knowledge_dir)
+    most, _low, least, *_ = nonresident_readings(profile, year, person, income, knowledge_dir)
     free = ("deposits", "interest", "gains", *(() if least.benefits.rate else ("benefits",)))
     return (most._replace(no_se_tax=(), as_nonresident=("dividends", "interest", "benefits")),
             least._replace(interest=Decimal(0), gains=Decimal(0), as_nonresident=free))
@@ -534,14 +551,20 @@ def resident_readings(
 def nonresident_readings(
     profile: Profile, year: int, person: int, income: IncomeSnapshot, knowledge_dir,
 ) -> tuple[Reading, ...]:
-    """How one nonresident's return is priced: the point, the low and the high end."""
+    """How one nonresident's return is priced: the point, the low and the high end. For a student whose country is not recorded a
+    fourth one, as somebody from India."""
     dependents = dependents_rule(profile, year).readings if person == 0 else (True,) * 3
     benefits = _benefits(profile, person) if income.social_security_benefits else (_BENEFITS_TAXED,) * 3
     rates = _rates(profile, year, person, knowledge_dir)
     invested = (rates[kind] if amount else (STATUTORY_RATE,) * 3 for kind, amount in _invested(income).items())
-    from_india = person == 0 and country_key(profile) in (None, "india")
-    return tuple(Reading(*facts, no_se_tax=(0,), standard_by_treaty=from_india)
-                 for facts in zip(dependents, benefits, *invested))
+    from_india = student_from_india(profile, year, person)
+    point, low, high = (Reading(*facts, no_se_tax=(0,), standard_by_treaty=from_india is not False)
+                        for facts in zip(dependents, benefits, *invested))
+    if from_india is None:
+        treaty = _treaty("india", knowledge_dir)
+        return point, low, high, high._replace(
+            standard_taken=True, dividends=treaty.dividends.rate, gains=high.gains if _days(profile, person, year) is None else point.gains)
+    return point, low, high._replace(standard_taken=from_india)
 
 
 def _flat_tax(columns: Iterable[tuple[Decimal, int]]) -> int:

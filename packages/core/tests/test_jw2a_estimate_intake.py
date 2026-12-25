@@ -313,7 +313,7 @@ def test_1c_a_nonresident_return_says_the_state_tax_is_not_deducted():
     from taxfill_core.schemas.profile import Immigration, ResidencyFacts, VisaPeriod
 
     profile = Profile(
-        identity=Identity(us_person=_ans(False), dob=_ans(date(1990, 6, 1))),
+        identity=Identity(us_person=_ans(False), dob=_ans(date(1990, 6, 1)), citizenship_country=_ans("Brazil")),
         immigration=Immigration(visa_timeline=[VisaPeriod(status="F-1", start=date(2024, 8, 1), provenance=US)]),
         residency_facts=ResidencyFacts(days_in_us={2024: _ans(150), 2025: _ans(340)}),
         household=Household(marital_status=_ans("unmarried"), filing_status=_ans("single")),

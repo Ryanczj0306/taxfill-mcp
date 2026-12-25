@@ -93,7 +93,6 @@ from taxfill_core.estimate_nra import (
     FLAT_TAX_SOURCE,
     Reading,
     benefits_note,
-    country_key,
     country_name,
     departure_note,
     departure_readings,
@@ -108,6 +107,7 @@ from taxfill_core.estimate_nra import (
     resident_readings,
     self_employment_notes,
     split_year_dividends_note,
+    student_from_india,
     untold_exempt_pay,
 )
 from taxfill_core.filer_facts import (
@@ -1991,7 +1991,7 @@ def _spouse_nra_direction(profile: Profile, year: int) -> str | None:
 def _spouse_separate_return_note(
     profile: Profile, year: int, *, spouse_nonresident: bool, income: "IncomeSnapshot",
     deduction_method: str | None = None, assumed: bool = False, dual_status: bool = False, dual_point: bool = False,
-    bracketed: bool = False,
+    bracketed: bool = False, by_treaty: bool = False,
 ) -> str:
     """Which rules the spouse's SEPARATE (two-return MFS) return ran under, and why (P-018).
 
@@ -2006,7 +2006,8 @@ def _spouse_separate_return_note(
     itemized deductions to weigh). ``assumed``: the spouse's residency is unknown and the
     nonresident reading is the one a recorded decline rests on (P-018). ``dual_point`` (JF5b
     part 3b): the spouse's own dual-status year, priced under Pub 519 ch. 6 at the point. ``bracketed``: the
-    range holds another reading of it, told in its own note.
+    range holds another reading of it, told in its own note. ``by_treaty``: it takes the standard deduction of a
+    student from India.
     """
     sp = profile.household.spouse if profile.household is not None else None
     if dual_point:
@@ -2053,13 +2054,14 @@ def _spouse_separate_return_note(
                 f"resident during the year and who is a U.S. resident on the last day of the tax year\" — so the "
                 f"range also prices the resident reading."
             )
+        deduction = ("the standard deduction by the tax treaty with India" if by_treaty else
+                     "no standard deduction (\"Nonresident aliens cannot claim the standard deduction\", Pub 519 ch. 5 — "
+                     f"${used:,} of the spouse's itemized deductions used)")
         return (
             f"The spouse's separate return was computed under NONRESIDENT rules (Form 1040-NR), because "
             f"{because} — without the "
             f"§6013(g)/(h) election, \"Your spouse must file Form 1040-NR\" (Pub 519, Frequently Asked "
-            f"Questions): no standard deduction (\"Nonresident aliens cannot claim the standard deduction\", "
-            f"Pub 519 ch. 5 — ${used:,} of the spouse's itemized deductions used), flat rates on "
-            f"investment income (Schedule NEC), and no NIIT."
+            f"Questions): {deduction}, flat rates on investment income (Schedule NEC), and no NIIT."
         )
     if sp is not None and sp.us_person is not None and sp.us_person.value is True:
         why = "the spouse is a declared U.S. citizen or lawful permanent resident"
@@ -4822,15 +4824,18 @@ class _Deduction(NamedTuple):
 
 def _deduction(
     itemized: int, standard: _Deduction, gift: int, *, mode: str | None, given: bool, nonresident: bool, dual_status: bool,
-    mfs: bool, treaty_standard: bool, gift_with_standard_only: bool,
+    mfs: bool, treaty_standard: bool, take_standard: bool, gift_with_standard_only: bool,
 ) -> _Deduction:
-    """The deduction of a return: ``standard`` or ``itemized``, by the couple's ``mode`` (_price) or as the larger of the two."""
+    """The deduction of a return: ``standard`` or ``itemized``, by the couple's ``mode`` (_price) or as the larger of the two.
+    ``treaty_standard``: an entered amount of the standard deduction is what the treaty with India gives a student;
+    ``take_standard``: that student takes it."""
     if nonresident:
         # The Form 1040-NR itemized line (2025 line 12, 2026 12a) is ITEMIZED-ONLY (typically state/local income tax
-        # withheld): a nonresident alien cannot take the standard deduction (Pub 519;
-        # the India treaty Art. 21(2) student exception is disclosed upstream). The
-        # max(itemized, standard) logic must never run here.
-        if mode == "standard":
+        # withheld): a nonresident alien cannot take the standard deduction (Pub 519), but for a student from India whose
+        # spouse does not itemize. The max(itemized, standard) logic must never run here for anybody else.
+        if mode != "itemize" and (take_standard and itemized < standard.amount or treaty_standard and itemized == standard.amount):
+            out = _Deduction(standard.amount, "Less: standard deduction (Form 1040-NR, tax treaty with India, Art. 21(2))")
+        elif mode == "standard":
             out = _Deduction(0, "Less: itemized deductions (1040-NR — none claimed, so the spouse's separate return keeps "
                                 "the standard deduction: IRC 63(c)(6)(A))")
         else:
@@ -5378,7 +5383,7 @@ def _price(
     def deducted(itemized: int) -> _Deduction:
         return _deduction(itemized, standard, gift, mode=deduction_mode, given=income.itemized_deductions is not None,
                           nonresident=nonresident, dual_status=dual_status, mfs=mfs,
-                          treaty_standard=reading.standard_by_treaty,
+                          treaty_standard=reading.standard_by_treaty, take_standard=reading.standard_taken,
                           gift_with_standard_only=gift_rule is not None and gift_rule.with_standard_only)
 
     gift_above_agi = deducted(income.itemized_deductions or 0).gifts if gift and gift_rule.above_agi else 0
@@ -6436,12 +6441,12 @@ def estimate_refund(
         """One return at its point, with the low and the high end of what the profile leaves open on it: the readings of a
         nonresident's facts (estimate_nra) here, every other open fact in _bottom_line. ``person`` 1 is your spouse's own
         return, ``people`` the two snapshots of a joint one. ``reading`` prices that one reading alone."""
-        point, low, high = (
+        point, low, *better = (
             nonresident_readings(profile, year, person, snap, knowledge_dir) if nonresident else
             resident_readings(nonresidents, person, people or (snap,), joint=status == _MFJ, election=election,
                               split_year=bool(rules.get("dual_status"))))
         low = low._replace(exempt_elsewhere=untold_exempt_pay(*(people or (snap,))))
-        readings = [reading] if reading is not None else list(dict.fromkeys((point, low, high)))
+        readings = [reading] if reading is not None else list(dict.fromkeys((point, low, *better)))
         runs = [
             _bottom_line(snap, status, year, knowledge_dir, nonresident=nonresident, reading=r, people=people,
                          notes=notes if i == 0 else None, **rules)
@@ -6717,12 +6722,13 @@ def estimate_refund(
         return _NiitOverride(amount, citations=niit_citations)
 
     def _point_outcome(
-        s: str, *, record: bool = True, self_reading: Reading | None = None, facts: FilerFacts | None = None,
+        s: str, *, record: bool = True, self_reading: Reading | None = None, spouse_reading: Reading | None = None,
+        facts: FilerFacts | None = None,
     ) -> BottomLineResult:
         """Status ``s`` at its point: the §6013 NIIT default where one is priced (JF5b part 3a). ``facts``: another
         reading of the facts about you."""
         return _outcome(
-            s, record=record, self_reading=self_reading, facts=facts,
+            s, record=record, self_reading=self_reading, spouse_reading=spouse_reading, facts=facts,
             niit_override=_joint_niit(niit_priced.point) if s == _MFJ and niit_priced is not None else None,
             niit_zero=niit_priced.separate_zero if s == _MFS and niit_priced is not None else (),
         )
@@ -7139,33 +7145,58 @@ def estimate_refund(
             f"itemized_deductions, which was not given. Total the itemized deductions and pass that figure."
         )
         assumptions.append(salt_not_deducted)
+    # The nonresident-income disclosures name only amounts that sit on a NONRESIDENT's
+    # return (P-018): the primary's when the primary classifies nonresident, and the
+    # spouse's SEPARATE (MFS) return when the spouse's OWN facts classify nonresident —
+    # in either direction, since each return follows its own payee. spouse_split also
+    # requires a confirmed marriage, so an ignored spouse snapshot never inflates a
+    # disclosed amount.
+    # The spouse's separate return inside a head-of-household figure on the nonresident-spouse
+    # route runs on Form 1040-NR rules too, so its amounts are disclosed alike (P-013 rule (c)).
+    spouse_hoh_nra_return = (
+        spouse_split and "head_of_household" in statuses and hoh_spouse_nra and not election and not spouse_dual_point)
+    spouse_nra_return = (spouse_nonresident and spouse_mfs_return) or spouse_hoh_nra_return
     method = mfs_method.get("method")
-    if nonresident:
-        # 1040-NR deduction law: itemized-only, never the standard deduction.
-        forgone = (
-            " (on the married-filing-separately figure the couple's deduction method claims none of them — see "
-            "the married-filing-separately deduction note)"
-            if method == "standard" and (income.itemized_deductions or 0) > 0
-            else ""
-        )
-        assumptions.append(
-            f"Nonresident aliens cannot take the standard deduction: Form 1040-NR line "
-            f"{form_line(year, 'f1040nr.itemized', base_dir=knowledge_dir)} is "
-            f"ITEMIZED-only (typically state/local income tax withheld), so this estimate used "
-            f"${income.itemized_deductions or 0:,} of itemized deductions{forgone}."
-        )
-        # JR1: the India exception is named only where it can apply — a recorded Indian citizenship, or none
-        # recorded (then it is said to be conditional on it).
-        country = country_key(profile)
-        india = country == "india"
-        if country is None or india:
+    # The deduction on a Form 1040-NR: itemized only, but for a student from India.
+    india_notes: list[str] = []
+    by_treaty: set[int] = set()
+    for person, snap in [(0, income)] * nonresident + [(1, income.spouse)] * spouse_nra_return:
+        india = student_from_india(profile, year, person)
+        whole = standard_deduction(_MFS if person else primary, year, knowledge_dir=knowledge_dir).amount
+        who, other = ("your spouse", "the other spouse") if person else ("you", "a spouse")
+        treaty = "(tax treaty with India, Art. 21(2); Pub. 519, chapter 5)"
+        if india is not False and snap.itemized_deductions == whole:
+            by_treaty.add(person)
             assumptions.append(
-                "Exception: students/business apprentices from India MAY claim the standard deduction "
-                "under US-India treaty Art. 21(2) — confirm nationality and treaty eligibility, and if "
-                "it applies, rerun with itemized_deductions set to the standard-deduction amount."
-                + ("" if india else " (Named because identity.citizenship_country is not recorded; it applies "
-                   "only to an Indian student or business apprentice.)")
+                f"This estimate takes the standard deduction of ${whole:,} for {who}. Of all nonresidents only a student or business "
+                f"apprentice from India may take it {treaty}, and not when {other} itemizes on a separate return.")
+            continue
+        if not person:
+            forgone = (
+                " (on the married-filing-separately figure the couple's deduction method claims none of them — see "
+                "the married-filing-separately deduction note)"
+                if method == "standard" and (income.itemized_deductions or 0) > 0
+                else ""
             )
+            assumptions.append(
+                f"Nonresident aliens cannot take the standard deduction: Form 1040-NR line "
+                f"{form_line(year, 'f1040nr.itemized', base_dir=knowledge_dir)} is "
+                f"ITEMIZED-only (typically state/local income tax withheld), so this estimate used "
+                f"${income.itemized_deductions or 0:,} of itemized deductions{forgone}."
+            )
+        if india is False:
+            continue
+        taken = nonresident_readings(profile, year, person, snap, knowledge_dir)[0]._replace(standard_taken=True)
+        with_it = _point_outcome(primary, record=False, **{("self_reading", "spouse_reading")[person]: taken}).bottom
+        if with_it != point:
+            india_notes.append(
+                f"Exception: a student or business apprentice from India may take the standard deduction of ${whole:,} {treaty}, "
+                f"unless {other} itemizes on a separate return. If {'your spouse is' if person else 'you are'} one, this estimate "
+                f"comes to {_phrase(with_it)}. The range holds that figure. To count it, enter {whole} as "
+                f"{'income.spouse.' * person}itemized_deductions."
+                + ("" if india else " The profile has no place for your spouse's country." if person else
+                   " Your citizenship is not recorded (identity.citizenship_country)."))
+    assumptions.extend(india_notes)
     if nra_with_dependents:
         other_way = dependents_other_way.bottom if dependents_other_way is not None else point
         dependents_text = dependents_note(
@@ -7207,7 +7238,7 @@ def estimate_refund(
         assumptions.append(_spouse_separate_return_note(
             profile, year, spouse_nonresident=spouse_nonresident, income=income.spouse, deduction_method=method,
             assumed=spouse_nra_assumed, dual_status=spouse_dual_status, dual_point=spouse_dual_point,
-            bracketed=spouse_resident_alternative is not None or spouse_nra_alternative is not None,
+            bracketed=spouse_resident_alternative is not None or spouse_nra_alternative is not None, by_treaty=1 in by_treaty,
         ))
     if spouse_dual_point and (spouse_resident_alternative is not None or spouse_nra_alternative is not None):
         # JF5b part 3b: the dual-status spouse's full-year readings, each with the fact it rests on.
@@ -7264,17 +7295,6 @@ def estimate_refund(
                if spouse_dual_alternative is not None else "")
             + f". Record {_residency_ask(profile, year, spouse=True)} to settle it."
         )
-    # The nonresident-income disclosures name only amounts that sit on a NONRESIDENT's
-    # return (P-018): the primary's when the primary classifies nonresident, and the
-    # spouse's SEPARATE (MFS) return when the spouse's OWN facts classify nonresident —
-    # in either direction, since each return follows its own payee. spouse_split also
-    # requires a confirmed marriage, so an ignored spouse snapshot never inflates a
-    # disclosed amount.
-    # The spouse's separate return inside a head-of-household figure on the nonresident-spouse
-    # route runs on Form 1040-NR rules too, so its amounts are disclosed alike (P-013 rule (c)).
-    spouse_hoh_nra_return = (
-        spouse_split and "head_of_household" in statuses and hoh_spouse_nra and not election and not spouse_dual_point)
-    spouse_nra_return = (spouse_nonresident and spouse_mfs_return) or spouse_hoh_nra_return
     # Every Form 1040-NR in the range, as the other reading of a residency that is not settled too: (person, amounts).
     nra_people = ([(0, income)] if nra_figure else []) + (
         [(1, income.spouse)] if spouse_nra_return or (spouse_nra_alternative is not None and not spouse_dual_point) else [])
@@ -8506,10 +8526,7 @@ def estimate_refund(
             + " — and, if the Schedule A total is more than the standard deduction, rerun with itemized_deductions "
               "set to that total (the state and local taxes line has its own limit: see the itemizing note)."
         )
-    if salt_not_deducted is not None:
-        changes.append(salt_not_deducted)
-    if foreign_tax_note is not None:
-        changes.append(foreign_tax_note)
+    changes.extend(note for note in (salt_not_deducted, foreign_tax_note, *india_notes) if note is not None)
     pending = [d for d in profile.income_documents if d.status == "missing"]   # never 'not_applicable' (JW2a)
     if pending:
         kinds = ", ".join(sorted({d.kind for d in pending}))
