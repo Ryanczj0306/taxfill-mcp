@@ -48,7 +48,7 @@ export const interview: Record<keyof typeof english, string> = {
   "step.presence": "在美天数",
   "step.presence.intro": "对大多数持签证的人来说，在美国待了多少天，决定了该用哪种报税表。",
   "step.household": "家庭",
-  "step.household.intro": "{year} 年 12 月 31 日那天的家庭情况，以及靠你生活的人。",
+  "step.household.intro": "{year} 年 12 月 31 日那天的家庭情况，以及靠你供养的人。",
   "step.states": "所在的州",
   "step.states.intro": "{year} 年你在哪里居住、在哪里工作。这关系到州税，州税和联邦税是分开的。",
   "step.documents": "其他情况",
@@ -164,7 +164,7 @@ export const interview: Record<keyof typeof english, string> = {
   "q.spouse_death_year.name": "配偶去世的年份",
   "q.spouse_death_year.prompt": "你的配偶是哪一年去世的？",
   "q.spouse_death_year.why": "去世当年，以及某些情况下之后的两年，可能有特别的报税规则。",
-  "q.dependents.name": "靠你生活的人",
+  "q.dependents.name": "靠你供养的人",
   "q.dependents.prompt": "有没有孩子和你同住，或者有别人靠你供养？",
   "q.dependents.help":
     "和你同住的孩子，就算由另一位家长申报，也请列出来。主要靠你供养的其他人也要列，比如你赡养的父母，在国内还是在美国都可以。配偶不算。",

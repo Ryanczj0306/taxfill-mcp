@@ -75,7 +75,7 @@ export const returnQuestions: Record<keyof typeof english, string> = {
     "如果你比那个人年轻，{year} 年有一半以上的时间和对方一起住在美国，而且不满 19 岁（全日制学生不满 24 岁），就选“是”。其他情况一般选“否”。",
   "q.eic_child_of_another.why": "算作别人孩子的人，不能用这项抵免。",
   "q.eic_other_has_to_file.name": "对方要不要报税",
-  "q.eic_other_has_to_file.prompt": "你算作谁的孩子，那个人 {year} 年必须报税吗？",
+  "q.eic_other_has_to_file.prompt": "把你算作孩子的那个人，{year} 年必须报税吗？",
   "q.eic_other_has_to_file.help":
     "如果对方因为别的原因报了税，也选“是”。如果对方不需要报税，而且没有报，或者只是为了退回预扣或预缴的税才报，就选“否”。",
   "q.eic_other_has_to_file.why": "如果对方不需要报税，你仍然可以用这项抵免。",
@@ -182,7 +182,7 @@ export const returnQuestions: Record<keyof typeof english, string> = {
   "q.placed_by_agency.prompt": "{name}是由机构或法院安置到你家的吗？",
   "q.placed_by_agency.help": "如果只是孩子的父母自己托你照顾，报税时不算寄养子女。",
   "q.placed_by_agency.why": "只有正式安置到你家的寄养子女，才和亲生子女一样算。",
-  "q.supports_self.name": "孩子靠谁生活",
+  "q.supports_self.name": "孩子靠谁供养",
   "q.supports_self.prompt": "{year} 年，{name}自己负担了自己一半以上的开销吗？",
   "q.supports_self.help": "开销包括吃饭、住房、衣服、上学、看病等。奖学金不算孩子自己出的钱。",
   "q.supports_self.why": "自己负担大部分开销的人，不算“符合条件的孩子”（Qualifying child）。",
@@ -195,7 +195,7 @@ export const returnQuestions: Record<keyof typeof english, string> = {
   "q.income_under_limit.help":
     "所有不免税的收入都要算，比如工资、利息、房租，以及养老金里要交税的部分。社会安全福利金很多时候不用算。",
   "q.income_under_limit.why": "除了你自己的“符合条件的孩子”，受抚养人的收入必须低于这个数。",
-  "q.paid_most_support.name": "这个人靠谁生活",
+  "q.paid_most_support.name": "这个人靠谁供养",
   "q.paid_most_support.prompt": "{year} 年，{name}一半以上的开销是由你负担的吗？",
   "q.paid_most_support.help":
     "开销包括吃饭、住房、衣服、看病等。{name}自己出的钱、别人和政府给的帮助，也都要算进总数。如果几个人一起供养，谁都没有超过一半，就选“否”，接下来会问到这种情况。",

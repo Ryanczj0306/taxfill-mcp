@@ -270,9 +270,9 @@ export const checkup: Record<keyof typeof english, string> = {
     "有人把你报成了受抚养人，所以你不能用教育抵免。报你的那个人可能可以用。",
   "note.education_credits_not_on_separate_return": "夫妻分报时不能用教育抵免。",
   "note.care_credit_needs_a_joint_return":
-    "托儿费用的抵免只给未婚的人和合报的夫妻。你的配偶是非税务居民，这可能让你可以用“户主”身份，但不能让你用这项抵免，所以没有算进来。",
+    "照护抵免（Child and dependent care credit）只给未婚的人和合报的夫妻。你的配偶是非税务居民，这可能让你可以用“户主”身份，但不能让你用这项抵免，所以没有算进来。",
   "note.care_costs_left_out":
-    "你付的照护费在这里没有带来抵免。只有照护未满 13 岁的受抚养子女，或者和你同住、生活不能自理的人才算，而且不能是付给近亲的钱。",
+    "你付的照护费在这里没有带来抵免。只有照护未满 13 岁的受抚养子女，或者和你同住、生活不能自理的人才算，而且不能是付给你的配偶、孩子的另一位家长、你自己未满 19 岁的孩子，或者你可以报成受抚养人的人的钱。",
   "note.education_credits_need_a_joint_return": "你的配偶是非税务居民，你们又没有合报，所以你不能用教育抵免。",
   "note.deductions_need_a_joint_return":
     "小费、加班费和 65 岁以上的扣除在这里是 0。已婚的人只有合报才能用，用“户主”身份也不行。",
@@ -310,7 +310,7 @@ export const checkup: Record<keyof typeof english, string> = {
   "note.roth_ira_changes_nothing":
     "存进 Roth IRA 的钱不能扣除，所以数字不变。收入高的人能存的数额会减少，甚至不能存。TaxFill 不检查这个上限。",
   "note.form_3520_due":
-    "从美国以外的人那里收到的赠与或遗产在这里不用交税，但一年超过 10 万美元时，要用 Form 3520 申报。这份表单独寄出，截止日期和报税表相同。不申报的罚款最高可达金额的 25%。",
+    "从美国以外的人那里收到的赠与或遗产在这里不用交税，但一年超过 10 万美元时，要用 Form 3520 申报。这份表要单独寄出，截止日期和报税表相同。不申报的罚款最高可达金额的 25%。",
   "note.state_refund_not_taxed": "州所得税的退税没有算进收入，因为那一年你没有用分项扣除。",
   "note.foreign_income_not_taxed_here": "你在美国以外的收入没有算进来。非税务居民的这类收入一般不用在美国交税。",
   "note.student_loan_interest_not_on_separate_return": "夫妻分报时不能扣除学生贷款利息。",

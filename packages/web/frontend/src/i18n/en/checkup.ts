@@ -301,7 +301,7 @@ export const checkup = {
   "note.care_credit_needs_a_joint_return":
     "The child care credit is only for unmarried people and for couples on a joint return. Your spouse was a nonresident. That can open the filing status Head of household, but not this credit, so it is left out.",
   "note.care_costs_left_out":
-    "What you paid for care brings no credit here. It counts only for a dependent child under 13 or for someone who lived with you and cannot care for themselves, and not when it was paid to close family.",
+    "What you paid for care brings no credit here. It counts only for a dependent child under 13 or for someone who lived with you and cannot care for themselves, and not when it was paid to your spouse, the child’s other parent, your own child under 19, or somebody who can be your dependent.",
   "note.education_credits_need_a_joint_return":
     "The education credits are not open to you, because your spouse was a nonresident and you do not file a joint return.",
   "note.deductions_need_a_joint_return":
