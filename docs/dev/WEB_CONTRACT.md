@@ -1258,7 +1258,8 @@ would read is a link, and 409 `answers_damaged` when the answers or `meta.json` 
   the return, or not looked at. The two are never the same.
 - Return questions are what `compute_return` still asks (`question_open`, `question_unknown`), one round after another,
   rendered from `all_questions()`. A question that belongs to the questionnaire or a document links there (`elsewhere`).
-  "I don't know" is an answer. `dependent_N` answers are cleared when the list of dependents changes.
+  "I don't know" is an answer. `dependent_N` answers stay with the person when the list of dependents changes: they move with the
+  place, stay when a name or a date is put right, and go with somebody who is taken off the list or replaced.
 - Elections and treaty claims are asked in neutral words with both outcomes explained; nothing is preselected.
 
 ### CheckupView

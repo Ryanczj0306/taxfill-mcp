@@ -416,9 +416,16 @@ def test_answers_about_a_dependent_go_with_the_list(tmp_path):
     story.read()
     story.say("other_filers", False)
     assert "dependent_1.full_time_student" in json.loads(path.read_text(encoding="utf-8"))["return_answers"]
-    story.say("dependents", [{"name": "Mira", "relationship": "child", "born": "2015-05-05", "has_ssn": True}])
+    mira = {"relationship": "child", "born": "2015-05-05", "has_ssn": True}
+    story.say("dependents", [{"name": "Mira"} | mira])
     after = json.loads(path.read_text(encoding="utf-8"))["return_answers"]
     assert "dependent_1.full_time_student" not in after and "taxpayer.blind" in after
+    kept = json.loads(path.read_text(encoding="utf-8"))
+    kept["return_answers"]["dependent_1.full_time_student"] = True
+    path.write_text(json.dumps(kept), encoding="utf-8")
+    story.read()
+    story.say("dependents", [{"name": "Myra"} | mira])  # a letter put right: the same child
+    assert "dependent_1.full_time_student" in json.loads(path.read_text(encoding="utf-8"))["return_answers"]
 
 
 def test_joint_figures_beside_the_return_of_one_spouse(tmp_path):

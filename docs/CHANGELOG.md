@@ -536,6 +536,8 @@ person checks, signs and files.
     household ($1,050 on $64,000 of wages). This is a question of its own now.
   - *A birth, an adoption or a death in the year*: the time at home counts from then or until then, and the questions say so. A
     widow who had a baby in January 2025 could lose the rates of a couple ($1,079 on $64,000 of wages).
+  - *A typing mistake in the list of dependents:* putting one letter of a name right deleted the answers about everybody on
+    the list. They now stay with the person, and go only with somebody who leaves the list or is replaced.
   - *Married to a nonresident, and head of household:* the deductions for tips, overtime and seniors, and the credits for care,
     education and low income, were given although the law still sees a married person.
   - *A spouse who died before turning 65* counted as 65, by the year of birth alone. The day is now asked for when it decides.

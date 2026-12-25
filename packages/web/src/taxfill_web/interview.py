@@ -18,7 +18,7 @@ from pydantic import ValidationError
 from taxfill_core.entered_documents import entered_boxes
 from taxfill_core.intake import _deductions_payments_questions, intake_checklist
 from taxfill_core.presence import PresenceError, PresenceNote, PresenceResult, count_presence, stays_onward
-from taxfill_core.return_answers import without_dependents
+from taxfill_core.return_answers import follow_dependents
 from taxfill_core.schemas.profile import Profile
 from taxfill_core.workspace import Workspace, WorkspaceConflictError, WorkspaceVersionError
 from taxfill_web.conclusion import household_conclusion
@@ -196,7 +196,7 @@ def _equal(a: Any, b: Any) -> bool:
     return json.dumps(a, sort_keys=True) == json.dumps(b, sort_keys=True)
 
 
-def _children(profile: dict[str, Any]) -> list[tuple[Any, Any]]:
+def _children(profile: dict[str, Any]) -> list[tuple[str | None, Any]]:
     """Who is where in the list of dependents. The calculator's answers name them by place ("dependent_1")."""
     return [(row.get("name"), row.get("dob")) for row in (profile.get("household") or {}).get("dependents") or ()]
 
@@ -239,8 +239,8 @@ def answer(ws: Workspace, today: date, *, question: str, person: str, state: str
     except ValidationError:  # the schema refuses what this module let through: say where, never what
         raise ApiError(422, "invalid_request", fields=["body.value"]) from None
     extra = f.extra.model_dump(mode="json")
-    if _children(f.profile) != _children(before):
-        extra = without_dependents(extra)
+    if (listed := _children(f.profile)) != (listed_before := _children(before)):
+        extra = follow_dependents(extra, listed_before, listed)
     try:
         saved = ws.save_answers(
             profile=f.profile if f.profile != before else None, interview=extra,

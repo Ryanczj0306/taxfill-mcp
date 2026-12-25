@@ -13,9 +13,10 @@ treaty that this return uses is no offer any more either: without the answer it 
 from __future__ import annotations
 
 import hashlib
-from collections.abc import Mapping
+from collections.abc import Callable, Mapping, Sequence
 from datetime import date
 from decimal import Decimal
+from difflib import SequenceMatcher
 from typing import Any, Literal, get_args
 
 from pydantic import BaseModel, ConfigDict, Field
@@ -34,7 +35,7 @@ from taxfill_core.workspace import Workspace, WorkspaceConflictError, WorkspaceV
 
 __all__ = [
     "ANSWER_CODES", "FILING_STATUS", "ReturnAnswerError", "ReturnQuestion", "ReturnQuestions", "TreatyOffer",
-    "questions_revision", "return_questions", "save_return_answer", "without_dependents",
+    "follow_dependents", "questions_revision", "return_questions", "save_return_answer",
 ]
 
 ANSWER_CODES = frozenset({
@@ -120,17 +121,54 @@ def questions_revision(ws: Workspace) -> str:
     return hashlib.sha256("|".join(parts).encode()).hexdigest() if any(parts) else ""
 
 
-def without_dependents(interview: Mapping[str, Any]) -> dict[str, Any]:
-    """The questionnaire file without the answers about ``dependent_1``, ``dependent_2``, ...: the number is a place in the
-    list, so after a change of the list they would be about somebody else."""
-    def stays(key: str) -> bool:
-        return not key.startswith("dependent_")
+def _alike(a: str, b: str) -> bool:
+    """One name typed two ways: a letter put right, or a part added or left out. Not "Ana Reed" and "Leo Reed"."""
+    def near(x: str, y: str) -> bool:
+        return SequenceMatcher(None, x, y, autojunk=False).ratio() >= 0.6
+
+    first, second = a.casefold().split(), b.casefold().split()
+    only_a, only_b = [w for w in first if w not in second], [w for w in second if w not in first]
+    if not only_a or not only_b:
+        return bool(set(first) & set(second)) or first == second
+    return near("".join(only_a), "".join(only_b))
+
+
+def _new_places(before: Sequence[tuple[str | None, Any]], after: Sequence[tuple[str | None, Any]]) -> dict[int, int]:
+    """Where each person of the old list, given by name and date of birth, stands in the new one. Whoever is not in it is
+    left out."""
+    same: tuple[Callable[[Any, Any], bool], ...] = (
+        lambda old, new: old == new,
+        lambda old, new: bool(old[0]) and old[0] == new[0],
+        lambda old, new: old[1] == new[1] and _alike(old[0] or "", new[0] or ""),
+    )
+    found: dict[int, int] = {}
+    for test in same:  # whoever did not change is found first, so that nobody else takes the place
+        for i, old in enumerate(before):
+            free = [j for j, new in enumerate(after) if j not in found.values() and test(old, new)]
+            if i not in found and free:
+                found[i] = min(free, key=lambda j: abs(j - i))
+    return found
+
+
+def follow_dependents(interview: Mapping[str, Any], before: Sequence[tuple[str | None, Any]],
+                      after: Sequence[tuple[str | None, Any]]) -> dict[str, Any]:
+    """The questionnaire file after a change of the list of dependents, given by name and date of birth. The answers name
+    a person by the place in the list ("dependent_1"). They move with the person, stay when a name or a date is put right,
+    and go with whoever is no longer on the list."""
+    places = _new_places(before, after)
+
+    def moved(key: str) -> str | None:
+        person, _, question = key.partition(".")
+        if not person.startswith("dependent_"):
+            return key
+        place = places.get(int(person.removeprefix("dependent_")) - 1)
+        return None if place is None else f"dependent_{place + 1}.{question}"
 
     out = dict(interview)
     if out.get("return_answers"):
-        out["return_answers"] = {k: v for k, v in out["return_answers"].items() if stays(k)}
+        out["return_answers"] = {new: v for k, v in out["return_answers"].items() if (new := moved(k)) is not None}
     if out.get("unknown"):
-        out["unknown"] = [k for k in out["unknown"] if stays(k)]
+        out["unknown"] = [new for k in out["unknown"] if (new := moved(k)) is not None]
     return out
 
 
