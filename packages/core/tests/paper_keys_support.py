@@ -11,9 +11,9 @@ from pathlib import Path
 from typing import Any
 
 import yaml
-from test_hand_cases import FORMS, _line
 
 import hand_cases
+from hand_cases import FORMS, line_key
 from taxfill_core.line_boxes import federal_pack
 from taxfill_core.packet_models import Address, Bank, Packet, Personal, PersonLine
 from taxfill_core.packet_pdf import _detail  # private in core: a personal detail as it is written into its cell
@@ -64,11 +64,11 @@ def hand_case_cells(id_: str) -> tuple[dict[str, dict[str, Any]], dict[str, set[
             elif value in ("Yes", "No"):
                 here[f"{name}.{value.lower()}"] = True
             elif value == "blank":
-                blank.setdefault(form, set()).add(_line(form, name))
-            elif (form, _line(form, name)) in {("sched_d", "21"), ("sched_nec", "17f")}:
-                here[_line(form, name)] = abs(value)
+                blank.setdefault(form, set()).add(line_key(form, name))
+            elif (form, line_key(form, name)) in {("sched_d", "21"), ("sched_nec", "17f")}:
+                here[line_key(form, name)] = abs(value)
             else:
-                here[_line(form, name)] = value
+                here[line_key(form, name)] = value
     return cells, blank
 
 

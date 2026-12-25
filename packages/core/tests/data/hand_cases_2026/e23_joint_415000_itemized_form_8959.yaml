@@ -1,0 +1,160 @@
+id: e23_joint_415000_itemized_form_8959
+scope: resident_common
+story: Couple with two W-2s of 230,000 and 185,000. State tax above the limit, mortgage insurance premiums that the income
+  leaves nothing of, gifts less the 0.5% floor, and Additional Medicare Tax on both wages together.
+facts:
+  tax_year: 2026
+  filing_status: married filing jointly
+  people:
+  - name: Ava
+    born: '1984-01-02'
+    status: U.S. citizen, in the U.S. all of 2026
+    ssn: valid for work, issued before the due date
+    blind: false
+  - name: Ben
+    born: '1985-02-03'
+    status: U.S. citizen, in the U.S. all of 2026
+    ssn: valid for work, issued before the due date
+    blind: false
+  residency: U.S. citizen(s) or full-year resident(s) as stated under people
+  documents:
+  - form: W-2
+    for: Ava
+    box_1: 230000
+    box_2: 38000
+    box_3: 184500
+    box_4: 11439.0
+    box_5: 230000
+    box_6: 3605.0
+    box_16: 230000
+    box_17: 23000
+  - form: W-2
+    for: Ben
+    box_1: 185000
+    box_2: 30000
+    box_3: 184500
+    box_4: 11439.0
+    box_5: 185000
+    box_6: 2682.5
+    box_16: 185000
+    box_17: 18000
+  - form: '1098'
+    for: Ava and Ben
+    box_1: 14000
+    box_2: 400000
+    note: one loan, used only to buy the main home, taken out in 2021
+  - form: receipts for gifts of money to public charities in 2026
+    for: Ava and Ben
+    amount: 9000
+    note: bank records and acknowledgments kept; no donor-advised fund, no supporting organization
+  answers:
+    can_be_claimed_as_dependent: false
+    digital_assets: false
+    foreign_accounts: false
+    main_home_in_us_more_than_half_of_2026: true
+    citizen_or_work_authorized_when_filing: true
+    spouse_itemizes_separately: false
+    estimated_tax_paid: 0
+    other_income: none
+    itemize: itemized deductions are larger
+    mortgage_insurance_premiums_paid: 1800
+expected:
+  form: '1040'
+  lines:
+    1a: 415000
+    1z: 415000
+    '9': 415000
+    11a: 415000
+    11b: 415000
+    12e: 61325
+    '14': 61325
+    '15': 353675
+    '16': 70078
+    '18': 70078
+    '22': 70078
+    '23': 1485
+    24a: 71563
+    24c: 71563
+    25a: 68000
+    25c: 270
+    25d: 68270
+    '33': 68270
+    '37': 3293
+  schedule_a:
+    5a: 41000
+    5d: 41000
+    5e: 40400
+    '7': 40400
+    8a: 14000
+    8e: 14000
+    '10': 14000
+    '11': 9000
+    '15': 6925
+    '18': 61325
+  schedule_2:
+    17b: 1485
+    17d: 1485
+    '20': 1485
+    '21': 1485
+  form_8959:
+    '1': 415000
+    '4': 415000
+    '5': 250000
+    '6': 165000
+    '7': 1485
+    '12': 1485
+    '19': 6288
+    '20': 415000
+    '21': 6018
+    '22': 270
+    '24': 270
+  form_8960:
+    '8': 0
+    '12': 0
+    '13': 415000
+    '14': 250000
+    '15': 165000
+    '16': 0
+    '17': 0
+  amount_owed: 3293
+  cells_by_pack_key:
+    f1040:
+      main_home_in_us: true
+      filing_status.mfj: true
+      digital_assets.no: true
+      citizen_or_work_authorized.you.yes: true
+      citizen_or_work_authorized.spouse.yes: true
+    sched_a:
+      18.may_be_limited: true
+working:
+- 'Form 8960 goes along although its tax is 0: "Attach Form 8960 to your return if your modified adjusted gross income
+  (MAGI) is greater than the applicable threshold amount" (draft Instructions for Form 8960 (2026), p. 1, Who Must File). No
+  investment income: lines 8, 12, 16 and 17 are 0; line 15 is 415,000 - 250,000 = 165,000; Schedule 2 line 6 stays blank.
+  Left out of this key until 2026-12-24.'
+- 'Schedule A line 5e: 23,000 + 18,000 = 41,000, limit 40,400; 415,000 is not over 505,000'
+- 'Line 8d: the premiums lose 10% for each 1,000 or part of it above 100,000, so nothing is left from 109,000 on'
+- 'Line 15: 9,000 - 0.5% x 415,000 (2,075) = 6,925'
+- 'Line 18: 415,000 is more than 384,350, so "Yes", but no taxable income is over 768,700, where the 37% bracket begins:
+  no cut. 40,400 + 14,000 + 6,925 = 61,325'
+- 'Line 16: 353,675 x 24% = 84,882 less 14,804 = 70,078'
+- 'Form 8959: (415,000 - 250,000) x 0.9% = 1,485; withheld 3,605 + 2,682.50 = 6,287.50 -> 6,288, less 1.45% x 415,000
+  = 6,017.50 -> 6,018: 270'
+- 'Line 37: 71,563 - 68,270 = 3,293'
+refuse: []
+doubts:
+- Schedule A and its worksheets are drafts.
+must_not_be:
+- line 5e = 41,000
+- premiums on line 8d
+- line 25c = 0
+basis:
+  final:
+  - Form 1040 (2026), final, created 11/17/26 (irs-prior/f1040--2026.pdf)
+  - Form 8959 (2026), Schedule 2 (2026), final
+  - Rev. Proc. 2025-32 (irs-drop/rp-25-32.pdf) sec. 4
+  - 'Publication 1040 (2026), Aug 28, 2026: Tax Table pp. 2-13, Tax Computation Worksheet pp. 14-15, EIC Table pp. 16-27
+    (irs-prior/p1040--2026.pdf)'
+  - IRC 164(b)(7), 170(b)(1)(I)
+  draft:
+  - Schedule A (Form 1040) (2026) and its instructions, DRAFTS of Dec 9 and Dec 8, 2026
+  - Instructions for Form 8960 (2026), DRAFT of Dec 14, 2026 (irs-dft/i8960--dft.pdf) p. 1

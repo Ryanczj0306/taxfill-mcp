@@ -1,0 +1,143 @@
+id: e22_hoh_h1b_38000_part_held_back
+scope: resident_common
+story: Single parent on H-1B with a child born in the U.S. A part of the child tax credit pays the whole tax; the EIC
+  and the rest of the child tax credit would be paid out, and Schedule 3-A holds both back.
+facts:
+  tax_year: 2026
+  filing_status: head of household
+  people:
+  - name: Tara
+    born: '1990-03-04'
+    status: 'citizen of India, H-1B since 2021-10-01, in the U.S. all of 2024, 2025 and 2026: resident alien for the
+      whole year'
+    ssn: valid for work with DHS authorization, issued before the due date
+    blind: false
+  - name: Asha
+    born: '2023-05-06'
+    relationship: child, dependent, lived with the filer(s) in the U.S. 12 months, U.S. citizen, SSN valid for work
+    income: 0
+  residency: U.S. citizen(s) or full-year resident(s) as stated under people
+  documents:
+  - form: W-2
+    for: Tara
+    box_1: 38000
+    box_2: 2000
+    box_3: 38000
+    box_4: 2356.0
+    box_5: 38000
+    box_6: 551.0
+  answers:
+    can_be_claimed_as_dependent: false
+    digital_assets: false
+    foreign_accounts: false
+    main_home_in_us_more_than_half_of_2026: true
+    citizen_or_work_authorized_when_filing: true
+    spouse_itemizes_separately: false
+    estimated_tax_paid: 0
+    other_income: none
+    itemize: standard deduction is larger
+    paid_more_than_half_of_the_home: true
+    investment_income: 0
+    wants_eic: true
+    status_when_filing: H-1B; no green card, asylum, refugee or parole status
+    wants_federal_public_benefit: true
+expected:
+  form: '1040'
+  lines:
+    1a: 38000
+    1z: 38000
+    '9': 38000
+    11a: 38000
+    11b: 38000
+    12e: 24150
+    '14': 24150
+    '15': 13850
+    '16': 1388
+    '18': 1388
+    '19': 1388
+    '21': 1388
+    '22': 0
+    24a: 0
+    24c: 0
+    25a: 2000
+    25d: 2000
+    27a: 2168
+    '28': 812
+    32a: 2980
+    32b: 2980
+    32c: 0
+    '33': 2000
+    '34': 2000
+    35a: 2000
+  schedule_8812:
+    '1': 38000
+    '3': 38000
+    '4': 1
+    '5': 2200
+    '8': 2200
+    '9': 200000
+    '10': 0
+    '11': 0
+    '12': 2200
+    '13': 1388
+    '14': 1388
+    16a: 812
+    16b: 1700
+    '17': 812
+    18a: 38000
+    '19': 35500
+    '20': 5325
+    '27': 812
+  schedule_3a:
+    1a: 2980
+    1b: 0
+    '2': 2980
+    '3': 0
+    '4': 0
+    '5': 0
+    '6': 2980
+    '8': 2980
+  refund: 2000
+  cells_by_pack_key:
+    f1040:
+      main_home_in_us: true
+      filing_status.hoh: true
+      digital_assets.no: true
+      citizen_or_work_authorized.you.yes: true
+      dependent_1.lived_with_you: true
+      dependent_1.lived_with_you_in_us: true
+      dependent_1.child_tax_credit: true
+    sched_8812:
+      12.yes: true
+      16b.num_children: 1
+      19.yes: true
+      20.next.no: true
+    sched_3a:
+      6.yes: true
+      7.yes: true
+      8.no: true
+working:
+- 'Line 15: 38,000 - 24,150 = 13,850'
+- 'Line 16: Tax Table, row at least 13,850 but less than 13,900, column Head of a household = 1,388'
+- 'Schedule 8812: one child 2,200; line 13 is the tax, 1,388, so line 14 = 1,388 and line 16a = 812. Line 20: 15% x (38,000
+  - 2,500) = 5,325. Line 27: smaller of 812 and 5,325 = 812'
+- 'Line 27a: EIC Table, row 38,000 to 38,050, one child, not joint = 2,168 (4,427 less 15.98% of 38,025 - 23,890)'
+- 'Schedule 3-A: 2,168 + 812 = 2,980 on line 1a; line 24a is 0, so line 6 = 2,980. H-1B is not a qualified alien: line
+  8 = 2,980 -> line 32b'
+- 'Line 33: 2,000 withheld + 0; line 34/35a: 2,000 refund'
+refuse: []
+doubts:
+- Schedule 3-A is a draft; the rule is final (T.D. 10064, 26 CFR 1.32-4).
+must_not_be:
+- refund = 4,980 (the credits paid out)
+- line 19 = 0 (the part of the child tax credit that lowers tax stays)
+basis:
+  final:
+  - Form 1040 (2026), final, created 11/17/26 (irs-prior/f1040--2026.pdf)
+  - Rev. Proc. 2025-32 (irs-drop/rp-25-32.pdf) sec. 4
+  - 'Publication 1040 (2026), Aug 28, 2026: Tax Table pp. 2-13, Tax Computation Worksheet pp. 14-15, EIC Table pp. 16-27
+    (irs-prior/p1040--2026.pdf)'
+  - T.D. 10064, 91 FR 85190, Dec 23, 2026
+  draft:
+  - Schedule 3-A (Form 1040) (2026), DRAFT
+  - Instructions for Form 1040 (2026), DRAFT of Nov 24, 2026 (irs-dft/i1040gi--dft.pdf) pp. 44-50

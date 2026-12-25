@@ -1,4 +1,5 @@
 import { api, type Interview, type ReturnQuestion, type ReturnQuestions } from "@/lib/api";
+import { isDay } from "@/lib/days";
 import { isMarried } from "@/lib/interview";
 import { AnswerStore, interviewStore, keyOf } from "@/lib/interview-store";
 import { printMoney, readMoney } from "@/lib/money";
@@ -16,6 +17,7 @@ export function toDraft({ control, value }: ReturnQuestion): unknown {
     case "yes_no":
       return typeof value === "boolean" ? value : null;
     case "choice":
+    case "date":
       return typeof value === "string" ? value : "";
     case "money":
       return typeof value === "string" ? printMoney(value) : "";
@@ -45,6 +47,8 @@ export function toValue({ control }: ReturnQuestion, draft: unknown): unknown {
       return draft;
     case "choice":
       return draft || null;
+    case "date":
+      return draft === "" ? null : isDay(draft as string) ? draft : undefined;
     case "money": {
       const amount = positive(draft as string);
       return amount === "" ? null : amount;

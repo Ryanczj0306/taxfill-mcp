@@ -1,0 +1,96 @@
+id: e30_resident_student_with_an_itin
+scope: resident_common
+story: Graduate student from Vietnam, F-1 since 2020 and so a resident for tax, with an ITIN and no pay. A tuition statement
+  brings no education credit without a Social Security number valid for work.
+facts:
+  tax_year: 2026
+  filing_status: single
+  people:
+  - name: Kim
+    born: '1998-02-02'
+    status: 'citizen of Vietnam, F-1 since 2020-08-10, in the U.S. all of 2024, 2025 and 2026: resident alien for the
+      whole year'
+    ssn: none; ITIN issued before the due date
+    blind: false
+  residency: U.S. citizen(s) or full-year resident(s) as stated under people
+  documents:
+  - form: 1098-T
+    for: Kim
+    box_1: 16000
+    box_5: 0
+    box_8: true
+    paid_by: Kim
+  - form: 1099-INT
+    for: Kim
+    box_1: 21000
+  - form: 1099-DIV
+    for: Kim
+    box_1a: 6000
+    box_1b: 5000
+  answers:
+    can_be_claimed_as_dependent: false
+    digital_assets: false
+    foreign_accounts: false
+    main_home_in_us_more_than_half_of_2026: true
+    citizen_or_work_authorized_when_filing: false
+    spouse_itemizes_separately: false
+    estimated_tax_paid: 0
+    other_income: none
+    itemize: standard deduction is larger
+expected:
+  form: '1040'
+  lines:
+    2b: 21000
+    3a: 5000
+    3b: 6000
+    '9': 27000
+    11a: 27000
+    11b: 27000
+    12e: 16100
+    '14': 16100
+    '15': 10900
+    '16': 593
+    '18': 593
+    '22': 593
+    24a: 593
+    24c: 593
+    '33': 0
+    '37': 593
+  schedule_b:
+    '1': 21000
+    '2': 21000
+    '4': 21000
+    '5': 6000
+    '6': 6000
+  amount_owed: 593
+  cells_by_pack_key:
+    f1040:
+      main_home_in_us: true
+      filing_status.single: true
+      digital_assets.no: true
+      citizen_or_work_authorized.you.no: true
+    sched_b:
+      7a.no: true
+      8.no: true
+working:
+- '2020 to 2024 are the five calendar years as a student; the days of 2025 and 2026 count: resident for all of 2026'
+- 'Line 16, Qualified Dividends and Capital Gain Tax Worksheet: 5,000 at 0% (under 49,450); on 5,900 the Tax Table, row
+  at least 5,900 but less than 5,950, column Single = 593'
+- 'Form 8863: "You (or your spouse if filing jointly) and the student ... must have been issued valid SSNs before the
+  due date": no credit'
+refuse: []
+doubts:
+- The answer about permission to work was not part of the hand working. The draft instructions (p. 19) say yes only to
+  somebody who has or can get a number valid for work.
+must_not_be:
+- line 20 above 0
+- line 29 above 0
+basis:
+  final:
+  - Form 1040 (2026), final, created 11/17/26 (irs-prior/f1040--2026.pdf)
+  - Schedule B (2026), final
+  - 'Publication 1040 (2026), Aug 28, 2026: Tax Table pp. 2-13, Tax Computation Worksheet pp. 14-15, EIC Table pp. 16-27
+    (irs-prior/p1040--2026.pdf)'
+  draft:
+  - Instructions for Form 8863 (2026), DRAFT, p. 2
+  - Instructions for Form 1040 (2026), DRAFT of Nov 24, 2026 (irs-dft/i1040gi--dft.pdf) p. 19

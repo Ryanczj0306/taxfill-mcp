@@ -1,0 +1,142 @@
+id: e05_qualified_dividends_across_0_15
+scope: resident_common
+story: 'Single with a job, bank interest and a brokerage account: part of the qualified dividends falls in the 0%
+  band and part in the 15% band of 2026.'
+facts:
+  tax_year: 2026
+  filing_status: single
+  people:
+  - name: Uma
+    born: '1982-08-18'
+    status: U.S. citizen, in the U.S. all of 2026
+    ssn: valid for work, issued before the due date
+    blind: false
+  residency: U.S. citizen(s) or full-year resident(s) as stated under people
+  documents:
+  - form: W-2
+    for: Uma
+    box_1: 57100
+    box_2: 5100
+    box_3: 57100
+    box_4: 3540.2
+    box_5: 57100
+    box_6: 827.95
+  - form: 1099-INT
+    for: Uma
+    box_1: 1650
+  - form: 1099-DIV
+    for: Uma
+    box_1a: 9600
+    box_1b: 9200
+  answers:
+    can_be_claimed_as_dependent: false
+    digital_assets: false
+    foreign_accounts: false
+    main_home_in_us_more_than_half_of_2026: true
+    citizen_or_work_authorized_when_filing: true
+    spouse_itemizes_separately: false
+    estimated_tax_paid: 0
+    other_income: none
+    itemize: standard deduction is larger
+expected:
+  form: '1040'
+  lines:
+    1a: 57100
+    1z: 57100
+    2b: 1650
+    3a: 9200
+    3b: 9600
+    '9': 68350
+    11a: 68350
+    11b: 68350
+    12e: 16100
+    '14': 16100
+    '15': 52250
+    '16': 5341
+    '18': 5341
+    '22': 5341
+    24a: 5341
+    24c: 5341
+    25a: 5100
+    25d: 5100
+    '33': 5100
+    '37': 241
+  schedule_b:
+    '1': 1650
+    '2': 1650
+    '4': 1650
+    '5': 9600
+    '6': 9600
+    7a: 'No'
+    '8': 'No'
+  qualified_dividends_and_capital_gain_tax_worksheet:
+    '1': 52250
+    '2': 9200
+    '3': 0
+    '4': 9200
+    '5': 43050
+    '6': 49450
+    '7': 49450
+    '8': 43050
+    '9': 6400
+    '10': 9200
+    '11': 6400
+    '12': 2800
+    '13': 545500
+    '14': 52250
+    '15': 49450
+    '16': 2800
+    '17': 2800
+    '18': 420
+    '19': 9200
+    '20': 0
+    '21': 0
+    '22': 4921
+    '23': 5341
+    '24': 6213
+    '25': 5341
+  amount_owed: 241
+  cells_by_pack_key:
+    f1040:
+      main_home_in_us: true
+      filing_status.single: true
+      digital_assets.no: true
+      citizen_or_work_authorized.you.yes: true
+    sched_b:
+      interest_1.amount: 1650
+      dividend_1.amount: 9600
+      7a.no: true
+      8.no: true
+working:
+- 'Line 1a/1z: wages = 57,100'
+- 'Line 2b: 1099-INT box 1 = 1,650; over 1,500, so Schedule B Part I and Part III (Schedule B (2026), note at line
+  4)'
+- 'Lines 3a/3b: 1099-DIV box 1b = 9,200, box 1a = 9,600; over 1,500, so Schedule B Part II (note at line 6)'
+- 'Line 9: 57,100 + 1,650 + 9,600 = 68,350 = lines 11a/11b'
+- 'Line 12e: 16,100; line 15: 68,350 - 16,100 = 52,250'
+- 'Qualified Dividends and Capital Gain Tax Worksheet (draft Instructions for Form 1040 (2026) p. 41; same 25 lines
+  as in 2025): line 5 = 52,250 - 9,200 = 43,050; line 6 = 49,450 and line 13 = 545,500 for single (Rev. Proc. 2025-32
+  sec. 4.03, p. 13; Publication 505 (2026) p. 38, Worksheet 2-7); line 9 taxed at 0% = 49,450 - 43,050 = 6,400; line
+  17 taxed at 15% = 9,200 - 6,400 = 2,800; line 18 = 420.00'
+- 'Worksheet line 22: tax on 43,050: Tax Table, row at least 43,050 but less than 43,100, column Single = 4,921 (Publication
+  1040 (2026) p. 7)'
+- 'Worksheet line 23: 420 + 0 + 4,921 = 5,341; line 24: tax on 52,250, row at least 52,250 but less than 52,300 =
+  6,213 (p. 8); line 25 = smaller = 5,341 -> line 16'
+- 'Line 24a = line 24c = 5,341; line 33 = 5,100; line 37: 5,341 - 5,100 = 241 owed'
+- 'No net investment income tax: AGI 68,350 is under 200,000 (IRC 1411(b))'
+refuse: []
+doubts: []
+must_not_be:
+- ordinary rates on the whole 52,250 (6,213)
+- line 6 = 48,350 or line 13 = 533,400 (the 2025 amounts)
+basis:
+  final:
+  - Form 1040 (2026), final, created 11/17/26 (irs-prior/f1040--2026.pdf)
+  - Schedule B (Form 1040) (2026), final, created 6/9/26
+  - Rev. Proc. 2025-32 (irs-drop/rp-25-32.pdf) sec. 4.01, 4.03 and 4.14
+  - 'Publication 1040 (2026), Aug 28, 2026: Tax Table pp. 2-13, Tax Computation Worksheet pp. 14-15, EIC Table pp.
+    16-27 (irs-prior/p1040--2026.pdf)'
+  - Publication 505 (2026), final, Mar 31, 2026 (irs-prior/p505--2026.pdf) p. 38
+  draft:
+  - Instructions for Form 1040 (2026), DRAFT of Nov 24, 2026 (irs-dft/i1040gi--dft.pdf) p. 41 (the worksheet; its
+    amounts are in the final Rev. Proc.)

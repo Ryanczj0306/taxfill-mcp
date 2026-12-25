@@ -17449,7 +17449,17 @@
      }
     ]
    },
-   "notes": []
+   "notes": [
+    {
+     "code": "main_home_not_answered",
+     "params": {
+      "questions": [
+       "taxpayer.main_home_in_us",
+       "spouse.main_home_in_us"
+      ]
+     }
+    }
+   ]
   },
   "count_lines": {
    "sched_1a": [
@@ -24509,7 +24519,16 @@
      }
     ]
    },
-   "notes": []
+   "notes": [
+    {
+     "code": "main_home_not_answered",
+     "params": {
+      "questions": [
+       "taxpayer.main_home_in_us"
+      ]
+     }
+    }
+   ]
   },
   "count_lines": {
    "sched_1a": [
@@ -26113,7 +26132,17 @@
      }
     ]
    },
-   "notes": []
+   "notes": [
+    {
+     "code": "main_home_not_answered",
+     "params": {
+      "questions": [
+       "taxpayer.main_home_in_us",
+       "spouse.main_home_in_us"
+      ]
+     }
+    }
+   ]
   },
   "count_lines": {
    "sched_1a": [

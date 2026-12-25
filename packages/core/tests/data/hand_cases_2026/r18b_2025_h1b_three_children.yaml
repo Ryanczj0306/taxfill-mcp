@@ -1,0 +1,132 @@
+id: r18b_2025_h1b_three_children
+scope: resident_common
+story: The household of r02 one year earlier. For 2025 the refund is 11,365; for 2026, with the same pay and the same H-1B
+  status, it is 600. A program that compares the two years has to name the rule as the reason.
+facts:
+  tax_year: 2025
+  filing_status: head of household
+  people:
+  - name: Mei
+    born: '1988-07-30'
+    status: 'citizen of China, H-1B, in the U.S. all of 2023, 2024 and 2025: resident alien for the whole year'
+    ssn: valid for work with DHS authorization, issued before the due date
+    blind: false
+  - name: Lin
+    born: '2016-01-08'
+    relationship: child, dependent, lived with the filer(s) in the U.S. 12 months, U.S. citizen, SSN valid for work
+    income: 0
+  - name: Bao
+    born: '2019-04-22'
+    relationship: child, dependent, lived with the filer(s) in the U.S. 12 months, U.S. citizen, SSN valid for work
+    income: 0
+  - name: Yan
+    born: '2022-09-13'
+    relationship: child, dependent, lived with the filer(s) in the U.S. 12 months, U.S. citizen, SSN valid for work
+    income: 0
+  residency: resident alien(s) for the whole year under the green card or substantial presence test, as stated under people
+  documents:
+  - form: W-2
+    for: Mei
+    box_1: 30000
+    box_2: 600
+    box_3: 30000
+    box_4: 1860.0
+    box_5: 30000
+    box_6: 435.0
+  answers:
+    can_be_claimed_as_dependent: false
+    digital_assets: false
+    main_home_in_us_more_than_half_of_2025: true
+    paid_more_than_half_of_the_home: true
+    estimated_tax_paid: 0
+    other_income: none
+    investment_income: 0
+    wants_eic: true
+    status_when_filing: H-1B
+expected:
+  form: 1040 (2025)
+  lines:
+    1a: 30000
+    1z: 30000
+    '9': 30000
+    11a: 30000
+    11b: 30000
+    12e: 23625
+    '14': 23625
+    '15': 6375
+    '16': 638
+    '18': 638
+    '19': 638
+    '21': 638
+    '22': 0
+    '24': 0
+    25a: 600
+    25d: 600
+    27a: 6640
+    '28': 4125
+    '32': 10765
+    '33': 11365
+    '34': 11365
+    35a: 11365
+  schedule_8812:
+    '1': 30000
+    '3': 30000
+    '4': 3
+    '5': 6600
+    '8': 6600
+    '9': 200000
+    '10': 0
+    '11': 0
+    '12': 6600
+    '13': 638
+    '14': 638
+    16a: 5962
+    16b: 5100
+    '17': 5100
+    18a: 30000
+    '19': 27500
+    '20': 4125
+    '21': 2295
+    '22': 0
+    '23': 2295
+    '24': 6640
+    '25': 0
+    '26': 4125
+    '27': 4125
+  schedule_3a: does not exist for 2025
+  refund: 11365
+  refund_without_rule: 11365
+  refunded_part: not figured for 2025
+  by_status:
+    citizen_national_or_qualified_alien:
+      refund: 11365
+    all_recorded_as_not_qualified:
+      refund: 11365
+    one_spouse_qualified: does not apply, not a joint return
+    t_status:
+      refund: 11365
+    not_recorded:
+      count_on:
+        refund: 11365
+      at_most:
+        refund: 11365
+      ask: false
+working:
+- 'Line 15: 30,000 - 23,625 = 6,375; line 16: 2025 Tax Table row 6,350-6,400, Head of household = 638 (p. 69)'
+- 'Schedule 8812 (2025): line 14 = 638; line 16a = 5,962; line 16b = 3 x 1,700 = 5,100; line 20 = 4,125; line 25 = 0; line
+  27 = 4,125'
+- 'Line 27a: 2025 EIC Table row 30,000-30,050, not joint, 3 children = 6,640 (p. 53). Check: 8,046 - 21.06% x (30,025 -
+  23,350) = 6,640.25'
+- Refund 600 + 6,640 + 4,125 = 11,365 for every status
+refuse: []
+doubts: []
+must_not_be:
+- 600 (the rule applied to 2025)
+- the 2026 tables
+basis:
+  final:
+  - T.D. 10064 (FR Doc. 2026-26208), 26 CFR 1.24-3(g), 1.32-4(g) and 1.32-4(b)
+  - Form 1040 (2025), final
+  - Schedule 8812 (Form 1040) (2025), final
+  - 'Instructions for Form 1040 (2025): EIC Table p. 53, Tax Table p. 69'
+  draft: []

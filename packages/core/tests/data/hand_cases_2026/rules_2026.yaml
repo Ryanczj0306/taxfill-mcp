@@ -1,0 +1,1693 @@
+tax_year: 2026
+compared_with: 2025
+as_of: '2026-12-22'
+about: 'Every amount or rule that a calculator built for 2025 would get wrong for 2026, for the forms in the hand
+  cases. Amounts in dollars. "changed: false" marks an amount that was asked for and did not move. "status" says whether
+  the amount or rule comes from a final source; "draft_part" names what only a draft prints. "proved_by" names the
+  hand cases in this folder by the start of their id.'
+rules:
+- name: income tax rates, single
+  area: rates
+  lines_2026: Form 1040 and 1040-NR line 16
+  '2025':
+  - over: 0
+    base_tax: 0
+    rate: 0.1
+  - over: 11925
+    base_tax: 1192.5
+    rate: 0.12
+  - over: 48475
+    base_tax: 5578.5
+    rate: 0.22
+  - over: 103350
+    base_tax: 17651
+    rate: 0.24
+  - over: 197300
+    base_tax: 40199
+    rate: 0.32
+  - over: 250525
+    base_tax: 57231
+    rate: 0.35
+  - over: 626350
+    base_tax: 188769.75
+    rate: 0.37
+  '2026':
+  - over: 0
+    base_tax: 0
+    rate: 0.1
+  - over: 12400
+    base_tax: 1240
+    rate: 0.12
+  - over: 50400
+    base_tax: 5800
+    rate: 0.22
+  - over: 105700
+    base_tax: 17966
+    rate: 0.24
+  - over: 201775
+    base_tax: 41024
+    rate: 0.32
+  - over: 256225
+    base_tax: 58448
+    rate: 0.35
+  - over: 640600
+    base_tax: 192979.25
+    rate: 0.37
+  source: '2026: Rev. Proc. 2025-32 sec. 4.01, p. 11. 2025: Rev. Proc. 2024-40 sec. 2.01, p. 6'
+  status: final
+  trap: Every bracket edge moved.
+  proved_by:
+  - e01
+  - e02
+  - e09
+  - e14
+- name: income tax rates, married filing jointly and qualifying surviving spouse
+  area: rates
+  lines_2026: Form 1040 line 16
+  '2025':
+  - over: 0
+    base_tax: 0
+    rate: 0.1
+  - over: 23850
+    base_tax: 2385
+    rate: 0.12
+  - over: 96950
+    base_tax: 11157
+    rate: 0.22
+  - over: 206700
+    base_tax: 35302
+    rate: 0.24
+  - over: 394600
+    base_tax: 80398
+    rate: 0.32
+  - over: 501050
+    base_tax: 114462
+    rate: 0.35
+  - over: 751600
+    base_tax: 202154.5
+    rate: 0.37
+  '2026':
+  - over: 0
+    base_tax: 0
+    rate: 0.1
+  - over: 24800
+    base_tax: 2480
+    rate: 0.12
+  - over: 100800
+    base_tax: 11600
+    rate: 0.22
+  - over: 211400
+    base_tax: 35932
+    rate: 0.24
+  - over: 403550
+    base_tax: 82048
+    rate: 0.32
+  - over: 512450
+    base_tax: 116896
+    rate: 0.35
+  - over: 768700
+    base_tax: 206583.5
+    rate: 0.37
+  source: '2026: Rev. Proc. 2025-32 sec. 4.01, p. 10. 2025: Rev. Proc. 2024-40 sec. 2.01, p. 5'
+  status: final
+  trap: Every bracket edge moved.
+  proved_by:
+  - e03
+  - e06
+  - e07
+  - e10
+- name: income tax rates, head of household
+  area: rates
+  lines_2026: Form 1040 line 16
+  '2025':
+  - over: 0
+    base_tax: 0
+    rate: 0.1
+  - over: 17000
+    base_tax: 1700
+    rate: 0.12
+  - over: 64850
+    base_tax: 7442
+    rate: 0.22
+  - over: 103350
+    base_tax: 15912
+    rate: 0.24
+  - over: 197300
+    base_tax: 38460
+    rate: 0.32
+  - over: 250500
+    base_tax: 55484
+    rate: 0.35
+  - over: 626350
+    base_tax: 187031.5
+    rate: 0.37
+  '2026':
+  - over: 0
+    base_tax: 0
+    rate: 0.1
+  - over: 17700
+    base_tax: 1770
+    rate: 0.12
+  - over: 67450
+    base_tax: 7740
+    rate: 0.22
+  - over: 105700
+    base_tax: 16155
+    rate: 0.24
+  - over: 201750
+    base_tax: 39207
+    rate: 0.32
+  - over: 256200
+    base_tax: 56631
+    rate: 0.35
+  - over: 640600
+    base_tax: 191171
+    rate: 0.37
+  source: '2026: Rev. Proc. 2025-32 sec. 4.01, pp. 10-11. 2025: Rev. Proc. 2024-40 sec. 2.01, p. 5'
+  status: final
+  trap: Every bracket edge moved. 201,750 and 256,200 are not the single amounts.
+  proved_by:
+  - e04
+  - e04b
+- name: income tax rates, married filing separately
+  area: rates
+  lines_2026: Form 1040 line 16
+  '2025':
+  - over: 0
+    base_tax: 0
+    rate: 0.1
+  - over: 11925
+    base_tax: 1192.5
+    rate: 0.12
+  - over: 48475
+    base_tax: 5578.5
+    rate: 0.22
+  - over: 103350
+    base_tax: 17651
+    rate: 0.24
+  - over: 197300
+    base_tax: 40199
+    rate: 0.32
+  - over: 250525
+    base_tax: 57231
+    rate: 0.35
+  - over: 375800
+    base_tax: 101077.25
+    rate: 0.37
+  '2026':
+  - over: 0
+    base_tax: 0
+    rate: 0.1
+  - over: 12400
+    base_tax: 1240
+    rate: 0.12
+  - over: 50400
+    base_tax: 5800
+    rate: 0.22
+  - over: 105700
+    base_tax: 17966
+    rate: 0.24
+  - over: 201775
+    base_tax: 41024
+    rate: 0.32
+  - over: 256225
+    base_tax: 58448
+    rate: 0.35
+  - over: 384350
+    base_tax: 103291.75
+    rate: 0.37
+  source: '2026: Rev. Proc. 2025-32 sec. 4.01, pp. 11-12. 2025: Rev. Proc. 2024-40 sec. 2.01, p. 6'
+  status: final
+  trap: Same as single except the start of the 37% bracket.
+- name: Tax Table (taxable income under 100,000)
+  area: rates
+  lines_2026: Form 1040 and 1040-NR line 16
+  '2025': 2025 Tax Table, Instructions for Form 1040 (2025)
+  '2026': '2026 Tax Table, Publication 1040 (2026) pp. 2-13. Same method: the tax on the middle of the row, rounded;
+    column headings unchanged'
+  source: Publication 1040 (2026), Aug 28, 2026
+  status: final
+  trap: Use the table, not the rate schedule, below 100,000. Rows are 25 wide up to 3,000 (the first three are narrower)
+    and 50 wide after that.
+  proved_by:
+  - e01
+  - e03
+  - e04
+  - e08
+  - e11
+  - e12
+  - e13
+  - e15
+  - e16
+  - e17
+  - e18
+  - e20
+  - e21
+- name: Tax Computation Worksheet (taxable income 100,000 or more), amounts to subtract
+  area: rates
+  lines_2026: Form 1040 line 16
+  '2025':
+    single:
+      22%: 5086
+      24%: 7153
+      32%: 22937
+      35%: 30452.75
+      37%: 42979.75
+    joint:
+      22%: 10172
+      24%: 14306
+      32%: 45874
+      35%: 60905.5
+      37%: 75937.5
+    separate:
+      22%: 5086
+      24%: 7153
+      32%: 22937
+      35%: 30452.75
+      37%: 37968.75
+    head of household:
+      22%: 6825
+      24%: 8892
+      32%: 24676
+      35%: 32191
+      37%: 44718
+  '2026':
+    single:
+      22%: 5288
+      24%: 7402
+      32%: 23544
+      35%: 31230.75
+      37%: 44042.75
+    joint:
+      12% (only 100,000 to 100,800): 496
+      22%: 10576
+      24%: 14804
+      32%: 47088
+      35%: 62461.5
+      37%: 77835.5
+    separate:
+      22%: 5288
+      24%: 7402
+      32%: 23544
+      35%: 31230.75
+      37%: 38917.75
+    head of household:
+      22%: 7099
+      24%: 9213
+      32%: 25353
+      35%: 33039
+      37%: 45851
+  source: '2026: Publication 1040 (2026) pp. 14-15. 2025: Instructions for Form 1040 (2025) p. 80'
+  status: final
+  trap: 'New for 2026: a joint return with taxable income of 100,000 to 100,800 is still in the 12% row. In 2025 the
+    joint 12% bracket ended below 100,000.'
+  proved_by:
+  - e02
+  - e06
+  - e07
+  - e09
+  - e10
+  - e14
+- name: 0%, 15% and 20% rates on qualified dividends and long-term gains
+  area: rates
+  lines_2026: Form 1040 line 16
+  '2025':
+    0% up to:
+      joint: 96700
+      separate: 48350
+      head of household: 64750
+      single: 48350
+    15% up to:
+      joint: 600050
+      separate: 300000
+      head of household: 566700
+      single: 533400
+  '2026':
+    0% up to:
+      joint: 98900
+      separate: 49450
+      head of household: 66200
+      single: 49450
+    15% up to:
+      joint: 613700
+      separate: 306850
+      head of household: 579600
+      single: 545500
+  source: '2026: Rev. Proc. 2025-32 sec. 4.03, p. 13; Publication 505 (2026) p. 38, Worksheet 2-7. 2025: Rev. Proc.
+    2024-40 sec. 2.03, p. 7'
+  status: final
+  trap: Lines 6 and 13 of the Qualified Dividends and Capital Gain Tax Worksheet. The worksheet keeps its 25 lines
+    (draft Instructions for Form 1040 (2026) p. 41).
+  proved_by:
+  - e05
+- name: alternative minimum tax
+  area: rates
+  lines_2026: Form 6251 lines 5 to 7; Schedule 2 line 2
+  '2025':
+    exemption:
+      single and head of household: 88100
+      joint: 137000
+      separate: 68500
+    28% rate above:
+      separate: 119550
+      others: 239100
+    exemption cut from:
+      single and head of household: 626350
+      joint: 1252700
+      separate: 626350
+    cut per dollar: 0.25
+  '2026':
+    exemption:
+      single and head of household: 90100
+      joint: 140200
+      separate: 70100
+    28% rate above:
+      separate: 122250
+      others: 244500
+    amount to subtract at 28%: 4890
+    exemption cut from:
+      single and head of household: 500000
+      joint: 1000000
+      separate: 500000
+    cut per dollar: 0.5
+  source: '2026: Rev. Proc. 2025-32 sec. 4.10, pp. 16-17; IRC 55(d)(4)(A)(ii)(IV) (Public Law 119-21 sec. 70107(c));
+    Form 6251 (2026). 2025: Rev. Proc. 2024-40 sec. 2.11, pp. 10-11'
+  status: final
+  trap: 'The exemption is cut from a much lower income and twice as fast: gone at 680,200 (single) and 1,280,400 (joint),
+    in 2025 at 978,750 and 1,800,700.'
+- name: standard deduction
+  area: deductions
+  lines_2026: Form 1040 line 12e
+  '2025':
+    single: 15750
+    separate: 15750
+    joint and surviving spouse: 31500
+    head of household: 23625
+  '2026':
+    single: 16100
+    separate: 16100
+    joint and surviving spouse: 32200
+    head of household: 24150
+  source: '2026: Rev. Proc. 2025-32 sec. 4.14(1), p. 18; Form 1040 (2026) p. 2. 2025: IRC 63(c)(7); Rev. Proc. 2025-32
+    sec. 3.01, p. 9; Form 1040 (2025) p. 2'
+  status: final
+  proved_by:
+  - e01
+  - e03
+  - e04
+  - e17
+- name: additional standard deduction, 65 or older or blind (for each box)
+  area: deductions
+  lines_2026: Form 1040 line 12e
+  '2025':
+    married or surviving spouse: 1600
+    single or head of household: 2000
+  '2026':
+    married or surviving spouse: 1650
+    single or head of household: 2050
+  source: '2026: Rev. Proc. 2025-32 sec. 4.14(3), p. 18. 2025: Rev. Proc. 2024-40 sec. 2.15(3), p. 12'
+  status: final
+  trap: 'Single and 65: 18,150 (2025: 17,750).'
+  proved_by:
+  - e08
+- name: born before this date counts as 65 or older
+  area: deductions
+  lines_2026: Form 1040 line 12d; Schedule 1-A lines 42a, 42b
+  '2025': '1961-01-02'
+  '2026': '1962-01-02'
+  source: 'Form 1040 (2026) line 12d; Schedule 1-A (2026) lines 42a and 42b. 2025: the same lines (Schedule 1-A lines
+    36a and 36b)'
+  status: final
+  trap: Also decides who may use Form 1040-SR.
+  proved_by:
+  - e08
+- name: standard deduction of a person someone else can claim
+  area: deductions
+  lines_2026: Form 1040 line 12e
+  '2025':
+    at least: 1350
+    or earned income plus: 450
+    but not more than (single): 15750
+  '2026':
+    at least: 1350
+    or earned income plus: 450
+    but not more than (single): 16100
+  source: '2026: Rev. Proc. 2025-32 sec. 4.14(2), p. 18; Form 1040-ES (2026) p. 2. 2025: Rev. Proc. 2024-40 sec. 2.15(2),
+    p. 12'
+  status: final
+  trap: The 1,350 and the 450 did not move; only the ceiling did.
+  proved_by:
+  - e13
+- name: gross income from which a return is required
+  area: deductions
+  '2025':
+    single:
+      under 65: 15750
+      65 or older: 17750
+    joint:
+      both under 65: 31500
+      one 65 or older: 33100
+      both 65 or older: 34700
+    separate: 5
+    head of household:
+      under 65: 23625
+      65 or older: 25625
+    surviving spouse:
+      under 65: 31500
+      65 or older: 33100
+    dependent, single, under 65:
+      other income over: 1350
+      earned income over: 15750
+  '2026':
+    single:
+      under 65: 16100
+      65 or older: 18150
+    joint:
+      both under 65: 32200
+      one 65 or older: 33850
+      both 65 or older: 35500
+    separate: 5
+    head of household:
+      under 65: 24150
+      65 or older: 26200
+    surviving spouse:
+      under 65: 32200
+      65 or older: 33850
+    dependent, single, under 65:
+      other income over: 1350
+      earned income over: 16100
+  source: '2026: draft Instructions for Form 1040 (2026) pp. 12-13 (the sums of the final amounts above; IRC 6012(a)(1)).
+    2025: Instructions for Form 1040 (2025) pp. 9-10'
+  status: draft
+- name: gifts of money to charity without itemizing
+  area: deductions
+  lines_2026: Form 1040 line 12f; Form 1040-NR line 12b
+  '2025': none
+  '2026':
+    single, separate, head of household: 1000
+    joint: 2000
+    nonresident (Form 1040-NR line 12b): 1000
+  source: IRC 170(p) (Public Law 119-21 sec. 70424 and 70425(a)(3)); Publication 505 (2026) p. 2; Form 1040-ES (2026)
+    p. 3; Publication 6196 (10-2026); Form 1040 (2026) line 12f
+  status: final
+  trap: 'New line. Money only, to public charities; not to a donor-advised fund or a supporting organization (section
+    509(a)(3)). Comes off below AGI. The 0.5% floor does not apply to it. What is over the limit is lost. A qualifying
+    surviving spouse has 1,000: the 2,000 is only for a joint return.'
+  proved_by:
+  - e11
+- name: floor under itemized gifts to charity
+  area: deductions
+  lines_2026: Schedule A line 15; Schedule A (Form 1040-NR) line 4
+  '2025': none
+  '2026': 0.5% of AGI (line 11b) comes off the year's gifts
+  source: 'IRC 170(b)(1)(I) (Public Law 119-21 sec. 70425); Publication 505 (2026) p. 2 and p. 36, Worksheet 2-5.
+    Line numbers: draft Schedule A (2026) line 15 and draft instructions p. 13; draft Schedule A (Form 1040-NR) line
+    4'
+  status: final
+  draft_part: line numbers of both Schedules A and the worksheet
+  trap: The gifts total is no longer the sum of the lines above it. The part taken off is lost unless another gift
+    limit is also exceeded that year (IRC 170(d)(1)(C)).
+  proved_by:
+  - e06
+  - e06b
+- name: state and local tax limit
+  area: deductions
+  lines_2026: Schedule A line 5e; Schedule A (Form 1040-NR) line 1b
+  '2025':
+    limit: 40000
+    separate: 20000
+    cut by 30% of income over: 500000
+    separate, over: 250000
+    never below: 10000
+    separate, never below: 5000
+  '2026':
+    limit: 40400
+    separate: 20200
+    cut by 30% of income over: 505000
+    separate, over: 252500
+    never below: 10000
+    separate, never below: 5000
+    example, separate: 'income 300,000: 40,400 - 30% x 47,500 = 26,150, half of it = 13,075'
+  source: 'IRC 164(b)(6) and (7) (Public Law 119-21 sec. 70120); Publication 505 (2026) p. 3; Form W-4 (2026) p. 4
+    line 6b. 2025: Schedule A (2025) line 5e'
+  status: final
+  draft_part: worksheet for Schedule A line 5e
+  trap: The final Form 1040-ES (2026) p. 4 still prints 40,000 and 500,000; do not take it from there. A separate
+    return takes the 30% from the full 40,400 and halves the result at the end (IRC 164(b)(6) and (7)(B); worksheet
+    line 10), not from 20,200. Income = AGI plus income left out under sections 911, 931 and 933. The cut ends at
+    10,000, from an income of about 606,333.
+  proved_by:
+  - e06
+  - e06b
+  - e07
+  - e15
+- name: limit on all itemized deductions in the 37% bracket
+  area: deductions
+  lines_2026: Schedule A line 18; Schedule A (Form 1040-NR) line 9
+  '2025': none
+  '2026':
+    taxable income before itemized deductions over:
+      single and head of household: 640600
+      joint and surviving spouse: 768700
+      separate: 384350
+    cut: 5.4% of the smaller of the itemized deductions and the income over that amount
+    example: 'single, line 11b 800,000, no lines 13a and 13b, itemized 50,000: 5.4% x 50,000 = 2,700; line 12e = 47,300
+      (with 2/37: 47,297)'
+  source: Publication 505 (2026) p. 2 and p. 37, Worksheet 2-6; Form 1040-ES (2026) p. 2; IRC 68(a) (Public Law 119-21
+    sec. 70111)
+  status: final
+  draft_part: line numbers of both Schedules A and the worksheet
+  trap: The Code says 2/37 (5.405%); the IRS worksheets print 5.4%. Compare line 11b less lines 13a and 13b with the
+    amount, not line 15. The "Yes" box on Schedule A line 18 starts at 384,350 for everybody, but a single filer is
+    cut only above 640,600. The rounded 94% on Form W-4 p. 4 is only for withholding.
+  note: No case reaches this limit; the example here is worked by hand.
+- name: gambling losses
+  area: deductions
+  lines_2026: Schedule A line 17a (draft)
+  '2025': losses up to the winnings
+  '2026': 90% of the losses, up to the winnings
+  source: IRC 165(d) (Public Law 119-21 sec. 70114); Publication 505 (2026) p. 2
+  status: final
+  draft_part: line number
+  trap: Form 1040-ES (2026) p. 2 says "90% of your gambling winnings"; Publication 505 and the Code say 90% of the
+    losses.
+- name: mortgage insurance premiums
+  area: deductions
+  lines_2026: Schedule A line 8d
+  '2025': not deductible
+  '2026': deductible as mortgage interest
+  source: 'Publication 505 (2026) p. 2; Public Law 119-21 sec. 70108. Line number: draft Schedule A (2026) line 8d'
+  status: final
+  draft_part: line number
+  trap: Line 8d was "Reserved" in 2025.
+- name: casualty losses
+  area: deductions
+  lines_2026: Schedule A line 16 (draft)
+  '2025': federally declared disasters only
+  '2026': also disasters declared by a state
+  source: Publication 505 (2026) p. 2; Public Law 119-21 sec. 70109
+  status: final
+  draft_part: line number
+- name: net qualified disaster loss with the standard deduction
+  area: deductions
+  lines_2026: Schedule A lines 17b, 17c
+  '2025': on Schedule A line 16 together with the standard deduction
+  '2026': Schedule A lines 17b and 17c, then line 12e; it comes on top of the standard deduction
+  source: draft Instructions for Form 1040 (2026) p. 7; draft Instructions for Schedule A (2026) p. 13
+  status: draft
+- name: educator expenses
+  area: deductions
+  lines_2026: Schedule 1 line 11; Schedule A line 17k
+  '2025':
+    Schedule 1 line 11: 300
+    on Schedule A: nothing
+  '2026':
+    Schedule 1 line 11: 350
+    on Schedule A: other qualifying expenses, no dollar limit (line 17k, draft)
+  source: '2026: Rev. Proc. 2025-32 sec. 4.12, p. 17; Publication 505 (2026) p. 2 (Schedule A). 2025: Rev. Proc. 2024-40
+    sec. 2.13, p. 11'
+  status: final
+  draft_part: line 17k and the wider group of educators
+  trap: Early childhood educators now count too (draft Instructions for Form 1040 (2026) p. 7).
+- name: student loan interest
+  area: adjustments
+  lines_2026: Schedule 1 line 21
+  '2025':
+    most: 2500
+    cut between:
+      single, head of household:
+      - 85000
+      - 100000
+      joint:
+      - 170000
+      - 200000
+  '2026':
+    most: 2500
+    cut between:
+      single, head of household:
+      - 85000
+      - 100000
+      joint:
+      - 175000
+      - 205000
+  source: '2026: Rev. Proc. 2025-32 sec. 4.29, p. 23. 2025: Rev. Proc. 2024-40 sec. 2.30, p. 16; Instructions for
+    Form 1040 (2025) p. 99'
+  status: final
+  trap: Only the joint range moved. Nothing for a separate return (IRC 221(e)(2)).
+  proved_by:
+  - e10
+- name: IRA contributions
+  area: adjustments
+  lines_2026: Schedule 1 line 20
+  '2025':
+    most: 7000
+    extra from age 50: 1000
+    deduction cut for a plan participant:
+      single, head of household:
+      - 79000
+      - 89000
+      joint:
+      - 126000
+      - 146000
+      separate:
+      - 0
+      - 10000
+    only the spouse is a participant (joint):
+    - 236000
+    - 246000
+    Roth contribution cut:
+      single, head of household:
+      - 150000
+      - 165000
+      joint:
+      - 236000
+      - 246000
+  '2026':
+    most: 7500
+    extra from age 50: 1100
+    deduction cut for a plan participant:
+      single, head of household:
+      - 81000
+      - 91000
+      joint:
+      - 129000
+      - 149000
+      separate:
+      - 0
+      - 10000
+    only the spouse is a participant (joint):
+    - 242000
+    - 252000
+    Roth contribution cut:
+      single, head of household:
+      - 153000
+      - 168000
+      joint:
+      - 242000
+      - 252000
+  source: Notice 2025-67 pp. 4-5 (prints both years)
+  status: final
+  trap: Contributions for 2026 can be made until April 15, 2027. The draft Instructions for Form 1040-NR (2026) print
+    252,500 in one place; the Notice says 252,000.
+- name: health savings account contributions
+  area: adjustments
+  lines_2026: Form 8889; Schedule 1 line 13
+  '2025':
+    self-only: 4300
+    family: 8550
+  '2026':
+    self-only: 4400
+    family: 8750
+  source: '2026: Rev. Proc. 2025-19 p. 2. 2025: Rev. Proc. 2024-25'
+  status: final
+- name: moving expenses
+  area: adjustments
+  lines_2026: Schedule 1 line 14
+  '2025': Armed Forces only
+  '2026': Armed Forces and the intelligence community
+  source: Schedule 1 (2026) line 14; Publication 505 (2026) p. 2
+  status: final
+- name: qualified business income deduction
+  area: deductions
+  lines_2026: Form 1040 line 13b
+  '2025':
+    limits start above:
+      joint: 394600
+      others: 197300
+    fully in force above:
+      joint: 494600
+      others: 247300
+    smallest deduction: 0
+  '2026':
+    limits start above:
+      joint: 403500
+      separate: 201775
+      others: 201750
+    fully in force above:
+      joint: 553500
+      separate: 276775
+      others: 276750
+    smallest deduction: 400, if there is at least 1,000 of qualified business income from an active business
+  source: '2026: Rev. Proc. 2025-32 sec. 4.26, p. 22; Publication 505 (2026) p. 2. 2025: Rev. Proc. 2024-40 sec. 2.27,
+    p. 15'
+  status: final
+  trap: 'The line changed too: 13a in 2025, 13b in 2026.'
+- name: overtime deduction
+  area: Schedule 1-A
+  lines_2026: Schedule 1-A lines 16 to 27
+  '2025':
+    most:
+      joint: 25000
+      others: 12500
+    cut: 100 for each full 1,000 of income over 150,000 (joint 300,000)
+    amount from: the filer's own records or a statement of the employer (line 14a, not a box of its own on Form W-2)
+    lines: 14a to 21
+  '2026':
+    most:
+      joint: 25000
+      others: 12500
+    cut: 100 for each full 1,000 of income over 150,000 (joint 300,000)
+    amount from: Form W-2 box 12 code TT; Form 1099-NEC box 1d; Form 1099-MISC box 14
+    lines: 16 to 27
+  source: Schedule 1-A (2026) p. 2; Publication 505 (2026) p. 2; Instructions for Forms W-2 and W-3 (2026) p. 23;
+    IRC 225
+  status: final
+  trap: Amounts are the same; the source of the amount and all line numbers changed. Code TT is only the extra half,
+    it is not divided again. A married couple must file jointly; the worker needs a Social Security number valid for
+    work.
+  proved_by:
+  - e09
+- name: tips deduction
+  area: Schedule 1-A
+  lines_2026: Schedule 1-A lines 4 to 15
+  '2025':
+    most: 25000
+    cut: 100 for each full 1,000 of income over 150,000 (joint 300,000)
+    amount from: Form W-2 box 7 or Form 4137
+    lines: 4 to 13
+  '2026':
+    most: 25000
+    cut: 100 for each full 1,000 of income over 150,000 (joint 300,000)
+    amount from: Form W-2 box 12 code TP (occupation code in box 14b); Form 1099-NEC box 1b; 1099-MISC box 13a; 1099-K
+      box 1c
+    lines: 4 to 15
+  source: Schedule 1-A (2026) p. 1; Publication 505 (2026) p. 2; IRC 224
+  status: final
+  trap: 25,000 also for a joint return. A married couple must file jointly; the worker needs a Social Security number
+    valid for work.
+- name: car loan interest deduction
+  area: Schedule 1-A
+  lines_2026: Schedule 1-A lines 28 to 36
+  '2025':
+    most: 10000
+    cut: 200 for each started 1,000 of income over 100,000 (joint 200,000)
+    lines: 22 to 30
+  '2026':
+    most: 10000
+    cut: 200 for each started 1,000 of income over 100,000 (joint 200,000)
+    lines: 28 to 36
+    new: two questions for each vehicle (original use, final assembly in the United States); the lender sends Form
+      1098-VLI for interest of 600 or more
+  source: 'Schedule 1-A (2026) p. 3; IRC 163(h)(4). Form 1098-VLI: draft Instructions for Form 1040 (2026) p. 7'
+  status: final
+  trap: This one rounds up; tips and overtime round down.
+- name: senior deduction
+  area: Schedule 1-A
+  lines_2026: Schedule 1-A lines 37 to 43
+  '2025':
+    for each person 65 or older: 6000
+    cut: 6% of income over 75,000 (joint 150,000)
+    lines: 31 to 37
+  '2026':
+    for each person 65 or older: 6000
+    cut: 6% of income over 75,000 (joint 150,000)
+    lines: 37 to 43
+  source: Schedule 1-A (2026) p. 3; IRC 151(d)(5)(C)
+  status: final
+  trap: Same amounts, new birth date (January 2, 1962) and lines. On a joint return the cut is taken from each 6,000.
+    In addition to the larger standard deduction, also when itemizing.
+  proved_by:
+  - e08
+- name: total of Schedule 1-A
+  area: Schedule 1-A
+  lines_2026: line 13a
+  '2025': line 38 to Form 1040 line 13b (Form 1040-NR line 13c)
+  '2026': line 44 to Form 1040 line 13a (Form 1040-NR line 13a)
+  source: Form 1040, Form 1040-NR and Schedule 1-A (2026)
+  status: final
+  trap: Lines 13a and 13b changed places.
+  proved_by:
+  - e08
+  - e09
+- name: miles driven for medical care, moving and charity (cents a mile)
+  area: deductions
+  lines_2026: Schedule A lines 1 and 11; Schedule 1 line 14
+  '2025':
+    medical and military moving: 21
+    charity: 14
+    business: 70
+  '2026':
+    January 1 to June 30:
+      medical and moving: 20.5
+      charity: 14
+      business: 72.5
+    July 1 to December 31:
+      medical and moving: 23.5
+      charity: 14
+      business: 76
+  source: Notice 2026-10 (first half); irs.gov/tax-professionals/standard-mileage-rates, updated July 28, 2026 (both
+    halves and 2025); draft Instructions for Schedule A (2026) pp. 1-2
+  status: final
+  trap: 'The rate changed in the middle of 2026: ask for the miles of each half.'
+- name: long-term care insurance premiums that count as medical expenses
+  area: deductions
+  lines_2026: Schedule A line 1
+  '2025':
+    age 40 or less: 480
+    41 to 50: 900
+    51 to 60: 1800
+    61 to 70: 4810
+    over 70: 6020
+  '2026':
+    age 40 or less: 500
+    41 to 50: 930
+    51 to 60: 1860
+    61 to 70: 4960
+    over 70: 6200
+  source: '2026: Rev. Proc. 2025-32 sec. 4.27, p. 22. 2025: Rev. Proc. 2024-40 sec. 2.28, pp. 15-16'
+  status: final
+  trap: For each person, by the age at the end of the year.
+- name: savings bond interest used for education (Form 8815)
+  area: deductions
+  lines_2026: Schedule B line 3
+  '2025':
+    cut between:
+      joint:
+      - 149250
+      - 179250
+      others:
+      - 99500
+      - 114500
+  '2026':
+    cut between:
+      joint:
+      - 152650
+      - 182650
+      others:
+      - 101800
+      - 116800
+  source: '2026: Rev. Proc. 2025-32 sec. 4.17, p. 19. 2025: Rev. Proc. 2024-40 sec. 2.18, p. 13'
+  status: final
+  trap: Nothing for a separate return (IRC 135(d)(3)).
+- name: gain put into a qualified opportunity fund earlier
+  area: income
+  lines_2026: Form 8949; Schedule D
+  '2025': can still be deferred
+  '2026': 'the deferral ends on December 31, 2026: what is left of the deferred gain is income of 2026, also without
+    a sale'
+  source: IRC 1400Z-2(b)(1)(B); draft Instructions for Schedule D (2026) pp. 1 and 9
+  status: final
+  draft_part: code F and the way to report it on Form 8949
+  trap: A person with Form 8997 for 2025 has a gain in 2026 although no Form 1099-B shows it. New code F on Form 8949.
+- name: child tax credit and its refundable part
+  area: credits
+  lines_2026: Form 1040 lines 19 and 28; Schedule 8812
+  changed: false
+  '2025':
+    for each child under 17: 2200
+    refundable part, most: 1700
+    refundable part: 15% of earned income over 2,500
+    other dependent: 500
+    cut 5% of income over:
+      joint: 400000
+      others: 200000
+  '2026':
+    for each child under 17: 2200
+    refundable part, most: 1700
+    refundable part: 15% of earned income over 2,500
+    other dependent: 500
+    cut 5% of income over:
+      joint: 400000
+      others: 200000
+  source: '2026: Rev. Proc. 2025-32 sec. 4.05, p. 14; Schedule 8812 (2026). 2025: IRC 24(h)(2); Rev. Proc. 2024-40
+    sec. 2.05, p. 8; Schedule 8812 (2025)'
+  status: final
+  trap: 'No amount moved. New is only that the refunded part goes through Schedule 3-A. The box "do not want to claim
+    the ACTC" left line 28 (now Schedule 3-A line 7). Schedule 8812 line 22 reads Schedule 2 lines 16c and 17c (2025:
+    lines 5, 6 and 13).'
+  proved_by:
+  - e04
+  - e04b
+  - e04c
+- name: earned income credit, amounts
+  area: credits
+  lines_2026: Form 1040 line 27a
+  '2025':
+    order of the lists: no child, 1, 2, 3 or more children
+    full credit from earned income of:
+    - 8490
+    - 12730
+    - 17880
+    - 17880
+    most:
+    - 649
+    - 4328
+    - 7152
+    - 8046
+    cut starts (not joint):
+    - 10620
+    - 23350
+    - 23350
+    - 23350
+    cut starts (joint):
+    - 17730
+    - 30470
+    - 30470
+    - 30470
+    ends (not joint):
+    - 19104
+    - 50434
+    - 57310
+    - 61555
+    ends (joint):
+    - 26214
+    - 57554
+    - 64430
+    - 68675
+    credit rate %:
+    - 7.65
+    - 34
+    - 40
+    - 45
+    cut rate %:
+    - 7.65
+    - 15.98
+    - 21.06
+    - 21.06
+  '2026':
+    order of the lists: no child, 1, 2, 3 or more children
+    full credit from earned income of:
+    - 8680
+    - 13020
+    - 18290
+    - 18290
+    most:
+    - 664
+    - 4427
+    - 7316
+    - 8231
+    cut starts (not joint):
+    - 10860
+    - 23890
+    - 23890
+    - 23890
+    cut starts (joint):
+    - 18140
+    - 31160
+    - 31160
+    - 31160
+    ends (not joint):
+    - 19540
+    - 51593
+    - 58629
+    - 62974
+    ends (joint):
+    - 26820
+    - 58863
+    - 65899
+    - 70244
+    credit rate %:
+    - 7.65
+    - 34
+    - 40
+    - 45
+    cut rate %:
+    - 7.65
+    - 15.98
+    - 21.06
+    - 21.06
+  source: '2026: Rev. Proc. 2025-32 sec. 4.06(1), p. 15; EIC Table in Publication 1040 (2026) pp. 16-27. 2025: Rev.
+    Proc. 2024-40 sec. 2.06(1), p. 9'
+  status: final
+  trap: The credit comes from the printed table (rows of 50), not from the formula.
+  proved_by:
+  - e04
+  - e04b
+  - e12
+- name: earned income credit, most investment income
+  area: credits
+  lines_2026: Form 1040 line 27a
+  '2025': 11950
+  '2026': 12200
+  source: '2026: Rev. Proc. 2025-32 sec. 4.06(2), p. 15; Publication 596 (2026) p. 6. 2025: Rev. Proc. 2024-40 sec.
+    2.06(2), p. 9'
+  status: final
+- name: earned income credit without a child, age
+  area: credits
+  lines_2026: Form 1040 line 27a
+  '2025': born after 1960-12-31 and before 2001-01-02
+  '2026': born after 1961-12-31 and before 2002-01-02
+  source: '2026: Publication 596 (2026) p. 17, Rule 11. 2025: Instructions for Form 1040 (2025) p. 41'
+  status: final
+  trap: One spouse in the age range is enough on a joint return.
+  proved_by:
+  - e12
+- name: refunded part of credits only for citizens, nationals and qualified aliens (Schedule 3-A)
+  area: who may claim
+  lines_2026: Schedule 3-A; Form 1040 lines 32a to 32c; Form 1040-NR lines 28, 30, 32b
+  '2025': no such rule; no such form
+  '2026':
+    credits:
+    - earned income credit
+    - additional child tax credit
+    - refundable American opportunity credit
+    - refundable adoption credit
+    held back: the part of these credits that is more than the tax on line 24a less Schedule 2 line 20 (Schedule 3-A
+      line 6), unless the filer, or on a joint return one of the spouses, is a U.S. citizen, U.S. national or qualified
+      alien on the day the return that first claims the credit is filed
+    qualified aliens: green card, asylum, refugee, parole of at least 1 year, withholding of removal, conditional
+      entry before April 1, 1980, Cuban and Haitian entrants, Compact of Free Association, certain battered immigrants,
+      T status (victims of trafficking; also a pending application with a prima facie case)
+    not qualified: for example F-1, J-1, H-1B, L-1, pending green card application
+  source: 'Rule: T.D. 10064 (FR Doc. 2026-26208, for publication Dec 23, 2026), 26 CFR 1.32-4(b)(4), (c)(2), (e), (g); IR-2026-153
+    (Dec 21, 2026), "applies starting in tax year 2026"; Publication 596
+    (2026) p. 3 (the form must be filed with every earned income credit). Groups: REG-119882-25, 2026-38 I.R.B. 355;
+    draft Instructions for Form 1040 (2026) pp. 122-124. Lines: draft Schedule 3-A (created 6/24/26)'
+  status: final
+  draft_part: Schedule 3-A itself, its lines and the chart of the instructions
+  note: 'Corrected 2026-12-22 after the text of T.D. 10064 was read: T status was missing from the qualified aliens. The
+    final definition cites all of 8 U.S.C. 1641 (the proposed one only 1641(b)), so 1641(c)(4) counts. No case changes.'
+  trap: 'The credits are still figured in full on lines 27a to 30; only line 32b changes. The part that brings the
+    tax down to zero stays. The new "citizen or work authorized" box on page 1 is a different question: an H-1B worker
+    answers Yes there and No on Schedule 3-A line 8.'
+  proved_by:
+  - e04b
+  - e04c
+  - e12
+- name: Social Security number valid for work, by credit and deduction
+  area: who may claim
+  lines_2026: Form 8863; Schedule 3 line 3; Form 1040 line 29
+  '2025':
+    earned income credit: filer, spouse and each child counted
+    child tax credit: each child, and the filer or one spouse
+    education credits: not needed (a taxpayer identification number is enough)
+    overtime, tips, senior deduction: the person who earned it or is 65
+  '2026':
+    earned income credit: filer, spouse and each child counted
+    child tax credit: each child, and the filer or one spouse
+    education credits: the filer, and the student if the student is not the filer or spouse; for the American opportunity
+      credit also the EIN of the school
+    overtime, tips, senior deduction: the person who earned it or is 65
+    not needed for (both years):
+    - credit for other dependents (a taxpayer identification number is enough)
+    - child and dependent care credit (the same)
+    - saver's credit
+    - foreign tax credit
+    - car loan interest (vehicle number instead)
+    - student loan interest
+    - gifts without itemizing
+  source: 'IRC 24(h)(7), 25A(g)(1) (Public Law 119-21 sec. 70606), 32(m), 151(d)(5)(C)(iv), 224(e), 225(d); Form 8863
+    (2026) p. 1; Publication 505 (2026) pp. 2-3. Other dependents: draft Instructions for Form 1040 (2026) p. 25'
+  status: final
+  trap: Only the education credits changed. The number must be issued before the due date of the return, extensions
+    included.
+  proved_by:
+  - e04c
+- name: question "U.S. citizen, U.S. national, or an alien lawfully authorized to work"
+  area: who may claim
+  lines_2026: Form 1040 and 1040-NR, page 1, Other Information
+  '2025': not on the form
+  '2026': Form 1040 p. 1 (filer and spouse) and Form 1040-NR p. 1; answered as of the day of filing
+  source: Form 1040 (2026) p. 1; Form 1040-NR (2026) p. 1
+  status: final
+  trap: 'New box on both forms. The draft Instructions for Form 1040 (2026) p. 19: Yes for a citizen, a national,
+    and an alien who has, or can get, a Social Security number valid for employment. A late return is answered as
+    of its due date.'
+  proved_by:
+  - all
+- name: credit for child and dependent care expenses, rate
+  area: credits
+  lines_2026: Form 2441 line 8; Schedule 3 line 2
+  '2025':
+    from: 35% up to 15,000 of AGI
+    down to: 20% over 43,000
+    expenses, most:
+      one person: 3000
+      two or more: 6000
+  '2026':
+    from: 50% up to 15,000 of AGI
+    then: one point less for each started 2,000, down to 35% over 43,000
+    then again: from 75,000 (joint 150,000) one point less for each started 2,000 (joint 4,000)
+    down to: 20% over 103,000 (joint 206,000)
+    expenses, most:
+      one person: 3000
+      two or more: 6000
+  source: 'Instructions for Form 2441 (2026) p. 5, 2026 Phaseout Schedule; IRC 21(a)(2) (Public Law 119-21 sec. 70405).
+    2025: Form 2441 (2025) line 8'
+  status: final
+  trap: The table left the form (line 8 now points to the instructions) and depends on the filing status.
+- name: dependent care benefits free of tax
+  area: credits
+  lines_2026: Form 2441 line 21
+  '2025':
+    most: 5000
+    separate: 2500
+  '2026':
+    most: 7500
+    separate: 3750
+  source: Instructions for Form 2441 (2026) pp. 1 and 6; IRC 129(a)(2)(A) (Public Law 119-21 sec. 70404)
+  status: final
+  trap: Form W-2 box 10; also lowers box 1.
+- name: saver's credit
+  area: credits
+  lines_2026: Form 8880; Schedule 3 line 4
+  '2025':
+    50% up to:
+      joint: 47500
+      head of household: 35625
+      others: 23750
+    20% up to:
+      joint: 51000
+      head of household: 38250
+      others: 25500
+    10% up to:
+      joint: 79000
+      head of household: 59250
+      others: 39500
+    too young if born after: '2008-01-01'
+    withdrawals counted since: after 2022
+  '2026':
+    50% up to:
+      joint: 48500
+      head of household: 36375
+      others: 24250
+    20% up to:
+      joint: 52500
+      head of household: 39375
+      others: 26250
+    10% up to:
+      joint: 80500
+      head of household: 60375
+      others: 40250
+    too young if born after: '2009-01-01'
+    withdrawals counted since: after 2023
+  source: 'Form 8880 (2026) p. 1; Notice 2025-67 pp. 3-4 (prints both years). 2025: Form 8880 (2025) p. 1'
+  status: final
+  trap: The most per person stays 2,000 of contributions for 2026. The rise to 2,100 and the end of the credit for
+    IRAs and 401(k) plans come only with 2027 (Public Law 119-21 sec. 70116).
+- name: adoption credit
+  area: credits
+  lines_2026: Form 8839; Form 1040 line 30; Schedule 3 line 6c
+  '2025':
+    most: 17280
+    refundable part: 5000
+    cut between:
+    - 259190
+    - 299190
+  '2026':
+    most: 17670
+    refundable part: 5120
+    cut between:
+    - 265080
+    - 305080
+  source: '2026: Rev. Proc. 2025-32 sec. 4.04, pp. 13-14; Publication 505 (2026) p. 2. 2025: Rev. Proc. 2024-40 sec.
+    2.04, p. 8; IRC 23(a)(4)'
+  status: final
+  trap: The refunded part also goes through Schedule 3-A.
+- name: premium tax credit
+  area: credits
+  lines_2026: Form 8962; Schedule 2 line 1a; Schedule 3 line 9
+  '2025':
+    own share, % of income at the start and end of each band of the poverty line:
+      under 150%:
+      - 0
+      - 0
+      150% to 200%:
+      - 0
+      - 2.0
+      200% to 250%:
+      - 2.0
+      - 4.0
+      250% to 300%:
+      - 4.0
+      - 6.0
+      300% to 400%:
+      - 6.0
+      - 8.5
+      400% and more:
+      - 8.5
+      - 8.5
+    employer plan counts as affordable up to (% of income): 9.02
+    income over 400% of the poverty line: credit possible
+    paying back too much advance credit: limited under 400%
+    lawful immigrant under 100%, no Medicaid because of status: credit possible
+  '2026':
+    own share, % of income at the start and end of each band of the poverty line:
+      under 133%:
+      - 2.1
+      - 2.1
+      133% to 150%:
+      - 3.14
+      - 4.19
+      150% to 200%:
+      - 4.19
+      - 6.6
+      200% to 250%:
+      - 6.6
+      - 8.44
+      250% to 300%:
+      - 8.44
+      - 9.96
+      300% to 400%:
+      - 9.96
+      - 9.96
+    employer plan counts as affordable up to (% of income): 9.96
+    income over 400% of the poverty line: no credit
+    paying back too much advance credit: all of it, no limit
+    lawful immigrant under 100%, no Medicaid because of status: no credit
+  source: 'Percentages: 2026 Rev. Proc. 2025-25 p. 3; 2025 Rev. Proc. 2024-35 p. 2 and p. 3. Rules: Publication 505
+    (2026) p. 2; Public Law 119-21 sec. 71302 and 71305'
+  status: final
+  trap: Exactly 400% still has the credit in 2026; one dollar more has none.
+- name: credits that ended
+  area: credits
+  lines_2026: Schedule 3 lines 5a to 6m
+  '2025': home improvement, residential clean energy, clean vehicles (bought by September 30, 2025)
+  '2026':
+    gone:
+    - energy efficient home improvement (Schedule 3 line 5b is reserved)
+    - residential clean energy (line 5a only for an amount carried over)
+    - new and used clean vehicles (lines 6f and 6m only for a binding contract by September 30, 2025 and delivery
+      after 2025)
+    ends during 2026: refueling property placed in service after June 30, 2026
+  source: 'Publication 505 (2026) p. 2; Schedule 3 (2026). Details on lines 6f and 6m: draft Instructions for Form
+    1040 (2026) p. 6'
+  status: final
+- name: gross income limit of a qualifying relative
+  area: credits
+  lines_2026: Dependents; Form 2441
+  '2025': 5200
+  '2026': 5300
+  source: '2026: Rev. Proc. 2025-32 sec. 4.23, p. 20. 2025: Rev. Proc. 2024-40 sec. 2.24, p. 14'
+  status: final
+- name: social security wage base
+  area: other taxes
+  lines_2026: Schedule 3 line 11; Schedule SE line 7; Form W-2 boxes 3 and 4
+  '2025':
+    wage base: 176100
+    most withheld from one person (6.2%): 10918.2
+  '2026':
+    wage base: 184500
+    most withheld from one person (6.2%): 11439.0
+  source: 'Publication 505 (2026) p. 3; Instructions for Forms W-2 and W-3 (2026) p. 19; Publication 15 (2026) p.
+    2. 2025: Instructions for Form 1040 (2025) p. 117'
+  status: final
+  trap: Schedule 3 line 11 only with two or more employers; one employer who withheld too much gives it back himself
+    (or Form 843).
+  proved_by:
+  - e07
+  - e14
+  - e20
+  - e21
+- name: Additional Medicare Tax
+  area: other taxes
+  lines_2026: Form 8959; Schedule 2 lines 11 and 17b; Form 1040 line 25c
+  '2025':
+    0.9% over:
+      joint: 250000
+      separate: 125000
+      others: 200000
+    employer withholds over: 200000
+    total: Form 8959 line 18 to Schedule 2 line 11
+  '2026':
+    0.9% over:
+      joint: 250000
+      separate: 125000
+      others: 200000
+    employer withholds over: 200000
+    total: 'wages and railroad pay: Form 8959 line 12 to Schedule 2 line 17b; self-employment: Form 8959 line 18 to
+      Schedule 2 line 11'
+  source: 'Form 8959 (2026); Schedule 2 (2026); IRC 3101(b)(2). 2025: Form 8959 (2025)'
+  status: final
+  trap: 'Thresholds are not indexed. The one total became two amounts on two lines. This also matters for Schedule
+    3-A: line 17b is part of line 20, which is not offset by the credits.'
+  proved_by:
+  - e07
+- name: net investment income tax
+  area: other taxes
+  lines_2026: Form 8960; Schedule 2 line 6
+  '2025':
+    3.8% over:
+      joint and surviving spouse: 250000
+      separate: 125000
+      others: 200000
+    goes to: Schedule 2 line 12
+  '2026':
+    3.8% over:
+      joint and surviving spouse: 250000
+      separate: 125000
+      others: 200000
+    goes to: Schedule 2 line 6
+  source: 'Publication 505 (2026) pp. 3-4; Schedule 2 (2026) line 6; IRC 1411(b). 2025: Schedule 2 (2025) line 12'
+  status: final
+  trap: Thresholds are not indexed; only the line changed.
+- name: unearned income of a child (Form 8615)
+  area: other taxes
+  lines_2026: Form 8615; Form 8814
+  changed: false
+  '2025':
+    taxed at the parents' rate over: 2700
+    parents may include it (Form 8814) up to: 13500
+  '2026':
+    taxed at the parents' rate over: 2700
+    parents may include it (Form 8814) up to: 13500
+  source: '2026: Rev. Proc. 2025-32 sec. 4.02, p. 12. 2025: Rev. Proc. 2024-40 sec. 2.02, p. 7'
+  status: final
+  trap: Did not move (1,350 twice).
+  proved_by:
+  - e13
+- name: foreign earned income exclusion
+  area: other taxes
+  lines_2026: Form 2555
+  '2025': 130000
+  '2026': 132900
+  source: '2026: Rev. Proc. 2025-32 sec. 4.39, p. 25. 2025: Rev. Proc. 2024-40 sec. 2.39, p. 18'
+  status: final
+- name: smallest penalty for a return more than 60 days late
+  area: other taxes
+  '2025': 525
+  '2026': 535
+  source: '2026: Rev. Proc. 2025-32 sec. 4.52, p. 28 (returns due in 2027). 2025: Rev. Proc. 2024-40 sec. 2.53, p.
+    21'
+  status: final
+  trap: Or the tax owed, if that is less.
+- name: salary deferrals to a 401(k), 403(b) or government 457(b) plan
+  area: wage reporting
+  lines_2026: Form W-2 boxes 1 and 12 (code D)
+  '2025':
+    most: 23500
+    extra from age 50: 7500
+    extra at 60 to 63: 11250
+  '2026':
+    most: 24500
+    extra from age 50: 8000
+    extra at 60 to 63: 11250
+  source: Notice 2025-67 pp. 1-2; IRC 414(v)(7)
+  status: final
+  trap: 'New for 2026: whose 2025 social security wages from this employer were over 150,000 can make the extra contributions
+    only as Roth, so they do not lower box 1.'
+  proved_by:
+  - e20
+  - e21
+- name: health flexible spending account, transit and parking
+  area: wage reporting
+  lines_2026: Form W-2 boxes 1, 3 and 5
+  '2025':
+    health account: 3300
+    transit, a month: 325
+    parking, a month: 325
+  '2026':
+    health account: 3400
+    transit, a month: 340
+    parking, a month: 340
+  source: '2026: Rev. Proc. 2025-32 sec. 4.15 and 4.16, p. 19. 2025: Rev. Proc. 2024-40 sec. 2.16 and 2.17, pp. 12-13'
+  status: final
+  trap: Limits for the section 125 and section 132 lines of a pay stub.
+- name: new boxes and codes on Form W-2
+  area: wage reporting
+  lines_2026: Schedule 1-A lines 4 and 16; Form 8959 line 8
+  '2025': box 14; no codes for tips and overtime
+  '2026':
+    box 12 code TP: all cash tips reported to the employer
+    box 12 code TT: qualified overtime (the extra half)
+    box 12 code TA: employer money for a Trump account
+    box 14a: other
+    box 14b: Treasury Tipped Occupation Code; 000 = an occupation that does not count
+  source: Instructions for Forms W-2 and W-3 (2026) pp. 23-24; Form W-2 (2026)
+  status: final
+  trap: 'TP is the total of the tips, not only the deductible ones: check the occupation code. Railroad pay moved
+    from box 14 to box 14a.'
+  proved_by:
+  - e09
+- name: payments reported on Forms 1099-NEC and 1099-MISC from
+  area: wage reporting
+  lines_2026: Schedule C; Schedule 1
+  '2025': 600
+  '2026': 2000
+  source: Publication 15 (2026) p. 2; Public Law 119-21 sec. 70433
+  status: final
+  trap: Payments under the limit are still income. Bingo and slot machine winnings are now reported from 2,000 as
+    well (Publication 505 (2026) p. 2).
+- name: substantial presence test, years
+  area: nonresidents
+  lines_2026: Form 8843 line 4a; Schedule OI item H
+  '2025': 2025 x 1, 2024 x 1/3, 2023 x 1/6; 183 days, at least 31 in 2025
+  '2026': 2026 x 1, 2025 x 1/3, 2024 x 1/6; 183 days, at least 31 in 2026
+  source: IRC 7701(b)(3)(A); Form 8843 (2026) p. 3
+  status: final
+  trap: 2024 has 366 days.
+  proved_by:
+  - e19a
+  - e19b
+- name: 'students (F, J, M, Q): the five calendar years'
+  area: nonresidents
+  lines_2026: Form 8843 lines 11 and 12
+  '2025': 'a student in every year since 2020 or earlier has used them up: the days of 2025 count'
+  '2026': 'a student in every year since 2021 or earlier has used them up: the days of 2026 count'
+  source: IRC 7701(b)(5)(E)(ii); draft Instructions for Form 1040-NR (2026) p. 13; Publication 519 (2025) p. 7
+  status: final
+  trap: 'Any part of a year is a year. A first year of 2022 or later: the student days of 2026 are not counted. Earlier
+    years as an exempt student, teacher or trainee also use up the five years.'
+  proved_by:
+  - e19a
+  - e19b
+- name: standard deduction for students and trainees from India
+  area: nonresidents
+  lines_2026: Form 1040-NR line 12a
+  '2025':
+    single, separate: 15750
+    surviving spouse: 31500
+  '2026':
+    single, separate: 16100
+    surviving spouse: 32200
+  source: United States - India treaty Article 21(2); Form 1040 (2026) p. 2; draft Instructions for Form 1040-NR (2026)
+    p. 22
+  status: final
+  trap: Line 12a now (12 in 2025). Nobody else on Form 1040-NR has a standard deduction. A person someone else can
+    claim uses the worksheet for dependents.
+  proved_by:
+  - e17
+- name: 'teachers and trainees (J, Q): the six calendar years before'
+  area: nonresidents
+  lines_2026: Form 8843 lines 7 and 8
+  '2025': 'exempt in 2 of the years 2019 to 2024: days in 2025 count'
+  '2026': 'exempt in 2 of the years 2020 to 2025: days in 2026 count'
+  source: 'IRC 7701(b)(5)(E)(i); Form 8843 (2026) lines 7 and 8. 2025: Form 8843 (2025) lines 7 and 8'
+  status: final
+  trap: 'Not the student rule: two years, not five. Time as a student counts here too. Exception with 3 years or fewer
+    if a foreign employer paid everything (Form 8843 (2026) p. 4).'
+dates:
+- what: Form 1040; tax due for the year; last day for IRA contributions of the year
+  '2025': '2026-04-15'
+  '2026': '2027-04-15'
+  source: 'IRC 6072(a), 219(f)(3). 2025: Instructions for Form 1040 (2025) pp. 8 and 98. 2026: draft Instructions
+    for Form 1040 (2026) pp. 10 and 102'
+  status: final
+  draft_part: the printed 2026 date
+- what: Form 1040-NR with wages subject to withholding
+  '2025': '2026-04-15'
+  '2026': '2027-04-15'
+  source: 'IRC 6072(a), (c). 2025: Instructions for Form 1040-NR (2025) p. 12. 2026: draft Instructions for Form 1040-NR
+    (2026) p. 13'
+  status: final
+  draft_part: the printed 2026 date
+- what: Form 1040-NR without wages subject to withholding; Form 8843 alone, when no return is required
+  '2025': '2026-06-15'
+  '2026': '2027-06-15'
+  source: 'IRC 6072(c); Form 8843 (2026) p. 3 (due date of Form 1040-NR). 2025: Instructions for Form 1040-NR (2025)
+    p. 12. 2026: draft Instructions for Form 1040-NR (2026) p. 13'
+  status: final
+  draft_part: the printed 2026 date
+- what: last day with Form 4868 (6 months), Form 1040 and Form 1040-NR with wages
+  '2025': '2026-10-15'
+  '2026': '2027-10-15'
+  source: '2025: Publication 519 (2025) p. 50. 2026: worked out from the 6 months in the draft Instructions for Form
+    1040 (2026) p. 10; the date is not printed there'
+  status: draft
+- what: fourth estimated tax payment of the year
+  '2025': '2026-01-15'
+  '2026': '2027-01-15'
+  note: for 2026 not needed if the return is filed and paid in full by 2027-02-01
+  source: 'Form 1040-ES (2026) p. 5. 2025: Publication 505 (2025)'
+  status: final
+- what: Form W-2 from the employer
+  '2025': '2026-02-02'
+  '2026': '2027-02-01'
+  note: January 31 is a Saturday in 2026 and a Sunday in 2027
+  source: Instructions for Forms W-2 and W-3 (2026) p. 2; IRC 6051(a) and 7503 (2025 worked out)
+  status: final
+- what: no refund with earned income credit or additional child tax credit before
+  '2025': mid-February 2026
+  '2026': mid-February 2027
+  source: Publication 596 (2026) p. 26; IRC 6402(m)
+  status: final
+line_numbers:
+  Form 1040 (final):
+    12d: 'birth date January 2, 1962 (2025: January 2, 1961)'
+    12f: 'new: gifts of money without itemizing'
+    13a: 'Schedule 1-A line 44 (2025: 13b, Schedule 1-A line 38)'
+    13b: 'qualified business income deduction (2025: 13a)'
+    '14': '12e + 12f + 13a + 13b (2025: 12e + 13a + 13b)'
+    24a, 24b, 24c: 'total tax, Form 1062 line 15, sum (2025: 24)'
+    '28': the box "do not want to claim the ACTC" is gone (now Schedule 3-A line 7)
+    32a, 32b, 32c: '27a + 28 + 29 + 30 + 31; amount from Schedule 3-A; difference (2025: 32)'
+    '33': '25d + 26 + 32c (2025: 25d + 26 + 32)'
+    34 and 37: 'against line 24c (2025: line 24)'
+    page 1: 'new section Other Information: the choice to be a U.S. resident for the whole year, digital assets, and
+      the new question "citizen or lawfully authorized to work" for each spouse'
+  Form 1040-NR (final):
+    12a: 'Schedule A (Form 1040-NR) or, for India, the standard deduction (2025: 12)'
+    12b: 'new: gifts of money without itemizing'
+    13a: 'Schedule 1-A line 44 (2025: 13c)'
+    13b: 'qualified business income deduction (2025: 13a)'
+    13c: 'estates and trusts (2025: 13b)'
+    '14': '12a to 13c (2025: 12 to 13c)'
+    24a, 24b, 24c: 'line 24a = 22 + 23d (2025: 24)'
+    32a, 32b, 32c: '28 + 29 + 30 + 31; Schedule 3-A; difference (2025: 32)'
+    '33': 25d + 25e + 25f + 25g + 26 + 32c
+    34 and 37: 'against line 24c (2025: line 24)'
+    page 1: new question "citizen or lawfully authorized to work"
+  Schedule 1 (final):
+    all: same line numbers
+    '14': also the intelligence community
+  Schedule 1-A (final):
+    tips: '4 to 15 (2025: 4 to 13)'
+    overtime: '16 to 27 (2025: 14 to 21)'
+    car loan interest: '28 to 36 (2025: 22 to 30)'
+    seniors: '37 to 43 (2025: 31 to 37)'
+    total: '44 (2025: 38)'
+  Schedule 2 (final):
+    1a to 3: same
+    '4': self-employment tax, same
+    '5': 'Form 5329, additional tax on IRAs and other accounts (2025: 8)'
+    '6': 'net investment income tax (2025: 12)'
+    '7': 'interest on instalment income (2025: 14)'
+    '8': 'interest on deferred tax (2025: 15)'
+    '9': 'low-income housing credit recapture (2025: 16)'
+    '10': 'Form 4255 (2025: 19)'
+    '11': 'Additional Medicare Tax, self-employment only (2025: 11 for everything)'
+    '12': 'section 965 (2025: 20)'
+    13a to 13z: 'other additional income taxes (2025: 17a to 17z)'
+    '14': 'total of 13a to 13z (2025: 18)'
+    '15': 'new: 4 to 11 and 14'
+    16a: 'Form 4137 (2025: 5)'
+    16b: 'Form 8919 (2025: 6)'
+    16c: 'sum (2025: 7)'
+    17a: 'Schedule H (2025: 9)'
+    17b: 'Additional Medicare Tax on wages and railroad pay (2025: part of 11)'
+    17c: 'uncollected tax from Form W-2 box 12 (2025: 13)'
+    17d: 'new: 17a to 17c'
+    '18': 'Form 5329, excess contributions or accumulations (2025: part of 8)'
+    19a, 19b, 19c: 'Form 8621 interest (2025: 17p, 17q)'
+    '20': 'new: 16c + 17d + 18 + 19c; used on Schedule 3-A line 4'
+    '21': '15 + 20 (2025: 21)'
+  Schedule 3 (final):
+    5a: 'only an amount carried over, Form 5695 line 3 (2025: line 15)'
+    5b: 'reserved (2025: home improvement credit)'
+    13e: 'new: Form 1062 line 14'
+    all others: same line numbers, 11 = too much social security tax, 15 = total
+  Schedule 3-A (draft):
+    all: 'new form: 1a = line 32a, 1b = line 31, 2 = 1a - 1b (Form 1040-NR: lines 28 + 30), 3 = line 24a, 4 = Schedule
+      2 line 20, 5 = 3 - 4, 6 = 2 - 5 if more than zero, 7 = want it, 8 = status; result to line 32b. Not needed when
+      lines 27a, 28, 29 and 30 are blank'
+  Schedule 8812 (final):
+    1 to 27: same line numbers
+    '1': 'reads Form 1040 line 11b (2025: 11a), the same amount'
+    '22': 'reads Schedule 2 lines 16c and 17c (2025: 5, 6 and 13)'
+  Schedule A (draft):
+    5e: 40,400
+    8d: 'mortgage insurance premiums (2025: reserved)'
+    '13': 'reserved (2025: carryover)'
+    '14': 'carryover (2025: 13)'
+    '15': 'gifts after the 0.5% floor (2025: 14, plain sum)'
+    '16': 'casualty losses (2025: 15)'
+    17a to 17z: 'other deductions, one line each (2025: 16)'
+    '18': 'total, with the No/Yes boxes at 384,350 (2025: 17)'
+    '19': 'itemize although smaller (2025: 18)'
+  Schedule A (Form 1040-NR) (draft):
+    1b: 40,400
+    '4': gifts after the 0.5% floor (new)
+    '5': 'carryover (2025: 4)'
+    '6': '4 + 5 (2025: 5, plain sum)'
+    '7': 'casualty losses (2025: 6)'
+    8a to 8z: 'other deductions (2025: 7)'
+    '9': 'total, to Form 1040-NR line 12a (2025: 8, to line 12)'
+  Schedule B, Schedule D, Schedule NEC, Form 8960 (final), Form 8949 (draft):
+    all: same line numbers
+  Schedule OI (final):
+    all: same letters
+    G: 'dates with a four-digit year, mm/dd/yyyy (2025: mm/dd/yy)'
+    H: years 2024, 2025 and 2026
+  Form 8959 (final):
+    1 to 7: wages, same
+    8 to 11: 'railroad pay, Form W-2 box 14a (2025: 14 to 17, box 14)'
+    '12': new total of 7 and 11, to Schedule 2 line 17b
+    13 to 18: 'self-employment, 18 to Schedule 2 line 11 (2025: 8 to 13)'
+    19 to 24: withholding, same; 24 to Form 1040 line 25c
+    2025 line 18: the old total does not exist any more
+  Form 2441 (final):
+    1a to 1e: 'provider in columns (2025: columns (a) to (e) of line 1)'
+    '8': rate from the instructions, no table on the form
+  Form 8843 (final):
+    4a: 2026, 2025, 2024
+    7 and 11: '2020 to 2025 (2025: 2019 to 2024)'
+    '8': 2020 through 2025
+  Form 8863 (final):
+    3 and 14: 'read Form 1040 line 11a (2025: 11b), the same amount'
+    top: 'new note: Social Security number valid for work'
+did_not_change:
+- what: child tax credit 2,200, refundable part 1,700 (15% of earned income over 2,500), other dependents 500, cut
+    from 200,000 (joint 400,000)
+  source: Rev. Proc. 2025-32 p. 14; Schedule 8812 (2026)
+- what: 'standard deduction of a dependent: at least 1,350, or earned income plus 450; unearned income of a child
+    1,350 and 2,700'
+  source: Rev. Proc. 2025-32 pp. 12 and 18
+- what: 'student loan interest: most 2,500; single 85,000 to 100,000'
+  source: Rev. Proc. 2025-32 p. 23
+- what: 'Schedule 1-A: tips 25,000; overtime 12,500 (joint 25,000); car loan interest 10,000; seniors 6,000 each;
+    all income limits'
+  source: Schedule 1-A (2025) and (2026)
+- what: 'state and local tax: cut by 30%, never below 10,000'
+  source: IRC 164(b)(7)(B)
+- what: 'Additional Medicare Tax 0.9% and net investment income tax 3.8%: over 200,000, joint 250,000, separate 125,000
+    (a surviving spouse: 200,000 for the first, 250,000 for the second)'
+  source: Publication 505 (2026) p. 3
+- what: rates of social security 6.2% and Medicare 1.45%
+  source: Publication 15 (2026) p. 29
+- what: medical expenses over 7.5% of AGI; mortgage interest on debt up to 750,000, now without an end date
+  source: draft Schedule A (2026) line 3; draft Instructions for Schedule A (2026) p. 9; Public Law 119-21 sec. 70108
+- what: 'education credits: amounts, and the cut between 80,000 and 90,000 (joint 160,000 and 180,000)'
+  source: Form 8863 (2026) p. 1
+- what: capital loss limit 3,000 (separate 1,500)
+  source: Schedule D (2026) line 21
+- what: 'Form 1040-NR: 30% on dividends without a treaty; no standard deduction except for India; China Article 20(c)
+    5,000'
+  source: IRC 871(a); Form 1040-NR (2026) line 12a; treaty texts
+- what: no penalty for paying too little during the year if less than 1,000 is owed, or with 90% of the tax of the
+    year or 100% of the tax of the year before (110% if its AGI was over 150,000)
+  source: Form 1040-ES (2026) p. 1
+conflicts_between_official_texts:
+- topic: state and local tax limit
+  what: Form 1040-ES (2026) p. 4 prints 40,000 and 500,000; IRC 164(b)(7), Publication 505 (2026) p. 3, Form W-4 (2026)
+    p. 4 and the draft Schedule A print 40,400 and 505,000
+  used: 40,400 and 505,000
+- topic: limit on itemized deductions
+  what: IRC 68(a) says 2/37 (5.405%); Publication 505, Form 1040-ES and the draft Schedule A worksheet say 5.4%
+  used: 5.4%, as the forms print it; the difference is about 5 dollars per 100,000 of deductions. Check the final
+    Instructions for Schedule A
+- topic: gifts under the 0.5% floor
+  what: Form 1040-ES (2026) p. 3 says the part taken off is added to a carryover; the draft Instructions for Schedule
+    A p. 13 say it is lost unless another gift limit is exceeded; IRC 170(d)(1)(C) agrees with the draft
+  used: lost, unless another gift limit is exceeded
+- topic: gambling losses
+  what: Form 1040-ES (2026) p. 2 says 90% of the winnings; IRC 165(d) and Publication 505 (2026) p. 2 say 90% of the
+    losses, up to the winnings
+  used: 90% of the losses, up to the winnings
+- topic: IRA, spouse of a plan participant
+  what: one place in the draft Instructions for Form 1040-NR (2026) prints 252,500; Notice 2025-67 p. 4 prints 252,000
+  used: 252,000
+only_drafts_on_2026_12_22:
+- Schedule A (Form 1040), created 12/9/26, and its instructions (Dec 8, 2026)
+- Schedule A (Form 1040-NR), created 5/18/26
+- Schedule 3-A, created 6/24/26
+- Form 8949, created 4/1/26
+- Instructions for Form 1040 (Nov 24, 2026), for Form 1040-NR (Dec 10, 2026) and for Schedule 8812 (Aug 18, 2026)
+- 'only 2025 or draft editions seen: Publications 17, 501, 519 and 970'
+- 'the final regulations announced in IR-2026-153 were read later the same day (T.D. 10064, FR Doc. 2026-26208): they confirm
+  the cases; see the note at the Schedule 3-A rule'
+not_covered:
+- Schedules C, E and F and Forms 4562, 8995-A (only the thresholds of the business income deduction are listed)
+- the poverty lines for Form 8962
+- withholding tables, Form W-4
+- state returns
+- Forms 1041 and 709

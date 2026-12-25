@@ -1,0 +1,96 @@
+id: e19a_f1_2021_to_h1b_2026
+scope: residence_test
+story: 'Came as an F-1 student in August 2021, H-1B from October 1, 2026. The five student years were 2021 to 2025,
+  so in 2026 every day counts: resident for all of 2026, Form 1040.'
+facts:
+  tax_year: 2026
+  filing_status: single
+  people:
+  - name: Paulo
+    born: '1999-01-08'
+    citizen_and_resident_of: Brazil
+    visa_timeline:
+    - F-1 from 2021-08-15 through 2026-09-30 (degree, then OPT and STEM OPT)
+    - H-1B from 2026-10-01 on, same employer
+    days_in_us:
+      '2026': 365
+      '2025': 365
+      '2024': 366
+      '2023': 365
+      '2022': 365
+      '2021': 139
+    blind: false
+    exempt_days_2026: 0
+    days_counted_2026: 365
+    days_counted_2025: 0
+    days_counted_2024: 0
+  documents: []
+  answers:
+    green_card: false
+    in_the_us_on_2026_01_01: true
+    earlier_f_j_m_q_visits: none
+    claims_student_exception_after_5_calendar_years: false
+    home_in_another_country: false
+    wages_with_withholding_in_2026: true
+expected:
+  form: '1040'
+  residence_2026: resident alien for the whole year
+  dual_status: false
+  residency_starting_date: '2026-01-01'
+  substantial_presence_test:
+    student_years_not_counted:
+    - 2021
+    - 2022
+    - 2023
+    - 2024
+    - 2025
+    days_counted_2026: 365
+    days_counted_2025: 0
+    days_counted_2024: 0
+    testing_days: 365
+    needed: 183
+    met: true
+    met_on: '2026-07-02'
+  form_8843_with_the_2026_return: false
+  due: '2027-04-15'
+working:
+- 'Student years: any part of a calendar year counts, so 2021 (139 days), 2022, 2023, 2024 and 2025 are 5 calendar
+  years (IRC 7701(b)(5)(E)(ii); draft Instructions for Form 1040-NR (2026) p. 13; Publication 519 (2025) p. 7)'
+- '2026 is a year after the 5th: the F-1 days from January 1 to September 30, 2026 count, and so do the H-1B days
+  from October 1'
+- 'Test for 2026: 365 x 1 + 0 x 1/3 + 0 x 1/6 = 365, at least 183, and at least 31 days in 2026: met. The 183rd day
+  is July 2, 2026'
+- Days in 2024 and 2025 are 0 for the test, because they were days as an exempt student (IRC 7701(b)(3)(D)(i))
+- 'First year as a resident: residence starts on the first day in 2026 on which the person is in the United States
+  (IRC 7701(b)(2)(A)(iii); Publication 519 (2025) p. 9). That is January 1, 2026, so there is no nonresident part
+  and no dual status'
+- 'Return: Form 1040 for all of 2026, with the standard deduction and with income from every country; due April 15,
+  2027 (draft Instructions for Form 1040 (2026) p. 10)'
+- 'Social security and Medicare tax: the student exemption is only for nonresidents (IRC 3121(b)(19)), so for this
+  person it ended on December 31, 2025, not on September 30, 2026. If box 3 of the 2026 Form W-2 covers only October
+  to December, the employer most likely made a mistake (work for the own school while enrolled can still be exempt,
+  IRC 3121(b)(10))'
+refuse: []
+doubts:
+- 'Exception: a student can stay exempt after 5 calendar years if he shows that he does not intend to live in the
+  United States permanently (IRC 7701(b)(5)(E)(ii); Form 8843 (2026) line 12 with a statement). It is the filer''s
+  claim and is decided on the facts. If it were accepted, only the 92 H-1B days would count, and 2026 would be a nonresident
+  year like e19b.'
+- If the person was abroad on January 1, 2026, residence would start on the first day back in 2026 and the year would
+  be dual status.
+- A home in another country and a treaty with a tie-breaker article could change the answer (Form 8833); here there
+  is neither.
+- Publication 519 for 2026 is not out yet; the residence rules are taken from the Code and the 2025 edition.
+must_not_be:
+- nonresident for 2026 because the person was F-1 until September 30
+- dual status with a change on October 1, 2026
+- Form 1040-NR
+basis:
+  final:
+  - IRC 7701(b)(1) to (5), 3121(b)(19) (uscode.house.gov)
+  - Publication 519 (2025), the latest edition on irs.gov on 2026-12-22 (no 2026 edition yet) pp. 7 and 9
+  - Form 8843 (2026), final, created 5/11/26
+  - Form 1040 (2026), final, created 11/17/26 (irs-prior/f1040--2026.pdf)
+  draft:
+  - Instructions for Form 1040-NR (2026), DRAFT of Dec 10, 2026 (irs-dft/i1040nr--dft.pdf) pp. 12-15
+  - Instructions for Form 1040 (2026), DRAFT of Nov 24, 2026 (irs-dft/i1040gi--dft.pdf) p. 10

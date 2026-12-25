@@ -1259,7 +1259,7 @@ def test_a_joint_return_has_two_signers_and_no_bank_without_a_refund():
 
 def test_the_box_for_the_main_home_needs_more_than_half_of_the_year():
     assert packet("rc07_eic_one_child").sheet("f1040").cells["main_home_in_us"].source.inputs[0].question == (
-        "dependent_1.lived_with_you_in_us")  # it is where the child lived with them
+        "dependent_1.lived_with_you_in_us")  # it is where the child lived with the parent
     came = packet("ds08_first_year_choice_w2_only")  # on September 15
     assert "main_home_in_us" not in came.sheet("f1040").cells | came.sheet("f1040").blanks
     # From July 2 on it is 183 days of 365, and from July 3 on 182. Who has been here for long may not have said since when.
@@ -1270,12 +1270,15 @@ def test_the_box_for_the_main_home_needs_more_than_half_of_the_year():
         came = facts.model_copy(update={"residency": who})
         given = build_packet(goal, came, done, paper=PaperAnswers())
         assert ("taxpayer.main_home_in_us" in asked(given)) == bool(state), day
-    # The calculator goes by the first of two spouses.
-    couple = common.facts(common.w2("68000", "7000"), status=common.JOINT, main_home_in_us=True, **{
-        "spouse.main_home_in_us": False})
-    done = compute_return(couple)
-    given = build_packet("file", couple, done, paper=PaperAnswers())
-    assert "main_home_in_us" in done.boxes["f1040"] and "main_home_in_us" not in ticks(given, "f1040")
+    # Of two spouses each has to say it, also with a child at home here: it may have lived with one of them.
+    home = {f"{person}.main_home_in_us": True for person in ("taxpayer", "spouse")}
+    child = common.NUMBERS | common.of("each", 1, **common.HOME, lived_with_you_in_us=True)
+    for said, ticked in ((home, True), (home | {"spouse.main_home_in_us": False}, False), ({}, False)):
+        couple = common.facts(common.w2("68000", "7000"), status=common.JOINT, kids=(common.child(),), **child, **said)
+        done = compute_return(couple)
+        given = build_packet("file", couple, done, paper=PaperAnswers())
+        assert ("main_home_in_us" in done.boxes["f1040"], "main_home_in_us" in ticks(given, "f1040")) == (ticked, ticked)
+        assert asked(given) & set(home) == (set() if said else set(home))
 
 
 def test_dependents():

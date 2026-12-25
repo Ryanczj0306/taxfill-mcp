@@ -1,0 +1,73 @@
+id: r21_the_day_that_counts
+scope: rule_only
+story: The return of r01 (refund 3,219 with the refunded part of 819, 2,400 without it) with different days. Only the status
+  on the day the return that first claims the credit is filed matters.
+facts:
+  tax_year: 2026
+  base_case: r01_hoh_h1b_one_child
+  credits_claimed: child tax credit 2,200 (line 19) and earned income credit 890 (line 27a)
+expected:
+  situations:
+  - what: files on 2027-02-10 on H-1B; green card approved on 2027-03-01
+    qualifies: false
+    refund: 2400
+  - what: the same person files an amended return on 2027-04-05 to change the status
+    qualifies: false
+    refund: 2400
+    why: the credit was first claimed on 2027-02-10 (Example 4)
+  - what: green card approved on 2027-01-20; files on 2027-02-10
+    qualifies: true
+    refund: 3219
+    why: the status on December 31, 2026 plays no part
+  - what: has an extension; asylum granted on 2027-09-01; files the first return on 2027-10-01
+    qualifies: true
+    refund: 3219
+    why: the real day of filing counts, also after April 15 (Example 3)
+  - what: green card approved on 2027-04-14, one day before the due date; had filed on 2027-02-10 on H-1B
+    qualifies: false
+    refund: 2400
+    why: an early return is not treated as filed on April 15 for this purpose (paragraph (e))
+  - what: files on 2027-02-10 on H-1B without the earned income credit (refund 2,400 - 71 = 2,329); green card on 2027-06-01;
+      claims the earned income credit for the first time on an amended return on 2027-07-01
+    qualifies: true
+    refund: 3219
+    more_on_the_amended_return: 890
+    why: first claim of this credit (Example 5). The child tax credit was claimed in February, but nothing of it is refunded
+      here
+  - what: the same, but still on H-1B on 2027-07-01
+    qualifies: false
+    refund: 2400
+    more_on_the_amended_return: 71
+    why: the part of the credit that offsets tax is allowed
+  - what: a green-card holder who does not want to state the status (Schedule 3-A line 7, No)
+    qualifies: true
+    refund: 2400
+    why: the refunded part may be declined; line 6 goes to line 32b
+  - what: owes 1,500 of tax from 2023, files on H-1B
+    qualifies: false
+    refund: 900
+    why: the 2,400 is set off against the 1,500; the 819 is neither paid nor used for the old debt (paragraph (d))
+  - what: owes 1,500 of tax from 2023, green card on the day of filing
+    qualifies: true
+    refund: 1719
+    why: 3,219 - 1,500; the refunded part may be used for the old debt
+working:
+- 'With the earned income credit left out: 2,400 - 71 = 2,329. Added later in full: 890 more, together 3,219'
+- 'Added later by a filer who does not qualify: 890 - 819 = 71 more, together 2,400'
+- 'Old debt: 2,400 - 1,500 = 900 and 3,219 - 1,500 = 1,719'
+refuse: []
+doubts:
+- '"Files" is not explained further (day of mailing or of receipt).'
+- An estimate made before the filing day can only speak of the status of today.
+- Interest and penalties on the old debt are left out.
+- The returns of February 10, 2027 are filed before the regulation takes effect (60 days after publication, February 21,
+  2027). Paragraph (g) goes by the tax year, and the draft forms make no difference, so they are treated like later ones.
+must_not_be:
+- a status read from an earlier year or from December 31
+basis:
+  final:
+  - T.D. 10064 (FR Doc. 2026-26208), 26 CFR 1.32-4(d), (e), (f) Examples 1 to 5 (td.pdf pp. 78-80) and preamble pp. 36-37,
+    41
+  draft:
+  - Schedule 3-A (Form 1040) (2026), DRAFT created 6/24/26
+  - Instructions for Form 1040 (2026), DRAFT of Nov 24, 2026, pp. 123-124

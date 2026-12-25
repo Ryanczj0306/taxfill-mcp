@@ -1,0 +1,130 @@
+id: e27_f1_2022_to_h1b_two_employers
+scope: nonresident_wages
+story: F-1 since August 2022, H-1B from October 1, 2026 with a new employer. A nonresident for the whole year. Two Forms
+  W-2 with state tax, no treaty.
+facts:
+  tax_year: 2026
+  filing_status: single
+  people:
+  - name: Hugo
+    born: '1998-09-09'
+    citizen_and_resident_of: Brazil
+    visa_timeline:
+    - F-1 from 2022-08-10 through 2026-09-30 (degree, then OPT)
+    - H-1B from 2026-10-01 on
+    days_in_us:
+      '2026': 365
+      '2025': 365
+      '2024': 366
+      '2023': 365
+      '2022': 144
+    blind: false
+    exempt_days_2026: 273
+    days_counted_2026: 92
+    days_counted_2025: 0
+    days_counted_2024: 0
+  documents:
+  - form: W-2
+    for: Hugo
+    box_1: 52000
+    box_2: 5500
+    box_16: 52000
+    box_17: 2400
+  - form: W-2
+    for: Hugo
+    box_1: 31000
+    box_2: 4700
+    box_3: 31000
+    box_4: 1922.0
+    box_5: 31000
+    box_6: 449.5
+    box_16: 31000
+    box_17: 1700
+  answers:
+    digital_assets: false
+    citizen_or_work_authorized_when_filing: true
+    estimated_tax_paid: 0
+    green_card: false
+    took_steps_for_green_card: false
+    other_income: none
+    filed_us_tax_return_before: false
+    entered_or_left_the_us_in_2026: 'no'
+    can_be_claimed_as_dependent: false
+expected:
+  form: 1040-NR
+  lines:
+    1a: 83000
+    1z: 83000
+    '9': 83000
+    11a: 83000
+    11b: 83000
+    12a: 4100
+    '14': 4100
+    '15': 78900
+    '16': 12076
+    '18': 12076
+    '22': 12076
+    24a: 12076
+    24c: 12076
+    25a: 10200
+    25d: 10200
+    '33': 10200
+    '37': 1876
+  schedule_a_1040nr:
+    1a: 4100
+    1b: 4100
+    '9': 4100
+  amount_owed: 1876
+  cells_by_pack_key:
+    f1040nr:
+      filing_status.single: true
+      digital_assets.no: true
+      citizen_or_work_authorized.yes: true
+    sched_a_nr:
+      9.not_limited: true
+    sched_oi:
+      a: Brazil
+      b: Brazil
+      c.no: true
+      d1.no: true
+      d2.no: true
+      e: H-1B
+      f.yes: true
+      h.2024: 366
+      h.2025: 365
+      h.2026: 365
+      i.no: true
+      j.no: true
+      k.no: true
+    f8843:
+      1a: F-1, August 10, 2022
+      1b: F-1
+      '2': Brazil
+      3a: Brazil
+      4a.2026: 365
+      4a.2025: 365
+      4a.2024: 366
+      4b: 273
+      12.no: true
+      13.no: true
+working:
+- '2022 to 2026 are calendar years 1 to 5 as a student: no day through September 30 counts. October 1 to December 31
+  is 92 days, under 183: nonresident'
+- No standard deduction; state tax 2,400 + 1,700 = 4,100
+- 'Line 16: Tax Table, row at least 78,900 but less than 78,950, column Single = 12,076'
+- 'Line 37: 12,076 - 10,200 = 1,876'
+refuse: []
+doubts:
+- With F-1 since 2021 the same person is a resident for the whole year (e19a).
+must_not_be:
+- Form 1040
+- line 12a = 16,100
+basis:
+  final:
+  - Form 1040-NR (2026), final, created 12/1/26 (irs-prior/f1040nr--2026.pdf)
+  - 'Publication 1040 (2026), Aug 28, 2026: Tax Table pp. 2-13, Tax Computation Worksheet pp. 14-15, EIC Table pp. 16-27
+    (irs-prior/p1040--2026.pdf)'
+  - IRC 63(c)(6)(B), 7701(b)(3) and (5)
+  draft:
+  - Schedule A (Form 1040-NR) (2026), DRAFT created 5/18/26 (irs-dft/f1040nra--dft.pdf)
+  - Instructions for Form 1040-NR (2026), DRAFT of Dec 10, 2026 (irs-dft/i1040nr--dft.pdf)

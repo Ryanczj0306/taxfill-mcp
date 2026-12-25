@@ -353,16 +353,16 @@ def carryover_note(w: Work, found: Sales) -> None:
 
 # ── Form 8960 ────────────────────────────────────────────────────────────────
 def form_8960(s: Sheet, status: str, year: int) -> int:
-    """Net investment income tax, Schedule 2 line 12. Taxable interest, dividends and line 7a are all of the investment
+    """Net investment income tax, on Schedule 2. Taxable interest, dividends and line 7a are all of the investment
     income these documents hold. "Attach Form 8960 to your return if your modified adjusted gross income (MAGI) is greater
     than the applicable threshold amount" (Instructions for Form 8960 (2025), p. 1, Who Must File): also when no tax comes
-    of it, because there is no such income. Schedule 2 line 12 stays blank then."""
+    of it, because there is no such income. The line of Schedule 2 stays blank then."""
     form, f = "f8960", "f1040"
     rests = [line(f, name) for name in ("2b", "3b", "7a")]
     income = sum(s.amount(f, ref.line) for ref in rests)
     done = calc.niit(income, s.amount(f, "11a"), status, year)
     if not done.niit:
-        s.blank("sched_2", ["12"], [*rests, line(f, "11a")])
+        s.blank("sched_2", ["net_investment"], [*rests, line(f, "11a")])
     if not done.magi_excess:
         s.blank(form, ["*"], [*rests, line(f, "11a")])
         return 0
@@ -383,4 +383,4 @@ def form_8960(s: Sheet, status: str, year: int) -> int:
     s.derive(form, "15")
     s.derive(form, "16")
     s.put(form, "17", done.niit, "law", "net_investment_income_tax", [line(form, "16")], [done.citation])
-    return s.copy("sched_2", "12", form, "17") if done.niit else 0
+    return s.copy("sched_2", "net_investment", form, "17") if done.niit else 0

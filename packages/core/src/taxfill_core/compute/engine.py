@@ -13,15 +13,18 @@ from dataclasses import dataclass, field
 from decimal import Decimal
 from typing import Any
 
-from taxfill_core.compute.models import ComputedReturn, FactDocument, Note, OutOfScope, Problem, ReturnFacts
-from taxfill_core.compute.questions import QUESTIONS, SAME_PAPER, Question, is_none
-from taxfill_core.compute.years import RETURN_YEARS as YEARS
+from taxfill_core.compute.lines import form_of
+from taxfill_core.compute.models import ComputedReturn, FactDocument, Note, OutOfScope, Problem, ReturnFacts, Source
+from taxfill_core.compute.questions import ABOUT_PAYSTUBS, QUESTIONS, SAME_PAPER, Question, is_none
+from taxfill_core.compute.years import ESTIMATE_YEARS, RETURN_YEARS
 from taxfill_core.datadir import knowledge_dir
+from taxfill_core.discovery import load_form_pack
 from taxfill_core.knowledge import Citation, KnowledgePack, load_knowledge
 
-__all__ = ["YEARS", "ANY_BOX", "Check", "Scope", "all_questions", "checked", "compute_return", "law", "money", "scopes",
-           "source"]
+__all__ = ["YEARS", "ANY_BOX", "Check", "Scope", "all_questions", "block", "checked", "compute_return", "law", "money",
+           "scopes", "source"]
 
+YEARS = (*RETURN_YEARS, *ESTIMATE_YEARS)
 ANY_BOX: frozenset[str] | None = None  # every box of the kind may be filled
 
 
@@ -95,9 +98,17 @@ def law(year: int) -> KnowledgePack:
     return _pack(year, str(knowledge_dir()))
 
 
+def block(year: int, name: str) -> dict[str, Any]:
+    """Facts that only the calculator reads, such as ``nonresident_income``: at the top of the year's knowledge, under
+    ``tax``, or with all the others in ``return_calculator`` while no other tool may show them (output freeze KG8)."""
+    pack = law(year)
+    top = pack.model_extra or {}
+    return next(place[name] for place in (top, pack.tax.model_extra or {}, top.get("return_calculator") or {}) if name in place)
+
+
 def source(year: int, key: str) -> Citation:
-    """Where the year's form or instructions print a rule: ``return_sources`` of the year's knowledge."""
-    return Citation.model_validate((law(year).model_extra or {})["return_sources"][key])
+    """Where the year's form or instructions print a rule."""
+    return Citation.model_validate(block(year, "return_sources")[key])
 
 
 def money(document: FactDocument, box: str) -> Decimal | None:
@@ -144,19 +155,20 @@ def _coverage(scope: Scope, check: Check) -> None:
         allowed = scope.documents[document.kind]
         if allowed is not None:
             for name, value in document.boxes.items():
-                if name not in allowed and _filled(value):
+                if name not in allowed and _filled(value) and (name in document.projected or not document.projected):
                     check.refuse("box_not_covered", document_id=document.id, document_kind=document.kind, box=name)
     known = all_questions()
     for key, value in check.facts.answers.items():
         person, _, id_ = key.partition(".")
         question = known.get(id_)
-        if id_ in scope.answers or value is None:
+        if id_ in scope.answers or id_ in ABOUT_PAYSTUBS or value is None:  # paystubs.py has read these
             continue
         if question is None or not (value in question.neutral or question.control == "words" and is_none(value)):
             check.refuse("answer_not_covered", question=id_, person=person)
     for key in check.facts.unknown:
         person, _, id_ = key.partition(".")
-        if id_ not in scope.answers and id_ != SAME_PAPER:  # shared.check_documents asks it of a pair that is still alike
+        # shared.check_documents asks about a pair that is still alike, paystubs.py about a pay stub that is still needed.
+        if id_ not in scope.answers and id_ != SAME_PAPER and id_ not in ABOUT_PAYSTUBS:
             check.add("unknown", "question_unknown", question=id_, person=person)
 
 
@@ -199,6 +211,37 @@ def _worked_without(check: Check) -> list[Note]:
     return [Note(code=code, params={"questions": keys}) for code, keys in open_.items() if code]
 
 
+def _drafts(done: ComputedReturn) -> list[Note]:
+    """The forms with a figure that rests on a draft: the form itself is one (its pack says so), or a rule on it was read in
+    one (its citation is an irs-dft address)."""
+    forms = [form for form in dict.fromkeys(map(form_of, (*done.forms, *done.boxes)))
+             if load_form_pack(form, done.year, "federal").source_status == "draft" or any(
+                 "irs-dft/" in f"{c.source} {c.url}" for name, lines in done.forms.items() if form_of(name) == form
+                 for line in lines.values() for c in line.source.citations)]
+    return [Note(code="drafts_used", params={"forms": forms})] if forms else []
+
+
+def _from_paystubs(done: ComputedReturn, documents: Iterable[FactDocument]) -> ComputedReturn:
+    """Where a line reads a box of a Form W-2 that a pay stub stands in for, what that box is worked from. A sum of such boxes is
+    a projection."""
+    boxes = {(d.id, name): origin for d in documents for name, origin in d.projected.items()}
+    if not boxes:
+        return done
+
+    def told(source: Source) -> Source:
+        found = [boxes.get((ref.document_id, ref.box), [ref]) for ref in source.inputs]
+        if found == [[ref] for ref in source.inputs]:
+            return source
+        return source.model_copy(update={
+            "op": "projected_from_paystub" if source.op == "sum_boxes" else source.op,
+            "inputs": [ref for i, refs in enumerate(found) for ref in refs if not any(ref in before for before in found[:i])]})
+
+    return done.model_copy(update={
+        "forms": {form: {name: line.model_copy(update={"source": told(line.source)}) for name, line in lines.items()}
+                  for form, lines in done.forms.items()},
+        "not_due": {form: {name: told(source) for name, source in lines.items()} for form, lines in done.not_due.items()}})
+
+
 def compute_return(facts: ReturnFacts) -> ComputedReturn:
     """The whole return, or :class:`OutOfScope` with every reason and no figure.
 
@@ -206,5 +249,5 @@ def compute_return(facts: ReturnFacts) -> ComputedReturn:
     scope, check = checked(facts)
     if check.problems:
         raise OutOfScope(check.problems)
-    done = scope.compute(facts)
-    return done.model_copy(update={"notes": [*facts.notes, *_worked_without(check), *done.notes]})
+    done = _from_paystubs(scope.compute(facts), facts.documents)
+    return done.model_copy(update={"notes": [*facts.notes, *_worked_without(check), *done.notes, *_drafts(done)]})

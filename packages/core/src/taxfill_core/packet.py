@@ -46,10 +46,10 @@ from taxfill_core.checkup import AmendmentDraft, _Filed  # _Filed: private in co
 from taxfill_core.compute import nonresident
 from taxfill_core.compute.common import RELATIONS
 from taxfill_core.compute.engine import money
+from taxfill_core.compute.lines import form_of
 from taxfill_core.compute.models import ComputedReturn, FactDocument, Note, Ref, ReturnFacts
 from taxfill_core.compute.scopes import dual_status_wages
 from taxfill_core.compute.shared import read_day
-from taxfill_core.compute.sheet import _COPY  # private in core: f8949_2 is the second copy of f8949
 from taxfill_core.compute.sheet import Sheet as Figures
 from taxfill_core.form_1040x import CROSSWALK
 from taxfill_core.knowledge import Citation, form_line_entry, load_treaty, normalize_treaty_country
@@ -646,6 +646,7 @@ class _Builder:
         self.noted = {note.code: note.params for note in computed.notes}
         self.given: dict[str, Any] = (facts.residency.result or {}).get("inputs") or {}
         self.first_day, self.last_day = f"{self.year}-01-01", f"{self.year}-12-31"
+        self.short = functools.partial(nonresident._us_date, Figures(self.year))  # a day as item G of Schedule OI has room for
         self.stays = [(str(came), str(left)) for came, left in self.given.get("stays") or ()]
         # (start, end, status), an open end as a day nobody reaches. Schedule OI asks for what "ever" was, so a status of a
         # later year counts, but only one that has begun: the stays go up to today.
@@ -790,7 +791,7 @@ class _Builder:
     # what is written
     def add(self, key: str) -> None:
         """A sheet with the calculator's figures as they are, its ticks and its words."""
-        pack, lines = _COPY.sub(r"\1", key), self.computed.forms.get(key, {})
+        pack, lines = form_of(key), self.computed.forms.get(key, {})
         role = ("amended_return" if key == X else "return" if key == self.main else "statement" if key == self.statement_form
                 else "schedule" if pack.startswith("sched_") else "attachment")
         sheet = self.sheets[key] = Sheet(key=key, pack=pack, copy_no=1 if key == pack else int(key.rpartition("_")[2]),
@@ -1030,15 +1031,15 @@ class _Builder:
 
     def main_home(self, key: str, people: list[str]) -> None:
         """"Check here if your main home, and your spouse's if filing a joint return, was in the U.S. for more than half of
-        2025": the form. With a child who lived there with them it was (i1040 p. 41)."""
+        2025": the form. A child who lived there with the filer (i1040 p. 41) says it for the filer alone, as for the calculator."""
         line = "main_home_in_us"
-        self.sheets[key].cells.pop(line, None)  # the calculator goes by the first of the two
+        self.sheets[key].cells.pop(line, None)  # the calculator does not look at the day somebody came
         children = [name for i, _ in enumerate(self.facts.dependents, 1)
                     if self.says(name := f"dependent_{i}.lived_with_you_in_us")]
         said = {person: self.says(f"{person}.{line}") for person in people}
         if (self.given.get("first_us_entry") or "") > f"{self.year}-07-02":  # 182 days are left, less than half of any year
             said[ME] = False
-        if children:
+        if children and len(people) == 1:
             self.tick(key, line, _told(*children))
         elif False in said.values():
             return
@@ -1422,7 +1423,7 @@ class _Builder:
             for was, now, day in changes:
                 if _visa(was) != _visa(now):
                     was, now = _visa(was), _visa(now)
-                said.append(f"{was} to {now} on {nonresident._us_date(day)}")
+                said.append(f"{was} to {now} on {self.short(day)}")
             whole = [f"Changed status from {each}" for each in said]
             text = next((each for each in ("; ".join(whole), "; ".join(said))
                          if _fits(self.year, OI, "f.details", each)), None)
@@ -1447,8 +1448,7 @@ class _Builder:
                 row["entered"] <= self.last_day and row.get("departed", self.last_day) >= self.first_day for row in rows))
             stays = sorted((row["entered"], row.get("departed", self.last_day)) for row in rows or ())
             source = _told(f"{ME}.visits")
-        short = nonresident._us_date
-        dates = [(short(max(came, self.first_day)), short(left) if left < self.last_day else "") for came, left in stays]
+        dates = [(self.short(max(came, self.first_day)), self.short(left) if left < self.last_day else "") for came, left in stays]
         for i, visit in enumerate(dates[:8], 1):
             for part, day in zip(("entered", "departed"), visit):
                 if day and (line := f"g.visit_{i}.{part}") not in cells:

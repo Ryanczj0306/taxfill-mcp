@@ -36,7 +36,9 @@ __all__ = [
     "PresenceResult",
     "YearPresence",
     "count_presence",
+    "counted_to",
     "presence_years",
+    "stays_onward",
 ]
 
 CITATION_PRESENCE = Citation(
@@ -173,6 +175,12 @@ def _date(value: Any) -> date | None:
         except ValueError:
             return None
     return None
+
+
+def counted_to(year: int, today: date) -> date:
+    """The day to count to for the return of a year, and so its last one while the year still runs: someone here today is taken
+    to stay. A trip on record that is still to come is one all the same."""
+    return max(today, date(year, 12, 31))
 
 
 def _days_in_year(year: int) -> int:
@@ -316,6 +324,13 @@ def count_presence(
             note("year_not_over", year=year, through=today.isoformat())
         result[year] = seen
     return PresenceResult(tax_year=tax_year, years=result, stays=stays, notes=notes, citations=[CITATION_PRESENCE])
+
+
+def stays_onward(
+    first_entry: date | str | None, trips: Iterable[Any] = (), *, tax_year: int, today: date, no_trips: bool = False,
+) -> list[tuple[date, date]]:
+    """The stays as they go on to the end of the year after the tax year, which tell whether somebody has left."""
+    return count_presence(first_entry, trips, tax_year=tax_year, today=counted_to(tax_year + 1, today), no_trips=no_trips).stays
 
 
 def _apply_stated(year: int, count: int, seen: YearPresence, entry: date | None, today: date, note: Any) -> None:

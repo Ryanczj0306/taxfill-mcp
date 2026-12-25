@@ -14,7 +14,7 @@ type Known = { id: string; year: number; documents: CheckupView["documents"]; in
 type Place = "filed" | "lines" | "history" | "questions" | "documents" | "identity" | "results";
 
 const list = (value: unknown): unknown[] => (Array.isArray(value) ? value : [value]);
-const DATES = new Set(["last_day", "counted_from", "test_met_on", "paid_on", "filed_on", "due", "joint_choice_until", "date"]);
+const DATES = new Set(["last_day", "counted_from", "test_met_on", "paid_on", "filed_on", "due", "joint_choice_until", "until", "date"]);
 const MONEY = new Set(["amount", "limit", "short_term", "long_term", "expected", "amount_limit", "refund", "paid", "owed",
   "before", "after", "old", "full", "threshold", "over", "cut", "lowest", "standard", "itemized", "each", "on_return", "child_amount",
   "other_amount", "used", "education_credit", "bill", "state_tax", "wages", "state_wages"]);
@@ -65,12 +65,22 @@ export function makeWords(t: T, locale: string, { id, year, documents, interview
   /** Who sent it, for a sentence about them. */
   const payer = (doc: unknown): string | undefined => documents.find((d) => d.id === doc)?.payer || undefined;
   /** A box by its number on the paper: "2_long_term" is box 2. Of the forms that a return is worked out from, only the W-2
-   *  has a box with another number in an older year: 14a was 14 before 2026. */
+   *  has a box with another number in an older year: 14a was 14 before 2026. Where the paper prints no number, as on a pay
+   *  stub, by its name. */
   const box = (key: unknown) => {
-    const number = /^\d+[a-z]?(?=_|$)/.exec(String(key))?.[0] ?? String(key).replaceAll("_", " ");
+    const text = String(key);
+    const [, what = text, when] = /^(\w+)_(current|ytd)$/.exec(text) ?? [];
+    const called = keyOr(`paystub.${what}`, "form.other");
+    if (called !== "form.other") return when ? t(when === "ytd" ? "paystub.ytd" : "paystub.current", { name: t(called) }) : t(called);
+    const number = /^\d+[a-z]?(?=_|$)/.exec(text)?.[0] ?? text.replaceAll("_", " ");
     return number === "14a" && year < 2026 ? "14" : number;
   };
-  const paperBox = (ref: Ref) => t("results.box", { document: paper(ref.document_id), box: box(ref.box) });
+  /** The sentence for a box: `.named` for one without a number, `.current` or `.ytd` where that says more about an amount. */
+  const boxed = (key: MessageKey, boxes: unknown) => {
+    const nameless = list(boxes).map(String).find((one) => !/^\d/.test(one));
+    return nameless ? keyOr(`${key}.${/_(current|ytd)$/.exec(nameless)?.[1] ?? "named"}`, keyOr(`${key}.named`, key)) : key;
+  };
+  const paperBox = (ref: Ref) => t(boxed("results.box", ref.box), { document: paper(ref.document_id), box: box(ref.box) });
   const split = (key: unknown, who = "taxpayer") => {
     const [, owner = who, name = String(key)] = /^([^.]+)\.(.+)$/.exec(String(key)) ?? [];
     return { id: name, owner };
@@ -95,7 +105,7 @@ export function makeWords(t: T, locale: string, { id, year, documents, interview
     return text === "form.other" ? String(key) : t(text);
   };
   const name = (at: Ref | LineRef) => {
-    const found = lineName(at.form ?? "", at.line ?? "");
+    const found = lineName(at.form ?? "", at.line ?? "", year);
     if (!found) return undefined;
     const text = t(found.name, found.params);
     return found.column ? t("line.with_column", { name: text, column: t(found.column) }) : text;
@@ -184,7 +194,7 @@ export function makeWords(t: T, locale: string, { id, year, documents, interview
   /** What the amount of a schedule is for, and the boxes or answers it comes from. */
   const origin = ({ about, documents: from, boxes, questions }: Record<string, unknown>) => {
     const papers = (Array.isArray(from) ? from : []).map((doc) =>
-      t("results.box", { document: paper(doc), box: join(list(boxes).map(box)) }),
+      t(boxed("results.box", boxes), { document: paper(doc), box: join(list(boxes).map(box)) }),
     );
     const answers = papers.length > 0 || !Array.isArray(questions) ? [] : questions.map((q) => question(q));
     return several([...(typeof about === "string" ? [t(keyOr(`about.${about}`, "form.other"))] : []), ...papers, ...answers]);
@@ -264,9 +274,9 @@ export function makeWords(t: T, locale: string, { id, year, documents, interview
     Object.assign(out, ready);
     if (key === "problem.facts_contradict")
       out.places = params.boxes
-        ? t("place.boxes", { document_id: paper(params.document_id), boxes: join(list(params.boxes).map(box)) })
+        ? t(boxed("place.boxes", params.boxes), { document_id: paper(params.document_id), boxes: join(list(params.boxes).map(box)) })
         : t("place.answers", { questions: String(out.questions ?? "") });
-    return t(key, out);
+    return t(params.box === undefined ? key : boxed(key, params.box), out);
   };
   /** The sentence for a code of an area, or one that carries the code when this version has none. */
   const say = (area: string, note: Note, beside: Record<string, unknown> = {}): string => {

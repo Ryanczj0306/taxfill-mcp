@@ -1,0 +1,128 @@
+id: r12a_owes_no_refunded_part
+scope: resident_common
+story: Single, 29, DACA, no children, delivery work with a net profit of 14,000. The earned income credit of 498 is less
+  than the self-employment tax of 1,978. Nothing is refunded, so nothing can be held back. He owes 1,480 whatever his status.
+facts:
+  tax_year: 2026
+  filing_status: single
+  people:
+  - name: Diego
+    born: '1997-04-18'
+    status: 'citizen of Mexico, DACA with work permit, in the U.S. since childhood: resident alien for the whole year'
+    ssn: valid for work with DHS authorization, issued before the due date
+    blind: false
+  residency: resident alien(s) for the whole year under the green card or substantial presence test, as stated under people
+  documents:
+  - form: Schedule C
+    for: Diego
+    net_profit: 14000
+    materially_participated: true
+  answers:
+    can_be_claimed_as_dependent: false
+    digital_assets: false
+    foreign_accounts: false
+    main_home_in_us_more_than_half_of_2026: true
+    citizen_or_work_authorized_when_filing: true
+    spouse_itemizes_separately: false
+    estimated_tax_paid: 0
+    other_income: self-employment only
+    itemize: standard deduction is larger
+    investment_income: 0
+    wants_eic: true
+    can_be_a_qualifying_child_of_someone_else: false
+    status_when_filing: DACA; none of the groups of 8 U.S.C. 1641
+    wants_federal_public_benefit: true
+expected:
+  form: '1040'
+  lines:
+    '8': 14000
+    '9': 14000
+    '10': 989
+    11a: 13011
+    11b: 13011
+    12e: 16100
+    '15': 0
+    '16': 0
+    '18': 0
+    '22': 0
+    '23': 1978
+    24a: 1978
+    24c: 1978
+    25d: 0
+    27a: 498
+    32a: 498
+    32b: 0
+    32c: 498
+    '33': 498
+    '37': 1480
+  schedule_se:
+    '2': 14000
+    '3': 14000
+    4a: 12929
+    4c: 12929
+    '6': 12929
+    '7': 184500
+    '9': 184500
+    '10': 1603
+    '11': 375
+    '12': 1978
+    '13': 989
+  schedule_2:
+    '4': 1978
+    '15': 1978
+    '20': 0
+    '21': 1978
+  schedule_3a:
+    1a: 498
+    1b: 0
+    '2': 498
+    '3': 1978
+    '4': 0
+    '5': 1978
+    '6': 0
+  owes: 1480
+  refund_without_rule: -1480
+  refunded_part: 0
+  by_status:
+    citizen_national_or_qualified_alien:
+      owes: 1480
+    all_recorded_as_not_qualified:
+      owes: 1480
+    one_spouse_qualified: does not apply, not a joint return
+    t_status:
+      owes: 1480
+    not_recorded:
+      count_on:
+        owes: 1480
+      at_most:
+        owes: 1480
+      ask: false
+working:
+- 'Schedule SE: 14,000 x 0.9235 = 12,929; 1,603 + 375 = 1,978 (with cents 1,978.14); half = 989; line 11: 14,000 - 989 =
+  13,011'
+- 'Line 15: 13,011 is less than 16,100, so 0; line 16 = 0'
+- 'Line 27a: earned income 13,011 (Worksheet B): EIC Table row 13,000-13,050, not joint, no child = 498 (p. 18). Check:
+  664 - 7.65% x (13,025 - 10,860) = 498.38'
+- 'Schedule 3-A line 6: is 498 more than 1,978? No. Stop, 0 on line 32b. The status question does not come up'
+- 'Line 37: 1,978 - 498 = 1,480 for every status'
+refuse: []
+doubts:
+- Schedule 3-A and its instructions are drafts older than the final rule. The amounts follow the regulation; the line numbers
+  follow the draft.
+- Line 13b could show the new minimum deduction of 400 for business income (Form 8995 draft line 16). Taxable income is
+  0 either way, so it is left out.
+must_not_be:
+- owes 1,978 (the credit taken away; all of it offsets tax)
+- a question about the immigration status for this figure
+basis:
+  final:
+  - T.D. 10064 (FR Doc. 2026-26208), 26 CFR 1.32-4(c) and 1.32-4(b)
+  - Form 1040 (2026), final, created 11/17/26
+  - Schedule SE (Form 1040) (2026), final, created 4/27/26
+  - Schedule 2 (Form 1040) (2026), final, created 4/27/26
+  - 'Rev. Proc. 2025-32 sec. 4 (pp. 13-18): standard deduction, child tax credit, earned income credit, adoption credit'
+  - 'Publication 1040 (2026), Aug 28, 2026: Tax Table pp. 2-13, Tax Computation Worksheet pp. 14-15, EIC Table pp. 16-27'
+  draft:
+  - Schedule 3-A (Form 1040) (2026), DRAFT created 6/24/26
+  - Instructions for Form 1040 (2026), DRAFT of Nov 24, 2026, pp. 44-52, 65 and 122-124
+  - Form 8995 (2026), DRAFT created 5/1/26, and its instructions, DRAFT of Nov 24, 2026

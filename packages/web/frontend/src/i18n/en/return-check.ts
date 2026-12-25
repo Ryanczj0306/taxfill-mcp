@@ -8,6 +8,7 @@ export const returnCheck = {
   "form.short.sched_1a": "Schedule 1-A",
   "form.short.sched_2": "Schedule 2",
   "form.short.sched_3": "Schedule 3",
+  "form.short.sched_3a": "Schedule 3-A",
   "form.short.sched_a": "Schedule A",
   "form.short.sched_a_nr": "Schedule A (Form 1040-NR)",
   "form.short.sched_b": "Schedule B",
@@ -28,6 +29,7 @@ export const returnCheck = {
   "form.sched_1a": "Schedule 1-A, deductions for tips, overtime, car loans and people 65 or older",
   "form.sched_2": "Schedule 2, additional taxes",
   "form.sched_3": "Schedule 3, additional credits and payments",
+  "form.sched_3a": "Schedule 3-A, the part of some credits that is a federal public benefit",
   "form.sched_a": "Schedule A, itemized deductions",
   "form.sched_a_nr": "Schedule A (Form 1040-NR), itemized deductions of nonresidents",
   "form.sched_b": "Schedule B, interest and dividends",
@@ -561,6 +563,7 @@ export const returnCheck = {
   "line.with_column": "{name}: {column}",
   "line.unnamed": "Line {line} of {form}",
   "place.boxes": "box {boxes} of {document_id}",
+  "place.boxes.named": "“{boxes}” on {document_id}",
   "place.answers": "the answers {questions}",
 
   // The pages of the checkup

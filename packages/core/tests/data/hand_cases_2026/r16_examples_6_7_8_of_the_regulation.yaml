@@ -1,0 +1,174 @@
+id: r16_examples_6_7_8_of_the_regulation
+scope: rule_only
+story: The twelve examples with numbers from the regulation, as plain arithmetic. The regulation states the refunded part;
+  the two refund columns are what follows from it (credits + withholding - tax, less the refunded part).
+facts:
+  tax_year: 2026
+  inputs: the refundable amounts, the tax and the withholding are given; no tables are needed
+expected:
+  examples:
+  - section: 1.23-2(f)
+    example: 6
+    taxpayer: E
+    refundable_amounts:
+      adoption credit, refundable amount: 5120
+    sum: 5120
+    subtitle_a_tax_after_nonrefundable_credits: 648
+    withholding: 0
+    refunded_part: 4472
+    refund_if_qualified: 4472
+    refund_if_not_qualified: 0
+    td_page: 65
+  - section: 1.23-2(f)
+    example: 7
+    taxpayer: F
+    refundable_amounts:
+      adoption credit, refundable amount: 5120
+      earned income credit: 1054
+    sum: 6174
+    subtitle_a_tax_after_nonrefundable_credits: 648
+    withholding: 0
+    refunded_part: 5526
+    refund_if_qualified: 5526
+    refund_if_not_qualified: 0
+    td_page: 65-66
+  - section: 1.23-2(f)
+    example: 8
+    taxpayer: G
+    refundable_amounts:
+      adoption credit, refundable amount: 5120
+    sum: 5120
+    subtitle_a_tax_after_nonrefundable_credits: 648
+    withholding: 250
+    refunded_part: 4472
+    refund_if_qualified: 4722
+    refund_if_not_qualified: 250
+    td_page: 66
+  - section: 1.24-3(f)
+    example: 6
+    taxpayer: E
+    refundable_amounts:
+      additional child tax credit: 955
+    sum: 955
+    subtitle_a_tax_after_nonrefundable_credits: 706
+    withholding: 0
+    refunded_part: 249
+    refund_if_qualified: 249
+    refund_if_not_qualified: 0
+    td_page: 70
+  - section: 1.24-3(f)
+    example: 7
+    taxpayer: F
+    refundable_amounts:
+      additional child tax credit: 955
+      earned income credit: 2272
+    sum: 3227
+    subtitle_a_tax_after_nonrefundable_credits: 706
+    withholding: 0
+    refunded_part: 2521
+    refund_if_qualified: 2521
+    refund_if_not_qualified: 0
+    td_page: 70-71
+  - section: 1.24-3(f)
+    example: 8
+    taxpayer: G
+    refundable_amounts:
+      additional child tax credit: 955
+    sum: 955
+    subtitle_a_tax_after_nonrefundable_credits: 706
+    withholding: 250
+    refunded_part: 249
+    refund_if_qualified: 499
+    refund_if_not_qualified: 250
+    td_page: 71
+  - section: 1.25A-7(f)
+    example: 6
+    taxpayer: E
+    refundable_amounts:
+      American opportunity credit, refundable amount: 1000
+    sum: 1000
+    subtitle_a_tax_after_nonrefundable_credits: 148
+    withholding: 0
+    refunded_part: 852
+    refund_if_qualified: 852
+    refund_if_not_qualified: 0
+    td_page: 75
+  - section: 1.25A-7(f)
+    example: 7
+    taxpayer: F
+    refundable_amounts:
+      American opportunity credit, refundable amount: 1000
+      earned income credit: 1110
+    sum: 2110
+    subtitle_a_tax_after_nonrefundable_credits: 812
+    withholding: 0
+    refunded_part: 1298
+    refund_if_qualified: 1298
+    refund_if_not_qualified: 0
+    td_page: 75-76
+  - section: 1.25A-7(f)
+    example: 8
+    taxpayer: G
+    refundable_amounts:
+      American opportunity credit, refundable amount: 1000
+    sum: 1000
+    subtitle_a_tax_after_nonrefundable_credits: 148
+    withholding: 250
+    refunded_part: 852
+    refund_if_qualified: 1102
+    refund_if_not_qualified: 250
+    td_page: 76
+  - section: 1.32-4(f)
+    example: 6
+    taxpayer: E
+    refundable_amounts:
+      earned income credit: 2272
+    sum: 2272
+    subtitle_a_tax_after_nonrefundable_credits: 1451
+    withholding: 0
+    refunded_part: 821
+    refund_if_qualified: 821
+    refund_if_not_qualified: 0
+    td_page: 80
+  - section: 1.32-4(f)
+    example: 7
+    taxpayer: F
+    refundable_amounts:
+      earned income credit: 2272
+      additional child tax credit: 1455
+    sum: 3727
+    subtitle_a_tax_after_nonrefundable_credits: 706
+    withholding: 0
+    refunded_part: 3021
+    refund_if_qualified: 3021
+    refund_if_not_qualified: 0
+    td_page: 80-81
+  - section: 1.32-4(f)
+    example: 8
+    taxpayer: G
+    refundable_amounts:
+      earned income credit: 2272
+    sum: 2272
+    subtitle_a_tax_after_nonrefundable_credits: 1451
+    withholding: 250
+    refunded_part: 821
+    refund_if_qualified: 1071
+    refund_if_not_qualified: 250
+    td_page: 81-82
+working:
+- 'Refunded part = sum - tax. Adoption: 5,120 - 648 = 4,472; 6,174 - 648 = 5,526'
+- 'Child tax credit: 955 - 706 = 249; 3,227 - 706 = 2,521'
+- 'American opportunity: 1,000 - 148 = 852; 2,110 - 812 = 1,298'
+- 'Earned income: 2,272 - 1,451 = 821; 3,727 - 706 = 3,021'
+- 'Example 8 of each section: the withholding of 250 does not change the refunded part and goes back to the taxpayer in
+  every case'
+refuse: []
+doubts:
+- An additional child tax credit beside a tax of 706 is possible only when that tax is one the child tax credit cannot lower,
+  such as self-employment tax.
+must_not_be:
+- a refunded part that changes with the withholding
+basis:
+  final:
+  - T.D. 10064 (FR Doc. 2026-26208), Examples 6, 7 and 8 of 26 CFR 1.23-2(f), 1.24-3(f), 1.25A-7(f) and 1.32-4(f)
+  draft: []

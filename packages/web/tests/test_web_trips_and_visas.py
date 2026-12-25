@@ -123,6 +123,16 @@ def test_coming_back_the_next_year(client, left, back, may_end):
     assert ("resident_from_january_1" in shown["reason_codes"]) is not may_end
 
 
+@pytest.mark.parametrize(("left", "back", "gone"), [
+    ("2026-12-18", "2027-01-10", False),  # away today, and a day to come back is on record
+    ("2026-12-26", "2027-01-10", False),  # planned
+    ("2026-12-18", None, True),
+])
+def test_a_trip_over_the_new_year_while_the_year_runs(client, left, back, gone):
+    shown = stay(Answers(client, year=2026), [period("H-1B", "2022-01-10")], "2022-01-10", trip(left, back))
+    assert ("left_before_year_end" in shown["reason_codes"]) is gone
+
+
 # ── the first days here ──────────────────────────────────────────────────────
 @pytest.mark.parametrize("periods,entry", [
     ([f1("2025-08-15")], "2025-08-10"), ([period("H-1B", "2025-03-10")], "2025-03-05"),

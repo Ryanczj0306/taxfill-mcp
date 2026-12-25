@@ -58,10 +58,12 @@ BLOCK_TO_REQUIRED_TOPICS = {
     "form_lines": ("form_line_numbers",),
     # Web P3: where the rules of the return calculator are printed, in the instructions of Forms 1040 and 1040-NR.
     "return_sources": ("filing_basics",),
+    # Web P4: the 2026 facts only the return calculator reads, kept apart while output freeze KG8 holds.
+    "return_calculator": ("filing_basics",),
     # Phase J item JF9: the 2026 charitable rules. JF2's charitable_nonitemizer topic already
     # carries IRC 170(p), the W-4 (2026) worksheet lines and the TEOS codes.
     "charitable_contributions": ("charitable_nonitemizer",),
-    # Phase J item JT1c: Schedule 3-A (2026) and REG-119882-25, on the topic JT0a opened for them.
+    # Phase J item JT1c: Schedule 3-A (2026) and T.D. 10064, on the topic JT0a opened for them.
     "federal_public_benefit": ("federal_public_benefit",),
     # Phase J item JP1b: Pub 15-T's percentage method, on the topic that already routes Pub 15-T.
     "payroll_withholding": ("payroll_withholding",),

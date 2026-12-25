@@ -1,0 +1,248 @@
+id: jc22_6013h_f1_f2_to_h1b_h4_october_2026
+scope: joint_return_election
+story: The 2026 twin of jc02. Prakash (F-1) and Anita (F-2) are here since August 2023 and changed to H-1B and H-4
+  on October 1, 2026; in the country all year. First-Year Choice of both, then the choice under IRC 6013(h) and
+  a joint Form 1040 for 2026. It cannot be sent before June 2, 2027.
+facts:
+  tax_year: 2026
+  filing_status: married filing jointly
+  married_since: '2023-02-25'
+  state: Georgia (no community property)
+  people:
+  - name: Prakash
+    born: '1996-04-17'
+    citizen_and_resident_of: Nepal (no income tax treaty in Pub. 901)
+    visa_timeline:
+    - F-1 from 2023-08-19 through 2026-09-30 (degree, then OPT and STEM OPT)
+    - H-1B from 2026-10-01 on, same employer
+    days_in_us:
+      '2026': 365
+      '2025': 365
+      '2024': 366
+      '2023': 135
+    exempt_days_2026: 273
+    days_counted_2026: 92
+    days_counted_2025: 0
+    days_counted_2024: 0
+    blind: false
+    ssn: valid for work, issued before the due date
+  - name: Anita
+    born: '1997-09-28'
+    citizen_and_resident_of: Nepal
+    visa_timeline:
+    - F-2 from 2023-08-19 through 2026-09-30
+    - H-4 from 2026-10-01 on
+    days_in_us:
+      '2026': 365
+      '2025': 365
+      '2024': 366
+      '2023': 135
+    exempt_days_2026: 273
+    days_counted_2026: 92
+    days_counted_2025: 0
+    days_counted_2024: 0
+    blind: false
+    ssn: none, not allowed to work
+    itin: none yet; Form W-7 goes with the return
+    relationship: wife of Prakash
+    income_2026_from_all_countries: 0
+  documents:
+  - form: W-2
+    for: Prakash
+    box_1: 96000
+    box_2: 15100
+    box_3: 24000
+    box_4: 1488.0
+    box_5: 24000
+    box_6: 348.0
+    box_17: 4300
+    note: pay 8,000 a month; boxes 3 and 5 cover October to December only
+  - form: 1099-INT
+    for: joint account
+    box_1: 240
+    payer: U.S. bank, credited 20 a month
+  answers:
+    can_be_claimed_as_dependent: false
+    digital_assets: false
+    foreign_accounts: false
+    main_home_in_us_more_than_half_of_2026: true
+    citizen_or_work_authorized_when_filing:
+      Prakash: true
+      Anita: false
+    spouse_itemizes_separately: false
+    estimated_tax_paid: 0
+    green_card: false
+    income_from_abroad_of_either_spouse_in_2026: 0
+    other_income: none
+    itemize: standard deduction is larger
+    cash_gifts_to_us_charity: 0
+    first_year_choice_wanted:
+      Prakash: true
+      Anita: true
+    was_a_resident_in_2025:
+      Prakash: false
+      Anita: false
+    will_meet_substantial_presence_test_2027:
+      Prakash: true
+      Anita: true
+    days_abroad_in_2027_before_the_test_is_met: 0
+    joint_return_choice_wanted: true
+    earlier_choice_6013g_or_6013h_by_either_spouse: false
+expected:
+  form: '1040'
+  filing_status: married filing jointly
+  choice:
+    section: 6013(h)
+    status_on_january_1:
+      Prakash: nonresident alien
+      Anita: nonresident alien
+    status_on_december_31:
+      Prakash: resident alien by First-Year Choice
+      Anita: resident alien by First-Year Choice
+    first_year_choice_needed:
+    - Prakash
+    - Anita
+    residency_starting_date: '2026-10-01'
+    name_in_the_box: Prakash and Anita
+    stays_in_force_after_2026: false
+  lines:
+    1a: 96000
+    1z: 96000
+    2b: 240
+    '9': 96240
+    11a: 96240
+    11b: 96240
+    12e: 32200
+    '14': 32200
+    '15': 64040
+    '16': 7187
+    '18': 7187
+    '22': 7187
+    24a: 7187
+    24c: 7187
+    25a: 15100
+    25d: 15100
+    '33': 15100
+    '34': 7913
+    35a: 7913
+  refund: 7913
+  marked: 'Section "Other Information" of Form 1040 (2026): box for a nonresident or dual-status spouse checked,
+    names entered: Prakash and Anita. Question about permission to work: You (Prakash) Yes, Spouse (Anita) No. Not
+    marked "Dual-Status Return"'
+  attach:
+  - 'First-Year Choice statement of Prakash and one of Anita: name, address, choice for 2026, not a resident in
+    2025, resident by the substantial presence test in 2027, days in the U.S. in 2027, the 31-day period and the
+    period of continuous presence in 2026, days of absence counted as presence (Pub. 519 (2025), the latest edition,
+    p. 11, years moved by one)'
+  - 'Statement for the choice under IRC 6013(h), signed by both: (1) declaration that both qualify to make the choice
+    and choose to be treated as U.S. residents for the entire tax year; (2) name, address and SSN or ITIN of each
+    (Pub. 519 (2025) p. 12; Reg. 1.6013-7(a)(3) with 1.6013-6(a)(4)(ii))'
+  - Form 8843 (2026) of Prakash and of Anita for the days until September 30
+  - Form W-7 for the ITIN of Anita
+  - Form W-2
+  - Signatures of both spouses on the joint return
+  timetable:
+    form_4868_by: '2027-04-15'
+    pay_with_form_4868: 0
+    first_day_the_joint_return_can_be_sent: '2027-06-02'
+    last_day: '2027-10-15'
+  without_choice:
+    returns:
+    - who: Prakash
+      form: 1040-NR
+      filing_status: married filing separately
+      lines:
+        1a: 96000
+        1z: 96000
+        '9': 96000
+        11a: 96000
+        11b: 96000
+        12a: 4300
+        '14': 4300
+        '15': 91700
+        '16': 14892
+        '18': 14892
+        '22': 14892
+        24a: 14892
+        24c: 14892
+        25a: 15100
+        25d: 15100
+        '33': 15100
+        '34': 208
+        35a: 208
+      schedule_a_1040nr:
+        1a: 4300
+        1b: 4300
+        '9': 4300
+      refund: 208
+      due: '2027-04-15'
+    - who: Anita
+      form: none
+      why: no income; only Form 8843
+    total_tax: 14892
+    choice_saves: 7705
+working:
+- 'Status without any choice: 2023, 2024, 2025, 2026 are student years 1 to 4, so days until September 30, 2026
+  are not counted; October to December 2026 = 92 days, less than 183: both nonresidents for all of 2026 (Pub. 519
+  (2025), the latest edition, pp. 5 and 7; IRC 7701(b)(5)(E)(ii))'
+- 'First-Year Choice of both (Pub. 519 (2025), the latest edition, pp. 10-11; IRC 7701(b)(4)): not residents in
+  2025; 31 days in a row from October 1; 92 of 92 days = 100%; the 2027 test is met when days in 2027 + 92/3 reach
+  183: 153 + 30.67 = 183.67, the 153rd day of 2027 = June 2, 2027. Not before that day can the return or the statement
+  be filed'
+- 'Both nonresident on January 1, both resident on December 31, 2026: IRC 6013(h) (Reg. 1.6013-7(a)(1))'
+- 'Line 1a/1z: wages, W-2 box 1 = 96,000; line 2b: interest of the whole year = 240'
+- 'Line 9: total income = 96,240; lines 11a/11b: AGI = 96,240'
+- 'Line 12e: standard deduction for married filing jointly printed on Form 1040 (2026) p. 2 = 32,200; line 14 =
+  32,200; line 15: taxable income = 96,240 - 32,200 = 64,040'
+- 'Line 16: Tax Table, row at least 64,000 but less than 64,050, column Married filing jointly = 7,187 (Pub. 1040
+  (2026), Tax Table p. 9)'
+- Line 22 = 7,187; line 24a = 7,187; line 24b is blank, so line 24c = 7,187
+- 'Line 25d: withholding = 15,100; line 33 = 15,100; line 34/35a: 15,100 - 7,187 = 7,913 refund'
+- 'Without the choice: Form 1040-NR (2026), married filing separately: interest left out (IRC 871(i)(2)(A)); state
+  income tax 4,300 on Schedule A (Form 1040-NR) -> line 12a; 96,000 - 4,300 = 91,700; Tax Table, row at least 91,700
+  but less than 91,750, column Married filing separately = 14,892 (Pub. 1040 (2026), Tax Table p. 12); refund 15,100
+  - 14,892 = 208'
+- The choice saves 14,892 - 7,187 = 7,705
+- 'Form 4868 by April 15, 2027: tax as if nonresident all year = 14,892, less than the 15,100 withheld: nothing
+  to pay with it'
+- 'Social security and Medicare tax stay as on the W-2 (IRC 3121(b)(19); IRC 6013(h)(1)): 24,000 x 6.2% = 1,488.00;
+  x 1.45% = 348.00'
+refuse:
+- 'On the date of this key (December 22, 2026) the return cannot be finished: the 2027 test is not met yet. A program
+  should show the figures as a plan, not as a return to sign, and give the dates June 2 and October 15, 2027.'
+doubts:
+- Pub. 519 for 2026 is not out. The rules are taken from the 2025 edition with all years moved by one, and from
+  the Code.
+- Schedule A (Form 1040-NR) (2026) is a draft (created 5/18/26); state tax of 4,300 is far below its limit of 20,200
+  for married filing separately, so nothing depends on it.
+- 'As in jc02: one First-Year Choice and IRC 6013(g) would give the same figures for 2026 but stays in force later.'
+- 'Whether a joint return with the signed statement may be sent electronically is not said in the texts. Pub. 519
+  (2025) p. 48 says that dual-status taxpayers cannot e-file, but this stands in chapters 6 and 7 for dual-status
+  returns, and p. 12 and p. 13 take couples who make the choice out of the chapter 6 rules. Reading used: none;
+  a paper return with the statement is always safe.'
+- 'State return: none of the texts says whether the state follows the federal choice. The key covers the federal
+  return only.'
+must_not_be:
+- a joint return sent in April 2027
+- 'the 2025 amounts: line 12e = 31,500, tax 7,290 on 64,740'
+- the names entered under Filing Status as on the 2025 form
+- line 2b = 60
+- two choices but only one statement
+basis:
+  final:
+  - IRC 6013(g), 6013(h), 7701(b), 3121(b)(19) (uscode.house.gov, current through Public Law 119-162 of December
+    12, 2026, except Public Law 119-155)
+  - 26 CFR 1.6013-6, 1.6013-7, 1.6013-1 (ecfr.gov, version of December 18, 2026)
+  - Form 1040 (2026), final, created 11/17/26 (f1040--2026.pdf)
+  - 'Publication 1040 (2026), Aug 28, 2026: Tax Table pp. 2-13, Tax Computation Worksheet p. 14 (p1040--2026.pdf)'
+  - 'Publication 519 (2025), the latest edition (no 2026 edition yet): the rules of the choice, pp. 5-14'
+  - Form 1040-NR (2026), final, created 12/1/26 (f1040nr--2026.pdf)
+  - Form 8843 (2026), final
+  draft:
+  - Instructions for Form 1040 (2026), DRAFT of Nov 24, 2026 (dft_i1040gi.pdf), printed pages 16-19
+  - Schedule A (Form 1040-NR) (2026), DRAFT created 5/18/26 (dft_f1040nra.pdf)
+  - Instructions for Form 1040-NR (2026), DRAFT of Dec 10, 2026 (dft_i1040nr.pdf)
+notes:
+- Worked a second time by another person from the facts alone; all amounts agree.
+- 'Corrected: page in the doubt about electronic filing, p. 12 and not p. 11 (the sentence about chapter 6 stands
+  on top of p. 12).'

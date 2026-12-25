@@ -20,11 +20,12 @@ from typing import Any, Literal, get_args
 
 from pydantic import BaseModel, ConfigDict, Field
 
-from taxfill_core.checkup import CheckupFacts, checkup_facts, claims_on
+from taxfill_core.checkup import CheckupFacts, claims_on, known_facts
 from taxfill_core.compute import residence
 from taxfill_core.compute.facts import allowed_statuses
 from taxfill_core.compute.models import FilingStatus, Problem
-from taxfill_core.compute.questions import ABOUT_DOCUMENTS, SAME_PAPER, Question, read_answer
+from taxfill_core.compute.questions import ABOUT_DOCUMENTS, ABOUT_PAIRS, Question, read_answer
+from taxfill_core.compute.years import RETURN_YEARS
 from taxfill_core.compute_return import all_questions
 from taxfill_core.filed_return import FiledReturnError, as_filed, load_filed_return
 from taxfill_core.intake import _married_for_year  # private in core: who counts as married for the year
@@ -72,10 +73,10 @@ class ReturnQuestion(_Model):
 
     id: str
     person: str
-    control: Literal["yes_no", "money", "choice", "items", "amounts"]
+    control: Literal["yes_no", "money", "choice", "items", "amounts", "date"]
     options: list[str] = Field(default_factory=list)
     state: Literal["open", "unknown", "answered"]
-    value: Any = Field(default=None, description="JSON: money as '6800.00'.")
+    value: Any = Field(default=None, description="JSON: money as '6800.00', a date as '2026-12-31'.")
     needed: bool = Field(description="The return cannot be computed before it is answered.")
     optional: bool = Field(default=False, description="The return is worked without an answer: a choice or claim the law "
                                                       "offers, or something that changes no tax.")
@@ -135,6 +136,8 @@ def _claims_sent(ws: Workspace) -> frozenset[str]:
 def _json(value: Any) -> Any:
     if isinstance(value, Decimal):
         return f"{value:.2f}"
+    if isinstance(value, date):
+        return value.isoformat()
     return {k: _json(v) for k, v in value.items()} if isinstance(value, dict) else value
 
 
@@ -143,11 +146,12 @@ class _Asked:
 
     def __init__(self, ws: Workspace, today: date, sent: bool):
         self.year = ws.year
+        sent = sent and ws.year in RETURN_YEARS
         self.known = {**{i: q for i, q in all_questions().items() if q.stored}, FILING_STATUS.id: FILING_STATUS,
                       **({CHOICE: _CHOICE_SENT} if sent else {})}
         self.interview: dict[str, Any] = ws.load_interview() or {}
         self.profile = Profile.model_validate(ws.load_profile() or {})
-        self.given: CheckupFacts = checkup_facts(ws, today=today)
+        self.given: CheckupFacts = known_facts(ws, today=today)
         self.stored: dict[str, Any] = dict(self.interview.get("return_answers") or {})
         joint = residence.joint_return(self.given.residency, self.given.spouse, self.given.first_year_choice)
         residency = self.given.residency
@@ -164,7 +168,7 @@ class _Asked:
         """Whether a key still has its subject: a person of this return, or documents that are there."""
         if id_ in ABOUT_DOCUMENTS:
             named = person.split("+")
-            return len(named) == (2 if id_ == SAME_PAPER else 1) and set(named) <= self.documents
+            return len(named) == (2 if id_ in ABOUT_PAIRS else 1) and set(named) <= self.documents
         household = self.profile.household
         people = {"taxpayer"} | ({"spouse"} if _married_for_year(self.profile, self.year) else set()) | {
             f"dependent_{i + 1}" for i in range(len(household.dependents) if household is not None else 0)}
@@ -212,7 +216,8 @@ class _Asked:
             if p.code == "facts_contradict":
                 for id_ in p.params.get("questions", ()):
                     if id_ in known:
-                        keys = [k for k in (*self.stored, "taxpayer.filing_status") if k.partition(".")[2] == id_]
+                        keys = [k for k in (*self.stored, "taxpayer.filing_status")
+                                if k.partition(".")[2] == id_ and k.partition(".")[0] == p.params.get("person", k.partition(".")[0])]
                         for key in keys:
                             self.add(known[id_], key.partition(".")[0], needed=True, problem="facts_contradict")
         residency = self.given.residency

@@ -20,6 +20,7 @@ through its pay date. Federal withholding for the remaining checks repeats the s
 
 from __future__ import annotations
 
+from collections.abc import Mapping
 from datetime import date, timedelta
 from decimal import ROUND_HALF_UP, Decimal
 from pathlib import Path
@@ -27,16 +28,17 @@ from typing import Any
 
 from pydantic import BaseModel, ConfigDict, Field
 
-from taxfill_core.knowledge import load_knowledge
+from taxfill_core.knowledge import EmployeeSocialSecurityParams, load_knowledge
 
 _CENT = Decimal("0.01")
 _DEDUCTIONS = ("pretax_401k", "section_125", "hsa_cafeteria", "health_fsa", "dependent_care_fsa", "commuter_132f",
                "roth_401k", "pretax_403b", "roth_403b")
 # stub YTD key for each per-period deduction
-_STUB_YTD = {"pretax_401k": "pretax_401k_ytd", "section_125": "section_125_ytd", "hsa_cafeteria": "hsa_ytd",
-             "health_fsa": "health_fsa_ytd", "dependent_care_fsa": "dependent_care_fsa_ytd",
-             "commuter_132f": "commuter_ytd", "roth_401k": "roth_401k_ytd", "pretax_403b": "pretax_403b_ytd",
-             "roth_403b": "roth_403b_ytd"}
+STUB_YTD = {"pretax_401k": "pretax_401k_ytd", "section_125": "section_125_ytd", "hsa_cafeteria": "hsa_ytd",
+            "health_fsa": "health_fsa_ytd", "dependent_care_fsa": "dependent_care_fsa_ytd",
+            "commuter_132f": "commuter_ytd", "roth_401k": "roth_401k_ytd", "pretax_403b": "pretax_403b_ytd",
+            "roth_403b": "roth_403b_ytd"}
+_CAFETERIA = ("section_125", "hsa_cafeteria", "health_fsa", "dependent_care_fsa", "commuter_132f")
 
 
 class PaystubW2Result(BaseModel):
@@ -78,13 +80,14 @@ def _date(value: Any, what: str) -> date:
         raise ValueError(f"{what} must be an ISO date (YYYY-MM-DD), got {value!r}") from exc
 
 
-def _last_day(y: int, m: int) -> date:
+def last_day(y: int, m: int) -> date:
     return (date(y + (m == 12), m % 12 + 1, 1) - timedelta(days=1))
 
 
-def _schedule_after(first: date, frequency: str, after: date, through: date) -> list[date]:
+def pay_days(first: date, frequency: str, after: date, through: date, days: tuple[int, ...] = ()) -> list[date]:
     """Pay dates strictly after ``after`` and on or before ``through`` (weekly/biweekly step from the first pay
-    date; semimonthly pays the 15th and the last day; monthly the last day)."""
+    date; the others on ``days`` of the month, 31 being the last one: without them semimonthly pays the 15th and the
+    last day, monthly the last day)."""
     out: list[date] = []
     if frequency in ("weekly", "biweekly"):
         step = timedelta(days=7 if frequency == "weekly" else 14)
@@ -94,15 +97,28 @@ def _schedule_after(first: date, frequency: str, after: date, through: date) -> 
                 out.append(d)
             d += step
         return out
-    if frequency in ("semimonthly", "monthly"):
-        y, m = after.year, after.month
-        while date(y, m, 1) <= through:
-            days = [date(y, m, 15), _last_day(y, m)] if frequency == "semimonthly" else [_last_day(y, m)]
-            out.extend(d for d in days if after < d <= through and d >= first)
-            y, m = (y + 1, 1) if m == 12 else (y, m + 1)
-        return out
-    raise ValueError(f"pay_frequency {frequency!r} has no regular schedule — pass the remaining checks as "
-                     f"remaining_pay_dates instead")
+    days = days or {"semimonthly": (15, 31), "monthly": (31,)}.get(frequency, ())
+    if not days:
+        raise ValueError(f"pay_frequency {frequency!r} has no regular schedule — pass the remaining checks as "
+                         f"remaining_pay_dates instead")
+    y, m = after.year, after.month
+    while date(y, m, 1) <= through:
+        end = last_day(y, m)
+        out.extend(d for d in (end.replace(day=min(n, end.day)) for n in days) if after < d <= through and d >= first)
+        y, m = (y + 1, 1) if m == 12 else (y, m + 1)
+    return out
+
+
+def year_boxes(totals: Mapping[str, Decimal], rule: EmployeeSocialSecurityParams) -> dict[str, Decimal]:
+    """Boxes 1 and 3 to 6, to the cent, from gross pay and each deduction (the names of ``STUB_YTD``)."""
+    box5 = totals["gross"] - sum(totals[k] for k in _CAFETERIA)
+    box3 = min(box5, Decimal(rule.ss_wage_base))
+    box6 = (box5 * rule.medicare_rate).quantize(_CENT, ROUND_HALF_UP)
+    threshold = rule.additional_medicare_withholding_threshold
+    if threshold and box5 > threshold:
+        box6 += ((box5 - threshold) * rule.additional_medicare_withholding_rate).quantize(_CENT, ROUND_HALF_UP)
+    return {"1": box5 - totals["pretax_401k"] - totals["pretax_403b"], "3": box3, "4": (box3 * rule.rate).quantize(_CENT, ROUND_HALF_UP),
+            "5": box5, "6": box6}
 
 
 def paystub_to_w2(
@@ -159,7 +175,7 @@ def paystub_to_w2(
         first_d = _date(first, "employment.first_pay_date")
         # the check for the last period worked may be PAID after it: look one period past the last day worked
         horizon = last_day_worked + timedelta(days=16)
-        sched = _schedule_after(first_d, freq, paid, horizon)
+        sched = pay_days(first_d, freq, paid, horizon)
         if end_d is None:
             sched = [d for d in sched if d <= dec31 or d - dec31 <= timedelta(days=16)]
         remaining = [d for d in sched if d <= dec31]
@@ -179,22 +195,14 @@ def paystub_to_w2(
         raise ValueError("employment.gross_per_period is needed to project the remaining checks")
     totals: dict[str, Decimal] = {"gross": _dec(stub.get("gross_ytd"), "stub.gross_ytd") + gross_pp * n}
     for key in _DEDUCTIONS:
-        totals[key] = _dec(stub.get(_STUB_YTD[key]), f"stub.{_STUB_YTD[key]}") + _dec(per.get(key), key) * n
+        totals[key] = _dec(stub.get(STUB_YTD[key]), f"stub.{STUB_YTD[key]}") + _dec(per.get(key), key) * n
     fed = _dec(stub.get("federal_withholding_ytd"), "stub.federal_withholding_ytd") + \
         _dec(stub.get("federal_withholding_current"), "stub.federal_withholding_current") * n
     if n:
         assumptions.append("federal withholding on the remaining checks repeats the stub's current-period figure "
                            "(level pay) — calc op withholding_projection prices it from the Form W-4")
-    cafeteria = (totals["section_125"] + totals["hsa_cafeteria"] + totals["health_fsa"] + totals["dependent_care_fsa"]
-                 + totals["commuter_132f"])
-    box1 = totals["gross"] - totals["pretax_401k"] - totals["pretax_403b"] - cafeteria
-    box5 = totals["gross"] - cafeteria
-    box3 = min(box5, Decimal(ss.ss_wage_base))
-    box4 = (box3 * ss.rate).quantize(_CENT, ROUND_HALF_UP)
-    box6 = (box5 * ss.medicare_rate).quantize(_CENT, ROUND_HALF_UP)
-    if ss.additional_medicare_withholding_threshold and box5 > ss.additional_medicare_withholding_threshold:
-        box6 += ((box5 - ss.additional_medicare_withholding_threshold) * ss.additional_medicare_withholding_rate
-                 ).quantize(_CENT, ROUND_HALF_UP)
+    cafeteria = sum(totals[k] for k in _CAFETERIA)
+    box1, box3, box4, box5, box6 = year_boxes(totals, ss).values()
 
     def whole(x: Decimal) -> int:
         return int(x.quantize(Decimal(1), ROUND_HALF_UP))

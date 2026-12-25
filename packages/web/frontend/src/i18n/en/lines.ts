@@ -59,6 +59,12 @@ export const lines = {
   "line.f1040.36": "Kept for next year’s estimated tax",
   "line.f1040.37": "Amount you owe",
   "line.f1040.38": "Penalty for paying too little during the year",
+  // from 2026 on
+  "line.f1040.12f": "Gifts of money, without itemizing",
+  "line.f1040.24b": "Installment of tax on farmland sold, from Form 1062",
+  "line.f1040.24c": "Total tax with that installment",
+  "line.f1040.32b": "Credits that are not paid out, from Schedule 3-A",
+  "line.f1040.32c": "Other payments and refundable credits that count",
 
   // f1040nr
   "line.f1040nr.1a": "Pay on Forms W-2 (box 1)",
@@ -243,6 +249,20 @@ export const lines = {
   "line.sched_1a.36b": "Your spouse’s deduction for age 65 or older",
   "line.sched_1a.37": "Total deduction for age 65 or older",
   "line.sched_1a.38": "Total additional deductions",
+  // from 2026 on
+  "line.sched_1a.4.iii": "Employer {n}: qualified tips on Form W-2 (box 12, code TP)",
+  "line.sched_1a.4.iv": "Employer {n}: qualified tips on Form 4137",
+  "line.sched_1a.4.v": "Employer {n}: the larger of the two amounts",
+  "line.sched_1a.6.iii": "Business {n}: net profit",
+  "line.sched_1a.6.iv": "Business {n}: other deductions that belong to it",
+  "line.sched_1a.6.v": "Business {n}: profit after these deductions",
+  "line.sched_1a.6.vii": "Business {n}: tips on the first Form 1099",
+  "line.sched_1a.6.ix": "Business {n}: tips on the second Form 1099",
+  "line.sched_1a.6.xi": "Business {n}: tips on the third Form 1099",
+  "line.sched_1a.6.xii": "Business {n}: total qualified tips",
+  "line.sched_1a.6.xiii": "Business {n}: tips, up to the profit",
+  "line.sched_1a.16.iii": "Employer {n}: qualified overtime pay on Form W-2 (box 12, code TT)",
+  "line.sched_1a.18.iv": "Business {n}: qualified overtime pay on Forms 1099",
 
   // sched_2
   "line.sched_2.1a": "Advance help for Marketplace insurance to pay back",
@@ -290,6 +310,15 @@ export const lines = {
   "line.sched_2.19": "Second repayment from Form 4255 (net EPE)",
   "line.sched_2.20": "Installment of the section 965 tax",
   "line.sched_2.21": "Total other taxes",
+  // from 2026 on
+  "line.sched_2.medicare_on_business": "Additional Medicare Tax on self-employment income, from Form 8959",
+  "line.sched_2.other_income_taxes": "Total of lines 13a to 13z",
+  "line.sched_2.income_taxes": "Total additional income taxes",
+  "line.sched_2.medicare_on_wages": "Additional Medicare Tax on pay, from Form 8959",
+  "line.sched_2.taxes_on_pay": "Total of lines 17a to 17c",
+  "line.sched_2.excess_contributions": "Extra tax on too much money put into or left in IRAs and similar accounts",
+  "line.sched_2.19c": "Total of lines 19a and 19b",
+  "line.sched_2.employment_taxes": "Total employment and similar taxes",
 
   // sched_3
   "line.sched_3.1": "Foreign tax credit",
@@ -324,6 +353,8 @@ export const lines = {
   "line.sched_3.13z": "Other refundable credits",
   "line.sched_3.14": "Total of lines 13a to 13z",
   "line.sched_3.15": "Total for line 31 of the main form",
+  // from 2026 on
+  "line.sched_3.13e": "Tax on farmland sold that can be paid later, from Form 1062",
 
   // sched_a
   "line.sched_a.1": "Medical and dental costs",
@@ -351,6 +382,22 @@ export const lines = {
   "line.sched_a.15": "Losses from a federal disaster",
   "line.sched_a.16": "Other itemized deductions",
   "line.sched_a.17": "Total itemized deductions",
+  // from 2026 on
+  "line.sched_a.mortgage_insurance": "Mortgage insurance",
+  "line.sched_a.mortgage": "Total mortgage interest and insurance",
+  "line.sched_a.gifts_after_floor": "Gifts that count, less 0.5% of your income",
+  "line.sched_a.17a": "Gambling losses that count",
+  "line.sched_a.17b": "Loss from certain large disasters",
+  "line.sched_a.17c": "Standard deduction together with such a loss",
+  "line.sched_a.17d": "Damage to or theft of property that earned income",
+  "line.sched_a.17e": "Federal estate tax on income of someone who died",
+  "line.sched_a.17f": "Deduction for a premium paid on bonds",
+  "line.sched_a.17g": "Loss on certain special bonds",
+  "line.sched_a.17h": "Income of an earlier year paid back, over $3,000",
+  "line.sched_a.17i": "Pension money you paid in and did not get back",
+  "line.sched_a.17j": "Work costs because of a disability",
+  "line.sched_a.17k": "Costs of teachers not on Schedule 1",
+  "line.sched_a.17z": "Total other itemized deductions",
 
   // sched_a_nr
   "line.sched_a_nr.1a": "State and local income tax",
@@ -491,6 +538,8 @@ export const lines = {
   "line.f8959.22": "Extra Medicare tax withheld on pay",
   "line.f8959.23": "Extra Medicare tax withheld on railroad pay",
   "line.f8959.24": "Total extra Medicare tax withheld",
+  // from 2026 on
+  "line.f8959.pay_and_railroad": "Total Additional Medicare Tax on pay",
 
   // f8960
   "line.f8960.1": "Taxable interest",
@@ -587,6 +636,16 @@ export const lines = {
   "line.f8863.29": "25% of that amount",
   "line.f8863.30": "American opportunity credit of this student",
   "line.f8863.31": "One student’s school costs for the Lifetime learning credit",
+
+  // sched_3a
+  "line.sched_3a.1a": "Other payments and refundable credits, from the main form",
+  "line.sched_3a.1b": "The part from Schedule 3",
+  "line.sched_3a.2": "Refundable credits that this schedule checks",
+  "line.sched_3a.3": "Total tax, from the main form",
+  "line.sched_3a.4": "Employment and similar taxes, from Schedule 2",
+  "line.sched_3a.5": "Income tax that the credits can cover",
+  "line.sched_3a.6": "Part of the credits above that tax",
+  "line.sched_3a.8": "Part that is not paid out",
 
   // f1040x
   "line.f1040x.1": "Adjusted gross income",

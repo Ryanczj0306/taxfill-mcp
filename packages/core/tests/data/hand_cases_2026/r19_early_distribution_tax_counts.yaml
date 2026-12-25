@@ -1,0 +1,164 @@
+id: r19_early_distribution_tax_counts
+scope: resident_common
+story: 'Unmarried parent on H-1B, wages 30,000, took 4,000 out of the 401(k) of a former employer. The 10 percent tax of
+  400 is a tax of chapter 1, so it counts in the measure: 4,019 less 400 leaves 3,619 held back.'
+facts:
+  tax_year: 2026
+  filing_status: head of household
+  people:
+  - name: Joon
+    born: '1986-05-05'
+    status: 'citizen of Korea, H-1B, in the U.S. since 2018: resident alien for the whole year'
+    ssn: valid for work with DHS authorization, issued before the due date
+    blind: false
+  - name: Min
+    born: '2020-12-24'
+    relationship: child, dependent, lived with the filer(s) in the U.S. 12 months, U.S. citizen, SSN valid for work
+    income: 0
+  residency: resident alien(s) for the whole year under the green card or substantial presence test, as stated under people
+  documents:
+  - form: W-2
+    for: Joon
+    box_1: 30000
+    box_2: 400
+    box_3: 30000
+    box_4: 1860.0
+    box_5: 30000
+    box_6: 435.0
+  - form: 1099-R
+    for: Joon
+    box_1: 4000
+    box_2a: 4000
+    box_4: 800
+    box_7: '1'
+    ira_box: false
+  answers:
+    can_be_claimed_as_dependent: false
+    digital_assets: false
+    foreign_accounts: false
+    main_home_in_us_more_than_half_of_2026: true
+    citizen_or_work_authorized_when_filing: true
+    spouse_itemizes_separately: false
+    estimated_tax_paid: 0
+    other_income: the 1099-R
+    itemize: standard deduction is larger
+    investment_income: 0
+    paid_more_than_half_of_the_home: true
+    wants_eic: true
+    exception_to_early_distribution_tax: none
+    status_when_filing: H-1B; none of the groups of 8 U.S.C. 1641
+    wants_federal_public_benefit: true
+expected:
+  form: '1040'
+  lines:
+    1a: 30000
+    1z: 30000
+    5a: 4000
+    5b: 4000
+    '9': 34000
+    11a: 34000
+    11b: 34000
+    12e: 24150
+    '14': 24150
+    '15': 9850
+    '16': 988
+    '18': 988
+    '19': 988
+    '21': 988
+    '22': 0
+    '23': 400
+    24a: 400
+    24c: 400
+    25a: 400
+    25b: 800
+    25d: 1200
+    27a: 2807
+    '28': 1212
+    32a: 4019
+    32b: 3619
+    32c: 400
+    '33': 1600
+    '34': 1200
+    35a: 1200
+  schedule_2:
+    '5': 400
+    '15': 400
+    '20': 0
+    '21': 400
+  schedule_8812:
+    '1': 34000
+    '3': 34000
+    '4': 1
+    '5': 2200
+    '8': 2200
+    '9': 200000
+    '10': 0
+    '11': 0
+    '12': 2200
+    '13': 988
+    '14': 988
+    16a: 1212
+    16b: 1700
+    '17': 1212
+    18a: 30000
+    '19': 27500
+    '20': 4125
+    '27': 1212
+  schedule_3a:
+    1a: 4019
+    1b: 0
+    '2': 4019
+    '3': 400
+    '4': 0
+    '5': 400
+    '6': 3619
+    '7': 'Yes'
+    '8': 3619
+  refund: 1200
+  refund_without_rule: 4819
+  refunded_part: 3619
+  by_status:
+    citizen_national_or_qualified_alien:
+      refund: 4819
+    all_recorded_as_not_qualified:
+      refund: 1200
+    one_spouse_qualified: does not apply, not a joint return
+    t_status:
+      refund: 4819
+    not_recorded:
+      count_on:
+        refund: 1200
+      at_most:
+        refund: 4819
+      ask: true
+working:
+- 'Line 9: 30,000 + 4,000 = 34,000; line 15: 34,000 - 24,150 = 9,850; line 16: Tax Table row 9,850-9,900, Head of household
+  = 988 (p. 3)'
+- 'Schedule 8812: line 14 = 988; line 16a = 1,212; line 18a = 30,000 (a pension payment is not earned income); line 20 =
+  4,125; line 27 = 1,212'
+- 'Line 27a: earned income 30,000 gives 3,447 (p. 20); line 11b, 34,000, is 23,890 or more, so look it up too: 2,807 (p.
+  21). The smaller one counts: 2,807'
+- 'Schedule 2 line 5: 10% x 4,000 = 400, in Section A, so line 20 = 0 and Schedule 3-A line 5 = 400'
+- 'Refunded part: 2,807 + 1,212 - 400 = 3,619'
+- 'Without the rule: 1,200 + 4,019 - 400 = 4,819. With it: 1,200'
+refuse: []
+doubts:
+- Schedule 3-A and its instructions are drafts older than the final rule. The amounts follow the regulation; the line numbers
+  follow the draft.
+must_not_be:
+- 800 (the 400 left out of the measure, 4,019 held back)
+- 4,819 as the only figure
+- an earned income credit of 3,447
+basis:
+  final:
+  - T.D. 10064 (FR Doc. 2026-26208), 26 CFR 1.24-3(c), (d), 1.32-4(c), (d) and 1.32-4(b)
+  - IRC 72(t)(1) ("tax under this chapter")
+  - Form 1040 (2026), final, created 11/17/26
+  - Schedule 2 (Form 1040) (2026), final, created 4/27/26
+  - Schedule 8812 (Form 1040) (2026), final, created 8/18/26
+  - Form 5329 (2026), final, created 11/12/26 (not needed when only code 1 applies)
+  - 'Rev. Proc. 2025-32 sec. 4 (pp. 13-18): standard deduction, child tax credit, earned income credit, adoption credit'
+  - 'Publication 1040 (2026), Aug 28, 2026: Tax Table pp. 2-13, Tax Computation Worksheet pp. 14-15, EIC Table pp. 16-27'
+  draft:
+  - Schedule 3-A (Form 1040) (2026), DRAFT created 6/24/26
+  - Instructions for Form 1040 (2026), DRAFT of Nov 24, 2026, pp. 44-52, 65 and 122-124

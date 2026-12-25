@@ -12,7 +12,8 @@ rejected):
   residency starting date of a dual-status year, from the account statements - never prorated;
   only that part is excluded on a dual-status payee's return, Treas. Reg. 1.871-13(a)(1), and the
   rest is taxed), dividends (1099-DIV 1a), qualified_dividends (1b subset), capital_gain_long (signed),
-  capital_gain_short (signed), self_employment_net (signed), retirement_income_taxable (the
+  capital_gain_short (signed), self_employment_net (signed; the IRC 199A deduction is taken where the
+  year's pack has Form 8995, else named in missing_blocks), retirement_income_taxable (the
   TAXABLE amount, not simply 1099-R box 2a: a traditional-IRA distribution or Roth conversion shows
   the GROSS amount in 2a with 2b checked, so a filer with basis runs calc op ira_pro_rata and
   enters its taxable figure; box 7 codes N/R and H are $0, code G is $0 except a Roth-bound
@@ -69,12 +70,21 @@ result.roadmap.returns_and_forms lists the LIKELY schedules and forms the inputs
 the state return(s) the state footprint requires; every dollar figure is the federal return only.
 
 Schedule 3-A (JT1c, 2026 onward, P-023): the refunded portion of the EIC, the ACTC and the refundable
-AOTC — the part over the subtitle A tax — is a PRWORA "Federal public benefit" under the PROPOSED rule
-REG-119882-25. When no one on the return is recorded as a U.S. citizen, U.S. national or qualified
-alien (8 U.S.C. 1641 — not tax residency: an H-1B or F-1 resident alien is not one), the LOW end of
-the range holds it back and the point keeps it while the rule is proposed. Record
-profile identity.qualified_alien_status (and household.spouse's): a joint return needs one spouse
-who qualifies, and the answer is the one on the date the return is filed.
+AOTC — the part over the subtitle A tax — is a PRWORA "Federal public benefit" under the FINAL rule
+T.D. 10064 (Treas. Reg. 1.32-4). It is paid only to a U.S. citizen, a U.S. national or a qualified alien
+(8 U.S.C. 1641 — not tax residency: an H-1B or F-1 resident alien is not one). Recorded as none of these,
+or with a visa that is not on that list: the point, the range and every status leave it out, on the ledger
+line public_benefit_held_back. In doubt, with a recorded fact against it (a status that has ended or not
+begun, words that fit no list, an H-1B filer whose spouse is not recorded): only the HIGH end counts it.
+Nothing recorded, or a battered alien (the IRS decides): only the LOW end leaves it out, and the assumptions
+name the figure to count on. Record profile identity.qualified_alien_status (and household.spouse's): a joint
+return needs one spouse who qualifies, and the answer is the one on the day the return that first claims the
+credit is filed. Asylum or a green card applied for is not granted yet.
+
+Who may take the EIC and the child credits: the tax_id and dob of identity and household.spouse decide. An
+ITIN (it starts with 9) ends the EIC, on a joint return either spouse's, and from 2025 the child tax credit
+when no filer has an SSN ($500 per child instead). Without a qualifying child the EIC needs a filer aged 25
+to 64. Not recorded: the credit is counted and the assumptions say so.
 
 Residency (P-018): record the §6013(g)/(h) election as profile residency_facts.section_6013_election
 (true = elected or still in effect) — it makes both spouses residents for the whole year, so the
