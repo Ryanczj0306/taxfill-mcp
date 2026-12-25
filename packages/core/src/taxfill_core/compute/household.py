@@ -177,12 +177,12 @@ def dependents(w: Work) -> list[Member]:
 
 
 def for_credit(w: Work, members: list[Member], ask: people.Ask | None = None) -> list[people.Person]:
-    """Those on the list who are no dependents because of their own support, held against the tests of the earned income
-    credit, which does not ask for it: IRC 32(c)(3)(A); Instructions for Form 1040 (2025), Line 27a, Step 3,
+    """Those on the list who are no dependents because of their citizenship or their own support, held against the tests of
+    the earned income credit, which asks for neither: IRC 32(c)(3)(A); Instructions for Form 1040 (2025), Line 27a, Step 3,
     p. 41. ``ask``: for a look that asks nothing yet."""
     counted, out = {m.person for m in members}, []
     for p in w.listed:
-        if p.key in counted or p.dependent is not False or p.why.partition(".")[2] != "supports_self":
+        if p.key in counted or p.dependent is not False or p.why.partition(".")[2] not in ("us_status", "supports_self"):
             continue
         if ask is None:
             for question, value in (("birth_date", p.row.born), ("has_ssn", p.row.has_ssn)):

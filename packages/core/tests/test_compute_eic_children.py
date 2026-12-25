@@ -20,7 +20,7 @@ import pytest
 from taxfill_core.checkup import _pack, checkup, checkup_facts
 from taxfill_core.read_return import combine, filed_from_entries
 from taxfill_core.return_answers import return_questions
-from test_compute_family_cases import BOX, COUPLE, HEAD, JOINT, SINGLE, one
+from test_compute_family_cases import APART, BOX, COUPLE, HEAD, JOINT, SEPARATE, SINGLE, one
 from test_compute_household import _read_the_law_once, answered, both, notes, person, row, worked  # noqa: F401
 
 PAYS = {"dependent_1.supports_self": True, "dependent_1.married_at_year_end": False}
@@ -83,6 +83,52 @@ def test_a_child_somebody_else_counted_without_the_right(tmp_path, year, back):
     assert got == back and "claim_stays_with_you" in notes(done)
 
 
+# ── a child who is no citizen, national or resident ──────────────────────────
+@both(5328, 5427)
+def test_a_couple_with_a_child_who_is_no_resident(tmp_path, year, back):
+    # No tax below 31,500: 1,000 + 4,328, and 1,000 + 4,427.
+    done, got, seen = worked(tmp_path, low(foreign(year), year=year, **COUPLE))
+    assert (done.filing_status, got) == (JOINT, back) and "sched_8812" not in done.forms
+    assert about(seen) == {"lived_with_you", "can_be_claimed", "ssn_valid_for_work", "lived_with_you_in_us"}
+
+
+@both(1091, 1137)
+@pytest.mark.parametrize("says", [
+    one(lived_with_you=False), one(lived_with_you_in_us=False), one(ssn_valid_for_work=False),
+    one(can_be_claimed=False, who_comes_first="relative_first")])
+def test_a_couple_whose_child_does_not_count(tmp_path, year, back, says):
+    # The credit without a child: 91, and 137.
+    assert worked(tmp_path, low(foreign(year), year=year, **COUPLE, says=says))[1] == back
+
+
+@both(4132, 4353)
+def test_separate_returns_after_six_months_apart(tmp_path, year, back):
+    given = low(foreign(year), year=year, marital="married", spouse="citizen", status=SEPARATE, says=APART)
+    done, got, _ = worked(tmp_path, given)
+    assert (done.filing_status, got) == (SEPARATE, back) and "mfs_hoh_lived_apart" in done.boxes["f1040"]
+
+
+@both(72, 107)
+def test_separate_returns_from_one_home_ask_nothing_about_the_child(tmp_path, year, back):
+    given = low(foreign(year), year=year, marital="married", spouse="citizen", status=SEPARATE)
+    done, got, seen = worked(tmp_path, given)
+    assert got == back and not about(seen)
+    assert "taxpayer.separated_from_spouse" in {r.question for r in done.not_due["f1040"]["27a"].inputs}
+
+
+@both(749, 764)
+def test_a_young_couple_with_a_child_without_a_number(tmp_path, year, back):
+    # 23 years old: with a qualifying child, numbered or not, no age limit holds. 649 and 664, the most without a child.
+    young = {**COUPLE, "spouse_born": f"{year - 23}-02-02", "born": f"{year - 23}-03-03"}
+    given = low(foreign(year, ssn=False), year=year, wages=15000, withheld=100, **young)
+    assert worked(tmp_path, given)[1] == back
+
+
+@pytest.mark.parametrize("year", [2025, 2026])
+def test_nothing_is_asked_where_the_income_is_too_high(tmp_path, year):
+    assert not about(worked(tmp_path, low(foreign(year), year=year, wages=90000, **COUPLE))[2])
+
+
 # ── head of household beside the same tests ──────────────────────────────────
 @both(-75, -23)
 @pytest.mark.parametrize("age,says", [
@@ -132,6 +178,12 @@ def sent(ws, credit, *, joint=False):
 def test_a_return_that_took_the_credit_is_right(tmp_path):
     _, _, ws = answered(tmp_path, low(of_age(2025, 17), year=2025, says=PAYS))
     assert sent(ws, 4060) == (0, [])
+
+
+def test_a_return_that_left_the_credit_out(tmp_path):
+    _, _, ws = answered(tmp_path, low(foreign(2025), year=2025, **COUPLE))
+    difference, reasons = sent(ws, 0, joint=True)
+    assert difference == 4328 and [r.code for r in reasons] == ["credit_not_claimed"]
 
 
 def test_a_return_that_took_it_for_a_child_of_the_other_parent(tmp_path):

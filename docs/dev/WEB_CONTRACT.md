@@ -643,8 +643,8 @@ Rules
   counts for Head of household, with the note `form_2120_needed {person}`. The status Head of household and Qualifying surviving
   spouse follow from the same people and `paid_home_cost`. The two old profile answers about a home count as the whole test only in a profile that the questionnaire
   did not write.
-- **The earned income credit has no support test** (IRC 32(c)(3)(A)). Who is left out of the list by
-  `supports_self` is asked about once more for it, on every filing status, and only while a figure or the box
+- **The earned income credit has no support test and no test of citizenship** (IRC 32(c)(3)(A)). Who is left out of the list by
+  `supports_self` or by the residency is asked about once more for it, on every filing status, and only while a figure or the box
   on line 27c hangs on it. Whoever counts has the note `eic_child_not_listed {person}`, and no box among the dependents.
 - **Six months apart** make somebody unmarried with any own child at home who is a dependent, a grown one too, or whom the other
   parent claims by Form 8332 (IRC 7703(b)(1)); for the credit for care with anybody whose care counts (IRC 21(e)(4)).

@@ -744,6 +744,9 @@ person checks, signs and files.
   - *A child who pays for most of their own support* counts for the EIC, which has no support test (IRC 32(c)(3)(A); Instructions
     for Form 1040 (2025), Line 27a, Step 3, p. 41). Single, $25,000 of wages, $1,000 withheld and a child of 17: $4,132 back
     ($4,353), $72 before ($107). The filing status Head of household keeps the test.
+  - *A child who is no US citizen, national or tax resident* and has a Social Security number valid for work counts for the EIC
+    on a joint return too, and on a separate one after living apart. A couple with $25,000 of wages, $1,000 withheld and a child
+    of 10: $5,328 back ($5,427), $1,091 before ($1,137). The home still has to be in the US for more than half of the year.
   - *Such a child of whom the other parent comes first* does not count (IRC 152(c)(4)). Nobody was asked, and an unmarried parent
     with $60,000 of wages and $5,000 withheld was Head of household with $975 back ($1,049). It is Single, with $75 owed ($23).
   - *A parent whose husband or wife never was in the US, with a child at home who is no US citizen or resident*, was not offered
