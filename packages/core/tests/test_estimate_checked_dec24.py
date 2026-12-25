@@ -1213,3 +1213,17 @@ def test_the_blindness_of_a_spouse_beside_itemized_deductions():
     couple = _filer("married_filing_jointly", me={"blind": False}, spouse=_spouse())
     est = _estimate(couple, 2025, wages=90_000, federal_withholding=9_000, itemized_deductions=9_000)
     assert _figures(est) == (2_454,) * 3 and _says(est, "If your spouse is blind", "a refund of about $2,646")
+
+
+# ── a dependent without a Social Security number needs another number ────────
+@pytest.mark.parametrize("year, refund, without", [
+    # Head of household, 30,000 of pay, 1,000 withheld, a child of 10: the credit for other dependents is 500. 2025: 6,375 at
+    # 638. 2019: 30,000 - 18,350 = 11,650 at 1,168.
+    (2025, 862, "a refund of about $362"), (2019, 332, "owing about $168"),
+])
+def test_the_credit_for_a_dependent_without_a_number_names_its_condition(year, refund, without):
+    kid = _child(f"{year - 10}-05-05", ssn=False, lived_with_you=True, is_us_citizen_national_or_resident=True)
+    est = _estimate(_filer("head_of_household", kid), year, wages=30_000, federal_withholding=1_000)
+    assert est.point == refund and _says(est, "an ITIN or ATIN", f"due date of your {year} return", without)
+    numbered = _child(f"{year - 10}-05-05", lived_with_you=True, is_us_citizen_national_or_resident=True)
+    assert not _says(_estimate(_filer("head_of_household", numbered), year, wages=30_000), "an ITIN or ATIN")

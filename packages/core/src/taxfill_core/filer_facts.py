@@ -421,6 +421,15 @@ class FilerView:
                 "Somebody who is neither a U.S. citizen, national nor resident, a parent or a child who lives abroad for example, "
                 f"brings you no credit (IRC 152(b)(3)). For {who} that is not recorded (household.dependents, "
                 f"is_us_citizen_national_or_resident). If it is so, the estimate comes to {say(without)}. {_HELD}")
+        numberless = tuple(i for i, d in enumerate(self.dependents) if d.has_ssn is False)
+        without = price(facts._replace(left_out=numberless)).bottom
+        if without != point.bottom:
+            one = len(numberless) == 1
+            notes.append(
+                f"{'One dependent is' if one else f'{len(numberless)} dependents are'} recorded without a Social Security number. The "
+                f"credit for {'that person' if one else 'them'} counts only with another taxpayer number, an ITIN or ATIN, that was "
+                f"issued or applied for by the due date of your {year} return, extensions included (Instructions for Form 1040, "
+                f"Who Qualifies as Your Dependent). Without one the estimate comes to {say(without)}.")
         shared = self._care_shared(facts)
         without_care = price(facts._replace(care_persons=0 if shared else None)).bottom
         if facts.care_persons is not None and without_care != point.bottom:
