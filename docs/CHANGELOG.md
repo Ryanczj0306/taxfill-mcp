@@ -293,10 +293,50 @@ person checks, signs and files.
 - **Form 1040 line 37 includes the estimated tax penalty.** The 2023-2026 Form 1040 and 1040-NR packs now check
   line 37 as the tax owed plus line 38, and the overpayment lines as the overpayment less line 38, as the Form 1040
   instructions direct; a return that added the penalty used to fail `verify_form`.
-- **Corrected: `verify_filing` no longer fails a correct Schedule A for TY2023, TY2024 and TY2026.** Two of its checks held
-  Schedule A against Form 1040: line 2 (which stays empty without medical costs) against the adjusted gross income, and the
-  total against the deduction (which differs in a year with two residencies, and when a filer who took the standard deduction
-  attaches a federal Schedule A to a California return). Both are gone, as in the TY2025 pack.
+- **Corrected: `verify_filing` failed correct returns when it held one form against another.** Its rules know where an amount
+  usually goes; they did not know the cases in which the forms themselves say something else, and the message then asked for
+  a right form to be filled in again. If you changed a form because of such a message, work it out again and verify the whole
+  filing once more. For TY2022-2026:
+  - Several copies of a form. The Schedules SE of two spouses and the Schedules C of several businesses are added up. Of
+    several Forms 1116, Forms 8863, Schedules B, E or 1-A, the copy with the totals is checked. Two Forms 1116 for two
+    categories with a Part IV each, and only one of the credits on Schedule 3, is a failure: the other credit is lost.
+  - Two federal returns of one year in one filing, as of spouses who file apart: each goes with the schedules whose form_key has
+    the same ending ('f1040_2', 'sched_1_2'). What the keys do not settle is skipped.
+  - The name and number on a Schedule C or SE of a joint return can be those of either spouse. The identity check wanted one
+    name and one number on all forms, and failed every couple with a Schedule SE for the second spouse.
+  - A part that stays empty: Part II of Form 2441 when the employer's benefits used up the costs; line 41 of a Schedule E with
+    rentals only, where line 26 goes to Schedule 1 (`verify_form` no longer asks for it on the schedule alone, TY2023-2026); a
+    part of Schedule B with no more than $1,500.
+  - A year with two residencies. The schedules are held against the return and not against the form that is only its
+    statement, and the deductions of both parts are added.
+  - Returns of two years in one filing: each goes with the schedules of its own year. Somebody with a Form 1040-NR is no
+    longer told to attach a Form 1040, and Schedule B is held against its lines 2b and 3b.
+  - Schedule A (Form 1040), TY2023-2026: line 2 is held against the adjusted gross income when it is filled in. A total that
+    is not the deduction on Form 1040 gives a note and no failure; it is right for somebody who took the standard deduction
+    and attaches the schedule to a California return. A deduction below the standard one is a failure.
+  - Schedule A (Form 1040-NR), line 1b, is held against the limit of the filing status and the income. The form's own check knew
+    the largest limit only ($10,000, in TY2025 $40,000, in the TY2026 draft $40,400) and failed every married person with a
+    separate return who took half of it, which is right. If you raised line 1b because of it, put it back. `verify_form` on the
+    schedule alone now refuses only more than the largest limit.
+  - What cannot be checked is listed as skipped, with the reason and what to compare by hand.
+- **Corrected: the federal income on a state return, in `verify_filing`.** For TY2023-2026 the check held it against Form 1040
+  even when the state wants another amount, and asked you to put that amount on the state form. If you followed it, look at the
+  state return again.
+  - Couples whose state return and federal return are not for the same persons: one of two spouses with a joint federal return,
+    or one state return for two federal returns, registered partners included (AZ, CA, DC, DE, GA, IL, KY, MA, MD, ME, MI, NC,
+    NE, NY, OK, OR, RI, UT, VA, VT, WI, WV, as far as each state allows it). The line is skipped, with what it should show.
+    Where the state takes a separate return after a joint federal one in some cases only, the note says in which; Massachusetts
+    (from TY2024) and Maine want a joint return otherwise. With both federal returns in the filing, one state return is held
+    against their sum.
+    Oregon, Utah and Vermont want a mark on the form in that case, and a missing mark is still a failure.
+  - Couples who file apart on one form in Delaware and Kentucky: the two columns are added up.
+  - Deductions above the income: Iowa wants the negative amount on IA 1040, line 2. If you put 0 there because of the check, you
+    may have paid Iowa tax on additions that the negative amount takes away. Colorado takes an amount below zero on line 1 too.
+  - Colorado without the TABOR refund, Louisiana with Schedule E or an income below zero, an Illinois loss that goes to other
+    years, a loss that is marked with a box instead of a minus sign (DC, KS, MA, OH, VA), and registered partners with
+    California's worksheet.
+  - Form 1040-NR beside a state return: the income is checked where the state's text names that form (AZ 140NR and 140PY for
+    TY2023, DC, IL, MI, MN, OH, OR, UT); elsewhere you are told which line to compare.
 - **A printed count is checked against its boxes (pitfall P-047).** `verify_form` and `verify_filing` read a form's
   printed math from the PDF for check boxes (ticked is 1) and typed numbers too, not for money lines only. The Delaware
   PIT-RES (2023-2025) and PIT-NON (2023) packs now compare "Enter number of boxes checked" with the 60-or-over boxes; a

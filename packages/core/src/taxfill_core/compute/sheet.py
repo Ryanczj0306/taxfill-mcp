@@ -58,9 +58,9 @@ OPS = (
 )
 
 
-# A line of a part that may stay blank: Form 2441 Part II (line 3 first) when only the employer's benefits are figured, and
-# the medical expenses of Schedule A.
-_PART = {("f2441", "7"): "3", ("sched_a", "2"): "1"}
+# A line of a part that may stay blank, and the first line of that part: Form 2441 Part II, when only the employer's benefits
+# are figured.
+_PART = {("f2441", "7"): "3"}
 
 
 def line(form: str, name: str) -> Ref:
@@ -229,9 +229,9 @@ class Sheet:
             if form_of(form) != form or form == statement:
                 continue
             for relation in self.pack(form).cross_form:
-                self._carried(form, relation, statement)
+                self._carried(form, relation)
 
-    def _carried(self, form: str, relation: str, statement: str | None) -> None:
+    def _carried(self, form: str, relation: str) -> None:
         found = re.fullmatch(r"(\S+) == (\w+)\.(\S+)", relation)
         if found is None:
             raise ValueError(f"{form}: cannot read the cross-form relation {relation!r}")
@@ -241,8 +241,5 @@ class Sheet:
             return
         if (first := _PART.get((form, mine))) and first not in self.forms.get(form, {}):
             return
-        amount = self.amount(form, mine)
-        if statement and (other, theirs) == ("f1040", "12e"):
-            amount += self.amount(statement, "deduction")  # the return of a dual-status year deducts both parts' schedules
-        if amount != self.amount(other, theirs):
+        if self.amount(form, mine) != self.amount(other, theirs):
             raise _failed(form, relation)

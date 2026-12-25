@@ -536,7 +536,7 @@ def _schedules_a(resident: Work, facts: ReturnFacts, done: DualStatusYear) -> No
             s.derive("sched_a", "total")
     if first:
         s.put("sched_a_nr", "1a", first, "answer", "period_share", read, cited)
-        s.derive("sched_a_nr", "1b")
+        nonresident.state_tax_within_limit(s, facts.filing_status, done.nonresident.taxable_wages)
         nonresident.total_itemized(s, facts.filing_status, done.nonresident.taxable_wages)
     s.put(R, "12e", first + second, "calculation", "add",
           [*([line("sched_a", "total")] if second else []), *([line("sched_a_nr", "total")] if first else [])], cited)
