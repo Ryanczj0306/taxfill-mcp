@@ -1962,6 +1962,13 @@ _NONRESIDENT_CONDITIONAL_CAVEAT = (
     "the tax year.\""
 )
 
+# A number that is not recorded may still exist: a spouse who works or worked here has an SSN. Pub 519 (2025), Frequently Asked
+# Questions: "If your spouse does not have and is not eligible to get an SSN, they must apply for an individual taxpayer
+# identification number (ITIN)."
+_SPOUSE_NUMBER = (
+    " No SSN or ITIN is recorded for your spouse. If your spouse has one, record it (household.spouse.tax_id).")
+_SPOUSE_ITIN = "Only a spouse who has neither and cannot get an SSN applies for an ITIN"
+
 # The OTHER direction of the same election (H1 follow-up): the PRIMARY filer is a US
 # person / resident alien, and it is the SPOUSE who is (or may be) the nonresident.
 # §6013(a)(1) bars a joint return when EITHER spouse is a nonresident alien absent the
@@ -2005,9 +2012,9 @@ def _spouse_6013_caveat(
     )
     if not spouse_has_tin:
         text += (
-            " Your spouse has no SSN/ITIN on file: filing jointly requires applying for an ITIN — "
+            _SPOUSE_NUMBER + " A joint return needs it. " + _SPOUSE_ITIN + ": "
             "Form W-7 is filed WITH the return, and the whole package mails to the IRS ITIN "
-            "Operation in Austin, TX; on a married-filing-separately return, if your spouse doesn't have "
+            "Operation in Austin, TX. On a married-filing-separately return, if your spouse doesn't have "
             "and isn't required to have an SSN or ITIN, enter 'NRA' in the entry space below the filing "
             "status checkboxes instead (Pub 501) — never in the spouse-SSN box (P-026)."
         )
@@ -2082,9 +2089,9 @@ def _section_6013_candidate_caveat(
         # The joint return and the election statement name EACH spouse's TIN (Pub 519 ch. 1: "The name,
         # address, and TIN of each spouse") — whichever spouse is the nonresident.
         text += (
-            " Your spouse has no SSN/ITIN on file: the joint return and the election statement need each spouse's "
-            "TIN (Pub 519 ch. 1: \"The name, address, and TIN of each spouse\") — apply with Form W-7, filed WITH the "
-            "return."
+            _SPOUSE_NUMBER + " The joint return and the election statement need each spouse's "
+            "TIN (Pub 519 ch. 1: \"The name, address, and TIN of each spouse\"). " + _SPOUSE_ITIN + ", with Form W-7, filed "
+            "WITH the return."
         )
     return text + (
         " To price the election as your choice, record residency_facts.section_6013_election: true to elect (or if "
@@ -2980,12 +2987,12 @@ def _dual_deposit_note(
 # The W-7 / ITIN last mile under the election (eval (o); P-018) — Pub 519 (2025),
 # Frequently Asked Questions and ch. 5, Identification Number (read 2026-09-25): the
 # joint return and its statement carry each spouse's TIN, so a spouse with neither an
-# SSN nor an ITIN applies for one with Form W-7 filed WITH the return.
+# SSN nor an ITIN, who cannot get an SSN, applies for an ITIN with Form W-7 filed WITH the return.
 _SECTION_6013_ITIN_NOTE = (
-    " Your spouse has no SSN/ITIN on file — Pub 519, Frequently Asked Questions: \"If you are a U.S. citizen or "
+    _SPOUSE_NUMBER + " Pub 519, Frequently Asked Questions: \"If you are a U.S. citizen or "
     "resident and you choose to treat your nonresident spouse as a resident and file a joint tax return, your "
-    "nonresident spouse needs an SSN or ITIN\", and the election statement carries each spouse's TIN. Apply "
-    "for an ITIN (Pub 519 ch. 5: \"If you do not have an ITIN and are not eligible to get an SSN, you must apply "
+    "nonresident spouse needs an SSN or ITIN\", and the election statement carries each spouse's TIN. "
+    + _SPOUSE_ITIN + " (Pub 519 ch. 5: \"If you do not have an ITIN and are not eligible to get an SSN, you must apply "
     "for an ITIN. For details on how to do so, see Form W-7 and its instructions.\"): Form W-7 is filed WITH "
     "the return, and the whole package mails to the IRS ITIN Operation in Austin, TX."
 )

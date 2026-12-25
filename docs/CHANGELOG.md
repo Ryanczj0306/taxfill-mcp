@@ -334,6 +334,8 @@ person checks, signs and files.
     residency is not recorded, because the declined choice already counts the spouse as a nonresident. 60,000 of pay, 6,000
     withheld, a child of 7: 3,125 back, now 4,175; 90,000 of pay, 9,000 withheld: 55 owed, now 3,422 back (IRC 2(b)(2)(B)). A
     status you confirmed stays.
+  - *A spouse without a recorded number.* The answer asks for the Social Security number or ITIN first. An ITIN (Form W-7) is only
+    for a spouse who has neither and cannot get a Social Security number (Pub. 519). No amount changes.
   - *Residency.* A stay of fewer than 31 days in the year, or too few days in three years, settles a nonresident year without any
     visa history. A J-1 student is read as a student. J-1, J-2 or Q-1 without a word on the program is settled in the first two
     calendar years, in which no day counts, for a student, a teacher or a trainee: from Spain, J-1 since August

@@ -192,3 +192,23 @@ def test_the_same_for_a_spouse_and_the_exchange_visitor_is_asked_as_before():
     assert _says(est, "whether the J-1 holder through whom the spouse has J-2 status was a student", "in the spouse's J-2 status")
     est = _estimate(_choice(None, _alien_spouse(_stay("J-1", "2023-08-15"), days=_days(**days))), 2025, wages=60_000)
     assert _says(est, "whether the spouse's J-1 status was that of a student", "'J-1 student' or 'J-1 researcher'")
+
+
+# ── a number that is not recorded may exist ──────────────────────────────────
+def test_a_spouse_without_a_recorded_number_is_not_sent_for_an_itin():
+    # Pub. 519 (2025), Frequently Asked Questions: "If your spouse does not have and is not eligible to get an SSN, they must apply
+    # for an individual taxpayer identification number (ITIN)." A J-1 student with a job here has a Social Security number.
+    def spouse(**facts):
+        return _alien_spouse(_stay("J-1 student", "2024-08-15"), days=_days(y2023=0, y2024=139, y2025=365), **facts)
+
+    record = "No SSN or ITIN is recorded for your spouse. If your spouse has one, record it (household.spouse.tax_id)."
+    only = "Only a spouse who has neither and cannot get an SSN applies for an ITIN"
+    income = dict(wages=60_000, federal_withholding=6_000, spouse=IncomeSnapshot(wages=12_000, federal_withholding=800))
+    nonresident = _alien("Japan", _stay("F-1", "2024-08-15"), days=_days(y2023=0, y2024=139, y2025=365), status=None,
+                         spouse=_alien_spouse(), marital_status="married")
+    # No answer on the choice, the choice made, and a nonresident whose spouse's residency is not recorded.
+    for profile in (_choice(None, spouse()), _choice(True, spouse()), nonresident):
+        est = _estimate(profile, 2025, **income)
+        assert _says(est, record, only, "Form W-7")
+        assert not _says(est, "requires applying for an ITIN") and not _says(est, "has no SSN/ITIN")
+    assert not _says(_estimate(_choice(None, spouse(tax_id="123-45-6781")), 2025, **income), record)
