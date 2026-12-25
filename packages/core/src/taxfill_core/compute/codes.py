@@ -35,7 +35,7 @@ PROBLEM_CODES = frozenset({
 })
 
 NOTE_CODES = frozenset({
-    "capital_loss_left_for_next_year", "care_costs_left_out", "care_credit_needs_a_joint_return", "care_provider_needed", "care_statement_needed",
+    "capital_loss_left_for_next_year", "care_costs_left_out", "care_credit_needs_a_joint_return", "care_provider_needed", "care_statement_needed", "claim_stays_with_you",
     "child_credit_income_too_high", "credits_need_a_tax_number", "deductions_need_a_joint_return", "closer_connection_not_considered", "deductions_not_allowed_for_nonresident",
     "dependents_not_allowed_for_nonresident", "dependents_statement_needed", "drafts_used", "dual_status_paper_only",
     "dual_status_statement_withholding", "education_credit_not_open", "education_credits_income_too_high",

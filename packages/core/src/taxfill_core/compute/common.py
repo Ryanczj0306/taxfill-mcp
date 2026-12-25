@@ -11,6 +11,7 @@ from decimal import Decimal
 from typing import Any
 
 from taxfill_core import calc
+from taxfill_core.compute import people
 from taxfill_core.compute.engine import Check, law, source
 from taxfill_core.compute.models import FactDocument, Note, Ref, ReturnFacts
 from taxfill_core.compute.questions import Question
@@ -51,7 +52,7 @@ QUESTIONS: tuple[Question, ...] = (
     _q("spouse_no_income_not_filing", (False,)),  # and is nobody's dependent: then the spouse's age and blindness count
     _q("separated_from_spouse"),                # apart all of the last 6 months, or legally separated and apart at the end
     # a dependent
-    _q("can_be_claimed"),                       # meets the tests of Form 1040's dependents, and nobody else claims them
+    _q("can_be_claimed"),                       # nobody else comes before the filer; people.CLAIMS has the rules
     Question("relation", "choice", RELATIONS, RELATIONS),
     _q("lived_with_you"),                       # more than half the year; school and illness count as home
     _q("lived_with_you_in_us"),
@@ -62,6 +63,7 @@ QUESTIONS: tuple[Question, ...] = (
     _q("income_under_limit"),
     _q("paid_most_support"),
     _q("released_to_other_parent"),             # Form 8332, or the like
+    Question("who_comes_first", "choice", people.FIRST, people.FIRST),  # of an own child at home, after two times no
     _q("permanently_disabled"),
     _q("has_itin_or_atin"),                     # any number for taxes by the due date; also of a filer
     _q("unlisted_child", (False,)),             # a child who lived there and is not among the dependents

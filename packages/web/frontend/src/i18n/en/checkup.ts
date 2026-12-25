@@ -312,6 +312,8 @@ export const checkup = {
     "The credits for children and other dependents are left out, because by your answers {person} has no US tax number and did not apply for one in time.",
   "note.not_a_dependent":
     "By your answers, {person} is not your dependent this year and is left out of that list. The answer that decides it: {question}.",
+  "note.claim_stays_with_you":
+    "{person} counts for you here, although you answered that you cannot list {person}. {person} lived with you for more than half of the year, and you signed no Form 8332. Nothing you answered puts somebody else first. If someone else listed {person} too, the IRS may ask both of you for proof.",
   "note.fbar_due":
     "Your accounts outside the US came to more than $10,000. Send the FBAR (FinCEN Form 114) online, separately from the return. The return also asks for the country (Schedule B, line 7b).",
   "note.form_8938_not_checked":

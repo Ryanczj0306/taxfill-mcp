@@ -27,7 +27,7 @@ from taxfill_core.presence import counted_to
 from taxfill_core.schemas.profile import Profile
 from taxfill_core.workspace import Workspace
 
-__all__ = ["allowed_statuses", "facts_from_workspace", "likely_lines", "without_choice"]
+__all__ = ["allowed_statuses", "facts_from_workspace", "likely_lines", "people_on_list", "without_choice"]
 
 CHOICE = "taxpayer.first_year_choice"
 HOUSEHOLD = "head_of_household"
@@ -459,6 +459,15 @@ def allowed_statuses(
 
 def _peek(answers: Mapping[str, Any]) -> people.Ask:
     return lambda question, person="taxpayer": answers.get(f"{person}.{question}")
+
+
+def people_on_list(profile: Profile, interview: Mapping[str, Any], year: int) -> list[people.Person]:
+    """What the answers so far make of each person on the list, for the words of the questions about them."""
+    answers, _ = _answers(profile, interview, year, [], set())
+    joint = _of_household(profile, "filing_status") == "married_filing_jointly"
+    filers = [born for who in ("taxpayer", *(("spouse",) if joint else ())) if (born := answers.get(f"{who}.birth_date"))]
+    return [people.look(year, f"dependent_{i}", d, filers, _peek(answers), for_home=True, joint=joint)
+            for i, d in enumerate(_listed(profile), 1)]
 
 
 def _look(listed: list[Dependent], year: int, answers: Mapping[str, Any], ask: people.Ask) -> list[people.Person]:

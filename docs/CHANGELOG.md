@@ -529,6 +529,9 @@ person checks, signs and files.
     Own income, support, a joint return, and the placement of a foster child are now asked where they can matter.
   - *A child's Social Security number* that came after the due date, or that is not valid for work, brought the child tax credit
     and the earned income credit (EIC).
+  - *Who can list a child* goes by rules, not by who listed the child first. A mother whose former husband lists their son without
+    her signed Form 8332 keeps the claim ($3,250 on $52,000 of wages), and so does a grandmother whose daughter does not list the
+    grandchild and has less income.
   - *Married to a nonresident, and head of household:* the deductions for tips, overtime and seniors, and the credits for care,
     education and low income, were given although the law still sees a married person.
   - *A spouse who died before turning 65* counted as 65, by the year of birth alone. The day is now asked for when it decides.

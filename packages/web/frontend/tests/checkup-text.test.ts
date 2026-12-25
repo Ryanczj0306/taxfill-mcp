@@ -62,7 +62,7 @@ test("every calculation step has a text", () => {
   for (const key of mine.filter((k) => k.startsWith("op."))) expect(known).toContain(key.slice(3));
 });
 
-const ASKED_OF_DEPENDENTS = /^q\.(can_be_claimed|relation|lived_with_you|lived_with_you_in_us|permanently_disabled|has_itin_or_atin|has_ssn|care_expenses|care_paid_to_family|lived_all_year|placed_by_agency|supports_self|joint_return|income_under_limit|paid_most_support|released_to_other_parent)\./;
+const ASKED_OF_DEPENDENTS = /^q\.(can_be_claimed|relation|lived_with_you|lived_with_you_in_us|permanently_disabled|has_itin_or_atin|has_ssn|care_expenses|care_paid_to_family|lived_all_year|placed_by_agency|supports_self|joint_return|income_under_limit|paid_most_support|released_to_other_parent|who_comes_first)\./;
 
 test("every question has its words", () => {
   for (const q of fixture.questions) {
@@ -76,6 +76,15 @@ test("every question has its words", () => {
   expect(options("itemized_amounts").sort()).toEqual([...fixture.itemized].sort());
   const known = [...fixture.questions.map((q) => q.id), "filing_status", "has_ssn"];
   for (const key of mine.filter((k) => k.startsWith("q."))) expect(known, key).toContain(key.split(".")[1]);
+});
+
+test("each rule about who can list a person has its own help, and none lets the first return decide", () => {
+  for (const catalog of [texts, chinese])
+    for (const rule of ["own_child", "other_child", "elsewhere", "relative"]) {
+      const help = catalog[`q.can_be_claimed.help.${rule}`]!;
+      expect(help, rule).toMatch(/\{name\}/);
+      expect(help, rule).not.toMatch(/^Answer no if someone else lists|^如果别人把/);
+    }
 });
 
 const OF_A_PAY_STUB = ["job_goes_on", "job_last_day", "pay_frequency", "usual_gross_pay", "last_pay_day"];

@@ -138,6 +138,8 @@ def dependents(w: Work) -> list[Member]:
             w.refuse("child_elsewhere_not_covered", person=p.key)
         elif p.dependent:
             out.append(_member(w, p, sum(m.dependent for m in out) + 1))
+            if p.kept:
+                w.note("claim_stays_with_you", person=p.key)
         elif p.dependent is False:
             w.note("not_a_dependent", person=p.key, question=p.why.partition(".")[2])
     out += [_member(w, p, 0) for p in seen
@@ -172,7 +174,8 @@ def _seen(w: Work, i: int, d: Dependent) -> people.Person:
             w.check.add("missing", "question_open", question="us_status", person=person)
     filers = [born for p in w.people if (born := w.says("birth_date", p)) is not None]
     # A child who is no citizen or resident matters where a filing status, or the earned income credit, can hang on it.
-    return people.look(w.year, person, d, filers, w.need, for_home=not w.joint and w.status != SEPARATE)
+    return people.look(w.year, person, d, filers, w.need, for_home=not w.joint and w.status != SEPARATE,
+                       joint=w.joint)
 
 
 def _member(w: Work, p: people.Person, row: int) -> Member:

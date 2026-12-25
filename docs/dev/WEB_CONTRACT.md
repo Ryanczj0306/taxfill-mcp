@@ -630,7 +630,9 @@ Rules
 - **People on the list** (`compute/people.py`): each is a qualifying child, a qualifying relative or no dependent, by the tests of
   the Instructions for Form 1040 (2025), pp. 17-21. The tests are asked one by one, and only of those whom they can concern. Who
   fails one is left out with the note `not_a_dependent {person, question}`; the rows of the form number the rest, so row 1 of
-  the form can be `dependent_2`. The status Head of household and Qualifying surviving spouse follow from the same people and
+  the form can be `dependent_2`. After a no to `can_be_claimed` about an own child at home come `released_to_other_parent` and
+  `who_comes_first` ("other_parent_first", "relative_first", "neither"): with "neither" the child still counts, with the note
+  `claim_stays_with_you {person}`. The status Head of household and Qualifying surviving spouse follow from the same people and
   `paid_home_cost`. The two old profile answers about a home count as the whole test only in a profile that the questionnaire
   did not write.
 - **Head of household beside a nonresident spouse** is still married for tips, overtime, seniors, care and education.
@@ -1224,9 +1226,10 @@ would read is a link, and 409 `answers_damaged` when the answers or `meta.json` 
 - `ReturnQuestion`: `{id, person, control: "yes_no" | "money" | "choice" | "items" | "amounts" | "date", options, state: "open" |
   "unknown" | "answered", value, needed, optional, documents, year?, treaty?: {country, citations}, problem?:
   "facts_contradict" | "answer_not_readable", note?: "joint_return_needs_choice" | "joint_return_not_open" |
-  "head_of_household_not_open" | "used_on_return", variant?: "until_death" | "joint",
+  "head_of_household_not_open" | "used_on_return", variant?: "until_death" | "joint" | "own_child" | "other_child" |
+  "elsewhere" | "relative",
   amount?}`. `variant` is another wording (`until_death`: `resident_all_year` of a spouse who died in the year; `joint`: what a
-  joint return counts for both), `amount` what the question compares with (`income_under_limit`). `person` is sent
+  joint return counts for both; the last four: the rule that says who can list a dependent, for `can_be_claimed`), `amount` what the question compares with (`income_under_limit`). `person` is sent
   back as it is: a person, `dependent_N`, a document id, or
   two ids joined by "+". Needed ones first, in the calculator's order; what was answered stays, to be changed.
 - `optional`: the return is worked without an answer, and a note of the calculator says what that leaves out. Such a question

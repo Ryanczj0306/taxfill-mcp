@@ -22,6 +22,7 @@ from pydantic import BaseModel, ConfigDict, Field
 
 from taxfill_core.checkup import CheckupFacts, claims_on, known_facts
 from taxfill_core.compute import people, residence
+from taxfill_core.compute.facts import people_on_list
 from taxfill_core.compute.models import FilingStatus, Problem
 from taxfill_core.compute.questions import ABOUT_DOCUMENTS, ABOUT_PAIRS, Question, read_answer
 from taxfill_core.compute.years import RETURN_YEARS
@@ -90,8 +91,9 @@ class ReturnQuestion(_Model):
         default=None, description="The first two: what the couple's residency means for the options of the filing status. The "
                                   "third: it was the status, and the answers about the home no longer fit. The last: the return "
                                   "that was sent uses this treaty claim.")
-    variant: Literal["until_death", "joint"] | None = Field(
-        default=None, description="Other words: the spouse died in the year, or a joint return counts what both spouses have.")
+    variant: Literal["until_death", "joint", "own_child", "other_child", "elsewhere", "relative"] | None = Field(
+        default=None, description="Other words: the spouse died in the year, or a joint return counts what both spouses have. "
+                                  "The last four, of a dependent: which rule says who can list the person (people.CLAIMS).")
     amount: int | None = Field(default=None, description="The dollars the question names: the year's income limit.")
     documents: list[str] = Field(default_factory=list, description="The documents it is about.")
     year: int | None = None
@@ -174,6 +176,7 @@ class _Asked:
             household.filing_status.value == "married_filing_jointly")
         self.unknown: list[str] = list(self.interview.get("unknown") or [])
         self.documents = set(ws.entered_ids())
+        self.listed = people_on_list(self.profile, self.interview, self.year)
         self.found: dict[str, ReturnQuestion] = {}
         self._collect()
 
@@ -215,11 +218,19 @@ class _Asked:
             documents=person.split("+") if question.id in ABOUT_DOCUMENTS else [],
             note=more.pop("note", None) or (
                 self.joint if question is FILING_STATUS and residence.married_for_year(self.profile, self.year) else None),
-            variant="until_death" if question.id == "resident_all_year" and self.widowed_now else (
-                "joint" if question.id in OF_BOTH and self.together else None),
+            variant=self.variant(question.id, person),
             amount=people.income_limit(self.year) if question.id == "income_under_limit" else None,
             year=more.pop("year", None) or (self.arrival_year() if question.id == _ARRIVAL else None),
             **{**({} if readable else {"problem": "answer_not_readable"}), **more})
+
+    def variant(self, id_: str, person: str) -> Any:
+        if id_ == "resident_all_year" and self.widowed_now:
+            return "until_death"
+        if id_ in OF_BOTH and self.together:
+            return "joint"
+        if id_ == "can_be_claimed":
+            return next((p.claim or None for p in self.listed if p.key == person), None)
+        return None
 
     def _collect(self) -> None:
         known, offered = self.known, set(self.given.offered)

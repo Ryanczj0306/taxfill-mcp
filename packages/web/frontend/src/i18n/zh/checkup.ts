@@ -280,6 +280,8 @@ export const checkup: Record<keyof typeof english, string> = {
   "note.credits_need_a_tax_number":
     "子女和其他受抚养人的抵免没有算进来，因为按你的回答，{person}没有美国的报税号码，也没有按时申请。",
   "note.not_a_dependent": "按你的回答，{person}这一年不算你的受抚养人，所以没有列进去。决定这一点的回答是：{question}。",
+  "note.claim_stays_with_you":
+    "你回答说不能由你来报{person}，但这里仍然把{person}算作你的受抚养人：{person}有半年以上和你同住，你没有签 Form 8332，按你的回答，也没有别人比你更优先。如果别人也报了{person}，国税局（IRS）可能会要求你们双方提供证明。",
   "note.fbar_due":
     "你在美国以外的账户合计超过了 1 万美元。需要另外在网上提交海外账户报告 FBAR（FinCEN Form 114）。报税表上也要写是哪个国家（Schedule B 第 7b 行）。",
   "note.form_8938_not_checked":

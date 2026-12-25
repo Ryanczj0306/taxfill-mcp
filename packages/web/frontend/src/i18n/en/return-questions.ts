@@ -183,7 +183,15 @@ export const returnQuestions = {
   "q.can_be_claimed.name": "Whether you can claim someone",
   "q.can_be_claimed.prompt": "Can you be the one who lists {name} as a dependent for {year}?",
   "q.can_be_claimed.help":
-    "Answer no if someone else lists {name}, or comes before you. A parent comes before other people. Between two parents, it is the one with whom the child lived longer. Citizenship, income and support do not matter here: where they count, they are asked separately.",
+    "Rules decide this, not who lists {name} first. Citizenship, income and support do not matter here: where they count, they are asked separately.",
+  "q.can_be_claimed.help.own_child":
+    "Usually yes, because {name} lived with you for more than half of {year}. It does not decide anything that someone else listed {name}. Answer no only if you signed Form 8332 for the other parent, if the other parent comes first, or if you leave {name} to a relative in your home. The other parent comes first only when both of you list {name}, and {name} lived longer with them, or the same time and their income (AGI) is higher.",
+  "q.can_be_claimed.help.other_child":
+    "A parent comes first if {name} lived with that parent for more than half of {year} and the parent lists {name}. If no such parent lists {name}, you can, when your income (AGI) is higher than that parent’s. It also has to be higher than that of any other relative with whom {name} lived for so long. If there is nobody else like that, answer yes.",
+  "q.can_be_claimed.help.elsewhere":
+    "Answer yes if the parent with whom {name} lived signed Form 8332 for you. Also answer yes if {name} lived for most of the year with nobody who files a US return, and you paid for more than half of {name}’s support. Otherwise answer no.",
+  "q.can_be_claimed.help.relative":
+    "Usually yes. Answer no if {name} counts as the child of someone else who files a return, and not only to get withheld tax back. That is someone under 19, a full-time student under 24, or a disabled person, who lives with a parent, a grandparent, a brother or sister, or an aunt or uncle. Also answer no if {name} files a joint return with a spouse. It does not decide anything that someone else listed {name}.",
   "q.can_be_claimed.why": "Only one return can list the same person.",
   "q.relation.option.aunt_uncle_or_in_law": "Aunt, uncle, stepparent or in-law",
   "q.relation.option.aunt_uncle_or_in_law.hint": "In-laws are parents, children, brothers and sisters by marriage",
@@ -226,6 +234,18 @@ export const returnQuestions = {
     "This is for parents who are divorced or separated, or who lived apart for the last six months of the year.",
   "q.released_to_other_parent.why":
     "You then lose the child tax credit, but the child can still count for your filing status and for other credits.",
+  "q.who_comes_first.name": "Who comes first for the child",
+  "q.who_comes_first.prompt": "Why can someone else list {name} for {year}?",
+  "q.who_comes_first.help":
+    "You did not sign Form 8332. Then a child who lived with you for more than half of the year can go to someone else only in these two cases.",
+  "q.who_comes_first.why": "If neither case fits, {name} still counts for you, even if someone else listed {name}.",
+  "q.who_comes_first.option.other_parent_first": "The other parent comes first",
+  "q.who_comes_first.option.other_parent_first.hint":
+    "The other parent lists {name} too. {name} lived longer with them, or the same time and their income (AGI) is higher than yours",
+  "q.who_comes_first.option.relative_first": "I leave {name} to a relative",
+  "q.who_comes_first.option.relative_first.hint":
+    "You do not list {name}. The relative lived with {name} for more than half of the year, and their income (AGI) is higher than yours",
+  "q.who_comes_first.option.neither": "Neither of these",
   "q.relation.name": "Relationship",
   "q.relation.prompt": "How is {name} related to you?",
   "q.relation.why": "Some credits are only for children and close relatives.",

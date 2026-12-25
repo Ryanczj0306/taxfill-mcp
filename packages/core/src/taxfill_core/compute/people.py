@@ -4,7 +4,7 @@ One look at a person asks only what the answers so far leave open, so a young ch
 than two questions. The filing status and the credits both read the same look (facts.py, household.py).
 
 Read 2026-12-25: Instructions for Form 1040 (2025), Head of household and Qualifying surviving spouse, pp. 14-15, and Who
-Qualifies as Your Dependent, Steps 1 to 4, pp. 17-21; Pub. 501 (2025), Table 4, p. 10."""
+Qualifies as Your Dependent, Steps 1 to 4, pp. 17-21; Pub. 501 (2025), Table 4, p. 10, and Tiebreaker rules, pp. 15-18."""
 from __future__ import annotations
 
 from collections.abc import Callable, Iterable, Sequence
@@ -14,9 +14,16 @@ from typing import Any
 
 from taxfill_core.compute.models import Dependent
 
-__all__ = ["OWN_CHILD", "Ask", "Person", "income_limit", "keeps_home_for", "look", "surviving_child"]
+__all__ = ["CLAIMS", "FIRST", "OWN_CHILD", "Ask", "Person", "income_limit", "keeps_home_for", "look", "surviving_child"]
 
 Ask = Callable[[str, str], Any]  # (question, person): the answer, or None while it is open
+
+# Whose dependent somebody is where more than one person could say so (pp. 19-21): an own child at home, another child at home,
+# an own child who lived elsewhere, a qualifying relative.
+CLAIMS = ("own_child", "other_child", "elsewhere", "relative")
+# After a no about an own child at home: "Children of divorced or separated parents" and "Qualifying child of more than one
+# person", pp. 20-21. Only these two give the child to somebody else without Form 8332.
+FIRST = ("other_parent_first", "relative_first", "neither")
 
 OWN_CHILD = frozenset({"child", "stepchild", "foster_child"})
 # "Son, daughter, stepchild, foster child, brother, sister, stepbrother, stepsister, half brother, half sister, or a
@@ -51,13 +58,17 @@ class Person:
     dependent: bool | None = None
     released: bool = False  # the other parent claims this child, by Form 8332
     taken: bool = False  # somebody else claims this person, and by right
+    kept: bool = False  # somebody else listed this child, and not by right: it stays the filer's
+    claim: str = ""  # which rule decides who can claim: CLAIMS. The words of "can_be_claimed" follow it
     why: str = ""  # the question whose answer keeps the person from being a dependent
     elsewhere: bool = False  # an own child of the age who lived with somebody else
 
 
-def look(year: int, key: str, row: Dependent, filers: Sequence[date], ask: Ask, *, for_home: bool = False) -> Person:
+def look(year: int, key: str, row: Dependent, filers: Sequence[date], ask: Ask, *, for_home: bool = False,
+         joint: bool = False) -> Person:
     """``filers``: the birth dates of those whose return it is. ``for_home``: also what only a filing status hangs on, the
-    tests of a child who is no citizen or resident. A birth date that is missing is asked by the caller."""
+    tests of a child who is no citizen or resident. ``joint``: the return of a couple, on which a stepchild is the child of
+    one of the two. A birth date that is missing is asked by the caller."""
     p = Person(key, row)
 
     def no(question: str) -> Person:
@@ -109,7 +120,7 @@ def look(year: int, key: str, row: Dependent, filers: Sequence[date], ask: Ask, 
                         return no(question)
             p.qualifying = True
         elif of_age and relation in OWN_CHILD:  # parents who live apart have rules of their own (p. 20)
-            p.qualifying, p.elsewhere = False, True
+            p.qualifying, p.elsewhere, p.claim = False, True, "elsewhere"
             if p.dependent is None and (said := ask("can_be_claimed", key)) is not None:
                 p.dependent, p.taken = bool(said), not said
                 p.why = "" if said else f"{key}.can_be_claimed"
@@ -131,6 +142,9 @@ def look(year: int, key: str, row: Dependent, filers: Sequence[date], ask: Ask, 
             return no("lived_with_you")
     if p.dependent is False:
         return p
+    # "The term 'parent' means a biological or adoptive parent": a stepparent alone comes after the child's own (p. 21).
+    own = relation == "child" or joint and relation == "stepchild"
+    p.claim = "relative" if not p.qualifying else "own_child" if own else "other_child"
     said = ask("can_be_claimed", key)
     if said is None:
         return p
@@ -142,6 +156,13 @@ def look(year: int, key: str, row: Dependent, filers: Sequence[date], ask: Ask, 
         if released is None:
             return p
         p.released = bool(released)
+        if own and not released:
+            first = ask("who_comes_first", key)
+            if first is None:
+                return p
+            if first == "neither":  # whoever listed the child: without the form the claim stays with this parent
+                p.dependent, p.kept = True, True
+                return p
     p.taken = not p.released
     return no("can_be_claimed")
 

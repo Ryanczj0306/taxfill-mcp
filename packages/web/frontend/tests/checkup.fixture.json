@@ -210,6 +210,9 @@
    "care_provider_needed": [],
    "care_statement_needed": [],
    "child_credit_income_too_high": [],
+   "claim_stays_with_you": [
+    "person"
+   ],
    "closer_connection_not_considered": [],
    "credits_need_a_tax_number": [
     "person"
@@ -1939,6 +1942,16 @@
    "id": "wages_while_student",
    "control": "money",
    "options": [],
+   "stored": true
+  },
+  {
+   "id": "who_comes_first",
+   "control": "choice",
+   "options": [
+    "other_parent_first",
+    "relative_first",
+    "neither"
+   ],
    "stored": true
   },
   {

@@ -26,7 +26,7 @@ DAY = {2025: date(2026, 4, 1), 2026: date(2027, 2, 1)}
 MEXICO, HERE = "canada_mexico", "us"
 QUICK = {**ORDINARY, "lived_with_you": True, "can_be_claimed": True, "blind": False, "citizen_or_work_authorized": True, "citizen_or_qualified_alien": True, "has_itin_or_atin": True,
          "full_time_student": False, "permanently_disabled": False, "income_under_limit": True, "paid_most_support": True,
-         "released_to_other_parent": False, "separated_from_spouse": False, "apart_last_six_months": False,
+         "released_to_other_parent": False, "who_comes_first": "neither", "separated_from_spouse": False, "apart_last_six_months": False,
          "resident_all_year": True, "unlisted_child": False, "lived_with_you_in_us": True, "placed_by_agency": True}
 
 
@@ -215,9 +215,45 @@ def test_a_child_the_other_parent_claims_by_form_8332(tmp_path, year, back):
 
 @both(-855, -576)
 def test_a_child_somebody_else_claims_by_right(tmp_path, year, back):
-    said = {"dependent_1.can_be_claimed": False, "dependent_1.released_to_other_parent": False}
+    said = {"dependent_1.can_be_claimed": False, "dependent_1.who_comes_first": "other_parent_first"}
     done, got, _ = worked(tmp_path, person(row("child", f"{year - 5}-04-04"), year=year, says=said))
     assert (done.filing_status, got) == ("single", back)
+
+
+@both(3135, 3209)
+def test_a_father_who_lists_the_child_without_a_signature(tmp_path, year, back):
+    # Instructions for Form 1040 (2025), p. 20: without Form 8332 the child stays with the parent at home. 52,000 as head:
+    # 28,375 -> 1,700 + 12% x 11,375 = 3,065, less 2,200. 2026: 27,850 -> 1,770 + 12% x 10,150 = 2,988, row 2,991.
+    given = person(row("child", f"{year - 10}-04-04"), year=year, wages=52000, withheld=4000, says={"dependent_1.can_be_claimed": False})
+    done, got, seen = worked(tmp_path, given)
+    assert (done.filing_status, got) == ("head_of_household", back) and "claim_stays_with_you" in notes(done)
+    assert seen.index("dependent_1.released_to_other_parent") < seen.index("dependent_1.who_comes_first")
+
+
+@both(-115, -63)
+@pytest.mark.parametrize("why", ["other_parent_first", "relative_first"])
+def test_a_child_at_home_who_goes_to_somebody_else(tmp_path, year, back, why):
+    # 52,000 single: 36,250 -> 1,192.50 + 12% x 24,325 = 4,111.50, row 4,115. 2026: 35,900 -> 1,240 + 2,820 = 4,060, row 4,063.
+    said = {"dependent_1.can_be_claimed": False, "dependent_1.who_comes_first": why}
+    given = person(row("child", f"{year - 10}-04-04"), year=year, wages=52000, withheld=4000, says=said)
+    done, got, _ = worked(tmp_path, given)
+    assert (done.filing_status, got) == ("single", back) and "claim_stays_with_you" not in notes(done)
+
+
+def claim_words(tmp_path, *rows, **more):
+    _, _, ws = answered(tmp_path, person(*rows, **more))
+    return [w for _, w in sorted((q.person, q.variant) for q in return_questions(ws, today=DAY[2025]).questions if q.id == "can_be_claimed")]
+
+
+def test_each_rule_about_the_claim_has_its_own_words(tmp_path):
+    # Pp. 19-21: the tie between a parent and others, Form 8332, and "a qualifying child of any taxpayer" are three rules. A
+    # stepparent alone is no "parent" there; on a joint return the other spouse is one.
+    kid = "2015-04-04"
+    assert claim_words(tmp_path / "a", row("child", kid), row("grandchild", kid), row("parent", "1950-04-04"), row("stepchild", kid)) == [
+        "own_child", "other_child", "relative", "other_child"]
+    assert claim_words(tmp_path / "b", row("stepchild", kid), marital="married", spouse="citizen", spouse_born="1980-11-20",
+                       status="married_filing_jointly") == ["own_child"]
+    assert claim_words(tmp_path / "c", row("child", kid), says={"dependent_1.lived_with_you": False, "dependent_1.can_be_claimed": False}) == ["elsewhere"]
 
 
 @both(1275, 1349)
