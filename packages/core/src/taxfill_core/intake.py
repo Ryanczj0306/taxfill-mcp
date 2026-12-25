@@ -799,8 +799,8 @@ def _household_questions(
                           "It is the key test for the qualifying-surviving-spouse status.",
                           "household.maintained_home_for_dependent_child",
                           disambiguation="If yes (and your spouse died within the prior two tax years), you may file "
-                                         "as a qualifying surviving spouse (the lower married-filing-jointly tax). "
-                                         "If no, you file as single."))
+                                         "as a qualifying surviving spouse (the lower married-filing-jointly tax); "
+                                         "after an earlier death, as head of household. If no, you file as single."))
         elif _has(hh.spouse_death_year) and not _has(hh.filing_status):
             # Both QSS facts answered -> confirm the filing status so the interview can
             # actually complete (ready_to_fill requires household.filing_status).
@@ -812,6 +812,8 @@ def _household_questions(
             elif maintained and (tax_year is None or death_year in (tax_year - 1, tax_year - 2)):
                 suggestion = ("you likely qualify as a qualifying surviving spouse (taxed at the "
                               "married-filing-jointly rates)")
+            elif maintained and not nonresident_path and classification != "dual_status_candidate":
+                suggestion = "you likely file as head of household"
             else:
                 suggestion = "you likely file as single"
             out.append(_q("household.filing_status", "household",

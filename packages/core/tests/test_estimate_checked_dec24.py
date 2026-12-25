@@ -5,11 +5,14 @@ instructions of its year. The Tax Table prints the tax at the middle of each row
 middle of each row of $50."""
 from __future__ import annotations
 
+from datetime import date
+
 import pytest
-from test_estimate_facts_dec23 import _amount, _child, _estimate, _figures, _filer, _living_in, _says, _spouse
+from test_estimate_facts_dec23 import US, _amount, _child, _estimate, _figures, _filer, _living_in, _says, _spouse
 from test_estimate_nonresidents_dec23 import nonresident
 
 from taxfill_core.estimate import IncomeSnapshot, W2Facts, estimate_refund
+from taxfill_core.schemas.profile import Dependent
 
 
 def _w2(pay, withheld=0, *, box6=None, box5=None, employer="Mill"):
@@ -184,3 +187,52 @@ def test_a_home_that_is_not_recorded_leaves_the_poverty_line_open():
     est = _estimate(_filer("single"), 2026, **ALASKAN)
     assert _figures(est) == (-3_576, -3_576, 1_952)
     assert _says(est, "No home is recorded for 2026", "with a home in Alaska the result is $5,528 higher", "state_footprint")
+
+
+# ── a widowed person with a child at home, no filing status chosen ───────────
+def _widowed(year, *children, **household):
+    """Both born in 1990. ``household``: the year of the death and the home of the child, where they are recorded."""
+    return _filer(None, *children, spouse=_spouse(), marital_status="widowed", **household)
+
+
+# Wages 60,000 and 6,000 withheld, a child born in 2018 at home. Instructions for Form 1040 (2025), Filing Status.
+AT_WORK = dict(wages=60_000, federal_withholding=6_000)
+WIDOWED = {
+    # 2025: single 44,250, tax 5,075; head of household 60,000 - 23,625 = 36,375: 1,700 + 12% x 19,375 = 4,025; surviving spouse
+    # or joint 28,500: 2,385 + 12% x 4,675 = 2,946. Less 2,200 each.
+    2025: dict(single=3_125, home=4_175, joint=5_254),
+    # 2020: 47,600, 6,268; 41,350: 1,410 + 12% x 27,275 = 4,683; 35,200: 1,975 + 12% x 15,475 = 3,832. Less 2,000 each.
+    2020: dict(single=1_732, home=3_317, joint=4_168),
+}
+
+
+@pytest.mark.parametrize("year", [2020, 2025])
+@pytest.mark.parametrize("died, home, low, point, high, status", [
+    (3, True, "single", "home", "home", "head_of_household"),     # Head of household from the third year on
+    (3, None, "single", "single", "home", "single"),
+    (3, False, "single", "single", "single", "single"),
+    (1, True, "single", "joint", "joint", "qualifying_surviving_spouse"),   # the two years after the death
+    (2, None, "single", "single", "joint", "single"),
+    (None, True, "single", "home", "joint", "head_of_household"),
+    (None, None, "single", "single", "joint", "single"),
+])
+def test_the_home_of_a_child_opens_head_of_household_to_a_widowed_person(year, died, home, low, point, high, status):
+    facts = {"spouse_death_year": year - died if died else None, "maintained_home_for_dependent_child": home}
+    est = _estimate(_widowed(year, _child("2018-05-01"), **{k: v for k, v in facts.items() if v is not None}), year, **AT_WORK)
+    assert _figures(est) == tuple(WIDOWED[year][end] for end in (low, point, high)) and est.filing_status_used == status
+    asked = _says(est, "household.spouse_death_year", f"If it was {year}, you can still file a joint return",
+                  f"${WIDOWED[year]['joint']:,}")
+    assert asked == (died is None)
+    assert _says(est, "household.maintained_home_for_dependent_child", f"${WIDOWED[year]['joint']:,}") == (died == 2)
+
+
+def test_a_widowed_person_without_a_child_may_still_have_a_joint_return():
+    # 60,000 - 31,500 = 28,500: 2,946, without a child. The year of the death alone decides.
+    est = _estimate(_widowed(2025), 2025, **AT_WORK)
+    assert _figures(est) == (925, 925, 3_054) and _says(est, "household.spouse_death_year", "$3,054")
+    assert not _says(est, "qualifying surviving spouse")
+    assert _figures(_estimate(_widowed(2025, spouse_death_year=2019), 2025, **AT_WORK)) == (925,) * 3
+    # A dependent mother makes a head of household too, also where no child has its home with the filer.
+    mother = Dependent(name="Ma", relationship="mother", dob=date(1955, 3, 3), has_ssn=True, provenance=US)
+    est = _estimate(_widowed(2025, mother, spouse_death_year=2019, maintained_home_for_dependent_child=False), 2025, **AT_WORK)
+    assert _figures(est) == (925 + 500, 925 + 500, 1_975 + 500)

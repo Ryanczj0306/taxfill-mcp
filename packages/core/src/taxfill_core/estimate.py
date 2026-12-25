@@ -1655,7 +1655,9 @@ def _candidate_statuses(
     # A child who did not live with the filer opens no head of household (Instructions for Form 1040 (2025), p. 14, Test 2).
     at_home = [d for d in hh.dependents if year is None or not lives_elsewhere(d, year)] if hh is not None else []
     child_listed = any(map(can_be_a_child, at_home))
-    home_for = child_listed or any(not is_housemate(d) and d.is_us_citizen_national_or_resident is not False for d in at_home)
+    others = any(not can_be_a_child(d) and not is_housemate(d) and d.is_us_citizen_national_or_resident is not False
+                 for d in at_home)
+    home_for = child_listed or others
     if hh is not None and hh.filing_status is not None and hh.filing_status.value:
         confirmed = str(hh.filing_status.value)
         if confirmed == "head_of_household" and restricted:
@@ -1683,30 +1685,34 @@ def _candidate_statuses(
             first = [] if no_joint else ["married_filing_jointly"]
             return [*first, "married_filing_separately", *(["head_of_household"] if hoh else [])], True
         return ["married_filing_jointly", "married_filing_separately"], True
+    kept_home = hh.hoh_qualifying_person.value if hh is not None and hh.hoh_qualifying_person is not None else None
+    more: list[str] = []
     if _marital(profile) == "widowed":
-        # Recent widow(er) who maintained a home for a dependent child may file as a
-        # qualifying surviving spouse — but ONLY within the death-year window (the two tax
-        # years after death). Outside it (unknown death year, the year of death itself, or
-        # >2 years out), QSS is unavailable and single is the fallback. Within the window,
-        # confirmed-True makes QSS the PRIMARY (headline), symmetric to the HOH branch below;
-        # a None fact with dependents keeps QSS as a NON-primary candidate so the range still
-        # brackets it; explicitly False never offers QSS.
-        if _qss_window_open(hh, year):
-            if _confirmed_true(hh.maintained_home_for_dependent_child):
-                return ["qualifying_surviving_spouse", "single"], True
-            if hh.maintained_home_for_dependent_child is None and child_listed:
-                return ["single", "qualifying_surviving_spouse"], True
-        return ["single"], True
+        # A surviving spouse in the two tax years after the death, with the home of a dependent child (IRC 2(a)): the
+        # headline when both are recorded. In a later year that home makes a head of household (IRC 2(b)). A year of
+        # death that is not recorded leaves the joint return open too, which belongs to the year of the death.
+        died, child_home = (a.value if a is not None else None
+                            for a in (hh.spouse_death_year, hh.maintained_home_for_dependent_child))
+        if child_home and _qss_window_open(hh, year):
+            return ["qualifying_surviving_spouse", "single"], True
+        if (died is None or _qss_window_open(hh, year)) and (child_home or child_home is None and child_listed):
+            more.append("qualifying_surviving_spouse")
+        if died is None and not restricted:
+            more.append("married_filing_jointly")
+        if child_home and kept_home is None:
+            kept_home = True
+        elif child_home is False:
+            home_for = others
     # Unmarried. Head of household is offered only as the PRIMARY (headline) when the
     # qualifying-person test is confirmed True; otherwise single is the conservative
     # headline but HoH stays in the candidate list (with a dependent) so the range
     # still brackets the HoH outcome. A nonresident alien (1040-NR) cannot use HOH at
     # all, and a dual-status-year filer generally cannot either (Pub 519).
-    if hh is not None and not restricted and _confirmed_true(hh.hoh_qualifying_person):
-        return ["head_of_household", "single"], True
-    if not restricted and home_for and (hh.hoh_qualifying_person is None or hh.hoh_qualifying_person.value is not False):
-        return ["single", "head_of_household"], True
-    return ["single"], True
+    if not restricted and kept_home:
+        return ["head_of_household", "single", *more], True
+    if not restricted and home_for and kept_home is not False:
+        return ["single", "head_of_household", *more], True
+    return ["single", *more], True
 
 
 _MFJ = "married_filing_jointly"
@@ -4858,6 +4864,27 @@ def _ssn_missing(income: "IncomeSnapshot", status: str) -> tuple[bool, bool]:
     return any(people), all(people)
 
 
+def _widowed_note(profile: Profile, year: int, priced: dict[str, BottomLineResult]) -> str | None:
+    """Which figures of a widowed person hang on the year of the death and on the home of the child, and the two fields."""
+    household = profile.household
+    if household is None or _confirmed_status(profile) is not None or _marital(profile) != "widowed":
+        return None
+    kept = "you paid more than half the cost of keeping up the home where your dependent child lived all year"
+    joint, surviving = (_phrase(priced[s].bottom) if s in priced else None for s in (_MFJ, "qualifying_surviving_spouse"))
+    if joint is not None:
+        return (
+            f"The year in which your spouse died is not recorded (household.spouse_death_year). Your filing status for {year} "
+            f"depends on it. If it was {year}, you can still file a joint return, with your spouse's income up to the death too; "
+            f"on your income alone it comes to {joint}."
+            + (f" If it was {year - 1} or {year - 2} and {kept}, you are a qualifying surviving spouse: {surviving}."
+               if surviving else "")
+            + " Both only if you did not marry again. The other figures are for a death in an earlier year.")
+    if surviving is not None and household.maintained_home_for_dependent_child is None:
+        return (f"If {kept} (household.maintained_home_for_dependent_child), and you did not marry again, you are a qualifying "
+                f"surviving spouse for {year}: {surviving}.")
+    return None
+
+
 def _childless_age(cfg: dict, year: int, dobs: tuple[date | None, ...]) -> bool | None:
     """IRC 32(c)(1)(A)(ii)(II): without a qualifying child the filer "(or, if the individual is married, either the
     individual or the individual's spouse) has attained age 25 but not attained age 65 before the close of the taxable
@@ -6921,8 +6948,8 @@ def estimate_refund(
         )
     else:
         assumptions.append(f"Filing status: {primary}.")
-    if unmarried_note is not None:
-        assumptions.append(unmarried_note)
+    widowed_note = _widowed_note(profile, year, priced)
+    assumptions.extend(note for note in (unmarried_note, widowed_note) if note is not None)
     if income.itemized_deductions is None and not nonresident and not dual:
         # A dual-status point takes none (Pub 519 ch. 6 — the dual-status caveat says so).
         counted = [what for what, on in (("age 65 or older", "age_65_counted" in notes), ("blindness", "blind_counted" in notes)) if on]
@@ -8331,8 +8358,7 @@ def estimate_refund(
     if pending:
         kinds = ", ".join(sorted({d.kind for d in pending}))
         changes.append(f"You have unconfirmed or missing documents ({kinds}); what they show can change this estimate.")
-    if unmarried_note is not None:
-        changes.append(unmarried_note)
+    changes.extend(note for note in (unmarried_note, widowed_note) if note is not None)
     figure = {s: {ln.slot: ln.amount for ln in outcomes[s].lines} for s in priced}
     own_claim = view.facts(primary).claim
     education = load_knowledge("federal", year, base_dir=knowledge_dir).tax.education_credits

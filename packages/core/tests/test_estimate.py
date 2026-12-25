@@ -299,7 +299,8 @@ def test_widowed_qss_is_primary_when_maintained_home_confirmed_true():
 
 def test_widowed_qss_denied_outside_death_year_window():
     # QSS is available only for the two tax years AFTER death. Spouse died 2018, so tax year
-    # 2023 is out of window (5 years) — single, not QSS, even with maintained_home True.
+    # 2023 is out of window (5 years) — not QSS, even with maintained_home True: that home makes a head of household
+    # (IRC 2(b)(1)(A); Instructions for Form 1040 (2023), Filing Status).
     profile = Profile(
         household=Household(
             marital_status=_ans("widowed"),
@@ -308,7 +309,7 @@ def test_widowed_qss_denied_outside_death_year_window():
         )
     )
     est = estimate_refund(profile, 2023, IncomeSnapshot(wages=90000, federal_withholding=10000))
-    assert est.filing_status_used == "single"
+    assert est.filing_status_used == "head_of_household"
 
 
 def test_roadmap_nonresident_branch_returns_1040nr_and_8843():
