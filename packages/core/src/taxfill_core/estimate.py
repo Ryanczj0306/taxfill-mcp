@@ -6576,10 +6576,10 @@ def _price(
     eitc_cfg = getattr(credits_block, "earned_income_tax_credit", None) if credits_block is not None else None
     eitc = 0
     n_qc_eitc = facts.eic_children
-    # Somebody who can be claimed has no credit without a child (IRC 32(c)(1)(A)(ii)(III)), and none with one while young
-    # enough to be a parent's qualifying child (32(c)(1)(B)).
+    # Somebody who can be claimed has no credit without a child (IRC 32(c)(1)(A)(ii)(III)). With one only that counts whether
+    # they are somebody else's qualifying child (32(c)(1)(B); Instructions for Form 1040 (2025), p. 41, Step 3, question 6).
     own_child = facts.has_child(year)
-    barred = facts.eic_none or facts.claim >= CLAIMABLE and not (own_child and dobs[0] is not None and year - dobs[0].year >= 24)
+    barred = facts.eic_none or facts.claim >= CLAIMABLE and not own_child
     married_here = (mfs or married_for_eitc) and not (facts.separated and own_child)
     # What the credit goes by: the year's earned income, or that of 2019 where past_years asks what the choice can bring.
     pay = {earned, max(earned, facts.earned_2019)} - {0}

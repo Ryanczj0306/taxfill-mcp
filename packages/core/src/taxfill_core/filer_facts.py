@@ -9,7 +9,8 @@ Somebody else can claim the filer. Being claimable and being claimed do not do t
 * Claimable: the standard deduction of the worksheet for dependents (IRC 63(c)(5); Instructions for Form 1040 (2025),
   p. 35) and no premium tax credit (IRC 36B(c)(1)(D); Instructions for Form 8962 (2025), Who Can Take the PTC).
 * Claimable by a person who has to file: also no dependents of one's own (IRC 152(b)(1); pp. 18-19) and no earned income
-  credit without a child (IRC 32(c)(1)(A)(ii)(III); p. 42).
+  credit without a child (IRC 32(c)(1)(A)(ii)(III); p. 42). With a child of one's own that credit asks something else: whether
+  the filer is a qualifying child of another person (32(c)(1)(B); p. 41, Step 3, question 6).
 * Claimed: also no education credit and no student loan interest deduction (IRC 25A(g)(3), 221(c); pp. 115 and 98).
 
 The children. One counts for the earned income credit who lived with the filer for more than half of the year and is under
@@ -342,12 +343,12 @@ class FilerView:
         """The point of the estimate, for your return of ``status`` or the spouse's separate one. ``ssns`` as in _eic;
         ``open_too``: with everybody for whom _qualifies leaves it open."""
         filers = self.people if status == _JOINT else (self.people[spouse],)
-        facts = FilerFacts(claim=NOBODY if status == _JOINT else self._claim(self.people[spouse]), blind=sum(_value(p, "blind") is True for p in filers),
+        claim = NOBODY if status == _JOINT else self._claim(self.people[spouse])
+        facts = FilerFacts(claim=claim, blind=sum(_value(p, "blind") is True for p in filers),
                            home=poverty_line_of(homes(self.profile, self.year)), care_persons=self.care_persons,
                            immigrant=any(_value(p, "us_person") is False or _value(p, "lpr_start") for p in filers),
                            exempt_pay=0 if spouse else self.exempt_pay,
-                           eic_none=status != _JOINT and _value(self.people[0], "eic_child_of_another") is True and not spouse
-                           and _value(self.people[0], "eic_other_has_to_file") is not False)
+                           eic_none=status != _JOINT and not spouse and self._somebody_elses_child(claim))
         if spouse or not self.listed:   # the dependents are on your return
             return facts
         counted, at_home = ([on or on is None and open_too for on in found]
@@ -358,6 +359,14 @@ class FilerView:
             child_ssns=ssns and any(d.has_ssn is None for d in self.dependents), apart=apart_with_a_child(self.profile, self.year),
             care_alone=status == "married_filing_separately" and self._care_alone,
             separated=apart and any(on and d.lived_with_you for d, on in zip(self.listed, at_home)))
+
+    def _somebody_elses_child(self, claim: int) -> bool:
+        """You count as another person's qualifying child for the earned income credit. Not recorded: likely where somebody can
+        claim you and you are under 24, the oldest a student can be for it (IRC 152(c)(3))."""
+        said = _value(self.people[0], "eic_child_of_another")
+        if said is None:
+            return claim >= CLAIMABLE and (self.born is None or self.year - self.born.year < 24)
+        return said and _value(self.people[0], "eic_other_has_to_file") is not False
 
     @staticmethod
     def _claim(person: Any) -> int:
@@ -425,7 +434,8 @@ class FilerView:
             if facts.claim == CLAIMABLE:
                 better = better._replace(claim=LIMITED if _value(me, "claimant_has_to_file") is None else CLAIMABLE,
                                          scholarship=self.income.other_income > 0)
-            better = better._replace(eic_none=facts.eic_none and _value(me, "eic_other_has_to_file") is not None)
+            better = better._replace(eic_none=facts.eic_none and None not in (
+                _value(me, "eic_child_of_another"), _value(me, "eic_other_has_to_file")))
         return [end for end in (worse, better) if end != facts]
 
     @staticmethod
@@ -659,9 +669,17 @@ class FilerView:
             notes.append(f"Somebody claims you as a dependent for {year} (identity.claimed_on_another_return). So your standard deduction "
                          "is limited, and the credits for dependents and education, the student loan interest and an earned income "
                          "credit without a child are not yours.")
+        child_of = _value(self.people[0], "eic_child_of_another")
         if facts.eic_none:
             alone = price(facts._replace(eic_none=False)).bottom
-            if alone != point.bottom:
+            if alone != point.bottom and child_of is None:
+                notes.append(
+                    "With a child of your own the earned income credit does not ask whether somebody can claim you. It asks whether "
+                    "you count as another person's child: younger than a parent or relative in whose home you lived for more than "
+                    "half of the year, and under 19, a full-time student under 24, or permanently and totally disabled (IRC "
+                    "32(c)(1)(B)). That is not recorded (identity.eic_child_of_another), so no such credit is counted. If you do not, "
+                    f"the estimate comes to {say(alone)}. {_HELD}")
+            elif alone != point.bottom:
                 notes.append(
                     "You count as somebody else's child for the earned income credit (identity.eic_child_of_another), so none is counted "
                     "(IRC 32(c)(1)(B))." + (
@@ -670,7 +688,7 @@ class FilerView:
                     ) * (_value(self.people[0], "eic_other_has_to_file") is None))
         marketplace = self.income.aca_slcsp > 0 or self.income.aca_aptc > 0
         if claimable:
-            free = price(facts._replace(claim=LIMITED))
+            free = price(facts._replace(claim=LIMITED, eic_none=facts.eic_none and (child_of is not None or bool(files))))
             if free.bottom != point.bottom and files:
                 notes.append(
                     "Somebody who has to file can claim you as a dependent (identity.claimed_as_dependent), so this estimate counts "

@@ -204,11 +204,36 @@ def test_a_young_parent_whose_own_parents_need_not_file():
     claimable = dict(claimed_as_dependent=True, claimed_on_another_return=False)
     assert figures(**claimable) == (500, 500, 6_528)
     assert figures(**claimable, claimant_has_to_file=False) == (6_528,) * 3
-    assert figures(**claimable, claimant_has_to_file=True) == (500,) * 3
+    # Who has to file ends the credit for dependents alone; the 4,328 hang on another question, which is open here.
+    assert figures(**claimable, claimant_has_to_file=True) == (500, 500, 4_828)
     # The same for the earned income credit alone (IRC 32(c)(1)(B); p. 42, Step 3, question 6).
     assert figures(eic_child_of_another=True) == (2_200, 2_200, 6_528)
     assert figures(eic_child_of_another=True, eic_other_has_to_file=True) == (2_200,) * 3
     assert figures(eic_child_of_another=True, eic_other_has_to_file=False) == figures() == (6_528,) * 3
+
+
+@pytest.mark.parametrize("year, kid", [(2025, "2023-05-05"), (2026, "2024-05-05")])
+@pytest.mark.parametrize("status", ["single", HOH])
+def test_a_young_parent_whom_somebody_can_claim_as_a_relative(year, kid, status):
+    # Instructions for Form 1040 (2025), p. 41, Step 3, question 6: with a child it counts only whether the filer is "a qualifying
+    # child of another person". Whether somebody can claim them is question 6 of Step 4, "Filers Without a Qualifying Child", p. 42
+    # (Pub. 596 (2025), Rule 10, p. 16). 22 years old, no student, 5,000 of pay: 34% x 5,025 = 1,708.50, in both years.
+    def estimate(age=22, **me):
+        me = dict(claimed_as_dependent=True, claimant_has_to_file=True) | me
+        return _estimate(_filer(status, _kid(kid), born=f"{year - age}-03-03", me=me), year, wages=5_000)
+    assert _figures(estimate(eic_child_of_another=False)) == _figures(estimate(age=24)) == (1_709,) * 3
+    assert _figures(estimate(eic_child_of_another=False, claimed_on_another_return=True)) == (1_709,) * 3
+    assert _figures(estimate(eic_child_of_another=True, eic_other_has_to_file=True)) == (0,) * 3
+    assert _figures(estimate(eic_child_of_another=True, eic_other_has_to_file=False)) == (1_709,) * 3
+    # Not recorded: many filers under 24 live with a parent, so none is counted, and the range and a sentence have it.
+    est = estimate()
+    assert _figures(est) == (0, 0, 1_709) and _says(est, "identity.eic_child_of_another", "is not recorded", "$1,709")
+
+
+def test_a_filer_without_a_child_whom_somebody_can_claim_has_no_earned_income_credit():
+    # Step 4, question 6, p. 42: nobody's qualifying child, and still no credit. 25 is the first age for it. 5,000 of pay: 0.
+    me = dict(claimed_as_dependent=True, claimant_has_to_file=True, eic_child_of_another=False)
+    assert _figures(_estimate(_filer("single", born="1999-03-03", me=me), 2025, wages=5_000)) == (0,) * 3
 
 
 # ── Form 1040-NR ─────────────────────────────────────────────────────────────

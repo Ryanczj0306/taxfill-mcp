@@ -445,6 +445,10 @@ person checks, signs and files.
     now says that the table in the Instructions for Form 8959 prints 200,000.
   - *A young parent whose own parents need not file* keeps the credits (`identity.claimant_has_to_file`, `eic_other_has_to_file`): 22
     years old, a child of 2, 14,000 of pay, 500 withheld: 500 back, now 6,528 (IRC 152(b)(1), 32(c)(1)(B)).
+  - *A parent under 24 whom somebody can claim as a relative.* With a child of their own the earned income credit asks only whether
+    the parent counts as somebody else's child (`identity.eic_child_of_another`), not whether they can be claimed. 22 years old, no
+    student, a child of 2, 5,000 of pay: with that answer no, 0 back, now 1,709 in 2025 and 2026; without an answer the range now goes
+    up to 1,709 and a sentence says why (Instructions for Form 1040 (2025), p. 41, Step 3; Pub. 596 (2025), Rule 10).
   - *Form 1040-NR.* The country of the home decides about the dependents, not the passport (`residency_facts.home_country`): from
     Brazil with a home in Mexico, a child, 30,000 of pay, 4,000 withheld: 635 back, now 2,835 (Pub. 519, chapter 5).
   - *What the amounts have to be* is said in the answer and at the fields: interest only on a student loan of your own; tuition of a school
