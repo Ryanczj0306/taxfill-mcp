@@ -713,6 +713,9 @@ person checks, signs and files.
     (IRC 164(b)(6)). With $150,000 of wages and $28,000 of property tax the refund was $1,050 too high ($6,587, now $5,537). From
     2026 on mortgage insurance is cut from an income of $50,000 (IRC 163(h)(3)(E)). The question about a mortgage names the limit
     of $375,000 for these people too.
+  - *The standard deduction* is zero when the spouse itemizes on an own return, for example with Form 1040-NR (IRC 63(c)(6)(A) and (g)).
+    The page asks about it now. With $60,000 of wages and one child $1,337 come back for 2025 instead of $4,175. Nothing changes
+    after six months apart with an own child at home.
   - *Additional Medicare Tax* (Form 8959) starts at $125,000 of pay beside a nonresident spouse in the home, not at $200,000 (IRC
     3101(b)(2)(B)). With $150,000 of wages $225 were missing. Boxes 5 and 6 of Form W-2 are asked for from there on.
   - *Net investment income tax* (Form 8960) starts at an income of $125,000 for the same people (26 CFR 1.1411-2(a)(2)(iii)(A); the

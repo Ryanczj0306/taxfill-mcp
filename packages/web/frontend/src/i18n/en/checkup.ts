@@ -312,6 +312,8 @@ export const checkup = {
     "You are married and file without your spouse, so a loss from sales lowers your other income by at most $1,500 a year. Schedule D names this limit only for Married filing separately. Going by those words alone, you could use {amount} this year. What is not used goes on to next year.",
   "note.itemized_limits_while_married":
     "You are married and file without your spouse, so two limits among the itemized deductions are half as high: the one for state and local taxes and, from 2026 on, the income from which mortgage insurance counts less. The instructions for Schedule A name these limits only for Married filing separately. Going by those words alone, your itemized deductions could be up to {amount}.",
+  "note.standard_deduction_while_married":
+    "There is no standard deduction here, because your spouse itemizes. For this rule the law still sees you as married and filing without your spouse, although your filing status is Head of household. The form names the rule only for Married filing separately. Going by those words alone, the standard deduction would be {amount}.",
   "note.medicare_tax_limit_while_married":
     "The Additional Medicare Tax (Form 8959) starts at $125,000 of pay here, because for this tax the law still sees you as married and filing without your spouse. The form itself lists $200,000 for Head of household. With that limit the tax would be {amount} lower.",
   "note.investment_tax_limit_while_married":

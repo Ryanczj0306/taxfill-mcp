@@ -589,6 +589,35 @@ def test_investment_tax_beside_a_nonresident_spouse(tmp_path, year, back):
     assert not told(done, "investment_tax_limit_after_living_apart")
 
 
+@both(1337, 1351)
+def test_a_nonresident_spouse_who_itemizes_leaves_no_standard_deduction(tmp_path, year, back):
+    # Zero for "a married individual filing a separate return where either spouse itemizes deductions", and "marital status shall be
+    # determined under section 7703": IRC 63(c)(6)(A) and (g). 60,000 as head: 1,700 + 12% x 43,025 = 6,863 with the row's middle.
+    # 2026: 1,770 + 12% x 42,325 = 6,849. Less 2,200. The form names married filing separately alone: 23,625 (24,150).
+    theirs = {"taxpayer.spouse_itemizes": True}
+    done, got, seen = worked(tmp_path / "home", head_beside_a_spouse_abroad(year, wages=60000, says=theirs))
+    assert (done.filing_status, got, done.forms["f1040"]["12e"].amount) == ("head_of_household", back, 0)
+    assert "12b" in done.boxes["f1040"] and "taxpayer.apart_last_six_months" in seen
+    assert told(done, "standard_deduction_while_married") == [{"amount": {2025: 23625, 2026: 24150}[year]}]
+    # Their own costs count then, however small: 20,000 of mortgage interest leave 40,000 -> 1,700 + 12% x 23,025 = 4,463; 2026:
+    # 1,770 + 12% x 22,325 = 4,449.
+    done, got, _ = worked(tmp_path / "costs", itemizing(head_beside_a_spouse_abroad(year, wages=60000, says=theirs), 20000))
+    assert (got, done.forms["f1040"]["12e"].amount) == ({2025: 3737, 2026: 3751}[year], 20000)
+    # Six months apart with the own child: not married for this rule.
+    done, got, _ = worked(tmp_path / "apart", head_beside_a_spouse_abroad(year, wages=60000, says={**theirs, **APART}))
+    assert got == {2025: 4175, 2026: 4249}[year] and "12b" not in done.boxes["f1040"]
+    assert not told(done, "standard_deduction_while_married")
+
+
+def test_how_the_spouse_deducts_is_asked_only_where_it_counts(tmp_path):
+    _, _, seen = worked(tmp_path / "home", head_beside_a_spouse_abroad(2025, wages=60000))
+    assert "taxpayer.spouse_itemizes" in seen and "taxpayer.apart_last_six_months" not in seen
+    for name, given in (("apart", head_beside_a_spouse_abroad(2025, wages=60000, says=APART)),
+                        ("citizen", head_beside_a_spouse_abroad(2025, wages=60000, says=APART, spouse="citizen")),
+                        ("alone", person(row("child", "2016-05-05"), wages=60000))):
+        assert "taxpayer.spouse_itemizes" not in worked(tmp_path / name, given)[2], name
+
+
 @both(2415, 2495)
 def test_a_senior_with_a_husband_abroad(tmp_path, year, back):
     # 60,000 at 67, with a grandchild: 23,625 + 2,000 leaves 34,375 -> 1,700 + 12% x 17,375 = 3,785, less 2,200. 2026: 24,150 +

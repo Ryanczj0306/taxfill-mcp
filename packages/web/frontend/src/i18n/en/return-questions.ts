@@ -138,8 +138,8 @@ export const returnQuestions = {
   "q.spouse_itemizes.name": "How your spouse deducts",
   "q.spouse_itemizes.prompt": "Does your spouse itemize deductions on a separate {year} return?",
   "q.spouse_itemizes.help":
-    "To itemize is to list costs one by one, such as state tax and gifts, in place of the standard deduction. Schedule A with your spouse’s return means yes.",
-  "q.spouse_itemizes.why": "On separate returns, if one spouse itemizes, the other cannot take the standard deduction.",
+    "To itemize is to list costs one by one, such as state tax and gifts, in place of the standard deduction. Schedule A with your spouse’s return means yes, also with Form 1040-NR. A spouse who files no US return does not itemize.",
+  "q.spouse_itemizes.why": "If a couple does not file jointly and one spouse itemizes, the other cannot take the standard deduction.",
   "q.community_property_state.name": "Community property state",
   "q.community_property_state.prompt": "While married in {year}, did you live in a community property state?",
   "q.community_property_state.help":

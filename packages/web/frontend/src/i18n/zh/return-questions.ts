@@ -117,8 +117,8 @@ export const returnQuestions: Record<keyof typeof english, string> = {
   "q.spouse_itemizes.name": "配偶用哪种扣除",
   "q.spouse_itemizes.prompt": "你的配偶单独报 {year} 年的税时，用的是分项扣除（Itemized deductions）吗？",
   "q.spouse_itemizes.help":
-    "分项扣除就是把州税、捐款等支出一项一项列出来，代替标准扣除。配偶的报税表里如果有 Schedule A，就选“是”。",
-  "q.spouse_itemizes.why": "夫妻分报时，只要一方用分项扣除，另一方就不能用标准扣除。",
+    "分项扣除就是把州税、捐款等支出一项一项列出来，代替标准扣除。配偶的报税表里如果有 Schedule A，就选“是”，Form 1040-NR 也一样。配偶如果不用报美国的税，就选“否”。",
+  "q.spouse_itemizes.why": "夫妻没有合报时，只要一方用分项扣除，另一方就不能用标准扣除。",
   "q.community_property_state.name": "夫妻共同财产州",
   "q.community_property_state.prompt":
     "{year} 年已婚期间，你有没有住在实行夫妻共同财产制的州（Community property state）？",

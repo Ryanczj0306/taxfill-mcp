@@ -331,6 +331,9 @@
    ],
    "social_security_withheld_while_exempt": [],
    "spouse_must_itemize_too": [],
+   "standard_deduction_while_married": [
+    "amount"
+   ],
    "state_refund_not_taxed": [],
    "state_tax_on_exempt_wages_left_out": [],
    "student_loan_interest_needs_a_joint_return": [

@@ -101,7 +101,11 @@ def deduction(w: Work, items: dict[str, Decimal], w2s: list[Any]) -> None:
     """Form 1040 line 12e: the standard deduction, or Schedule A when it is larger or when a spouse itemizes. Without Schedule
     A gifts of money count too from 2026 on, on line 12f."""
     s, f = w.s, "f1040"
-    forced = w.status == SEPARATE and bool(w.need("spouse_itemizes"))
+    # Zero for "a married individual filing a separate return where either spouse itemizes deductions", with "marital status ...
+    # determined under section 7703": IRC 63(c)(6)(A) and (g). Line 12b names married filing separately alone. Whether the couple
+    # lived apart is asked only after a yes.
+    apart = w.home_child and w.says("apart_last_six_months")
+    forced = without_spouse(w) and (w.status == SEPARATE or not apart) and bool(w.need("spouse_itemizes")) and still_married(w)
     claimed = can_be_claimed(w)
     for person in claimed:
         s.tick(f, f"12a.{'you' if person == 'taxpayer' else 'spouse'}_dependent")
@@ -111,7 +115,10 @@ def deduction(w: Work, items: dict[str, Decimal], w2s: list[Any]) -> None:
     standard, cited = standard_deduction(w.year, w.status, old, blind, claimed=bool(claimed), earned=s.amount(f, "1z"))
     if forced:
         s.tick(f, "12b")
-    if _itemize(w, items, w2s, 0 if forced else standard, forced):
+    itemized = _itemize(w, items, w2s, 0 if forced else standard, forced)
+    if forced and w.status != SEPARATE and standard > s.amount(f, "12e"):
+        w.note("standard_deduction_while_married", amount=standard)
+    if itemized:
         return
     if forced:
         s.put(f, "12e", 0, "law", "standard_deduction", [answer("taxpayer.spouse_itemizes")], [w.cite("deduction_line")])
