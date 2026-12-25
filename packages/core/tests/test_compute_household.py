@@ -644,6 +644,60 @@ def test_a_blind_parent_beside_a_nonresident_spouse(tmp_path, year, back):
     assert got == back + 48 and not told(done, "age_amount_while_married")
 
 
+def grown_child(year, *more, says=None, spouse="abroad", people=(), status="head_of_household", **given):
+    """60,000 of wages, six months apart, and at home a child of 30 without income, whom the filer supports."""
+    return person(row("child", f"{year - 30}-05-05"), *people, year=year, wages=60000, marital="married", spouse=spouse, status=status,
+                  more=more, says={**APART, **(says or {})}, **given)
+
+
+@both(2475, 2549)
+@pytest.mark.parametrize("spouse", ["citizen", "abroad"])
+def test_a_grown_child_who_is_a_dependent_makes_a_parent_unmarried_after_six_months_apart(tmp_path, year, back, spouse):
+    # IRC 7703(b)(1) asks for "a child (within the meaning of section 152(f)(1)) with respect to whom such individual is entitled to a
+    # deduction ... under section 151", not for a qualifying child: "You can claim this child as your dependent", Instructions for
+    # Form 1040 (2025), p. 15. 36,375 as head: 4,025, less 500. 2026: 35,850 -> 3,951, less 500.
+    result, *_ = answered(tmp_path / "open", grown_child(year, spouse=spouse, status=None), stop=("filing_status",))
+    assert "head_of_household" in result.statuses
+    done, got, _ = worked(tmp_path / "head", grown_child(year, spouse=spouse, says={"taxpayer.spouse_itemizes": True}))
+    assert (done.filing_status, got) == ("head_of_household", back) and "12b" not in done.boxes["f1040"]
+    # Unmarried for student loan interest too: 12% of 2,000 more.
+    done, got, _ = worked(tmp_path / "loan", grown_child(year, ("1098-E", {"1": "2000.00"}), spouse=spouse))
+    assert got == back + 240 and not told(done, "student_loan_interest_needs_a_joint_return")
+
+
+@pytest.mark.parametrize("says", [
+    {"dependent_1.income_under_limit": False}, {"dependent_1.lived_with_you": False}, {"dependent_1.can_be_claimed": False},
+    {"taxpayer.paid_home_cost": False}, {"taxpayer.apart_last_six_months": False},
+    {"dependent_1.paid_most_support": False, "dependent_1.multiple_support": True}])
+def test_a_grown_child_who_leaves_the_parent_married(tmp_path, says):
+    result, *_ = answered(tmp_path, grown_child(2025, spouse="citizen", says=says), stop=("filing_status",))
+    assert [p.params["question"] for p in result.problems] == ["filing_status"]
+    assert result.statuses == ["married_filing_jointly", "married_filing_separately"]
+
+
+@pytest.mark.parametrize("nephew", [False, True])
+def test_a_child_supported_by_several_beside_a_nephew(tmp_path, nephew):
+    # The deduction of section 151 is the filer's by the agreement (IRC 152(d)(3)), so the child makes the filer unmarried. The
+    # household for the status needs somebody else: IRC 2(b)(3)(B)(ii).
+    several = {"dependent_1.paid_most_support": False, "dependent_1.multiple_support": True}
+    kin = [row("niece_or_nephew", "2016-05-05")] if nephew else []
+    result, *_ = answered(tmp_path, grown_child(2025, spouse="citizen", says=several, people=kin), stop=("filing_status",))
+    assert [p.params["question"] for p in result.problems] == ([] if nephew else ["filing_status"])
+    assert ("head_of_household" in result.statuses) == nephew
+
+
+@pytest.mark.parametrize("year,back", [(2025, 4775), (2026, 5299)])
+def test_care_for_a_grandchild_after_six_months_apart(tmp_path, year, back):
+    # "The principal place of abode of a qualifying individual", who need not be an own child: IRC 21(e)(4). As head 4,175 (4,249)
+    # and 20% of 3,000; for 2026 35%: 50% less one point for each 2,000 above 15,000, but not below 35% (IRC 21(a)(2)).
+    says = {"dependent_1.care_expenses": 3000, "dependent_1.care_paid_to_family": 0, **APART}
+    for name, more, right in (("apart", {}, back), ("home", {"taxpayer.apart_last_six_months": False}, {2025: 4175, 2026: 4249}[year])):
+        given = head_beside_a_spouse_abroad(year, wages=60000, kid=False, says={**says, **more})
+        given[0]["income_documents"].append({"kind": "dependent care statement", "status": "missing", "provenance": TOLD})
+        done, got, _ = worked(tmp_path / name, given)
+        assert got == right and ("care_credit_needs_a_joint_return" in notes(done)) == (name == "home")
+
+
 @both(1762, 1812)
 def test_the_box_on_line_27c_beside_a_nonresident_spouse_in_the_home(tmp_path, year, back):
     # Married and not apart: no credit without a joint return (IRC 32(d)). The spouse's residency brings the box (p. 44).

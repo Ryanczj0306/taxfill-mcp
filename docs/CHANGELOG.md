@@ -728,6 +728,12 @@ person checks, signs and files.
     the $88,100 and $90,100 that the form lists for every head of household (IRC 55(b)(1)(C) and 55(d)(1)). TaxFill does not work
     out this tax. It gave a figure without a word, and now it stops and says why: with one child and the standard deduction from
     about $163,000 of wages for 2025 and $161,000 for 2026. On $190,000 of wages the tax is $591 more for 2025 and $583 for 2026.
+  - *Six months apart with a grown child:* any own child at home who is a dependent makes somebody unmarried, not only one under 19 or a
+    student (IRC 7703(b)(1); Instructions for Form 1040 (2025), p. 15). With $60,000 of wages and a child of 30 without income, Head of
+    household was not offered beside a citizen spouse: $2,475 back for 2025 instead of $1,425 on a separate return. Beside a
+    nonresident spouse who itemizes the standard deduction was 0, and $363 were owed.
+  - *Child care after six months apart* counts for any person whose care brings the credit, for example a grandchild, also beside a
+    nonresident spouse (IRC 21(e)(4)). It wanted an own child: $600 more back with $60,000 of wages and $3,000 of care for 2025.
   What to do: open the check again. If your case is here, look at the line that is named, also on a return you have sent.
 - **Child care for a child who is no citizen, national or tax resident no longer stops the return.** Such costs bring no credit, and
   since the check of the family questions they are not counted ($4,775 back on $60,000 of wages with $3,000 of care for another
