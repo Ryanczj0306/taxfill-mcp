@@ -13,7 +13,7 @@ export const returnQuestions: Record<keyof typeof english, string> = {
   "q.claimed_as_dependent.prompt": "{year} 年，别人（比如父母）能不能把你报成受抚养人（Dependent）？",
   "q.claimed_as_dependent.prompt.spouse": "{year} 年，别人能不能把你的配偶报成受抚养人（Dependent）？",
   "q.claimed_as_dependent.help":
-    "受抚养人就是靠别人供养的人。这里问的是“能不能”，就算对方没有这么报也算。常见的情况是：父母在美国报税，孩子不到 19 岁，或者不到 24 岁而且是全日制学生，和父母住在一起，自己负担的开销不超过一半。在外地上学的时间也算和父母同住。",
+    "受抚养人就是靠别人供养的人。这里问的是“能不能”，就算对方没有这么报也算。如果你不到 19 岁，或者不到 24 岁而且是全日制学生，和父母同住，自己的钱负担的开销不超过一半，那么在美国报税的父母一般可以申报你。在外地上学的时间也算和父母同住。奖学金不算你自己的钱。不确定就问问他们。",
   "q.claimed_as_dependent.why": "能被别人报成受抚养人的人，标准扣除可能更少，有些抵免也不能用。",
   "q.claimed_on_another_return.name": "别人有没有真的这样报",
   "q.claimed_on_another_return.prompt": "有没有人真的在 {year} 年的报税表上把你列为受抚养人？",
@@ -350,6 +350,8 @@ export const returnQuestions: Record<keyof typeof english, string> = {
   "q.itemized_amounts.option.personal_property_tax": "按价值每年收的汽车税等财产税",
   "q.itemized_amounts.option.mortgage_interest": "房贷利息",
   "q.itemized_amounts.option.charity": "给美国慈善机构的捐款",
+  "q.itemized_amounts.option.charity.hint":
+    "给某个人的钱（包括网上筹款）、给政党的钱、给国外组织的钱都不算。得到了回报的部分要减掉。一笔满 250 美元的，需要慈善机构的书面证明。",
   "q.itemized_amounts.option.medical": "自己付的医疗和牙科费用",
   "q.itemized_amounts.option.other": "其他可以扣除的支出",
   "q.mortgage_fully_deductible.name": "房贷的用途",
@@ -408,7 +410,7 @@ export const returnQuestions: Record<keyof typeof english, string> = {
   "q.interest_adjustments.name": "利息的特殊情况",
   "q.interest_adjustments.prompt": "你的利息里，有没有需要调整的情况？",
   "q.interest_adjustments.help":
-    "比如：其中一部分属于别人；在两次付息之间买了债券；你卖了房子，买方在向你付利息。普通的银行利息选“否”。",
+    "比如：其中一部分属于别人；在两次付息之间买了债券，或者买入价高于债券面值；你卖了房子，买方在向你付利息。普通的银行利息选“否”。",
   "q.interest_adjustments.why": "这些金额有专门的填法，TaxFill 不支持。",
   "q.dividend_adjustments.name": "股息的特殊情况",
   "q.dividend_adjustments.prompt": "你的股息里，有没有需要调整的情况？",

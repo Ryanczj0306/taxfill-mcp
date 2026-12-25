@@ -579,6 +579,8 @@ person checks, signs and files.
     the car secures it; a full-time student is not one of an online-only school; a scholar paid only from abroad can have more years
     without counting days; boxes 2b to 2d of Form 1099-DIV need an adjustment.
   - *Box 5 of Form 1099-DIV*, common with index funds, is worked out on Form 8995 for 2025. It stopped the return.
+  - *Smaller words*: gifts to one person do not count; a payment marked for an extension is a request for more time; a CP2000 only
+    proposes a change; a scholarship is not a student's own money when parents ask whether they can claim them.
   - *Unlisted end of the questions entry*
 
 ### Not in this release

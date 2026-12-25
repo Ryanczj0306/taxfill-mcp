@@ -13,7 +13,7 @@ export const returnQuestions = {
   "q.claimed_as_dependent.prompt": "Can someone else, such as a parent, claim you as a dependent for {year}?",
   "q.claimed_as_dependent.prompt.spouse": "Can someone else claim your spouse as a dependent for {year}?",
   "q.claimed_as_dependent.help":
-    "A dependent is someone another person supports. It matters whether they can, even if they did not do it. Often this is a parent who files a US return, for a child under 19, or under 24 and a full-time student, who lives with them and does not pay more than half of the own costs. Time away at school counts as living with them.",
+    "A dependent is someone another person supports. It matters whether they can, even if they did not do it. If you were under 19, or under 24 and a full-time student, a parent who files a US return can usually claim you when your home is with them and your own money paid no more than half of your costs. Time away at school counts as living with them. A scholarship does not count as your own money. Ask them if you are not sure.",
   "q.claimed_as_dependent.why":
     "The standard deduction can be smaller for someone who can be claimed, and some credits are not allowed.",
   "q.claimed_on_another_return.name": "Whether someone did claim you",
@@ -405,6 +405,8 @@ export const returnQuestions = {
   "q.itemized_amounts.option.personal_property_tax": "Yearly tax on the value of a car or other property",
   "q.itemized_amounts.option.mortgage_interest": "Interest on a home mortgage",
   "q.itemized_amounts.option.charity": "Gifts to US charities",
+  "q.itemized_amounts.option.charity.hint":
+    "Leave out money for one person, also through an online collection, for a political party, or for an organization abroad. Take off what you got in return. From $250 on, you need a letter from the charity.",
   "q.itemized_amounts.option.medical": "Medical and dental costs you paid yourself",
   "q.itemized_amounts.option.other": "Another deductible cost",
   "q.mortgage_fully_deductible.name": "What the mortgage was for",
@@ -471,7 +473,7 @@ export const returnQuestions = {
   "q.interest_adjustments.name": "Special cases of interest",
   "q.interest_adjustments.prompt": "Does any of your interest need an adjustment?",
   "q.interest_adjustments.help":
-    "For example: some of it belongs to someone else, you bought a bond between interest dates, or a buyer pays you interest on a home you sold. For ordinary bank interest the answer is no.",
+    "For example: some of it belongs to someone else, you bought a bond between interest dates or for more than its face value, or a buyer pays you interest on a home you sold. For ordinary bank interest the answer is no.",
   "q.interest_adjustments.why": "These amounts are entered in a special way that TaxFill does not cover.",
   "q.dividend_adjustments.name": "Special cases of dividends",
   "q.dividend_adjustments.prompt": "Does any of your dividends need an adjustment?",

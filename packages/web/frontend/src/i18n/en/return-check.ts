@@ -615,7 +615,7 @@ export const returnCheck = {
   "history.filed_on": "When did you send the return?",
   "history.filed_on_help":
     "For an electronic return, the day it was sent: the confirmation from the tax program shows it as the electronic postmark. It can be some days before the IRS accepted it. For paper, the day you mailed it.",
-  "history.extended": "Did you ask for more time to file (Form 4868)?",
+  "history.extended": "Did you ask for more time to file, with Form 4868 or with a payment marked for an extension?",
   "history.joint_statement": "Did this joint return, or one of an earlier year, have the signed statement?",
   "history.joint_statement_help":
     "A couple in which one spouse is not a US citizen or tax resident can file together only with a statement that both sign. It says that both choose to be treated as US residents (section 6013). It goes only with the joint return of the first year. If you sent it then and did not end the choice, the answer is yes.",
@@ -636,7 +636,8 @@ export const returnCheck = {
   "history.refund_difference.not_yet_issued": "It has not been paid yet",
   "history.refund_difference.other": "Another reason, or I do not know",
   "history.irs_changed": "Did the IRS change your return?",
-  "history.irs_changed_help": "You would have had a letter, for example notice CP11, CP12 or CP2000.",
+  "history.irs_changed_help":
+    "You would have had a letter, for example notice CP11 or CP12. A CP2000 only proposes a change, so answer no until it is settled.",
   "history.amended_before": "Did you already amend this return (Form 1040-X)?",
   "history.adjusted": "The figures after that change",
   "history.adjusted.total_tax": "Total tax after the change",

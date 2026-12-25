@@ -498,7 +498,7 @@ export const returnCheck: Record<keyof typeof english, string> = {
   "history.intro": "这些只有你知道。如果不确定，可以在 irs.gov 的个人账户里查看付款、退税和更改。",
   "history.filed_on": "你是哪天提交报税表的？",
   "history.filed_on_help": "网上报税填发送的那天：报税软件的确认信息里有“电子邮戳”（Electronic postmark）日期，它可能比国税局接受的日期早几天。纸质的填寄出的那天。",
-  "history.extended": "你有没有申请过延期报税（Form 4868）？",
+  "history.extended": "你有没有申请过延期报税？用 Form 4868，或者在网上付款时注明是延期，都算。",
   "history.joint_statement": "这次合报，或者以前某一年的合报，有没有附上签名的声明？",
   "history.joint_statement_help": "夫妻中有一位不是美国公民或税务居民时，要附上一份双方签名的声明，才能合报。声明里写明两个人都选择按美国税务居民处理（税法第 6013 条）。这份声明只需要附在第一次合报的那年。如果那年附过，之后也没有取消，就选“有”。",
   "history.paid": "提交时或之后，你有没有向国税局交过钱？",
@@ -517,7 +517,8 @@ export const returnCheck: Record<keyof typeof english, string> = {
   "history.refund_difference.not_yet_issued": "还没有发放",
   "history.refund_difference.other": "其他原因，或者不知道",
   "history.irs_changed": "国税局有没有改过你的报税表？",
-  "history.irs_changed_help": "如果改过，你会收到信，比如 CP11、CP12 或 CP2000 通知。",
+  "history.irs_changed_help":
+    "如果改过，你会收到信，比如 CP11 或 CP12 通知。CP2000 只是提出修改建议，还没有结果之前选“否”。",
   "history.amended_before": "你有没有更正过这份报税表（Form 1040-X）？",
   "history.adjusted": "更改之后的数字",
   "history.adjusted.total_tax": "更改后的全年应交税款",
