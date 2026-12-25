@@ -961,7 +961,7 @@ person checks, signs and files.
 - **`estimate_refund` and `intake_checklist` follow the same rules for a married head of household.** The figures now agree with the
   return calculator. Where the words of a form say something else, a sentence names both, and the range holds both.
   - *State and local taxes* count up to half the limit (IRC 164(b)(6)), also after living apart. With $150,000 of wages, a child and
-    $28,000 of property tax the message named the limit of $40,000. It is $20,000, and the range still goes up to the $6,587 of the
+    $28,000 of property tax the message named the limit of $40,000. It is $20,000, and the range still holds the figure by the
     form's words. Beside an itemized total that you enter, a sentence names the two half limits.
   - *The standard deduction* is zero when the spouse itemizes on an own return (IRC 63(c)(6)(A) and (g)), but not after six months
     apart with an own child at home. Where nobody gave the spouse's amounts, the estimate said nothing about it: with $60,000 of
@@ -976,6 +976,10 @@ person checks, signs and files.
   - *Net investment income tax after six months apart* from a nonresident spouse, with an own child at home, starts at $200,000 and not
     at $125,000 (IRC 1411(b)(2) with 7703(b)). With $130,000 of wages and $20,000 of interest $5,002 back, now $5,762. The other limit
     is named and in the range, because the regulation (26 CFR 1.1411-2(a)(2)(iii)(A)) does not speak of living apart.
+  - *The alternative minimum tax* (Form 6251) is worked out for 2025 and 2026 as far as the amounts entered go, for every filing
+    status: before, the estimate only said that it was not modeled. A married head of household has half of a couple's exemption (IRC
+    55(d)(1)): on $190,000 of wages $591 more tax for 2025 and $583 for 2026, and the range holds the exemption that the form lists.
+    Single with $100,000 of wages and a long-term gain of $700,000: $926 more. A nonresident's return is still without it.
   What to do: if this is you, ask for the estimate again.
 - **The checkup of a return that was sent gives the right reason for a deduction.** It said that itemized deductions "come to more"
   also where they are less, for example $6,000 against a standard deduction of $23,625 that is not open because the spouse itemizes

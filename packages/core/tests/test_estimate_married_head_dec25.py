@@ -40,24 +40,25 @@ def _head(year, *people, spouse=None, status=HOH, born="1985-06-01", me=(), **ho
 
 
 # ── state and local taxes ────────────────────────────────────────────────────
-@pytest.mark.parametrize("year, facts, point, high, half, whole", [
+@pytest.mark.parametrize("year, facts, point, said, high, half, whole", [
     # Wages 150,000, 25,000 withheld, 28,000 of property tax. 2025: 126,375 at 1,700 + 5,742 + 8,470 + 24% x 23,025 = 21,438,
-    # less 2,200, and 0.9% x 25,000 = 225 on Form 8959: 19,463. With all 28,000 itemized, 24% x 4,375 = 1,050 less.
-    # The high end has the 225 of Form 8959's words too.
-    (2025, {}, 5_537, 6_587, "$20,000", "$40,000"),
-    # 2026: 125,850 at 1,770 + 5,970 + 8,415 + 24% x 20,150 = 20,991, less 2,200, and 225. Itemized: 24% x 3,850 = 924 less.
-    (2026, {}, 5_984, 6_908, "$20,200", "$40,400"),
+    # less 2,200, and 0.9% x 25,000 = 225 on Form 8959: 19,463. With all 28,000 itemized 24% x 4,375 = 1,050 less, 20,388, but the
+    # alternative minimum tax is 26% x (150,000 - 68,500) = 21,190, so 248 less. High end: the 1,050 and the 225 by all forms' words.
+    (2025, {}, 5_537, 5_785, 6_812, "$20,000", "$40,000"),
+    # 2026: 125,850 at 1,770 + 5,970 + 8,415 + 24% x 20,150 = 20,991, less 2,200, and 225. Itemized: 24% x 3,850 = 924 less, but
+    # 26% x (150,000 - 70,100) = 20,774, so 217 less.
+    (2026, {}, 5_984, 6_201, 7_133, "$20,200", "$40,400"),
     # After six months apart, also beside a citizen, the half stays (IRC 164(b)(6) does not refer to section 7703), the 225 go.
-    (2025, dict(APART), 5_762, 6_812, "$20,000", "$40,000"),
-    (2025, dict(APART, spouse=_spouse()), 5_762, 6_812, "$20,000", "$40,000"),
+    (2025, dict(APART), 5_762, 6_812, 6_812, "$20,000", "$40,000"),
+    (2025, dict(APART, spouse=_spouse()), 5_762, 6_812, 6_812, "$20,000", "$40,000"),
 ])
-def test_half_the_limit_for_state_and_local_taxes(year, facts, point, high, half, whole):
+def test_half_the_limit_for_state_and_local_taxes(year, facts, point, said, high, half, whole):
     est = _estimate(_head(year, **facts), year, wages=150_000, federal_withholding=25_000, other_state_local_taxes=28_000,
                     spouse=IDLE)
-    assert _figures(est) == (point, point, high + 225 * (not facts)) and est.filing_status_used == HOH
+    assert _figures(est) == (point, point, high) and est.filing_status_used == HOH
     found = est.itemizing_comparison
     assert (found.deductible, found.limit) == (int(half[1:].replace(",", "")),) * 2
-    assert all(w in found.message for w in (f"limit of {half}", "IRC 164(b)(6)", f"By its words the limit is {whole}", f"about ${high:,}"))
+    assert all(w in found.message for w in (f"limit of {half}", "IRC 164(b)(6)", f"By its words the limit is {whole}", f"about ${said:,}"))
 
 
 def test_an_unmarried_head_of_household_has_the_whole_limit():
@@ -158,3 +159,41 @@ def test_the_law_at_the_point_and_the_words_of_the_form_in_the_range(year, facts
     est = _estimate(_head(year, **facts), year, **income, spouse=IDLE)
     assert _figures(est) == figures and (not words or _says(est, *words))
     assert words or not _says(est, "still married")
+
+
+# ── the alternative minimum tax ──────────────────────────────────────────────
+@pytest.mark.parametrize("year, status, spouse, income, tax, more", [
+    # IRC 55(d)(1): half of a couple's exemption "in the case of a married individual who files a separate return", by section
+    # 7703. Wages 190,000. Form 6251 adds the standard deduction back: 190,000 - 68,500 = 121,500, x 28% - 2,391 = 31,629. The
+    # regular tax on 166,375 is 15,912 + 24% x 63,025 = 31,038. 591 more. The form lists 88,100: 26,494, nothing to add.
+    (2025, HOH, _abroad(), dict(wages=190_000, spouse=IDLE), 31_038, 591),
+    # 2026: 190,000 - 70,100 = 119,900, x 26% = 31,174. 165,850: 16,155 + 24% x 60,150 = 30,591.
+    (2026, HOH, _abroad(), dict(wages=190_000, spouse=IDLE), 30_591, 583),
+    # From about 163,000 on (2025): 94,500 x 26% = 24,570 against 15,912 + 24% x 36,025 = 24,558. At 162,000 nothing.
+    (2025, HOH, _abroad(), dict(wages=163_000, spouse=IDLE), 24_558, 12), (2025, HOH, _abroad(), dict(wages=162_000, spouse=IDLE), 24_318, 0),
+    # Unmarried: the whole exemption.
+    (2025, HOH, None, dict(wages=190_000), 31_038, 0),
+    # Any status can meet it. Single, wages 100,000 and a long-term gain of 700,000. Line 4 is 800,000; the exemption is 88,100 -
+    # 25% x (800,000 - 626,350) = 44,687, so 755,313 are left, 55,313 of them pay: 26% = 14,381. The regular tax on 84,250 of pay is
+    # 5,578.50 + 22% x 35,800 = 13,455 (row 84,250 to 84,300). The gain bears 15% x 449,150 + 20% x 250,850 = 117,543 both ways.
+    (2025, "single", None, dict(wages=100_000, capital_gain_long=700_000), 130_998, 926),
+])
+def test_the_alternative_minimum_tax_is_a_row_of_its_own(year, status, spouse, income, tax, more):
+    if spouse is None:
+        profile = _filer(status, _kid(year), born="1985-06-01")
+    else:
+        profile = _head(year, status=status, spouse=spouse)
+    est = _estimate(profile, year, **{"federal_withholding": 40_000} | income)
+    assert (_amount(est, "income_tax"), _amount(est, "alternative_minimum_tax")) == (tax, more)
+    assert _says(est, "Form 6251 has $", "for every head of household", f"${more:,} higher") == (more > 0 and status == HOH)
+    assert any("Form 6251" in entry for entry in est.roadmap.returns_and_forms) == (more > 0)
+
+
+@pytest.mark.parametrize("told, more, low", [({"other_state_local_taxes": 45_000}, 332, 0), ({}, 0, -332)])
+def test_state_tax_in_an_itemized_total_counts_for_the_alternative_minimum_tax(told, more, low):
+    # Unmarried, wages 257,300, 60,000 itemized: 197,300 at 15,912 + 24% x 93,950 = 38,460. With the limit of 40,000 added back:
+    # 237,300 - 88,100 = 149,200, x 26% = 38,792. When nobody said what the total holds, the range has it.
+    est = _estimate(_filer(HOH, _kid(2025), born="1985-06-01"), 2025, wages=257_300, federal_withholding=50_000,
+                    itemized_deductions=60_000, **told)
+    assert (_amount(est, "income_tax"), _amount(est, "alternative_minimum_tax"), est.low - est.point) == (38_460, more, low)
+    assert _says(est, "does not allow the deduction for state and local taxes", "$332 lower") == (not told)

@@ -89,6 +89,7 @@ from taxfill_core.calc import (
     taxable_social_security,
     treaty_benefit,
 )
+from taxfill_core.compute.deductions import tentative_minimum_tax
 from taxfill_core.compute.w2 import same_name
 from taxfill_core.estimate_nra import (
     FLAT_TAX_SOURCE,
@@ -1366,6 +1367,7 @@ _LEDGER_SLOTS: dict[str, str] = {
     "additional_medicare_tax": _OPERAND,
     "niit": _OPERAND,
     "aptc_repayment": _OPERAND,
+    "alternative_minimum_tax": _OPERAND,
     "early_distribution_additional_tax": _OPERAND,
     "ira_excess_contribution_excise": _OPERAND,
     "nonresident_investment_tax": _OPERAND,        # IRC 871(a)(1)-(2), Schedule NEC: outside the brackets and the credits
@@ -4022,6 +4024,14 @@ _OPEN_FACTS = {
         "The law and the form differ on the Additional Medicare Tax of a head of household who is still married. The law starts at "
         "$125,000 of pay for every married person without a joint return (IRC 3101(b)(2)(B)), and this estimate follows it. Form "
         "8959 has $200,000 for every head of household. With that the result is {by}.",
+    "amt_55":
+        "The law and the form differ on the alternative minimum tax of a head of household who is still married. The law gives half "
+        "of a couple's exemption, ${amt_half:,} (IRC 55(d)(1)), and this estimate follows it. Form 6251 has ${amt_head:,} for every "
+        "head of household. With that the result is {by}.",
+    "amt_state_tax":
+        "You entered itemized deductions, and no state tax is recorded. The alternative minimum tax (Form 6251) does not allow the "
+        "deduction for state and local taxes. If your total holds as much of them as the limit allows, the result is {by}. Record "
+        "them (W-2 box 17 in w2s, or other_state_local_taxes).",
     "niit_apart":
         "The net investment income tax starts at an income of $200,000 here, because you lived apart from your spouse with your "
         "child at home, so the law does not take you as married (IRC 1411(b)(2) and 7703(b)). The regulation and the instructions "
@@ -4831,6 +4841,7 @@ def _forms_of_the_figure(
          "filing status, or Medicare tax was withheld above the regular rate."),
         (on & {"nonresident_investment_tax", "nonresident_social_security_tax"},
          "Schedule NEC (Form 1040-NR) — for the income taxed at a flat rate, such as dividends or Social Security benefits."),
+        ("alternative_minimum_tax" in on, "Form 6251 — the alternative minimum tax is in this estimate."),
         ("niit" in on, "Form 8960 — net investment income tax is in this estimate."),
         (on & {"early_distribution_additional_tax", "ira_excess_contribution_excise"}
          or any(item.early_exception_amount for p in people for item in p.retirement_distributions),
@@ -6052,7 +6063,7 @@ def _price(
 
     # JF7: the Schedule 1-A deductions, below AGI and after the deduction (P.L. 119-21). MAGI is AGI: the
     # estimator models none of Schedule 1-A Part I's add-backs (Puerto Rico, Form 2555, Form 4563).
-    sched1a_total = 0
+    sched1a_total = seniors_left = 0
     # Part V, for each filer of the return: 65 or older, and no recorded tax ID that is no Social Security number (IRC
     # 151(d)(5)(C)(ii) and (iv)). A number that is not recorded is assumed, and said.
     numbers = (income.education_ssn_taxpayer, income.education_ssn_spouse)
@@ -6080,6 +6091,7 @@ def _price(
             car_loan_interest=car_loan, seniors_qualifying=seniors, knowledge_dir=knowledge_dir,
         )
         sched1a_total = s1a.total_deduction
+        seniors_left = sum(p.deduction for p in s1a.parts if p.part == "V")
         citations.append(s1a.citation)
         if notes is not None:
             notes.update(said)
@@ -6097,7 +6109,7 @@ def _price(
             comp.append(_line("schedule_1a_deductions", label=f"Less: Schedule 1-A deductions ({where})",
                               amount=-sched1a_total))
 
-    taxable = max(0, agi - deduction - sched1a_total - nonitemizer)
+    taxable, qbi = max(0, agi - deduction - sched1a_total - nonitemizer), 0
     net_gain_preferential = max(0, lt + min(st, 0))  # Schedule D 'smaller of 15/16, floor 0'
     # IRC 199A as Form 8995 works it: 20% of the business profit less half the self-employment tax, within 20% of the
     # taxable income over the net capital gain. Above the year's threshold, or in a year whose pack carries no block, it
@@ -6210,8 +6222,36 @@ def _price(
                 )
             )
 
+    # Form 6251: the exemption in place of the standard deduction, or of the state and local tax on Schedule A, and of the
+    # deduction for seniors (lines 1a and 2a). What else can change the income there (line 2b on) is in no field here. It is a
+    # part of the tax that the credits pay (Schedule 2, line 2, and Form 1040, line 18).
+    amt = 0
+    amt_rule = getattr(credits_block, "alternative_minimum_tax", None)
+    if amt_rule and resident and taxable:
+        itemizes, back = label.startswith("Less: itemized deductions"), deduction
+        amt_status = _MFS if married_7703 else status
+        if itemizes:
+            known, block = _state_local_tax_paid(income), getattr(pack_tax, "salt_cap", None)
+            limit = _salt_limit(block, agi, _MFS if married_separate or married_7703 else status)[0] if isinstance(block, dict) else known
+            back = deduction if deduction <= known else min(known, limit)
+            if not known:   # the total can hold state tax, up to the limit
+                open_facts.add("amt_state_tax")
+                back = min(deduction, limit) if "amt_state_tax" in other_way else 0
+        if married_7703:   # a married head of household: Form 6251 has the exemption of an unmarried one
+            open_facts.add("amt_55")
+            amt_status = status if "amt_55" in other_way else _MFS
+        preferential = income.qualified_dividends + net_gain_preferential
+        amt = max(0, tentative_minimum_tax(
+            amt_rule, pack_tax.capital_gains_brackets, amt_status, agi - (deduction + sched1a_total + nonitemizer + qbi) + seniors_left + back,
+            preferential, max(0, taxable - preferential), brackets=status) - income_tax - ptc_repayment)
+        if amt:
+            citations.append(Citation(**amt_rule["citation"]))
+            comp.append(_line("alternative_minimum_tax", label="Plus: alternative minimum tax (Form 6251)", amount=amt))
+            if notes is not None:
+                notes.add("amt")
+
     # ── Nonrefundable credits (limited by the income tax and the repayment, floor 0) ──
-    remaining_tax = income_tax + ptc_repayment
+    remaining_tax = income_tax + ptc_repayment + amt
 
     # Foreign tax credit, before the others (Schedule 3 line 1): a small amount on interest and dividends needs no Form 1116
     # (IRC 904(j)). Nothing on the profile tells whether the conditions are met: not at the point, and in the high end.
@@ -8340,6 +8380,7 @@ def estimate_refund(
     year_pack = load_knowledge("federal", year, base_dir=knowledge_dir)
     own_itemized = (f"${income.itemized_deductions:,} recorded" if income.itemized_deductions and 0 not in by_treaty else
                     "none are recorded")
+    amt_exemption = (getattr(year_pack.credits, "alternative_minimum_tax", None) or {}).get("exemption", {})
     age_amounts = year_pack.tax.standard_deduction.additional_aged_or_blind
     itemize_head = (", also as head of household while you are still married (63(g)), although Form 1040 has that box only for "
                     "married filing separately") if "head_of_household" in outcomes else ""
@@ -8355,7 +8396,7 @@ def estimate_refund(
     open_notes = [_OPEN_FACTS[fact].format(
         by=f"${abs(by):,} {'lower' if by < 0 else 'higher'}", year=year, whom=whom, born=born_words, birth_year=year - 64,
         number=number, aotc_if=aotc_if, ptc_alien=ptc_alien, ptc_gap=ptc_gap, ptc_most=ptc_most, own_itemized=own_itemized,
-        w2_if=w2_if, w2_why=w2_why, age_each=age_amounts.married, age_chart=age_amounts.unmarried, itemize_head=itemize_head, treaty_pay=untold_pay[0].text if untold_pay[0] is not None else "",
+        w2_if=w2_if, w2_why=w2_why, amt_half=amt_exemption.get(_MFS, 0), amt_head=amt_exemption.get("head_of_household", 0), age_each=age_amounts.married, age_chart=age_amounts.unmarried, itemize_head=itemize_head, treaty_pay=untold_pay[0].text if untold_pay[0] is not None else "",
     ) for fact, by in open_facts.items()]
     open_notes += [pay.text for pay in untold_pay if pay is not None and not pay.amount]
     # Rules that no figure here holds, with what they can bring; and whether a refund can still be claimed at all.
@@ -9089,10 +9130,17 @@ def estimate_refund(
             candidate=not election and _confirmed_status(profile) != _MFJ,
             continuing_from=year - 1 if _prior_year_form(profile, year) == "1040_with_6013_election" else None,
         ))
+    amt_worked = bool(getattr(year_pack.credits, "alternative_minimum_tax", None)) and not nonresident and not dual
+    if "amt" in notes:
+        assumptions.append(
+            "The alternative minimum tax (Form 6251) is worked from the amounts you entered. It allows neither the standard deduction "
+            "nor state and local taxes, and has an exemption of its own. A row of its own shows it where it applies.")
     assumptions.append(
-        "Not modeled in this estimate, even where they apply to you: the alternative minimum tax, the lifetime learning credit "
-        "(the calc tool has it), the saver's credit for retirement contributions, a capital loss carried over from an earlier "
-        "year, and the limits on single itemized deductions."
+        "Not modeled in this estimate, even where they apply to you: "
+        + ("what only the alternative minimum tax counts, such as exercised incentive stock options" if amt_worked else
+           "the alternative minimum tax")
+        + ", the lifetime learning credit (the calc tool has it), the saver's credit for retirement contributions, a capital loss "
+        "carried over from an earlier year, and the limits on single itemized deductions."
     )
     assumptions.append("Before unclaimed credits that have no input here, such as the adoption credit.")
 

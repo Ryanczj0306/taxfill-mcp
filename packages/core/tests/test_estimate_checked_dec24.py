@@ -375,7 +375,8 @@ def _f2_spouse(year):
     (2025, 1985, {"dependent_care_expenses": 3_000, "dependent_care_persons": 1}, 1_337, 4_175, 4_775),
     (2025, 1985, {"student_loan_interest_paid": 2_000}, 1_337, 4_175, 4_415),
     # 166,375 taxable: 15,912 + 24% x 63,025 = 31,038; 0.9% above 125,000 = 585, and above 200,000 nothing (IRC 3101(b)(2)).
-    (2025, 1985, {"wages": 190_000, "federal_withholding": 40_000}, 4_907, 10_577, 11_162),
+    (2025, 1985, {"wages": 190_000, "federal_withholding": 40_000}, 4_907, 9_986, 11_162),
+    # While married also the alternative minimum tax with half the exemption (IRC 55(d)(1)): 121,500 x 28% - 2,391 = 31,629, 591 more.
     # The earned income credit before 2021 asked 7703 too (IRC 32(d) as it read then). 2019: 6,650 taxable, 668; the child
     # brings 668 and 1,332; EIC 3,526 - 15.98% x (25,025 - 19,030) = 2,568. 2020: 3,584 - 15.98% x (25,025 - 19,330) = 2,674.
     (2019, 1985, {"wages": 25_000, "federal_withholding": 1_000}, 274, 2_332, 4_900),
