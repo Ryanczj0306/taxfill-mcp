@@ -426,9 +426,9 @@ Checkup:       year, form_check, document_checks [DocumentCheck], arithmetic [Ar
                not_compared [NotCompared(form, line, code)], fica, deadlines [Deadline], totals,
                computed ComputedReturn|None (with lines 36 and 38 as filed), problems [Problem],
                unable [Unable(code, params)], residency
-FormCheck:     code, filed, expected, residency, conditions [code], filed_status, expected_status, statement (the filed
-               return needed the signed statement of section 6013), test_met_on (no return with the First-Year Choice
-               before this day), joint_choice_until (beside `joint_return_without_statement`), education_credit (the
+FormCheck:     code, filed, expected, residency, conditions [code], filed_status, expected_status, status_answers
+               [question key] (what keeps out the status on the return), statement (the filed return needed the signed
+               statement of section 6013), test_met_on (no return with the First-Year Choice before this day), joint_choice_until (beside `joint_return_without_statement`), education_credit (the
                amount beside `education_credit_not_open`), problems, citations
 DocumentCheck: check, code, params, lines, boxes, not_entered, as_filed, documents, difference, hints [Hint(code, params)],
                confirm, citations

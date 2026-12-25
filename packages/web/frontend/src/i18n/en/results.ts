@@ -114,6 +114,8 @@ export const results = {
   "results.first.recomputed": "Worked out again",
   "results.first.without_treaty": "Without the treaty",
   "results.first.with_treaty": "With the treaty",
+  "results.first.status_answer": "The filing status rests on this answer of yours. Please look at it again:",
+  "results.first.status_answers": "The filing status rests on these answers of yours. Please look at them again:",
   "results.first.paid": "paid",
   "results.first.refund": "refund",
   "results.first.owed": "to pay",

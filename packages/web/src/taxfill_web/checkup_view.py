@@ -498,7 +498,7 @@ def checkup(result: Checkup, record: FiledRecord, given: FiledReturn, facts: Che
         "form_check": {
             "code": check.code, "filed": check.filed, "expected": check.expected, "residency": check.residency,
             "conditions": check.conditions, "filed_status": check.filed_status, "expected_status": check.expected_status,
-            "statement": check.statement, "test_met_on": _day(check.test_met_on),
+            "status_answers": check.status_answers, "statement": check.statement, "test_met_on": _day(check.test_met_on),
             "choice_closed": None if check.choice_closed is None else _said(check.choice_closed),
             "joint_choice_until": _day(check.joint_choice_until), "education_credit": money(check.education_credit),
             "problems": [problem(p) for p in check.problems], "citations": _cited(check.citations)},

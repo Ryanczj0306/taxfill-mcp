@@ -107,6 +107,8 @@ export type CheckupView = {
     conditions: string[];
     filed_status: string | null;
     expected_status: string | null;
+    /** The answers that keep out the filing status on the return: "dependent_1.lived_with_you". */
+    status_answers: string[];
     /** The return that was sent needed the signed statement of section 6013. */
     statement: boolean;
     /** The day the next year's day test was met, beside `first_year_choice_too_early`. */

@@ -101,6 +101,8 @@ export const results: Record<keyof typeof en, string> = {
   "results.first.recomputed": "重新计算",
   "results.first.without_treaty": "不申请协定",
   "results.first.with_treaty": "申请协定",
+  "results.first.status_answer": "报税身份是根据你的这个回答得出的。请再看一看：",
+  "results.first.status_answers": "报税身份是根据你的这些回答得出的。请再看一看：",
   "results.first.paid": "已付",
   "results.first.refund": "退税",
   "results.first.owed": "要补交",

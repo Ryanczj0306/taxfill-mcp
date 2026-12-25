@@ -120,6 +120,7 @@ export function First({ words, view, reveal }: Props & { reveal: (id: string) =>
       )}
       {claim && (both || waits) && <GoLink go={words.questionLink(claim)} />}
       <div className="mt-3 max-w-[42rem] space-y-2">
+        {check.status_answers.length > 0 && <StatusAnswers words={words} keys={check.status_answers} />}
         {check.joint_choice_until && <p>{t("results.form.joint_until", { date: words.day(check.joint_choice_until) })}</p>}
         {notes.map((text) => (
           <p key={text}>{text}</p>
@@ -163,6 +164,22 @@ export function First({ words, view, reveal }: Props & { reveal: (id: string) =>
         <p className="text-muted">{t("checkup.federal_only")}</p>
       </div>
     </section>
+  );
+}
+
+/** The answers behind another filing status, each with the way to it. */
+function StatusAnswers({ words, keys }: { words: Words; keys: string[] }) {
+  return (
+    <div>
+      <p>{words.t(keys.length === 1 ? "results.first.status_answer" : "results.first.status_answers")}</p>
+      <ul>
+        {keys.map((key) => (
+          <li key={key}>
+            <GoLink go={words.questionLink(key)} />
+          </li>
+        ))}
+      </ul>
+    </div>
   );
 }
 

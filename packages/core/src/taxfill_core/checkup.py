@@ -448,6 +448,7 @@ class CheckupFacts(_Model):
         default=None, description="What the return that was sent did about it; None: not known, or no such choice.")
     offered: list[str] = Field(default_factory=list, description="As in FactsResult.")
     open_statuses: list[str] = Field(default_factory=list, description="``statuses`` of FactsResult.")
+    status_rests_on: dict[str, list[str]] = Field(default_factory=dict, description="As in FactsResult.")
 
 
 class TaxPayment(_Model):
@@ -528,6 +529,8 @@ class FormCheck(_Model):
     conditions: list[str] = Field(default_factory=list)
     filed_status: FilingStatus | None = None
     expected_status: FilingStatus | None = Field(default=None, description="None: the facts are not complete.")
+    status_answers: list[str] = Field(
+        default_factory=list, description="With other_filing_status: the answers that keep out the status on the return.")
     problems: list[Problem] = Field(default_factory=list)
     statement: bool = Field(default=False, description="Whether the section 6013 statement was with the return decides here.")
     test_met_on: date | None = Field(default=None, description="No return with the First-Year Choice before this day.")
@@ -747,7 +750,8 @@ def known_facts(ws: Workspace, *, today: date | None = None) -> CheckupFacts:
     with ws.locked():
         result = facts_from_workspace(ws, today=today, sent=_sent(ws))
         out = CheckupFacts(year=ws.year, facts=result.facts, problems=result.problems, offered=result.offered,
-                           open_statuses=result.statuses, choice_sent=result.first_year_choice)
+                           open_statuses=result.statuses, choice_sent=result.first_year_choice,
+                           status_rests_on=result.status_rests_on)
         if any(p.code in ("year_not_covered", "year_not_over") for p in result.problems):
             return out
         profile = Profile.model_validate(ws.load_profile() or {})
@@ -1806,6 +1810,7 @@ def _form_check(filed: FiledReturn, lines: _Filed, facts: CheckupFacts, history:
     code = ("filed_form_unknown" if form is None else "other_form" if form != expected else
             "dual_status_statement" if status == "dual_status" else "same_form")
     return FormCheck(code=code, filed=form, expected=expected, residency=status, filed_status=was, expected_status=is_,
+                     status_answers=facts.status_rests_on.get(was or "", []) if "other_filing_status" in conditions else [],
                      conditions=conditions, statement=joint == "needs_choice", citations=cites, education_credit=credit or None,
                      joint_choice_until=claim_until if joint == "needs_choice" else None,
                      choice_closed=Hint(code=closed[0], params=closed[1]) if closed is not None else None,

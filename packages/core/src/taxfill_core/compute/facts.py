@@ -8,14 +8,14 @@ import re
 from collections import Counter
 from collections.abc import Collection, Mapping
 from datetime import date
-from typing import Any
+from typing import Any, get_args
 
 from taxfill_core import residency_profile
 from taxfill_core.benefit_status import benefit_answer, benefit_view
 from taxfill_core.compute import paystubs, people, residence, shared
 from taxfill_core.compute.engine import YEARS, all_questions, checked, law, money
 from taxfill_core.compute.lines import printed
-from taxfill_core.compute.models import Dependent, FactDocument, FactsResult, Note, Problem, ReturnFacts
+from taxfill_core.compute.models import Dependent, FactDocument, FactsResult, FilingStatus, Note, Problem, ReturnFacts
 from taxfill_core.compute.questions import ABOUT_DOCUMENTS, ABOUT_PAIRS, is_none, read_answer
 from taxfill_core.compute.resident_treaty import treaty_state
 from taxfill_core.compute.years import ESTIMATE_YEARS, RETURN_YEARS
@@ -123,8 +123,9 @@ def facts_from_workspace(
     left = allowed_statuses(profile, year, joint, residency is not None and residency.status != "resident",
                             interview=interview, answers=answers)
     statuses = list(left) if isinstance(left, tuple) else []
+    rests_on = status_rests_on(profile, interview, year, joint, residency is not None and residency.status != "resident", answers)
     if residency is None or open_ or status is None or damaged:  # without every document no scope can be judged
-        return FactsResult(problems=_unique(problems), first_year_choice=choice, statuses=statuses)
+        return FactsResult(problems=_unique(problems), first_year_choice=choice, statuses=statuses, status_rests_on=rests_on)
     facts = ReturnFacts(
         year=year, form="1040-NR" if residency.status == "nonresident" else "1040", filing_status=status,
         residency=residency, documents=documents, dependents=dependents, answers=answers, unknown=unknown, notes=notes,
@@ -139,7 +140,7 @@ def facts_from_workspace(
         scope, inside = checked(facts)
     problems = _unique([*problems, *(paystubs.on_the_paystub(p, documents) for p in inside.problems)])
     return FactsResult(facts=None if problems else facts, problems=problems, scope_id=scope.id, offered=inside.offered,
-                       first_year_choice=choice, statuses=statuses)
+                       first_year_choice=choice, statuses=statuses, status_rests_on=rests_on)
 
 
 def _entered(ws: Workspace) -> list[FactDocument]:
@@ -455,6 +456,56 @@ def allowed_statuses(
     if relative is None:
         relative = people.keeps_home_for(look(), ask)
     return None if relative is None else (HOUSEHOLD,) if relative else ("single",)
+
+
+class _Read(dict):
+    """Answers, and which of them were looked at."""
+
+    def __init__(self, answers: Mapping[str, Any]):
+        super().__init__(answers)
+        self.read: dict[str, Any] = {}
+
+    def get(self, key: str, default: Any = None) -> Any:
+        if (value := super().get(key, default)) is not None:
+            self.read[key] = value
+        return value
+
+
+def status_rests_on(profile: Profile, interview: Mapping[str, Any], year: int, joint: residence.JointReturn | None,
+                    abroad: bool, answers: Mapping[str, Any]) -> dict[str, list[str]]:
+    """For every filing status that is not the one of these answers: the answers that keep it out, each of them alone. With
+    another answer there the status would be open. Where no single answer does that, those after which something else would
+    have to be asked first."""
+    def allowed(said: Mapping[str, Any]) -> tuple[str, ...] | str | None:
+        return allowed_statuses(profile, year, joint, abroad, interview=interview, answers=said)
+
+    seen = _Read(answers)
+    now = allowed(seen)
+    if not isinstance(now, tuple):
+        return {}
+    married, marital = residence.married_for_year(profile, year), _of_household(profile, "marital_status")
+    chosen, listed = _of_household(profile, "filing_status"), _has_dependents(profile)
+
+    def others(value: Any) -> list[Any]:
+        return [not value] if isinstance(value, bool) else [v for v in people.FIRST if v != value] if value in people.FIRST else []
+
+    changed = {key: [allowed({**answers, key: other}) for other in others(value)] for key, value in seen.read.items()}
+    out: dict[str, list[str]] = {}
+    for status in get_args(FilingStatus):
+        if status in now:
+            out[status] = ["taxpayer.filing_status"] if chosen else []
+        elif status.startswith("married_filing") != married and status != HOUSEHOLD:
+            out[status] = ["taxpayer.marital_status"]
+        elif status == "qualifying_surviving_spouse" and marital != "widowed":
+            out[status] = ["taxpayer.marital_status"]
+        elif status == "qualifying_surviving_spouse" and not year - 2 <= _of_household(profile, "spouse_death_year") < year:
+            out[status] = ["taxpayer.spouse_death_year"]
+        elif status in (HOUSEHOLD, "qualifying_surviving_spouse") and not listed:
+            out[status] = [] if abroad else ["taxpayer.dependents"]
+        else:
+            sure = [key for key, found in changed.items() if any(isinstance(then, tuple) and status in then for then in found)]
+            out[status] = sure or [key for key, found in changed.items() if any(not isinstance(then, tuple) for then in found)]
+    return out
 
 
 def _peek(answers: Mapping[str, Any]) -> people.Ask:

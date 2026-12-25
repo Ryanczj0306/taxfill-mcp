@@ -117,6 +117,8 @@ class FactsResult(_Model):
                                                                  "without an answer, and a note says what that leaves out.")
     first_year_choice: str | None = Field(default=None, description="residence.FirstYearChoice, for a return that was sent.")
     statuses: list[str] = Field(default_factory=list, description="The filing statuses the answers so far leave open.")
+    status_rests_on: dict[str, list[str]] = Field(
+        default_factory=dict, description="By filing status: the answers that keep it out (facts.status_rests_on).")
 
 
 # ── the return ───────────────────────────────────────────────────────────────

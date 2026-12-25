@@ -314,6 +314,25 @@ def test_head_of_household_goes_when_a_part_fails(tmp_path):
     assert asked.options == ["married_filing_jointly", "married_filing_separately"] and asked.note == "head_of_household_not_open"
 
 
+@pytest.mark.parametrize(("says", "status", "answers"), [
+    ({"taxpayer.paid_home_cost": False}, "head_of_household", ["taxpayer.paid_home_cost"]),
+    ({"dependent_1.lived_with_you": False, "dependent_1.can_be_claimed": False}, "head_of_household", ["dependent_1.lived_with_you"]),
+    ({}, "single", ["dependent_1.lived_with_you", "taxpayer.paid_home_cost"]),
+    ({}, "married_filing_jointly", ["taxpayer.marital_status"]),
+    ({}, "qualifying_surviving_spouse", ["taxpayer.marital_status"]),
+])
+def test_the_answers_that_keep_a_filing_status_out(tmp_path, says, status, answers):
+    result, *_ = answered(tmp_path, person(row("child", "2015-05-05"), says=says))
+    assert set(answers) <= set(result.status_rests_on[status])
+    if len(answers) == 1:
+        assert result.status_rests_on[status] == answers
+
+
+def test_without_anybody_on_the_list_the_list_keeps_head_of_household_out(tmp_path):
+    result, *_ = answered(tmp_path, person())
+    assert result.status_rests_on["head_of_household"] == ["taxpayer.dependents"]
+
+
 @both(1975, 2049)
 def test_a_nonresident_spouse_leaves_somebody_married_for_the_rest(tmp_path, year, back):
     # 70,000 as head: 5,225 - 2,200 = 3,025; 2026: 5,151 - 2,200 = 2,951. No overtime deduction, no care or education credit.

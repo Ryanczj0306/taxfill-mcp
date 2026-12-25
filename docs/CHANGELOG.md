@@ -543,6 +543,8 @@ person checks, signs and files.
     split says that it has to be chosen again.
   - *Questions that a changed answer brings* stood at the end of the page without a word. The changed card now says so and leads
     there. The help and the problem of a question with choices are read out by a screen reader.
+  - *Another filing status than on the return* came with no reason. The results now name the answers it rests on, each with the
+    way to it, because one wrong answer about a child is enough for a wrong suggestion.
   - *Married to a nonresident, and head of household:* the deductions for tips, overtime and seniors, and the credits for care,
     education and low income, were given although the law still sees a married person.
   - *A spouse who died before turning 65* counted as 65, by the year of birth alone. The day is now asked for when it decides.

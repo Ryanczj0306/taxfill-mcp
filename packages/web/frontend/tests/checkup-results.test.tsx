@@ -1006,6 +1006,22 @@ test("a fact in the list of dependents goes by its name there, and leads to the 
   }
 });
 
+test("another filing status names the answers it rests on, each with the way to it", async () => {
+  for (const language of ["en", "zh"] as const) {
+    const t = say(language);
+    const view = structuredClone(fixture.checkup_other_status!);
+    expect(view.form_check.status_answers).toEqual(["taxpayer.marital_status"]);
+    const page = await results(view, language);
+    expect(screen.getByText(t("results.first.status_answer"))).toBeVisible();
+    expect(screen.getAllByRole("link", { name: t("questions.place.named", { question: t("q.marital_status.name") }) }).length).toBeGreaterThan(0);
+    page.unmount();
+    view.form_check.status_answers = ["dependent_1.lived_with_you", "taxpayer.paid_home_cost"];
+    const again = await results(view, language);
+    expect(screen.getByText(t("results.first.status_answers"))).toBeVisible();
+    again.unmount();
+  }
+});
+
 test("the headline is the weightiest cause, in words, for every kind of result", () => {
   const said = (name: string, language: Language = "en") => headline(inWords(fixture[name]!, language), fixture[name]!).first;
   expect(said("checkup_owed")).toBe("Your return seems to leave out one paper: W-2 from Second Example.");
