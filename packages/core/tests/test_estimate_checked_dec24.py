@@ -423,3 +423,57 @@ def test_the_range_holds_both_limits_of_a_loss_for_a_married_head_of_household(y
     alone = _estimate(_filer("head_of_household", child), year, capital_gain_long=-5_000, **income)
     assert _figures(small) == (by_law,) * 3 and _figures(alone) == (by_form,) * 3
     assert not _says(small, "different limits") and not _says(alone, "different limits")
+
+
+# ── a married parent who lives apart, and has not chosen a status ─
+def _statuses(est):
+    return {c.status: c.bottom_line for c in est.comparison.candidates}
+
+
+@pytest.mark.parametrize("year, joint, separate, head", [
+    # Pay of 25,000 (1,000 withheld) and 60,000 (6,000 withheld), a child of 7 at home with the first of them.
+    # 2025. Joint: 53,500 taxable, 5,946, less 2,200. Separate: 9,250, 928; the child brings 928 and 1,272, the earned income
+    # credit 4,060 (IRC 32(d)(2)(B)); the other return 44,250, 5,075: 6,332 + 925. Head of household: 1,375, 139; the child 139
+    # and 1,700; 4,060: 6,760 + 925.
+    (2025, 3_254, 7_257, 7_685),
+    # 2020. Joint: 60,200, 6,832, less 2,000. Separate: 12,600, 1,318, the child 1,318 and 682: 1,682; the other 47,600, 6,268:
+    # 268 owed. Head of household: 6,350, 638, the child 638 and 1,362, the earned income credit 2,674: 5,036 - 268.
+    (2020, 2_168, 1_414, 4_768),
+])
+def test_a_separated_couple_sees_the_head_of_household_figure(year, joint, separate, head):
+    def ask(home=True, **household):
+        child = _child(f"{year - 7}-05-05", lived_with_you=home)
+        return _estimate(_filer(None, child, spouse=_spouse(), **household), year, wages=25_000, federal_withholding=1_000,
+                         spouse=IncomeSnapshot(wages=60_000, federal_withholding=6_000))
+    est = ask(spouses_lived_apart_all_year=True)
+    assert _statuses(est) == {"married_filing_jointly": joint, "married_filing_separately": separate, "head_of_household": head}
+    assert (est.point, est.high) == (joint, head)
+    assert _says(est, "without your spouse if your child lived in your home", f"${head:,}", "household.filing_status")
+    # IRC 2(c) with 7703(b): not when the child lived elsewhere, and not when the filer says that there is no such home.
+    for other in (ask(home=False, spouses_lived_apart_all_year=True), ask(),
+                  ask(spouses_lived_apart_all_year=True, hoh_qualifying_person=False)):
+        assert "head_of_household" not in _statuses(other) and not _says(other, "without your spouse if")
+
+
+def test_a_married_filer_who_says_that_a_person_qualifies_is_told_when_head_of_household_is_open():
+    # 2025, wages 45,000, 3,500 withheld: 45,000 - 23,625 = 21,375, tax 2,225, less 2,200; EIC 4,328 - 15.98% x 21,675 = 864.
+    child = _child("2016-05-05", lived_with_you=True)
+    est = _estimate(_filer(None, child, spouse=_spouse(), hoh_qualifying_person=True), 2025, wages=45_000,
+                    federal_withholding=3_500)
+    assert _statuses(est)["head_of_household"] == 4_339 and est.low <= 4_339 <= est.high
+    assert _says(est, "your spouse did not live there in the last six months", "$4,339")
+
+
+@pytest.mark.parametrize("nonresident_spouse, words", [
+    (False, "your spouse did not live there in the last six months"), (True, "Your spouse is a nonresident alien, so you can")])
+def test_who_chose_a_separate_return_hears_of_the_head_of_household_figure(nonresident_spouse, words):
+    # 2025, wages 60,000, 6,000 withheld, a child at home. Separate: 44,250, 5,075, less 2,200: 3,125, and that stays the figure.
+    # Head of household: 36,375, 4,025, less 2,200: 4,175.
+    child = _child("2018-05-05", lived_with_you=True)
+    couple = dict(spouse=_f2_spouse(2025)) if nonresident_spouse else dict(spouse=_spouse(), spouses_lived_apart_all_year=True)
+    income = dict(wages=60_000, federal_withholding=6_000)
+    est = _estimate(_filer("married_filing_separately", child, **couple), 2025, **income)
+    assert _figures(est) == (3_125,) * 3 and _says(est, words, "$4,175", "household.filing_status")
+    for other in (_filer("married_filing_separately", child, spouse=_spouse()),
+                  _filer("married_filing_separately", child, hoh_qualifying_person=False, **couple)):
+        assert not _says(_estimate(other, 2025, **income), "you can file as head of household")

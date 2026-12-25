@@ -144,6 +144,14 @@ def dependents_of(profile: Profile) -> list[Dependent]:
             if d.is_us_citizen_national_or_resident is not False and not (is_housemate(d) and d.lived_with_you is False)]
 
 
+def apart_with_a_child(profile: Profile) -> bool | None:
+    """IRC 7703(b), for somebody who is married: a dependent child lived with the filer for more than half of the year, and the
+    spouse did not in its last six months. None: one of the two is not recorded."""
+    at_home = {d.lived_with_you for d in dependents_of(profile) if is_own_child(d)} - {False}
+    apart = _value(profile.household, "spouses_lived_apart_all_year")
+    return bool(at_home) and (True if apart and True in at_home else None)
+
+
 def homes(profile: Profile, year: int) -> set[str]:
     """The states where the filer lived in the year, as recorded."""
     footprint = profile.state_footprint.get(year)
@@ -261,14 +269,6 @@ class FilerView:
         return sum(d.lived_with_you is not False and (bool(d.permanently_disabled) or _age(d, year) <= 13 or not can_be_a_child(d))
                    for d in self.dependents)
 
-    @property
-    def apart(self) -> bool | None:
-        """IRC 7703(b), for somebody who is married: a dependent child lived with the filer for more than half of the year, and
-        the spouse did not in its last six months. None: one of the two is not recorded."""
-        at_home = {d.lived_with_you for d in self.dependents if is_own_child(d)} - {False}
-        apart = _value(self.profile.household, "spouses_lived_apart_all_year")
-        return bool(at_home) and (True if apart and True in at_home else None)
-
     def _care_shared(self, facts: FilerFacts) -> bool:
         """The recorded cost of care was also for a child who does not count, and nobody said how much of it."""
         return 0 < (facts.care_persons or 0) < self.income.dependent_care_persons
@@ -298,7 +298,7 @@ class FilerView:
         apart = self.year >= 2021 and _value(self.profile.household, "spouses_lived_apart_all_year") is True
         return facts._replace(
             eic_children=counted.count(True), unnumbered_child=any(at_home) and not any(counted),
-            child_ssns=ssns and any(d.has_ssn is None for d in self.dependents), apart=self.apart,
+            child_ssns=ssns and any(d.has_ssn is None for d in self.dependents), apart=apart_with_a_child(self.profile),
             separated=apart and any(on and d.lived_with_you for d, on in zip(self.listed, at_home)))
 
     def _tips(self, status: str) -> int:

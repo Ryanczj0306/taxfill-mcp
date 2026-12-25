@@ -115,6 +115,7 @@ from taxfill_core.filer_facts import (
     CLAIMED,
     FilerFacts,
     FilerView,
+    apart_with_a_child,
     dependent_deduction,
     can_be_a_child,
     dependents_of,
@@ -1669,6 +1670,7 @@ def _candidate_statuses(
             usable = "married_filing_separately" if (_is_married(profile) or _married_for_year(profile, year)) else "single"
             return [usable], False
         return [confirmed], False
+    kept_home = hh.hoh_qualifying_person.value if hh is not None and hh.hoh_qualifying_person is not None else None
     # JF1b.9: the year of a spouse's death is a married year for filing status (Pub 501: "If your
     # spouse died during the year, you are considered married for the whole year for filing status
     # purposes. If you didn't remarry before the end of the tax year, you can file a joint return for
@@ -1680,12 +1682,11 @@ def _candidate_statuses(
         if restricted:
             return ["married_filing_separately", *(["married_filing_jointly"] if election_candidate else [])], True
         if no_joint or nra_spouse_hoh:
-            hoh_qp = hh.hoh_qualifying_person
-            hoh = _confirmed_true(hoh_qp) or (home_for and not (hoh_qp is not None and hoh_qp.value is False))
+            hoh = kept_home or (home_for and kept_home is not False)
             first = [] if no_joint else ["married_filing_jointly"]
             return [*first, "married_filing_separately", *(["head_of_household"] if hoh else [])], True
-        return ["married_filing_jointly", "married_filing_separately"], True
-    kept_home = hh.hoh_qualifying_person.value if hh is not None and hh.hoh_qualifying_person is not None else None
+        hoh = ["head_of_household"] if hh is not None and _can_be_head(profile, year, False) else []
+        return ["married_filing_jointly", "married_filing_separately", *hoh], True
     more: list[str] = []
     if _marital(profile) == "widowed":
         # A surviving spouse in the two tax years after the death, with the home of a dependent child (IRC 2(a)): the
@@ -4900,6 +4901,30 @@ def _widowed_note(profile: Profile, year: int, priced: dict[str, BottomLineResul
     return None
 
 
+def _can_be_head(profile: Profile, year: int, spouse_nra: bool) -> bool:
+    """Whether what is recorded lets a married filer be head of household: with a child at home, and beside a nonresident spouse
+    (IRC 2(b)(2)(B)) or living apart (2(c), 7703(b))."""
+    household = profile.household
+    kept_home = household.hoh_qualifying_person.value if household.hoh_qualifying_person is not None else None
+    if kept_home is False or not _is_married(profile):
+        return False
+    if spouse_nra:
+        return bool(kept_home) or any(can_be_a_child(d) and d.lived_with_you for d in household.dependents)
+    # Not to every couple with a child: only where the profile speaks of living apart or of the home.
+    return apart_with_a_child(profile) is not False and (kept_home or _confirmed_true(household.spouses_lived_apart_all_year))
+
+
+def _head_note(year: int, spouse_nra: bool, result: BottomLineResult) -> str:
+    """When a married filer can file as head of household, and with what result."""
+    child, paid = f"your child lived in your home for more than half of {year}", "you paid more than half of its cost"
+    return (
+        (f"Your spouse is a nonresident alien, so you can file as head of household if {child} and {paid} (IRC 2(b)(2)(B))."
+         if spouse_nra else
+         f"You can file as head of household without your spouse if {child}, {paid}, and your spouse did not live there in the "
+         "last six months of the year (IRC 2(c) and 7703(b)).")
+        + f" The result is then {_phrase(result.bottom)}. Record household.filing_status if that is you.")
+
+
 def _childless_age(cfg: dict, year: int, dobs: tuple[date | None, ...]) -> bool | None:
     """IRC 32(c)(1)(A)(ii)(II): without a qualifying child the filer "(or, if the individual is married, either the
     individual or the individual's spouse) has attained age 25 but not attained age 65 before the close of the taxable
@@ -6984,7 +7009,14 @@ def estimate_refund(
     else:
         assumptions.append(f"Filing status: {primary}.")
     widowed_note = _widowed_note(profile, year, priced)
-    assumptions.extend(note for note in (unmarried_note, widowed_note) if note is not None)
+    # A married filer who can be head of household, and has recorded no status (then it is in the range) or a separate return.
+    head_note: str | None = None
+    if married and not election and not nonresident and not dual and _can_be_head(profile, year, hoh_spouse_nra):
+        if _confirmed_status(profile) == _MFS:
+            head_note = _head_note(year, hoh_spouse_nra, _point_outcome("head_of_household", record=False))
+        elif _confirmed_status(profile) is None and not hoh_spouse_nra and "head_of_household" in priced:
+            head_note = _head_note(year, False, priced["head_of_household"])
+    assumptions.extend(note for note in (unmarried_note, widowed_note, head_note) if note is not None)
     if income.itemized_deductions is None and not nonresident and not dual:
         # A dual-status point takes none (Pub 519 ch. 6 — the dual-status caveat says so).
         counted = [what for what, on in (("age 65 or older", "age_65_counted" in notes), ("blindness", "blind_counted" in notes)) if on]
@@ -8396,7 +8428,7 @@ def estimate_refund(
     if pending:
         kinds = ", ".join(sorted({d.kind for d in pending}))
         changes.append(f"You have unconfirmed or missing documents ({kinds}); what they show can change this estimate.")
-    changes.extend(note for note in (unmarried_note, widowed_note) if note is not None)
+    changes.extend(note for note in (unmarried_note, widowed_note, head_note) if note is not None)
     figure = {s: {ln.slot: ln.amount for ln in outcomes[s].lines} for s in priced}
     own_claim = view.facts(primary).claim
     education = load_knowledge("federal", year, base_dir=knowledge_dir).tax.education_credits
