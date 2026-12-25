@@ -190,6 +190,13 @@ export const interview: Record<keyof typeof english, string> = {
     "这类保险会发 1095-A 表（Form 1095-A）。如果政府提前帮你付过一部分保费，报税时必须一起结算，漏掉的话退税可能会被卡住。",
   "q.foreign_accounts.name": "美国以外的账户",
   "q.foreign_accounts.prompt": "{year} 年里的任何时候，你在美国以外有没有金融账户？",
+  "q.foreign_accounts.prompt.couple": "{year} 年里的任何时候，你（夫妻合报的话，也包括配偶）在美国以外有没有金融账户？",
+  "q.itemizable_items.prompt.couple": "{year} 年你（夫妻合报的话，也包括配偶）有没有付过下面这些钱？各是多少？",
+  "q.estimated_payments.prompt.couple":
+    "你（夫妻合报的话，也包括配偶）有没有为 {year} 年自己预缴过税（Estimated tax），联邦或州的都算？",
+  "q.extension.prompt.couple": "{year} 年的税，你（夫妻合报的话，也包括配偶）有没有申请过延期？申请时有没有一起交钱？",
+  "q.prior_year_overpayment_applied.prompt.couple":
+    "你（夫妻合报的话，也包括配偶）有没有把前一年的退税留作 {year} 年的税款，而没有领出来？",
   "q.foreign_accounts.help": "包括银行、证券、养老等账户，也包括很少用的旧账户，以及你只有签字权的账户。",
   "q.foreign_accounts.why":
     "就算账户没有收入，也可能需要另外申报。其中一种叫 FBAR（FinCEN Form 114），适用于美国公民和税务居民：一年中任何时候，所有这类账户加起来超过 1 万美元，就要申报。你是否需要，要看税务居民身份的结论。漏报的罚款很重。",

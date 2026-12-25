@@ -190,6 +190,16 @@ export const interview = {
     "Marketplace plans come with Form 1095-A. If help with the premiums was paid in advance, the return has to account for it, and a refund can be held up when it does not.",
   "q.foreign_accounts.name": "Accounts outside the US",
   "q.foreign_accounts.prompt": "Did you have any financial account outside the US at any time in {year}?",
+  "q.foreign_accounts.prompt.couple":
+    "Did you, or your spouse if you file together, have any financial account outside the US at any time in {year}?",
+  "q.itemizable_items.prompt.couple":
+    "Did you, or your spouse if you file together, pay any of these in {year}, and how much?",
+  "q.estimated_payments.prompt.couple":
+    "Did you, or your spouse if you file together, send in estimated tax payments for {year}, federal or state?",
+  "q.extension.prompt.couple":
+    "Did you, or your spouse if you file together, ask for more time to file for {year}, and was anything paid with the request?",
+  "q.prior_year_overpayment_applied.prompt.couple":
+    "Did you, or your spouse if you file together, have a refund from the year before applied to {year} instead of paid out?",
   "q.foreign_accounts.help":
     "Bank, brokerage, retirement or similar, including an old account you hardly use or one you can only sign for.",
   "q.foreign_accounts.why":

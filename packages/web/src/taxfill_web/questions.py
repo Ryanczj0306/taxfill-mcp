@@ -655,6 +655,14 @@ def _on_paper(f: Facts, mentions: Callable[[str], bool]) -> list[dict[str, Any]]
     return [f.papers[r["file"]][1] for r in rows]
 
 
+# Asked once and for both spouses on a joint return: on file, the words name the spouse too.
+OF_BOTH = frozenset({"foreign_accounts", "itemizable_items", "estimated_payments", "extension", "prior_year_overpayment_applied"})
+
+
+def may_file_jointly(f: Facts) -> bool:
+    return f.value("household", "marital_status") == "married" or _died_in_year(f)
+
+
 def reports_hsa(f: Facts) -> bool:
     """An entered W-2 has code W in box 12."""
     return any((p := parse_box12(boxes.get(key))) is not None and p[0] == "W"

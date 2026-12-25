@@ -282,6 +282,13 @@ export const returnQuestions = {
   // What else happened in the year
   "q.other_items.name": "Other income, costs and credits",
   "q.other_items.prompt": "Did any of these happen in {year}?",
+  "q.other_items.prompt.joint": "Did any of these happen to you or your spouse in {year}?",
+  "q.itemized_amounts.prompt.joint": "How much did you and your spouse together pay for each of these in {year}?",
+  "q.estimated_tax_paid.prompt.joint": "How much federal estimated tax did you and your spouse together pay for {year}?",
+  "q.overpayment_applied.prompt.joint":
+    "How much of last year’s federal refunds did you and your spouse leave with the IRS for {year}?",
+  "q.extension_paid.prompt.joint":
+    "How much did you and your spouse pay the IRS when either of you asked for more time to file for {year}?",
   "q.other_items.help":
     "Tick only what your documents here do not already show. Leave it out when it is on a form you typed in.",
   "q.other_items.none": "None of these",
@@ -452,6 +459,10 @@ export const returnQuestions = {
   "q.capital_loss_carryover_short.name": "Short-term loss from earlier years",
   "q.capital_loss_carryover_short.prompt":
     "How much short-term loss from selling investments did you carry from last year to {year}?",
+  "q.capital_loss_carryover_short.prompt.joint":
+    "How much short-term loss from selling investments did you and your spouse together carry from last year to {year}?",
+  "q.capital_loss_carryover_long.prompt.joint":
+    "How much long-term loss from selling investments did you and your spouse together carry from last year to {year}?",
   "q.capital_loss_carryover_short.help":
     "Short-term means held for one year or less. The amount comes from the Capital Loss Carryover Worksheet, worked out from last year’s Schedule D. Enter it without a minus sign, or 0.",
   "q.capital_loss_carryover_short.why": "It lowers this year’s gains.",
@@ -464,6 +475,12 @@ export const returnQuestions = {
   "q.foreign_account_income.name": "Income from accounts abroad",
   "q.foreign_account_income.prompt":
     "Did an account outside the US bring you income in {year} that is not on a form you entered?",
+  "q.foreign_account_income.prompt.joint":
+    "Did an account outside the US bring you or your spouse income in {year} that is not on a form you entered?",
+  "q.foreign_accounts_over_10000.prompt.joint":
+    "Did either of you, taken alone, ever hold more than $10,000 in all accounts outside the US together during {year}?",
+  "q.foreign_trust.prompt.joint":
+    "In {year}, did you or your spouse get money from a trust outside the US, set one up, or put money into one?",
   "q.foreign_account_income.help":
     "Even small bank interest counts. A US tax resident is taxed on income from the whole world.",
   "q.foreign_account_income.why": "Banks abroad usually send no US form, so this income is easy to miss.",

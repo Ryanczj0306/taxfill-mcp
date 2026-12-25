@@ -267,3 +267,15 @@ def test_a_status_that_no_longer_fits_can_be_replaced(tmp_path):
         say(ws, "filing_status", "married_filing_separately")
     say(ws, "filing_status", state="clear")
     assert checkup_facts(ws, today=TODAY).facts.filing_status == "single"
+
+
+def test_a_joint_return_asks_for_both(tmp_path):
+    """Income, costs and payments of both spouses go on it, so the words name both."""
+    profile, interview = couple("citizen", "citizen")
+    ws = Workspace.open(tmp_path, 2025)
+    ws.save_answers(profile=profile, interview=interview, expected_revision=None)
+    create_document(ws, kind="W-2", payer="Example Systems", boxes={"1": "68000.00", "2": "6800.00"})
+    say(ws, "filing_status", "married_filing_jointly")
+    assert shown(ws)["taxpayer.other_items"].variant == "joint"
+    say(ws, "filing_status", "married_filing_separately")
+    assert shown(ws)["taxpayer.other_items"].variant is None

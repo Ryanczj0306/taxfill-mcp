@@ -394,6 +394,14 @@ def test_a_link_to_a_question_leads_to_a_question(tmp_path, who):
     assert view["computed"] is not None, view["problems"]
 
 
+def test_a_married_person_is_asked_about_both(tmp_path):
+    """Accounts abroad and tax already paid of either spouse go on a joint return."""
+    for marital, variant in (("married", "couple"), ("unmarried", None)):
+        story = begin(tmp_path / marital, {"us_status": "citizen", "marital_status": marital})
+        for question in ("foreign_accounts", "estimated_payments", "extension"):
+            assert story.question(question).get("variant") == variant
+
+
 def test_nobody_is_asked_for_a_citizenship_that_decides_nothing(tmp_path):
     for first in ({"us_status": "citizen"}, {"us_status": "green_card", "green_card_since": "2015-01-01"}):
         assert begin(tmp_path / first["us_status"], first).question("citizenship") is None

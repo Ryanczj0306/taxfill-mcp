@@ -46,6 +46,11 @@ _CHOICE_SENT = Question(CHOICE, "yes_no")  # for a return that was sent; stored 
 _AS_CHOICE = {True: "make", False: "do_not_make"}
 _ARRIVAL = "student_arrival_in_time"
 _WITH_DEDUCTION = ("blind", "claimed_as_dependent")  # the claim takes these too: asked beside it, not a round later
+# Asked once and for both: "A married couple filing jointly report their combined income and deduct their combined allowable
+# expenses on one return" (Instructions for Form 1040 (2025), p. 13).
+OF_BOTH = frozenset({
+    "other_items", "itemized_amounts", "estimated_tax_paid", "overpayment_applied", "extension_paid", "foreign_account_income",
+    "foreign_accounts_over_10000", "foreign_trust", "capital_loss_carryover_short", "capital_loss_carryover_long"})
 _TREATY = frozenset({"treaty_exemption", "treaty_standard_deduction", "treaty_investment_rates", _ARRIVAL})
 
 
@@ -84,7 +89,8 @@ class ReturnQuestion(_Model):
         default=None, description="The first two: what the couple's residency means for the options of the filing status. The "
                                   "third: it was the status, and the answers about the home no longer fit. The last: the return "
                                   "that was sent uses this treaty claim.")
-    variant: Literal["until_death"] | None = Field(default=None, description="Other words: the spouse died in the year.")
+    variant: Literal["until_death", "joint"] | None = Field(
+        default=None, description="Other words: the spouse died in the year, or a joint return counts what both spouses have.")
     amount: int | None = Field(default=None, description="The dollars the question names: the year's income limit.")
     documents: list[str] = Field(default_factory=list, description="The documents it is about.")
     year: int | None = None
@@ -163,6 +169,8 @@ class _Asked:
         self.widowed_now = bool(
             household is not None and household.marital_status is not None and household.marital_status.value == "widowed"
             and household.spouse_death_year is not None and household.spouse_death_year.value == self.year)
+        self.together = household is not None and household.filing_status is not None and (
+            household.filing_status.value == "married_filing_jointly")
         self.unknown: list[str] = list(self.interview.get("unknown") or [])
         self.documents = set(ws.entered_ids())
         self.found: dict[str, ReturnQuestion] = {}
@@ -206,7 +214,8 @@ class _Asked:
             documents=person.split("+") if question.id in ABOUT_DOCUMENTS else [],
             note=more.pop("note", None) or (
                 self.joint if question is FILING_STATUS and residence.married_for_year(self.profile, self.year) else None),
-            variant="until_death" if question.id == "resident_all_year" and self.widowed_now else None,
+            variant="until_death" if question.id == "resident_all_year" and self.widowed_now else (
+                "joint" if question.id in OF_BOTH and self.together else None),
             amount=people.income_limit(self.year) if question.id == "income_under_limit" else None,
             year=more.pop("year", None) or (self.arrival_year() if question.id == _ARRIVAL else None),
             **{**({} if readable else {"problem": "answer_not_readable"}), **more})

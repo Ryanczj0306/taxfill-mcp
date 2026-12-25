@@ -103,6 +103,16 @@ test("a question names only what the page knows", () => {
   }
 });
 
+test("on a joint return the words name the spouse", () => {
+  const joint = ["other_items", "itemized_amounts", "estimated_tax_paid", "overpayment_applied", "extension_paid", "foreign_account_income",
+    "foreign_accounts_over_10000", "foreign_trust", "capital_loss_carryover_short", "capital_loss_carryover_long"];
+  const couple = ["foreign_accounts", "itemizable_items", "estimated_payments", "extension", "prior_year_overpayment_applied"];
+  for (const key of [...joint.map((id) => `q.${id}.prompt.joint`), ...couple.map((id) => `q.${id}.prompt.couple`)]) {
+    expect(texts[key], key).toMatch(/you.*spouse|either of you/);
+    expect(chinese[key], key).toMatch(/配偶|两人/);
+  }
+});
+
 const CHOICES = ["treaty_exemption", "treaty_standard_deduction", "treaty_investment_rates", "first_year_choice", "foreign_tax_credit"];
 
 test("an election or a treaty claim explains both sides evenly", () => {

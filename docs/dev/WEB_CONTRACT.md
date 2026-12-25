@@ -219,7 +219,7 @@ Interview = {"revision": "...", "year": 2025,
   "steps": [{"id": "status" | "presence" | "household" | "states" | "documents" | "earlier", "state": "todo" | "started" | "done"}],
   "questions": [Question], "conclusion": Conclusion, "handled_later": ["tax_id", "address", "bank_account", ...]}
 Question = {"id": "visa_periods", "person": "taxpayer" | "spouse", "step": "status", "control": Control,
-  "state": "open" | "answered" | "unknown", "value": ... or null, "needed": bool, "fixed"?: true, "variant"?: "code_w",
+  "state": "open" | "answered" | "unknown", "value": ... or null, "needed": bool, "fixed"?: true, "variant"?: "code_w" | "couple",
   "options"?: [code], "min"?, "max"?, "years"?: [2025, 2024, 2023], "optional_years"?: [2026],
   "activities"?: {"F-1": [code]}, "computed"?: {...}, "notes"?: [{"code", "params"}]}
 Conclusion = {"status": "resident" | "nonresident" | "dual_status" | "undetermined", "return_form": "1040" | "1040-NR"
@@ -1214,8 +1214,9 @@ would read is a link, and 409 `answers_damaged` when the answers or `meta.json` 
 - `ReturnQuestion`: `{id, person, control: "yes_no" | "money" | "choice" | "items" | "amounts" | "date", options, state: "open" |
   "unknown" | "answered", value, needed, optional, documents, year?, treaty?: {country, citations}, problem?:
   "facts_contradict" | "answer_not_readable", note?: "joint_return_needs_choice" | "joint_return_not_open" |
-  "head_of_household_not_open" | "used_on_return", variant?: "until_death", amount?}`. `variant` is another wording
-  (`resident_all_year` of a spouse who died in the year), `amount` what the question compares with (`income_under_limit`). `person` is sent
+  "head_of_household_not_open" | "used_on_return", variant?: "until_death" | "joint",
+  amount?}`. `variant` is another wording (`until_death`: `resident_all_year` of a spouse who died in the year; `joint`: what a
+  joint return counts for both), `amount` what the question compares with (`income_under_limit`). `person` is sent
   back as it is: a person, `dependent_N`, a document id, or
   two ids joined by "+". Needed ones first, in the calculator's order; what was answered stays, to be changed.
 - `optional`: the return is worked without an answer, and a note of the calculator says what that leaves out. Such a question

@@ -27,6 +27,7 @@ from taxfill_web.questions import (
     ACTIVITIES,
     BY_KEY,
     LATER,
+    OF_BOTH,
     QUESTIONS,
     STATED,
     STEPS,
@@ -39,9 +40,10 @@ from taxfill_web.questions import (
     counted_years,
     engine_id,
     following_year,
-    fourth_year,
     form_years,
+    fourth_year,
     married,
+    may_file_jointly,
     period_notes,
     reports_hsa,
     us_status,
@@ -355,6 +357,8 @@ def _question(
         out["notes"] = period_notes(value or [], f.value(*at(p, "immigration", "first_us_entry")))
     if q.id == "hsa_coverage" and reports_hsa(f):
         out["variant"] = "code_w"
+    elif q.id in OF_BOTH and may_file_jointly(f):
+        out["variant"] = "couple"
     if q.control == "filed_forms":
         out["years"] = form_years(f)
     if q.control == "presence":

@@ -243,6 +243,11 @@ export const returnQuestions: Record<keyof typeof english, string> = {
   // What else happened in the year
   "q.other_items.name": "其他收入、支出和抵免",
   "q.other_items.prompt": "{year} 年有没有发生过下面这些事？",
+  "q.other_items.prompt.joint": "{year} 年，你或你的配偶有没有遇到过下面这些事？",
+  "q.itemized_amounts.prompt.joint": "{year} 年，下面每一项你和配偶一共付了多少？",
+  "q.estimated_tax_paid.prompt.joint": "你和配偶为 {year} 年一共预缴了多少联邦税（Estimated tax）？",
+  "q.overpayment_applied.prompt.joint": "上一年的联邦退税里，你和配偶一共留了多少给 {year} 年用？",
+  "q.extension_paid.prompt.joint": "你或你的配偶申请 {year} 年延期报税时，一共向国税局（IRS）交了多少钱？",
   "q.other_items.help": "只勾选你在这里输入的文件没有反映的情况。已经在输入的税表上的，不用再勾。",
   "q.other_items.none": "都没有",
   "q.other_items.why": "每一项都可能改变报税结果。其中一部分 TaxFill 会计算，算不了的会直接说明。",
@@ -395,6 +400,8 @@ export const returnQuestions: Record<keyof typeof english, string> = {
   "q.sales_adjustments.why": "这些情况下，表上的收益常常偏高，或者要按别的规则计税，需要自己另外计算。",
   "q.capital_loss_carryover_short.name": "以前年度的短期亏损",
   "q.capital_loss_carryover_short.prompt": "上一年有多少卖投资的短期亏损，结转到了 {year} 年？",
+  "q.capital_loss_carryover_short.prompt.joint": "上一年你和配偶一共有多少卖投资的短期亏损，结转到了 {year} 年？",
+  "q.capital_loss_carryover_long.prompt.joint": "上一年你和配偶一共有多少卖投资的长期亏损，结转到了 {year} 年？",
   "q.capital_loss_carryover_short.help":
     "短期指持有不超过一年。这个数字来自 Capital Loss Carryover Worksheet，根据上一年的 Schedule D 算出。填的时候不要加负号，没有就填 0。",
   "q.capital_loss_carryover_short.why": "它可以抵减今年的收益。",
@@ -405,6 +412,12 @@ export const returnQuestions: Record<keyof typeof english, string> = {
   "q.capital_loss_carryover_long.why": "它可以抵减今年的收益。",
   "q.foreign_account_income.name": "国外账户的收入",
   "q.foreign_account_income.prompt": "{year} 年，你在美国以外的账户有没有带来收入，而这笔收入不在你输入的税表上？",
+  "q.foreign_account_income.prompt.joint":
+    "{year} 年，你或你的配偶在美国以外的账户有没有带来收入，而这笔收入不在你输入的税表上？",
+  "q.foreign_accounts_over_10000.prompt.joint":
+    "{year} 年里，把你们两人分开来看，有没有哪一个人在美国以外的所有账户加起来，某一天超过了 1 万美元？",
+  "q.foreign_trust.prompt.joint":
+    "{year} 年，你或你的配偶有没有从美国以外的信托（Trust）拿过钱、设立过信托，或者往里面存过钱？",
   "q.foreign_account_income.help": "很少的银行利息也算。美国税务居民在全世界的收入都要在美国报税。",
   "q.foreign_account_income.why": "国外的银行一般不会寄美国税表，所以这种收入很容易漏掉。",
   "q.foreign_accounts_over_10000.name": "国外账户超过 1 万美元",

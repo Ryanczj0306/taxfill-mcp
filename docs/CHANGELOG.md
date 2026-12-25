@@ -549,6 +549,8 @@ person checks, signs and files.
     lived in Spain gets no child tax credit ($2,200), a Chinese citizen with a home in Canada does.
   - *Child care by family* brought the care credit. What is paid to the spouse, the child's other parent, an own child under
     19 or a dependent does not count, and a partner's child who is no qualifying child does not either.
+  - *On a joint return* the questions about accounts abroad, other income and costs, and tax already paid said only "you". They
+    name the spouse now. A couple whose wife had an account abroad or sent in $1,500 of estimated tax could leave it out.
   - *Unlisted end of the questions entry*
 
 ### Not in this release
