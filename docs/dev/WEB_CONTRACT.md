@@ -643,6 +643,8 @@ Rules
   and for student loan interest: `student_loan_interest_needs_a_joint_return {amount}`, what the instructions' words would leave.
 - **A married head of household deducts at most $1,500 of a capital loss**, also after living apart (IRC 1211(b)(1); Pub. 550
   (2025), p. 101): `capital_loss_limit_while_married {amount}`, what the words of Schedule D line 21 would allow.
+- **Beside a nonresident spouse in the home a head of household has the limit of $125,000** on Form 8959 (IRC 3101(b)(2)(B)):
+  `medicare_tax_limit_while_married {amount}`, the tax more than with the $200,000 the form lists.
 - More note codes: `capital_loss_left_for_next_year {short_term, long_term}`, `care_costs_left_out`, `care_credit_needs_a_joint_return`,
   `care_provider_needed`, `credits_need_a_tax_number {person}`, `deductions_need_a_joint_return`,
   `education_credits_need_a_joint_return`, `eic_spouse_was_nonresident`, `not_a_dependent {person, question}`,

@@ -16,12 +16,13 @@ from decimal import Decimal
 from typing import Any
 
 from taxfill_core.compute import credits, deductions, household, investments, resident_treaty, shared, w2
-from taxfill_core.compute.common import ANSWERS, QUESTIONS, Work
+from taxfill_core.compute.common import ANSWERS, QUESTIONS, SEPARATE, Work
 from taxfill_core.compute.shared import boxes
 from taxfill_core.compute.engine import ANY_BOX, Check, Scope, money
 from taxfill_core.compute.models import STATUS_OF_BOX, ComputedReturn, OutOfScope, Problem, ReturnFacts
 from taxfill_core.compute.scopes import resident_w2 as base
 from taxfill_core.datadir import knowledge_dir
+from taxfill_core.form_8959 import form_8959
 
 __all__ = ["SCOPE"]
 
@@ -139,10 +140,23 @@ def _work(facts: ReturnFacts) -> Work:
     return w
 
 
+def _medicare_status(w: Work, w2s: list[Any]) -> str:
+    """Whose threshold Form 8959 takes: $125,000 "in the case of a married taxpayer (as defined in section 7703) filing a
+    separate return", IRC 3101(b)(2)(B), and a return as head of household is a separate return (Pub. 501 (2025), p. 8). The
+    form lists $200,000 for every head of household, so the note has the difference."""
+    if w.status != "head_of_household" or sum(boxes(w2s, "5").values(), Decimal(0)) <= (
+            w.law.tax.additional_medicare_tax.thresholds[SEPARATE]) or not household.still_married(w):
+        return w.status
+    tax, printed = (form_8959(x, w.year, w2s=w2.medicare_rows(w2s)).additional_medicare_tax for x in (SEPARATE, w.status))
+    if tax != printed:
+        w.note("medicare_tax_limit_while_married", amount=tax - printed)
+    return SEPARATE
+
+
 def _other_taxes(w: Work, w2s: list[Any]) -> int:
     """Schedule 2 Part II. Returns Form 8959 line 24, the withholding it moves to Form 1040 line 25c."""
     s, two = w.s, "sched_2"
-    withheld = shared.taxes_on_wages(s, w.facts, w2s)
+    withheld = shared.taxes_on_wages(s, w.facts, w2s, _medicare_status(w, w2s))
     investments.form_8960(w)
     if two in s.forms:
         s.derive(two, "21")

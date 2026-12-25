@@ -397,6 +397,31 @@ def test_a_small_loss_of_a_married_person_and_a_loss_of_somebody_unmarried(tmp_p
     assert not told(done, "capital_loss_limit_while_married")
 
 
+@both(-19423, -18976)
+def test_medicare_tax_beside_a_nonresident_spouse(tmp_path, year, back):
+    # 190,000 as head. 2025: 166,375 -> 1,700 + 5,742 + 22% x 38,500 + 24% x 63,025 = 31,038. 2026: 165,850 -> 1,770 + 5,970 +
+    # 22% x 38,250 + 24% x 60,150 = 30,591. Less 2,200, and 0.9% of the 65,000 above 125,000 = 585: IRC 3101(b)(2)(B), "a married
+    # taxpayer (as defined in section 7703) filing a separate return". The chart in the instructions has 200,000 and no tax.
+    pay = {"wages": 190000, "withheld": 10000, "w2": {"5": "190000.00", "6": "2755.00"}}
+    done, got, _ = worked(tmp_path / "home", head_beside_a_spouse_abroad(year, **pay))
+    assert (done.filing_status, got, done.forms["f8959"]["5"].amount) == ("head_of_household", back, 125000)
+    assert told(done, "medicare_tax_limit_while_married") == [{"amount": 585}]
+    done, got, _ = worked(tmp_path / "apart", head_beside_a_spouse_abroad(year, **pay, says=APART))
+    assert got == back + 585 and "f8959" not in done.forms and not told(done, "medicare_tax_limit_while_married")
+
+
+def test_medicare_tax_over_both_limits(tmp_path):
+    # 230,000: 0.9% of 105,000 = 945, and of 30,000 = 270.
+    pay = {"wages": 230000, "withheld": 60000, "w2": {"5": "230000.00", "6": "3605.00"}}
+    done, *_ = worked(tmp_path, head_beside_a_spouse_abroad(2025, **pay))
+    assert done.forms["f8959"]["18"].amount == 945 and told(done, "medicare_tax_limit_while_married") == [{"amount": 675}]
+
+
+def test_box_5_is_asked_for_above_the_lower_limit(tmp_path):
+    result, *_ = answered(tmp_path, head_beside_a_spouse_abroad(2025, wages=150000))
+    assert {p.params["box"] for p in result.problems if p.code == "document_box_missing"} >= {"5", "6"}
+
+
 @both(2415, 2495)
 def test_a_senior_with_a_husband_abroad(tmp_path, year, back):
     # 60,000 at 67, with a grandchild: 23,625 + 2,000 leaves 34,375 -> 1,700 + 12% x 17,375 = 3,785, less 2,200. 2026: 24,150 +

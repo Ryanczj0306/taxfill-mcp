@@ -276,6 +276,9 @@
    "interest_not_taxed": [],
    "itemized_larger_than_standard": [],
    "main_home_not_answered": [],
+   "medicare_tax_limit_while_married": [
+    "amount"
+   ],
    "new_york_insurance_not_deducted": [
     "amount",
     "box",
