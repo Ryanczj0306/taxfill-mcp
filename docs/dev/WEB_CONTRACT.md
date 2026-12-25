@@ -635,9 +635,12 @@ Rules
   fails one is left out with the note `not_a_dependent {person, question}`; the rows of the form number the rest, so row 1 of
   the form can be `dependent_2`. After a no to `can_be_claimed` about an own child at home come `released_to_other_parent` and
   `who_comes_first` ("other_parent_first", "relative_first", "neither"): with "neither" the child still counts, with the note
-  `claim_stays_with_you {person}`. A no to `paid_most_support` brings `multiple_support` (Form 2120): a yes makes the person a
-  dependent who never counts for Head of household, with the note `form_2120_needed {person}`. The status Head of household and Qualifying surviving spouse follow from the same people and
-  `paid_home_cost`. The two old profile answers about a home count as the whole test only in a profile that the questionnaire
+  `claim_stays_with_you {person}`. A child whom nobody can list, because of the citizenship or their own support, can still count
+  for one person (IRC 152(c)(4)): the same two questions then come with the variants `own_child_unlisted` and
+  `other_child_unlisted`, and without Form 8332.
+  A no to `paid_most_support` brings `multiple_support` (Form 2120): a yes makes the person a dependent who never
+  counts for Head of household, with the note `form_2120_needed {person}`. The status Head of household and Qualifying surviving
+  spouse follow from the same people and `paid_home_cost`. The two old profile answers about a home count as the whole test only in a profile that the questionnaire
   did not write.
 - **Six months apart** make somebody unmarried with any own child at home who is a dependent, a grown one too, or whom the other
   parent claims by Form 8332 (IRC 7703(b)(1)); for the credit for care with anybody whose care counts (IRC 21(e)(4)).
@@ -1296,9 +1299,10 @@ would read is a link, and 409 `answers_damaged` when the answers or `meta.json` 
   "unknown" | "answered", value, needed, optional, documents, year?, treaty?: {country, citations}, problem?:
   "facts_contradict" | "answer_not_readable", note?: "joint_return_needs_choice" | "joint_return_not_open" |
   "head_of_household_not_open" | "used_on_return", variant?: "until_death" | "joint" | "own_child" | "other_child" |
-  "elsewhere" | "relative",
+  "elsewhere" | "relative" | "own_child_unlisted" | "other_child_unlisted",
   amount?}`. `variant` is another wording (`until_death`: `resident_all_year` and `blind` of a spouse who died in the year; `joint`: what a
-  joint return counts for both; the last four: the rule that says who can list a dependent, for `can_be_claimed`;
+  joint return counts for both; the next four: the rule that says who can list a dependent, for `can_be_claimed`;
+  the last two: a child whom nobody can list, for `can_be_claimed` and `who_comes_first`;
   `own_child` also with `lived_all_year` of a surviving spouse's child), `amount` what the question compares with (`income_under_limit`). `person` is sent
   back as it is: a person, `dependent_N`, a document id, or
   two ids joined by "+". Needed ones first, in the calculator's order; what was answered stays, to be changed.

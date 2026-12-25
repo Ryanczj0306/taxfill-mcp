@@ -739,6 +739,16 @@ person checks, signs and files.
   - *Child care after six months apart* counts for any person whose care brings the credit, for example a grandchild, also beside a
     nonresident spouse (IRC 21(e)(4)). It wanted an own child: $600 more back with $60,000 of wages and $3,000 of care for 2025.
   What to do: open the check again. If your case is here, look at the line that is named, also on a return you have sent.
+- **A child who is nobody's dependent can still count, and for one person alone.** The return calculator did not ask who.
+  What changes, for 2025 (2026):
+  - *A child who is no US citizen or resident, and of whom the other parent comes first*, does not count (IRC
+    152(c)(4)). Nobody was asked, and an unmarried parent with $60,000 of wages and $5,000 withheld was
+    Head of household with $975 back ($1,049). It is Single, with $75 owed ($23).
+  - *A parent whose husband or wife never was in the US, with a child at home who is no US citizen or resident*, was not offered
+    Head of household. The same income gives $975 back with it ($1,049), and $75 owed on a separate return ($23).
+
+  What to do: open the check again if you have a child like that. It asks who can count the child. The child does not go
+  into the list of dependents.
 - **The checkup of a return that was sent gives the right reason for a deduction.** It said that itemized deductions "come to more"
   also where they are less, for example $6,000 against a standard deduction of $23,625 that is not open because the spouse itemizes
   (IRC 63(c)(6)(A)). It now names the answer or the filing status behind the difference. The figures were right.

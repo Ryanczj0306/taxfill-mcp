@@ -302,7 +302,7 @@ export const checkup: Record<keyof typeof english, string> = {
     "子女和其他受抚养人的抵免没有算进来，因为按你的回答，{person}没有美国的报税号码，也没有按时申请。",
   "note.not_a_dependent": "按你的回答，{person}这一年不算你的受抚养人，所以没有列进去。决定这一点的回答是：{question}。",
   "note.claim_stays_with_you":
-    "你回答说不能由你来报{person}，但这里仍然把{person}算作你的受抚养人：{person}有半年以上和你同住，你没有签 Form 8332，按你的回答，也没有别人比你更优先。如果别人也报了{person}，国税局（IRS）可能会要求你们双方提供证明。",
+    "你回答说{person}不能算在你这边，但这里仍然算上了{person}：{person}有半年以上和你同住，按你的回答，另一位家长和其他人都不比你优先。如果别人的报税表上也有{person}，国税局（IRS）可能会要求你们双方提供证明。",
   "note.form_2120_needed":
     "{person}由你们几个人一起供养，所以报税时要附上 Form 2120，写明其他几个人是谁。他们签过字的声明要自己留好。TaxFill 不生成这张表。{person}不能让你用“户主”（Head of household）身份。",
   "note.fbar_due":

@@ -125,6 +125,7 @@ class Work:
         self.year = facts.year
         self.form = "f1040" if facts.form == "1040" else "f1040nr"  # the return itself, for a part that both forms have
         self.status = facts.filing_status
+        self.listed: list[people.Person] = []  # everybody on the list, as household.dependents saw them
         self.home_child = False  # an own child at home, dependent or released: household.dependents
         self.joint = facts.filing_status == JOINT
         self.people: tuple[str, ...] = ("taxpayer", "spouse") if self.joint else ("taxpayer",)

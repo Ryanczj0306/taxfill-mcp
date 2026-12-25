@@ -333,7 +333,7 @@ export const checkup = {
   "note.not_a_dependent":
     "By your answers, {person} is not your dependent this year and is left out of that list. The answer that decides it: {question}.",
   "note.claim_stays_with_you":
-    "{person} counts for you here, although you answered that you cannot list {person}. {person} lived with you for more than half of the year, and you signed no Form 8332. Nothing you answered puts somebody else first. If someone else listed {person} too, the IRS may ask both of you for proof.",
+    "{person} counts for you here, although you answered that it cannot be you. {person} lived with you for more than half of the year. Nothing you answered gives {person} to the other parent or puts somebody else first. If {person} is on someone else’s return too, the IRS may ask both of you for proof.",
   "note.form_2120_needed":
     "Several of you support {person}, so the return needs Form 2120, which names the others. Keep the statements they signed. TaxFill does not make this form. {person} does not count for the filing status Head of household.",
   "note.fbar_due":

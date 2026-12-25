@@ -154,7 +154,7 @@ def dependents(w: Work) -> list[Member]:
         elif p.dependent is False:
             w.note("not_a_dependent", person=p.key, question=p.why.partition(".")[2])
     out += [_member(w, p, 0) for p in seen
-            if p.dependent is False and p.qualifying and p.lived and not p.taken and p.row.born and p.row.born.year <= w.year]
+            if p.unlisted and p.row.born.year <= w.year]
     w.home_child = bool(people.own_child_at_home(seen)) and w.says("paid_home_cost") is not False
     if not any(m.credit for m in out) and not any(m.age < 17 and m.qualifying and m.has_ssn and m.dependent for m in out):
         return out
@@ -175,6 +175,10 @@ def dependents(w: Work) -> list[Member]:
     return out
 
 
+def _filers(w: Work) -> list[date]:
+    return [born for p in w.people if (born := w.says("birth_date", p)) is not None]
+
+
 def _seen(w: Work, i: int, d: Dependent) -> people.Person:
     person = f"dependent_{i}"
     if d.us_status is not False:
@@ -183,10 +187,9 @@ def _seen(w: Work, i: int, d: Dependent) -> people.Person:
                 w.check.add("missing", "question_open", question=question, person=person)
         if d.us_status and d.only_canada_or_mexico is None:  # the row held both answers in one until 2026-12-25
             w.check.add("missing", "question_open", question="us_status", person=person)
-    filers = [born for p in w.people if (born := w.says("birth_date", p)) is not None]
-    # A child who is no citizen or resident matters where a filing status, or the earned income credit, can hang on it.
-    return people.look(w.year, person, d, filers, w.need, for_home=not w.joint and w.status != SEPARATE,
-                       joint=w.joint)
+    # A child who is no citizen or resident matters where a filing status can hang on it. The earned income credit looks again.
+    return people.look(w.year, person, d, _filers(w), w.need, joint=w.joint,
+                       for_home=not w.joint and w.status != SEPARATE and w.form == "f1040")
 
 
 def _member(w: Work, p: people.Person, row: int) -> Member:

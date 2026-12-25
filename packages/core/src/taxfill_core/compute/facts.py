@@ -536,7 +536,8 @@ def people_on_list(profile: Profile, interview: Mapping[str, Any], year: int) ->
 
 def _look(listed: list[Dependent], year: int, answers: Mapping[str, Any], ask: people.Ask) -> list[people.Person]:
     born = answers.get("taxpayer.birth_date")
-    return [people.look(year, f"dependent_{i}", d, [born] if born else [], ask, for_home=True) for i, d in enumerate(listed, 1)]
+    return [people.look(year, f"dependent_{i}", d, [born] if born else [], ask, for_home=True)
+            for i, d in enumerate(listed, 1)]
 
 
 def _married_household(profile: Profile, interview: Mapping[str, Any], year: int, answers: Mapping[str, Any],

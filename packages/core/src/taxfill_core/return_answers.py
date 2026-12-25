@@ -94,10 +94,12 @@ class ReturnQuestion(_Model):
         default=None, description="The first two: what the couple's residency means for the options of the filing status. The "
                                   "third: it was the status, and the answers about the home no longer fit. The last: the return "
                                   "that was sent uses this treaty claim.")
-    variant: Literal["until_death", "joint", "own_child", "other_child", "elsewhere", "relative"] | None = Field(
+    variant: Literal["until_death", "joint", "own_child", "other_child", "elsewhere", "relative", "own_child_unlisted",
+                     "other_child_unlisted"] | None = Field(
         default=None, description="Other words: the spouse died in the year, or a joint return counts what both spouses have. "
-                                  "The last four, of a dependent: which rule says who can list the person (people.CLAIMS); "
-                                  "own_child also where the home of a child decides about a surviving spouse.")
+                                  "The next four, of a dependent: which rule says who can list the person (people.CLAIMS); "
+                                  "own_child also where the home of a child decides about a surviving spouse. "
+                                  "The two unlisted: a child who is nobody's dependent and still counts for one person.")
     amount: str | None = Field(default=None, description="The dollars the question names, as '5200.00': the year's income limit.")
     documents: list[str] = Field(default_factory=list, description="The documents it is about.")
     year: int | None = None
@@ -272,6 +274,8 @@ class _Asked:
         found = next((p for p in self.listed if p.key == person), None)
         if found is not None and id_ == "can_be_claimed":
             return found.claim or None
+        if found is not None and id_ == "who_comes_first":
+            return found.claim if found.claim in people.UNLISTED.values() else None
         if found is not None and id_ == "lived_all_year" and found.relation in ("child", "stepchild"):
             return "own_child"  # asked for the status of a surviving spouse
         return None
