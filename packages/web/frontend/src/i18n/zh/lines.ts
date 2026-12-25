@@ -331,7 +331,7 @@ export const lines: Record<keyof typeof english, string> = {
   "line.sched_3.6a": "一般经营抵免",
   "line.sched_3.6b": "以前年度最低税的抵免",
   "line.sched_3.6c": "收养抵免",
-  "line.sched_3.6d": "老年人或残障人士抵免",
+  "line.sched_3.6d": "老年人或残疾人士抵免",
   "line.sched_3.6f": "清洁能源车抵免",
   "line.sched_3.6g": "房贷利息抵免",
   "line.sched_3.6h": "华盛顿特区首次购房抵免",
@@ -396,7 +396,7 @@ export const lines: Record<keyof typeof english, string> = {
   "line.sched_a.17g": "某些特殊债券的亏损",
   "line.sched_a.17h": "退还以前年度的收入（超过 3,000 美元）",
   "line.sched_a.17i": "存入养老金但没有收回的钱",
-  "line.sched_a.17j": "因残障产生的工作费用",
+  "line.sched_a.17j": "因残疾产生的工作费用",
   "line.sched_a.17k": "没有写在 Schedule 1 上的教师支出",
   "line.sched_a.17z": "其他分项扣除合计",
 

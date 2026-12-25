@@ -131,7 +131,7 @@ export const filed: Record<keyof typeof english, string> = {
   "items.ticked": "已选 {count} 项",
   "items.group.work": "特殊的工作和报酬",
   "items.group.property": "出租、合伙企业和以前的投资亏损",
-  "items.group.retirement": "退休、社会安全福利和残障",
+  "items.group.retirement": "退休、社会安全福利和残疾",
   "items.group.other_money": "奖品、赡养费、被免除的债务和其他收入",
   "items.group.home": "住房、汽车、收养和灾害",
   "items.group.taxes": "外国税和其他抵免",

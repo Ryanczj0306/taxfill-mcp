@@ -251,7 +251,7 @@ export const returnCheck: Record<keyof typeof english, string> = {
   "diff.wa_cares_deducted":
     "报税表上的州税里，有 {amount} 是 WA Cares 的保费。国税局的出版物没有说明它算不算州税，所以 TaxFill 没有算进去。扣除它是你自己的立场。",
   "diff.new_york_insurance_deducted":
-    "报税表上的州税里，有 {amount} 是纽约州残障保险或带薪家事假保险的钱。只有由州政府自己的保险机构 New York State Insurance Fund（NYSIF）承保时，它才确定算州税。W-2 上没有写由谁承保，所以 TaxFill 没有算进去。如果是 NYSIF，请在这里的第 14 格末尾加上“; NYSIF”，这个差别就会消失。如果是私人保险公司，国税局不允许扣除残障保险的部分。家事假的部分算不算，国税局还没有说明。",
+    "报税表上的州税里，有 {amount} 是纽约州残疾保险或带薪家事假保险的钱。只有由州政府自己的保险机构 New York State Insurance Fund（NYSIF）承保时，它才确定算州税。W-2 上没有写由谁承保，所以 TaxFill 没有算进去。如果是 NYSIF，请在这里的第 14 格末尾加上“; NYSIF”，这个差别就会消失。如果是私人保险公司，国税局不允许扣除残疾保险的部分。家事假的部分算不算，国税局还没有说明。",
   "diff.treaty_rate_not_claimed": "报税表用了税收协定的较低税率。这里按 {usual}% 计算，因为你的回答里没有申请这项税率。",
   "diff.treaty_rate_not_covered":
     "报税表用了税收协定的较低税率。TaxFill 没有收录这项税率，所以这里按 {usual}% 计算。这并不表示报税表上的申请有错。",

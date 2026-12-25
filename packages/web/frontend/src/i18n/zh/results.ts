@@ -290,7 +290,7 @@ export const results: Record<keyof typeof en, string> = {
   "head.wa_cares_deducted":
     "你的报税表扣除了 {amount} 的 WA Cares 保费。TaxFill 没有扣除，因为国税局的出版物没有说明它算不算州税。",
   "head.new_york_insurance_deducted":
-    "你的报税表扣除了 {amount} 的纽约州残障保险或带薪家事假保险费。TaxFill 没有扣除，因为 W-2 上没有写承保的是不是州政府自己的保险机构。",
+    "你的报税表扣除了 {amount} 的纽约州残疾保险或带薪家事假保险费。TaxFill 没有扣除，因为 W-2 上没有写承保的是不是州政府自己的保险机构。",
   "head.treaty_rate_not_claimed":
     "你的报税表对{kind}用了 {percent}% 的协定税率。你还没有在这里说明要不要申请它，所以这些数字用的是 {usual}%。",
   "head.treaty_rate_not_claimed_some":

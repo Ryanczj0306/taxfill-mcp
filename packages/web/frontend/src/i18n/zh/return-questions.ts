@@ -185,7 +185,7 @@ export const returnQuestions: Record<keyof typeof english, string> = {
   "q.other_items.option.state_tax_refund": "州所得税的退税",
   "q.other_items.option.social_security": "美国社会安全福利金",
   "q.other_items.option.retirement_distribution": "从退休账户、IRA、养老金或年金里取钱",
-  "q.other_items.option.disability_pension": "残障养老金",
+  "q.other_items.option.disability_pension": "残疾养老金",
   "q.other_items.option.taxable_scholarship": "用来付房租、伙食等生活费的奖学金或津贴",
   "q.other_items.option.taxable_scholarship.hint": "用来付学费和必需书本的部分，一般不用交税。",
   "q.other_items.option.gambling_or_prizes": "赌博赢钱、奖品或奖金",

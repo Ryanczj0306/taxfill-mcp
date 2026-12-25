@@ -62,7 +62,7 @@ export const checkup: Record<keyof typeof english, string> = {
   "problem.document_box_missing.W-2.15_state":
     "{document_id}的第 15 格在这里是空的。“Other”那一格里的缩写（比如 DI 或 PFML）代表什么，要看是哪个州。请照原件填写。如果原件上也是空的，就填你工作的那个州。",
   "problem.document_box_missing.W-2.20":
-    "{document_id}的第 20 格在这里是空的。在加州，第 19 格可能是州残障保险（SDI），算州税；也可能是雇主自己的保险计划（VPDI），不算。请填原件上印的名称。如果原件上没有，请看工资单上写的是哪一种。",
+    "{document_id}的第 20 格在这里是空的。在加州，第 19 格可能是州残疾保险（SDI），算州税；也可能是雇主自己的保险计划（VPDI），不算。请填原件上印的名称。如果原件上没有，请看工资单上写的是哪一种。",
   "problem.box_not_readable": "{document_id}第 {box} 格填的内容用不了。请对照原件重新填写。",
   "problem.box_not_readable.1099-B.applicable_8949_checkbox":
     "{document_id}上填的 Form 8949 字母用不了。它应该是 A、B、D 或 E；券商不知道你持有了多久时是 X。请对照原件重新填写。",
@@ -318,7 +318,7 @@ export const checkup: Record<keyof typeof english, string> = {
   "note.flat_local_tax_not_deducted":
     "{document_id}的第 {box} 格有 {amount} 是在当地工作就要交的固定金额的地方税，比如宾州的 LST。它和收入多少无关，不算所得税，所以没有扣除。",
   "note.new_york_insurance_not_deducted":
-    "{document_id}的第 {box} 格有 {amount} 是纽约州残障保险或带薪家事假保险的钱。W-2 上没有写由谁承保，所以没有扣除。只有由州政府自己的保险机构 New York State Insurance Fund（NYSIF）承保时，它才确定算州税。工作场所张贴的保险通知上有承保方的名称，也可以问雇主。如果是 NYSIF，请在这里那一格的末尾加上“; NYSIF”。",
+    "{document_id}的第 {box} 格有 {amount} 是纽约州残疾保险或带薪家事假保险的钱。W-2 上没有写由谁承保，所以没有扣除。只有由州政府自己的保险机构 New York State Insurance Fund（NYSIF）承保时，它才确定算州税。工作场所张贴的保险通知上有承保方的名称，也可以问雇主。如果是 NYSIF，请在这里那一格的末尾加上“; NYSIF”。",
   "note.wa_cares_not_deducted":
     "{document_id}的第 {box} 格有 {amount} 是 WA Cares 的保费。国税局的出版物没有说明它算不算州税，所以没有扣除。如果要扣除，那是你自己的立场。",
   "note.treaty_rates_not_claimed":
