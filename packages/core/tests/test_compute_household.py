@@ -372,6 +372,16 @@ def test_a_wife_who_died_before_65(tmp_path, year, back, day, older):
     assert got == (back if not older else {2025: 3667, 2026: 3747}[year])
 
 
+def test_a_couple_is_asked_in_words_that_fit(tmp_path):
+    # Blind "as of the time of such death": IRC 63(f)(2). A joint return ends most claims by a parent (Pub. 501 (2025), Joint
+    # Return Test), so the help about living with a parent is not the one for a couple.
+    given = person(marital="widowed", spouse_death_year=2025, spouse_born="1970-11-20", status="married_filing_jointly")
+    _, _, ws = answered(tmp_path, given)
+    words = {q.key: q.variant for q in return_questions(ws, today=DAY[2025]).questions}
+    assert (words["spouse.blind"], words["taxpayer.blind"]) == ("until_death", None)
+    assert words["spouse.claimed_as_dependent"] == words["taxpayer.claimed_as_dependent"] == "joint"
+
+
 def test_the_day_is_asked_only_where_an_age_hangs_on_it(tmp_path):
     given = person(marital="widowed", spouse_death_year=2025, spouse_born="1970-11-20", status="married_filing_jointly")
     assert "taxpayer.spouse_died_on" not in worked(tmp_path, given)[2]

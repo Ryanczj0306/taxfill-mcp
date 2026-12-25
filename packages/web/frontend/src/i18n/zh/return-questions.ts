@@ -6,6 +6,7 @@ export const returnQuestions: Record<keyof typeof english, string> = {
   "q.blind.name": "视力",
   "q.blind.prompt": "{year} 年 12 月 31 日那天，你是否失明？",
   "q.blind.prompt.spouse": "{year} 年 12 月 31 日那天，你的配偶是否失明？",
+  "q.blind.prompt.until_death": "你的配偶去世那天是否失明？",
   "q.blind.help":
     "税法上的失明也包括视力很差的情况：戴眼镜后，较好的那只眼睛不超过 20/200，或者视野不超过 20 度。需要医生的证明。",
   "q.blind.why": "失明的人，标准扣除（Standard deduction）会多一些。标准扣除就是不用交税的那部分收入。",
@@ -14,6 +15,8 @@ export const returnQuestions: Record<keyof typeof english, string> = {
   "q.claimed_as_dependent.prompt.spouse": "{year} 年，别人能不能把你的配偶报成受抚养人（Dependent）？",
   "q.claimed_as_dependent.help":
     "受抚养人就是靠别人供养的人。这里问的是“能不能”，就算对方没有这么报也算。如果你不到 19 岁，或者不到 24 岁而且是全日制学生，和父母同住，自己的钱负担的开销不超过一半，那么在美国报税的父母一般可以申报你。在外地上学的时间也算和父母同住。奖学金不算你自己的钱。不确定就问问他们。",
+  "q.claimed_as_dependent.help.joint":
+    "夫妻合报时，通常选“否”。只有当你们合报只是为了退回预扣的税，而且分开报时谁都不用交税，才可能选“是”，比如两个人都是由父母供养的学生。",
   "q.claimed_as_dependent.why": "能被别人报成受抚养人的人，标准扣除可能更少，有些抵免也不能用。",
   "q.claimed_on_another_return.name": "别人有没有真的这样报",
   "q.claimed_on_another_return.prompt": "有没有人真的在 {year} 年的报税表上把你列为受抚养人？",

@@ -5,6 +5,7 @@ export const returnQuestions = {
   "q.blind.name": "Blindness",
   "q.blind.prompt": "Were you blind on December 31, {year}?",
   "q.blind.prompt.spouse": "Was your spouse blind on December 31, {year}?",
+  "q.blind.prompt.until_death": "Was your spouse blind on the day of death?",
   "q.blind.help":
     "For taxes this also covers very poor sight: 20/200 or less in the better eye with glasses, or a field of view of 20 degrees or less. A doctor’s statement is needed.",
   "q.blind.why":
@@ -14,6 +15,8 @@ export const returnQuestions = {
   "q.claimed_as_dependent.prompt.spouse": "Can someone else claim your spouse as a dependent for {year}?",
   "q.claimed_as_dependent.help":
     "A dependent is someone another person supports. It matters whether they can, even if they did not do it. If you were under 19, or under 24 and a full-time student, a parent who files a US return can usually claim you when your home is with them and your own money paid no more than half of your costs. Time away at school counts as living with them. A scholarship does not count as your own money. Ask them if you are not sure.",
+  "q.claimed_as_dependent.help.joint":
+    "For a couple on a joint return this is usually no. It can be yes only if you two file just to get withheld tax back and neither of you would owe tax on a separate return, for example two students whom a parent supports.",
   "q.claimed_as_dependent.why":
     "The standard deduction can be smaller for someone who can be claimed, and some credits are not allowed.",
   "q.claimed_on_another_return.name": "Whether someone did claim you",

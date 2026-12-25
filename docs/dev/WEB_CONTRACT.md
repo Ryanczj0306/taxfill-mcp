@@ -1229,7 +1229,7 @@ would read is a link, and 409 `answers_damaged` when the answers or `meta.json` 
   "facts_contradict" | "answer_not_readable", note?: "joint_return_needs_choice" | "joint_return_not_open" |
   "head_of_household_not_open" | "used_on_return", variant?: "until_death" | "joint" | "own_child" | "other_child" |
   "elsewhere" | "relative",
-  amount?}`. `variant` is another wording (`until_death`: `resident_all_year` of a spouse who died in the year; `joint`: what a
+  amount?}`. `variant` is another wording (`until_death`: `resident_all_year` and `blind` of a spouse who died in the year; `joint`: what a
   joint return counts for both; the last four: the rule that says who can list a dependent, for `can_be_claimed`;
   `own_child` also with `lived_all_year` of a surviving spouse's child), `amount` what the question compares with (`income_under_limit`). `person` is sent
   back as it is: a person, `dependent_N`, a document id, or

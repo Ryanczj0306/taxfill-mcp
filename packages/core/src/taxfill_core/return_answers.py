@@ -53,6 +53,8 @@ OF_BOTH = frozenset({
     "other_items", "itemized_amounts", "estimated_tax_paid", "overpayment_applied", "extension_paid", "foreign_account_income",
     "foreign_accounts_over_10000", "foreign_trust", "capital_loss_carryover_short", "capital_loss_carryover_long",
     "loan_in_own_name", "sold_employer_stock"})
+# Asked of each spouse, in words that fit a couple: who files a joint return can be claimed only where it is for a refund.
+OF_A_COUPLE = frozenset({"claimed_as_dependent"})
 _TREATY = frozenset({"treaty_exemption", "treaty_standard_deduction", "treaty_investment_rates", _ARRIVAL})
 
 
@@ -225,9 +227,9 @@ class _Asked:
             **{**({} if readable else {"problem": "answer_not_readable"}), **more})
 
     def variant(self, id_: str, person: str) -> Any:
-        if id_ == "resident_all_year" and self.widowed_now:
+        if self.widowed_now and (id_ == "resident_all_year" or (person, id_) == ("spouse", "blind")):
             return "until_death"
-        if id_ in OF_BOTH and self.together:
+        if id_ in OF_BOTH | OF_A_COUPLE and self.together:
             return "joint"
         found = next((p for p in self.listed if p.key == person), None)
         if found is not None and id_ == "can_be_claimed":
