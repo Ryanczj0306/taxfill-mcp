@@ -294,6 +294,17 @@ export const returnQuestions = {
   "q.other_items.none": "None of these",
   "q.other_items.why":
     "Each of these can change a return. TaxFill works out some of them, and says so plainly when it cannot.",
+  "q.loan_in_own_name.name": "Whose student loan it is",
+  "q.loan_in_own_name.prompt": "Is the loan on {document} in your own name, so that you have to pay it back?",
+  "q.loan_in_own_name.prompt.joint":
+    "Is the loan on {document} in your or your spouse’s name, so that one of you has to pay it back?",
+  "q.loan_in_own_name.help":
+    "Answer yes too if you signed for it together with someone. Answer no if it is only the loan of your child or another person and you help to pay.",
+  "q.loan_in_own_name.why": "Only someone who has to pay the loan back can deduct the interest.",
+  "q.other_items.option.student_loan_interest.hint":
+    "If no Form 1098-E came, enter the interest as one. The loan must be only for study costs at a college, taken out while in a degree program at least half-time, and not come from a relative or an employer.",
+  "q.other_items.option.interest_or_dividends.hint":
+    "You can also enter small bank interest as a Form 1099-INT when no form came.",
   "q.other_items.option.self_employment": "Freelance, contract or gig work, or your own business",
   "q.other_items.option.household_work_without_w2": "Pay for work in someone’s home, without a W-2",
   "q.other_items.option.unreported_tips": "Tips you did not report to your employer",

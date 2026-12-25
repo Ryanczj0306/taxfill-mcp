@@ -298,6 +298,8 @@ export const checkup: Record<keyof typeof english, string> = {
     "教育抵免还需要在 Form 8863 第 22 行填写学校的名称、地址和税号（EIN），Form 1098-T 上都有。",
   "note.spouse_must_itemize_too": "这里的数字用的是夫妻分报加分项扣除。这样你的配偶也必须用分项扣除，不能用标准扣除。",
   "note.student_loan_interest_not_for_a_dependent": "有人把你报成了受抚养人，所以你不能扣除学生贷款利息。",
+  "note.student_loan_of_another":
+    "不在你名下的学生贷款，利息没有算进来。负责还贷款的那个人也许可以扣除，就像是自己付的一样。",
   "note.student_loan_interest_not_on_separate_return": "夫妻分报时不能扣除学生贷款利息。",
   "note.student_loan_interest_not_allowed":
     "你税表上的学生贷款利息在这里没有扣除，因为这份报税表不允许。非税务居民要有美国的工资才能扣除，已婚的人则不能扣除。",

@@ -137,7 +137,7 @@ ANSWERS = frozenset({
     "itemizable_items", "itemized_amounts", *PAYMENTS, *PAYMENTS.values(), "w2_box14", "full_time_student",
     "treaty_exemption", *(q.id for q in QUESTIONS), "student_arrival_in_time", "ssn_valid_for_work", "main_home_in_us", "eic_child_of_another", "eic_other_has_to_file",
     "eic_disallowed_before", "citizen_or_work_authorized", "citizen_or_qualified_alien", *_OF_THE_CHOICE, *SCHOOL_ANSWERS,
-    "sold_employer_stock", "stock_pay_not_in_cost",
+    "loan_in_own_name", "sold_employer_stock", "stock_pay_not_in_cost",
 })
 
 
@@ -382,8 +382,13 @@ def _taxed_wages(facts: ReturnFacts) -> int:
     return calc.irs_round(_w2_wages(facts)) - _exempt_wages(facts).from_w2
 
 
+def _own_loans(facts: ReturnFacts) -> list[FactDocument]:
+    """Who pays for somebody else's loan has no deduction: Pub. 970 (2025), p. 33."""
+    return [d for d in _of(facts, "1098-E") if facts.answers.get(f"{d.id}.loan_in_own_name") is not False]
+
+
 def _loan_interest(facts: ReturnFacts) -> calc.StudentLoanInterestResult | None:
-    paid = _sum(boxes(_of(facts, "1098-E"), "1").values())
+    paid = _sum(boxes(_own_loans(facts), "1").values())
     if not paid or not _of(facts, "W-2"):  # nothing on lines 1 to 9 to take it from, and Schedule NEC has no deductions
         return None
     return calc.student_loan_interest_deduction(paid, _taxed_wages(facts), facts.filing_status, facts.year)
@@ -568,6 +573,8 @@ def check(c: Check, *, investments: bool) -> None:
             c.need_box(d, "1")
         elif money(d, "1") and c.need("claimed_as_dependent"):
             c.refuse("claimed_as_dependent_not_covered")
+        elif (loan := _loan_interest(facts)) and loan.deduction or d not in _own_loans(facts):
+            c.need("loan_in_own_name", d.id)
     items = check_words(c, "itemizable_items", "itemized_amounts") or {}
     if items.get("other"):  # line 6 and 7 items
         c.refuse("item_not_covered", item="other")
@@ -850,12 +857,14 @@ def _fill(w: common.Work) -> Outcome:
     loan = _loan_interest(facts)
     if loan and loan.deduction:
         s.put("sched_1", "21", loan.deduction, "document", "calculate",
-              [box(*key) for key in boxes(_of(facts, "1098-E"), "1")], [loan.citation])
+              [box(*key) for key in boxes(_own_loans(facts), "1")], [loan.citation])
         s.derive("sched_1", "26")
         s.copy(F, "10", "sched_1", "26")
-    elif _sum(boxes(_of(facts, "1098-E"), "1").values()) and (
+    elif _sum(boxes(_own_loans(facts), "1").values()) and (
             not documents or facts.filing_status == "married_filing_separately"):
         notes.append(Note(code="student_loan_interest_not_allowed"))
+    if len(_own_loans(facts)) < len(_of(facts, "1098-E")):
+        notes.append(Note(code="student_loan_of_another"))
     if documents:
         for name in ("11a", "11b"):
             s.derive(F, name)

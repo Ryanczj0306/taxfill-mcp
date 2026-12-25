@@ -62,7 +62,8 @@ def facts(country, *documents, residency=None, status="single", dependents=(), *
     said = {k: v for k, v in {**ANSWERS, **answers}.items() if v is not None}
     return ReturnFacts(
         year=2025, form="1040-NR", filing_status=status, residency=residency or person(country), documents=list(documents),
-        dependents=list(dependents), answers={f"taxpayer.{k}": v for k, v in said.items()})
+        dependents=list(dependents), answers={f"taxpayer.{k}": v for k, v in said.items()} | {
+            f"{d.id}.loan_in_own_name": True for d in documents if d.kind == "1098-E"})
 
 
 def amounts(done, form="f1040nr"):

@@ -560,6 +560,7 @@ Rules
   file one for more than a refund of withheld or estimated tax? Then there is no earned income credit without a child (a joint
   return is not asked) and no dependents: `dependents_of_a_dependent_not_covered`. With "no" both are open, as printed
   (i1040gi pp. 18, 19 and 42), and the deduction stays limited. Notes: `student_loan_interest_not_for_a_dependent`,
+  `student_loan_of_another` (after a no to `loan_in_own_name`, asked of each Form 1098-E with a deduction),
   `education_credits_not_for_a_dependent`. A nonresident who needs the answer still refuses
   (`claimed_as_dependent_not_covered`), and so does investment income over $2,700 taxed at a parent's rate.
 - `resident_w2` leaves these to later scopes and refuses them: itemizing that could be larger, the saver's credit, tips,

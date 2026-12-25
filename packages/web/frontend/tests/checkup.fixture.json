@@ -309,6 +309,7 @@
    "student_loan_interest_not_allowed": [],
    "student_loan_interest_not_for_a_dependent": [],
    "student_loan_interest_not_on_separate_return": [],
+   "student_loan_of_another": [],
    "student_needs_a_number": [
     "person"
    ],
@@ -1527,6 +1528,12 @@
   },
   {
    "id": "lived_with_you_in_us",
+   "control": "yes_no",
+   "options": [],
+   "stored": true
+  },
+  {
+   "id": "loan_in_own_name",
    "control": "yes_no",
    "options": [],
    "stored": true

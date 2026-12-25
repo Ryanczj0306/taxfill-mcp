@@ -44,7 +44,7 @@ ABOUT_PAIRS = frozenset({SAME_PAPER, SAME_JOB})
 # Asked about a pay stub that stands in for a Form W-2. paystubs.py reads them before there is a scope.
 ABOUT_PAYSTUBS = frozenset({SAME_JOB, "job_goes_on", "job_last_day", "pay_frequency", "usual_gross_pay", "last_pay_day"})
 # These and the questions about one document, whose key has its id: "<id>.student_wages_on_w2".
-ABOUT_DOCUMENTS = ABOUT_PAIRS | ABOUT_PAYSTUBS | {"student_wages_on_w2", "stock_pay_not_in_cost"}
+ABOUT_DOCUMENTS = ABOUT_PAIRS | ABOUT_PAYSTUBS | {"student_wages_on_w2", "stock_pay_not_in_cost", "loan_in_own_name"}
 
 Control = Literal["yes_no", "date", "words", "money", "choice", "items", "amounts"]
 
@@ -100,6 +100,7 @@ QUESTIONS: tuple[Question, ...] = (
     # Employer stock among the sales, and of one Form 1099-B the pay on Form W-2 that box 1e leaves out; the person is its id.
     Question("sold_employer_stock", "yes_no", (True, False)),
     Question("stock_pay_not_in_cost", "money", (Decimal("0.00"),)),
+    Question("loan_in_own_name", "yes_no", (True, False)),  # of one Form 1098-E: the filer has to pay the loan back
     Question("eic_child_of_another", "yes_no", (True, False)),
     # After a yes: that person has to file, or files for more than a refund of withheld or estimated tax. Else it is a no.
     Question("eic_other_has_to_file", "yes_no", (True, False)),

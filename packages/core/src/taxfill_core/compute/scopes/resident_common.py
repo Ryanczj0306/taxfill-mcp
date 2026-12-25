@@ -215,5 +215,5 @@ SCOPE = Scope(
         "W-2": w2.BOXES | {"7", "10", "14b"}, "1095-B": ANY_BOX, "1095-C": ANY_BOX, "paystub": ANY_BOX, **investments.DOCUMENTS,
         "1098-E": frozenset({"lender_name", "1"}), "1098-T": frozenset({"filer_name", "1", "5", "7"}),
     },
-    answers=base.SCOPE.answers | ANSWERS | {"child_care", "sold_employer_stock", "stock_pay_not_in_cost"}, questions=QUESTIONS,
+    answers=base.SCOPE.answers | ANSWERS | {"child_care", "sold_employer_stock", "stock_pay_not_in_cost", "loan_in_own_name"}, questions=QUESTIONS,
 )

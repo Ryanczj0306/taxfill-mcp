@@ -334,6 +334,8 @@ export const checkup = {
     "These figures itemize deductions on a separate return. Your spouse then has to itemize too, and cannot take the standard deduction.",
   "note.student_loan_interest_not_for_a_dependent":
     "Someone claims you as a dependent, so you cannot deduct student loan interest.",
+  "note.student_loan_of_another":
+    "Interest on a student loan that is not in your name is left out here. The person who has to pay the loan back may be able to deduct it, as if they had paid it themselves.",
   "note.student_loan_interest_not_on_separate_return":
     "Student loan interest cannot be deducted on a separate return of a married person.",
   "note.student_loan_interest_not_allowed":

@@ -2,7 +2,7 @@
 from decimal import Decimal as D
 
 import test_compute_nonresident as abroad
-from test_compute_common import NUMBERS, amounts, codes, facts, w2
+from test_compute_common import NUMBERS, amounts, asked, codes, facts, form, w2
 
 from taxfill_core.compute_return import compute_return
 
@@ -44,3 +44,29 @@ def test_state_tax_paid_with_last_years_return_beside_a_mortgage():
                       "state_local_tax": D(1500), "real_estate_tax": D(12000), "mortgage_interest": D(18000)}, **NUMBERS)
     done = compute_return(given)
     assert (amounts(done, "sched_a")["5a"], amounts(done)["16"], done.outcome.amount) == (11500, 30887, 5113)
+
+
+# ── whose student loan ───────────────────────────────────────────────────────
+def test_the_loan_of_somebody_else():
+    # A mother pays her daughter's loan. 70,000 - 15,750 = 54,250: 5,578.50 + 22% x (54,275 - 48,475) = 6,854.50, not 6,304.50.
+    given = facts(w2("70000", "7000"), form("1098-E", b1="2500"), **NUMBERS)
+    assert compute_return(given).outcome.amount == 695
+    given.answers["d1.loan_in_own_name"] = False
+    done = compute_return(given)
+    assert (amounts(done)["16"], done.outcome.amount) == (6855, 145)
+    assert "student_loan_of_another" in {n.code for n in done.notes} and "sched_1" not in done.forms
+    del given.answers["d1.loan_in_own_name"]
+    assert asked(given) == {("d1", "loan_in_own_name")}
+
+
+def test_the_loan_of_somebody_else_of_a_nonresident():
+    # 90,000 is taxed 5,578.50 + 22% x (90,025 - 48,475) = 14,719.50. Of 2,500 a third is gone at 90,000 (from 85,000 to
+    # 100,000), so 1,667: 88,333 is taxed 5,578.50 + 22% x (88,325 - 48,475) = 14,345.50.
+    loan = abroad.FactDocument(id="l", kind="1098-E", boxes={"1": "2500"})
+    given = on_opt(loan, claimed_as_dependent=False)
+    assert compute_return(given).outcome.amount == 346
+    given.answers["l.loan_in_own_name"] = False
+    done = compute_return(given)
+    assert done.outcome.amount == 720 and "student_loan_of_another" in {n.code for n in done.notes}
+    del given.answers["l.loan_in_own_name"]
+    assert abroad.codes(given) == {"loan_in_own_name"}

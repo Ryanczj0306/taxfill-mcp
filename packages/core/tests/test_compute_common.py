@@ -84,7 +84,8 @@ def facts(*documents, status="single", kids=(), unknown=(), **answers):
         year=2025, form="1040", filing_status=status, residency=Residency(status="resident", citizen=True),
         documents=[FactDocument(id=f"d{i}", kind=k, owner=o, payer=f"Payer {i}", boxes=b)
                    for i, (k, o, b) in enumerate(documents)],
-        dependents=list(kids), answers={k: v for k, v in said.items() if v is not None}, unknown=list(unknown))
+        dependents=list(kids), answers={k: v for k, v in said.items() if v is not None} | {
+            f"d{i}.loan_in_own_name": True for i, (k, *_) in enumerate(documents) if k == "1098-E"}, unknown=list(unknown))
 
 
 def amounts(done, name="f1040"):

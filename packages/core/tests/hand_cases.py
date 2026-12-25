@@ -457,6 +457,7 @@ def _about_documents(read: _Case, ids: list[str]) -> dict[str, Any]:
         assert read.student_payer in read.payers
         out |= {f"{id_}.student_wages_on_w2": read.told["student_pay_YEAR"] if payer == read.student_payer else 0
                 for id_, payer in zip(ids, read.payers)}
+    out |= {f"{id_}.loan_in_own_name": True for id_, (kind, *_) in zip(ids, read.documents) if kind == "1098-E"}
     stubs = [id_ for id_, (kind, *_) in zip(ids, read.documents) if kind == "paystub"]
     return out | {f"{id_}.{q}": answer for id_, said in zip(stubs, read.pay_stubs) for q, answer in said.items()}
 

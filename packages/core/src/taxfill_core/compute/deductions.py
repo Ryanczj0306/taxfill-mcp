@@ -50,6 +50,10 @@ def adjustments(w: Work) -> None:
     if paid:
         magi = s.amount("f1040", "9") - s.amount(one, "18")
         done = calc.student_loan_interest_deduction(sum(paid.values()), magi, w.status, w.year)
+        if done.deduction and not claimed_elsewhere(w):  # "You are legally obligated to pay interest": Pub. 970 (2025), p. 33
+            if len(own := {k: a for k, a in paid.items() if w.need("loan_in_own_name", k[0]) is not False}) < len(paid):
+                w.note("student_loan_of_another")
+                paid, done = own, calc.student_loan_interest_deduction(sum(own.values()), magi, w.status, w.year)
         if done.deduction and claimed_elsewhere(w):
             s.blank(one, ["21"], [answer(f"{p}.claimed_on_another_return") for p in can_be_claimed(w)],
                     [w.cite("student_loan_interest")])
@@ -60,7 +64,7 @@ def adjustments(w: Work) -> None:
                 found = s.forms[one]["21"].source
                 s.put(one, "21", done.deduction, "law", "student_loan_phaseout",
                       [*found.inputs, line("f1040", "9")], found.citations)
-        elif w.status == SEPARATE:
+        elif w.status == SEPARATE and paid:
             w.note("student_loan_interest_not_on_separate_return")
     if s.amount(one, "18") or s.amount(one, "21"):
         s.derive(one, "26")

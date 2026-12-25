@@ -562,6 +562,8 @@ person checks, signs and files.
     lost ($440 on $2,000 of tax). If you typed in such a W-2, add the second state to boxes 16 and 17.
   - *Overtime for 2025*: the question names the hours above 40 in a week. Extra pay under state law or company rules does not
     count, and of double time only half of the extra part does. If you gave more than that, change your answer.
+  - *Student loan interest*: a Form 1098-E of a loan that somebody else has to pay back brings no deduction. Now it is asked;
+    it was $550 too little tax on $2,500 of interest.
   - *Unlisted end of the questions entry*
 
 ### Not in this release

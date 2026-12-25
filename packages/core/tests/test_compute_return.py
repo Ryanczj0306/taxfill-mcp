@@ -312,7 +312,8 @@ def test_every_question_it_rests_on_is_asked_when_it_is_open(question):
 
 @pytest.mark.parametrize("item", OTHER_ITEMS)
 def test_every_other_item_refuses(item, only_resident_w2):
-    assert refused(facts(("68000", "6800"), other_items=[item])) == [("item_not_covered", {"item": item})]
+    assert refused(facts(("68000", "6800"), other_items=[item])) == [
+        ("property_sale_not_covered", {}) if item == "property_sale" else ("item_not_covered", {"item": item})]
 
 
 @pytest.mark.parametrize("code", ["H", "K", "Q", "R", "S", "T", "W", "Z", "II", "TA", "TP", "TT", "XX"])
