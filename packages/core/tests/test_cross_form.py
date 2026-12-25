@@ -605,6 +605,11 @@ FEDERAL = {"joint": {"filing_status.mfj": True}, "separate": {"filing_status.mfs
            "head": {"filing_status.hoh": True}}
 
 
+# Arizona: "You may file a separate return, even if you and your spouse filed a joint federal return." Delaware: "whichever they
+# elect". The others say the same in their own words.
+FREE_CHOICE = ("az", "dc", "de", "ky", "va", "wi", "wv")
+
+
 def _state(year: int, state: str, form: str, lines: dict[str, object], federal: dict[str, object], line: str, main: str = "f1040"):
     """The check of one line of a state's form, beside one federal return."""
     items = [_item(year, form, lines, f"states/{state}"), _item(year, main, federal)]
@@ -622,6 +627,10 @@ def test_one_of_two_spouses_with_a_joint_federal_return(form, year):
 
     apart = result(alone, 60_000, "joint")
     assert apart.status == "SKIPPED" and f"ine {line} " in apart.detail
+    if state in FREE_CHOICE or (state, year) == ("ma", 2023):
+        assert "only if" not in apart.detail
+    else:
+        assert "takes a separate one only if" in apart.detail and "file jointly there too" in apart.detail
     # The same status on both returns: the amounts have to agree.
     assert result(joint, 100_000, "joint").status == "PASS"
     assert result(joint, 60_000, "joint").status == "FAIL"
@@ -655,6 +664,20 @@ def test_a_state_that_wants_the_recomputed_federal_return_marked(form, unmarked,
     check = _state(year, state, form, {**unmarked, line: 60_000}, {**FEDERAL["joint"], **_agi(year, 100_000)}, line)
     assert check.status == "FAIL"
     assert "is a joint return, and this one is for one person" in check.detail and check.detail.endswith(f"say so with {wanted}")
+    assert "takes a separate one only if" in check.detail
+
+
+def test_massachusetts_wants_a_joint_return_after_a_joint_federal_one():
+    """M.G.L. c. 62C, § 6(a)(2), from 2024. A couple with 60,000 and 40,000 of income there has to file jointly."""
+    def detail(year):
+        return _state(year, "ma", "form1", {"1_filing_status::mfs": True, "b": 60_000},
+                      {**FEDERAL["joint"], **_agi(year, 100_000)}, "b").detail
+
+    assert "only if one of you had no more than $8,000 of Massachusetts income" in detail(2025)
+    assert "$8,000" not in detail(2023)
+    assert set(cross_form._APART_ONLY_IF) == {f"states/{state}" for state in (
+        "ca", "ga", "il", "ma", "md", "me", "nc", "ne", "ny", "ok", "or", "ri", "ut", "vt")}
+    assert all(cross_form._STATES[state].apart for state in cross_form._APART_ONLY_IF)
 
 
 @pytest.mark.parametrize(("form", "federal"), [

@@ -500,13 +500,17 @@ def _income_of_a_couple(filing: _Filing, form: _Form, rule: _Rule, other: _Form)
     state = _STATES.get(form.pack.jurisdiction)
     if state is None or other.usual not in _OTHER_MAIN:
         return None
+    for_two, federal_for_two = (f.status in ("joint", "columns") for f in (form, other))
+    condition, since = _APART_ONLY_IF.get(form.pack.jurisdiction, ("", 0))
+    allowed = "" if not condition or form.year < since else (
+        f"After a joint federal return this state takes a separate one only if {condition}. If that is not so, file jointly there "
+        f"too")
     for line, entry, paper in state.elsewhere:
         if form.says(line, entry):
             return _skip(form, rule.text, f"{_mark(line, entry)} says that line {rule.line} comes from {paper}. Compare the two "
-                                          f"yourself")
+                                          f"yourself" + (f". {allowed}" if allowed and federal_for_two and not for_two else ""))
     if form.status == "columns" and state.spouse:
         return _two_columns(form, rule, other, state.spouse)
-    for_two, federal_for_two = (f.status in ("joint", "columns") for f in (form, other))
     plain = _as_it_stands(form, rule, other)
     if form.status is None:
         if plain.status == PASS or not (federal_for_two and state.apart or other.status == "separate" and state.together):
@@ -520,6 +524,8 @@ def _income_of_a_couple(filing: _Filing, form: _Form, rule: _Rule, other: _Form)
         return plain
     if federal_for_two and not for_two and state.apart:
         why = f"'{other.key}' is a joint return, and this one is for one person"
+        if allowed:
+            why += f". {allowed}. If it is so"
         then = (f"Line {rule.line} should have the income of that person alone, which the joint return does not show. The "
                 f"state's instructions for couples who file apart say how to figure it")
     elif for_two and other.status and not federal_for_two and (
@@ -530,10 +536,10 @@ def _income_of_a_couple(filing: _Filing, form: _Form, rule: _Rule, other: _Form)
     else:
         return None
     if not state.elsewhere:
-        return _skip(form, rule.text, f"{why}. {then}")
+        return _skip(form, rule.text, f"{why}: {then[0].lower()}{then[1:]}")
     if plain.status == FAIL:
         line, entry, paper = state.elsewhere[0]
-        plain.detail += f". Here {why}. Then line {rule.line} comes from {paper}, and the form has to say so with {_mark(line, entry)}"
+        plain.detail += f". Here {why}: line {rule.line} comes from {paper}, and the form has to say so with {_mark(line, entry)}"
     return plain
 
 
@@ -827,6 +833,43 @@ _STATES: dict[str, _State] = {
     # Booklets for Form IT-140 (2023, 2024), after a joint federal return: "you may elect to file your state return as either"
     # joint or separate.
     "states/wv": _State(apart=True),
+}
+
+# When a couple with a joint federal return can file apart in the state, and since which year, from the booklets and statutes named
+# above. The states of the table without an entry leave the choice to every couple. The tool does not know who lived where, so the
+# condition is told and not checked.
+_APART_ONLY_IF: dict[str, tuple[str, int]] = {
+    "states/ca": ("one of you was an active member of the armed forces, or a nonresident for the whole year without income from "
+                  "California", 0),
+    # "If one spouse is a resident and the other is a nonresident without any Georgia-source income"
+    "states/ga": ("one of you lived in Georgia, and the other did not and had no income from there", 0),
+    # Line B: "one spouse is a full-year Illinois resident while the other is a part-year resident or a nonresident"; "if you
+    # file a joint federal return and you are an injured spouse".
+    "states/il": ("one of you lived in Illinois all year and the other did not, or if one of you is an injured spouse", 0),
+    # § 6(a)(2), for years from 2024: "this requirement shall not apply if at least 1 of the spouses would not otherwise be
+    # required to make a return under paragraph (1) because their Massachusetts gross income did not exceed $8,000".
+    "states/ma": ("one of you had no more than $8,000 of Massachusetts income (there can be exceptions for nonresidents)", 2024),
+    # Filing status chart: "domiciled in different counties, cities, towns or taxing areas on the last day of the year",
+    # "domiciled in different states", "had different tax periods"; all others: "Joint return".
+    "states/md": ("on the last day of the year you lived in different states, counties or towns, or if your tax years differ", 0),
+    # § 5221(1)(C): after a joint federal return "they shall file a joint return under this Part"; (2) has the exceptions.
+    "states/me": ("one of you lived in Maine and the other did not, or if neither did and only one had income from there", 0),
+    # "your spouse is a nonresident of North Carolina who had no North Carolina taxable income"
+    "states/nc": ("one of you did not live in North Carolina and had no taxable income there", 0),
+    # "one spouse is a Nebraska resident and the other spouse is a nonresident or partial-year resident"
+    "states/ne": ("one of you lived in Nebraska and the other did not, or only for a part of the year", 0),
+    # "If one of you was a New York State resident and the other was a nonresident or part-year resident"
+    "states/ny": ("one of you lived in New York all year and the other did not, or only for a part of the year", 0),
+    # "one spouse is a full-year Oklahoma resident ... and the other is a full-year nonresident civilian"
+    "states/ok": ("one of you lived in Oklahoma all year and the other, a civilian, did not live there at all", 0),
+    # "when each person had a different residency status"
+    "states/or": ("you were not both full-year residents of Oregon, both part-year residents or both nonresidents", 0),
+    # "if either one of the married individuals is a resident and the other is a nonresident"
+    "states/ri": ("one of you lived in Rhode Island and the other did not", 0),
+    # "ONLY IF: one spouse is a full-year Utah resident, AND the other spouse is a full-year nonresident"
+    "states/ut": ("one of you lived in Utah all year and the other did not live there at all", 0),
+    # "Only one spouse has sufficient nexus to Vermont"
+    "states/vt": ("only one of you has a sufficient tie to Vermont, or if you are in a civil union", 0),
 }
 
 # Forms that ask for a letter or a number in place of a box. Utah's 9 is for a separate return after a joint federal one.
