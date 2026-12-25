@@ -445,8 +445,14 @@ def state_tax_left_out(facts: ReturnFacts) -> Fraction:
     return out
 
 
+def _state_tax_told(facts: ReturnFacts) -> Decimal:
+    """What was paid in the year beside Form W-2, as with last year's state return: "income taxes you paid or that were withheld
+    from your salary" (i1040nr (2025) p. 39, line 1a)."""
+    return (_says(facts, "itemized_amounts") or {}).get("state_local_tax") or Decimal(0)
+
+
 def _state_tax(facts: ReturnFacts) -> int:
-    kept = Fraction(_sum(_state_boxes(facts).values())) - state_tax_left_out(facts)
+    kept = Fraction(_sum(_state_boxes(facts).values()) + _state_tax_told(facts)) - state_tax_left_out(facts)
     return calc.irs_round(Decimal(kept.numerator) / Decimal(kept.denominator))
 
 
@@ -563,9 +569,10 @@ def check(c: Check, *, investments: bool) -> None:
         elif money(d, "1") and c.need("claimed_as_dependent"):
             c.refuse("claimed_as_dependent_not_covered")
     items = check_words(c, "itemizable_items", "itemized_amounts") or {}
-    for item in ("state_local_tax", "other"):  # sales tax cannot be told from income tax; line 6 and 7 items
-        if items.get(item):
-            c.refuse("item_not_covered", item=item)
+    if items.get("other"):  # line 6 and 7 items
+        c.refuse("item_not_covered", item="other")
+    if items.get("state_local_tax") and _exempt_wages(facts).total:  # which pay it belongs to: a treaty exempts a part of it
+        c.refuse("item_not_covered", item="state_local_tax")
     if items.get("charity") and c.need("charity_not_cash"):
         c.refuse("item_not_covered", item="charity")  # property: Form 8283, Pub. 526
     _check_slips(c, investments)
@@ -925,10 +932,11 @@ def _treaty_items(facts: ReturnFacts, exempt: _Exempt) -> list[_TreatyItem]:
 def _schedule_a(s: Sheet, facts: ReturnFacts) -> int:
     """Schedule A (Form 1040-NR): state tax and gifts of money. Its total, or 0 when there is nothing to put on it."""
     year, state, gifts = facts.year, _state_boxes(facts), (_says(facts, "itemized_amounts") or {}).get("charity")
-    if state and _state_tax(facts):
+    if _state_tax(facts):
         if not state_tax_left_out(facts):
-            s.add_boxes(SA, "1a", state)
-            s.forms[SA]["1a"].source.citations.append(source(year, "nonresident_state_tax"))
+            told = [answer(f"{ME}.itemized_amounts")] if _state_tax_told(facts) else []
+            s.put(SA, "1a", _state_tax(facts), "document" if state else "answer", "sum_boxes" if state else "entered",
+                  [*(box(*key) for key in state), *told], [source(year, "nonresident_state_tax")])
         else:
             s.put(SA, "1a", _state_tax(facts), "calculation", "state_tax_on_taxed_wages",
                   [*(box(*key) for key in state), *(box(*key) for key in boxes(_of(facts, "W-2"), "16")), line(F, "1a"),

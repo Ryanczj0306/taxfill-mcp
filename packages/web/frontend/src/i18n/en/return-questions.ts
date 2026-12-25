@@ -364,11 +364,13 @@ export const returnQuestions = {
   "q.itemized_amounts.name": "Costs you could itemize",
   "q.itemized_amounts.prompt": "How much did you pay for each of these in {year}?",
   "q.itemized_amounts.help":
-    "Leave out amounts someone paid back to you. State tax on your W-2 is already counted. Leave a line empty if there was none.",
+    "Leave out costs that someone paid back to you. State tax on your W-2 is already counted. Leave a line empty if there was none.",
   "q.itemized_amounts.none": "None of these",
   "q.itemized_amounts.why":
     "Together they can come to more than the standard deduction. TaxFill compares the two. From 2026 on, gifts of money can also count on top of the standard deduction.",
   "q.itemized_amounts.option.state_local_tax": "State and local income tax not on a W-2 here",
+  "q.itemized_amounts.option.state_local_tax.hint":
+    "For example what you paid in {year} with last year’s state return, and state estimated payments. Leave out penalties, interest and sales tax. Do not take off a state tax refund.",
   "q.itemized_amounts.option.real_estate_tax": "Property tax on a home or land in the US",
   "q.itemized_amounts.option.personal_property_tax": "Yearly tax on the value of a car or other property",
   "q.itemized_amounts.option.mortgage_interest": "Interest on a home mortgage",

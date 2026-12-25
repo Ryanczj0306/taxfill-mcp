@@ -556,6 +556,10 @@ person checks, signs and files.
     turned away, the return is worked out with code B on Form 8949.
   - *A home, land or other property that was sold*, also abroad, has an option of its own among the other items and stops with
     its own reason. Until now nothing named it, and a gain could stay out of the return without a word.
+  - *State income tax paid beside the W-2*, such as with last year's state return, counts for a nonresident too, and the words
+    name it: it is easily missed ($132 on $600). A state tax refund is not taken off.
+  - *Two states on one W-2*: the page says to add up the two amounts. It said to keep the second for later, and its tax was
+    lost ($440 on $2,000 of tax). If you typed in such a W-2, add the second state to boxes 16 and 17.
   - *Unlisted end of the questions entry*
 
 ### Not in this release

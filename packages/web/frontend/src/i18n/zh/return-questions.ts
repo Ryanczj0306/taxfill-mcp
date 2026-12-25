@@ -317,11 +317,13 @@ export const returnQuestions: Record<keyof typeof english, string> = {
   "q.extension_paid.why": "它算已经交过的税。",
   "q.itemized_amounts.name": "可以分项扣除的支出",
   "q.itemized_amounts.prompt": "{year} 年，下面每一项你付了多少？",
-  "q.itemized_amounts.help": "别人已经报销的钱不要算。W-2 上的州税已经算进去了，不用再填。没有的那一项就空着。",
+  "q.itemized_amounts.help": "别人已经报销给你的费用不要算。W-2 上的州税已经算进去了，不用再填。没有的那一项就空着。",
   "q.itemized_amounts.none": "都没有",
   "q.itemized_amounts.why":
     "这些加起来有可能比标准扣除更多。TaxFill 会比较两者。从 2026 年起，捐出的钱在标准扣除之外也可以扣除一部分。",
   "q.itemized_amounts.option.state_local_tax": "不在这里的 W-2 上的州和地方所得税",
+  "q.itemized_amounts.option.state_local_tax.hint":
+    "比如 {year} 年随上一年的州税表补交的税，以及交给州的预缴税。罚款、利息和消费税不算。收到过州税退税也不用减掉。",
   "q.itemized_amounts.option.real_estate_tax": "美国房产或土地的房产税",
   "q.itemized_amounts.option.personal_property_tax": "按价值每年收的汽车税等财产税",
   "q.itemized_amounts.option.mortgage_interest": "房贷利息",

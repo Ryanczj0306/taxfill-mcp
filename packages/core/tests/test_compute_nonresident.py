@@ -460,7 +460,7 @@ def test_social_security_taken_from_a_student():
     ({"status": "married_filing_jointly"}, "filing_status_not_covered"), ({"status": "head_of_household"}, "filing_status_not_covered"),
     ({"birth_date": date(1955, 1, 1)}, "age_65_not_covered"), ({"worked_outside_us": True}, "answer_not_covered"),
     ({"other_items": ["taxable_scholarship"]}, "item_not_covered"), ({"first_year_choice_last_year": True}, "answer_not_covered"),
-    ({"itemizable_items": "x", "itemized_amounts": {"state_local_tax": Decimal(5)}}, "item_not_covered"),
+    ({"itemizable_items": "x", "itemized_amounts": {"other": Decimal(5)}}, "item_not_covered"),
     ({"itemizable_items": "x", "charity_not_cash": Decimal(0), "itemized_amounts": {"charity": Decimal(6001)}}, "charity_limit_not_covered"),
     ({"itemizable_items": "x", "charity_not_cash": Decimal(5), "itemized_amounts": {"charity": Decimal(5)}}, "item_not_covered"),
 ])
