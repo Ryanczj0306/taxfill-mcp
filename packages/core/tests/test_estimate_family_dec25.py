@@ -93,6 +93,29 @@ def test_who_comes_first_without_form_8332_is_a_question_about_your_own_child():
     assert _figures(_estimate(couple, 2025, **AT_WORK)) == (6_000 - 746,) * 3
 
 
+@pytest.mark.parametrize("household", [
+    # A joint return for the year of the death, and for the year before a death that came before filing (p. 13). Single stays 925.
+    dict(marital_status="widowed", spouse_death_year=2025), dict(marital_status="widowed", spouse_death_year=2026),
+    dict(marital_status="widowed", spouse_died_on=date(2026, 1, 20)),
+])
+def test_a_stepchild_on_the_joint_return_of_a_widowed_person(household):
+    # The stepchild is the child of one of the two, and somebody else listed them without a right (p. 21): 28,500 at 2,946 less 2,200.
+    step = _person("stepchild", "2015-05-05", can_be_claimed=False, who_comes_first="neither")
+    for status in (None, "married_filing_jointly"):
+        est = _estimate(_filer(status, step, spouse=_spouse(), **household), 2025, **AT_WORK)
+        assert (est.point, est.filing_status_used) == (5_254, "married_filing_jointly")
+        assert _says(est, "Somebody else listed your child") and not _says(est, "somebody else has the claim")
+    # A confirmed joint return says it alone, without a word on the marriage.
+    alone = _filer("married_filing_jointly", step, spouse=_spouse())
+    alone = alone.model_copy(update={"household": alone.household.model_copy(update={"marital_status": None})})
+    assert _figures(_estimate(alone, 2025, **AT_WORK)) == (5_254,) * 3
+    # After an earlier death, or on a separate return, the stepparent alone comes after the child's parents (p. 21).
+    est = _estimate(_filer(None, step, marital_status="widowed", spouse_death_year=2024), 2025, **AT_WORK)
+    assert _figures(est) == (925,) * 3
+    separate = _filer("married_filing_separately", step, spouse=_spouse(), **household)
+    assert _estimate(separate, 2025, **AT_WORK).high == 925
+
+
 def test_a_relative_whose_income_and_support_nobody_recorded_is_open():
     # The person counts, and the range holds the result without them.
     for person in (_person("mother"), _kid("1998-05-05")):

@@ -436,6 +436,8 @@ person checks, signs and files.
   - *Head of household from the facts.* The cost of the home (`household.paid_home_cost`) with a child recorded in it makes the
     status: 3,125 back, now 4,175. The one yes in `hoh_qualifying_person` stays the whole test, unless everybody listed is
     recorded in a way that rules it out: a child who lived with the other parent, 4,175 back, now 3,125, and the first note says so.
+  - *A stepchild on the joint return of a widowed person* counts as the child of one of the two, also for the year of the death: where
+    somebody else listed the child without a right, 3,054 back, now 5,254 (Instructions for Form 1040 (2025), pp. 13 and 21).
   - *A spouse who died after the end of the year* leaves you married for it: 925 back, now 3,054 on a joint return (Instructions
     for Form 1040 (2025), p. 12). `intake_checklist` goes by the same rule. A spouse who died in the year before turning 65: 3,054 to
     3,907 back, now 3,054 with the day recorded (`household.spouse_died_on`).

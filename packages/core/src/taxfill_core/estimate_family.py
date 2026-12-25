@@ -163,11 +163,15 @@ def _look(place: int, d: Dependent, year: int, filers: list[date], joint: bool, 
     return Member(d, people.look(year, str(place), row, filers, ask, for_home=True, joint=joint), year, joint)
 
 
-def _filers(profile: Profile) -> tuple[list[date], bool]:
-    """The birth dates of the couple, and whether it is their return: on it a stepchild is the child of one of the two."""
+def _filers(profile: Profile, year: int) -> tuple[list[date], bool]:
+    """The birth dates of the couple, and whether it is their return: on it a stepchild is the child of one of the two. A joint
+    return is also that of the year of a spouse's death, and of the year before a death that came before filing
+    (Instructions for Form 1040 (2025), p. 13)."""
     household = profile.household
     born = [b for p in (profile.identity, household.spouse if household else None) if (b := _value(p, "dob")) is not None]
-    return born, _value(household, "marital_status") == "married" and _value(household, "filing_status") in (None, "married_filing_jointly")
+    status, marital, died = _value(household, "filing_status"), _value(household, "marital_status"), death_year(household)
+    married = marital == "married" or marital == "widowed" and died is not None and died >= year
+    return born, status == "married_filing_jointly" or not status and married
 
 
 def family(profile: Profile, year: int) -> list[Member]:
@@ -175,7 +179,7 @@ def family(profile: Profile, year: int) -> list[Member]:
     household = profile.household
     if household is None:
         return []
-    filers, joint = _filers(profile)
+    filers, joint = _filers(profile, year)
     return [_look(i, d, year, filers, joint) for i, d in enumerate(household.dependents)]
 
 
@@ -186,7 +190,7 @@ def open_questions(profile: Profile, year: int) -> list[list[str]]:
     for i, d in enumerate(household.dependents if household is not None else []):
         asked: list[str] = []
         if d.dob is not None and d.dob.year <= year and not untold(d):
-            _look(i, d, year, *_filers(profile), asked)
+            _look(i, d, year, *_filers(profile, year), asked)
         elif d.dob is not None and d.dob.year <= year and d.lived_with_you is None:
             asked.append("lived_with_you")
         out.append(asked)
