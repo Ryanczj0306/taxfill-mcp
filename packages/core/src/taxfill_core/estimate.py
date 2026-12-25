@@ -7458,10 +7458,11 @@ def estimate_refund(
     # Dependent-credit disclosures.
     if n_not_us := sum(d.is_us_citizen_national_or_resident is False
                        for d in (profile.household.dependents if profile.household is not None else [])):
-        who, them = ("One dependent is", "that person") if n_not_us == 1 else (f"{n_not_us} dependents are", "them")
+        who, them, role = ("One dependent is", "that person", "a dependent") if n_not_us == 1 else (
+            f"{n_not_us} dependents are", "them", "dependents")
         left_out, back_in = (
-            f"counted for {them}, and the premium tax credit's household is worked without {them}",
-            " and in that household") if income.aca_slcsp or income.aca_aptc else (f"counted for {them}", "")
+            f"counted for {them} as {role}, and the premium tax credit's household is worked without {them}",
+            " and in that household") if income.aca_slcsp or income.aca_aptc else (f"counted for {them} as {role}", "")
         assumptions.append(
             f"{who} recorded as not a U.S. citizen, national or resident, so no credit is {left_out} (IRC 152(b)(3)). Somebody "
             f"who lives in Canada or Mexico can still be your dependent{back_in}, but brings none of the credits for "

@@ -281,3 +281,25 @@ def test_before_2021_the_law_gave_a_parent_of_such_a_child_no_credit():
     # With a number the child counts: 34% x 8,025 = 2,728.50 and 15% x 5,500 = 825.
     est = _estimate(_filer("head_of_household", _child("2010-05-05", lived_with_you=True), born="1980-06-01"), 2020, wages=8_000)
     assert _figures(est) == (2_729 + 825,) * 3 and not _says(est, "IRC 32(c)(1)(F)")
+
+
+# ── a child who is neither a U.S. citizen, national nor resident ─
+@pytest.mark.parametrize("year, tax, credit", [
+    # Head of household, wages 30,000, 1,000 withheld. IRC 32(c)(3)(A) takes a qualifying child from section 152(c); the test of
+    # citizenship is in 152(b)(3) and is about dependents. So the earned income credit, and no other for this child.
+    # 2025: 6,375 taxable, 638; EIC 4,328 - 15.98% x (30,025 - 23,350) = 3,261.
+    (2025, 638, 3_261),
+    # 2019: 30,000 - 18,350 = 11,650, 1,168; EIC 3,526 - 15.98% x (30,025 - 19,030) = 1,769.
+    (2019, 1_168, 1_769),
+])
+def test_the_earned_income_credit_asks_no_citizenship_of_a_child(year, tax, credit):
+    def ask(**facts):
+        child = _child(f"{year - 10}-05-05", **facts)
+        child.is_us_citizen_national_or_resident = False
+        est = _estimate(_filer("head_of_household", child), year, wages=30_000, federal_withholding=1_000)
+        return _figures(est), _says(est, "does not ask whether a child is a U.S. citizen")
+    without, with_it = 1_000 - tax, 1_000 - tax + credit
+    assert ask(ssn=True, lived_with_you=True) == ((with_it,) * 3, True)
+    # A child who is no U.S. resident may well live abroad: an open home or number stays in the range.
+    assert ask(ssn=True) == ask(ssn=None) == ask(ssn=None, lived_with_you=True) == ((without, without, with_it), True)
+    assert ask(ssn=True, lived_with_you=False) == ask(ssn=False, lived_with_you=True) == ((without,) * 3, False)
