@@ -333,6 +333,9 @@
     "person"
    ],
    "social_security_withheld_while_exempt": [],
+   "spouse_age_as_head_of_household": [
+    "amount"
+   ],
    "spouse_must_itemize_too": [],
    "standard_deduction_while_married": [
     "amount"

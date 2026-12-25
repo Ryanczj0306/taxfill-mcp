@@ -127,6 +127,8 @@ export const returnQuestions: Record<keyof typeof english, string> = {
   "q.community_property_state.why": "在这些州，夫妻分报时，双方可能要各自申报对方工资的一半。",
   "q.spouse_no_income_not_filing.name": "没有收入的配偶",
   "q.spouse_no_income_not_filing.prompt": "你的配偶 {year} 年是不是既没有收入，也没有报 {year} 年的税？",
+  "q.spouse_no_income_not_filing.help":
+    "如果你的配偶全年都是非税务居民，只算来自美国的收入。在其他国家工作的工资不算。",
   "q.spouse_no_income_not_filing.why": "如果是这样，配偶的年龄或失明可以让你自己的标准扣除多一些。",
   "q.separated_from_spouse.name": "分开居住",
   "q.separated_from_spouse.prompt":

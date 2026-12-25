@@ -148,6 +148,8 @@ export const returnQuestions = {
     "In these states, each spouse can have to report half of the other’s pay on a separate return.",
   "q.spouse_no_income_not_filing.name": "A spouse without income",
   "q.spouse_no_income_not_filing.prompt": "Did your spouse have no income in {year}, and not file a {year} return?",
+  "q.spouse_no_income_not_filing.help":
+    "If your spouse was a nonresident all year, count only income from the United States. Pay for work in another country does not count.",
   "q.spouse_no_income_not_filing.why":
     "Your spouse’s age or blindness can then make your own standard deduction larger.",
   "q.separated_from_spouse.name": "Living apart",

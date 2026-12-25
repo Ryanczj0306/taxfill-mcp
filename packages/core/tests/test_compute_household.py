@@ -698,6 +698,40 @@ def test_care_for_a_grandchild_after_six_months_apart(tmp_path, year, back):
         assert got == right and ("care_credit_needs_a_joint_return" in notes(done)) == (name == "home")
 
 
+ALONE = {"taxpayer.spouse_no_income_not_filing": True, "spouse.claimed_as_dependent": False}
+
+
+@pytest.mark.parametrize("year,blind,back", [(2025, False, 4367), (2026, False, 4447), (2025, True, 4559), (2026, True, 4645)])
+def test_an_older_or_blind_nonresident_spouse_without_income(tmp_path, year, blind, back):
+    # The amount for the spouse is due where "an additional exemption is allowable ... under section 151(b)": no joint return, no
+    # gross income, nobody's dependent (IRC 63(f)(1)(B) and (2)(B)). Pub. 501 (2025), p. 23, allows it on "a separate return", which
+    # "includes a return claiming ... head of household" (p. 8). The instructions, p. 33: "Don't check any boxes for your spouse if
+    # your filing status is head of household." 23,625 + 1,600 leaves 34,775 -> 1,700 + 12% x 17,775 = 3,833; blind too 33,175 ->
+    # 1,700 + 1,941 = 3,641. 2026: 24,150 + 1,650 leaves 34,200 -> 3,753; blind too 32,550 -> 1,770 + 12% x 14,875 = 3,555.
+    given = {"wages": 60000, "spouse_born": f"{year - 70}-03-03"}
+    done, got, seen = worked(tmp_path / "home", head_beside_a_spouse_abroad(year, **given, says={**ALONE, "spouse.blind": blind}))
+    assert got == back and "taxpayer.apart_last_six_months" in seen
+    assert [b for b in done.boxes["f1040"] if b.startswith("12d.")] == [
+        f"12d.spouse_born_before_jan_2_{year - 64}", *(["12d.spouse_blind"] if blind else [])]
+    assert told(done, "spouse_age_as_head_of_household") == [{"amount": {2025: 23625, 2026: 24150}[year]}]
+    # With an income, as somebody's dependent, or after six months apart (63(g), 7703(b): no longer married) nothing is added.
+    for name, more in (("income", {"taxpayer.spouse_no_income_not_filing": False}), ("claimed", {"spouse.claimed_as_dependent": True}),
+                       ("apart", APART)):
+        done, got, _ = worked(tmp_path / name, head_beside_a_spouse_abroad(year, **given, says={**ALONE, "spouse.blind": blind, **more}))
+        assert got == {2025: 4175, 2026: 4249}[year] and not told(done, "spouse_age_as_head_of_household"), name
+
+
+def test_two_older_people_and_two_reasons_for_no_question(tmp_path):
+    # 23,625 + 2 x 1,600 = 26,825. The instructions have 23,625 + 2,000 for the filer alone.
+    given = {"kid": False, "wages": 60000, "born": "1958-02-02"}
+    done, *_ = worked(tmp_path / "both", head_beside_a_spouse_abroad(2025, **given, spouse_born="1955-03-03", says={**ALONE, "spouse.blind": False}))
+    assert done.forms["f1040"]["12e"].amount == 26825 and told(done, "spouse_age_as_head_of_household") == [{"amount": 25625}]
+    assert not told(done, "age_amount_while_married")
+    for name, more in (("young", {"spouse_born": "1985-03-03", "says": {"spouse.blind": False}}), ("itemizes", {"says": {"taxpayer.spouse_itemizes": True}})):
+        _, _, seen = worked(tmp_path / name, head_beside_a_spouse_abroad(2025, wages=60000, **more))
+        assert "taxpayer.spouse_no_income_not_filing" not in seen, name
+
+
 @both(1762, 1812)
 def test_the_box_on_line_27c_beside_a_nonresident_spouse_in_the_home(tmp_path, year, back):
     # Married and not apart: no credit without a joint return (IRC 32(d)). The spouse's residency brings the box (p. 44).

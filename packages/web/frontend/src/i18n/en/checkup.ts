@@ -316,6 +316,8 @@ export const checkup = {
     "There is no standard deduction here, because your spouse itemizes. For this rule the law still sees you as married and filing without your spouse, although your filing status is Head of household. The form names the rule only for Married filing separately. Going by those words alone, the standard deduction would be {amount}.",
   "note.age_amount_while_married":
     "The part of the standard deduction for age 65 or blindness is the lower one for married people here, because the law still sees you as married although your filing status is Head of household. The chart in the form’s instructions has the higher part for every Head of household. By that chart the standard deduction would be {amount}.",
+  "note.spouse_age_as_head_of_household":
+    "Your standard deduction is larger because your spouse is 65 or older or blind, had no income and is nobody’s dependent. The law allows this on any return without the spouse, and IRS Publication 501 says so too. The instructions for Form 1040 say not to check the boxes for the spouse as Head of household. Going by those words, the standard deduction would be {amount}.",
   "note.medicare_tax_limit_while_married":
     "The Additional Medicare Tax (Form 8959) starts at $125,000 of pay here, because for this tax the law still sees you as married and filing without your spouse. The form itself lists $200,000 for Head of household. With that limit the tax would be {amount} lower.",
   "note.investment_tax_limit_while_married":

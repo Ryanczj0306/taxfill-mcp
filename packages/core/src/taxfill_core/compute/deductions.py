@@ -18,6 +18,7 @@ from taxfill_core.compute.engine import money
 from taxfill_core.compute.household import can_be_claimed, claimed_elsewhere, considered_age, filer_ssn, reached, still_married, without_spouse
 from taxfill_core.compute.investments import Sales
 from taxfill_core.compute.shared import (
+    born_65,
     boxes,
     check_box14_state,
     no_state_tax,
@@ -80,14 +81,31 @@ def adjustments(w: Work) -> None:
 
 
 # ── line 12 ──────────────────────────────────────────────────────────────────
-def _age_boxes(w: Work) -> list[str]:
+def _spouse_counts(w: Work, forced: bool) -> bool:
+    """The spouse's age and blindness on a return without the spouse: "if ... an additional exemption is allowable to the
+    taxpayer for such spouse under section 151(b)", so with no gross income and as nobody's dependent (IRC 63(f)(1)(B) and
+    (2)(B)). Pub. 501 (2025), p. 23, has it for "a separate return", which "includes a return claiming ... head of household"
+    (p. 8). The instructions, p. 33, tell a head of household to check no box for the spouse. Who counts as unmarried after
+    living apart has no spouse in this section (63(g)). Nothing is asked where nothing can hang on it."""
+    if w.status != SEPARATE:
+        born, blind = w.says("birth_date", "spouse"), w.says("blind", "spouse")
+        young = born is not None and not born_65(w.year, born) and blind is False
+        if forced or young or not without_spouse(w) or w.home_child and w.says("apart_last_six_months"):
+            return False
+    if not w.need("spouse_no_income_not_filing"):
+        return False
+    w.need("birth_date", "spouse")
+    w.need("blind", "spouse")
+    if w.need("claimed_as_dependent", "spouse") is not False:
+        return False
+    return w.status == SEPARATE or bool(reached(w, "spouse", 65) or w.says("blind", "spouse")) and still_married(w)
+
+
+def _age_boxes(w: Work, forced: bool) -> list[str]:
     """Whose age and blindness count, with the boxes of line 12d ticked."""
     counted = list(w.people)
-    if w.status == SEPARATE and w.need("spouse_no_income_not_filing"):
-        w.need("birth_date", "spouse")
-        w.need("blind", "spouse")
-        if w.need("claimed_as_dependent", "spouse") is False:
-            counted.append("spouse")
+    if not w.joint and _spouse_counts(w, forced):
+        counted.append("spouse")
     for person in counted:
         who = "you" if person == "taxpayer" else "spouse"
         if reached(w, person, 65):
@@ -109,16 +127,18 @@ def deduction(w: Work, items: dict[str, Decimal], w2s: list[Any]) -> None:
     claimed = can_be_claimed(w)
     for person in claimed:
         s.tick(f, f"12a.{'you' if person == 'taxpayer' else 'spouse'}_dependent")
-    counted = _age_boxes(w)
-    old = sum(reached(w, p, 65) for p in counted)
-    blind = sum(bool(w.says("blind", p)) for p in counted)
+    counted = _age_boxes(w, forced)
+    beside = w.status != SEPARATE and not w.joint and "spouse" in counted  # a head of household's: no chart has it
+    old, blind = (sum(bool(x) for x in found) for found in zip(*(
+        (reached(w, p, 65), w.says("blind", p)) for p in (w.people if beside else counted))))
     standard, cited = standard_deduction(w.year, w.status, old, blind, claimed=bool(claimed), earned=s.amount(f, "1z"))
-    printed = standard
+    printed, extra = standard, w.law.tax.standard_deduction.additional_aged_or_blind
     if (old or blind) and w.status != SEPARATE and still_married(w):
         # The higher amount for age and blindness is for somebody "who is not married and is not a surviving spouse", again by
         # section 7703: IRC 63(f)(3) and (g). The charts have it for every head of household.
-        extra = w.law.tax.standard_deduction.additional_aged_or_blind
         standard -= (old + blind) * (extra.unmarried - extra.married)
+    if beside:
+        standard += (reached(w, "spouse", 65) + bool(w.says("blind", "spouse"))) * extra.married
     if forced:
         s.tick(f, "12b")
     itemized = _itemize(w, items, w2s, 0 if forced else standard, forced)
@@ -126,11 +146,13 @@ def deduction(w: Work, items: dict[str, Decimal], w2s: list[Any]) -> None:
         w.note("standard_deduction_while_married" if forced else "age_amount_while_married", amount=printed)
     if itemized:
         return
+    if beside:
+        w.note("spouse_age_as_head_of_household", amount=printed)
     if forced:
         s.put(f, "12e", 0, "law", "standard_deduction", [answer("taxpayer.spouse_itemizes")], [w.cite("deduction_line")])
     else:
         read = [answer(f"{p}.{q}") for p in counted for q in ("birth_date", "blind")]
-        if printed > standard:
+        if printed != standard:
             read.append(answer("taxpayer.marital_status"))
         if claimed:
             read = [line(f, "1z"), *(answer(f"{p}.claimed_as_dependent") for p in claimed), *read]

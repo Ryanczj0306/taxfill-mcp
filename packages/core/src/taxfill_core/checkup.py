@@ -1657,6 +1657,8 @@ class _Trace:
             return Reason(code="answers_differ", params={"questions": ["taxpayer.spouse_itemizes"]})
         if any(n.code == "age_amount_while_married" and n.params["amount"] == amount for n in self.computed.notes):
             return Reason(code="answers_differ", params={"questions": ["taxpayer.marital_status", "taxpayer.apart_last_six_months"]})
+        if any(n.code == "spouse_age_as_head_of_household" and n.params["amount"] == amount for n in self.computed.notes):
+            return Reason(code="answers_differ", params={"questions": ["taxpayer.spouse_no_income_not_filing"]})
         claimed = {"12a.you_dependent", "12a.spouse_dependent"} & boxes
         if amount in _deductions(mine, year) and not claimed:
             return Reason(code="age_or_blindness", params={"expected": self.right(node)})

@@ -19,7 +19,7 @@ from test_checkup import (  # noqa: F401 - the fixture works by being imported
     w2,
 )
 from test_compute_facts import TOLD, W2, a, alien, plain
-from test_compute_household import APART, answered, head_beside_a_spouse_abroad, itemizing
+from test_compute_household import ALONE, APART, answered, head_beside_a_spouse_abroad, itemizing
 
 from hand_cases import TODAY
 from taxfill_core import residency
@@ -66,8 +66,9 @@ def test_the_standard_deduction_beside_a_nonresident_spouse_on_a_return_that_was
     # The reason is the answer about the spouse, and not a box for age or blindness.
     for name, says, sent, right, questions in (
             ("itemizes", {"taxpayer.spouse_itemizes": True}, 23625, 0, ["taxpayer.spouse_itemizes"]),
-            ("blind", {"taxpayer.blind": True}, 25625, 25225, ["taxpayer.marital_status", "taxpayer.apart_last_six_months"])):
-        given = married_head(tmp_path / name, wages=60000, says=says)
+            ("blind", {"taxpayer.blind": True}, 25625, 25225, ["taxpayer.marital_status", "taxpayer.apart_last_six_months"]),
+            ("spouse", {"spouse.blind": True, **ALONE}, 23625, 25225, ["taxpayer.spouse_no_income_not_filing"])):
+        given = married_head(tmp_path / name, wages=60000, says=says, spouse_born="1985-03-03")
         lines = {f"l{n}": x.amount for n, x in compute_return(given).forms["f1040"].items()}
         assert lines["l12e"] == right
         found = run(filed(status="hoh", **{**lines, "l12e": sent, "l14": sent, "l15": 60000 - sent}), given)

@@ -475,8 +475,8 @@ def _died_in_year(f: Facts) -> bool:
 
 
 def _spouse_age(f: Facts, p: Person) -> bool:
-    """The spouse's birth date decides something on a joint return, also of the year the spouse died in, and on a separate
-    return when the spouse had no income: the calculator's own question, answered on another page."""
+    """The spouse's birth date decides something on a joint return, also of the year the spouse died in, and on a return
+    without the spouse when the spouse had no income: the calculator's own question, answered on another page."""
     if not (married(f) or _died_in_year(f)):
         return False
     told = (f.extra.model_extra or {}).get("return_answers") or {}
