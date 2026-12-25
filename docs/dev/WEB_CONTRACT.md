@@ -998,6 +998,8 @@ Rules
   over in every reading, `unsure` over by `date` and not in every one. **Late, too late or lost is said only with `passed`.**
   `extension_unknown`, `abroad_unknown` and `disaster_unknown` in `unable` are there only for a return that was sent after its last
   day by what is known, and not where there is nothing to claim; `disaster_unknown` also while tax is unpaid, for the interest.
+  A return sent in time raises no question about a disaster: `interest_from` then has `params.disaster` "unknown", and the page says
+  beside it that the interest can start later. After an answer that sentence is gone.
 - **More time after a disaster** (`disaster`, `disaster_until`): no list of the places is kept here, the page links to that of the
   IRS, and a notice moves a day by a year at most (IRC 7508A(a)). Until it is answered, `later` has it with `until` null. The day of
   the notice counts as an extension for sending the return, and for the look-back of a claim (IRC 7508A(f), Public Law 119-64, for

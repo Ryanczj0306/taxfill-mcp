@@ -6247,7 +6247,9 @@
     "passed": true,
     "unsure": false,
     "later": [],
-    "params": {},
+    "params": {
+     "disaster": "unknown"
+    },
     "amount_limit": null,
     "citations": [
      {
@@ -6864,7 +6866,9 @@
     "passed": true,
     "unsure": false,
     "later": [],
-    "params": {},
+    "params": {
+     "disaster": "unknown"
+    },
     "amount_limit": null,
     "citations": [
      {
@@ -10780,7 +10784,9 @@
     "passed": true,
     "unsure": false,
     "later": [],
-    "params": {},
+    "params": {
+     "disaster": "unknown"
+    },
     "amount_limit": null,
     "citations": [
      {
@@ -15363,7 +15369,9 @@
     "passed": true,
     "unsure": false,
     "later": [],
-    "params": {},
+    "params": {
+     "disaster": "unknown"
+    },
     "amount_limit": null,
     "citations": [
      {
@@ -18235,7 +18243,9 @@
     "passed": true,
     "unsure": false,
     "later": [],
-    "params": {},
+    "params": {
+     "disaster": "unknown"
+    },
     "amount_limit": null,
     "citations": [
      {
@@ -19215,7 +19225,9 @@
     "passed": true,
     "unsure": false,
     "later": [],
-    "params": {},
+    "params": {
+     "disaster": "unknown"
+    },
     "amount_limit": null,
     "citations": [
      {
@@ -20584,7 +20596,9 @@
     "passed": true,
     "unsure": false,
     "later": [],
-    "params": {},
+    "params": {
+     "disaster": "unknown"
+    },
     "amount_limit": null,
     "citations": [
      {
@@ -24962,7 +24976,9 @@
     "passed": true,
     "unsure": false,
     "later": [],
-    "params": {},
+    "params": {
+     "disaster": "unknown"
+    },
     "amount_limit": null,
     "citations": [
      {

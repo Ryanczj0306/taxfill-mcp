@@ -2332,7 +2332,7 @@ class _Calendar:
         self.first = _days_of(self.known, year)
         self.late = day is not None and day > self.first.last   # by what is known
         if "disaster" in self.open:
-            # Somebody who sent it in time is not asked about a disaster, and the sentence about interest names one.
+            # Somebody who sent it in time is not asked about a disaster: :meth:`deadlines` says it beside the interest.
             self.open["disaster"]["paid_later"] = self.late
         self.latest = self._with(*self.open)
         self.late_for_sure = self.late and day > _days_of(self.latest, year).last
@@ -2485,7 +2485,10 @@ class _Calendar:
         # What is not known about Form 4868 moves the day the return was due. Once it is known, that form has a day of its own.
         add("return_due", of("due" if self.known.extended else "last"), cite, on=sent or today)
         add("extended_due", of("extended"), cite, on=sent or today)
-        add("interest_from", of("interest"), [_CITE_INTEREST], last=of("free"))
+        # A return sent in time raises no question about a disaster, so what one would change is a sentence, and no open point.
+        # Only a notice for a payment due on April 15 moves this day, and with an answer that is settled or a point of its own.
+        add("interest_from", of("interest"), [_CITE_INTEREST], last=of("free"),
+            **({"disaster": "unknown"} if "disaster" in self.open and not self.late else {}))
         if any(f.code == "split_needed" or f.amount for f in fica.findings):  # nothing is left to claim once it was all repaid
             until = date.fromisoformat(_refund_window_expiry(year, known.filing_due_date, self.years.years_from_filing))
             add("fica_claim", lambda r: until, [_CITE_FICA_WINDOW])

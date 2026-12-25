@@ -526,6 +526,20 @@ def test_interest_and_more_time():
     assert interest("2026-10-01", disaster=None) == ("2026-04-15", "over for some", {"disaster": None})
 
 
+@pytest.mark.parametrize("sent, disaster, said", [
+    # In time, so nobody is asked about a disaster: that one would move this day is said beside it.
+    ("2026-04-10", None, {"disaster": "unknown"}), (None, None, {"disaster": "unknown"}),
+    # After an answer the day is settled, and behind a late return it is an open point of its own.
+    ("2026-04-10", False, {}), ("2026-10-01", False, {}), ("2026-10-01", True, {}), ("2026-10-01", None, {}),
+])
+def test_a_disaster_is_named_beside_the_interest_only_while_it_is_open(sent, disaster, said):
+    owing = facts(w2(b1="68000.00", b2="6200.00"))
+    history = FilingHistory(**PLAIN, extended=False, abroad=False, disaster=disaster, disaster_until=on("2026-11-02") if disaster else None,
+                            filed_on=on(sent), payments=[])
+    result = run(filed(**as_computed(owing)), owing, history)
+    assert next(d.params for d in result.deadlines if d.code == "interest_from") == said
+
+
 def test_who_still_owes_tax_is_asked_about_a_disaster_alone():
     # Nothing is to be claimed, so whether there was an extension changes no day that matters. A disaster moves the interest.
     owing = facts(w2(b1="68000.00", b2="6200.00"))

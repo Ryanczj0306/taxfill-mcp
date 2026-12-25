@@ -364,11 +364,12 @@ export const returnCheck = {
   "deadline.return_due.ahead": "A return sent by this day, including that day, is on time.",
   "deadline.interest_from": "Interest on unpaid tax runs from",
   "deadline.interest_from.passed":
-    "If tax for the year is still unpaid, interest is running, also with an extension. Paying sooner costs less. In places where the IRS gave more time because of a disaster, it can start later.",
+    "If tax for the year is still unpaid, interest is running, also with an extension. Paying sooner costs less.",
   "deadline.interest_from.unsure":
     "If tax for the year is still unpaid, interest may already be running, also with an extension. It starts later if one of the points below applies to you.",
   "deadline.interest_from.ahead":
-    "Interest runs on tax that is paid after this day, also with an extension. In places where the IRS gave more time because of a disaster, it can start later.",
+    "Interest runs on tax that is paid after this day, also with an extension.",
+  "deadline.interest_from.disaster": "In places where the IRS gave more time because of a disaster, it can start later.",
   "deadline.extended_due": "Last day with an extension",
   "deadline.extended_due.passed": "This day is over. An extension gave more time to file, but not more time to pay.",
   "deadline.extended_due.unsure":

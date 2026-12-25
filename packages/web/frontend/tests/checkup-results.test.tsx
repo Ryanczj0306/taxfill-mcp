@@ -944,6 +944,20 @@ test("while a claim can still be in time it is not called late, and its draft is
   expect(screen.getByText(en("amendment.step.wait"))).toBeVisible();
 });
 
+test.each(["en", "zh"] as const)("a disaster stands beside the interest only while nobody has answered about one, in %s", async (language) => {
+  const view = structuredClone(fixture.checkup_unpaid!);
+  const day = view.deadlines.find((d) => d.code === "interest_from")!;
+  for (const [params, shown] of [[{ disaster: "unknown" }, true], [{}, false]] as const) {
+    day.params = params;
+    const page = await results(view, language);
+    expect(dayOf("interest_from", language)).toHaveTextContent(say(language)("deadline.interest_from.passed"));
+    const sentence = say(language)("deadline.interest_from.disaster");
+    if (shown) expect(dayOf("interest_from", language)).toHaveTextContent(sentence);
+    else expect(dayOf("interest_from", language)).not.toHaveTextContent(sentence);
+    page.unmount();
+  }
+});
+
 test("interest that may run already is not said to run, and paying is not put off to a day", async () => {
   const view = structuredClone(fixture.checkup_unpaid!);
   Object.assign(view.deadlines.find((d) => d.code === "interest_from")!, { passed: false, unsure: true, later: [{ why: "disaster", until: null }] });

@@ -677,6 +677,7 @@ export function Dates({ words, view }: Props) {
                 {state !== "ahead" && d.code !== "filed_on_time" && <Badge>{t(`results.dates.${state}`)}</Badge>}
               </p>
               <p>{words.say("deadline", { code: `${d.code}.${state}`, params: about })}</p>
+              {d.code === "interest_from" && d.params.disaster === "unknown" && <p>{t("deadline.interest_from.disaster")}</p>}
               {d.later.length > 0 && (
                 <>
                   <p>{t("results.dates.later")}</p>
