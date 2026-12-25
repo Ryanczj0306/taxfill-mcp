@@ -29,6 +29,19 @@ for Form 1040-X (Rev. December 2025).
   return with "Amended" across the top (i1040x p. 2).
 * Part II of Form 1040-X: "tell us why you are filing Form 1040-X" (the form; i1040x p. 10). Figures are no reason, so the
   person is asked for one, unless it is that the other form should have been filed.
+
+2026, read 2026-12-24 off the blanks and in the instructions that :data:`_DOCUMENTS` names, those for the main forms and Form
+8863 still drafts. A page number in this file is that of 2025; :data:`_PAGES` has those of each year.
+
+* Nobody can file it yet, so it goes on paper as an estimate and as nothing else. An estimate has nothing to sign, no detail
+  that only a return in the mail needs (occupation, phone, bank account), and no job that must be done with a pen.
+* Order and copies are as in 2025 (i1040 p. 71, i1040nr pp. 14-16). The questions of Schedule OI and Form 8843 are too.
+* New is the question after the digital assets, to each filer: "At the time you file your return, are you ... a U.S. citizen,
+  U.S. national, or an alien lawfully authorized to work in the U.S.?" (the forms; i1040 p. 19). In a year with two
+  residencies both main forms ask it, and they have to agree.
+* New lines of Schedule 1-A name each employer, with the EIN, and the car: its VIN and the two boxes that are true of every
+  car that the calculator asks about (i1040 pp. 107, 109, 111). Schedule 3-A is the calculator's (i1040 pp. 122-125).
+* Residents of Canada and Mexico list their dependents on Form 1040-NR (i1040nr p. 18).
 """
 from __future__ import annotations
 
@@ -43,14 +56,15 @@ from typing import Any, Literal, NamedTuple
 
 from taxfill_core import calc, residency
 from taxfill_core.checkup import AmendmentDraft, _Filed, _relation  # private in core: a filed line, and the sum it prints
-from taxfill_core.compute import nonresident
+from taxfill_core.compute import deductions, nonresident
 from taxfill_core.compute.common import RELATIONS
 from taxfill_core.compute.engine import money
-from taxfill_core.compute.lines import form_of
+from taxfill_core.compute.lines import form_of, printed
 from taxfill_core.compute.models import ComputedReturn, FactDocument, Note, Ref, ReturnFacts
 from taxfill_core.compute.scopes import dual_status_wages
 from taxfill_core.compute.shared import read_day
 from taxfill_core.compute.sheet import Sheet as Figures
+from taxfill_core.compute.years import ESTIMATE_YEARS
 from taxfill_core.form_1040x import CROSSWALK
 from taxfill_core.knowledge import Citation, form_line_entry, load_treaty, normalize_treaty_country
 from taxfill_core.line_boxes import federal_pack
@@ -92,14 +106,17 @@ BY_HAND_CODES = frozenset({
     "care_persons_statement",    # {count}: a page with the persons after the third
     "dependents_statement",      # {count}: a page with the dependents after the fourth
     "school_ein",                # {}: Form 8863, line 22(4)
-    "vehicle_number",            # {}: Schedule 1-A, line 22a: the VIN
+    "vehicle_number",            # {}: Schedule 1-A, line 22a, from 2026 on 28a: the VIN
+    "employer_number",           # {}: Schedule 1-A from 2026 on, lines 4 and 16: the EIN in box b of the Form W-2
+    "tips_by_employer",          # {}: the same, line 4: which tips of which employer count, where only their sum is known
     "withholding_beside_25d",    # {amount}: tax withheld that the statement of a dual-status year shows
-    "india_standard_deduction",  # {}: the words Pub. 519 wants to the left of Form 1040-NR, line 12
+    "india_standard_deduction",  # {}: the words Pub. 519 wants to the left of Form 1040-NR, line 12, from 2026 on 12a
     "spouse_without_number",     # {}: "NRA" behind the name of a spouse who has no tax ID and needs none
     "qualifying_child_name",     # {}: a child who gives the filing status and is no dependent
     "former_spouse_number",      # {}: beside line 26, for estimated tax paid together
     "surviving_spouse",          # {}: "Filing as surviving spouse", where the spouse would sign
     "passport_number",           # {}: Form 8843, line 3b
+    "information_on_1040nr",     # {}: Form 8843, line 1a: "Information provided on Form 1040-NR", too long for the cell of 2026
     "exempt_years_statement",    # {lines}: the facts behind a "Yes" on Form 8843, line 8 or 12
     "competent_authority_letter",  # {}: a copy goes along
     "dependent_counts",          # {}: Form 1040-X, lines 25 and 27
@@ -122,7 +139,7 @@ SCOPE_FACTS: dict[str, str] = {
                        "divided by any method",
     "tax_year": "the year of the return that is amended",
     "amended_return": "i1040x p. 2: \"Across the top of the new or corrected return, write 'Amended.'\"",
-    "on_schedule_oi": "Form 8843 (2025), p. 3: with Form 1040-NR, \"enter 'Information provided on Form 1040-NR' on line "
+    "on_schedule_oi": "Form 8843, p. 3: with Form 1040-NR, \"enter 'Information provided on Form 1040-NR' on line "
                       "1a\"",
 }
 PACKET_NOTES = frozenset({
@@ -141,7 +158,8 @@ PACKET_NOTES = frozenset({
 _SETTLED = frozenset({
     "schedule_oi_open", "form_8843_goes_with_it", "first_year_choice_statement_needed", "treaty_statement_for_w2_wages",
     "schedule_eic_needed", "care_provider_needed", "care_statement_needed", "dependents_statement_needed",
-    "school_details_needed", "vehicle_number_needed", "dual_status_statement_withholding",
+    "school_details_needed", "vehicle_number_needed", "dual_status_statement_withholding", "employer_number_needed",
+    "tips_by_employer_needed", "work_authorization_not_answered",
     "main_home_not_answered",  # the packet asks for the box, unless the day of the first entry has the answer
 })
 NEVER_CODES = frozenset({
@@ -222,38 +240,41 @@ _SIGNER = {"occupation": _own("taxpayer.occupation", "signed"), "identity_protec
 _RESIDENCY = "taxpayer.visa_periods taxpayer.presence taxpayer.green_card_since"
 _MARKED = {"special_processing.other special_processing.other_text": _calc(_RESIDENCY) + _scope("amended_return"),
            "special_processing.other_text_2 special_processing.other_text_3": _never("one_entry")}
-_DEPENDENTS = {
+_DEPENDENTS = {  # what Form 1040-NR prints too
     "dependents.more_than_four": _calc("taxpayer.dependents"),
     "dependent_*.first_name": _own(".first"), "dependent_*.last_name": _own(".last"), "dependent_*.ssn": _own(".tax_id"),
     "dependent_*.relationship": _facts(".relation") + _ask("relationship_word"),
     "dependent_*.lived_with_you": _calc(".lived_with_you"),
-    "dependent_*.lived_with_you_in_us": _calc(".lived_with_you_in_us"),
-    "dependent_*.full_time_student": _calc(".full_time_student") + _ask("full_time_student"),
-    "dependent_*.permanently_disabled": _calc(".permanently_disabled") + _ask("permanently_disabled"),
     "dependent_*.child_tax_credit dependent_*.credit_for_other_dependents": _calc(
         ".can_be_claimed .lived_with_you .birth_date .relation .has_ssn .has_itin_or_atin .us_status"),
+}
+_DEPENDENTS_1040 = {
+    **_DEPENDENTS, "dependent_*.lived_with_you_in_us": _calc(".lived_with_you_in_us"),
+    "dependent_*.full_time_student": _calc(".full_time_student") + _ask("full_time_student"),
+    "dependent_*.permanently_disabled": _calc(".permanently_disabled") + _ask("permanently_disabled"),
     "mfs_hoh_lived_apart": _calc("taxpayer.separated_from_spouse") + _ask("separated_from_spouse"),
 }
-_NOT_ON_1040NR = {  # its scopes refuse a dependent, a surviving spouse's rate, an estate and a trust
-    "filing_status.qualifying_surviving_spouse filing_status.estate filing_status.trust filing_status.qss_child_name "
-    "dependents.more_than_four dependent_*": _never("not_covered")}
 _ON_BOTH = {
     "digital_assets.*": _ask("digital_assets"),
     "special_processing.section_301_9100_2 special_processing.combat_zone*": _never("not_covered"),
     "1h.type 3c.* 4c.* 5c.* 7b.includes_childs_capital_gain 16.*": _never("not_covered"),
-    "28.do_not_claim_actc 35a.form_8888": _never("not_offered"),
+    "35a.form_8888": _never("not_offered"),
     "third_party_designee.*": _never("designee"),
 }
 _EIC = ("taxpayer.ssn_valid_for_work spouse.ssn_valid_for_work taxpayer.main_home_in_us spouse.main_home_in_us "
         "taxpayer.eic_child_of_another spouse.eic_child_of_another taxpayer.eic_disallowed_before")
 _STUDENT = {"23.*": _calc(".aotc_claimed_four_years"), "24.*": _calc(".half_time_toward_degree"),
             "25.*": _calc(".finished_four_years"), "26.*": _calc(".drug_felony")}
+_WORK = _calc("taxpayer.citizen_or_work_authorized") + _ask("citizen_or_work_authorized")
+_SPOUSE_WORK = _calc("spouse.citizen_or_work_authorized") + _ask("citizen_or_work_authorized")
 _BASIS = "@12 @5 @applicable_8949_checkbox @2_short_term @2_long_term @1b @1c"  # a broker need not name the term
+_LAST_ENTRY = _scope("on_schedule_oi") + _facts("taxpayer.visa_periods taxpayer.presence") + _ask("last_entry")
 
-CELL_RULES: dict[int, dict[str, dict[str, Rules]]] = {2025: {
+_IN_BOTH_YEARS: dict[str, dict[str, Rules]] = {
     R: {
         "fiscal_year.*": _never("calendar_year"),
-        **_ME, **_ADDRESS, **_MARKED, **_ON_BOTH, **_DEPENDENTS, **_BANK, **_SIGNER, **_STATUS, **_SPOUSE_NUMBER,
+        **_ME, **_ADDRESS, **_MARKED, **_ON_BOTH, **_DEPENDENTS_1040, **_BANK, **_SIGNER, **_STATUS,
+        **_SPOUSE_NUMBER,
         "special_processing.deceased special_processing.spouse_deceased_*": _ask("spouse_died_on"),
         "special_processing.deceased_*": _never("filer_is_alive"),
         "spouse.first_name": _own("spouse.first", "joint"), "spouse.last_name": _own("spouse.last", "joint"),
@@ -269,43 +290,30 @@ CELL_RULES: dict[int, dict[str, dict[str, Rules]]] = {2025: {
         "12a.you_dependent": _calc("taxpayer.claimed_as_dependent"),
         "12a.spouse_dependent": _calc("spouse.claimed_as_dependent"),
         "12b": _calc("taxpayer.spouse_itemizes"), "12c": _calc(_RESIDENCY),
-        "12d.you_born_before_jan_2_1961": _calc("taxpayer.birth_date"), "12d.you_blind": _calc("taxpayer.blind"),
-        "12d.spouse_born_before_jan_2_1961": _calc("spouse.birth_date"), "12d.spouse_blind": _calc("spouse.blind"),
+        "12d.you_born_before_jan_2_*": _calc("taxpayer.birth_date"), "12d.you_blind": _calc("taxpayer.blind"),
+        "12d.spouse_born_before_jan_2_*": _calc("spouse.birth_date"), "12d.spouse_blind": _calc("spouse.blind"),
         "26.former_spouse_ssn": _pen("former_spouse_number"),
         "27c": _calc(_EIC),
     },
     NR: {
         "other_tax_year.*": _never("calendar_year"),
-        **_ME, **_ADDRESS, **_MARKED, **_ON_BOTH, **_NOT_ON_1040NR, **_BANK, **_SIGNER,
+        **_ME, **_ADDRESS, **_MARKED, **_ON_BOTH, **_BANK, **_SIGNER,
         "special_processing.deceased special_processing.deceased_*": _never("filer_is_alive"),
         "special_processing.spouse_deceased_*": _never("no_joint_return"),
         "filing_status.single filing_status.married_filing_separately": _calc("taxpayer.filing_status"),
+        # its scopes refuse a surviving spouse's rate, an estate and a trust
+        "filing_status.qualifying_surviving_spouse filing_status.estate filing_status.trust filing_status.qss_child_name":
+            _never("not_covered"),
         "7b.schedule_d_not_required": _never("not_covered"), "35e": _never("not_offered"),
-    },
-    X: {
-        "amended_year": _scope("tax_year"), "fiscal_year_ended": _never("calendar_year"),
-        **_ME, **_ADDRESS, **_DEPENDENTS, **_SIGNER, **_STATUS, **_SPOUSE_NUMBER,
-        "spouse.first_name": _own("spouse.first", "joint"), "spouse.last_name": _own("spouse.last", "joint"),
-        "spouse_occupation": _own("spouse.occupation", "signed joint"),
-        "spouse_identity_protection_pin": _own("spouse.ip_pin", "signed joint"),
-        "presidential_campaign.* 23.estimated_tax_year": _never("not_offered"),
-        "filing_status.spouse_or_qualifying_person_name": _own("spouse.full", "separate") + _pen("qualifying_child_name"),
-        "1.nol_carryback 7.gbc_carryback 15.form_8885": _never("not_covered"),
-        "6.method": _calc("f1040.16"), "15.schedule_8812": _calc("f1040.28"), "15.form_8863": _calc("f1040.29"),
-        # credits that no scope computes: only the return as it was filed can have them
-        "15.form_2439": _calc("sched_3.13a"), "15.form_4136": _calc("sched_3.12"), "15.form_8962": _calc("sched_3.9"),
-        "15.other 15.other_specify": _calc("f1040.30 sched_3.13b sched_3.13z"),
-        "explanation": _facts("explanation") + _ask("change_reason"),
-        "preparer.*": _never("preparer"),
     },
     "sched_1": {**_ID, "2b 4.* 7.repaid 14.* 19b 19c 20.* 24z.type": _never("not_covered"),
                 "8z.type": _calc("sched_1.8z") + _never("not_covered")},  # wages that a treaty exempts for a resident
-    "sched_1a": {**_ID, "22a.i": _pen("vehicle_number"), "22b.i": _never("one_entry")},
-    "sched_2": {**_ID, "1e.* 1f.* 1y.type 4.* 8.not_required 17a.type 17z.type": _never("not_covered")},
+    "sched_1a": _ID,
+    "sched_2": {**_ID, "1e.* 1f.* 1y.type 4.*": _never("not_covered")},
     "sched_3": {**_ID, "6z.type 13z.type": _never("not_covered")},
-    "sched_a": {**_ID, "5a.general_sales_tax 18": _never("not_offered"),
-                "6.type 8.mortgage_not_for_home 8b.payee 16.type": _never("not_covered")},
-    "sched_a_nr": {**_ID, "7.type": _never("not_covered")},
+    "sched_a": {**_ID, "5a.general_sales_tax": _never("not_offered"),
+                "6.type 8.mortgage_not_for_home 8b.payee": _never("not_covered")},
+    "sched_a_nr": _ID,
     "sched_b": {
         **_ID, "interest_*.payer dividend_*.payer": _facts("@payer"),
         "7a.yes 7a.no": _calc("taxpayer.foreign_accounts"), "7a.fincen.*": _calc("taxpayer.foreign_accounts_over_10000"),
@@ -363,12 +371,11 @@ CELL_RULES: dict[int, dict[str, dict[str, Rules]]] = {2025: {
         "*_term.1.*.a": _facts("@1a"), "*_term.1.*.b": _facts("@1b"), "*_term.1.*.c": _facts("@1c"),
         "*_term.1.*.f": _facts("@1g"),
     },
-    "f8959": {**_ID},
+    "f8959": _ID,
     "f8960": {**_ID, "elections.*": _never("not_covered")},
     S8843: {
         "tax_period.*": _never("calendar_year"), **_ME, "home_country_address mailing_address": _never("goes_with_return"),
-        "1a": _scope("on_schedule_oi") + _facts("taxpayer.visa_periods taxpayer.presence") + _ask("last_entry"),
-        "1b": _facts("taxpayer.visa_periods taxpayer.green_card_since") + _ask("visa_on_last_day"),
+        "1a": _LAST_ENTRY, "1b": _facts("taxpayer.visa_periods taxpayer.green_card_since") + _ask("visa_on_last_day"),
         "2": _facts("taxpayer.citizenship") + _ask("other_citizenships"),
         "3a": _ask("passport_country"), "3b": _pen("passport_number"),
         "4a.*": _facts("taxpayer.presence") + _ask("days_present"),
@@ -379,19 +386,70 @@ CELL_RULES: dict[int, dict[str, dict[str, Rules]]] = {2025: {
         "13.*": _ask("green_card_steps"), "14": _ask("green_card_steps_explained"),
         "15 16 17a 17b 17c 18.*": _never("not_covered"),
     },
-}}
+}
+_IN_ONE_YEAR: dict[int, dict[str, dict[str, Rules]]] = {
+    2025: {
+        R: {"28.do_not_claim_actc": _never("not_offered")},
+        # its scopes refuse a dependent
+        NR: {"28.do_not_claim_actc": _never("not_offered"), "dependents.more_than_four dependent_*": _never("not_covered")},
+        X: {
+            "amended_year": _scope("tax_year"), "fiscal_year_ended": _never("calendar_year"),
+            **_ME, **_ADDRESS, **_DEPENDENTS_1040, **_SIGNER, **_STATUS, **_SPOUSE_NUMBER,
+            "spouse.first_name": _own("spouse.first", "joint"), "spouse.last_name": _own("spouse.last", "joint"),
+            "spouse_occupation": _own("spouse.occupation", "signed joint"),
+            "spouse_identity_protection_pin": _own("spouse.ip_pin", "signed joint"),
+            "presidential_campaign.* 23.estimated_tax_year": _never("not_offered"),
+            "filing_status.spouse_or_qualifying_person_name": _own("spouse.full", "separate") + _pen("qualifying_child_name"),
+            "1.nol_carryback 7.gbc_carryback 15.form_8885": _never("not_covered"),
+            "6.method": _calc("f1040.16"), "15.schedule_8812": _calc("f1040.28"), "15.form_8863": _calc("f1040.29"),
+            # credits that no scope computes: only the return as it was filed can have them
+            "15.form_2439": _calc("sched_3.13a"), "15.form_4136": _calc("sched_3.12"), "15.form_8962": _calc("sched_3.9"),
+            "15.other 15.other_specify": _calc("f1040.30 sched_3.13b sched_3.13z"),
+            "explanation": _facts("explanation") + _ask("change_reason"),
+            "preparer.*": _never("preparer"),
+        },
+        "sched_1a": {"22a.i": _pen("vehicle_number"), "22b.i": _never("one_entry")},
+        "sched_2": {"8.not_required 17a.type 17z.type": _never("not_covered")},
+        "sched_a": {"16.type": _never("not_covered"), "18": _never("not_offered")},
+        "sched_a_nr": {"7.type": _never("not_covered")},
+    },
+    2026: {
+        R: {"citizen_or_work_authorized.you.*": _WORK, "citizen_or_work_authorized.spouse.*": _SPOUSE_WORK},
+        NR: {"citizen_or_work_authorized.*": _WORK, **_DEPENDENTS},
+        "sched_1a": {
+            # a row for each employer; lines 6 and 18 are for a business and for pay on a Form 1099
+            "4?.i": _calc("@payer") + _pen("tips_by_employer"), "4?.ii": _pen("employer_number") + _pen("tips_by_employer"),
+            "16?.i": _calc("@payer"), "16?.ii": _pen("employer_number"), "6?.* 18?.*": _never("not_covered"),
+            # the calculator asks for the interest on a new car alone, and one with final assembly in the United States
+            "28a.i": _pen("vehicle_number"), "28a.*.yes": _calc("taxpayer.car_loan_interest"),
+            "28a.*.no": _never("not_covered"), "28b.*": _never("one_entry"),
+        },
+        "sched_2": {"5.not_required 13a.type 13z.type": _never("not_covered")},
+        "sched_3a": {
+            **_ID, "6.*": _calc("sched_3a.2 sched_3a.5"), "7.yes": _calc("sched_3a.6"), "7.no": _never("not_offered"),
+            "8.*": _calc("taxpayer.citizen_or_qualified_alien"),
+        },
+        "sched_a": {"17a.winnings_on_sched_c_or_e": _never("not_covered"), "18.*": _calc("f1040.11b f1040.13a"),
+                    "19": _never("not_offered")},
+        "sched_a_nr": {"8a.winnings_on_sched_c_or_e": _never("not_covered"), "9.*": _calc("f1040nr.11b f1040nr.13a")},
+        S8843: {"1a": _LAST_ENTRY + _pen("information_on_1040nr")},
+    },
+}
+CELL_RULES: dict[int, dict[str, dict[str, Rules]]] = {
+    year: {pack: {**_IN_BOTH_YEARS.get(pack, {}), **own.get(pack, {})} for pack in {**_IN_BOTH_YEARS, **own}}
+    for year, own in _IN_ONE_YEAR.items()}
 
 # Attachment Sequence No., as printed at the top right of each form. The main forms have none. The test reads them there.
-SEQUENCE: dict[int, dict[str, str]] = {2025: {
+_NUMBERS = {
     "sched_1": "01", "sched_1a": "1A", "sched_2": "02", "sched_3": "03", "sched_a": "07", "sched_a_nr": "7A", NEC: "7B",
     OI: "7C", "sched_b": "08", "sched_d": "12", "f8949": "12A", "f2441": "21", "sched_8812": "47", "f8863": "50",
     "f8959": "71", "f8960": "72", S8843: "102",
-}}
-_EIC_SEQUENCE = {2025: "43"}  # Schedule EIC, which has no pack
+}
+SEQUENCE: dict[int, dict[str, str]] = {2025: _NUMBERS, 2026: {**_NUMBERS, "sched_3a": "3A"}}
+_EIC_SEQUENCE = {2025: "43", 2026: "43"}  # Schedule EIC, which has no pack
 
 # Points of width and lines of text in the cells whose words can be long, as measured on the blanks. All of them print
-# Helvetica Bold.
-_SIZE = 8
+# Helvetica Bold, in the size of _SIZE.
 ROOM: dict[int, dict[str, dict[str, tuple[float, int]]]] = {2025: {
     R: {"dependent_*.relationship": (106.2, 1)},
     X: {"dependent_*.relationship": (106.2, 1), "15.other_specify": (79.2, 1), "explanation": (511.2, 17)},
@@ -402,7 +460,19 @@ ROOM: dict[int, dict[str, dict[str, tuple[float, int]]]] = {2025: {
     "f8863": {"22?.name": (265.4, 1), "22?.address": (265.4, 2)},
     "f8949": {"*.a": (136.1, 2)},
     S8843: {"1a": (156.2, 1), "1b": (511.2, 1), "2": (234.2, 1), "3a": (306.2, 1), "5 6 9 10 14": (511.2, 2)},
+}, 2026: {
+    R: {"dependent_*.relationship": (106.0, 1)},
+    NR: {"dependent_*.relationship": (106.0, 1)},
+    "sched_1a": {"4?.i": (222.2, 1), "16?.i": (366.2, 1)},
+    "sched_b": {"dividend_1.payer": (259.2, 1), "interest_*.payer dividend_*.payer": (331.2, 1), "7b": (252.0, 1),
+                "7b.continued": (396.0, 1)},
+    NEC: {"16.*.a": (178.2, 1)},
+    OI: {"a b": (208.8, 1), "e": (244.8, 1), "f.details": (172.8, 1)},
+    "f8863": {"22?.name": (265.4, 1), "22?.address": (265.4, 2)},
+    "f8949": {"*.a": (136.1, 2)},
+    S8843: {"1a": (158.4, 1), "1b": (511.2, 1), "2": (237.6, 1), "3a": (309.6, 1), "5 6 9 10 14": (511.2, 2)},
 }}
+_SIZE = {2025: dict.fromkeys(ROOM[2025], 8), 2026: {**dict.fromkeys(ROOM[2026], 9), "f8949": 8}}  # points; a draft has 8 still
 
 # The official page behind a question, a page of our own, a job for the pen or a scope fact.
 _DOCUMENTS = {2025: {
@@ -414,8 +484,17 @@ _DOCUMENTS = {2025: {
     "i8863": ("Instructions for Form 8863 (2025)", "https://www.irs.gov/pub/irs-prior/i8863--2025.pdf"),
     "i1040x": ("Instructions for Form 1040-X (Rev. December 2025)", "https://www.irs.gov/pub/irs-pdf/i1040x.pdf"),
     "reg": ("26 CFR 301.7701(b)-4(c)(3)(v)(C)", "https://www.ecfr.gov/current/title-26/section-301.7701(b)-4"),
+}, 2026: {
+    "i1040": ("DRAFT Instructions for Form 1040 (2026), Nov 24, 2026", "https://www.irs.gov/pub/irs-dft/i1040gi--dft.pdf"),
+    "i1040nr": ("DRAFT Instructions for Form 1040-NR (2026), Dec 10, 2026",
+                "https://www.irs.gov/pub/irs-dft/i1040nr--dft.pdf"),
+    "p519": ("Pub. 519 (2025)", "https://www.irs.gov/pub/irs-prior/p519--2025.pdf"),  # there is none for 2026 yet
+    "f8843": ("Form 8843 (2026)", "https://www.irs.gov/pub/irs-prior/f8843--2026.pdf"),
+    "i1040sb": ("Instructions for Schedule B (Form 1040) (2026)", "https://www.irs.gov/pub/irs-prior/i1040sb--2026.pdf"),
+    "i8863": ("DRAFT Instructions for Form 8863 (2026), Sep 11, 2026", "https://www.irs.gov/pub/irs-dft/i8863--dft.pdf"),
+    "reg": ("26 CFR 301.7701(b)-4(c)(3)(v)(C)", "https://www.ecfr.gov/current/title-26/section-301.7701(b)-4"),
 }}
-_PAGES = {2025: {
+_PAGES = {2025: {  # and those of Form 1040-X, which no other year has here
     "main_home_in_us": "i1040 13", "presidential_fund": "i1040 13", "separated_from_spouse": "i1040 44",
     "spouse_has_tax_id": "i1040 14", "spouse_died_on": "i1040 12", "relationship_word": "i1040 17",
     "full_time_student": "i1040 17", "permanently_disabled": "i1040 17", "foreign_account_countries": "i1040sb 3",
@@ -433,6 +512,22 @@ _PAGES = {2025: {
     "deductions_by_period": "p519 46",
     "not_a_trust": "i1040nr 45", "work_only_in_us": "i1040nr 45", "amended_return": "i1040x 2", "tax_year": "i1040x 6",
     "on_schedule_oi": "f8843 3",
+}, 2026: {
+    "main_home_in_us": "i1040 16", "presidential_fund": "i1040 16", "separated_from_spouse": "i1040 49",
+    "spouse_has_tax_id": "i1040 17", "spouse_died_on": "i1040 15", "relationship_word": "i1040 21",
+    "full_time_student": "i1040 20", "permanently_disabled": "i1040 20", "foreign_account_countries": "i1040sb 3",
+    "schools": "i8863 8", "digital_assets": "i1040 19", "citizen_or_work_authorized": "i1040 19",
+    **dict.fromkeys(("other_citizenships", "tax_residence", "green_card_applied", "us_citizen_before", "green_card_before",
+                     "visa_on_last_day", "visa_changes"), "i1040nr 49"),
+    **dict.fromkeys(("visits", "regular_commuter", "days_present", "last_return", "treaty_months_claimed"), "i1040nr 50"),
+    **dict.fromkeys(("treaty_taxed_abroad", "treaty_competent_authority"), "i1040nr 51"),
+    **dict.fromkeys(("passport_country", "days_excluded", "school", "program_director", "teaching_institution",
+                     "green_card_steps", "green_card_steps_explained"), "f8843 1"),
+    "last_entry": "f8843 3", "arrived_to_study_on": "p519 80", "treaty_claimed_before": "p519 82",
+    "services_described": "i1040nr 19",
+    "first_year_choice": "p519 11; reg", "treaty_wages": "i1040nr 19", "treaty_rates": "i1040nr 51",
+    "status_changes": "i1040nr 49", "visa_types": "f8843 1", "foreign_accounts": "i1040sb 3", "deductions_by_period": "p519 46",
+    "not_a_trust": "i1040nr 50", "work_only_in_us": "i1040nr 50", "on_schedule_oi": "f8843 3",
 }}
 
 _WORDS = {"child": "Child", "stepchild": "Stepchild", "foster_child": "Foster child", "grandchild": "Grandchild",
@@ -476,19 +571,19 @@ _WIDER = {"\u0178": 2.66, "\u00b2": 1.35, "\u00b9": 1.33, "\u00b3": 1.33, "\u015
 _BREAK = re.compile(r"""(?<![(\[{]) (?![-'"./,;:!?)\]}\u00b4\u00b8])""")
 
 
-def _advance(text: str) -> float:
-    return advance(text, _SIZE, bold=True) + sum(_WIDER.get(letter, 0) for letter in text)
+def _advance(text: str, size: float = 8) -> float:
+    return advance(text, size, bold=True) + sum(_WIDER.get(letter, 0) for letter in text) * size / 8
 
 
-def _wrapped(text: str, width: float) -> int:
+def _wrapped(text: str, width: float, size: float = 8) -> int:
     """How many lines the text takes. What cannot be broken and is wider than the cell never fits."""
     lines = 0
     for paragraph in text.split("\n"):
         lines, used = lines + 1, ""
         for words in _BREAK.split(" ".join(paragraph.split())):
-            if _advance(words) > width:
+            if _advance(words, size) > width:
                 return 1000
-            if used and _advance(f"{used} {words}") > width:
+            if used and _advance(f"{used} {words}", size) > width:
                 lines, used = lines + 1, ""
             used = f"{used} {words}".strip()
     return lines
@@ -513,10 +608,11 @@ def _fits(year: int, pack: str, line: str, text: str) -> bool:
         return False
     for names, (width, lines) in ROOM[year].get(pack, {}).items():
         if any(fnmatchcase(line, name) for name in names.split()):
+            size = _SIZE[year][pack]
             if lines == 1:
-                width -= _advance(text) - advance(text, _SIZE, bold=True)
-                return bool(fit(text, [WidgetBox(width, _SIZE, bold=True)]).fits)
-            return _wrapped(text, width - 6) <= lines  # a cell with several lines has a padding inside its border
+                width -= _advance(text, size) - advance(text, size, bold=True)
+                return bool(fit(text, [WidgetBox(width, size, bold=True)]).fits)
+            return _wrapped(text, width - 6, size) <= lines  # a cell with several lines has a padding inside its border
     return True
 
 
@@ -528,13 +624,14 @@ def build_packet(
 ) -> Packet:
     """The sheets that go together for ``goal``, in order, and what each cell of them says or waits for.
 
-    ``compare`` is the recomputed return as it would be filed, and so is ``estimate``. ``amend`` needs ``amendment`` and
-    ``filed``; ``explanation`` is the person's own Part II of Form 1040-X. ``profile`` is the questionnaire's, for what the
-    calculator has no use for: which form was filed last, when a spouse died, and a green card that came after the year.
-    Raises :class:`PacketError`: ``year_not_covered``, or ``amendment_incomplete`` with every reason the draft gives, also
-    where nothing could be recomputed and ``computed`` is None."""
+    ``compare`` is the recomputed return as it would be filed, and so is ``estimate``. A year that nobody can file yet
+    (ESTIMATE_YEARS) has ``estimate`` alone, with nothing in it to sign. ``amend`` needs ``amendment`` and ``filed``;
+    ``explanation`` is the person's own Part II of Form 1040-X. ``profile`` is the questionnaire's, for what the calculator
+    has no use for: which form was filed last, when a spouse died, and a green card that came after the year. Raises
+    :class:`PacketError`: ``year_not_covered``, or ``amendment_incomplete`` with every reason the draft gives, also where
+    nothing could be recomputed and ``computed`` is None."""
     known = computed or facts
-    if known is not None and known.year not in CELL_RULES:
+    if known is not None and (known.year not in CELL_RULES or known.year in ESTIMATE_YEARS and goal != "estimate"):
         raise PacketError("year_not_covered", year=known.year)
     if goal != "amend":
         amendment = explanation = None
@@ -639,6 +736,7 @@ class _Builder:
         self.goal, self.facts, self.computed, self.paper = goal, facts, computed, paper
         self.draft, self.filed, self.profile = draft, filed, profile
         self.year, self.status, self.country = computed.year, computed.filing_status, facts.residency.country
+        self.planning = self.year in ESTIMATE_YEARS  # nobody can file it yet: nothing to sign, and no job for the pen that must be
         self.main, other = (R, NR) if computed.form == "1040" else (NR, R)
         self.statement_form = other if other in computed.forms else None  # of a dual-status year
         self.boxes, self.entries = computed.boxes, computed.entries
@@ -800,9 +898,10 @@ class _Builder:
         sheet = self.sheets[key] = Sheet(key=key, pack=pack, copy_no=1 if key == pack else int(key.rpartition("_")[2]),
                                          role=role, sequence=SEQUENCE[self.year].get(pack))
         self.flags[key] = {flag for flag, on in (
-            ("joint", self.status == JOINT), ("signed", role != "statement"),
-            ("refund", role == "return" and self.goal != "amend" and self.computed.outcome.kind == "refund")) if on}
-        if pack == R:
+            ("joint", self.status == JOINT), ("signed", role != "statement" and not self.planning),
+            ("refund", role == "return" and self.goal != "amend" and not self.planning
+             and self.computed.outcome.kind == "refund")) if on}
+        if pack == R or key == self.main and nonresident._claims_dependents(self.facts):
             self.about[key] = {f"dependent_{i}": f"dependent_{i}" for i, _ in enumerate(self.facts.dependents[:4], 1)}
         elif found := {"f2441": r"(qualifying_person_\d)\.expenses", "f8863": r"()(?:27|31)"}.get(pack):
             self.about[key] = {match[1]: line.source.inputs[0].question.partition(".")[0]
@@ -848,7 +947,7 @@ class _Builder:
     def tick(self, key: str, line: str, source: CellSource | None = None) -> None:
         self.sheets[key].cells[line] = Cell(kind="box", value=True, source=source or self.source(key, line))
 
-    def put(self, key: str, line: str, text: str, source: CellSource) -> None:
+    def put(self, key: str, line: str, text: str, source: CellSource, by_hand: str = "not_printed") -> None:
         """Words, if they fit the cell. If not, they are written by hand, and never cut."""
         sheet = self.sheets[key]
         sheet.cells.pop(line, None)
@@ -856,7 +955,7 @@ class _Builder:
         if _fits(self.year, sheet.pack, line, text):
             sheet.cells[line] = Cell(kind="text", value=text, source=source)
         else:
-            self.hand("not_printed", key, line)
+            self.hand(by_hand, key, line)
 
     def wait(self, key: str, line: str, blank: Blank) -> None:
         """The first reason why a place is empty stays. A page of our own, and a line that no pack has, are only named."""
@@ -865,10 +964,13 @@ class _Builder:
             sheet.blanks.setdefault(line, blank)
 
     def hand(self, code: str, key: str | None = None, *lines: str, needed: bool = True, **params: Any) -> None:
-        """A job for the pen. All of one kind are one entry, because the person says once that they will do it."""
+        """A job for the pen. All of one kind are one entry, because the person says once that they will do it. On an estimate
+        it says why a place is empty, and what the return will want there."""
         assert code in BY_HAND_CODES, code
+        if self.planning and "signature" in lines:
+            return
         entry = self.pen.setdefault(code, ByHand(code=code, needed=False))
-        entry.needed |= needed
+        entry.needed |= needed and not self.planning
         for name, value in params.items():
             before = entry.params.get(name, [])
             entry.params[name] = [*before, *(v for v in value if v not in before)] if isinstance(value, list) else value
@@ -944,7 +1046,7 @@ class _Builder:
                 item = f"{what}: {words}"
             out.append(item)
         self.pages.append(Statement(code=code, params=params, title=title, text=out, details=details, running=running,
-                                    signed=signed, citations=_cite(self.year, code)))
+                                    signed=signed and not self.planning, citations=_cite(self.year, code)))
 
     # the main forms
     def f1040(self, key: str) -> None:
@@ -970,8 +1072,7 @@ class _Builder:
             self.deductions_by_period()
         if "dual_status_statement_withholding" in self.noted:
             self.hand("withholding_beside_25d", key, "25d", **self.noted["dual_status_statement_withholding"])
-        if "dependents_statement_needed" in self.noted:
-            self.hand("dependents_statement", count=len(self.facts.dependents) - 4)
+        self.more_dependents()
         # With Form 1040-X it goes along if the person claims the credit there (i1040x p. 9), or if it has changed.
         if "schedule_eic_needed" in self.noted and (X not in self.sheets or "14.net_change" in self.sheets[X].cells):
             self.hand("schedule_eic", sequence=_EIC_SEQUENCE[self.year])
@@ -979,8 +1080,12 @@ class _Builder:
     def f1040nr(self, key: str) -> None:
         cells = self.sheets[key].cells
         self.front(key)
-        if "12" in cells and cells["12"].source.op == "standard_deduction":
-            self.hand("india_standard_deduction", key, "12")
+        if key == self.main:  # of a year with two residencies the return has them
+            self.dependents(key)
+            self.more_dependents()
+        deduction = printed(NR, "deduction", self.year)
+        if deduction in cells and cells[deduction].source.op == "standard_deduction":
+            self.hand("india_standard_deduction", key, deduction)
         if "treaty_statement_for_w2_wages" in self.noted:
             self.treaty_wages()
         if self.says(f"{ME}.treaty_investment_rates") == "claim":
@@ -988,9 +1093,16 @@ class _Builder:
 
     def front(self, key: str) -> None:
         """"Do not leave the question unanswered": also for a sale on a Form 1099-B, or pay in digital assets on a Form W-2
-        (i1040 p. 16), which nobody lists beside their documents. So it is asked as the form asks it, for both spouses."""
+        (i1040 p. 16), which nobody lists beside their documents. So it is asked as the form asks it, for both spouses. The
+        question of 2026 after it goes to each: on the day the return is filed, or was due, whoever may lawfully work here."""
         if self.yes_no("digital_assets", key, "digital_assets", joint=self.status == JOINT):
             self.note("digital_assets_in_figures")
+        id_, lines = "citizen_or_work_authorized", _lines(self.sheets[key].pack, self.year)
+        for person, item in (ME, id_), (ME, f"{id_}.you"), (SPOUSE, f"{id_}.spouse"):
+            if f"{item}.yes" in lines and (person == ME or self.status == JOINT):
+                said = self.learn(id_, key, f"{item}.yes", f"{item}.no", person=person)
+                if said is not None:
+                    self.tick(key, f"{item}.{'yes' if said else 'no'}", _told(f"{person}.{id_}"))
 
     def couple(self, key: str, entry: str, child: str) -> None:
         """The entry space beside the filing status, and the number of a spouse who files alone (i1040 p. 14)."""
@@ -1011,7 +1123,8 @@ class _Builder:
 
     def dependents(self, key: str) -> None:
         """Rows (4) to (6), and the box below row (7). i1040 pp. 17-19: "Complete rows (1) through (4), (5)(a), and (6)". Row
-        (5)(b) is only for a child who brings the earned income credit (p. 41), and there the calculator asks."""
+        (5)(b) is only for a child who brings the earned income credit (p. 41), and there the calculator asks. Form 1040-NR
+        has neither that one, nor row (6), nor the box."""
         for row, person in self.about.get(key, {}).items():
             line = f"{row}.relationship"
             typed = " ".join((self.facts.dependents[int(person.removeprefix("dependent_")) - 1].relationship or "").split())
@@ -1023,14 +1136,21 @@ class _Builder:
                 self.put(key, line, word, self.source(key, line))
             else:
                 self.write_answer("relationship_word", key, line, person)
+            if self.sheets[key].pack == NR:
+                continue
             if self.says(f"{person}.lived_with_you_in_us"):
                 self.tick(key, f"{row}.lived_with_you_in_us")
             for box in ("full_time_student", "permanently_disabled"):
                 if self.learn(box, key, f"{row}.{box}", person=person):
                     self.tick(key, f"{row}.{box}", _told(f"{person}.{box}"))
-        if self.status == SEPARATE or self.status == HOUSEHOLD and self.says(f"{ME}.married_at_year_end"):
+        if self.sheets[key].pack == R and (
+                self.status == SEPARATE or self.status == HOUSEHOLD and self.says(f"{ME}.married_at_year_end")):
             if self.learn("separated_from_spouse", key, "mfs_hoh_lived_apart"):
                 self.tick(key, "mfs_hoh_lived_apart", _told(f"{ME}.separated_from_spouse"))
+
+    def more_dependents(self) -> None:
+        if "dependents_statement_needed" in self.noted:
+            self.hand("dependents_statement", count=len(self.facts.dependents) - 4)
 
     def main_home(self, key: str, people: list[str]) -> None:
         """"Check here if your main home, and your spouse's if filing a joint return, was in the U.S. for more than half of
@@ -1076,8 +1196,17 @@ class _Builder:
             self.hand("not_on_document", key, line)
 
     def sched_1a(self, key: str) -> None:
-        if "22a.iii" in self.sheets[key].cells:
-            self.hand("vehicle_number", key, "22a.i")
+        car = printed(key, "car_first", self.year)
+        if car in self.sheets[key].cells:
+            self.hand("vehicle_number", key, f"{car.rpartition('.')[0]}.i")
+        for line in self.noted.get("employer_number_needed", {}).get("lines", ()):  # with a name that no Form W-2 has
+            self.hand("employer_number" if line.endswith(".ii") else "not_on_document", key, line)
+        if "tips_by_employer_needed" in self.noted:  # line 5 names the people whose tips count, and each job has a row
+            people = [ref.question.partition(".")[0] for ref in self.sheets[key].cells["5"].source.inputs]
+            forms = [d for d in self.facts.documents if d.kind == "W-2"]
+            jobs = sum(len(deductions._tips_paid(forms, person)) for person in people)
+            self.hand("tips_by_employer", key, *(
+                f"4{row}.{column}" for row in "abcde"[:jobs] for column in ("i", "ii", "iii", "iv", "v")))
 
     def sched_b(self, key: str) -> None:
         for line in [line for line in self.computed.forms.get(key, {}) if line.endswith(".amount")]:
@@ -1390,14 +1519,16 @@ class _Builder:
         if "k.yes" in cells:
             self.tick(key, "k.alt_method.no", self.scope("work_only_in_us"))
         rows = [line.partition(".")[0] for line in cells if re.fullmatch(r"treaty_\d\.article", line)]
-        waiting = {cells[f"{row}.article"].value: f"{row}.months_claimed" for row in rows
+        # Column (c) goes by the article, and wages and a scholarship can stand under the same one, each in its own row.
+        waiting = {f"{row}.months_claimed": cells[f"{row}.article"].value for row in rows
                    if f"{row}.months_claimed" not in cells}
         if waiting:
-            said = self.ask("treaty_months_claimed", key, *waiting.values(), articles=[*waiting],
-                            fits=lambda said: waiting.keys() <= {row["article"] for row in said})
-            for row in said or ():
-                if row["article"] in waiting:
-                    self.put(key, waiting[row["article"]], str(row["months"]), _told(f"{ME}.treaty_months_claimed"))
+            articles = list(dict.fromkeys(waiting.values()))
+            said = self.ask("treaty_months_claimed", key, *waiting, articles=articles,
+                            fits=lambda said: {*articles} <= {row["article"] for row in said})
+            months = {row["article"]: str(row["months"]) for row in said or ()}
+            for line, article in waiting.items() if months else ():
+                self.put(key, line, months[article], _told(f"{ME}.treaty_months_claimed"))
         # A treaty is for "a resident of that country within the meaning of the tax treaty" (i1040nr p. 45, Item L; Form
         # W-8BEN, line 9). With another country in item B the return contradicts itself, and only the person can say why.
         treaty = rows or self.says(f"{ME}.treaty_investment_rates") == "claim" or "india_standard_deduction" in self.pen
@@ -1502,7 +1633,7 @@ class _Builder:
         kinds, held = nonresident._exempt_kinds(self.facts), [
             status.upper() for _, status in self.held(self.first_day, self.last_day) if status != _GREEN_CARD]
         if self.main == NR:
-            self.put(key, "1a", "Information provided on Form 1040-NR", self.scope("on_schedule_oi"))
+            self.put(key, "1a", "Information provided on Form 1040-NR", self.scope("on_schedule_oi"), "information_on_1040nr")
         else:
             self.general_information(key)
         self.days_excluded(key)
@@ -1633,9 +1764,8 @@ class _Builder:
         deductions of the statement to it, and the two papers differ unless something says why. "Any statement must have your
         name, address, and TIN on it" (Pub. 519 (2025) p. 48)."""
         start = self.resident_from()
-        parts = [(form, self.is_now(key, line), line, who) for key, line, form, who in (
-            ("sched_a", "17", "Schedule A (Form 1040)", "resident"),
-            ("sched_a_nr", "8", "Schedule A (Form 1040-NR)", "nonresident"))]
+        parts = [(form, self.is_now(key, line := printed(key, "total", self.year)), line, who) for key, form, who in (
+            ("sched_a", "Schedule A (Form 1040)", "resident"), ("sched_a_nr", "Schedule A (Form 1040-NR)", "nonresident"))]
         self.statement(
             "deductions_by_period", "Form 1040, Line 12e: Itemized Deductions in a Dual-Status Year",
             ("address", "Address", Blank(field="address.line")),
@@ -1648,7 +1778,7 @@ class _Builder:
     def treaty_wages(self) -> None:
         """i1040nr p. 18: "a statement ... containing all information that would have otherwise been required on a Form
         8233", by that form's lines. What the treaty asks of the person was confirmed with the claim. For a student the
-        instructions want the words of Pub. 519, App. A, which speak of a year to come; this one is over."""
+        instructions want the words of Pub. 519, App. A, which speak of a year to come; a return is about one that is over."""
         code, exempt, country = "treaty_wages", nonresident._exempt_wages(self.facts), normalize_treaty_country(self.country)
         treaty, student = load_treaty(country), nonresident._by_student_article(self.facts)
         limit = treaty.student.compensation_limit if student else treaty.employment_de_minimis.amount

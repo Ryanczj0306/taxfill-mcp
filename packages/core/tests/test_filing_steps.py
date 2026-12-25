@@ -13,9 +13,9 @@ from hand_cases import load, settle
 from taxfill_core import filing_steps as module
 from taxfill_core.checkup import CheckupFacts, FilingHistory, TaxPayment, _pack, amendment_draft
 from taxfill_core.compute import engine
-from taxfill_core.compute.models import Outcome
+from taxfill_core.compute.models import Note, Outcome
 from taxfill_core.compute.years import RETURN_YEARS
-from taxfill_core.compute_return import compute_return
+from taxfill_core.compute_return import FactDocument, Residency, ReturnFacts, compute_return
 from taxfill_core.file_and_pay import FilingManifestItem, file_and_pay
 from taxfill_core.filing_steps import STEP_CODES, STEP_VALUES, FilingSteps, filing_steps, return_due
 from taxfill_core.knowledge import Citation, Provisional
@@ -821,7 +821,18 @@ def corrected(form, sheets):
     return AMENDED_NR.model_copy(update={"sheets": sheets, "filed": FiledReturn(ok=True, form=form, year=2025)})
 
 
+def estimate(*papers, form="f1040", cells=W2, drafts=("f1040",)):
+    """The return of 2026 with these papers, each a kind and who sends it."""
+    facts = ReturnFacts(year=2026, form={"f1040": "1040", "f1040nr": "1040-NR"}[form], filing_status="single",
+                        residency=Residency(status="resident"), documents=[
+                            FactDocument(id=f"d{i}", kind=paper.split()[0], payer=paper.partition(" ")[2])
+                            for i, paper in enumerate(papers)])
+    return Packet(goal="estimate", year=2026, sheets=[sheet(form, "return", cells)], facts=facts,
+                  notes=[Note(code="drafts_used", params={"forms": list(drafts)})] if drafts else [])
+
+
 def everything():
+    yield steps(estimate("W-2"))
     yield steps(corrected("1040", AMENDED_NR.sheets))
     yield steps(SINGLE, stamp=["check_failed", "not_checked", "question_open", "by_hand_open"])
     more = [SINGLE.model_copy(update={"goal": goal}) for goal in ("compare", "estimate")]
@@ -844,7 +855,7 @@ def test_every_code_comes_up_as_declared():
             seen.add(step.code)
             assert set(step.params) == set(STEP_CODES[step.code]), step.code
             assert all(c.url.startswith("https://www.irs.gov/") for c in step.citations)
-            assert step.citations or step.code in ("not_for_filing", "finish_first"), step.code
+            assert step.citations or step.code in ("not_for_filing", "finish_first", "look_again"), step.code
             for name, value in step.params.items():
                 name = f"{step.code}.{name}" if f"{step.code}.{name}" in STEP_VALUES else name
                 if name in STEP_VALUES:
@@ -864,6 +875,40 @@ def test_a_packet_that_is_not_to_be_filed():
         assert [(s.code, s.params) for s in every(done)] == [("not_for_filing", {"goal": goal})] and len(done.mail) == 1
     with pytest.raises(ValueError, match="without a return"):
         steps(packet(F8843))
+
+
+def test_the_estimate_of_a_year_that_nobody_can_file_yet():
+    """No signature, envelope or payment, but what comes next: the papers of the year, the final forms, a new look at all of
+    it, and the day the return is due."""
+    done = steps(estimate("W-2 Example College", "W-2 Example Broker", "1099-B Example Broker", "1099-DIV Example Broker",
+                          "1042-S Example College", "1099-INT Example Bank", "1099-MISC Example Press", "1098-T",
+                          drafts=("f1040", "sched_a")), OWED, stamp=["estimate"], today=date(2026, 12, 24))
+    assert codes(done.mail) == ["not_for_filing", "wait_for_documents", "wait_for_final_forms", "look_again"]
+    assert codes(done) == [*codes(done.mail), "return_due"] and all(step.needed for step in every(done))
+    assert one(done, "not_for_filing").params == {"goal": "estimate"}
+    # "By February 1, 2027": General Instructions for Forms W-2 and W-3 (2026), p. 7. "By March 15 of the following calendar
+    # year": i1042s (2026) p. 3. February 15 for a Form 1099-B and "statements furnished as part of a consolidated reporting
+    # statement", January 31 for the others: Pub. 1099 (2026) pp. 2 and 29-32. In 2027 the one is Washington's Birthday and the
+    # other a Sunday, so the next business day counts.
+    assert {each["form"]: each["by"] for each in one(done, "wait_for_documents").params["documents"]} == {
+        "W-2": "2027-02-01", "1042-S": "2027-03-15", "1099-B": "2027-02-16", "1099-DIV": "2027-02-16",
+        "1099-INT": "2027-02-01", "1099-MISC": "2027-02-01", "1098-T": "2027-02-01"}
+    assert one(done, "wait_for_final_forms").params == {"forms": ["f1040", "sched_a"]}
+    assert one(done, "return_due").params == {"date": "2027-04-15", "passed": False, "no_wages": False}
+
+    for day, passed in ((1, False), (2, True)):
+        later = one(steps(estimate("W-2"), today=date(2027, 2, day)), "wait_for_documents").params["documents"]
+        assert later == [{"form": "W-2", "by": "2027-02-01", "passed": passed}]
+    # Nothing on paper, and every form final. A nonresident without wages has until June (i1040nr (2026) p. 8).
+    done = steps(estimate(form="f1040nr", cells={"25g": 600}, drafts=()))
+    assert codes(done) == ["not_for_filing", "look_again", "return_due"]
+    assert one(done, "return_due").params == {"date": "2027-06-15", "passed": False, "no_wages": True}
+
+
+def test_every_paper_that_a_figure_can_rest_on_has_a_day():
+    """The others change nothing: Forms 1095-B and 1095-C, and a pay stub, which comes here as the Form W-2 it stands for."""
+    kinds = {kind: boxes for scope in engine.scopes() for kind, boxes in scope.documents.items() if boxes is not engine.ANY_BOX}
+    assert module._COMES.keys() == kinds.keys()
 
 
 @pytest.mark.parametrize("name", PACKETS)

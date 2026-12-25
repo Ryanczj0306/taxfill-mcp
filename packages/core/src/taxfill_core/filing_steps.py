@@ -6,8 +6,9 @@
 :mod:`taxfill_core.file_and_pay` tells AI clients the same in English. Its addresses and dates, and those in ``knowledge/``,
 are used here; the days of an amended return are those of the checkup. Every other rule is the official text its step
 cites. Where a text leaves something open, the step says what to look up. TaxFill never files, and a packet that is no
-return to file (``compare``, ``estimate``) has the one step that says so. One that is still stamped has what to finish first
-and the last days: nobody should sign or mail a draft.
+return to file (``compare``, ``estimate``) has the one step that says so. The estimate of a year that nobody can file yet has
+what comes next as well: the papers of that year, the final forms, a new look at the return, and the day it is due. One that
+is still stamped has what to finish first and the last days: nobody should sign or mail a draft.
 
 Read 2026-12-22, for returns of 2025: Instructions for Form 1040 pp. 7-9, 39, 62-67, 82-83, 86 and 126; for Form 1040-NR
 pp. 4, 12-14, 22-23; for Form 1040-X (Rev. December 2025) pp. 2-5 and 10-12; Form 1040-V; Pub. 17 p. 11; Pub. 54 p. 6; Pub.
@@ -17,6 +18,9 @@ file_and_pay prints:
 * EFTPS is not named: "As of Nov. 12, 2026, EFTPS is no longer available for individuals" (irs.gov/payments/eftps...).
 * An address goes by the year of mailing, not by the tax year (Instructions for Form 1040, pp. 8 and 83).
 * "Do not staple" is official for the payment, its voucher and the top right corner of Forms 1040 and 1040-NR only.
+
+Read 2026-12-24, for when the papers of 2026 come: General Instructions for Forms W-2 and W-3 (2026) p. 7; Instructions for
+Form 1042-S (2026) p. 3; Pub. 1099 (2026) pp. 2 and 29-32.
 """
 from __future__ import annotations
 
@@ -45,6 +49,7 @@ from taxfill_core.checkup import (
 )
 from taxfill_core.compute.engine import law
 from taxfill_core.compute.models import Outcome
+from taxfill_core.compute.years import ESTIMATE_YEARS
 from taxfill_core.dual_status import RETURN_LABEL, STATEMENT_LABEL
 from taxfill_core.file_and_pay import (
     _AMENDED_FAQ_CITATION,
@@ -107,7 +112,11 @@ STEP_CODES: dict[str, tuple[str, ...]] = {
     "state_return": ("amended", "url"),             # separate, to the state
     "efile_possible": ("form",),                    # with other software; TaxFill never files
     "paper_only": ("why",),
-    "not_for_filing": ("goal",),                    # alone, for a comparison or an estimate
+    "not_for_filing": ("goal",),                    # for a comparison or an estimate
+    # after it, for the estimate of a year that nobody can file yet
+    "wait_for_documents": ("documents",),           # the papers themselves: [{form, by, passed}], by: the last day to send it
+    "wait_for_final_forms": ("forms",),             # those with a figure that rests on a draft: the form or its instructions
+    "look_again": (),                               # enter the papers, and answer again what is about the day of filing
     "finish_first": ("reasons",),                   # with nothing but the days, while the pages are stamped
     # keep
     "keep_copy": ("what", "years", "years_from_payment"),
@@ -244,11 +253,24 @@ _CITE_SEPARATE = _irs('IRS Tax Tip 2018-118: "They should mail each tax year\'s 
                       "newsroom/what-taxpayers-should-know-about-amending-a-tax-return")
 _CITE_CENTERS = _irs("IRS, Submission processing center street addresses for private delivery service (updated 2026-10-29)",
                      "filing/submission-processing-center-street-addresses-for-private-delivery-service-pds")
+_CITE_W2_COMES = _irs(
+    'General Instructions for Forms W-2 and W-3 (2026), p. 7: "Generally, you must furnish Copies B, C, and 2 of Form W-2 to '
+    'your employees by February 1, 2027"', "pub/irs-prior/iw2w3--2026.pdf")
+_CITE_1042S_COMES = _irs('Instructions for Form 1042-S (2026), p. 3: "furnished to the recipient of the income by March 15 of '
+                         'the following calendar year"', "pub/irs-prior/i1042s--2026.pdf")
+_CITE_1099_COMES = _irs("IRS Pub. 1099 (2026), Guide to Information Returns, pp. 29-32, Due date to recipient; p. 2: the next "
+                        "business day after a weekend or a legal holiday, and one day for all of a consolidated statement",
+                        "pub/irs-prior/p1099--2026.pdf")
+_CITE_DRAFTS = _irs('IRS, Draft tax forms (updated 2026-08-08): "Do not file draft forms and do not rely on information in '
+                    'draft instructions or publications"', "draft-tax-forms")
 _CITE_570 = _irs("IRS Pub. 570 (2025), Tax Guide for Individuals With Income From U.S. Territories, ch. 3, Where to file",
                  "pub/irs-pdf/p570.pdf")
 
 _MILITARY = {"AA", "AE", "AP"}
 _TERRITORIES = {"AS", "GU", "MP", "PR", "VI"}
+# The last day, in the year after, for whoever sends a paper to the person: month and day.
+_COMES = {"W-2": (1, 31, _CITE_W2_COMES), "1042-S": (3, 15, _CITE_1042S_COMES), "1099-B": (2, 15, _CITE_1099_COMES),
+          **dict.fromkeys(("1099-INT", "1099-DIV", "1099-MISC", "1098-E", "1098-T"), (1, 31, _CITE_1099_COMES))}
 _COPIES = {"W-2": "B", "W-2c": "B", "1042-S": "C", "1099": "B"}  # the letters printed on the recipient's copies
 
 
@@ -306,7 +328,7 @@ def filing_steps(packet: Packet, *, stamp: Sequence[StampReason], outcome: Outco
     None is "not known" for all four.
 
     A packet without a return is a ValueError."""
-    if packet.goal in ("compare", "estimate"):
+    if packet.goal in ("compare", "estimate") and packet.year not in ESTIMATE_YEARS:
         return FilingSteps(mail=[_step("not_for_filing", goal=packet.goal)])
     by_role = {sheet.role: sheet for sheet in packet.sheets}
     if "return" not in by_role:
@@ -319,6 +341,8 @@ def filing_steps(packet: Packet, *, stamp: Sequence[StampReason], outcome: Outco
                  state=(state or "").strip(), foreign=foreign, paid_online=paid_online, deposit=deposit, extended=extended,
                  today=today, due=due, extended_due=extended_due,
                  claims=[d for d in others if d.code.startswith("refund_claim")])
+    if packet.year in ESTIMATE_YEARS:
+        return FilingSteps(mail=list(_until_it_can_be_filed(case)), dates=[next(_dates(case))])  # the day the return is due
     if stamp:
         return FilingSteps(mail=[_step("finish_first", reasons=list(stamp))], dates=list(_dates(case)))
     return FilingSteps(sign=list(_sign(case)), assemble=list(_assemble(case)), pay=list(_pay(case)), mail=list(_mail(case)),
@@ -334,6 +358,24 @@ def return_due(packet: Packet, today: date) -> Deadline:
 def _dates_of(main: Sheet, statement: Sheet | None, history: FilingHistory, year: int, today: date) -> list[Deadline]:
     form = "1040-NR" if main.pack == "f1040nr" else "1040"
     return _deadlines(_Lines(main, statement), form, history, FicaCheck(), year, today, _Unables())
+
+
+# ── an estimate ──────────────────────────────────────────────────────────────
+def _until_it_can_be_filed(c: _Case) -> Iterator[Step]:
+    yield _step("not_for_filing", goal=c.packet.goal)
+    documents, papers = c.packet.facts.documents if c.packet.facts else [], {}
+    brokers = {d.payer for d in documents if d.kind == "1099-B"}
+    for form, (month, day, cite) in _COMES.items():
+        if payers := {d.payer for d in documents if d.kind == form}:
+            if form.startswith("1099") and payers & brokers:  # a broker sends them as one statement
+                month, day, _ = _COMES["1099-B"]
+            papers[form] = _roll_7503(date(c.packet.year + 1, month, day)), cite
+    if papers:
+        yield _step("wait_for_documents", *{cite.url: cite for _, cite in papers.values()}.values(), documents=[
+            {"form": form, "by": by.isoformat(), "passed": c.today > by} for form, (by, _) in papers.items()])
+    if forms := next((note.params["forms"] for note in c.packet.notes if note.code == "drafts_used"), []):
+        yield _step("wait_for_final_forms", _CITE_DRAFTS, forms=forms)
+    yield _step("look_again")
 
 
 # ── sign ─────────────────────────────────────────────────────────────────────

@@ -31,7 +31,7 @@ from taxfill_core.fetch import cached_blank_path
 from taxfill_core.filler import PLANNING_STAMP, REHEARSAL_STAMP
 from taxfill_core.line_boxes import federal_pack
 from taxfill_core.overlay import _overlay_page
-from taxfill_core.packet import build_packet
+from taxfill_core.packet import CELL_RULES, build_packet
 from taxfill_core.packet_models import (
     Address,
     Bank,
@@ -1176,11 +1176,20 @@ def everything(key, year):
     return cells
 
 
+PAGES_2026 = {
+    "f1040": 2, "f1040nr": 2, "sched_1": 2, "sched_1a": 3, "sched_2": 2, "sched_3": 1, "sched_3a": 1, "sched_a": 2,
+    "sched_a_nr": 1, "sched_nec": 1, "sched_oi": 1, "sched_b": 1, "sched_d": 2, "f8949": 2, "f2441": 2, "sched_8812": 2,
+    "f8863": 2, "f8959": 1, "f8960": 1, "f8843": 2}
+
+
+def test_every_form_of_an_estimate_is_typed_whole():
+    assert PAGES_2026.keys() == CELL_RULES[2026].keys()
+
+
 @pytest.mark.parametrize("key, year, pages", [
     ("f1040", 2025, 2), ("f1040nr", 2025, 2), ("f1040x", 2025, 2), ("f8843", 2025, 2), ("f8863", 2025, 2),
-    ("f8949", 2025, 2), ("sched_nec", 2025, 1), ("sched_oi", 2025, 1),
-    ("f1040", 2026, 2), ("sched_1a", 2026, 3), ("f1040x", 2026, 2), ("sched_a", 2026, 2),
-])
+    ("f8949", 2025, 2), ("sched_nec", 2025, 1), ("sched_oi", 2025, 1), ("f1040x", 2026, 2),
+    *((key, 2026, pages) for key, pages in PAGES_2026.items())])
 def test_every_line_of_a_form_at_once(key, year, pages, printed):
     """The narrowest neighbours of each form. Pages without a field stay out: the instructions of Form 8843, the cover of a
     draft. A form of a year that is planning-only has the engine's stamp, whatever is asked for."""

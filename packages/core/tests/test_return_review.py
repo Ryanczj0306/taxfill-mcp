@@ -1467,7 +1467,7 @@ def test_how_much_there_is_to_look_at(returns, look):
         # Only a sum of blank lines is settled before anything was looked at.
         for place in (n.split(".", 1) for n, state in found.items() if state == "follows"):
             assert packet.sheet(place[0]).cells[place[1]].value == 0, (name, place)
-    assert len(returns) == 69 and items < cells * 0.45 and follow > arithmetic * 0.95, (cells, items, arithmetic, follow)
+    assert len(returns) == 75 and items < cells * 0.45 and follow > arithmetic * 0.95, (cells, items, arithmetic, follow)
 
 
 @pytest.mark.parametrize("name", ["rc06_two_children_refundable", "rc09_stock_loss_over_3000", "nw03a_china_5000_on_1042s",

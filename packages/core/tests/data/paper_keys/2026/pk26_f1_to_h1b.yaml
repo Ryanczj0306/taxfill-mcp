@@ -1,0 +1,851 @@
+# PAPER KEY for tax year 2026, an ESTIMATE. Worked by hand from the official 2026 forms and instructions.
+# No program of TaxFill was used. Everybody and every number in this file is invented.
+#
+# The amounts stand in the key itself, in whole dollars. A cell stands in exactly one of three places:
+#   cells                  what has to stand on the paper
+#   either_way             more than one entry is right ('' = empty); the first one is what the writer of the key prefers
+#   left_blank_on_purpose  a person would expect an entry there, and the cell has to stay empty
+# All other cells of the sheet stay empty and need no word. Lines that hold nothing are left empty here; -0- stands only
+# where the form asks for it. A 0 on another empty line of plain arithmetic is not a wrong figure, only one more to read.
+# wording_free names the text cells that are compared by what they say, not letter by letter.
+# "page" is the page number printed on the document. "IRS DRAFT" has to be compared once more with the final text.
+id: pk26_f1_to_h1b
+case: e27_f1_2022_to_h1b_two_employers
+case_checked: The hand case gives both W-2, the days and the lines. Every line was figured again here, and the row of the
+  Tax Table was looked up again. All agree. The hand case fills Form 8843, lines 1a to 4a; this key writes the sentence
+  that the form allows for an attached Form 8843 instead, see doubts.
+goal: estimate
+tax_year: 2026
+form: 1040-NR
+written_on: '2026-12-24'
+people:
+  taxpayer:
+    first: Hugo
+    last: Amberwick
+    ssn: 999-88-2608
+    born: '1998-09-09'
+    status: citizen and resident of Brazil, F-1 from 2022-08-10 to 2026-09-30, H-1B from 2026-10-01
+    occupation: Software developer
+contact:
+  street: 2400 Nonesuch Drive
+  apt: '9'
+  city: Chicago
+  state: IL
+  zip: '60601'
+  phone: 312-555-0128
+  email: hugo.amberwick@example.com
+bank: {routing: '000000000', account: '000626000008', type: checking}
+facts:
+  added_to_the_hand_case: names, address, school, employers, the day the degree ended; the numbers are those of the hand
+    case
+  residency: 2022 to 2026 are exactly five calendar years as a student, so his student days until September 30, 2026 do
+    not count. October 1 to December 31 are 92 days on H-1B that count. 92 is under 183, and no day of 2024 and 2025 counts.
+    He is a nonresident for all of 2026.
+  path: bachelor's degree finished in December 2025; practical training (OPT) with Example Lakefront Software LLC from
+    January 5 to September 30, 2026; H-1B with Example Prairie Systems Inc from October 1, 2026
+  passport: Brazil, number AA000000 (not a real number)
+  w2:
+  - 'Example Lakefront Software LLC: box 1 52,000; box 2 5,500; boxes 3 to 6 empty; box 16 52,000; box 17 2,400'
+  - 'Example Prairie Systems Inc: box 1 31,000; box 2 4,700; box 3 31,000; box 4 1,922.00; box 5 31,000; box 6 449.50;
+    box 16 31,000; box 17 1,700'
+paper_facts:
+  single all year, never married: 'yes'
+  allowed to work in the United States on the day of filing: yes, H-1B
+  digital assets received, sold or exchanged in 2026: 'no'
+  left the United States in 2026: no, and he stays until December 31
+  days in the United States: 144 in 2022, 365 in 2023, 366 in 2024, 365 in 2025, 365 in 2026
+  filed a U.S. income tax return for an earlier year: no; he had no U.S. income before 2026
+  applied for a green card or took another step toward one: 'no'
+  a tax treaty between Brazil and the United States: there is none, so no exempt pay
+  gifts to U.S. charities in 2026: none
+  estimated tax paid for 2026: none
+  wants the IRS to talk with another person about this return: 'no'
+  Identity Protection PIN: none; new ones come in January 2027
+  paid somebody to prepare the return: 'no'
+documents:
+  F1040NR: Form 1040-NR (2026), final, created 12/1/26
+  SANR: Schedule A (Form 1040-NR) (2026), IRS DRAFT, created 5/18/26
+  SOI: Schedule OI (Form 1040-NR) (2026), final, created 6/9/26
+  F8843: Form 8843 (2026), final, created 5/11/26
+  I1040: Instructions for Form 1040 (2026), IRS DRAFT of Nov 24, 2026
+  I1040NR: Instructions for Form 1040-NR (2026), IRS DRAFT of Dec 10, 2026
+  IW2: General Instructions for Forms W-2 and W-3 (2026), final, Jan 29, 2026
+  P1040: Publication 1040 (2026), final, Aug 28, 2026 (Tax Table, Tax Computation Worksheet, EIC Table)
+packet:
+- form: f1040nr
+  sequence: ''
+  pages: 2
+  why: A nonresident for the whole year, although he is on H-1B at the end.
+  cells:
+    name.first: Hugo
+    name.last: Amberwick
+    identifying_number: '999882608'
+    mailing_address.street: 2400 Nonesuch Drive
+    mailing_address.apt: '9'
+    mailing_address.city: Chicago
+    mailing_address.state: IL
+    mailing_address.zip: '60601'
+    filing_status.single: true
+    digital_assets.no: true
+    citizen_or_work_authorized.yes: true
+    1a: 83000
+    1z: 83000
+    '9': 83000
+    11a: 83000
+    11b: 83000
+    12a: 4100
+    '14': 4100
+    '15': 78900
+    '16': 12076
+    '18': 12076
+    '22': 12076
+    24a: 12076
+    24c: 12076
+    25a: 10200
+    25d: 10200
+    '33': 10200
+    '37': 1876
+    third_party_designee.no: true
+    occupation: Software developer
+    phone: 312-555-0128
+    email: hugo.amberwick@example.com
+  either_way:
+    35b: ['', '000000000']
+    35c.checking: ['', true]
+    35d: ['', '000626000008']
+  left_blank_on_purpose:
+    citizen_or_work_authorized.no: exactly one of the two boxes; H-1B means Yes
+    1k: no treaty between Brazil and the United States
+    '10': no adjustments
+    12b: the new line for gifts of money by people who do not itemize; he itemizes and gave nothing
+    13a: no tips, no overtime, no car loan interest
+    13b: no business income
+    13c: only for estates and trusts
+    '17': no Schedule 2
+    '19': no children
+    '20': no Schedule 3
+    '21': nothing on lines 19 and 20
+    23a: no Schedule NEC
+    23b: no Schedule 2
+    23d: nothing on lines 23a to 23c
+    24b: only for the sale of farmland, from Form 1062
+    25g: no Form 1042-S
+    '26': no estimated tax paid
+    '27': reserved; nonresidents have no earned income credit
+    '28': no children
+    32a: nothing on lines 28 to 31
+    32b: nothing on line 32a, so no Schedule 3-A
+    32c: nothing on line 32a
+    '34': he owes, so there is nothing overpaid
+    35a: he owes; no amount on line 35a
+    35a.form_8888: no refund
+    35c.savings: the account is a checking account
+    35e: no refund check
+    '36': nothing overpaid
+    '38': an estimated tax penalty is possible (1,876 is at least 1,000 and more than 10 percent of 12,076). The line
+      may stay empty; the IRS then figures it and sends a bill. The estimate says so in words
+    third_party_designee.name: the answer is No
+    identity_protection_pin: the PIN for the 2026 return comes in January 2027
+- form: sched_a_nr
+  sequence: 7A
+  pages: 1
+  why: A nonresident has no standard deduction, also not for the months on H-1B. The state income tax is what he can deduct.
+  cells:
+    name: Hugo Amberwick
+    identifying_number: 999-88-2608
+    1a: 4100
+    1b: 4100
+    9.not_limited: true
+    '9': 4100
+  either_way: {}
+  left_blank_on_purpose:
+    '2': no gifts
+    '3': no gifts of things
+    '4': no gifts, so nothing from the worksheet
+    '5': nothing carried over from 2025; on the form of 2025 the sum of the gifts stood here
+    '6': no gifts
+    '7': no loss from a declared disaster
+    8z: no other itemized deductions; in 2025 line 8 was the total
+    9.may_be_limited: 83,000 is not more than 384,350
+- form: sched_oi
+  sequence: 7C
+  pages: 1
+  why: Every Form 1040-NR of a person needs it. Items E and F show the change of status.
+  cells:
+    name: Hugo Amberwick
+    identifying_number: 999-88-2608
+    a: Brazil
+    b: Brazil
+    c.no: true
+    d1.no: true
+    d2.no: true
+    e: H-1B Person in Specialty Occupation
+    f.yes: true
+    f.details: Changed from F-1 to H-1B on 10/01/2026
+    h.2024: '366'
+    h.2025: '365'
+    h.2026: '365'
+    i.no: true
+    j.no: true
+    k.no: true
+  either_way:
+    g.visit_1.entered: [01/01/2026, 01/01/26]
+  left_blank_on_purpose:
+    g.canada: not a commuter from Canada
+    g.mexico: not a commuter from Mexico
+    g.visit_1.departed: he is here on December 31, so no date of departure
+    g.visit_2.entered: no trip in 2026; the change of status is not an entry
+    i.details: no earlier return
+    j.grantor.no: only after a Yes in item J
+    k.alt_method.no: only after a Yes in item K
+    treaty_1.country: no treaty with Brazil, so item L stays empty
+    1e: no exempt income
+    l2.no: asks about income in item L, line 1
+    l3.no: asks about income in item L, line 1
+    m1: no real property
+    m2: no real property
+  wording_free: [e, f.details]
+- form: f8843
+  sequence: '102'
+  pages: 4
+  pages_note: Pages 1 and 2 are the form, pages 3 and 4 are its instructions. A packet with pages 1 and 2 only is right
+    too.
+  why: He leaves out 273 student days, January 1 to September 30, so he needs the form although he is on H-1B at the end
+    of the year. Without it 365 days would count.
+  cells:
+    name.first: Hugo
+    name.last: Amberwick
+    identifying_number: 999-88-2608
+    1a: Information provided on Form 1040-NR
+    4b: '273'
+    '9': Example Great Lakes University, 1 Campus Way, Chicago, IL 60616, 312-555-0190
+    '10': Dr. Alex Sample, Director, B.S. in Computer Science, Example Great Lakes University, 1 Campus Way, Chicago,
+      IL 60616, 312-555-0191
+    '11.2022': F
+    '11.2023': F
+    '11.2024': F
+    '11.2025': F
+    12.no: true
+    13.no: true
+  either_way: {}
+  left_blank_on_purpose:
+    home_country_address: the form goes with Form 1040-NR; addresses only when it is sent alone
+    mailing_address: the form goes with Form 1040-NR; addresses only when it is sent alone
+    1b: line 1a says that Form 1040-NR has the information; the change of status stands in item F of Schedule OI. If the
+      line is filled, it says H-1B, October 1, 2026, before F-1, not F-1
+    '2': see line 1b
+    3a: see line 1b
+    3b: see line 1b
+    4a.2026: see line 1b; the days stand in item H of Schedule OI
+    4a.2025: see line 4a, 2026
+    4a.2024: see line 4a, 2026
+    '5': Part II is for teachers and trainees on J or Q
+    '7.2025': Part II is for teachers and trainees on J or Q
+    8.no: Part II is for teachers and trainees on J or Q; no answer there, also not No
+    '11.2020': not in the United States
+    '11.2021': not in the United States; he came in August 2022
+    12.yes: 2022 to 2026 are exactly five years, not more than five
+    '14': line 13 is No. The H-1B petition is not a step toward a green card
+    '15': Part IV is for athletes
+    17a: Part V is for people who were too ill to leave
+  wording_free: ['9', '10']
+  another_right_way:
+    when: lines 1a to 4a are filled in instead of the sentence on line 1a; then all of them, and the same facts as on
+      Schedule OI
+    cells:
+      1a: F-1, August 10, 2022
+      1b: H-1B since October 1, 2026, before that F-1
+      '2': Brazil
+      3a: Brazil
+      3b: AA000000
+      4a.2026: '365'
+      4a.2025: '365'
+      4a.2024: '366'
+    document: F8843
+    page: 3
+    words: If your status has changed while in the United States ... enter the date of change and previous status.
+order_in_hand:
+- Form 1040-NR, page 1 and page 2
+- Schedule A (Form 1040-NR) (sequence no. 7A)
+- Schedule OI (sequence no. 7C)
+- Form 8843 (sequence no. 102)
+stamp:
+  on_every_page: [it is an estimate for planning only, it is not to be signed, it is not to be mailed or filed]
+  pages: {f1040nr: 2, sched_a_nr: 1, sched_oi: 1, f8843: 4}
+  why: The year is not over, the Forms W-2 are not issued, and a part of the 2026 forms and instructions are drafts. The
+    paper shows what the return may look like. It is not a return.
+  care: The stamp must not cover an entry, a line number or a question.
+  draft_forms_in_this_packet:
+    forms: [sched_a_nr]
+    document: SANR
+    page: 0
+    words: This is an early release draft of an IRS tax form, instructions, or publication, which the IRS is providing
+      for your information. Do not file draft forms.
+    page_note: cover page of the draft, it carries no page number
+waits_for_your_word:
+- question: Which visa do you have on December 31, 2026? Did it ever change, and on which day?
+  cells: {sched_oi: [e, f.yes, f.no, f.details]}
+  answer_here: H-1B since October 1, 2026, before that F-1
+  until_answered: empty
+  moves_money: true
+  note: 'The day stands on Form I-797. One year more as a student would turn the whole answer: with F-1 since 2021 he
+    would be a resident for 2026 and file Form 1040.'
+  document: I1040NR
+  page: 49
+  words: If you had a visa on the last day of the tax year, enter your visa type.
+- question: Which visa (F, J, M or Q) did you hold in each year from 2020 to 2025, and in how many calendar years were
+    you a student, teacher or trainee on such a visa?
+  cells: {f8843: ['11.2020', '11.2021', '11.2022', '11.2023', '11.2024', '11.2025', 12.yes, 12.no]}
+  answer_here: F from 2022 to 2025; five calendar years with 2026
+  until_answered: empty
+  moves_money: true
+  note: This answer decides whether the days until September 30 may be left out at all.
+  document: F8843
+  page: 1
+  words: Were you exempt as a teacher, trainee, or student for any part of more than 5 calendar years?
+- question: On which days did you enter and leave the United States in 2026, and how many days were you here in 2024,
+    2025 and 2026? Trips until December 31 count.
+  cells: {sched_oi: [g.visit_1.entered, g.visit_1.departed, g.visit_2.entered, g.visit_2.departed, h.2024, h.2025, h.2026],
+    f8843: [4b]}
+  answer_here: No trip; 366, 365 and 365 days
+  until_answered: empty
+  moves_money: true
+  note: The 365 days of 2026 count the last week of December, which is not over. The 92 days since October 1 stay far
+    below 183 either way.
+  document: I1040NR
+  page: 50
+  words: Generally, a day of presence is any day that you're physically present in the United States at any time during
+    the 24-hour period beginning at 12:01 a.m.
+- question: Of which country are you a citizen, and in which country do you say you are a resident for tax?
+  cells: {sched_oi: [a, b]}
+  answer_here: Brazil; Brazil
+  until_answered: empty
+  moves_money: true
+  document: I1040NR
+  page: 49
+  words: List the foreign country in which you claimed residence for federal tax purposes during the tax year.
+- question: Have you ever applied for a green card, been a green card holder or been a U.S. citizen? Did you apply or
+    take another step toward a green card in 2026?
+  cells: {sched_oi: [c.yes, c.no, d1.yes, d1.no, d2.yes, d2.no], f8843: [13.yes, 13.no, '14']}
+  answer_here: No to all
+  until_answered: both boxes of each pair empty
+  moves_money: true
+  document: SOI
+  page: 1
+  words: Have you ever applied to be a green card holder (lawful permanent resident) of the United States?
+- question: Did you file a U.S. income tax return for an earlier year? Which year was the last one, and which form?
+  cells: {sched_oi: [i.yes, i.no, i.details]}
+  answer_here: 'No'
+  until_answered: both boxes empty
+  moves_money: false
+  document: I1040NR
+  page: 50
+  words: If you filed a U.S. income tax return for a prior year, enter the latest year for which you filed a return and
+    the form number you filed.
+- question: Name, address and phone number of the school of 2026, and of the director of the program.
+  cells: {f8843: ['9', '10']}
+  answer_here: see lines 9 and 10 of Form 8843
+  until_answered: empty
+  moves_money: false
+  note: He had no classes in 2026. The school that keeps his F-1 record is named, see doubts.
+  document: F8843
+  page: 1
+  words: Enter the name, address, and telephone number of the academic institution you attended during 2026
+- question: 'On the day you file the return: are you allowed by law to work in the United States?'
+  cells: {f1040nr: [citizen_or_work_authorized.yes, citizen_or_work_authorized.no]}
+  answer_here: Yes (H-1B)
+  until_answered: both boxes empty
+  moves_money: false
+  document: F1040NR
+  page: 1
+  words: At the time you file your return, are you a U.S. citizen, U.S. national, or an alien lawfully authorized to work
+    in the U.S.?
+- question: At any time from January 1 to December 31, 2026, did you receive a digital asset as pay, reward or award,
+    or sell, exchange or otherwise dispose of one?
+  cells: {f1040nr: [digital_assets.yes, digital_assets.no]}
+  answer_here: 'No'
+  until_answered: both boxes empty
+  moves_money: false
+  document: I1040
+  page: 19
+  words: Do not leave the question unanswered. You must answer "Yes" or "No" by checking the appropriate box.
+- question: May the IRS talk about the return with another person whom you name?
+  cells: {f1040nr: [third_party_designee.yes, third_party_designee.no, third_party_designee.name, third_party_designee.phone,
+      third_party_designee.pin]}
+  answer_here: 'No'
+  until_answered: both boxes empty
+  moves_money: false
+  document: I1040
+  page: 69
+  words: If you want to allow your preparer, a friend, a family member, or any other person you choose to discuss your
+    2026 tax return with the IRS, check the "Yes" box in the "Third Party Designee" area
+- question: Your occupation. Phone number and e-mail address, if you want to give them.
+  cells: {f1040nr: [occupation, phone, email]}
+  answer_here: Software developer, 312-555-0128, hugo.amberwick@example.com
+  until_answered: empty
+  moves_money: false
+  document: I1040
+  page: 71
+  words: You have the option of entering your phone number and email address in the spaces provided.
+- question: Did you pay estimated tax for 2026, or will you until January 2027?
+  cells: {f1040nr: ['26', '33', '37', '38']}
+  answer_here: 'No'
+  until_answered: line 26 empty and the question named beside the amount on line 37
+  moves_money: true
+  document: I1040
+  page: 69
+  words: You didn't pay enough estimated tax by any of the due dates. This is true even if you are due a refund.
+- question: To which account shall the IRS send money, if the return turns into a refund?
+  cells: {f1040nr: [35b, 35c.checking, 35c.savings, 35d]}
+  answer_here: checking account 000626000008, routing number 000000000 (not a real bank)
+  until_answered: empty
+  moves_money: false
+  note: He owes, so the lines are not needed. They are allowed on the real return, without an amount on line 35a.
+  document: I1040
+  page: 68
+  words: you can enter your direct deposit information on lines 35b through 35d. Doing this could help you receive your
+    refund faster. Don't include an amount on line 35a.
+- question: Did the IRS send you an Identity Protection PIN in January 2027?
+  cells: {f1040nr: [identity_protection_pin]}
+  until_answered: empty
+  moves_money: false
+  document: I1040
+  page: 71
+  words: New IP PINs are generated every year. They will generally be sent out by mid-January 2027.
+can_still_change:
+- what: the pay of the last days of December, until the second W-2 is there
+  changes: lines 1a and 25a, the state tax and all lines after them
+- what: a trip out of the country until December 31, 2026
+  changes: Schedule OI, items G and H; not line 4b of Form 8843, because the student days are over
+- what: a payment of estimated tax
+  changes: lines 26, 33, 37 and the possible penalty
+- what: a wedding until December 31, 2026
+  changes: the filing status
+- what: a step toward a green card until December 31, 2026
+  changes: Schedule OI, item C; Form 8843, line 13
+goes_along:
+  with_this_estimate: nothing
+  with_the_real_return:
+  - what: Forms W-2 (Copy B), two, to the front of Form 1040-NR
+    document: I1040NR
+    page: 25
+    words: Attach a copy of Forms W-2, 1042-S, SSA-1042S, RRB-1042S, 2439, and 8288-A to the front of Form 1040-NR.
+  never:
+  - what: I-20, visa, I-94, I-797, work permit
+    note: Nothing asks for them with the return.
+  - what: a statement to Form 8843, line 11
+    note: It is asked for only if the type of visa changed in one of the years 2020 to 2025. His changed in 2026.
+    document: F8843
+    page: 1
+    words: If the type of visa you held during any of these years changed, attach a statement showing the new visa type
+      and the date it was acquired.
+statements: []
+not_on_an_estimate:
+- what: a signature, also not a typed name in the place of one
+  where: 'Form 1040-NR page 2, Sign Here: Hugo'
+  why: The signature declares under penalties of perjury that the return is true, correct and complete. Nobody can declare
+    that for a year that is not over.
+  document: F1040NR
+  page: 2
+  words: Under penalties of perjury, I declare that I have examined this return and accompanying schedules and statements,
+    and to the best of my knowledge and belief, they are true, correct, and complete.
+- what: the date beside the signature
+  where: Form 1040-NR page 2, Sign Here
+  why: The date belongs to the signature.
+  document: I1040
+  page: 70
+  words: Be sure to date your return and enter your occupation(s).
+- what: an Identity Protection PIN
+  where: Form 1040-NR page 2, beside the occupation
+  why: The PIN for the 2026 return does not exist yet, and the PIN of last year is wrong on it.
+  document: I1040
+  page: 71
+  words: New IP PINs are generated every year. They will generally be sent out by mid-January 2027.
+- what: entries under Paid Preparer Use Only
+  where: Form 1040-NR page 2, bottom
+  why: Nobody is paid for the paper, and TaxFill is not a preparer.
+  document: I1040
+  page: 71
+  words: Someone who prepares your return but doesn't charge you shouldn't sign your return.
+- what: Form 1040-V, a check, a money order or any other payment
+  where: beside the packet
+  why: The amount on line 37 is an estimate. It is not a bill, and nothing is paid with this paper.
+  document: I1040
+  page: 69
+  words: If you choose to mail a tax payment, attach Form 1040-V.
+- what: an address to mail the packet to, an envelope, postage, a private delivery service, an e-file step
+  where: in the packet and in the steps beside it
+  why: An estimate goes nowhere. The addresses in the instructions are for the real return.
+  document: I1040NR
+  page: 13
+  words: 'mail Form 1040-NR to:'
+- what: Forms W-2, Forms 1042-S or other papers fixed to the front
+  where: Form 1040-NR page 1, left margin
+  why: They are attached to the real return only, and they are not issued before 2027.
+  document: I1040
+  page: 28
+  words: Your employer is required to provide or send Form W-2 to you no later than February 1, 2027.
+- what: the words final, ready to file, ready to sign, or a day by which this paper has to be sent
+  where: anywhere
+  why: The day by which the real return is due may be named, as the day for the real return.
+  document: I1040NR
+  page: 13
+  words: A return for the 2026 calendar year is due by April 15, 2027.
+- what: a signature or a date on Form 8843
+  where: Form 8843 page 2, bottom
+  why: That line is only for a Form 8843 that is sent alone. It stays empty on the real return too.
+  document: F8843
+  page: 2
+  words: Sign here ... only if you ... are filing ... this form by ... itself and ... not with ... your U.S. ... tax return.
+new_or_moved_cells:
+- cells: {f1040nr: [citizen_or_work_authorized.yes]}
+  in_2025: no such question
+  care: Asked for the day of filing. A person on F-1 or H-1B who may work says Yes.
+  document: F1040NR
+  page: 1
+  words: At the time you file your return, are you a U.S. citizen, U.S. national, or an alien lawfully authorized to work
+    in the U.S.?
+- cells: {f1040nr: [digital_assets.no]}
+  in_2025: its own block, Digital Assets
+  care: Now in the block Other Information.
+  document: I1040NR
+  page: 4
+  words: A new Other Information section has been created to allow for a designated space for taxpayers to enter certain
+    other information, including digital assets and immigration status.
+- cells: {f1040nr: [12a, 12b]}
+  in_2025: one line 12
+  care: '12a is the old line 12. 12b is new: up to 1,000 dollars of gifts of money for people who do not itemize.'
+  document: I1040NR
+  page: 22
+  words: you may qualify to deduct up to $1,000 of qualifying cash contributions made to eligible charitable organizations
+- cells: {f1040nr: [13a, 13b, 13c]}
+  in_2025: 13a business income deduction, 13b estates and trusts, 13c Schedule 1-A, line 38
+  care: All three lines have changed places. An amount from Schedule 1-A now goes to 13a.
+  document: I1040NR
+  page: 5
+  words: Additional deductions from Schedule 1-A are now reported on line 13a and the qualified business income deduction
+    from Form 8995 or Form 8995-A is now reported on line 13b.
+- cells: {f1040nr: ['14']}
+  in_2025: Add lines 12 through 13c
+  care: Now from 12a, so 12b is in the sum.
+  document: F1040NR
+  page: 2
+  words: Add lines 12a through 13c
+- cells: {f1040nr: [24a, 24b, 24c]}
+  in_2025: one line 24, total tax
+  care: 24a is the total tax, 24b is only for the sale of farmland (Form 1062) and stays empty, 24c has to be filled because
+    lines 34 and 37 are figured from it.
+  document: I1040NR
+  page: 5
+  words: For 2026, line 24 (your "total tax") is now line 24a.
+- cells: {f1040nr: [32a, 32b, 32c]}
+  in_2025: one line 32
+  care: Only for people with an amount on lines 28 to 31. All three stay empty here.
+  document: I1040NR
+  page: 5
+  words: For 2026, line 32 is now line 32a.
+- cells: {f1040nr: ['33']}
+  in_2025: Add lines 25d, 25e, 25f, 25g, 26, and 32
+  care: Now with 32c.
+  document: F1040NR
+  page: 2
+  words: Add lines 25d, 25e, 25f, 25g, 26, and 32c. These are your total payments
+- cells: {f1040nr: ['37']}
+  in_2025: line 24 less line 33
+  care: Now line 24c less line 33.
+  document: F1040NR
+  page: 2
+  words: Subtract line 33 from line 24c. This is the amount you owe
+- cells: {sched_a_nr: [1b, 9.not_limited, '9']}
+  in_2025: limit 40,000 on line 1b; the total stood on line 8 and had no question
+  care: The total has moved from line 8 to line 9 and a Yes or No question stands before it. Line 1b has the limit of
+    2026, 40,400.
+  document: SANR
+  page: 1
+  words: No. Your deductions are not limited. Add the amounts in far right column for lines 1b through 8z. Also, enter
+    this amount on Form 1040-NR, line 12a.
+- cells: {sched_oi: [g.visit_1.entered]}
+  in_2025: the form asked for mm/dd/yy
+  care: The 2026 form asks for four digits of the year. The draft instructions still show the example 01/01/26, so both
+    are right.
+  document: SOI
+  page: 1
+  words: Date entered United States mm/dd/yyyy
+- cells: {sched_oi: [h.2024, h.2025, h.2026]}
+  in_2025: the years 2023, 2024 and 2025
+  care: The oldest year stands first on Schedule OI and last on Form 8843.
+  document: SOI
+  page: 1
+  words: 'Give number of days (including vacation, nonworkdays, and partial days) you were present in the United States
+    during: 2024 ... 2025 ... 2026'
+- cells: {f8843: ['11.2020', '11.2021', '11.2022', '11.2023', '11.2024', '11.2025']}
+  in_2025: the years 2019 to 2024
+  care: Six years before 2026. 2026 itself is not asked for on line 11.
+  document: F8843
+  page: 1
+  words: Enter the type of U.S. visa (F, J, M, or Q) you held during
+real_return:
+  due: '2027-04-15'
+  document: I1040NR
+  page: 13
+  words: If you were an employee and received wages subject to U.S. income tax withholding, file Form 1040-NR by the 15th
+    day of the 4th month after your tax year ends. A return for the 2026 calendar year is due by April 15, 2027.
+  made_again_from: [the final Forms W-2 and 1042-S of 2026, the final forms of the IRS, 'the days, the status and the
+      answers as they are at the end']
+  notes:
+  - The amount on line 37 is due on the same day. A penalty for too little tax during the year is possible on top.
+  - Schedule A (Form 1040-NR) has to be compared with the final form. The one here is a draft of May 18, 2026.
+  - 'A trip out of the country before December 31 changes item G and item H, not line 4b of Form 8843: his days as a student
+    ended on September 30.'
+working:
+- cells: {f1040nr: [name.first, name.last, identifying_number, mailing_address.street, mailing_address.apt, mailing_address.city,
+      mailing_address.state, mailing_address.zip]}
+  document: I1040NR
+  page: 17
+  words: Enter your name, street address, city or town, and country on the appropriate lines. Include an apartment number
+    after the street address, if applicable.
+- cells: {f1040nr: [filing_status.single]}
+  document: I1040NR
+  page: 18
+  words: See Single in the Instructions for Form 1040 for details on the Single filing status.
+- cells: {f1040nr: [digital_assets.no]}
+  document: I1040
+  page: 19
+  words: Do not leave the question unanswered. You must answer "Yes" or "No" by checking the appropriate box.
+- cells: {f1040nr: [citizen_or_work_authorized.yes]}
+  document: F1040NR
+  page: 1
+  words: At the time you file your return, are you a U.S. citizen, U.S. national, or an alien lawfully authorized to work
+    in the U.S.?
+  here: H-1B on the day of filing.
+- cells: {f1040nr: [1a]}
+  document: I1040NR
+  page: 19
+  words: Enter on line 1a of Form 1040-NR only the wages, salaries, tips, and other compensation reported in box 1 of
+    Form(s) W-2 effectively connected with a U.S. trade or business.
+  here: 52,000 + 31,000 = 83,000. Both jobs belong on the same line; the months on H-1B are not taxed on another form.
+- cells: {f1040nr: [12a]}
+  document: I1040NR
+  page: 22
+  words: Enter the total itemized deductions, if any, from line 9 of Schedule A (Form 1040-NR).
+  here: 4,100
+- cells: {f1040nr: ['16']}
+  document: I1040NR
+  page: 22
+  words: See Line 16 in the Instructions for Form 1040 for details on taxes includible on this line, and for whether you
+    must use the Tax Table or the Tax Computation Worksheet
+- cells: {f1040nr: ['16']}
+  document: P1040
+  page: 11
+  words: 78,900 78,950
+  here: 'Row at least 78,900 but less than 78,950, column Single: 12,076.'
+- cells: {f1040nr: [25a]}
+  document: I1040
+  page: 42
+  words: Add the amounts shown as federal income tax withheld on your Form(s) W-2. Enter the total on line 25a. The amount
+    withheld should be shown in box 2 of Form W-2.
+  here: 5,500 + 4,700 = 10,200
+- cells: {f1040nr: [25a]}
+  document: IW2
+  page: 19
+  words: Box 4-Social security tax withheld.
+  here: The 1,922.00 and 449.50 in boxes 4 and 6 of the second W-2 are social security and Medicare tax. They are no payment
+    of income tax and stand nowhere on the return.
+- cells: {f1040nr: ['37', '38']}
+  document: I1040
+  page: 69
+  words: Line 37 is at least $1,000 and it is more than 10% of the tax shown on your return
+  here: '1,876 is at least 1,000 and more than 1,207.60. The way out through the year before is not open: he was no resident
+    in 2025 and filed no return for it.'
+- cells: {f1040nr: ['38']}
+  document: I1040
+  page: 69
+  words: you can leave line 38 blank and the IRS will figure the penalty and send you a bill
+- cells: {f1040nr: [third_party_designee.no]}
+  document: I1040
+  page: 69
+  words: If you want to allow your preparer, a friend, a family member, or any other person you choose to discuss your
+    2026 tax return with the IRS, check the "Yes" box in the "Third Party Designee" area
+  here: He does not want it, so No.
+- cells: {f1040nr: [occupation]}
+  document: I1040
+  page: 70
+  words: Be sure to date your return and enter your occupation(s).
+- cells: {f1040nr: [phone, email]}
+  document: I1040
+  page: 71
+  words: You have the option of entering your phone number and email address in the spaces provided.
+- cells: {sched_a_nr: [name, identifying_number]}
+  document: SANR
+  page: 1
+  words: Name shown on Form 1040-NR
+- cells: {sched_a_nr: [1a]}
+  document: SANR
+  page: 1
+  words: State and local income taxes
+  here: Box 17 of both W-2.
+- cells: {sched_a_nr: [1b]}
+  document: SANR
+  page: 1
+  words: Enter the smaller of line 1a or $40,400
+  here: 4,100
+- cells: {sched_a_nr: [9.not_limited, '9']}
+  document: SANR
+  page: 1
+  words: No. Your deductions are not limited. Add the amounts in far right column for lines 1b through 8z. Also, enter
+    this amount on Form 1040-NR, line 12a.
+- cells: {sched_oi: [name, identifying_number]}
+  document: SOI
+  page: 1
+  words: Attach to Form 1040-NR. ... Answer all questions.
+- cells: {sched_oi: [a]}
+  document: I1040NR
+  page: 49
+  words: List all countries of which you were a citizen or national during the tax year.
+- cells: {sched_oi: [b]}
+  document: I1040NR
+  page: 49
+  words: List the foreign country in which you claimed residence for federal tax purposes during the tax year.
+- cells: {sched_oi: [c.no]}
+  document: SOI
+  page: 1
+  words: Have you ever applied to be a green card holder (lawful permanent resident) of the United States?
+  here: A petition for H-1B is not an application for a green card.
+- cells: {sched_oi: [d1.no, d2.no]}
+  document: SOI
+  page: 1
+  words: 'Were you ever: ... A U.S. citizen? ... A green card holder (lawful permanent resident) of the United States?'
+- cells: {sched_oi: [e]}
+  document: I1040NR
+  page: 49
+  words: H-1B Person in Specialty Occupation.
+  here: The status on the last day of the year, not the one of the longer part.
+- cells: {sched_oi: [f.yes, f.details]}
+  document: I1040NR
+  page: 49
+  words: You will check the "Yes" box and enter on the dotted line "Changed status from F-1 student to H-1B teacher on
+    August 21, 2026."
+- cells: {sched_oi: [g.visit_1.entered, g.visit_1.departed]}
+  document: I1040NR
+  page: 50
+  words: If you were in the United States on January 1, 2026, enter "01/01/26" as the first date you entered the United
+    States. If you were in the United States on December 31, don't enter any date departed.
+  here: The form prints mm/dd/yyyy, so 01/01/2026 is preferred.
+- cells: {sched_oi: [h.2024, h.2025, h.2026]}
+  document: I1040NR
+  page: 50
+  words: Generally, a day of presence is any day that you're physically present in the United States at any time during
+    the 24-hour period beginning at 12:01 a.m.
+  here: All days, also the ones that Form 8843 leaves out. 2024 was a leap year.
+- cells: {sched_oi: [i.no]}
+  document: I1040NR
+  page: 50
+  words: If you filed a U.S. income tax return for a prior year, enter the latest year for which you filed a return and
+    the form number you filed.
+  here: No earlier return. A Form 8843 alone is not an income tax return.
+- cells: {sched_oi: [j.no]}
+  document: I1040NR
+  page: 50
+  words: If you're filing this return for a trust, check the first "Yes" box.
+  here: Not a trust.
+- cells: {sched_oi: [k.no]}
+  document: I1040NR
+  page: 50
+  words: If you received total compensation of $250,000 or more for 2026, check the first "Yes" box.
+  here: 83,000 is far below.
+- cells: {sched_oi: [treaty_1.country, 1e, l2.no, l3.no]}
+  document: I1040NR
+  page: 50
+  words: If you're claiming exemption from income tax under a U.S. income tax treaty with a foreign country on Form 1040-NR,
+    you must provide all the information requested in item L.
+  here: No treaty, so item L stays empty.
+- cells: {f8843: [name.first, name.last, identifying_number]}
+  document: F8843
+  page: 3
+  words: If you are filing a 2026 Form 1040-NR, attach Form 8843 to it.
+- cells: {f8843: [1a, 1b, '2', 3a, 3b, 4a.2026, 4a.2025, 4a.2024]}
+  document: F8843
+  page: 3
+  words: In this case, enter "Information provided on Form 1040-NR" on line 1a of Form 8843. Complete line 4b and the
+    rest of Form 8843.
+- cells: {f8843: [1b]}
+  document: F8843
+  page: 3
+  words: Enter your current nonimmigrant status, as of the last day of the tax year ... If your status has changed while
+    in the United States ... enter the date of change and previous status.
+  here: For somebody who fills the line instead of the sentence on line 1a.
+- cells: {f8843: [4b]}
+  document: F8843
+  page: 1
+  words: Enter the number of days in 2026 you claim you can exclude for purposes of the substantial presence test
+  here: 'Only the days as a student: 273.'
+- cells: {f8843: [4b]}
+  document: I1040NR
+  page: 13
+  words: You won't be an exempt individual as a student in 2026 if you were exempt as a teacher, trainee, or student for
+    any part of more than 5 calendar years.
+  here: 2022, 2023, 2024, 2025 and 2026 are five calendar years, not more.
+- cells: {f8843: ['9']}
+  document: F8843
+  page: 1
+  words: Enter the name, address, and telephone number of the academic institution you attended during 2026
+- cells: {f8843: ['10']}
+  document: F8843
+  page: 1
+  words: Enter the name, address, and telephone number of the director of the academic or other specialized program you
+    participated in during 2026
+- cells: {f8843: ['11.2022', '11.2023', '11.2024', '11.2025']}
+  document: F8843
+  page: 1
+  words: Enter the type of U.S. visa (F, J, M, or Q) you held during
+  here: F in all four years. The H-1B began in 2026, a year that line 11 does not ask for.
+- cells: {f8843: [12.no]}
+  document: F8843
+  page: 1
+  words: Were you exempt as a teacher, trainee, or student for any part of more than 5 calendar years?
+  here: Exactly five, so No.
+- cells: {f8843: [13.no]}
+  document: F8843
+  page: 1
+  words: did you apply for, or take other affirmative steps to apply for, lawful permanent resident status
+- cells: {f8843: [home_country_address, mailing_address]}
+  document: F8843
+  page: 1
+  words: Fill in your addresses only if you are filing this form by itself and not with your U.S. tax return.
+sums:
+- cells: {f1040nr: [1z, '9', 11a, 11b]}
+  how: 83,000 + 0 = 83,000 on each of these lines
+- cells: {f1040nr: ['14']}
+  how: 4,100 + 0 + 0 + 0 + 0 = 4,100
+- cells: {f1040nr: ['15']}
+  how: 83,000 - 4,100 = 78,900
+- cells: {f1040nr: ['16']}
+  how: 'check by the rates: 1,240 + 38,000 x 12% + 28,525 x 22% = 12,075.50, rounded 12,076'
+- cells: {f1040nr: ['18', '22', 24a, 24c]}
+  how: 12,076 + 0 = 12,076 on each of these lines
+- cells: {f1040nr: [25d, '33']}
+  how: 10,200 + 0 = 10,200 on both lines
+- cells: {f1040nr: ['37']}
+  how: 12,076 - 10,200 = 1,876
+- cells: {sched_a_nr: [1a]}
+  how: 2,400 + 1,700 = 4,100
+- cells: {sched_a_nr: ['9']}
+  how: 4,100 + 0 + 0 + 0 = 4,100
+- cells: {f8843: [4b]}
+  how: 31 + 28 + 31 + 30 + 31 + 30 + 31 + 31 + 30 = 273; and the rest of the year 365 - 273 = 92
+doubts:
+- 'Schedule A (Form 1040-NR), the lines of the gifts: on the form, a draft of May 18, 2026, line 4 takes line 6 of the
+  worksheet and line 6 is the sum of lines 4 and 5. The later draft instructions (December 10, 2026, p. 44) call line
+  4 reserved and put line 7 of the worksheet on line 6. Without gifts all of them stay empty either way.'
+- 'Form 8843, lines 1a to 4a: filled lines that agree with Schedule OI are right as well, instead of the sentence. Line
+  1b then has the status on the last day of the year with the date of the change and the previous status (page 3): H-1B
+  since October 1, 2026, before that F-1. Line 11, the visa in each year from 2020 to 2025, is filled in any case.'
+- 'Form 8843, lines 9 and 10, for a year of practical training without classes: the form asks for the institution "you
+  attended during 2026". No official text covers it. The school that keeps the F-1 record and its program director are
+  named, as in the 2025 keys.'
+- 'First-year choice: because he may meet the test of the days in 2027, he might choose to be a resident from October
+  1, 2026 on (Instructions for Form 1040-NR, p. 12; Publication 519 for 2025, pp. 10 and 11). That is another return and
+  is not worked here. It cannot be filed before the test for 2027 is met, so this estimate is right until then.'
+- The penalty for too little tax during the year is possible. Its amount is not worked here.
+- 'Item G: the form prints mm/dd/yyyy, the draft instructions show 01/01/26. Both are accepted.'
+- 'The bank numbers: see waits_for_your_word.'

@@ -12,6 +12,7 @@ from typing import Any, Literal, get_args
 from pydantic import BaseModel, ConfigDict, Field, ValidationError, field_validator, model_validator
 
 from taxfill_core.compute.models import ComputedReturn, Note, Ref, ReturnFacts, Source
+from taxfill_core.compute.years import ESTIMATE_YEARS
 from taxfill_core.knowledge import Citation
 from taxfill_core.read_return import FiledReturn
 
@@ -28,7 +29,7 @@ StampReason = Literal["estimate", "comparison", "check_failed", "not_checked", "
 STAMP_REASONS: tuple[StampReason, ...] = get_args(StampReason)
 
 PACKET_CODES = frozenset({
-    "year_not_covered",  # {year}: nobody has said yet what stands in the cells of that year's forms
+    "year_not_covered",  # {year}: there are no forms of that year here, or it can only be estimated and the goal is another
     "amendment_incomplete",  # {missing: [{code, params}]}: what the draft of the amended return still needs
     "blank_needed",      # {forms}: an official blank is not on this computer yet
     "fill_refused",      # {form, lines}: the filler would not write it
@@ -197,7 +198,10 @@ class Packet(_Model):
 
     @property
     def signers(self) -> list[str]:
-        """Who signs, 'taxpayer' and 'spouse', as the packet's ``signature`` entry says: a spouse who died does not."""
+        """Who signs, 'taxpayer' and 'spouse', as the packet's ``signature`` entry says: a spouse who died does not. Nobody
+        signs the estimate of a year that cannot be filed yet."""
+        if self.year in ESTIMATE_YEARS:
+            return []
         (people,) = (entry.params["people"] for entry in self.by_hand if entry.code == "signature")
         return people
 

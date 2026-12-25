@@ -48,6 +48,8 @@ PAPER_QUESTIONS: dict[str, PaperQuestion] = {q.id: q for q in (
     # Form 1040 and Form 1040-NR
     # Once for the return, and of both spouses on a joint one (``joint``). What the documents show counts too.
     _q("digital_assets", "yes_no"),
+    # From 2026 on, each filer: a U.S. citizen or national, or lawfully authorized to work, on the day the return is filed.
+    _q("citizen_or_work_authorized", "yes_no"),
     _q("main_home_in_us", "yes_no"),  # each filer: more than half of the year
     _q("presidential_fund", "yes_no", optional=True),  # each filer: $3 for the campaign fund
     _q("separated_from_spouse", "yes_no"),  # the box below the dependents: lived apart, or legally separated

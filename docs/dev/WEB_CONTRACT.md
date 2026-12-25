@@ -76,7 +76,7 @@ page and never the frontend sources (`scripts/release_check.py`).
 | `GET, PUT /api/settings` | `{language: "zh" or "en" or null}` (null: follow the browser) |
 | `GET /api/practice` | the synthetic person, documents, computed lines and sources; writes nothing |
 
-- `GET /api/app`: `{"version": "0.1.0", "years": [{"year": 2026, "status": "planning_only", "checkup": false, "goal": null},
+- `GET /api/app`: `{"version": "0.1.0", "years": [{"year": 2026, "status": "planning_only", "checkup": false, "goal": "estimate"},
   {"year": 2025, "status": "filing", "checkup": true, "goal": "file"}], "workspace": "~/taxfill-workspace"}`, newest year
   first. `checkup`: a filed return for that year can be entered and worked out again (`RETURN_YEARS`). `goal`: what a new
   return of that year can be for (P4); null, it cannot be worked out.
@@ -1479,14 +1479,15 @@ Rules
 
 - **Amounts come from `ComputedReturn` unchanged.** `packet.py` adds words and boxes, never an amount. For an amended
   return the cells of Form 1040-X are the calc op's own `lines`; nothing is worked out again.
-- `build_packet` raises `PacketError`: `year_not_covered` for a year whose cells have no rules yet (2025 is the only one
-  with them), `amendment_incomplete {missing}` while the draft of an amended return still needs something, also where
-  nothing could be recomputed and `computed` is None.
+- `build_packet` raises `PacketError`: `year_not_covered` for a year whose cells have no rules (2025 and 2026 have them)
+  and, in a year of `ESTIMATE_YEARS`, for any goal but `estimate`; `amendment_incomplete {missing}` while the draft of an
+  amended return still needs something, also where nothing could be recomputed and `computed` is None.
 - **Every sheet of the calculator is typeset.** `test_packet_path.py` takes each hand case that computes, and amended
   returns of both kinds, the whole way: facts, packet, paper questions, paper, every item checked, a file without a stamp,
   read back, filing steps; and once more with nothing checked. What the paper must show besides the amounts comes from
   keys written from the official forms by someone who had not read this code (`tests/data/paper_keys/`), compared cell by
-  cell in both directions.
+  cell in both directions. `test_packet_2026.py` does the same with 2026, where the stamp never goes, and
+  `test_paper_keys_2026.py` has eight keys of that year.
 - **An empty cell is explained.** A cell the instructions want and nobody has settled is a paper question, a `by_hand`
   entry or, for a personal detail, a place in `Personal`. `CELL_RULES` in `packet.py` names for every text cell and
   checkbox of every pack used where its value comes from, and a test fails on one that is in no list. "No" is written
@@ -1494,6 +1495,10 @@ Rules
 - **Digital assets** are asked in every packet, for both spouses of a joint return: "Do not leave the question unanswered"
   (i1040 p. 16), and nothing that was entered proves a "No". A "Yes" brings the note `digital_assets_in_figures`: what was
   received or sold has to be in the figures too, and those come from the documents alone.
+- **Work authorization** (`citizen_or_work_authorized`) is new on the main forms of 2026 and goes to each filer: a citizen,
+  a national, or lawfully authorized to work on the day the return is filed, or was due (draft i1040 (2026) p. 19). What
+  was told in the questionnaire counts; if nothing was, it is asked, and never taken for a "No". Both main forms of a
+  dual-status year say the same.
 - What the form or its checks want and the instructions leave empty in this packet is in `Sheet.not_asked`: no failed check
   and no entry anywhere. A page with nothing else on it does not go along, so a further copy of Form 8863 or 8949 is the
   one page that is used.
@@ -1501,6 +1506,10 @@ Rules
   `treaty_residence_differs {treaty, residence}`.
 - **Never on a sheet**: a paid preparer, a third-party designee, an electronic signature. The signature and its date are
   always by hand; `Packet.signers` says whose: a spouse who died does not sign.
+- **An estimate of 2026** has nothing to sign: no `signature` entry, no page that is `signed`, no `signers`, and no place
+  for an occupation, an IP PIN, a phone, an e-mail or a bank account. Its `by_hand` entries tell why a place is empty and
+  what the return will want there; none is `needed`. The questions of the paper are asked all the same: the answers are
+  kept for the return.
 - **Order** is by Attachment Sequence No.; `SEQUENCE` has them, and a test reads each number off its official blank. An
   amended return leads, the return behind it follows, then its attachments, then statements. The second main form of a
   dual-status year comes after everything that belongs to the first, and its Schedule OI goes with it (i1040nr p. 2).
@@ -1553,6 +1562,10 @@ Rules
 - **Steps**: `outcome` is what this packet brings or costs: `computed.outcome`, and of an amended return the draft's
   `bottom_line`, which can differ from the refund that the corrected return prints. `filed_on`, `extended` and `payments`
   are those of the filing history. `STEP_CODES` has the parameters of each step, `STEP_VALUES` the values that need words.
+  A year in `ESTIMATE_YEARS` has other steps, all in `mail`: `not_for_filing`, then what comes next: `wait_for_documents`
+  (the papers that the employer, the school and the banks still send, each with its last day), `wait_for_final_forms` (the
+  forms with a figure that rests on a draft, of the form or of its instructions, while there is one) and `look_again`; and in
+  `dates` the day the return is due.
 
 ### What the person has checked
 
@@ -1690,8 +1703,9 @@ pen with an amount go too. A `review.json` that cannot be read or opened is `rev
 - **Steps** gives one list for this packet, with the address and the last day, each step with its official source. The
   first is `print_one_side`: every page on a sheet of its own, US Letter, at its own size, because the IRS does not accept
   two forms on one sheet (Pub. 1167, 6.2.6); the file asks the print dialog for the same. A packet that is stamped has the
-  step `finish_first {reasons}` and the last days, and no other. The page asks where the person lives and how the money
-  goes, with nothing chosen; until then the steps that hang on it (`HANGS` in `components/export/steps.tsx`) do not show.
+  step `finish_first {reasons}` and the last days, and no other; the estimate of 2026 has its own list, without an address.
+  The page asks where the person lives and how the money goes, with nothing chosen; until then the steps that hang on it
+  (`HANGS` in `components/export/steps.tsx`) do not show.
 - What is printed from the browser stands in `PrintSheet` (`components/export/sheet.tsx`, `print.css`): black on white,
   without menu and buttons; `screen-only` marks what stays off the paper.
 - **History** shows per return when it was made, changed, checked and exported, and for a checkup the filed, adjusted,
@@ -1703,9 +1717,16 @@ pen with an amount go too. A `review.json` that cannot be read or opened is `rev
 
 `ESTIMATE_YEARS = (2026,)` in `compute/years.py`. `compute_return` works a 2026 return from final 2026 sources; what
 rests on a draft is a note. While the year runs, a pay stub stands in for a Form W-2 (`paystub.paystub_to_w2`), and its
-page asks how often the person is paid. Everything of a 2026 return says "estimate", the packet carries the rehearsal
-stamp whatever was checked, and there are no mailing steps. When the year's knowledge is no longer planning-only, 2026
-moves to `RETURN_YEARS`.
+page asks how often the person is paid. Everything of a 2026 return says "estimate".
+
+Its forms are filled, explained and checked off one by one like those of 2025, for the goal `estimate` alone. Every page has
+a stamp, whatever was checked: `REHEARSAL — PLANNING ONLY — NOT FOR FILING`, or `REHEARSAL — DRAFT FORM — NOT FOR FILING` on a
+form that the IRS has only as a draft (on Dec 24, 2026 both Schedules A, Schedule 3-A and Form 8949), which has the IRS's own
+warning too. Nothing in it is to be signed, paid or mailed; the steps say what comes next instead.
+
+When the year's knowledge is no longer planning-only, 2026 moves to `RETURN_YEARS`. Before that, `packet.py` needs a look at
+what it left out: the places that only a signed return has, the final instructions in place of the drafts in `_DOCUMENTS`
+and `_PAGES`, the letters of the forms that are drafts now (`_SIZE`, `ROOM`), and Form 1040-X.
 
 ## Text
 

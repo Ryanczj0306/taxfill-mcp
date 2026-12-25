@@ -23,8 +23,8 @@ Differences = dict[str, tuple[Any, Any]]
 
 
 def load(group: str) -> dict[str, dict[str, Any]]:
-    """The people of 'residents' or 'nonresidents', by the name of their key."""
-    found = {path.stem: yaml.safe_load(path.read_text(encoding="utf-8")) for path in sorted((KEYS / group).glob("pk_*.yaml"))}
+    """The people of 'residents' and 'nonresidents' (2025) or of '2026', by the name of their key."""
+    found = {path.stem: yaml.safe_load(path.read_text(encoding="utf-8")) for path in sorted((KEYS / group).glob("pk*.yaml"))}
     assert found and all(key["id"] == name for name, key in found.items())
     return found
 
@@ -74,7 +74,7 @@ def hand_case_cells(id_: str) -> tuple[dict[str, dict[str, Any]], dict[str, set[
 
 def key_cells(key: Mapping[str, Any]) -> tuple[dict[str, dict[str, Any]], dict[str, set[str]]]:
     """(what stands in the cells, what stays blank on purpose), by form: the paper key, and the amounts of its hand case. The
-    two never say different things about one cell."""
+    two never say different things about one cell, and a cell where more than one entry is right is in neither."""
     cells, blank = hand_case_cells(key["case"]) if key.get("case") else ({}, {})
     for sheet in key["packet"]:
         here, empty = cells.setdefault(sheet["form"], {}), blank.setdefault(sheet["form"], set())
@@ -83,7 +83,15 @@ def key_cells(key: Mapping[str, Any]) -> tuple[dict[str, dict[str, Any]], dict[s
             here[str(line)] = value
         empty |= {str(line) for line in sheet.get("left_blank_on_purpose", {})}
         assert not empty & here.keys(), (sheet["form"], empty & here.keys())
+        either = {str(line) for line in sheet.get("either_way") or {}}
+        assert not either & (here.keys() | empty), (sheet["form"], either)
     return cells, blank
+
+
+def either_way(key: Mapping[str, Any]) -> dict[str, list[Any]]:
+    """{place: what may stand there} of the cells where the key takes more than one entry. None is an empty cell."""
+    return {f"{sheet['form']}.{line}": [None if said == "" else said for said in entries]
+            for sheet in key["packet"] for line, entries in (sheet.get("either_way") or {}).items()}
 
 
 # ── the packet ───────────────────────────────────────────────────────────────
@@ -128,16 +136,18 @@ def compare_forms(packet: Packet, key: Mapping[str, Any]) -> Differences:
 def compare_cells(packet: Packet, key: Mapping[str, Any]) -> tuple[Differences, dict[str, int]]:
     """Both ways, on the sheets that both have: a value the key does not have is a difference too, a zero as well. And how
     many cells were held against each other: with a value in the key, and blank there on purpose."""
-    printed, (cells, blank) = on_paper(packet, personal(key)), key_cells(key)
+    printed, (cells, blank), either = on_paper(packet, personal(key)), key_cells(key), either_way(key)
     out: Differences = {}
     count = {"values": 0, "equal": 0, "blank_on_purpose": 0, "blank": 0}
     for form in printed.keys() & cells.keys():
         lines = {field.line for field in federal_pack(packet.sheet(form).pack, packet.year).fields}
-        unknown = (cells[form].keys() | blank.get(form, set())) - lines
+        more = {line for place in either for sheet, _, line in [place.partition(".")] if sheet == form}
+        unknown = (cells[form].keys() | blank.get(form, set()) | more) - lines
         assert not unknown, (form, unknown)  # a name of the key that the pack does not have needs a mapping
-        for line in sorted(printed[form].keys() | cells[form].keys() | blank.get(form, set())):
+        for line in sorted(printed[form].keys() | cells[form].keys() | blank.get(form, set()) | more):
             ours, theirs = (_said(line, side.get(line)) for side in (printed[form], cells[form]))
-            same = type(ours) is type(theirs) and ours == theirs
+            right = either.get(f"{form}.{line}", [theirs])
+            same = any(type(ours) is type(each) and ours == each for each in right)
             if line in cells[form]:
                 count["values"] += 1
                 count["equal"] += same
@@ -145,7 +155,7 @@ def compare_cells(packet: Packet, key: Mapping[str, Any]) -> tuple[Differences, 
                 count["blank_on_purpose"] += 1
                 count["blank"] += same
             if not same:
-                out[f"{form}.{line}"] = (ours, theirs)
+                out[f"{form}.{line}"] = (ours, theirs if line not in more else right)
     return out, count
 
 
