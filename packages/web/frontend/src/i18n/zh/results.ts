@@ -60,6 +60,7 @@ export const results: Record<keyof typeof en, string> = {
   "about.excess_social_security": "几个雇主加起来多预扣的社会安全税（超过全年上限）",
   "about.additional_medicare_tax": "高工资的额外医疗保险税（Additional Medicare Tax）",
   "about.net_investment_income_tax": "净投资收入税（Net investment income tax）",
+  "about.business_income_deduction": "经营收入和房地产基金股息的扣除（Form 8995）",
   "about.additional_child_tax_credit": "可退还的子女抵免（Additional child tax credit）",
   "about.care_credit": "照看孩子和受抚养人的抵免",
   "about.earned_income_credit": "低收入工作者抵免（EIC）",

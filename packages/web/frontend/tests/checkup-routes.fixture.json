@@ -895,6 +895,20 @@
      "label": "Net investment income tax for individuals",
      "first": true
     }
+   ],
+   "f8995": [
+    {
+     "form": "f8995",
+     "line": "6",
+     "label": "Qualified REIT dividends and publicly traded partnership",
+     "first": false
+    },
+    {
+     "form": "f8995",
+     "line": "15",
+     "label": "Qualified business income deduction",
+     "first": true
+    }
    ]
   },
   "count_lines": {
@@ -1968,6 +1982,20 @@
      "form": "f8960",
      "line": "17",
      "label": "Net investment income tax for individuals",
+     "first": true
+    }
+   ],
+   "f8995": [
+    {
+     "form": "f8995",
+     "line": "6",
+     "label": "Qualified REIT dividends and publicly traded partnership",
+     "first": false
+    },
+    {
+     "form": "f8995",
+     "line": "15",
+     "label": "Qualified business income deduction",
      "first": true
     }
    ]
@@ -3173,6 +3201,8 @@
      "clergy_or_church_wages",
      "medicaid_waiver_payments",
      "property_sale",
+     "registered_partner",
+     "gift_from_abroad",
      "other_income",
      "capital_loss_carryover",
      "overtime_pay",
@@ -3181,6 +3211,7 @@
      "student_loan_interest",
      "educator_expenses",
      "ira_contribution",
+     "roth_ira_contribution",
      "hsa_contribution",
      "military_or_performer_expenses",
      "casualty_or_disaster_loss",
@@ -3362,6 +3393,8 @@
      "clergy_or_church_wages",
      "medicaid_waiver_payments",
      "property_sale",
+     "registered_partner",
+     "gift_from_abroad",
      "other_income",
      "capital_loss_carryover",
      "overtime_pay",
@@ -3370,6 +3403,7 @@
      "student_loan_interest",
      "educator_expenses",
      "ira_contribution",
+     "roth_ira_contribution",
      "hsa_contribution",
      "military_or_performer_expenses",
      "casualty_or_disaster_loss",
@@ -3498,6 +3532,8 @@
      "clergy_or_church_wages",
      "medicaid_waiver_payments",
      "property_sale",
+     "registered_partner",
+     "gift_from_abroad",
      "other_income",
      "capital_loss_carryover",
      "overtime_pay",
@@ -3506,6 +3542,7 @@
      "student_loan_interest",
      "educator_expenses",
      "ira_contribution",
+     "roth_ira_contribution",
      "hsa_contribution",
      "military_or_performer_expenses",
      "casualty_or_disaster_loss",
@@ -8786,6 +8823,8 @@
      "clergy_or_church_wages",
      "medicaid_waiver_payments",
      "property_sale",
+     "registered_partner",
+     "gift_from_abroad",
      "other_income",
      "capital_loss_carryover",
      "overtime_pay",
@@ -8794,6 +8833,7 @@
      "student_loan_interest",
      "educator_expenses",
      "ira_contribution",
+     "roth_ira_contribution",
      "hsa_contribution",
      "military_or_performer_expenses",
      "casualty_or_disaster_loss",

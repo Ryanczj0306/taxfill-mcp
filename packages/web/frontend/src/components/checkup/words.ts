@@ -64,23 +64,24 @@ export function makeWords(t: T, locale: string, { id, year, documents, interview
   };
   /** Who sent it, for a sentence about them. */
   const payer = (doc: unknown): string | undefined => documents.find((d) => d.id === doc)?.payer || undefined;
-  /** A box by its number on the paper: "2_long_term" is box 2. Of the forms that a return is worked out from, only the W-2
-   *  has a box with another number in an older year: 14a was 14 before 2026. Where the paper prints no number, as on a pay
-   *  stub, by its name. */
-  const box = (key: unknown) => {
+  /** A box by its number on the paper: "2_long_term" is box 2. Two have another number in one year: 14a of the W-2 was 14 before
+   *  2026, and 11 of the 1099-G is 12 from then on. Where the paper prints no number, as on a pay stub, by its name. */
+  const box = (key: unknown, doc?: unknown) => {
     const text = String(key);
     const [, what = text, when] = /^(\w+)_(current|ytd)$/.exec(text) ?? [];
     const called = keyOr(`paystub.${what}`, "form.other");
     if (called !== "form.other") return when ? t(when === "ytd" ? "paystub.ytd" : "paystub.current", { name: t(called) }) : t(called);
     const number = /^\d+[a-z]?(?=_|$)/.exec(text)?.[0] ?? text.replaceAll("_", " ");
-    return number === "14a" && year < 2026 ? "14" : number;
+    const kind = documents.find((d) => d.id === doc)?.kind ?? "W-2";
+    if (number === "11" && year >= 2026 && kind === "1099-G") return "12";
+    return number === "14a" && year < 2026 && kind === "W-2" ? "14" : number;
   };
   /** The sentence for a box: `.named` for one without a number, `.current` or `.ytd` where that says more about an amount. */
   const boxed = (key: MessageKey, boxes: unknown) => {
     const nameless = list(boxes).map(String).find((one) => !/^\d/.test(one));
     return nameless ? keyOr(`${key}.${/_(current|ytd)$/.exec(nameless)?.[1] ?? "named"}`, keyOr(`${key}.named`, key)) : key;
   };
-  const paperBox = (ref: Ref) => t(boxed("results.box", ref.box), { document: paper(ref.document_id), box: box(ref.box) });
+  const paperBox = (ref: Ref) => t(boxed("results.box", ref.box), { document: paper(ref.document_id), box: box(ref.box, ref.document_id) });
   const split = (key: unknown, who = "taxpayer") => {
     const [, owner = who, name = String(key)] = /^([^.]+)\.(.+)$/.exec(String(key)) ?? [];
     return { id: name, owner };

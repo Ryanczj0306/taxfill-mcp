@@ -23,8 +23,7 @@ __all__ = ["DOCUMENTS", "Sales", "carryover_note", "form_8960", "interest_and_di
 
 DOCUMENTS = {
     "1099-INT": frozenset({"payer_name", "1", "2", "3", "4", "6", "8"}),
-    # 5 (Form 8995) refuses.
-    "1099-DIV": frozenset({"payer_name", "1a", "1b", "2a", "3", "4", "7", "12"}),
+    "1099-DIV": frozenset({"payer_name", "1a", "1b", "2a", "3", "4", "5", "7", "12"}),
     # 1f, 2_ordinary, 3_collectibles, 3_qof, 7 and 13 each need a rule that is not here.
     "1099-B": frozenset({
         "applicable_8949_checkbox", "1a", "1b", "1c", "1d", "1e", "1g", "2_short_term", "2_long_term", "4", "5",

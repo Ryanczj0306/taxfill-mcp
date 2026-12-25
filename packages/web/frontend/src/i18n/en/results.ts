@@ -73,6 +73,7 @@ export const results = {
     "Social Security tax above the yearly limit, withheld by several employers together",
   "about.additional_medicare_tax": "the extra Medicare tax on high pay (Additional Medicare Tax)",
   "about.net_investment_income_tax": "the extra tax on investment income (Net investment income tax)",
+  "about.business_income_deduction": "the deduction for business income and dividends of real estate funds (Form 8995)",
   "about.additional_child_tax_credit": "the additional child tax credit",
   "about.care_credit": "the credit for child and dependent care",
   "about.earned_income_credit": "the earned income credit (EIC)",

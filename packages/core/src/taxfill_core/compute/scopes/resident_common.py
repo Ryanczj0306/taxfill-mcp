@@ -102,6 +102,7 @@ def _work(facts: ReturnFacts) -> Work:
     # deductions and tax
     deductions.deduction(w, items, w2s)
     deductions.schedule_1a(w, w2s)
+    deductions.business_income(w, sold)
     deductions.itemized_limit_box(w)
     s.derive(f, "14")
     s.derive(f, "15")

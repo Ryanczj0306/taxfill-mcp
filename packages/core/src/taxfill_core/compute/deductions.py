@@ -28,9 +28,10 @@ from taxfill_core.compute.shared import (
     state_tax_boxes,
 )
 from taxfill_core.compute.sheet import Sheet, answer, box, line
+from taxfill_core.qbi import qbi_deduction
 from taxfill_core.schedule_a import salt_limit, work_schedule_a
 
-__all__ = ["adjustments", "alternative_minimum_tax", "child_rule", "deduction", "income_tax", "itemized_limit_box",
+__all__ = ["adjustments", "alternative_minimum_tax", "business_income", "child_rule", "deduction", "income_tax", "itemized_limit_box",
            "schedule_1a", "tentative_minimum_tax"]
 
 
@@ -497,6 +498,42 @@ def _steps(s: Sheet, a: str, part: Any, about: str, rule: Any, citation: Any) ->
     s.put(a, cut, steps * each, "calculation", "multiply", [line(a, thousands)], [citation])
     s.put(a, left, max(0, s.amount(a, capped) - steps * each), "calculation", "subtract_not_below_zero",
           [line(a, capped), line(a, cut)])
+
+
+# ── Form 8995 ────────────────────────────────────────────────────────────────
+def business_income(w: Work, found: Sales) -> None:
+    """20% of the dividends of real estate funds, Form 1099-DIV box 5, for an income up to the form's threshold. Nothing else
+    that Form 8995 takes is covered. A fund that holds a few such shares prints some dollars here."""
+    s, f, form = w.s, "f1040", "f8995"
+    paid = {k: a for k, a in boxes(w.docs("1099-DIV"), "5").items() if a}
+    if not paid:
+        return
+    off = [n for n in ("12e", "gifts", "schedule_1a") if s.prints(f, n) and s.amount(f, n)]
+    income = max(0, s.amount(f, "11b") - sum(s.amount(f, n) for n in off))
+    gains = {"schedule_d_long_term": s.amount("sched_d", "15"), "schedule_d_net": s.amount("sched_d", "16")} if found.done else {
+        "net_capital_gain": s.amount(f, "7a")}
+    try:
+        done = qbi_deduction(income, w.status, w.year, qualified_reit_dividends=sum(paid.values()),
+                             qualified_dividends=s.amount(f, "3a"), **gains)
+    except ValueError:  # above the threshold: Form 8995-A. And a year without the figures of the form
+        for document_id, name in paid:
+            w.refuse("box_not_covered", document_id=document_id, document_kind="1099-DIV", box=name)
+        return
+    if not done.deduction:
+        s.blank(form, ["*"], [box(*key) for key in paid])
+        return
+    w.add(form, "6", paid, citations=done.citations)
+    for name in ("8", "9", "10"):
+        s.derive(form, name)
+    s.put(form, "11", income, "calculation", "subtract_not_below_zero", [line(f, "11b"), *(line(f, n) for n in off)], done.citations)
+    gain = ([line("sched_d", "15"), line("sched_d", "16")] if found.done else [line(f, "7a")]) if found.net_capital_gain else []
+    s.put(form, "12", s.amount(f, "3a") + found.net_capital_gain, "calculation", "add",
+          [*([line(f, "3a")] if s.amount(f, "3a") else []), *gain], done.citations)
+    for name in ("13", "14", "15"):
+        s.derive(form, name)
+    if s.amount(form, "15") != done.deduction:
+        raise ValueError("Form 8995: qbi_deduction and the printed lines differ")
+    s.copy(f, "business_income", form, "15")
 
 
 # ── the tax ──────────────────────────────────────────────────────────────────

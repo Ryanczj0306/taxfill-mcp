@@ -578,6 +578,7 @@ person checks, signs and files.
   - *Words that left out a part of the test*: Hong Kong is not covered by the treaty with China; a loan for a new car counts only when
     the car secures it; a full-time student is not one of an online-only school; a scholar paid only from abroad can have more years
     without counting days; boxes 2b to 2d of Form 1099-DIV need an adjustment.
+  - *Box 5 of Form 1099-DIV*, common with index funds, is worked out on Form 8995 for 2025. It stopped the return.
   - *Unlisted end of the questions entry*
 
 ### Not in this release

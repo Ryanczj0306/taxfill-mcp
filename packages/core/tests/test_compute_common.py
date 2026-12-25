@@ -599,7 +599,7 @@ def test_answers_that_refuse(change, code):
 @pytest.mark.parametrize("document,code", [
     (form("1099-INT", b1="10", b6="301"), "foreign_tax_credit_not_covered"),
     (form("1099-DIV", b1a="10", b7="301"), "foreign_tax_credit_not_covered"),
-    (form("1099-DIV", b1a="10", b5="1"), "box_not_covered"), (form("1099-INT", b1="-10"), "negative_amount"),
+    (form("1099-DIV", b1a="10", b2b="1"), "box_not_covered"), (form("1099-INT", b1="-10"), "negative_amount"),
     (form("1099-DIV", b1a="-10"), "negative_amount"), (form("1099-DIV", b1a="10", b1b="11"), "facts_contradict"),
     (form("1099-R", b1="10"), "document_kind_not_covered"), (form("1099-INT"), "document_box_missing"),
     (sale(100, **{"1c": "01/05/2024"}), "sale_in_another_year"), (sale(100, **{"1b": "spring"}), "box_not_readable"),

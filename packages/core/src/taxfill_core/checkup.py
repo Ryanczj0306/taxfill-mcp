@@ -935,7 +935,7 @@ class _Rule(BaseModel):
 # What a schedule is for, where its name does not say so: the line that brings the amount on.
 _ABOUT = {("sched_1", "21"): "student_loan_interest", ("sched_3", "11"): "excess_social_security",
           ("f8959", "7"): "additional_medicare_tax", ("f8960", "17"): "net_investment_income_tax",
-          ("sched_8812", "27"): "additional_child_tax_credit", ("sched_3", "3"): "education_credit",
+          ("f8995", "15"): "business_income_deduction", ("sched_8812", "27"): "additional_child_tax_credit", ("sched_3", "3"): "education_credit",
           ("f8863", "8"): "refundable_education_credit"}
 _STATE_TAX = {("sched_a", "5e"): "5d", ("sched_a_nr", "1b"): "1a"}  # after the year's limit, and before it
 _TREATY, _RATES, _INDIA = "taxpayer.treaty_exemption", "taxpayer.treaty_investment_rates", "taxpayer.treaty_standard_deduction"

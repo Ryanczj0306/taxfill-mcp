@@ -166,3 +166,18 @@ def test_the_indian_deduction_during_opt_is_the_persons_own_position():
     pay = abroad.w2(b1="90000", b2="14000")
     done = compute_return(abroad.facts("India", pay, residency=OPT, treaty_standard_deduction="claim", blind=False, claimed_as_dependent=False))
     assert done.outcome.amount == 2745 and "treaty_student_work_is_your_position" in noted(done)
+
+
+# ── dividends of real estate funds ───────────────────────────────────────────
+def test_box_5_of_an_index_fund():
+    # Box 5 has 12: 20% is 2.40, so 2. 110,300 - 15,750 = 94,550, less 2 = 94,548, of it 250 at 15% = 37.50. The other 94,298
+    # is taxed 5,578.50 + 22% x (94,275 - 48,475) = 15,654.50. 15,655 + 37.50 rounds to 15,693, as it stood on the whole.
+    fund = form("1099-DIV", b1a="300", b1b="250", b5="12")
+    done = compute_return(facts(WORKER, fund, dividend_adjustments=False))
+    assert amounts(done, "f8995") == {"6": 12, "8": 12, "9": 2, "10": 2, "11": 94550, "12": 250, "13": 94300, "14": 18860, "15": 2}
+    assert (amounts(done)["13a"], amounts(done)["15"], amounts(done)["16"]) == (2, 94548, 15693) and done.outcome.amount == 693
+    # 2 in the box: 20% is 0.40, and there is no form.
+    done = compute_return(facts(WORKER, form("1099-DIV", b1a="300", b5="2"), dividend_adjustments=False))
+    assert "f8995" not in done.forms
+    # Above 197,300 of taxable income another form is due.
+    assert codes(facts(w2("230000", "45000"), fund, dividend_adjustments=False, **NUMBERS)) == {"box_not_covered"}
