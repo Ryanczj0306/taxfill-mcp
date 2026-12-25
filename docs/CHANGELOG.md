@@ -551,7 +551,8 @@ person checks, signs and files.
   - *A spouse who died after the end of the year* made somebody single who was married for the whole year.
 
   What to do: open the check again. It works everything out anew and asks what is missing. Somebody without a family is asked
-  nothing more. A profile that an AI agent wrote keeps its answers: there `hoh_qualifying_person` was always the whole test.
+  nothing more, with one exception: a student or another person who counts as somebody's child for the EIC is asked whether that
+  person has to file a return, because the credit hangs on it, and can then be asked whether the IRS ever turned it down. A profile that an AI agent wrote keeps its answers: there `hoh_qualifying_person` was always the whole test.
 - **More questions of the web app that named a part of the rule.** The same check of a 2025 return and estimate for 2026:
   - *School costs.* Tuition that parents or others paid counts as paid by the student, but the question asked only what "you"
     paid: a student with $30,000 of wages and $25,000 of tuition paid from abroad lost $1,475. A term that begins by March of

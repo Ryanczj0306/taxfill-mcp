@@ -505,6 +505,8 @@ def status_rests_on(profile: Profile, interview: Mapping[str, Any], year: int, j
         else:
             sure = [key for key, found in changed.items() if any(isinstance(then, tuple) and status in then for then in found)]
             out[status] = sure or [key for key, found in changed.items() if any(not isinstance(then, tuple) for then in found)]
+            if not out[status] and status in (HOUSEHOLD, "qualifying_surviving_spouse") and not abroad:
+                out[status] = ["taxpayer.dependents"]  # who they are, when they were born, and their residency
     return out
 
 
