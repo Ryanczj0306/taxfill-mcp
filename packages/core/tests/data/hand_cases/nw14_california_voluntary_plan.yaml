@@ -1,0 +1,73 @@
+id: nw14_california_voluntary_plan
+scope: nonresident_wages
+story: F-1 graduate on OPT in California, single, no treaty. The employer has a voluntary plan in place of the state's
+  disability insurance, so box 14 of the W-2 shows VPDI. That money is not deductible; the state income tax in box 17 is.
+facts:
+  tax_year: 2025
+  filing_status: single
+  people:
+  - name: Ines
+    born: '1999-04-12'
+    citizen_and_resident_of: Brazil
+    visa_timeline:
+    - F-1 from 2022-08-10 through 2025-12-31
+    days_in_us:
+      '2025': 365
+    blind: false
+    exempt_days_2025: 365
+    days_counted_2025: 0
+  documents:
+  - form: W-2
+    for: Ines
+    box_1: 90000
+    box_2: 14100
+    box_14: VPDI 1,080.00
+    box_15: CA
+    box_17: 4800
+  answers:
+    digital_assets: false
+    estimated_tax_paid: 0
+    green_card: false
+    took_steps_for_green_card: false
+    other_income: none
+expected:
+  form: 1040-NR
+  lines:
+    1a: 90000
+    1z: 90000
+    '9': 90000
+    11a: 90000
+    11b: 90000
+    '12': 4800
+    '14': 4800
+    '15': 85200
+    '16': 13664
+    '18': 13664
+    '22': 13664
+    '24': 13664
+    25a: 14100
+    25d: 14100
+    '33': 14100
+    '34': 436
+    35a: 436
+  schedule_a_1040nr:
+    1a: 4800
+    1b: 4800
+    '8': 4800
+  refund: 436
+working:
+- 'Box 14: "If you are covered under an authorized Voluntary Plan Disability Insurance (VPDI), enter VPDI and the VPDI amount
+  withheld" (California EDD, DE 44 (1-25), p. 70). 1,080 is 1.2% of 90,000, the most such a plan may take in 2025'
+- '"Employee contributions to private or voluntary disability plans aren''t deductible" (Pub. 17 (2025) p. 97, and Table
+  11-1, p. 99)'
+- 'Schedule A (Form 1040-NR): line 1a = box 17 alone = 4,800; lines 1b and 8 = 4,800 -> line 12'
+- 'Line 15: 90,000 - 4,800 = 85,200'
+- 'Line 16: Tax Table, row at least 85,200 but less than 85,250, column Single = 13,664 (i1040gi 2025, Tax Table pp. 68-79)'
+- 'Line 34: 14,100 - 13,664 = 436 refund'
+refuse: []
+doubts:
+- Worked by the one who wrote this part, from the texts quoted here and before the calculator ran.
+- 'Second person: the reviewer of this part worked the same facts by hand and has the same tax, 13,664, and refund, 436.'
+must_not_be:
+- Schedule A line 1a = 5,880 (with the voluntary plan)
+- line 34 = 678

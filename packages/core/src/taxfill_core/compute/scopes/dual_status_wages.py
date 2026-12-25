@@ -129,6 +129,7 @@ def _check(c: Check) -> None:
             c.refuse("item_not_covered", item=item)
     shared.check_payments(c)
     shared.check_box14_told(c, documents)
+    shared.check_box14_state(c, documents)
     shared.work_authorization(Sheet(facts.year), R, c, (ME,))
     shared.main_home_in_us(c, (ME,))  # offered here, so that a note says when nobody has answered
     if _says(facts, "extension_paid"):
@@ -414,7 +415,7 @@ def _compute(facts: ReturnFacts) -> ComputedReturn:
     s, state, found = resident.s, _state_boxes(facts), _received(facts)
     cited = done.citations
     entries: dict[str, dict[str, str]] = {}
-    notes = [Note(code="dual_status_paper_only")]
+    notes = [Note(code="dual_status_paper_only"), *shared.no_state_tax_notes(documents)]
 
     # the return: the whole year
     shared.work_authorization(s, R, Check(facts), (ME,))

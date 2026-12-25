@@ -59,6 +59,7 @@ function FactList({ facts, total, more }: { facts: Fact[]; total?: { name: strin
   );
 }
 
+const STATE_TAX = ["sched_a.5a", "sched_a_nr.1a"];
 /** The notes that are about one place. All of them stand on the page of all forms too. */
 const NOTES_AT: Record<string, string[]> = {
   digital_assets_in_figures: ["f1040.digital_assets.yes", "f1040nr.digital_assets.yes"],
@@ -68,6 +69,10 @@ const NOTES_AT: Record<string, string[]> = {
   itemized_larger_than_standard: ["f1040nr.12"],
   deductions_not_allowed_for_nonresident: ["f1040nr.12", "sched_a_nr.8"],
   state_tax_on_exempt_wages_left_out: ["sched_a_nr.1a"],
+  voluntary_plan_not_deducted: STATE_TAX,
+  flat_local_tax_not_deducted: STATE_TAX,
+  new_york_insurance_not_deducted: STATE_TAX,
+  wa_cares_not_deducted: STATE_TAX,
   underpayment_penalty_not_figured: ["f1040.37", "f1040nr.37"],
   capital_loss_left_for_next_year: ["f1040.7a", "f1040nr.7a", "sched_d.21"],
   child_credit_income_too_high: ["f1040.19"],
@@ -83,7 +88,7 @@ export function Notes({ f, sheet, cells }: { f: Facts; sheet: string; cells: Cel
   return (
     <Part title={f.t("forms.notes.here")}>
       {notes.map((note) => (
-        <p key={note.code}>{f.packetNote(note)}</p>
+        <p key={JSON.stringify(note)}>{f.packetNote(note)}</p>
       ))}
     </Part>
   );

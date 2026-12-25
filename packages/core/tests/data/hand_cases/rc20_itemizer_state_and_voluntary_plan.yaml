@@ -1,0 +1,101 @@
+id: rc20_itemizer_state_and_voluntary_plan
+scope: resident_common
+story: Homeowner in California with two employers in one year. The first pays into the state's disability insurance (CASDI), the
+  second has a voluntary plan (VPDI). Only the first counts on Schedule A.
+facts:
+  tax_year: 2025
+  filing_status: single
+  people:
+  - name: Walt
+    born: '1984-09-09'
+    status: U.S. citizen, in the U.S. all of 2025
+    ssn: valid for work, issued before the due date
+    blind: false
+  residency: U.S. citizen(s) or full-year resident(s) as stated under people
+  documents:
+  - form: W-2
+    for: Walt
+    payer: First Example Co
+    box_1: 70000
+    box_2: 9000
+    box_3: 70000
+    box_4: 4340.0
+    box_5: 70000
+    box_6: 1015.0
+    box_14: CASDI 840.00
+    box_15: CA
+    box_17: 3600
+  - form: W-2
+    for: Walt
+    payer: Second Example Co
+    box_1: 65000
+    box_2: 8700
+    box_3: 65000
+    box_4: 4030.0
+    box_5: 65000
+    box_6: 942.5
+    box_14: VPDI 780.00
+    box_15: CA
+    box_17: 3500
+  - form: '1098'
+    for: Walt
+    box_1: 14000
+    box_2: 400000
+    box_3: '2021-06-01'
+    property_tax_paid_box_10: 6000
+  answers:
+    can_be_claimed_as_dependent: false
+    digital_assets: false
+    foreign_accounts: false
+    main_home_in_us_more_than_half_of_2025: true
+    estimated_tax_paid: 0
+    other_income: none
+    itemize: true
+    mortgage_used_to_buy_home: true
+    medical_expenses: 0
+expected:
+  form: '1040'
+  lines:
+    1a: 135000
+    1z: 135000
+    '9': 135000
+    11a: 135000
+    11b: 135000
+    12e: 27940
+    '14': 27940
+    '15': 107060
+    '16': 18541
+    '18': 18541
+    '22': 18541
+    '24': 18541
+    25a: 17700
+    25d: 17700
+    '33': 17700
+    '37': 841
+  schedule_a:
+    5a: 7940
+    5b: 6000
+    5d: 13940
+    5e: 13940
+    '7': 13940
+    8a: 14000
+    8e: 14000
+    '10': 14000
+    '17': 27940
+  amount_owed: 841
+working:
+- 'CASDI: "Mandatory contributions you made to the California ... Nonoccupational Disability Benefit Fund" (Instructions for
+  Schedule A (2025), line 5a). VPDI: "Employee contributions to private or voluntary disability plans aren''t deductible"
+  (Pub. 17 (2025) p. 97)'
+- 'Schedule A: 5a = 3,600 + 3,500 + 840 = 7,940; 5b = 6,000; 5d = 13,940, under 40,000, so 5e = 13,940; mortgage interest 14,000
+  (loan under 750,000); line 17 = 27,940, more than the standard deduction of 15,750'
+- 'Line 15: 70,000 + 65,000 - 27,940 = 107,060'
+- 'Line 16: Tax Computation Worksheet Section A: 107,060 x 0.24 - 7,153.00 = 18,541.40 -> 18,541 (i1040gi 2025 p. 80)'
+- 'Line 37: 18,541 - (9,000 + 8,700) = 841'
+refuse: []
+doubts:
+- Worked by the one who wrote this part, from the texts quoted here and before the calculator ran.
+- 'Second person: the reviewer of this part worked the same facts by hand and has the same tax, 18,541, and amount owed, 841.'
+must_not_be:
+- Schedule A line 5a = 8,720 (with the voluntary plan)
+- line 37 = 654

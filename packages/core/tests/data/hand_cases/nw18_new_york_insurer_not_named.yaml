@@ -1,0 +1,81 @@
+id: nw18_new_york_insurer_not_named
+scope: nonresident_wages
+story: F-1 graduate on OPT in New York City, single, no treaty. Box 14 of the W-2 shows the money for New York's disability and
+  family leave insurance. Nothing on it says who the insurer is, so it is not deducted. The income tax of the state and the city is.
+facts:
+  tax_year: 2025
+  filing_status: single
+  people:
+  - name: Rosa
+    born: '1998-05-09'
+    citizen_and_resident_of: Brazil
+    visa_timeline:
+    - F-1 from 2021-08-18 through 2025-12-31
+    days_in_us:
+      '2025': 365
+    blind: false
+    exempt_days_2025: 365
+    days_counted_2025: 0
+  documents:
+  - form: W-2
+    for: Rosa
+    box_1: 92000
+    box_2: 14800
+    box_14: NYSDI 31.20; NYPFL 354.53
+    box_15: NY
+    box_17: 4900
+    box_19: 3150
+    box_20: NYC
+  answers:
+    digital_assets: false
+    estimated_tax_paid: 0
+    green_card: false
+    took_steps_for_green_card: false
+    other_income: none
+expected:
+  form: 1040-NR
+  lines:
+    1a: 92000
+    1z: 92000
+    '9': 92000
+    11a: 92000
+    11b: 92000
+    '12': 8050
+    '14': 8050
+    '15': 83950
+    '16': 13389
+    '18': 13389
+    '22': 13389
+    '24': 13389
+    25a: 14800
+    25d: 14800
+    '33': 14800
+    '34': 1411
+    35a: 1411
+  schedule_a_1040nr:
+    1a: 8050
+    1b: 8050
+    '8': 8050
+  refund: 1411
+working:
+- 'NYSDI 31.20 = 52 weeks x .60, the most an employee pays. NYPFL 354.53 = the most of 2025'
+- 'An employer gets both from "a private insurance carrier, State Insurance Fund, or becoming self-insured"; the fund, NYSIF, is
+  "a not-for-profit agency of the State of New York" (Workers'' Compensation Board of New York, Disability Benefits and Paid
+  Family Leave Insurance). Form W-2 does not say which'
+- 'The state''s fund: "state income taxes". Any other: "Contributions made by employees to private plans for the payment of
+  nonoccupational disability benefits are not ''taxes'' within the meaning of section 164(a) of the Code ... such contributions
+  are nondeductible personal expenses under section 262" (Rev. Rul. 81-192, 1981-2 C.B. 50, holdings, on New York''s law). Rev.
+  Rul. 2025-4, note 3, "does not address" private plans for family leave'
+- 'Schedule A (Form 1040-NR) line 1a: 4,900 + 3,150 = 8,050; lines 1b and 8 = 8,050 -> line 12'
+- 'Line 15: 92,000 - 8,050 = 83,950'
+- 'Line 16: Tax Table, row at least 83,950 but less than 84,000, column Single = 13,389 (i1040gi 2025, Tax Table pp. 68-79)'
+- 'Line 34: 14,800 - 13,389 = 1,411 refund'
+refuse: []
+doubts:
+- Worked by the reviewer of this part, from the texts quoted here and before the calculator ran. No second person has worked it yet.
+- 'With the State Insurance Fund (NYSIF) as the insurer line 1a is 8,435.73 -> 8,436, line 15 83,564, the tax 13,301 and the
+  refund 1,499. The person says so with "; NYSIF" at the end of box 14.'
+- 'Leaving out the 354.53 is a reading. For counting it: "Mandatory contributions to state family leave programs"
+  (Instructions for Schedule A (2025), line 5a).'
+must_not_be:
+- Schedule A line 1a = 8,436 without a word from the person that the insurer is NYSIF

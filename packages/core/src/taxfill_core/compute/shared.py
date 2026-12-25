@@ -22,11 +22,11 @@ from taxfill_core.knowledge import Citation, list_treaty_countries, load_treaty,
 from taxfill_core.schedule_a import ScheduleAParams, _year_rules  # Private in core: 2025's and 2026's are kept in two places.
 
 __all__ = [
-    "NO_FIGURES", "PAYMENTS", "SAME_DOCUMENT", "ask_for_w2", "born_65", "boxes", "check_box14_told", "check_documents", "check_payments",
-    "check_paystubs", "check_savers_credit", "check_words", "eic_age", "eic_in_reach", "entered", "excess_social_security", "foreign_accounts",
-    "main_home_in_us", "refund_or_owed", "refundable_credits", "sale_day", "schedule_a_figures", "senior_deduction", "standard_deduction",
-    "state_tax_boxes", "student_time",
-    "taxes_on_wages", "work_authorization",
+    "NO_FIGURES", "PAYMENTS", "SAME_DOCUMENT", "ask_for_w2", "born_65", "boxes", "check_box14_state", "check_box14_told", "check_documents",
+    "check_payments", "check_paystubs", "check_savers_credit", "check_words", "eic_age", "eic_in_reach", "entered", "excess_social_security",
+    "foreign_accounts", "main_home_in_us", "no_state_tax", "no_state_tax_notes", "refund_or_owed", "refundable_credits", "sale_day",
+    "schedule_a_figures", "senior_deduction", "standard_deduction", "state_tax_boxes", "student_time", "taxes_on_wages",
+    "work_authorization",
 ]
 
 ME = "taxpayer"
@@ -316,6 +316,20 @@ def check_box14_told(check: Check, documents: list[FactDocument]) -> None:
                 check.need_box(d, "14a")
 
 
+def check_box14_state(check: Check, documents: list[FactDocument]) -> None:
+    """Asked only where state tax is deducted: the same letters are a state's fund here and a private plan there. A row of
+    another state than the one in box 15 has to say so itself ("NJ DI")."""
+    for d in documents:
+        unclear = {name for name, kind, _ in w2.state_rows(d) if kind == w2.UNCLEAR}
+        if "19" in unclear:
+            check.need_box(d, "20")
+        if "14a" in unclear:
+            if d.boxes.get("15_state"):
+                check.refuse("box_14_not_covered", document_id=d.id, box="14a")
+            else:
+                check.need_box(d, "15_state")
+
+
 # ── lines ────────────────────────────────────────────────────────────────────
 def entered(s: Sheet, facts: ReturnFacts, form: str, name: str, questions: tuple[str, ...]) -> None:
     found = {f"{ME}.{q}": amount for q in questions if (amount := _says(facts, q))}
@@ -325,9 +339,31 @@ def entered(s: Sheet, facts: ReturnFacts, form: str, name: str, questions: tuple
 
 
 def state_tax_boxes(documents: list[FactDocument]) -> dict[tuple[str, str], Decimal]:
-    """State and local income tax withheld in the year, state disability and leave programs included."""
-    out = {**boxes(documents, "17", "19"), **{(d.id, "14a"): w2.box14_state_taxes([d]) for d in documents}}
-    return {key: amount for key, amount in out.items() if amount}
+    """State and local income tax withheld in the year, the funds of a state for disability, leave and unemployment included."""
+    out: dict[tuple[str, str], Decimal] = {}
+    for d in documents:
+        for name, kind, amount in w2.state_rows(d):
+            if kind in (w2.FUND, w2.UNCLEAR):
+                out[d.id, name] = out.get((d.id, name), Decimal(0)) + amount
+    return out
+
+
+_NO_STATE_TAX = {w2.PLAN: "voluntary_plan_not_deducted", w2.FLAT: "flat_local_tax_not_deducted", w2.WA_CARES: "wa_cares_not_deducted",
+                 w2.NEW_YORK: "new_york_insurance_not_deducted"}
+
+
+def no_state_tax(documents: list[FactDocument]) -> list[tuple[str, FactDocument, str, Decimal]]:
+    """(kind, document, box, amount) of what looks like state income tax on a Form W-2 and is not deducted as one."""
+    return [(kind, d, name, amount) for d in documents for name, kind, amount in w2.state_rows(d) if kind in _NO_STATE_TAX]
+
+
+def no_state_tax_notes(documents: list[FactDocument]) -> list[Note]:
+    """One for each kind in a box: two rows of New York's insurance are one thing to read."""
+    found: dict[tuple[str, str, str], Decimal] = {}
+    for kind, d, name, amount in no_state_tax(documents):
+        found[kind, d.id, name] = found.get((kind, d.id, name), Decimal(0)) + amount
+    return [Note(code=_NO_STATE_TAX[kind], params={"document_id": id_, "box": name, "amount": calc.irs_round(amount)})
+            for (kind, id_, name), amount in found.items()]
 
 
 def _additional_medicare(facts: ReturnFacts, documents: list[FactDocument]) -> Any:

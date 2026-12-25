@@ -583,12 +583,49 @@ test("a box that the paper may leave blank has a sentence that never says to ent
   for (const language of ["en", "zh"] as const) {
     const words = makeWords(say(language), language, { id: "r_1", year: 2025, documents });
     const asks = (document_id: string, box: string) => words.say("problem", { code: "document_box_missing", params: { document_id, box } });
-    for (const [paper, box] of [["d_1", "1b"], ["d_1", "1e"], ["d_1", "2_long_term"], ["d_1", "12"], ["d_3", "10"]] as const) {
+    const payer = { d_1: /Example Broker/, d_2: /Example LLC/, d_3: /Example University/ };
+    for (const [paper, box] of [["d_1", "1b"], ["d_1", "1e"], ["d_1", "2_long_term"], ["d_1", "12"], ["d_2", "15_state"], ["d_2", "20"], ["d_3", "10"]] as const) {
       expect(asks(paper, box), box).not.toMatch(zero[language]);
-      expect(asks(paper, box), box).toMatch(paper === "d_1" ? /Example Broker/ : /Example University/);
+      expect(asks(paper, box), box).toMatch(payer[paper]);
     }
     // Every other box, and the same number on another form, keeps the general sentence.
     for (const [paper, box] of [["d_1", "1d"], ["d_2", "12"], ["d_2", "2"], ["d_3", "2"]] as const) expect(asks(paper, box), box).toMatch(zero[language]);
+  }
+});
+
+test("what is no state income tax is named with its paper, its box and what it is", () => {
+  const documents: CheckupView["documents"] = [{ id: "d_1", kind: "W-2", payer: "Example LLC", owner: "taxpayer" }];
+  const at = { document_id: "d_1", box: "14a" };
+  const deducted = { code: "not_state_tax", params: { amount: "532", documents: ["d_1"], boxes: ["14a", "19"], kinds: ["voluntary_plan", "flat_local_tax"] }, caused_by: [] };
+  const expected = {
+    en: [/^Box 14 of W-2 from Example LLC shows \$480 for a voluntary or private insurance plan/, /^Box 15 of W-2 from Example LLC is empty here\. The state decides/,
+      /includes \$532 .+: a voluntary or private insurance plan, a flat local tax for having a job there\. It is in box 14, 19 of W-2 from Example LLC/,
+      // What it hangs on, who can tell, and what to do then.
+      /^Box 14 of W-2 from Example LLC shows \$386 for New York’s .+ only if the insurer is .+\(NYSIF\)\. .+ your employer can tell you\. .+ add “; NYSIF” at the end of that box here\.$/],
+    zh: [/^W-2（Example LLC）的第 14 格有 \$480 交给了自愿或私人的保险计划/, /^W-2（Example LLC）的第 15 格在这里是空的。.+要看是哪个州/,
+      /有 \$532 不算州所得税：自愿或私人的保险计划、在当地工作就要交的固定金额的地方税。它写在 ?W-2（Example LLC）的第 14、19 格/,
+      /^W-2（Example LLC）的第 14 格有 \$386 是纽约州.+只有由.+（NYSIF）承保时.+也可以问雇主。如果是 NYSIF，请在这里那一格的末尾加上“; NYSIF”。$/],
+  };
+  for (const language of ["en", "zh"] as const) {
+    const words = makeWords(say(language), language, { id: "r_1", year: 2025, documents });
+    const said = [
+      words.say("note", { code: "voluntary_plan_not_deducted", params: { ...at, amount: "480" } }),
+      words.say("problem", { code: "document_box_missing", params: { ...at, box: "15_state" } }),
+      words.reason(deducted, { form: "sched_a", line: "5a" }),
+      words.say("note", { code: "new_york_insurance_not_deducted", params: { ...at, amount: "386" } }),
+    ];
+    expect(said).toHaveLength(expected[language].length);
+    said.forEach((text, i) => expect(text).toMatch(expected[language][i]!));
+    expect(said[1]).not.toMatch(/enter 0|填 0/);
+    // The form of 2026 calls the box 14a, and no sentence has the old number.
+    const later = makeWords(say(language), language, { id: "r_1", year: 2026, documents });
+    const box = { en: /^Box 14a of W-2/, zh: /的第 14a 格有/ }[language];
+    for (const code of ["voluntary_plan_not_deducted", "flat_local_tax_not_deducted", "wa_cares_not_deducted", "new_york_insurance_not_deducted"]) {
+      const text = later.say("note", { code, params: { ...at, amount: "386" } });
+      expect(text, code).toMatch(box);
+      expect(text, code).not.toMatch(/box 14\b(?!a)|第 14 格/i);
+    }
+    expect(later.say("problem", { code: "document_box_missing", params: { ...at, box: "15_state" } })).not.toMatch(/box 14\b|第 14 格/i);
   }
 });
 

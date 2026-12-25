@@ -392,7 +392,9 @@ def _agi(facts: ReturnFacts) -> int:
 
 # ── state tax ────────────────────────────────────────────────────────────────
 def _state_boxes(facts: ReturnFacts) -> dict[tuple[str, str], Decimal]:
-    """State and local income tax withheld in the year, state disability and leave programs included."""
+    """State and local income tax withheld in the year. Line 1a of Schedule A (Form 1040-NR) names no fund. A contribution to a
+    state's fund belongs there as box 17 does: it is a payment "of State income tax" (Rev. Rul. 2025-4, holding 1), allocated to
+    the wages it is taken from (26 CFR 1.861-8(e)(6)(i))."""
     return shared.state_tax_boxes(_of(facts, "W-2"))
 
 
@@ -543,6 +545,7 @@ def check(c: Check, *, investments: bool) -> None:
             c.refuse("item_not_covered", item=item)
     shared.check_payments(c)
     shared.check_box14_told(c, documents)
+    shared.check_box14_state(c, documents)
     shared.work_authorization(Sheet(facts.year), F, c, (ME,))
     if documents and worked_abroad(c):
         c.refuse("answer_not_covered", question="worked_outside_us", person=ME)
@@ -969,7 +972,7 @@ class _Way:
     gifts: int = 0
 
 
-def _way(s: Sheet, facts: ReturnFacts, itemized: int, not_public: Decimal) -> _Way:
+def _way(s: Sheet, facts: ReturnFacts, itemized: Decimal | int, not_public: Decimal) -> _Way:
     """One or the other (i1040nr p. 21; IRC 170(p)): the one that deducts more. ``not_public``: gifts that line 12b leaves
     out. The 0.5% does not come off there, but the limit of 60% of the income holds."""
     standard, gifts = None, 0
@@ -988,12 +991,16 @@ def _way(s: Sheet, facts: ReturnFacts, itemized: int, not_public: Decimal) -> _W
 
 def _deductions(s: Sheet, facts: ReturnFacts, notes: list[Note]) -> None:
     itemized = _schedule_a(s, facts)
-    way = _way(s, facts, itemized, _says(facts, "charity_not_public") or Decimal(0))
+    not_public = _says(facts, "charity_not_public") or Decimal(0)
+    way = _way(s, facts, itemized, not_public)
     if state_tax_left_out(facts) and (way.itemizes or not itemized):
         notes.append(Note(code="state_tax_on_exempt_wages_left_out"))
     items = _says(facts, "itemized_amounts") or {}
     if any(items.get(k) for k in ("real_estate_tax", "personal_property_tax", "mortgage_interest", "medical")):
         notes.append(Note(code="deductions_not_allowed_for_nonresident"))
+    # Said where Schedule A is the way, or would be with these amounts.
+    if _way(s, facts, itemized + sum(a for *_, a in shared.no_state_tax(_of(facts, "W-2"))), not_public).itemizes:
+        notes += shared.no_state_tax_notes(_of(facts, "W-2"))
     if way.itemizes:
         if way.standard:
             notes.append(Note(code="itemized_larger_than_standard"))

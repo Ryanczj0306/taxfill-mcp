@@ -50,9 +50,9 @@ from taxfill_core.compute.models import (
     ReturnFacts,
     Source,
 )
-from taxfill_core.compute.shared import state_tax_boxes
+from taxfill_core.compute.shared import no_state_tax, state_tax_boxes
 from taxfill_core.compute.sheet import Sheet
-from taxfill_core.compute.w2 import same_name
+from taxfill_core.compute.w2 import NEW_YORK, WA_CARES, same_name
 from taxfill_core.compute.years import RETURN_YEARS
 from taxfill_core.discovery import load_form_pack
 from taxfill_core.entered_documents import EnteredDocumentError, list_documents
@@ -191,8 +191,17 @@ REASON_CODES = frozenset({
     "state_tax_on_exempt_wages",    # params: state_tax, expected, and wages, state_wages: expected = state_tax x wages /
                                 # state_wages, or None. The return deducts all of the state tax, the new figures not the part
                                 # on wages that a treaty exempts. The instructions give no way to divide it: a reading
+    # An entry of Form W-2 that the return deducts and compute/w2.py does not count as state income tax. Params: amount,
+    # documents, boxes.
+    "not_state_tax",            # also kinds: voluntary_plan, flat_local_tax
+    "wa_cares_deducted",        # premiums for WA Cares. No official text says whether they count: a reading
+    "new_york_insurance_deducted",  # New York's insurance for disability or family leave. It depends on the insurer, whom the
+                                # form does not name: open as well
     "amount_differs",           # params: op
 })
+# What is open about state tax. Nobody owes a difference that comes from these alone.
+_OPEN_KINDS = {WA_CARES: "wa_cares_deducted", NEW_YORK: "new_york_insurance_deducted"}
+_OPEN_STATE_TAX = frozenset({"state_tax_on_exempt_wages", *_OPEN_KINDS.values()})
 # Lines nobody can work out here. They are carried over from the filed return, so they never differ and cause nothing.
 NOT_COMPARED_CODES = frozenset({
     "persons_choice",           # line 36, kept for the next year
@@ -256,7 +265,7 @@ TOTAL_NOTES = frozenset({
     "claim_time_passed",        # the difference is in the person's favour, and no claim can bring it back any more
     "claim_limited",            # params: limit, the most a claim can still bring back, and less than there is
     "treaty_claim_left_out",    # the return uses a tax treaty, the new figures do not, and nobody has decided about it
-    "only_a_reading",           # all of the difference comes from state_tax_on_exempt_wages: nobody owes it for sure
+    "only_a_reading",           # all of the difference comes from _OPEN_STATE_TAX: nobody owes it for sure
     # The new figures and the return are not of the same people. That is a comparison, and nobody owes or gets the rest of it.
     "separate_beside_joint",    # one person's, and the return was a couple's
     "spouse_return_left_out",   # a couple's, and the other spouse sent a return too, whose amounts are not here
@@ -1077,8 +1086,10 @@ class _Trace:
     def _find_own(self, node: _Node) -> list[Reason]:
         form, name = node
         rule, amount, expected = self.rule(node), self.amount(node), self.worked(node)
-        if (named := self._education_cause(node) or self._rate_cause(node) or self._state_tax_cause(node)) is not None:
+        if (named := self._education_cause(node) or self._rate_cause(node)) is not None:
             return [named]
+        if told := self._state_tax_causes(node):
+            return told
         explained = amount == expected or rule is not None and rule.work is None and any(self.differs(i) for i in rule.inputs)
         if not explained and (named := self._treaty_cause(node) or self._child_cause(node)) is not None:
             return [named]
@@ -1397,20 +1408,50 @@ class _Trace:
         return Reason(code="treaty_rate_not_claimed", params={
             "percent": percent, "usual": 30, "kind": kind, "answered": self.facts.answers.get(_RATES) == "do_not_claim"})
 
-    def _state_tax_cause(self, node: _Node) -> Reason | None:
-        """All of box 17 deducted, where the new figures leave out what belongs to wages that a treaty exempts."""
-        first, main = ("sched_a_nr", "1a"), ("f1040nr", "12")
-        found, forms = self.line(first), [d for d in self.facts.documents if d.kind == "W-2" and state_tax_boxes([d])]
-        if found is None or found.source.op != "state_tax_on_taxed_wages":
-            return None
+    def _state_tax_causes(self, node: _Node) -> list[Reason]:
+        """More state tax than the new figure: all of box 17, where that leaves out what belongs to wages that a treaty exempts,
+        or beside it what is no state income tax on a Form W-2."""
+        abroad = self.main == "f1040nr"
+        first, last = (("sched_a_nr", "1a"), ("sched_a_nr", "8")) if abroad else (("sched_a", "5a"), ("sched_a", "17"))
+        found, given = self.line(first), first[0] in self.filed.forms
+        there, like, least = self.amount(node), irs_round, 0
+        if node == (self.main, "12" if abroad else "12e"):
+            if found is not None and not given:
+                like = lambda tax: self._as_if(last, {first: irs_round(tax)})  # noqa: E731
+            elif found is None and given and there > self.right(node):  # it made Schedule A larger than the standard deduction
+                there, least = self.amount(first), there - self.right(node)
+            else:
+                return []
+        elif node not in (first, ("sched_a_nr", "1a")):
+            return []
+        papers = [d for d in self.facts.documents if d.kind == "W-2"]
+        typed = (self.facts.answers.get("taxpayer.itemized_amounts") or {}).get("state_local_tax", 0)
+        ways = [(self.right(node) if self.split else sum(state_tax_boxes(papers).values(), typed), [])]
+        if found is not None and found.source.op == "state_tax_on_taxed_wages":
+            ways = [(ways[0][0], [self._on_exempt_wages()]), (found.amount, [])]
+        beside = no_state_tax(papers)[:8]  # every choice of them is tried
+        for size in range(len(beside) + 1):
+            for (paid, told), some in itertools.product(ways, itertools.combinations(beside, size)):
+                more = sum(amount for *_, amount in some)
+                if (told or some) and more >= least and (made := like(paid + more)) is not None and (
+                        abs(made - there) <= bool(some)):  # a return can have each amount rounded by itself
+                    return [*told, *self._no_state_tax(some), *([self._deduction(node)] if least else [])]
+        return []
+
+    def _no_state_tax(self, rows: Iterable[tuple[str, FactDocument, str, Decimal]]) -> list[Reason]:
+        found: dict[str, list] = {code: [] for code in ("not_state_tax", *_OPEN_KINDS.values())}
+        for row in rows:
+            found[_OPEN_KINDS.get(row[0], "not_state_tax")].append(row)
+        return [Reason(code=code, params={
+            "amount": irs_round(sum(amount for *_, amount in some)),
+            **_papers(Ref(document_id=d.id, box=name) for _, d, name, _ in some),
+            **({"kinds": list(dict.fromkeys(kind for kind, *_ in some))} if code == "not_state_tax" else {}),
+        }) for code, some in found.items() if some]
+
+    def _on_exempt_wages(self) -> Reason:
+        found, forms = self.line(("sched_a_nr", "1a")), [d for d in self.facts.documents if d.kind == "W-2" and state_tax_boxes([d])]
         paid = sum(map(sum, (state_tax_boxes([d]).values() for d in forms)), Decimal(0))
-        whole = irs_round(paid)
-        if node == main and first[0] not in self.filed.forms and self.differs(node):
-            if self._as_if(node, {first: whole}) != self.amount(node):
-                return None
-        elif node != first or self.amount(node) != whole:
-            return None
-        wages = state = None
+        whole, wages, state = irs_round(paid), None, None
         if len(forms) == 1 and (state := money(forms[0], "16")):
             left = nonresident.state_tax_left_out(self.facts) / Fraction(paid)
             wages = irs_round(state - state * left.numerator / left.denominator)
@@ -1545,7 +1586,7 @@ class _Trace:
         if self.claim_left_out(diffs):
             return "treaty_claim_left_out"
         causes = {r.code for d in diffs for r in d.reasons} - {"follows", "rounding"}
-        return "only_a_reading" if causes == {"state_tax_on_exempt_wages"} else None
+        return "only_a_reading" if causes and causes <= _OPEN_STATE_TAX else None
 
     def claim_left_out(self, diffs: list[LineDiff]) -> bool:
         """The return uses a tax treaty and the new figures do not, while nobody has decided about it: the person has not
@@ -2949,10 +2990,15 @@ _WHY = {
     "treaty_rate_not_claimed": "The original return used a lower tax rate by a treaty. I do not claim that rate.",
     "state_tax_on_exempt_wages": "Of the state income tax of {state_tax}, I deduct the {expected} on wages that are taxed. The rest "
                                  "is on wages that are exempt by a treaty.",
+    "not_state_tax": "The original return deducted {amount} for {kinds} as state income tax. It is not deductible.",
+    "wa_cares_deducted": "The original return deducted {amount} of premiums for WA Cares as state income tax. I do not deduct them.",
+    "new_york_insurance_deducted": "The original return deducted {amount} of contributions to insurance for disability or paid family "
+                                   "leave in New York as state income tax. I do not deduct them.",
     "child_credit_lower": "The child tax credit for {year} is {child_amount} for each child. The original return used {used}.",
     "child_credit_higher": "The child tax credit for {year} is {child_amount} for each child. The original return used {used}.",
 }
-_KINDS = {"qualified_dividends": "qualified dividends", "long_term_gain": "long-term capital gains"}
+_KINDS = {"qualified_dividends": "qualified dividends", "long_term_gain": "long-term capital gains",
+          "voluntary_plan": "a voluntary or private insurance plan", "flat_local_tax": "a flat local tax"}
 _ABOUT_WORDS = {
     "student_loan_interest": "The student loan interest deduction", "additional_medicare_tax": "Additional Medicare Tax",
     "excess_social_security": "The credit for excess social security tax withheld",

@@ -147,7 +147,8 @@ test("the filing date asked for is the day the return was sent, not the day it w
 });
 
 test("law that is not settled is the person's own position", () => {
-  for (const key of ["note.treaty_student_work_is_your_position", "note.state_tax_on_exempt_wages_left_out", "q.wages_while_student.help"]) {
+  for (const key of ["note.treaty_student_work_is_your_position", "note.state_tax_on_exempt_wages_left_out", "note.wa_cares_not_deducted",
+    "diff.wa_cares_deducted", "q.wages_while_student.help"]) {
     expect(texts[key], key).toMatch(/your own position/);
     expect(chinese[key], key).toMatch(/你自己的立场/);
   }

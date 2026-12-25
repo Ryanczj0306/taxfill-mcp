@@ -350,6 +350,11 @@ export const results = {
     "The amount untaxed because of the treaty is {expected} by your answers. Your return has another.",
   "head.state_tax_on_exempt_wages":
     "Your return deducts state tax of {state_tax}. TaxFill counts {expected} of it, the part for the pay that is taxed. How to divide it is not settled.",
+  "head.not_state_tax": "Your return deducts {amount} as state income tax. It was for something else: {kinds}.",
+  "head.wa_cares_deducted":
+    "Your return deducts {amount} for WA Cares. TaxFill does not, because the IRS publications do not say whether it counts as state tax.",
+  "head.new_york_insurance_deducted":
+    "Your return deducts {amount} for New York’s disability or family leave insurance. TaxFill does not, because the W-2 does not say whether the insurer is the state’s own.",
   "head.treaty_rate_not_claimed":
     "Your return uses the treaty rate of {percent}% for {kind}. You have not said here yet whether you claim it, so these figures use {usual}%.",
   "head.treaty_rate_not_claimed_some":
@@ -376,6 +381,8 @@ export const results = {
   "head.check": "{check}: {was} on your return, {now} on your documents.",
   "head.kind.qualified_dividends": "qualified dividends",
   "head.kind.long_term_gain": "gains on what you held for more than a year",
+  "head.kind.voluntary_plan": "a voluntary or private insurance plan",
+  "head.kind.flat_local_tax": "a flat local tax for having a job there",
   "head.kind.dividends": "dividends",
   "head.kind.interest": "interest",
   "head.kind.royalties": "royalties",

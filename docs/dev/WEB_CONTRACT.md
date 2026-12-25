@@ -557,6 +557,18 @@ Rules
   as on the residency page; `test_web_compute_residency.py` holds the two together.
 - Form 8959 is filed only as its instructions say (Who Must File): over the amounts, or when more than 1.45% was withheld. The
   rounding of lines 19 and 21 alone makes no credit of $1.
+- **What a Form W-2 shows for a state or a town** (boxes 17, 19 and 14, which is "14a" here) is deducted only where it is an
+  income tax. `w2.state_rows` decides that for every scope and the checkup, for Schedule A line 5a as for Schedule A (Form
+  1040-NR) line 1a, and quotes the official texts. It goes by the label, by a state in front of it ("NJ DI"), else by box 15;
+  DI and FLI beside UI/WF/SWF are New Jersey's. Contributions to a state's own fund count. A voluntary or private plan (VPDI;
+  in New Jersey a row with a "P.P. #", in box 14 or in box 20), a flat local tax (LST; in box 19 by the name in box 20, in
+  Colorado and West Virginia always) and WA Cares do not. New York's insurance for disability and family leave (NYSDI, NYPFL)
+  counts only with "NYSIF" anywhere in box 14: other insurers are private plans (Rev. Rul. 81-192), and the form names none. The
+  notes `voluntary_plan_not_deducted`, `flat_local_tax_not_deducted`, `wa_cares_not_deducted` and
+  `new_york_insurance_not_deducted {document_id, box, amount}` say so, one for each kind in a box, and only where state tax is
+  deducted or those rows would have made Schedule A the larger one. There too, `document_box_missing` asks for "15_state" where
+  the label needs the state, and in California for "20" beside an amount in box 19: that can be SDI or VPDI. Any other label can
+  be a deduction or another tax: `box_14_not_covered`, except those without an effect (dues, health plans).
 - **A filer someone else can claim** (`claimed_as_dependent`; both resident scopes, and either spouse of a joint return):
   box 12a, and the standard deduction from the worksheet for dependents. Two more questions, each only when a line depends on
   it. `claimed_on_another_return`: does somebody claim them for the year? Then there is no student loan interest deduction, no
@@ -811,10 +823,11 @@ Rules
 
 #### Cases worked by hand (`packages/core/tests/data/hand_cases/`)
 
-- 81 cases by someone who had only the official sources, and four about a resident's treaty claim (`rt01` to `rt04`) worked from
-  the same texts by the one who wrote that part. `test_hand_cases.py` takes each one through a workspace and compares every
-  line both ways, then puts the result through `checkup`, which must find nothing. `blank` as an expected amount: the
-  calculator must not have the line at all.
+- 81 cases by someone who had only the official sources. Ten more were worked from the official texts by the one who wrote or
+  reviewed that part: four about a resident's treaty claim (`rt01` to `rt04`), six about box 14 of Form W-2 (`nw14` to `nw18`,
+  `rc20`).
+  `test_hand_cases.py` takes each one through a workspace and compares every line both ways, then puts the result through
+  `checkup`, which must find nothing. `blank` as an expected amount: the calculator must not have the line at all.
 - A key changes only where a source proves it wrong; `corrections` in the file says what, why and where it is printed.
   `calculator.refuses` marks a case that must refuse. Two of those have a hand-worked answer but are outside what is
   built: a year of departure, and Form 1042-S in a dual-status year.
@@ -916,6 +929,9 @@ Rules
   | `treaty_rate_not_claimed` | `percent` (10 or 15, null when it cannot be told), `usual` 30, `kind` (`dividends`, `interest`, `royalties`, `capital_gains` or null), `answered` |
   | `treaty_rate_not_covered` | `percent`, `usual`, `kind`: the person claims it, and TaxFill does not work that rate |
   | `state_tax_on_exempt_wages` | `state_tax`, `expected`: the part on taxed pay; `wages` and `state_wages` when it is shared by them, else null. One reading of the instructions |
+  | `not_state_tax` | `amount`, `documents`, `boxes`, `kinds` (`voluntary_plan`, `flat_local_tax`): deducted as state income tax, and none |
+  | `wa_cares_deducted` | `amount`, `documents`, `boxes`. No official text says whether it counts: a reading too |
+  | `new_york_insurance_deducted` | `amount`, `documents`, `boxes`. It depends on the insurer, whom the form does not name: open too |
   | `line_left_out` | `form`, `line`, `amount`, `documents`, `boxes`, `questions`, `about` |
 
   `seems: true` in the params of any of them: the line itself was not given, and a total that was is off by just this one
@@ -997,8 +1013,9 @@ Rules
   treaty question ("I don't know" is open too): `questions`, `recomputed`, `difference`, `code`, `still_open`, and `fits`, true when
   then no line of the return differs. Null when nothing is open, or while the claim takes answers nobody has given.
   `claims_on(filed)` names the treaty questions whose claim the return itself uses.
-- **`only_a_reading`** (a note, and in `missing` of a draft): all of the difference comes from `state_tax_on_exempt_wages`. No
-  source settles that split, so it is told as a reading, never as an amount that is owed.
+- **`only_a_reading`** (a note, and in `missing` of a draft): all of the difference comes from `state_tax_on_exempt_wages`,
+  `wa_cares_deducted` or `new_york_insurance_deducted`. Neither a source nor the entered papers settle these, so it is told as
+  open, never as an amount that is owed.
 - **Figures of other people than the return** are a comparison. Those of one of a couple beside their joint return have the note
   `separate_beside_joint`; those of a couple beside the return of one of them, when the other sent a return too
   (`history.spouse_filed`), `spouse_return_left_out`, or `spouse_return_unknown` in `unable` while nobody has said. What was
