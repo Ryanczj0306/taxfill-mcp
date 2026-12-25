@@ -61,10 +61,34 @@ def test_the_usual_key_of_a_pack_is_the_name_of_its_folder():
 
 
 def test_every_entry_of_the_table_belongs_to_a_rule_of_a_pack():
-    packs = [load_pack(path) for path in FORMPACKS.glob("federal/*/*/pack.yaml")]
+    packs = [load_pack(path) for path in FORMPACKS.rglob("pack.yaml")]
     ruled = {(pack.form, rule.partition(" == ")[0]) for pack in packs for rule in pack.cross_form}
-    assert set(cross_form._FEDERAL) <= ruled
-    assert set(cross_form._BESIDE) <= {pack.form for pack in packs}
+    assert set(cross_form._LINES) <= ruled
+    assert set(cross_form._BESIDE) <= {pack.form for pack in packs if pack.jurisdiction == "federal"}
+    on_a_return = [pack for pack in packs if pack.jurisdiction != "federal" and any("== f1040." in r for r in pack.cross_form)]
+    assert set(cross_form._STATES) <= {pack.jurisdiction for pack in on_a_return}
+    assert cross_form._ANY_FEDERAL_RETURN | set(cross_form._STATUS_CODES) <= {pack.form for pack in on_a_return}
+    # The names of forms are the keys, so no two states may share one.
+    states = {(pack.form, pack.jurisdiction) for pack in packs if pack.jurisdiction != "federal"}
+    assert len({form for form, _ in states}) == len(states)
+
+
+def test_every_box_that_the_table_names_is_on_the_form_of_every_year():
+    without_boxes = set()
+    for pack in [load_pack(path) for path in FORMPACKS.glob("states/*/*/*/pack.yaml")]:
+        state = cross_form._STATES.get(pack.jurisdiction)
+        if state is None or not any("== f1040." in rule for rule in pack.cross_form):
+            continue
+        lines = {f.line for f in pack.fields}
+        assert {line for line, _, _ in state.elsewhere} | {state.spouse or min(lines)} <= lines, (pack.form, pack.tax_year)
+        statuses = cross_form._Form(FilingItem(form_key="state", pack=pack, fields={}), {}, {}).statuses
+        assert not any(statuses.values())
+        if state.apart or state.together or state.partners:
+            if {"joint", "separate"} <= set(statuses):
+                assert not state.spouse or "columns" in statuses
+            else:
+                without_boxes.add((pack.form, pack.tax_year))
+    assert without_boxes == {("140NR", 2023), ("140PY", 2023)}
 
 
 def test_a_usual_rule_keeps_its_result_and_its_words():
@@ -495,3 +519,317 @@ def test_two_forms_that_a_rule_can_mean_are_not_guessed():
     items = [_item(2025, "f1040", {"23": 700}), _item(2025, "sched_2__a", {"21": 700}), _item(2025, "sched_2__b", {"21": 300})]
     (check,) = [c for c in _checks(items) if c.relation == "23 == sched_2.21"]
     assert check.status == "SKIPPED" and "give the one that belongs to 'f1040' the form_key 'sched_2'" in check.detail
+
+
+# ---------------------------------------------------------------------------
+# The federal income on a state's form
+# ---------------------------------------------------------------------------
+
+THREE = (2023, 2024, 2025)
+# The form, its years, the line with the federal income, and what the return of a couple and the return of one spouse say.
+COUPLES: dict[str, tuple[str, tuple[int, ...], str, dict[str, object], dict[str, object]]] = {
+    "az140": ("az", YEARS, "12", {"4_filing_status::mfj": True}, {"6_filing_status::mfs": True}),
+    "form540": ("ca", THREE, "13", {"filing_status.mfj": True}, {"filing_status.mfs": True}),
+    "form540nr": ("ca", THREE, "13", {"filing_status.mfj": True}, {"filing_status.mfs": True}),
+    "d40": ("dc", THREE, "4", {"filing_status.married_filing_jointly": True}, {"filing_status.married_filing_separately": True}),
+    "pit_res": ("de", THREE, "1b", {"filing_status.joint": True}, {"filing_status.married_filing_separate": True}),
+    "ga500": ("ga", THREE, "8", {"5": "B"}, {"5": "C"}),
+    "il1040": ("il", THREE, "1", {"A_filing_status::mfj": True}, {"A_filing_status::mfs": True}),
+    "form740": ("ky", THREE, "5_b", {"filing_status.married_filing_joint": True},
+                {"filing_status.married_filing_separate_returns": True}),
+    "form1": ("ma", (2023, 2025), "b", {"1_filing_status::mfj": True}, {"1_filing_status::mfs": True}),
+    "md502": ("md", THREE, "1", {"filing_status_2_mfj": True}, {"filing_status_3_mfs": True}),
+    "f1040me": ("me", THREE, "14", {"filing_status.married_filing_jointly": True}, {"filing_status.single": True}),
+    "d400": ("nc", THREE, "6", {"filing_status::mfj": True}, {"filing_status::mfs": True}),
+    "f1040n": ("ne", THREE, "5", {"filing_status.married_filing_jointly": True}, {"filing_status.married_filing_separately": True}),
+    "it201": ("ny", THREE, "19", {"A_filing_status::mfj": True}, {"A_filing_status::mfs": True}),
+    "it203": ("ny", THREE, "19_federal_agi_fed", {"A_filing_status_mfj": True}, {"A_filing_status_mfs": True}),
+    "form511": ("ok", THREE, "1", {"filing_status.married_filing_joint": True}, {"filing_status.married_filing_separate": True}),
+    "or40": ("or", THREE, "7", {"filing_status.married_filing_jointly": True},
+             {"filing_status.married_filing_separately": True, "calculated_as_if_federal.yes": True}),
+    "ri1040": ("ri", THREE, "1", {"filing_status.married_filing_jointly": True},
+               {"filing_status.married_filing_separately": True}),
+    "tc40": ("ut", THREE, "4", {"1": "2"}, {"1": "9"}),
+    "va760": ("va", YEARS, "1", {"filing_status_code": "2"}, {"filing_status_code": "3"}),
+    "in111": ("vt", THREE, "1", {"filing_status.married_filing_jointly": True},
+              {"filing_status.married_filing_separately": True, "recomputed.yes": True}),
+    "wi_form1": ("wi", THREE, "1", {"filing_status::married_filing_joint": True}, {"filing_status::married_filing_separate": True}),
+    "it140": ("wv", (2023, 2024), "1", {"filing_status.married_filing_joint": True},
+              {"filing_status.married_filing_separate": True}),
+}
+FEDERAL = {"joint": {"filing_status.mfj": True}, "separate": {"filing_status.mfs": True}, "single": {"filing_status.single": True},
+           "head": {"filing_status.hoh": True}}
+
+
+def _state(year: int, state: str, form: str, lines: dict[str, object], federal: dict[str, object], line: str, main: str = "f1040"):
+    """The check of one line of a state's form, beside one federal return."""
+    items = [_item(year, form, lines, f"states/{state}"), _item(year, main, federal)]
+    (found,) = [c for c in _checks(items) if c.form_key == form and c.relation.startswith(f"{line} == f1040.")]
+    return found
+
+
+@pytest.mark.parametrize(("form", "year"), [(form, year) for form, (_, years, *_) in COUPLES.items() for year in years])
+def test_one_of_two_spouses_with_a_joint_federal_return(form, year):
+    """Together the couple has 100,000 and files jointly with the IRS. One of them has 60,000 and files alone in the state."""
+    state, _, line, joint, alone = COUPLES[form]
+
+    def result(boxes, amount, federal, income=100_000):
+        return _state(year, state, form, {**boxes, line: amount}, {**FEDERAL[federal], **_agi(year, income)}, line)
+
+    apart = result(alone, 60_000, "joint")
+    assert apart.status == "SKIPPED" and f"ine {line} " in apart.detail
+    # The same status on both returns: the amounts have to agree.
+    assert result(joint, 100_000, "joint").status == "PASS"
+    assert result(joint, 60_000, "joint").status == "FAIL"
+    if state not in ("or", "ut", "vt"):  # their boxes ask for a federal return that is not in the filing
+        assert result(alone, 60_000, "separate", 60_000).status == "PASS"
+        assert result(alone, 100_000, "separate", 60_000).status == "FAIL"
+
+
+def test_a_state_form_without_a_filing_status_is_told_to_tick_it_first():
+    """60,000 is right for one of two spouses, and wrong for both. Only the filing status tells which."""
+    def result(amount, federal, **boxes):
+        return _state(2025, "md", "md502", {**boxes, "1": amount}, {**FEDERAL[federal], **_agi(2025, 100_000)}, "1")
+
+    unknown = result(60_000, "joint")
+    assert unknown.status == "FAIL" and "tick the status and verify again before you change an amount" in unknown.detail
+    assert result(100_000, "joint").status == "PASS"
+    # A person who files alone everywhere, and a couple that files jointly everywhere, get the usual words.
+    for check in (result(60_000, "single"), result(60_000, "joint", filing_status_2_mfj=True)):
+        assert check.status == "FAIL" and check.detail.endswith("recompute with calc, refill the wrong form, and re-verify")
+
+
+@pytest.mark.parametrize("year", THREE)
+@pytest.mark.parametrize(("form", "unmarked", "wanted"), [
+    ("or40", {"filing_status.married_filing_separately": True}, "the box 'calculated_as_if_federal.yes'"),
+    ("tc40", {"1": "3"}, "'9' on line 1"),
+    ("in111", {"filing_status.married_filing_separately": True}, "the box 'recomputed.yes'"),
+])
+def test_a_state_that_wants_the_recomputed_federal_return_marked(form, unmarked, wanted, year):
+    """Without the mark the return is not right, and the message says what is missing, not that the joint income goes there."""
+    state, _, line, *_ = COUPLES[form]
+    check = _state(year, state, form, {**unmarked, line: 60_000}, {**FEDERAL["joint"], **_agi(year, 100_000)}, line)
+    assert check.status == "FAIL"
+    assert "is a joint return, and this one is for one person" in check.detail and check.detail.endswith(f"say so with {wanted}")
+
+
+@pytest.mark.parametrize(("form", "federal"), [
+    ("az140", "separate"), ("d40", "separate"), ("form740", "separate"), ("wi_form1", "separate"),
+    ("form540", "single"), ("form540nr", "head"), ("d40", "single"),
+])
+@pytest.mark.parametrize("year", THREE)
+def test_one_state_return_for_two_federal_returns(form, federal, year):
+    """Two persons with 60,000 and 40,000 have a federal return each and one state return with 100,000."""
+    state, _, line, joint, _ = COUPLES[form]
+    check = _state(year, state, form, {**joint, line: 100_000}, {**FEDERAL[federal], **_agi(year, 60_000)}, line)
+    assert check.status == "SKIPPED"
+    assert f"Add line {AGI[year]} of both federal returns" in check.detail
+
+
+@pytest.mark.parametrize("year", THREE)
+def test_michigan_takes_a_joint_return_after_separate_ones_but_not_the_other_way_round(year):
+    """"If you filed a joint federal return, you must also file a joint Michigan return. Married couples who file separate
+    federal returns may file a separate or joint Michigan return." """
+    def result(box, amount, federal, income):
+        return _state(year, "mi", "mi1040", {f"7_filing_status::{box}": True, "10": amount},
+                      {**FEDERAL[federal], **_agi(year, income)}, "10").status
+
+    assert result("mfj", 100_000, "separate", 60_000) == "SKIPPED"
+    assert result("mfs", 60_000, "joint", 100_000) == "FAIL"
+    assert (result("mfs", 60_000, "separate", 60_000), result("mfs", 61_000, "separate", 60_000)) == ("PASS", "FAIL")
+
+
+@pytest.mark.parametrize(("state", "form", "line", "boxes"), [
+    ("id", "form40", "7", {"filing_status.married_filing_separately": True}),
+    ("ks", "k40", "1", {"filing_status.married_filing_separate": True}),
+    ("mn", "m1", "1", {"filing_status_married_filing_separately::yes": True}),
+    ("oh", "it1040_oh", "1", {"filing_status::mfs": True}),
+])
+def test_a_state_that_wants_the_federal_filing_status_has_no_exception(state, form, line, boxes):
+    check = _state(2025, state, form, {**boxes, line: 60_000}, {**FEDERAL["joint"], **_agi(2025, 100_000)}, line)
+    assert check.status == "FAIL"
+
+
+@pytest.mark.parametrize("year", THREE)
+def test_registered_partners_with_the_california_worksheet(year):
+    """Each of the two files as single with the IRS and as "married/RDP filing separately" in California."""
+    def result(amount, federal="single", box="mfs"):
+        return _state(year, "ca", "form540", {f"filing_status.{box}": True, "13": amount},
+                      {**FEDERAL[federal], **_agi(year, 60_000)}, "13")
+
+    assert result(60_000).status == "PASS"
+    adjusted = result(58_000)
+    assert adjusted.status == "SKIPPED" and "California RDP Adjustments Worksheet" in adjusted.detail
+    assert result(58_000, federal="separate").status == "FAIL"
+    assert result(58_000, box="single").status == "FAIL"
+
+
+def test_the_arizona_forms_whose_boxes_cannot_be_read():
+    """Forms 140NR and 140PY for 2023 have no field for the filing status, so a difference can be a couple that files apart."""
+    for form in ("az140nr", "az140py"):
+        def result(amount, federal, form=form):
+            return _state(2023, "az", form, {"25": amount}, {**FEDERAL[federal], **_agi(2023, 60_000)}, "25").status
+
+        assert [result(60_000, federal) for federal in FEDERAL] == ["PASS"] * 4
+        assert {federal: result(50_000, federal) for federal in FEDERAL} == {
+            "joint": "SKIPPED", "separate": "SKIPPED", "single": "FAIL", "head": "FAIL"}
+
+
+@pytest.mark.parametrize("year", THREE)
+@pytest.mark.parametrize(("state", "form", "status", "spouse", "own"), [
+    ("de", "pit_res", "filing_status.married_filing_combined_separate", "1a", "1b"),
+    ("ky", "form740", "filing_status.married_filing_separately_combined", "5.a", "5_b"),
+])
+def test_a_couple_that_files_apart_on_one_form(state, form, status, spouse, own, year):
+    """"Columns A and B, line 5, must equal your federal adjusted gross income" (Kentucky): 40,000 and 60,000."""
+    def result(first, second, federal="joint", income=100_000, box=status):
+        return _state(year, state, form, {box: True, spouse: first, own: second},
+                      {**FEDERAL[federal], **_agi(year, income)}, own)
+
+    both = result(40_000, 60_000)
+    assert (both.status, both.lhs, both.rhs) == ("PASS", 100_000, 100_000) and "two columns" in both.detail
+    assert result(40_000, 59_000).status == "FAIL"
+    assert (result(0, 100_000).status, result(0, 60_000).status) == ("PASS", "FAIL")
+    # With two federal returns each column has the income of its own.
+    assert result(40_000, 60_000, "separate", 60_000).status == "PASS"
+    assert result(40_000, 60_000, "separate", 40_000).status == "PASS"
+    assert result(40_000, 60_000, "separate", 50_000).status == "FAIL"
+    # A Form 1040 without a filing status can be the return of both or of one of them.
+    unread = {income: _state(year, state, form, {status: True, spouse: 40_000, own: 60_000}, _agi(year, income), own).status
+              for income in (100_000, 60_000, 40_000, 50_000)}
+    assert unread == {100_000: "PASS", 60_000: "PASS", 40_000: "PASS", 50_000: "FAIL"}
+    # Column A is for that filing status only.
+    joint = COUPLES[form][3]
+    assert _state(year, state, form, {**joint, spouse: 40_000, own: 60_000}, {**FEDERAL["joint"], **_agi(year, 100_000)},
+                  own).status == "FAIL"
+
+
+@pytest.mark.parametrize("year", THREE)
+def test_a_couple_that_files_apart_on_one_form_in_dc_has_one_line_4(year):
+    boxes = {"filing_status.married_filing_separately_same_return": True}
+    assert [_state(year, "dc", "d40", {**boxes, "4": amount}, {**FEDERAL["joint"], **_agi(year, 100_000)}, "4").status
+            for amount in (100_000, 60_000)] == ["PASS", "FAIL"]
+
+
+@pytest.mark.parametrize("year", THREE)
+def test_louisiana_line_7(year):
+    """The federal income, "0" for one below zero, or Louisiana Schedule E with a mark in the box."""
+    def result(amount, income, **boxes):
+        return _state(year, "la", "it540", {**boxes, "7": amount}, {**FEDERAL["single"], **_agi(year, income)}, "7")
+
+    assert (result(60_000, 60_000).status, result(48_000, 60_000).status) == ("PASS", "FAIL")
+    schedule = result(48_000, 60_000, schedule_e_attached=True)
+    assert schedule.status == "SKIPPED" and "Louisiana Schedule E, line 5" in schedule.detail
+    assert (result(0, -5000).status, result(-5000, -5000).status) == ("PASS", "FAIL")
+
+
+@pytest.mark.parametrize("year", THREE)
+def test_illinois_leaves_out_a_loss_that_goes_to_other_years(year):
+    """A loss of 5,000, of which 2,000 is carried back: line 1 is -3,000."""
+    def result(amount, income):
+        return _state(year, "il", "il1040", {"1": amount}, {**FEDERAL["single"], **_agi(year, income)}, "1")
+
+    assert result(-5000, -5000).status == "PASS"
+    reduced = result(-3000, -5000)
+    assert reduced.status == "SKIPPED" and "goes to other years" in reduced.detail
+    assert result(-6000, -5000).status == "FAIL"
+    assert result(3000, 5000).status == "FAIL"
+
+
+@pytest.mark.parametrize("year", (2024, 2025))
+def test_iowa_line_2_goes_below_zero(year):
+    """Wages of 10,000. 2024: 10,000 - 14,600 = -4,600. 2025: 10,000 - 15,750 = -5,750, and with 500 on line 13b -6,250."""
+    deduction, standard = ("12", 14_600) if year == 2024 else ("12e", 15_750)
+
+    def result(amount, taxable=0, income=10_000, **more):
+        federal = {**FEDERAL["single"], **_agi(year, income), deduction: standard, "14": standard, "15": taxable, **more}
+        return _state(year, "ia", "ia1040", {"1c": income, "1d": standard, "2": amount}, federal, "2")
+
+    right = result(10_000 - standard)
+    assert (right.status, right.rhs) == ("PASS", 10_000 - standard)
+    zero = result(0)
+    assert (zero.status, zero.rhs) == ("FAIL", 10_000 - standard)
+    assert result(standard - 10_000).status == "FAIL"
+    if year == 2025:
+        assert (result(-6250, **{"13b": 500}).status, result(-5750, **{"13b": 500}).status) == ("PASS", "FAIL")
+    # Above zero it is line 15 of Form 1040.
+    assert result(5000, taxable=5000, income=standard + 5000).status == "PASS"
+    assert result(4000, taxable=5000, income=standard + 5000).status == "FAIL"
+
+
+@pytest.mark.parametrize("year", (2024, 2025))
+def test_colorado_line_1_and_the_refund_lines(year):
+    """Wages of 10,000 and the standard deduction as in Iowa; and 50,000 of income with and without the TABOR refund."""
+    standard, first = (14_600, 31) if year == 2024 else (15_750, 34)
+
+    def result(line, amounts, income, taxable):
+        federal = {**FEDERAL["single"], **_agi(year, income), "14": standard, "15": taxable}
+        return _state(year, "co", "dr0104", amounts, federal, line)
+
+    negative = result("1", {"1": 10_000 - standard}, 10_000, 0)
+    assert negative.status == "SKIPPED" and f"has {10_000 - standard}" in negative.detail
+    assert [result("1", {"1": amount}, 10_000, 0).status for amount in (0, -1000, 500)] == ["PASS", "FAIL", "FAIL"]
+    assert [result("1", {"1": amount}, 50_000, 34_000).status for amount in (34_000, -1000)] == ["PASS", "FAIL"]
+
+    refund = str(first + 4)
+    blank = result(str(first), {"1": 34_000}, 50_000, 34_000)
+    assert blank.status == "SKIPPED" and "fill them in if you claim it" in blank.detail
+    assert result(str(first), {str(first): 50_000, str(first + 3): 50_000, refund: 326}, 50_000, 34_000).status == "PASS"
+    assert result(str(first), {str(first): 48_000, str(first + 3): 48_000, refund: 326}, 50_000, 34_000).status == "FAIL"
+    assert result(str(first), {refund: 326}, 50_000, 34_000).status == "FAIL"
+
+
+@pytest.mark.parametrize(("state", "form", "line", "mark"), [
+    ("dc", "d40", "4", {"4.loss": True}), ("ks", "k40", "1", {"1.negative": True}), ("ma", "form1", "b", {"b_loss": True}),
+    ("oh", "it1040_oh", "1", {"1_neg": "-"}), ("va", "va760", "1", {"line1_loss::yes": True}),
+])
+@pytest.mark.parametrize("year", (2023, 2025))
+def test_a_loss_with_a_mark_in_place_of_the_minus_sign(state, form, line, mark, year):
+    """"if minus, enter amount and fill in oval" (D.C.): an income of -5,000 is 5,000 with the mark."""
+    def result(amount, marks, income=-5000):
+        return _state(year, state, form, {**marks, line: amount}, {**FEDERAL["single"], **_agi(year, income)}, line)
+
+    marked = result(5000, mark)
+    assert (marked.status, marked.lhs) == ("PASS", -5000)
+    assert result(-5000, mark).status == result(-5000, {}).status == "PASS"
+    assert result(5000, {}).status == result(4000, mark).status == result(5000, mark, 5000).status == "FAIL"
+
+
+@pytest.mark.parametrize(("state", "form", "line", "years"), [
+    ("az", "az140nr", "25", (2023,)), ("az", "az140py", "25", (2023,)), ("dc", "d40", "4", THREE), ("il", "il1040", "1", THREE),
+    ("mi", "mi1040", "10", THREE), ("mn", "m1", "1", THREE), ("oh", "it1040_oh", "1", THREE), ("or", "or40", "7", THREE),
+    ("ut", "tc40", "4", THREE),
+])
+def test_a_state_line_that_takes_form_1040_nr_too(state, form, line, years):
+    for year in years:
+        def result(amount, year=year):
+            return _state(year, state, form, {line: amount}, {"filing_status.single": True, **_agi(year, 30_000)}, line, "f1040nr")
+
+        good = result(30_000)
+        assert good.status == "PASS" and f"(f1040nr.{AGI[year]})" in good.detail
+        assert result(28_000).status == "FAIL"
+
+
+def test_a_state_line_that_names_form_1040_alone_is_a_note_for_a_nonresident():
+    check = _state(2025, "ny", "it201", {"19": 30_000}, {"filing_status.single": True, **_agi(2025, 30_000)}, "19", "f1040nr")
+    assert check.status == "SKIPPED"
+    assert "attach" not in check.detail and "compare line 19 with line 11a of Form 1040-NR yourself" in check.detail
+
+
+@pytest.mark.parametrize("year", (2024, 2025))
+@pytest.mark.parametrize("returned", ["f1040", "f1040nr"])
+def test_a_state_line_in_a_year_with_two_residencies(year, returned):
+    """The state takes the income of the return (60,500), not that of its statement (20,000)."""
+    def result(state, form, line, amount):
+        items = [_item(year, key, lines) for key, lines in _two_parts(year, returned, year == 2025).items()]
+        items.append(_item(year, form, {line: amount}, f"states/{state}"))
+        (found,) = [c for c in _checks(items) if c.form_key == form and c.relation.startswith(f"{line} == f1040.")]
+        return found.status
+
+    # Without the labels of 2025 a return that agrees with the other form is a note.
+    named = {"f1040": "PASS", "f1040nr": "PASS" if year == 2025 else "SKIPPED"}[returned]
+    assert (result("mn", "m1", "1", 60_500), result("mn", "m1", "1", 61_000)) == (named, "FAIL")
+    if returned == "f1040":
+        assert (result("ny", "it201", "19", 60_500), result("ny", "it201", "19", 61_000)) == ("PASS", "FAIL")
+    elif year == 2025:
+        assert result("ny", "it201", "19", 60_500) == "SKIPPED"

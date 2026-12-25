@@ -28,6 +28,7 @@ from taxfill_core.verify import (
     FilingItem,
     _amount,
     _checkbox_member_selected,
+    _lookup_raw,
     _other_entry,
     irs_round,
 )
@@ -62,12 +63,16 @@ def usual_key(pack: FormPack) -> str:
 
 
 def _status_of(line: str) -> str | None:
-    """What a box for the filing status says about the incomes on the return; None for a box beside them."""
-    if re.search("election|different|differs|not_same", line):
+    """The filing status that a box stands for; None for a box beside them ("different from your federal filing status")."""
+    if re.search("election|different|differs|not_same|changed|amended", line):
         return None
-    if re.search("same_return|combined|joint|mfj", line):
-        return "joint"  # both incomes are on this return, in one column or in two
-    return "separate" if re.search("separat|mfs", line) else "single"
+    if re.search("same_return|combined", line):
+        return "columns"  # two spouses who file apart on one form
+    if re.search("joint|mfj", line):
+        return "joint"
+    if re.search("separat|mfs", line):
+        return "separate"
+    return "head" if re.search("head|hoh", line) else "single"
 
 
 class _Form:
@@ -81,7 +86,25 @@ class _Form:
         self.fields, self.values = fields, values
 
     def amount(self, line: str) -> Decimal:
-        return _amount(self.values, line) or Decimal(0)
+        found = _amount(self.values, line) or Decimal(0)
+        return -abs(found) if line in self.losses else found
+
+    def says(self, line: str, entry: str = "") -> bool:
+        """Whether a box is ticked, or a line for text has this entry."""
+        field = next((f for f in self.pack.fields if f.line == line), None)
+        if field is None:
+            return False
+        if field.type == "checkbox":
+            return _checkbox_member_selected(self.pack, field, self.fields)
+        return (_lookup_raw(self.pack, field, self.fields) or "").strip().upper() == entry
+
+    @cached_property
+    def losses(self) -> frozenset[str]:
+        """The lines with a mark for a loss beside the amount, which some states want in place of a minus sign: "if minus, enter
+        amount and fill in oval" (D.C., Form D-40, 2023-2025), "place a “-“ in the box" (Ohio, Form IT 1040, 2023-2025)."""
+        marks = [(f.line, re.fullmatch(r"(?:line)?(\w+?)[._](?:loss|neg|negative)(?:::yes)?", f.line))
+                 for f in self.pack.fields if f.type != "money"]
+        return frozenset(mark[1] for line, mark in marks if mark and self.says(line, "-"))
 
     def blank(self, *lines: str) -> bool:
         return not any(self.amount(line) for line in lines)
@@ -95,16 +118,19 @@ class _Form:
 
     @cached_property
     def statuses(self) -> dict[str, bool]:
-        """What the pack's boxes for the filing status mean, and whether one of that meaning is ticked."""
+        """The filing statuses that this form can state, and whether it does."""
+        line, codes = _STATUS_CODES.get(self.pack.form, ("", {}))
+        marks = [(line, code, status) for code, status in codes.items()] or [
+            (f.line, "", _status_of(f.line)) for f in self.pack.fields if f.type == "checkbox" and "filing_status" in f.line]
         found: dict[str, bool] = {}
-        for f in self.pack.fields:
-            if f.type == "checkbox" and "filing_status" in f.line and (status := _status_of(f.line)):
-                found[status] = found.get(status, False) or _checkbox_member_selected(self.pack, f, self.fields)
+        for line, entry, status in marks:
+            if status:
+                found[status] = found.get(status, False) or self.says(line, entry)
         return found
 
     @cached_property
     def status(self) -> str | None:
-        """'joint', 'separate' or 'single'; None when no box is ticked, or boxes that say different things."""
+        """'joint', 'columns', 'separate', 'head' or 'single'; None when no box is ticked, or boxes that say different things."""
         ticked = [status for status, on in self.statuses.items() if on]
         return ticked[0] if len(ticked) == 1 else None
 
@@ -171,6 +197,10 @@ def _plain(form: _Form, text: str, sides: Sequence[_Side], owners: Sequence[_For
     )
 
 
+def _as_it_stands(form: _Form, rule: _Rule, other: _Form) -> CrossFormCheck:
+    return _plain(form, rule.text, [(None, rule.line), (rule.other, rule.theirs)], [form, other])
+
+
 class _Filing:
     """All forms of the filing, and the rules of their packs."""
 
@@ -220,10 +250,19 @@ class _Filing:
         """The other main form of the year."""
         return self.only(_OTHER_MAIN[main.usual], main)
 
+    def nonresident_return(self, form: _Form) -> _Form | None:
+        """The Form 1040-NR of the year when it is the federal return: alone, or beside a Form 1040 that is its statement."""
+        found = self.only("f1040nr", form)
+        if found and (not self.named("f1040", form) or self.roles.get(found.key) == "return"):
+            return found
+        return None
+
     def check(self, form: _Form, text: str) -> CrossFormCheck:
         """One rule of a pack."""
         sides = _sides(text, form.key)
         owners = [form if key is None else self.only(key, form) for key, _ in sides]
+        if sides[1][0] == "f1040" and form.pack.form in _ANY_FEDERAL_RETURN:
+            owners[1] = self.nonresident_return(form) or owners[1]
         if None in owners:
             return self._absent(form, text, sides, owners)
         if sides[0][0] is not None or sides[1][0] is None:
@@ -260,9 +299,10 @@ class _Filing:
             form, rule._replace(other=beside.usual, theirs=theirs), beside).status != FAIL
 
     def _held(self, form: _Form, rule: _Rule, other: _Form) -> CrossFormCheck:
-        entry = _FEDERAL.get((form.pack.form, rule.line)) if form.pack.jurisdiction == "federal" else None
-        special = entry(self, form, rule, other) if entry else None
-        return special or _plain(form, rule.text, [(None, rule.line), (rule.other, rule.theirs)], [form, other])
+        for entry in (_income_of_a_couple, _LINES.get((form.pack.form, rule.line))):
+            if entry and (special := entry(self, form, rule, other)):
+                return special
+        return _as_it_stands(form, rule, other)
 
     def _absent(
         self, form: _Form, text: str, sides: Sequence[_Side], owners: Sequence[_Form | None],
@@ -412,6 +452,129 @@ def _itemized_by_a_nonresident(filing: _Filing, form: _Form, rule: _Rule, other:
     return next((check for check in checks if check.status == PASS), checks[0])
 
 
+class _State(NamedTuple):
+    """How the income on a state's form can differ from the federal return in the filing."""
+
+    apart: bool = False  # spouses with a joint federal return can file apart in the state
+    together: bool = False  # spouses with separate federal returns can file one return in the state
+    partners: bool = False  # registered partners are a couple in the state, and two single persons for the IRS
+    spouse: str = ""  # the line of the spouse's column, when a couple files apart on one form
+    # A box, or a line and its entry, that says the amount comes from another paper, and that paper. In a state that lets a
+    # couple file apart or registered partners file, they have to say so with the first one.
+    elsewhere: tuple[tuple[str, str, str], ...] = ()
+
+
+def _income_of_a_couple(filing: _Filing, form: _Form, rule: _Rule, other: _Form) -> CrossFormCheck | None:
+    """The federal income on a state's form, when the state return and the federal one are not for the same persons."""
+    state = _STATES.get(form.pack.jurisdiction)
+    if state is None or other.usual not in _OTHER_MAIN:
+        return None
+    for line, entry, paper in state.elsewhere:
+        if form.says(line, entry):
+            return _skip(form, rule.text, f"{_mark(line, entry)} says that line {rule.line} comes from {paper}. Compare the two "
+                                          f"yourself")
+    if form.status == "columns" and state.spouse:
+        return _two_columns(form, rule, other, state.spouse)
+    for_two, federal_for_two = (f.status in ("joint", "columns") for f in (form, other))
+    plain = _as_it_stands(form, rule, other)
+    if form.status is None:
+        if plain.status == PASS or not (federal_for_two and state.apart or other.status == "separate" and state.together):
+            return None
+        if not form.statuses:
+            return _skip(form, rule.text, f"line {rule.line} has {plain.lhs} and line {rule.theirs} {plain.rhs}. That is right only "
+                                          f"if one of the two returns is joint and the other is not, and the filing status of this "
+                                          f"form cannot be read here. Compare it with '{other.key}' yourself")
+        plain.detail += (". This form does not say its filing status. The amounts can differ when only one of the two returns is "
+                         "joint, so tick the status and verify again before you change an amount")
+        return plain
+    if federal_for_two and not for_two and state.apart:
+        why = f"'{other.key}' is a joint return, and this one is for one person"
+        then = (f"Line {rule.line} should have the income of that person alone, which the joint return does not show. The "
+                f"state's instructions for couples who file apart say how to figure it")
+    elif for_two and other.status and not federal_for_two and (
+            state.together and other.status != "single" or state.partners and other.status != "separate"):
+        why = f"this return is for two people, and '{other.key}' for one of them"
+        then = (f"Line {rule.line} should have the income of both. Add line {rule.theirs} of both federal returns, and look up in "
+                f"the state's instructions whether anything else changes")
+    else:
+        return None
+    if not state.elsewhere:
+        return _skip(form, rule.text, f"{why}. {then}")
+    if plain.status == FAIL:
+        line, entry, paper = state.elsewhere[0]
+        plain.detail += f". Here {why}. Then line {rule.line} comes from {paper}, and the form has to say so with {_mark(line, entry)}"
+    return plain
+
+
+def _two_columns(form: _Form, rule: _Rule, other: _Form, column: str) -> CrossFormCheck | None:
+    """A couple that files apart on one form: the spouse's column belongs to the income as well."""
+    spouse, mine, theirs = form.amount(column), form.amount(rule.line), other.amount(rule.theirs)
+    if not spouse:
+        return None
+    if other.status != "joint" and irs_round(spouse) == irs_round(theirs):
+        return _hold(form, rule.text, spouse, theirs, f"line {column}, the column of the person with '{other.key}'")
+    if other.status == "joint" or other.status is None and irs_round(mine) != irs_round(theirs):
+        return _hold(form, rule.text, mine + spouse, theirs, f"lines {column} and {rule.line}, the two columns of the couple, "
+                                                             f"together")
+    return None
+
+
+def _mark(line: str, entry: str) -> str:
+    return f"'{entry}' on line {line}" if entry else f"the box '{line}'"
+
+
+def _partners_worksheet(filing: _Filing, form: _Form, rule: _Rule, other: _Form) -> CrossFormCheck | None:
+    if form.status != "separate" or other.status not in ("single", "head") or (
+            irs_round(form.amount(rule.line)) == irs_round(other.amount(rule.theirs))):
+        return None
+    return _skip(form, rule.text, f"this return is for a registered partner. Line {rule.line} then comes from the California RDP "
+                                  f"Adjustments Worksheet (FTB Pub. 737), line 27, column D, or from a pro forma federal return, "
+                                  f"and can differ from line {rule.theirs}. Compare it with that paper yourself")
+
+
+def _never_below_zero(filing: _Filing, form: _Form, rule: _Rule, other: _Form) -> CrossFormCheck | None:
+    if other.amount(rule.theirs) >= 0:
+        return None
+    return _hold(form, rule.text, form.amount(rule.line), Decimal(0), f"line {rule.theirs} is below zero, and this form then has 0")
+
+
+def _loss_used_in_other_years(filing: _Filing, form: _Form, rule: _Rule, other: _Form) -> CrossFormCheck | None:
+    mine, theirs = irs_round(form.amount(rule.line)), irs_round(other.amount(rule.theirs))
+    if theirs >= 0 or mine <= theirs:
+        return None
+    return _skip(form, rule.text, f"line {rule.theirs} is {theirs}, and line {rule.line} has {mine}. That is right only if the rest "
+                                  f"of a net operating loss goes to other years; see the instructions for line {rule.line}")
+
+
+def _iowa_taxable_income(filing: _Filing, form: _Form, rule: _Rule, other: _Form) -> CrossFormCheck | None:
+    if other.amount(rule.theirs) > 0:
+        return None
+    lines = [(form, "1c"), (form, "1d"), (form, "1e"), *([(other, "13b")] if other.has("13b") else [])]
+    income, *deductions = (f.amount(line) for f, line in lines)
+    return _hold(form, rule.text, form.amount(rule.line), income - sum(deductions),
+                 f"line {rule.theirs} is 0, and line {rule.line} is then line 1c less lines 1d and 1e"
+                 + (f" and {other.key}.13b" if other.has("13b") else ""))
+
+
+def _colorado_taxable_income(filing: _Filing, form: _Form, rule: _Rule, other: _Form) -> CrossFormCheck | None:
+    mine = irs_round(form.amount(rule.line))
+    income = other.number("11b", "11")
+    below = irs_round(other.amount(income)) - irs_round(other.amount("14"))
+    if mine >= 0 or mine != below or not other.blank(rule.theirs):
+        return None
+    return _skip(form, rule.text, f"line {rule.theirs} stops at 0, and line {rule.line} has {mine}, which is line {income} less "
+                                  f"line 14 of '{other.key}'. The state takes the amount below zero; see its instructions for line "
+                                  f"{rule.line}")
+
+
+def _colorado_refund_lines(filing: _Filing, form: _Form, rule: _Rule, other: _Form) -> CrossFormCheck | None:
+    first = int(rule.line)
+    if not other.amount(rule.theirs) or not form.blank(*(str(line) for line in range(first, first + 5))):
+        return None
+    return _skip(form, rule.text, f"lines {first} to {first + 3} and the TABOR refund on line {first + 4} are blank. The lines are "
+                                  f"for that refund only; fill them in if you claim it")
+
+
 # ---------------------------------------------------------------------------
 # Relations of a schedule that its pack cannot write down
 # ---------------------------------------------------------------------------
@@ -499,7 +662,7 @@ def _itemized_deductions(filing: _Filing, form: _Form) -> Iterable[CrossFormChec
 # The table
 # ---------------------------------------------------------------------------
 
-_FEDERAL: dict[tuple[str, str], Callable[[_Filing, _Form, _Rule, _Form], CrossFormCheck | None]] = {
+_LINES: dict[tuple[str, str], Callable[[_Filing, _Form, _Rule, _Form], CrossFormCheck | None]] = {
     # Form 2441 (2023-2026), p. 2: "To claim the child and dependent care credit, complete lines 27 through 31 below."; line
     # 29: "If zero or less, stop. You can't take the credit."; line 31: "enter this amount on line 3 on page 1 of this form
     # and complete lines 4 through 11".
@@ -538,7 +701,115 @@ _FEDERAL: dict[tuple[str, str], Callable[[_Filing, _Form, _Rule, _Form], CrossFo
     # chapter 6 of Pub. 519.
     ("Schedule A (Form 1040-NR)", "8"): _itemized_by_a_nonresident,
     ("Schedule A (Form 1040-NR)", "9"): _itemized_by_a_nonresident,
+    # California, booklets for Form 540 and 540NR (2023-2025), line 13: "RDPs filing as married/RDP filing separately, former
+    # RDPs filing single, and RDPs with RDP adjustments will use the California RDP Adjustments Worksheet in FTB Pub. 737".
+    ("540", "13"): _partners_worksheet,
+    ("540NR", "13"): _partners_worksheet,
+    # Colorado, Form DR 0104: "Lines 31 through 34 are only used to calculate your TABOR amount and do not affect your Colorado
+    # tax liability" (2024; lines 34 through 37 in 2025). That line 1 can be negative is what the pack of 2024 reports from Book
+    # 104; the state's site did not give the booklets out for a second reading.
+    ("Form DR 0104", "1"): _colorado_taxable_income,
+    ("Form DR 0104", "31"): _colorado_refund_lines,
+    ("Form DR 0104", "34"): _colorado_refund_lines,
+    # Illinois, booklets for Form IL-1040 (2023-2025), line 1: "If you have a federal NOL this year, you may enter a negative
+    # amount on Line 1. However, you must reduce the amount you enter ... by any NOL that you carry back to prior years."
+    ("Form IL-1040", "1"): _loss_used_in_other_years,
+    # Iowa, expanded instructions for the IA 1040 (2024, 2025), line 2: "If the amount of federal taxable income is zero,
+    # subtract the amount reported on IA 1040, lines 1d and 1e, from the amount reported on IA 1040, line 1c and report this
+    # amount (this amount can be negative)"; in 2025 also "federal form 1040 line 13b".
+    ("IA 1040", "2"): _iowa_taxable_income,
+    # Louisiana, instructions for Form IT-540 (2023-2025), line 7: "If your Federal AGI is less than zero, enter “0.”"
+    ("IT-540", "7"): _never_below_zero,
 }
+
+# Delaware, Massachusetts and Maine rest on their statutes and forms: the sites of the three did not give the booklets out.
+_STATES: dict[str, _State] = {
+    # Booklets for Form 140 (2023-2026), 140NR and 140PY (2023): "You may file a separate return, even if you and your spouse
+    # filed a joint federal return"; "You may file a joint return, even if you and your spouse filed separate federal returns".
+    "states/az": _State(apart=True, together=True),
+    # Booklets for Form 540 and 540NR (2023-2025), after a joint federal return: "you may file separately for California if
+    # either spouse was" a member of the armed forces or a nonresident without income from there; line 13, for registered
+    # partners: "combine their individual AGIs from their federal tax returns filed with the IRS".
+    "states/ca": _State(apart=True, partners=True),
+    # Booklets for Form D-40 (2023-2025): "You will each report only your own income, deductions, and credits."; "If filing
+    # jointly is chosen, enter the total federal adjusted gross income of both spouses/partners on Line 4, Form D-40."
+    "states/dc": _State(apart=True, together=True, partners=True),
+    # 30 Del. C. § 1162(a)(2): with a joint federal return "they may file either a joint return or separate returns under this
+    # chapter, whichever they elect". Form PIT-RES (2023-2025): "Column A is for Spouse information, Filing status 4 only."
+    "states/de": _State(apart=True, spouse="1a"),
+    # Booklets for Form 500 (2023-2025), one spouse a nonresident without income from Georgia: "may be filed jointly or
+    # separately with each spouse claiming the appropriate exemptions and deductions".
+    "states/ga": _State(apart=True),
+    # Booklets for Form IL-1040 (2023-2025), one spouse a nonresident or part-year resident: "you may file separate Illinois
+    # returns"; "divide each item of income and deduction".
+    "states/il": _State(apart=True),
+    # Booklets for Form 740 (2023, 2024): "When using Filing Status 2, Columns A and B, line 5, must equal your federal adjusted
+    # gross income."; "regardless of whether you filed jointly or separately for federal purposes". For 2025: 103 KAR 17:020,
+    # sections 1 to 3, which let a couple choose "for any year" and name no federal status.
+    "states/ky": _State(apart=True, together=True, spouse="5.a"),
+    # Instructions for Form IT-540 (2023-2025): "Mark an “X” in the box on Line 7 if the amount from Schedule E, Line 5, is
+    # used."
+    "states/la": _State(elsewhere=(("schedule_e_attached", "", "Louisiana Schedule E, line 5"),)),
+    # M.G.L. c. 62C, § 6(a): a couple "may make a single return jointly"; since 2024 it has to after a joint federal return,
+    # but not when one of the two had no more than $8,000 of Massachusetts income.
+    "states/ma": _State(apart=True),
+    # Booklets for Form 502 (2023-2025): "you should report the income you would have reported had you filed a separate federal
+    # return".
+    "states/md": _State(apart=True),
+    # 36 M.R.S. § 5221(2): "If one spouse is a resident and the other is a nonresident, they shall file separate Maine income
+    # tax returns as single individuals".
+    "states/me": _State(apart=True),
+    # Booklets for Form MI-1040 (2023-2025): "Married couples who file separate federal returns may file a separate or joint
+    # Michigan return."
+    "states/mi": _State(together=True),
+    # Booklets for Form D-400 (2023-2025), one spouse without income from North Carolina: "either a federal return as married
+    # filing separately reporting only your income and deductions or a schedule".
+    "states/nc": _State(apart=True),
+    # Booklets for Form 1040N (2023-2025), one spouse a nonresident: "as if a married, filing separately federal return had been
+    # filed".
+    "states/ne": _State(apart=True),
+    # Instructions for Forms IT-201 and IT-203 (2023-2025), one spouse a nonresident: "you must each file a separate New York
+    # return"; "calculate the Federal amount column as if you had filed a separate federal return".
+    "states/ny": _State(apart=True),
+    # Booklets for Form 511 (2023-2025), one spouse a nonresident: "using the married filing separate rates and reporting only"
+    # the income of the resident.
+    "states/ok": _State(apart=True),
+    # Booklets for Form OR-40 (2023-2025), on couples with two residencies and on registered partners: "Check the “Calculated
+    # using ‘as if’ federal return” box".
+    "states/or": _State(apart=True, partners=True, elsewhere=((
+        "calculated_as_if_federal.yes", "", "a federal return worked out as if you had filed it that way"),)),
+    # Instructions for Form RI-1040 (2023-2025), one spouse a nonresident: "as if a separate federal return had been filed".
+    "states/ri": _State(apart=True),
+    # Booklets for Form TC-40 (2023-2025), one spouse a nonresident: "Complete a federal return “as if” you were filing
+    # separately."; "Box 1 Filing Status – Enter a “9.”"; line 4: the federal “as if” adjusted gross income.
+    "states/ut": _State(apart=True, elsewhere=(("1", "9", "a federal return worked out as if you had filed it separately"),)),
+    # Booklets for Form 760 (2023-2026), line 1: "If married filing separately (Filing Status 3), enter only the amount of income
+    # attributable to you."
+    "states/va": _State(apart=True),
+    # Booklets for Form IN-111 (2023-2025), on spouses with one tie to Vermont and on civil unions: "Check the recomputed federal
+    # return check box if a recomputed federal return was used to file Form IN-111."
+    "states/vt": _State(apart=True, partners=True, elsewhere=(
+        ("recomputed.yes", "", "a recomputed federal return"), ("cannabis.yes", "", "a recomputed federal return"))),
+    # Booklets for Form 1 (2023-2025), line 1: "must be based on the same filing status used for Wisconsin"; Publication 109
+    # (2025): "you may file a joint Wisconsin return even though you file separate federal returns".
+    "states/wi": _State(apart=True, together=True),
+    # Booklets for Form IT-140 (2023, 2024), after a joint federal return: "you may elect to file your state return as either"
+    # joint or separate.
+    "states/wv": _State(apart=True),
+}
+
+# Forms that ask for a letter or a number in place of a box. Utah's 9 is for a separate return after a joint federal one.
+_STATUS_CODES: dict[str, tuple[str, Mapping[str, str]]] = {
+    "Form 500": ("5", {"A": "single", "B": "joint", "C": "separate", "D": "head"}),
+    "UT TC-40": ("1", {"1": "single", "2": "joint", "3": "separate", "4": "head", "5": "single", "9": "separate"}),
+    "Form 760": ("filing_status_code", {"1": "single", "2": "joint", "3": "separate"}),
+}
+
+# State forms whose income line takes Form 1040-NR as well as Form 1040 by the form or the booklet of every year, as in "from line
+# 11a of Form 1040 or 1040-SR, or 1040-NR" (Minnesota, 2025). Illinois says "from your federal return", and that a nonresident
+# alien has to file and attach Form 1040-NR. New York sends the income without a line of its own to line 16, so the two can differ
+# there; no text read for the other states names the form.
+_ANY_FEDERAL_RETURN = frozenset({"140NR", "140PY", "D-40", "Form IL-1040", "Form MI-1040", "Form M1", "Form IT 1040", "OR-40", "UT TC-40"})
 
 _BESIDE: dict[str, Callable[[_Filing, _Form], Iterable[CrossFormCheck]]] = {
     "Schedule A (Form 1040-NR)": _state_tax_limit,

@@ -310,6 +310,21 @@ person checks, signs and files.
     and attaches the schedule to a California return.
   - Schedule A (Form 1040-NR), line 1b, is held against the limit of the filing status and the income.
   - What cannot be checked is listed as skipped, with the reason and what to compare by hand.
+- **Corrected: the federal income on a state return, in `verify_filing`.** For TY2023-2026 the check held it against Form 1040
+  even when the state wants another amount, and asked you to put that amount on the state form. If you followed it, look at the
+  state return again.
+  - Couples whose state return and federal return are not for the same persons: one of two spouses with a joint federal return,
+    or one state return for two federal returns, registered partners included (AZ, CA, DC, DE, GA, IL, KY, MA, MD, ME, MI, NC,
+    NE, NY, OK, OR, RI, UT, VA, VT, WI, WV, as far as each state allows it). The line is skipped, with what it should show.
+    Oregon, Utah and Vermont want a mark on the form in that case, and a missing mark is still a failure.
+  - Couples who file apart on one form in Delaware and Kentucky: the two columns are added up.
+  - Deductions above the income: Iowa wants the negative amount on IA 1040, line 2. If you put 0 there because of the check, you
+    may have paid Iowa tax on additions that the negative amount takes away. Colorado takes an amount below zero on line 1 too.
+  - Colorado without the TABOR refund, Louisiana with Schedule E or an income below zero, an Illinois loss that goes to other
+    years, a loss that is marked with a box instead of a minus sign (DC, KS, MA, OH, VA), and registered partners with
+    California's worksheet.
+  - Form 1040-NR beside a state return: the income is checked where the state's text names that form (AZ 140NR and 140PY for
+    TY2023, DC, IL, MI, MN, OH, OR, UT); elsewhere you are told which line to compare.
 - **A printed count is checked against its boxes (pitfall P-047).** `verify_form` and `verify_filing` read a form's
   printed math from the PDF for check boxes (ticked is 1) and typed numbers too, not for money lines only. The Delaware
   PIT-RES (2023-2025) and PIT-NON (2023) packs now compare "Enter number of boxes checked" with the 60-or-over boxes; a
