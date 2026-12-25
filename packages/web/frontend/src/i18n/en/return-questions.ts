@@ -172,7 +172,7 @@ export const returnQuestions = {
   "q.paid_home_cost.help.dependent":
     "This can also be a home for the elderly. Count rent or mortgage interest, property tax, insurance, repairs, utilities and food eaten there. If {name} died in {year}, count only the time until then.",
   "q.paid_home_cost.why":
-    "It decides whether you can use the filing status Head of household or, after the death of a spouse, Qualifying surviving spouse.",
+    "It decides whether you can use the filing status Head of household or, after the death of a spouse, Qualifying surviving spouse. For somebody who lived apart from their spouse it also decides whether some rules count them as unmarried.",
   "q.spouse_died_on.name": "The day your spouse died",
   "q.spouse_died_on.prompt": "On which day did your spouse die?",
   "q.spouse_died_on.help":

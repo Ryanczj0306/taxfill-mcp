@@ -736,6 +736,9 @@ person checks, signs and files.
     student (IRC 7703(b)(1); Instructions for Form 1040 (2025), p. 15). With $60,000 of wages and a child of 30 without income, Head of
     household was not offered beside a citizen spouse: $2,475 back for 2025 instead of $1,425 on a separate return. Beside a
     nonresident spouse who itemizes the standard deduction was 0, and $363 were owed.
+  - *Who paid for the own home* is asked before six months apart count (IRC 7703(b)(2)), also where Head of household comes from a parent in
+    the parent's own home. This is about a child at home whom several people support by a written agreement. With $60,000 of wages and a
+    spouse who itemizes the page took a yes for granted: $2,975 back for 2025, and $137 after a no.
   - *Child care after six months apart* counts for any person whose care brings the credit, for example a grandchild, also beside a
     nonresident spouse (IRC 21(e)(4)). It wanted an own child: $600 more back with $60,000 of wages and $3,000 of care for 2025.
   What to do: open the check again. If your case is here, look at the line that is named, also on a return you have sent.

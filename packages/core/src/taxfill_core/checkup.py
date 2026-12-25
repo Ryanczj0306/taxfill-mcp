@@ -41,6 +41,7 @@ from taxfill_core.calc import fica_principal_status, irs_round
 from taxfill_core.compute import nonresident, residence
 from taxfill_core.compute.engine import compute_return, law, money
 from taxfill_core.compute.facts import CHOICE, facts_from_workspace, without_choice
+from taxfill_core.compute.household import why_married
 from taxfill_core.compute.models import (
     STATUS_OF_BOX,
     ComputedReturn,
@@ -1697,7 +1698,7 @@ class _Trace:
         noted = {n.code for n in self.computed.notes if n.params.get("amount") == amount}
         for there, questions in (
                 ("12b" in self.computed.boxes.get("f1040", ()), ["taxpayer.spouse_itemizes"]),
-                ("age_amount_while_married" in noted, ["taxpayer.marital_status", "taxpayer.apart_last_six_months"]),
+                ("age_amount_while_married" in noted, why_married(self.facts.answers)),
                 ("spouse_age_as_head_of_household" in noted, ["taxpayer.spouse_no_income_not_filing"])):
             if there:
                 return Reason(code="answers_differ", params={"questions": questions})

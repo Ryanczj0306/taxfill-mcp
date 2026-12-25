@@ -146,7 +146,7 @@ export const returnQuestions: Record<keyof typeof english, string> = {
   "q.paid_home_cost.help.dependent":
     "住在养老院也可以算。开支包括房租或房贷利息、房产税、保险、维修、水电和在那里吃饭的费用。如果{name}在 {year} 年去世，只算到那时为止。",
   "q.paid_home_cost.why":
-    "它决定你能不能用“户主”（Head of household）这种报税身份；配偶去世后，还决定能不能用“符合条件的丧偶者”（Qualifying surviving spouse）。",
+    "它决定你能不能用“户主”（Head of household）这种报税身份；配偶去世后，还决定能不能用“符合条件的丧偶者”（Qualifying surviving spouse）。如果你和配偶分开住，它还决定你在某些规则下能不能算未婚。",
   "q.spouse_died_on.name": "配偶去世的日期",
   "q.spouse_died_on.prompt": "你的配偶是哪一天去世的？",
   "q.spouse_died_on.help": "你配偶的生日在同一年。只有去世前已经满了某个年龄，才能按那个年龄算。",

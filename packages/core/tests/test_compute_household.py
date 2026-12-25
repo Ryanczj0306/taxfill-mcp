@@ -19,7 +19,7 @@ from taxfill_core.checkup import known_facts
 from taxfill_core.compute import engine, people
 from taxfill_core.compute_return import compute_return, facts_from_workspace
 from taxfill_core.entered_documents import create_document
-from taxfill_core.return_answers import return_questions
+from taxfill_core.return_answers import return_questions, save_return_answer
 from taxfill_core.workspace import Workspace
 from test_compute_facts import TOLD, a, alien, plain
 
@@ -711,6 +711,44 @@ def test_care_for_a_grandchild_after_six_months_apart(tmp_path, year, back):
         given[0]["income_documents"].append({"kind": "dependent care statement", "status": "missing", "provenance": TOLD})
         done, got, _ = worked(tmp_path / name, given)
         assert got == right and ("care_credit_needs_a_joint_return" in notes(done)) == (name == "home")
+
+
+def through_a_parent(year, kin, *, says=None, care=0, **given):
+    """60,000 of wages, a nonresident spouse who itemizes, six months apart. Head of household through a parent in the parent's own
+    home; the filer's own home is another one, with ``kin`` in it as dependent_1."""
+    said = {**APART, "taxpayer.spouse_itemizes": True, "dependent_2.lived_with_you": False, "dependent_2.paid_home_cost": True}
+    if care:
+        said |= {"dependent_1.care_expenses": care, "dependent_1.care_paid_to_family": 0}
+    out = person(kin, row("parent", "1950-04-04"), year=year, wages=60000, marital="married", spouse="abroad",
+                 status="head_of_household", says={**said, **(says or {})}, **given)
+    if care:
+        out[0]["income_documents"].append({"kind": "dependent care statement", "status": "missing", "provenance": TOLD})
+    return out
+
+
+SEVERAL = {"dependent_1.paid_most_support": False, "dependent_1.multiple_support": True}
+
+
+@both(2975, 3049)
+def test_the_cost_of_the_own_home_decides_whether_somebody_is_unmarried(tmp_path, year, back):
+    # "Furnishes over one-half of the cost of maintaining such household": IRC 7703(b)(2); Instructions for Form 1040 (2025), p. 15.
+    # A child whom several support brings no question about the own home by itself. 36,375 as head: 4,025, less 2 x 500; without a
+    # standard deduction 6,863. 2026: 35,850 -> 3,951; 6,849. 6,000 withheld.
+    child = row("child", f"{year - 30}-05-05")
+    done, got, seen = worked(tmp_path / "yes", through_a_parent(year, child, says=SEVERAL))
+    assert (done.filing_status, got) == ("head_of_household", back)
+    assert "taxpayer.paid_home_cost" in seen and "12b" not in done.boxes["f1040"]
+    done, got, _ = worked(tmp_path / "no", through_a_parent(year, child, says={**SEVERAL, "taxpayer.paid_home_cost": False}))
+    assert (done.filing_status, got, done.forms["f1040"]["12e"].amount) == ("head_of_household", {2025: 137, 2026: 151}[year], 0)
+    assert "12b" in done.boxes["f1040"]
+    # The page has the question, and takes the answer.
+    given = through_a_parent(year, child, says=SEVERAL)
+    result, _, ws = answered(tmp_path / "page", given, stop=("paid_home_cost",))
+    assert [(p.params["person"], p.params["question"]) for p in result.problems] == [("taxpayer", "paid_home_cost")]
+    asked = return_questions(ws, today=DAY[year])
+    assert "paid_home_cost" in {q.id for q in asked.questions}
+    save_return_answer(ws, question="paid_home_cost", person="taxpayer", state="answered", value=False, revision=asked.revision, today=DAY[year])
+    assert compute_return(facts_from_workspace(ws, today=DAY[year]).facts).forms["f1040"]["12e"].amount == 0
 
 
 ALONE = {"taxpayer.spouse_no_income_not_filing": True, "spouse.claimed_as_dependent": False}

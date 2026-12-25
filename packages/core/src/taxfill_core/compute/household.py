@@ -5,8 +5,10 @@ Read 2026-12-22: Instructions for Form 1040 (2025), Who Qualifies as Your Depend
 pp. 33-34; Instructions for Schedule 8812 (2025), pp. 1-2."""
 from __future__ import annotations
 
+from collections.abc import Mapping
 from dataclasses import dataclass
 from datetime import date
+from typing import Any
 
 from taxfill_core.compute import people
 from taxfill_core.compute.common import SEPARATE, Work
@@ -14,7 +16,7 @@ from taxfill_core.compute.models import Dependent
 
 __all__ = ["Member", "can_be_claimed", "check_filers", "claimed_elsewhere", "considered_age", "couple", "dependent_taxpayer", "dependents",
            "filer_ssn", "reached", "still_married", "tick_dependents",
-           "without_spouse"]
+           "why_married", "without_spouse"]
 
 _CHILDREN = people.OWN_CHILD | {"grandchild", "sibling", "niece_or_nephew"}
 
@@ -95,12 +97,21 @@ def couple(w: Work) -> bool:
 def still_married(w: Work) -> bool:
     """Married for the deductions and credits that want a joint return, although no such return is filed. A nonresident
     spouse makes somebody "unmarried for head of household purposes" alone: Pub. 501 (2025), p. 8. For the others only IRC
-    7703(b) does: apart for the last six months, with an own child in the home (people.own_child_at_home). Asked once something hangs on it."""
+    7703(b) does: apart for the last six months, with an own child in the home (people.own_child_at_home) and more than half of its
+    cost paid. Asked once something hangs on it: who is head of household through a parent was not asked about the own home."""
     if w.joint:
         return False
     if w.status != "head_of_household":
         return w.status == SEPARATE
-    return bool(w.says("married_at_year_end")) and not (w.home_child and w.need("apart_last_six_months"))
+    return bool(w.says("married_at_year_end")) and not (
+        w.home_child and w.need("apart_last_six_months") and w.need("paid_home_cost"))
+
+
+def why_married(answers: Mapping[str, Any]) -> list[str]:
+    """The answers behind ``still_married``: the cost of the home where only that is missing."""
+    if answers.get("taxpayer.apart_last_six_months") and answers.get("taxpayer.paid_home_cost") is False:
+        return ["taxpayer.paid_home_cost"]
+    return ["taxpayer.marital_status", "taxpayer.apart_last_six_months"]
 
 
 def without_spouse(w: Work) -> bool:

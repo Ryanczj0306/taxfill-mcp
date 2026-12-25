@@ -19,7 +19,7 @@ from test_checkup import (  # noqa: F401 - the fixture works by being imported
     w2,
 )
 from test_compute_facts import TOLD, W2, a, alien, plain
-from test_compute_household import ALONE, APART, answered, head_beside_a_spouse_abroad, itemizing, person
+from test_compute_household import ALONE, APART, SEVERAL, answered, head_beside_a_spouse_abroad, itemizing, person, row, through_a_parent
 
 from hand_cases import TODAY
 from taxfill_core import residency
@@ -76,6 +76,13 @@ def test_the_standard_deduction_beside_a_nonresident_spouse_on_a_return_that_was
             ("answers_differ", {"questions": questions})], name
     apart = married_head(tmp_path / "apart", wages=60000, says={"taxpayer.blind": True, **APART})
     assert compute_return(apart).forms["f1040"]["12e"].amount == 25625
+    # Six months apart, and the own home paid for by somebody else: that answer alone leaves the filer married.
+    given = answered(tmp_path / "cost", through_a_parent(2025, row("child", "1995-05-05"), says={
+        **SEVERAL, "taxpayer.spouse_itemizes": False, "taxpayer.blind": True, "taxpayer.paid_home_cost": False}))[0].facts
+    lines = {f"l{n}": x.amount for n, x in compute_return(given).forms["f1040"].items()}
+    assert lines["l12e"] == 25225
+    found = run(filed(status="hoh", **{**lines, "l12e": 25625, "l14": 25625, "l15": 34375}), given)
+    assert [r.params for d in found.line_diffs if d.line == "12e" for r in d.reasons] == [{"questions": ["taxpayer.paid_home_cost"]}]
 
 
 def test_itemized_deductions_below_the_standard_deduction_of_the_return(tmp_path):
