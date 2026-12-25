@@ -100,6 +100,7 @@ from taxfill_core.estimate_nra import (
     dependents_note,
     dependents_rule,
     dividends_before_arrival,
+    exempt_pay,
     exempt_pay_notes,
     flat_rate_part,
     investment_notes,
@@ -3696,6 +3697,10 @@ def _overwithheld_notes(
 # A fact that nobody recorded and that moves the result: what this estimate takes for it, the effect of the other answer
 # ({by}), and the field that settles it. The keys are those of BottomLineResult.open_facts.
 _OPEN_FACTS = {
+    "treaty_pay":
+        "{treaty_pay} Nothing is recorded in treaty_exempt_income, so this estimate taxes all of the pay entered. If that contains "
+        "the untaxed part, the result is {by}: record the amount. If Form 1042-S shows the untaxed part, box 1 of your Form W-2 "
+        "does not contain it, and nothing changes.",
     "ptc_gap":
         "The premium tax credit needs columns A and B of Form 1095-A, and {ptc_gap} So this estimate counts no credit. {ptc_most}, "
         "the result is {by}. If column B is blank or 0 on the form, find the amount with HealthCare.gov/Tax-Tool or Pub. 974 "
@@ -5252,6 +5257,13 @@ def _price(
             income = income.model_copy(update={"retirement_distributions": [
                 item.model_copy(update={"taxable_override": 0}) if _retirement_taxable(item)[1] == "roth_open" else item
                 for item in income.retirement_distributions]})
+    if facts.exempt_pay:
+        open_facts.add("treaty_pay")
+        if "treaty_pay" in other_way:
+            def untaxed(snap: IncomeSnapshot) -> IncomeSnapshot:
+                return snap.model_copy(update={"treaty_exempt_income": snap.treaty_exempt_income + facts.exempt_pay,
+                                               "treaty_exempt_on_1042s": snap.treaty_exempt_on_1042s or 0})
+            income, people = untaxed(income), tuple(untaxed(p) if i == 0 else p for i, p in enumerate(people))
     investment_tax = benefits_tax = 0
     # A nonresident is on a joint return only through the election (below).
     if (nonresident and status != _MFJ) or (dual_status and reading.as_nonresident):
@@ -6522,9 +6534,13 @@ def estimate_refund(
         beside a spouse's Form 1040, which can."""
         return self_nra and not spouse_nra and nra_dependents.answer != "yes"
 
+    # Pay a tax treaty may leave untaxed, though nobody recorded it: yours and your spouse's.
+    untold_pay = [exempt_pay(profile, year, i, snap, knowledge_dir, nonresident=(nonresident, spouse_nonresident)[i])
+                  if snap is not None else None for i, snap in enumerate((income, income.spouse if married else None))]
     # What the profile says about each filer beyond the income: whether somebody else can claim them (filer_facts).
     view = FilerView(profile, year, income, married=married, resident=not nonresident and not dual,
-                     credits=load_knowledge("federal", year, base_dir=knowledge_dir).credits)
+                     credits=load_knowledge("federal", year, base_dir=knowledge_dir).credits,
+                     exempt_pay=untold_pay[0].amount if untold_pay[0] is not None else 0)
 
     def _apart_without_eitc(facts: FilerFacts) -> bool:
         """The separated-spouse rule (IRC 32(d)(2)) starts in TY2021 and needs a qualifying child; before it a lived-apart
@@ -7688,9 +7704,12 @@ def estimate_refund(
          "If your plan cost as much as that silver plan") if any(snap.aca_slcsp for snap in joint_snapshots) else
         ("your own premium (column A, aca_premiums) and that of the second lowest cost silver plan (column B, aca_slcsp) are not "
          "recorded.", "If the credit is as high as your advance payments"))
-    open_notes = [
-        _OPEN_FACTS[f].format(ptc_alien=ptc_alien, ptc_gap=ptc_gap, ptc_most=ptc_most, own_itemized=own_itemized, w2_if=w2_if, w2_why=w2_why, by=f"${abs(by):,} {'lower' if by < 0 else 'higher'}", whom=whom, born=born_words,
-                              birth_year=year - 64, number=number, aotc_if=aotc_if, year=year) for f, by in open_facts.items()]
+    open_notes = [_OPEN_FACTS[fact].format(
+        by=f"${abs(by):,} {'lower' if by < 0 else 'higher'}", year=year, whom=whom, born=born_words, birth_year=year - 64,
+        number=number, aotc_if=aotc_if, ptc_alien=ptc_alien, ptc_gap=ptc_gap, ptc_most=ptc_most, own_itemized=own_itemized,
+        w2_if=w2_if, w2_why=w2_why, treaty_pay=untold_pay[0].text if untold_pay[0] is not None else "",
+    ) for fact, by in open_facts.items()]
+    open_notes += [pay.text for pay in untold_pay if pay is not None and not pay.amount]
     # Rules that no figure here holds, with what they can bring; and whether a refund can still be claimed at all.
     past_notes = past_years.notes(
         year, view.facts(primary), outcomes[primary], partial(_with_facts, primary),

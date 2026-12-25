@@ -1032,3 +1032,74 @@ def test_nobody_else_is_asked_for_the_columns_of_form_1095a():
     assert not _says(ask(_filer("single", me=CLAIMABLE), aca_premiums=7_200), GAP)
     # Years without the figures of the form say so for a premium alone too.
     assert _says(_past(_filer("single"), 2022, aca_premiums=7_200, **income), "the premium tax credit is NOT computed for 2022")
+
+
+# ── pay that a tax treaty leaves untaxed (Pub. 901; the treaty files) ────────
+UNTAXED = "Nothing is recorded in treaty_exempt_income, so this estimate taxes all of the pay entered"
+
+
+@pytest.mark.parametrize("country, visa, year, pay, figures, words", [
+    # Treaty with China, Art. 20(c): up to 5,000. 15,000 of pay, 1,000 withheld: tax 1,565 in 2025 (above); 10,000: 1,003.
+    ("China", "F-1", 2025, 15_000, (-565, -565, -3), "up to $5,000 a year of the pay of a student or trainee"),
+    # 2019: 1,609 and 970 + 12% x 325 = 1,009. 2026: 1,555 and 1,003.
+    ("China", "J-1 student", 2019, 15_000, (-609, -609, -9), "Art. 20(c)"),
+    ("China", "F-1", 2026, 15_000, (-555, -555, -3), "Art. 20(c)"),
+    # South Korea, Art. 21(1): 2,000. 13,000: 1,192.50 + 12% x 1,100 = 1,325.
+    ("South Korea", "F-1", 2025, 15_000, (-565, -565, -325), "up to $2,000 a year"),
+    # Canada, Art. XV: all pay of at most 10,000, and nothing of more. 8,000: 803. 10,001: 1,003.
+    ("Canada", "F-1", 2025, 8_000, (197, 197, 1_000), "at most $10,000 in all"),
+    ("Canada", "F-1", 2025, 10_001, (-3, -3, -3), None),
+    # Teachers and researchers: China 3 years (Art. 19), India 2 (Art. 22), Canada none.
+    ("China", "J-1 researcher", 2025, 15_000, (-565, -565, 1_000), "not taxed for up to 3 years"),
+    ("India", "J-1 professor", 2025, 15_000, (-565, -565, 1_000), "Whoever stays longer loses this for the whole time"),
+    ("Canada", "J-1 researcher", 2025, 15_000, (-565,) * 3, None),
+    # No such pay in the treaty with Mexico, and an H-1B holder does not study.
+    ("Mexico", "F-1", 2025, 15_000, (-565,) * 3, None), ("China", "H-1B", 2025, 15_000, (-565,) * 3, None),
+])
+def test_pay_that_a_treaty_may_leave_untaxed_is_the_high_end(country, visa, year, pay, figures, words):
+    est = _past(nonresident(country, visa=visa, days=40 if visa == "H-1B" else 365, year=year), year, today=date(year + 1, 3, 1),
+                wages=pay, federal_withholding=1_000)
+    assert _figures(est) == figures
+    assert _says(est, UNTAXED, words, f"${figures[2] - figures[1]:,} higher") if words else not _says(est, UNTAXED)
+
+
+def test_the_limit_for_a_student_s_pay_is_one_for_all_work():
+    # 3,000 as an employee and 4,000 on one's own, 500 withheld, 2025: 7,000 less 20% of 4,000 = 6,200, tax 623. Without the
+    # 3,000 and 2,000 of the profit: 2,000 less 20% = 1,600, tax 161 (10% of 1,612.50, a row of $25).
+    est = _estimate(nonresident("China"), 2025, wages=3_000, self_employment_net=4_000, federal_withholding=500)
+    assert _figures(est) == (-123, -123, 339) and _says(est, UNTAXED, "$462 higher")
+    assert not _says(_estimate(nonresident("Canada"), 2025, self_employment_net=4_000), UNTAXED)
+
+
+def test_exempt_pay_that_is_recorded_is_not_asked_for():
+    pay = dict(wages=15_000, federal_withholding=1_000)
+    for recorded, refund in ((0, -565), (5_000, -3)):
+        est = _estimate(nonresident("China"), 2025, treaty_exempt_income=recorded, treaty_exempt_on_1042s=0, **pay)
+        assert _figures(est) == (refund,) * 3 and not _says(est, UNTAXED)
+
+
+def test_a_student_who_has_become_a_resident_keeps_the_treaty_with_china():
+    # In the United States since 2018, so a resident of 2025: 30,000, 2,000 withheld: 14,250, tax 1,475; with 25,000 9,250, 928.
+    def student(country):
+        days = {year: _ans(365) for year in range(2018, 2026)}
+        profile = nonresident(country)
+        stay = profile.immigration.visa_timeline[0].model_copy(update={"start": date(2018, 1, 10)})
+        return profile.model_copy(update={
+            "immigration": profile.immigration.model_copy(update={"visa_timeline": [stay], "first_us_entry": _ans(stay.start)}),
+            "residency_facts": profile.residency_facts.model_copy(update={"days_in_us": days})})
+    pay = dict(wages=30_000, federal_withholding=2_000)
+    est = _estimate(student("China"), 2025, **pay)
+    assert _figures(est) == (525, 525, 1_072) and _says(est, UNTAXED, "$547 higher")
+    # The treaty with South Korea ends after five years (Art. 21(1)(a)).
+    assert _figures(_estimate(student("South Korea"), 2025, **pay)) == (525,) * 3
+
+
+def test_who_is_told_to_look_up_a_treaty_that_has_no_file_here():
+    pay, words = dict(wages=15_000, federal_withholding=1_000), "(IRS Publication 901)"
+    est = _estimate(nonresident("Germany"), 2025, **pay)
+    assert _figures(est) == (-565,) * 3 and _says(est, "no amounts of the tax treaty with Germany", words, "in treaty_exempt_income")
+    couple = _filer("married_filing_separately", spouse=_student_spouse())
+    est = _estimate(couple, 2025, wages=60_000, spouse=IncomeSnapshot(**pay))
+    assert _says(est, "no place for your spouse's country", words, "in income.spouse.treaty_exempt_income")
+    assert not _says(_estimate(nonresident("Germany", visa="H-1B", days=40), 2025, **pay), words)
+    assert not _says(_estimate(nonresident("Germany"), 2025, interest=100), words)

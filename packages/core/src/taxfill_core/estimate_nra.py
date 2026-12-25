@@ -43,15 +43,15 @@ from typing import TYPE_CHECKING, Literal, NamedTuple
 from taxfill_core import residency_profile
 from taxfill_core.calc import fica_principal_status, irs_round
 from taxfill_core.compute.nonresident import InvestmentIncome, investment_rates
-from taxfill_core.knowledge import Citation, list_treaty_countries, normalize_treaty_country
-from taxfill_core.schemas.profile import Profile, Spouse
+from taxfill_core.knowledge import Citation, list_treaty_countries, load_treaty, normalize_treaty_country
+from taxfill_core.schemas.profile import Profile, Spouse, VisaPeriod
 
 if TYPE_CHECKING:
     from taxfill_core.estimate import IncomeSnapshot
 
 __all__ = [
-    "FLAT_TAX_SOURCE", "DependentsRule", "Reading", "benefits_note", "country_key", "country_name", "departure_note",
-    "departure_readings", "dependents_note", "dependents_rule", "dividends_before_arrival", "exempt_pay_notes",
+    "FLAT_TAX_SOURCE", "DependentsRule", "ExemptPay", "Reading", "benefits_note", "country_key", "country_name", "departure_note",
+    "departure_readings", "dependents_note", "dependents_rule", "dividends_before_arrival", "exempt_pay", "exempt_pay_notes",
     "flat_rate_part", "investment_notes", "nonresident_readings", "nonresidents_by_end", "resident_readings",
     "self_employment_notes", "split_year_dividends_note", "student_from_india", "untold_exempt_pay",
 ]
@@ -133,12 +133,24 @@ def _who(profile: Profile, person: int) -> Profile | Spouse | None:
     return profile if person == 0 else profile.household.spouse if profile.household is not None else None
 
 
+def _timeline(profile: Profile, person: int) -> list[VisaPeriod]:
+    """The recorded visa periods, the first one first."""
+    immigration = getattr(_who(profile, person), "immigration", None)
+    return sorted(immigration.visa_timeline, key=lambda p: p.start) if immigration is not None else []
+
+
+def _own_stays(profile: Profile, person: int, year: int) -> tuple[list[VisaPeriod], list[VisaPeriod]]:
+    """The periods of the year in an F, J, M or Q status of one's own: for studies or training, and for teaching or research."""
+    stays = [p for p in _timeline(profile, person)
+             if fica_principal_status(p.status) and p.start.year <= year and (p.end is None or p.end.year >= year)]
+    teaching = [p for p in stays if "student" not in (name := p.status.lower())
+                and any(word in name for word in ("teacher", "professor", "research", "scholar"))]
+    return [p for p in stays if p not in teaching], teaching
+
+
 def _student(profile: Profile, person: int, year: int) -> bool:
     """In a status for one's own studies or training in the year, or no visa timeline that could say so."""
-    immigration = getattr(_who(profile, person), "immigration", None)
-    periods = immigration.visa_timeline if immigration is not None else []
-    return not periods or any(
-        fica_principal_status(p.status) and p.start.year <= year and (p.end is None or p.end.year >= year) for p in periods)
+    return not _timeline(profile, person) or bool(_own_stays(profile, person, year)[0])
 
 
 def student_from_india(profile: Profile, year: int, person: int) -> bool | None:
@@ -460,6 +472,66 @@ def departure_note(
 
 
 # ── pay a treaty exempts ─────────────────────────────────────────────────────
+class ExemptPay(NamedTuple):
+    """Pay a tax treaty may leave untaxed, of which nobody said anything. ``amount``: the most, 0 where this estimate has no
+    amounts for the country, or the country is not recorded."""
+
+    amount: int
+    text: str
+
+
+def exempt_pay(
+    profile: Profile, year: int, person: int, income: IncomeSnapshot, knowledge_dir, *, nonresident: bool,
+) -> ExemptPay | None:
+    """Many treaties leave the pay of a student or trainee untaxed up to an amount a year, and that of a teacher or researcher
+    for some years (Pub. 901, "Students and Apprentices" and "Professors, Teachers, and Researchers"), of residents too
+    (the exceptions to the saving clause). Canada leaves a nonresident's pay untaxed that is small (Art. XV(2)(a))."""
+    studies, teaching = _own_stays(profile, person, year)
+    studies_open = nonresident and not _timeline(profile, person)
+    country, name = _country(profile, person), country_name(profile)
+    pay = income.wages + max(0, income.self_employment_net)
+    if not pay or "treaty_exempt_income" in income.model_fields_set:
+        return None
+    if country in list_treaty_countries(knowledge_dir):
+        treaty = load_treaty(country, base_dir=knowledge_dir)
+        small, student, teacher = treaty.employment_de_minimis, treaty.student, treaty.teacher_researcher
+        by_treaty = f"Under the tax treaty with {name}"
+        if nonresident and small is not None and 0 < income.wages <= (small.amount or 0):
+            return ExemptPay(income.wages, (
+                f"{by_treaty} the pay of somebody who lives there is not taxed here in a year when it is at most ${small.amount:,} "
+                f"in all ({_article(small.article)})."))
+        if teaching and teacher is not None and income.wages:
+            start, end = teaching[0].start, max(p.end or date.max for p in teaching)
+            last = start.replace(year=start.year + teacher.years, day=min(start.day, 28))
+            # India: "If the individual's visit to the United States exceeds 2 years, the exemption is lost for the entire visit."
+            if last >= (min(end, date(year, 12, 31)) if teacher.retroactive_loss else date(year, 1, 1)):
+                return ExemptPay(income.wages, (
+                    f"{by_treaty} the pay of a teacher or researcher who came from there is not taxed for up to {teacher.years} "
+                    f"years, for work at a university or another recognized institution ({_article(teacher.article)})."
+                    + (" Whoever stays longer loses this for the whole time." if teacher.retroactive_loss else "")))
+        years = year + 1 - min((p.start.year for p in _timeline(profile, person) if fica_principal_status(p.status)), default=year)
+        if (studies or studies_open) and student is not None and student.compensation_limit is not None and (
+                years <= (student.time_limit_taxable_years or years)):
+            return ExemptPay(min(pay, student.compensation_limit), (
+                f"{by_treaty} up to ${student.compensation_limit:,} a year of the pay of a student or trainee who came from there "
+                f"is not taxed ({student.compensation_limit_ref})."))
+        return None
+    if not (studies or teaching):
+        return None
+    return ExemptPay(0, (
+        "The profile has no place for your spouse's country." if person else
+        "Your country is not recorded (identity.citizenship_country)." if country is None else
+        f"This estimate has no amounts of the tax treaty with {name}, if there is one.") + (
+        f" Many tax treaties leave part of a student's or trainee's pay untaxed, and for some years all pay of a teacher or "
+        f"researcher (IRS Publication 901). If that applies, record the amount in {'income.spouse.' * person}treaty_exempt_income: "
+        f"the result is then higher."))
+
+
+def _article(text: str) -> str:
+    """'Art. 19' of 'Art. 19 (Teachers, Professors and Researchers)'."""
+    return text.partition(" (")[0]
+
+
 def untold_exempt_pay(*people: IncomeSnapshot) -> int:
     """Treaty-exempt income of which nobody said how much of it is on Form 1042-S."""
     return sum(p.treaty_exempt_income for p in people if p.treaty_exempt_on_1042s is None)

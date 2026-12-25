@@ -21,6 +21,9 @@ def a(value):
     return {"value": value, "provenance": US}
 
 
+# No pay that a treaty leaves untaxed: a student from China, South Korea or Canada who does not say so has a range.
+NO_TREATY = {"treaty_exempt_income": 0}
+
 # Everybody is under 65: without a date of birth the range also holds the figure of a person of 65.
 BORN = a("1990-06-01")
 
@@ -88,7 +91,7 @@ CREDITS = "The credits for your dependents are"
 ])
 def test_only_some_nonresidents_have_a_child_credit(year, country, right):
     est = estimate_refund(nonresident(country, year=year, children=[CHILD]), year,
-                          IncomeSnapshot(wages=30_000, federal_withholding=3_000))
+                          IncomeSnapshot(wages=30_000, federal_withholding=3_000, **NO_TREATY))
     assert est.federal_return == "1040-NR" and ends(est) == (right, right, right)
     text = note(est, CREDITS)
     assert f"Your recorded citizenship, {country}, is taken as the country you are a resident of." in text
@@ -112,7 +115,7 @@ def test_only_some_nonresidents_have_a_child_credit(year, country, right):
 ])
 def test_what_is_not_recorded_about_the_child_credit_is_in_the_range(country, visa, answer, words):
     profile = nonresident(country, visa=visa, days=365 if visa == "F-1" else 100, children=[CHILD])
-    est = estimate_refund(profile, 2025, IncomeSnapshot(wages=60_000, federal_withholding=8_000))
+    est = estimate_refund(profile, 2025, IncomeSnapshot(wages=60_000, federal_withholding=8_000, **NO_TREATY))
     assert est.federal_return == "1040-NR" and ends(est) == answer
     text = note(est, CREDITS)
     assert words in text and ("With the credits this estimate is a refund of about $2,080." in text) == (answer[2] > 0)
@@ -120,7 +123,7 @@ def test_what_is_not_recorded_about_the_child_credit_is_in_the_range(country, vi
 
 def test_a_us_national_has_the_credits_of_a_citizen():
     est = estimate_refund(nonresident("China", children=[CHILD], qualified="us_national"), 2025,
-                          IncomeSnapshot(wages=30_000, federal_withholding=3_000))
+                          IncomeSnapshot(wages=30_000, federal_withholding=3_000, **NO_TREATY))
     assert ends(est) == (1_835, 1_835, 1_835) and silent(est, CREDITS)
 
 
@@ -173,7 +176,7 @@ def test_the_child_goes_on_the_separate_return_of_a_spouse_who_files_form_1040(y
 
 
 def test_a_spouse_without_a_form_1040_brings_no_credit_and_one_without_amounts_is_named():
-    income = IncomeSnapshot(wages=30_000, federal_withholding=3_000)
+    income = IncomeSnapshot(wages=30_000, federal_withholding=3_000, **NO_TREATY)
     both = estimate_refund(nonresident("China", spouse=F2, children=[CHILD]), 2025,
                            income.model_copy(update={"spouse": IncomeSnapshot()}))
     assert ends(both) == (-365, -365, -365) and silent(both, "separate Form 1040")
@@ -305,7 +308,7 @@ def test_investments_are_taxed_at_the_flat_rate_of_schedule_nec(country, year, p
     ("Canada", 335, "is not taxed, by the tax treaty with Canada (Art. XI(1))"),
 ])
 def test_interest_that_is_no_bank_interest_is_taxed_at_the_point_and_free_at_the_high_end(country, low, words):
-    est = estimate_refund(nonresident(country), 2025, IncomeSnapshot(**W20, interest=700, bank_deposit_interest=200))
+    est = estimate_refund(nonresident(country), 2025, IncomeSnapshot(**W20, interest=700, bank_deposit_interest=200, **NO_TREATY))
     assert ends(est) == (low, low, 335) and words in note(est, FLAT)
     assert ("record it in bank_deposit_interest" in note(est, FLAT)) is (low != 335)
 
@@ -459,7 +462,7 @@ COUPLE = {"identity": {"us_person": a(True), "dob": BORN}, "household": {"marita
     # 9,325 = 2,089; 2026 1,240 + 12% of 6,625 = 2,035.
     (2019, -1_089), (2025, -949), (2026, -1_035)])
 def test_a_nonresident_owes_no_self_employment_tax(year, right):
-    income = IncomeSnapshot(wages=15_000, self_employment_net=4_000, federal_withholding=1_000)
+    income = IncomeSnapshot(wages=15_000, self_employment_net=4_000, federal_withholding=1_000, **NO_TREATY)
     est = estimate_refund(nonresident("China", year=year), year, income)
     assert ends(est) == (right,) * 3 and amount(est, "se_tax") == amount(est, "half_se_adjustment") == 0
     assert note(est, NO_SE_TAX).startswith("On Form 1040-NR your profit of $4,000 bears no self-employment tax (IRC 1402(b)).")
@@ -469,7 +472,7 @@ def test_a_nonresident_owes_no_self_employment_tax(year, right):
 
 def test_nor_the_additional_medicare_tax_on_the_profit():
     # 300,000: 1,192.50 + 4,386 + 12,072.50 + 22,548 + 17,032 + 35% of 49,475 = 74,547.25, and nothing on 100,000 of it.
-    est = estimate_refund(nonresident("China"), 2025, IncomeSnapshot(self_employment_net=300_000))
+    est = estimate_refund(nonresident("China"), 2025, IncomeSnapshot(self_employment_net=300_000, **NO_TREATY))
     assert ends(est) == (-74_547,) * 3 and amount(est, "additional_medicare_tax") == 0
 
 

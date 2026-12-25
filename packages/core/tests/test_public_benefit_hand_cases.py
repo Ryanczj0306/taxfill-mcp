@@ -109,6 +109,7 @@ def _income(case: dict) -> IncomeSnapshot:
     if case["facts"]["filing_status"] == "married filing separately" and answers["spouse_itemizes_separately"] is False:
         spouse = [{"wages": 1}]                # the other spouse files a return too, with the standard deduction
     valid = [not p["ssn"].startswith("none") for p in _filers(case)]
+    me["treaty_exempt_income"] = 0             # no file has pay that a treaty leaves untaxed
     return IncomeSnapshot(**me, estimated_payments=answers["estimated_tax_paid"], education_ssn_taxpayer=valid[0],
                           education_ssn_spouse=valid[1] if valid[1:] else None, spouse=IncomeSnapshot(**spouse[0]) if spouse else None)
 

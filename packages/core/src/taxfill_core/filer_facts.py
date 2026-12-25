@@ -79,6 +79,7 @@ class FilerFacts(NamedTuple):
     care_persons: int | None = None  # how many qualifying persons for care the profile leaves; None: it speaks against nobody
     past: str = ""  # a rule of past_years taken as if it applied in full, to see what it can bring
     earned_2019: int = 0  # the same for the choice to use what was earned in 2019
+    exempt_pay: int = 0  # what a tax treaty may leave untaxed of the filer's pay, though nobody recorded it (estimate_nra)
 
     def has_child(self, year: int) -> bool:
         """For the earned income credit a filer with a qualifying child: no limits of age, and an exception for separated
@@ -233,6 +234,7 @@ class FilerView:
     married: bool
     resident: bool
     credits: Any
+    exempt_pay: int = 0  # FilerFacts.exempt_pay, of you
 
     @property
     def people(self) -> tuple[Any, Any]:
@@ -302,7 +304,8 @@ class FilerView:
         claimable = _value(self.people[spouse], "claimed_as_dependent") is True and status != _JOINT
         facts = FilerFacts(claim=CLAIMABLE if claimable else NOBODY, blind=sum(_value(p, "blind") is True for p in filers),
                            home=poverty_line_of(homes(self.profile, self.year)), care_persons=self.care_persons,
-                           immigrant=any(_value(p, "us_person") is False or _value(p, "lpr_start") for p in filers))
+                           immigrant=any(_value(p, "us_person") is False or _value(p, "lpr_start") for p in filers),
+                           exempt_pay=0 if spouse else self.exempt_pay)
         if spouse or not self.listed:   # the dependents are on your return
             return facts
         counted, at_home = ([on or on is None and open_too for on in found]
