@@ -93,6 +93,7 @@ def _check(check: Check) -> None:
             check.refuse("answer_not_covered", question=question, person=ME)
     for item in check.need("other_items") or ():
         shared.refuse_item(check, item)
+    shared.check_state_refund(check)
     shared.check_payments(check)
     shared.check_box14_told(check, documents)
     resident_treaty.check_treaty(check, worked=False)
@@ -204,6 +205,7 @@ def _compute(facts: ReturnFacts) -> ComputedReturn:
         notes.append(Note(code="underpayment_penalty_not_figured"))  # line 38
     if told := resident_treaty.treaty_note(facts):
         notes.append(Note(code=told))
+    notes += shared.item_notes(facts)
     return ComputedReturn(
         year=facts.year, form="1040", filing_status=STATUS, scope_id=SCOPE.id, forms=s.forms, boxes=s.boxes,
         not_due=s.not_due, notes=notes, outcome=outcome)
@@ -263,7 +265,7 @@ SCOPE = Scope(
     answers=frozenset({
         "any_job", "any_w2", "birth_date", "blind", "claimed_as_dependent", "claimed_on_another_return", "claimant_has_to_file", "other_items",
         "marketplace_insurance", "foreign_accounts",
-        "itemizable_items", "itemized_amounts", *shared.PAYMENTS, *shared.PAYMENTS.values(), "w2_box14", "ssn_valid_for_work",
+        "itemized_refund_year", "itemizable_items", "itemized_amounts", *shared.PAYMENTS, *shared.PAYMENTS.values(), "w2_box14", "ssn_valid_for_work",
         "main_home_in_us", "eic_child_of_another", "eic_other_has_to_file", "eic_disallowed_before", "full_time_student", "citizen_or_work_authorized",
         "citizen_or_qualified_alien", *resident_treaty.ANSWERS,
     }),

@@ -313,6 +313,10 @@ export const returnQuestions = {
   "q.other_items.option.digital_assets": "Sold, traded, received or spent crypto or other digital assets",
   "q.other_items.option.rental_or_royalty": "Rent or royalties",
   "q.other_items.option.property_sale": "Sold a home, land or other property, in the US or abroad",
+  "q.other_items.option.gift_from_abroad":
+    "Gifts or an inheritance of more than $100,000 in all from people outside the US",
+  "q.other_items.option.registered_partner":
+    "You had a registered domestic partner and lived in California, Nevada or Washington",
   "q.other_items.option.partnership_estate_or_trust":
     "Income from a partnership, S corporation, estate or trust (Schedule K-1)",
   "q.other_items.option.unemployment": "Unemployment benefits",
@@ -326,6 +330,7 @@ export const returnQuestions = {
   "q.other_items.option.alimony": "Alimony paid or received under an agreement from before 2019",
   "q.other_items.option.cancelled_debt": "A debt that was forgiven",
   "q.other_items.option.foreign_income": "Income from outside the US",
+  "q.other_items.option.foreign_income.hint": "Also interest from a bank abroad.",
   "q.other_items.option.inmate_wages": "Pay for work while in prison",
   "q.other_items.option.clergy_or_church_wages": "Pay as clergy or from a church",
   "q.other_items.option.medicaid_waiver_payments": "Medicaid waiver payments for care at home",
@@ -339,7 +344,8 @@ export const returnQuestions = {
   "q.other_items.option.car_loan_interest": "Interest on a loan for a new car",
   "q.other_items.option.student_loan_interest": "Interest on a student loan",
   "q.other_items.option.educator_expenses": "Classroom costs you paid yourself as a teacher in a K-12 school",
-  "q.other_items.option.ira_contribution": "Money put into an IRA (a retirement account you open yourself)",
+  "q.other_items.option.ira_contribution": "Money put into a traditional IRA (a retirement account you open yourself)",
+  "q.other_items.option.roth_ira_contribution": "Money put into a Roth IRA",
   "q.other_items.option.hsa_contribution": "Money you put into a health savings account (HSA) yourself",
   "q.other_items.option.military_or_performer_expenses":
     "Work costs as a reservist, performing artist or fee-basis official, or a military move",
@@ -357,6 +363,18 @@ export const returnQuestions = {
   "q.other_items.option.first_home_credit_repayment": "Repaying the 2008 first-time homebuyer credit",
   "q.other_items.option.incentive_stock_options": "Exercised incentive stock options (ISO)",
   "q.other_items.option.other_credit_or_tax": "Any other credit or tax",
+  "q.itemized_refund_year.name": "The year of the state refund",
+  "q.itemized_refund_year.prompt": "Did your federal return for the year of that state tax refund itemize deductions?",
+  "q.itemized_refund_year.help":
+    "The answer is yes if Schedule A was with that return. That is common on Form 1040-NR. If you took the standard deduction, the answer is no.",
+  "q.itemized_refund_year.why": "A state tax refund counts as income only if you deducted that tax before.",
+  "q.foreign_pay_for_us_work.name": "Pay from abroad for work in the US",
+  "q.foreign_pay_for_us_work.prompt":
+    "Was any of the income from outside the US pay for work you did while you were in the US?",
+  "q.foreign_pay_for_us_work.help":
+    "It counts where you were when you worked, not where the employer or the bank account is.",
+  "q.foreign_pay_for_us_work.why":
+    "A nonresident is usually not taxed here on income from abroad, but pay for work done in the US counts.",
 
   // Amounts behind an answer
   "q.estimated_tax_paid.name": "Federal tax you prepaid",

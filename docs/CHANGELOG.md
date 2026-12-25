@@ -566,6 +566,10 @@ person checks, signs and files.
     it was $550 too little tax on $2,500 of interest.
   - *The signed statement of a couple with a nonresident spouse* goes only with the first joint return. The check of a sent
     return asked whether this return had it, and an honest no made it work out a separate return, $7,724 more in one example.
+  - *No stop where nothing changes*: a state tax refund for a year without itemized deductions, money put into a Roth IRA, and for
+    a nonresident income from abroad and the interest on a car loan of 2025. Each has a note.
+  - *New among the other items*: large gifts from people abroad, which need Form 3520, and a registered domestic partner in
+    California, Nevada or Washington, where half of the pay of both can count.
   - *Unlisted end of the questions entry*
 
 ### Not in this release

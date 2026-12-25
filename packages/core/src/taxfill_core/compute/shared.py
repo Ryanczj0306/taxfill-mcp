@@ -24,7 +24,7 @@ from taxfill_core.schedule_a import ScheduleAParams, _year_rules  # Private in c
 __all__ = [
     "NO_FIGURES", "PAYMENTS", "SAME_DOCUMENT", "ask_for_w2", "born_65", "boxes", "check_box14_state", "check_box14_told", "check_documents",
     "check_payments", "check_paystubs", "check_savers_credit", "child_of_another", "check_words", "eic_age", "eic_in_reach", "entered", "excess_social_security",
-    "foreign_accounts", "main_home_in_us", "no_state_tax", "no_state_tax_notes", "refund_or_owed", "refuse_item", "refundable_credits", "sale_day",
+    "foreign_accounts", "main_home_in_us", "no_state_tax", "no_state_tax_notes", "refund_or_owed", "check_state_refund", "item_notes", "refuse_item", "refundable_credits", "sale_day",
     "stock_pay",
     "schedule_a_figures", "senior_deduction", "standard_deduction", "state_tax_boxes", "student_time", "taxes_on_wages",
     "work_authorization",
@@ -55,7 +55,7 @@ def boxes(documents: Iterable[FactDocument], *names: str) -> dict[tuple[str, str
 SAME_DOCUMENT: dict[str, tuple[tuple[str, ...], tuple[str, ...]]] = {
     "W-2": (("1", "2", "3", "4", "5", "6"), ()),
     "1042-S": (("2", "7a"), ("1",)),
-    "1098-E": (("1",), ()),
+    "1098-E": (("1",), ()), "1099-G": (("2",), ()),
     "1098-T": (("1", "5"), ()),
     "1099-B": (("1d", "1e", "1g"), ("1a", "1b", "1c")),
     "1099-DIV": (("1a", "1b", "2a", "3", "4", "12"), ()),
@@ -185,12 +185,40 @@ def eic_age(year: int, born: date | None) -> bool:
     return born is not None and date.fromisoformat(age["born_after"]) < born < date.fromisoformat(age["born_before"])
 
 
+_REASONS = {  # of their own: a home that was sold many do not take for income, and half of a partner's pay nobody expects
+    "property_sale": "property_sale_not_covered", "registered_partner": "community_property_not_covered"}
+
+
 def refuse_item(check: Check, item: str) -> None:
-    """The sale of a home has a reason of its own: many do not take it for income."""
-    if item == "property_sale":
-        check.refuse("property_sale_not_covered")
-    else:
+    """Refuse a ticked item, unless it leaves the return as it is; then ``item_notes`` has a word on it."""
+    if item in _REASONS:
+        check.refuse(_REASONS[item])
+    elif item != "state_tax_refund" and item not in _HARMLESS:  # ``check_state_refund`` asks about the first
         check.refuse("item_not_covered", item=item)
+
+
+_HARMLESS = {"roth_ira_contribution": "roth_ira_changes_nothing", "gift_from_abroad": "form_3520_due"}
+
+
+def _state_refund(facts: ReturnFacts) -> bool:
+    return "state_tax_refund" in (facts.answers.get(f"{ME}.other_items") or ()) or any(
+        money(d, "2") for d in facts.documents if d.kind == "1099-G")
+
+
+def check_state_refund(check: Check) -> None:
+    """"None of your refund is taxable if, in the year you paid the tax, you ... didn't itemize deductions" (Instructions for
+    Form 1040 (2025), p. 88). A nonresident with state tax nearly always did."""
+    if _state_refund(check.facts) and check.need("itemized_refund_year"):
+        check.refuse("item_not_covered", item="state_tax_refund")
+
+
+def item_notes(facts: ReturnFacts) -> list[Note]:
+    """Gifts from abroad: "More than $100,000 from a nonresident alien individual or a foreign estate" (Instructions for Form
+    3520 (Rev. December 2025), p. 2), of a U.S. person only."""
+    ticked = facts.answers.get(f"{ME}.other_items") or ()
+    out = [code for item, code in _HARMLESS.items() if item in ticked and (item != "gift_from_abroad" or facts.form == "1040")]
+    out += ["state_refund_not_taxed"] if _state_refund(facts) else []
+    return [Note(code=code) for code in out]
 
 
 def stock_pay(check: Check, documents: Iterable[FactDocument]) -> dict[str, Decimal]:
@@ -212,7 +240,7 @@ def child_of_another(check: Check) -> bool | None:
 def check_savers_credit(check: Check, documents: Iterable[FactDocument], person: str, agi: int) -> None:
     """Form 8880 is not worked: refuse when it would give a credit. The caller knows whether any tax is left for it."""
     rule, born = law(check.facts.year).credits.savers_credit, check.facts.answers.get(f"{person}.birth_date")
-    saved = any((a or 0) > 0 for d in documents if d.owner == person for _, code, a in w2.box12(d) if code in w2.DEFERRALS)
+    saved = "roth_ira_contribution" in (check.facts.answers.get(f"{ME}.other_items") or ()) or any((a or 0) > 0 for d in documents if d.owner == person for _, code, a in w2.box12(d) if code in w2.DEFERRALS)
     if saved and born and agi <= rule["agi_limit"][check.facts.filing_status] and (
             born <= date.fromisoformat(rule["not_born_after"])):
         if check.need("full_time_student", person) is False:

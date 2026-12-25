@@ -138,7 +138,7 @@ export const checkup = {
   "problem.spouse_not_resident_all_year":
     "Your spouse was not a tax resident for all of the year. A joint return then needs a special choice that TaxFill does not work out.",
   "problem.community_property_not_covered":
-    "In a community property state, each spouse can have to report half of the other’s pay. TaxFill does not work that split out.",
+    "In a community property state, each spouse or registered domestic partner can have to report half of the other’s pay. TaxFill does not work that split out.",
   "problem.itemizing_may_be_larger":
     "The costs you entered may come to more than the standard deduction. TaxFill cannot tell yet, so it shows no figure. Fill in the amounts of those costs.",
   "problem.itemized_deductions_not_covered":
@@ -336,6 +336,14 @@ export const checkup = {
     "Someone claims you as a dependent, so you cannot deduct student loan interest.",
   "note.student_loan_of_another":
     "Interest on a student loan that is not in your name is left out here. The person who has to pay the loan back may be able to deduct it, as if they had paid it themselves.",
+  "note.roth_ira_changes_nothing":
+    "Money you put into a Roth IRA is not deducted, so the figures stay the same. With a high income, less or nothing may be put in. TaxFill does not check that limit.",
+  "note.form_3520_due":
+    "A gift or inheritance from people outside the US is not taxed here, but above $100,000 in a year it has to be reported on Form 3520. It is sent separately, by the due date of your return. The penalty for leaving it out can reach 25% of the gift.",
+  "note.state_refund_not_taxed":
+    "The refund of state income tax is left out of your income, because you did not itemize deductions for that year.",
+  "note.foreign_income_not_taxed_here":
+    "Your income from outside the US is left out. A nonresident is usually not taxed on it here.",
   "note.student_loan_interest_not_on_separate_return":
     "Student loan interest cannot be deducted on a separate return of a married person.",
   "note.student_loan_interest_not_allowed":

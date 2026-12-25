@@ -6,6 +6,7 @@ const GROUPS = {
   common: [
     "self_employment", "interest_or_dividends", "investment_sales", "digital_assets", "unemployment", "state_tax_refund",
     "taxable_scholarship", "foreign_income", "overtime_pay", "tip_income", "student_loan_interest", "ira_contribution",
+    "roth_ira_contribution",
     "hsa_contribution", "education_costs",
   ],
   work: [
@@ -17,7 +18,7 @@ const GROUPS = {
     "social_security", "retirement_distribution", "disability_pension", "retirement_savings_distribution",
     "early_retirement_withdrawal",
   ],
-  other_money: ["gambling_or_prizes", "alimony", "cancelled_debt", "other_income"],
+  other_money: ["gambling_or_prizes", "alimony", "cancelled_debt", "gift_from_abroad", "registered_partner", "other_income"],
   home: [
     "car_loan_interest", "casualty_or_disaster_loss", "adoption", "home_energy", "clean_vehicle", "household_employee",
     "first_home_credit_repayment",

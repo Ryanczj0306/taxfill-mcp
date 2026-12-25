@@ -267,6 +267,9 @@ export const returnQuestions: Record<keyof typeof english, string> = {
   "q.other_items.option.digital_assets": "卖出、交换、收到或花掉过加密货币等数字资产",
   "q.other_items.option.rental_or_royalty": "租金或版税",
   "q.other_items.option.property_sale": "卖过房子、土地或其他财产，在美国或国外都算",
+  "q.other_items.option.gift_from_abroad": "从美国以外的人那里收到赠与或遗产，合计超过 10 万美元",
+  "q.other_items.option.registered_partner":
+    "有登记的同居伴侣（Registered domestic partner），并且住在加州、内华达州或华盛顿州",
   "q.other_items.option.partnership_estate_or_trust": "来自合伙企业、S 类公司、遗产或信托的收入（Schedule K-1）",
   "q.other_items.option.unemployment": "失业救济金",
   "q.other_items.option.state_tax_refund": "州所得税的退税",
@@ -279,6 +282,7 @@ export const returnQuestions: Record<keyof typeof english, string> = {
   "q.other_items.option.alimony": "按 2019 年以前的协议付出或收到的配偶赡养费",
   "q.other_items.option.cancelled_debt": "被免除的债务",
   "q.other_items.option.foreign_income": "美国以外的收入",
+  "q.other_items.option.foreign_income.hint": "国外银行的利息也算。",
   "q.other_items.option.inmate_wages": "服刑期间工作的报酬",
   "q.other_items.option.clergy_or_church_wages": "神职人员的报酬，或教会发的工资",
   "q.other_items.option.medicaid_waiver_payments": "居家照护的 Medicaid waiver 补助",
@@ -291,7 +295,8 @@ export const returnQuestions: Record<keyof typeof english, string> = {
   "q.other_items.option.car_loan_interest": "新车贷款的利息",
   "q.other_items.option.student_loan_interest": "学生贷款的利息",
   "q.other_items.option.educator_expenses": "在中小学或幼儿园任教，自己掏钱买的教学用品",
-  "q.other_items.option.ira_contribution": "存进 IRA（自己开的退休账户）的钱",
+  "q.other_items.option.ira_contribution": "存进传统 IRA（Traditional IRA，自己开的退休账户）的钱",
+  "q.other_items.option.roth_ira_contribution": "存进 Roth IRA 的钱",
   "q.other_items.option.hsa_contribution": "自己存进医疗储蓄账户（HSA）的钱",
   "q.other_items.option.military_or_performer_expenses":
     "预备役军人、演艺人员或按次收费的政府人员的工作支出，或军人搬家的费用",
@@ -308,6 +313,15 @@ export const returnQuestions: Record<keyof typeof english, string> = {
   "q.other_items.option.first_home_credit_repayment": "偿还 2008 年的首次购房抵免",
   "q.other_items.option.incentive_stock_options": "行使了激励性股票期权（ISO）",
   "q.other_items.option.other_credit_or_tax": "其他任何抵免或税",
+  "q.itemized_refund_year.name": "州税退税对应的年份",
+  "q.itemized_refund_year.prompt": "这笔州税退税对应的那一年，你的联邦报税表用的是分项扣除吗？",
+  "q.itemized_refund_year.help":
+    "如果那年的报税表附了 Schedule A，就选“是”，报 Form 1040-NR 的人常常是这样。如果用的是标准扣除，选“否”。",
+  "q.itemized_refund_year.why": "只有以前扣除过这笔州税，退回来的钱才算收入。",
+  "q.foreign_pay_for_us_work.name": "在美国工作、国外付的报酬",
+  "q.foreign_pay_for_us_work.prompt": "这些美国以外的收入里，有没有你人在美国时工作的报酬？",
+  "q.foreign_pay_for_us_work.help": "看的是工作时你人在哪里，不看雇主或银行账户在哪里。",
+  "q.foreign_pay_for_us_work.why": "非税务居民的国外收入一般不用在美国交税，但在美国工作的报酬要算。",
 
   // Amounts behind an answer
   "q.estimated_tax_paid.name": "预缴的联邦税",

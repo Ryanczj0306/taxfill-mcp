@@ -125,7 +125,7 @@ export const checkup: Record<keyof typeof english, string> = {
   "problem.spouse_not_resident_all_year":
     "你的配偶不是全年都是税务居民。这种情况下合报需要作一项特别的选择，TaxFill 不计算。",
   "problem.community_property_not_covered":
-    "在夫妻共同财产州（Community property state），双方可能要各自申报对方工资的一半。TaxFill 不计算这种拆分。",
+    "在夫妻共同财产州（Community property state），夫妻或登记的同居伴侣可能要各自申报对方工资的一半。TaxFill 不计算这种拆分。",
   "problem.itemizing_may_be_larger":
     "你填的支出加起来可能比标准扣除更多。TaxFill 还不能确定，所以不显示数字。请填写这些支出的金额。",
   "problem.itemized_deductions_not_covered": "按这些金额，TaxFill 算不出分项扣除（Itemized deductions，Schedule A）。",
@@ -300,6 +300,12 @@ export const checkup: Record<keyof typeof english, string> = {
   "note.student_loan_interest_not_for_a_dependent": "有人把你报成了受抚养人，所以你不能扣除学生贷款利息。",
   "note.student_loan_of_another":
     "不在你名下的学生贷款，利息没有算进来。负责还贷款的那个人也许可以扣除，就像是自己付的一样。",
+  "note.roth_ira_changes_nothing":
+    "存进 Roth IRA 的钱不能扣除，所以数字不变。收入高的人能存的数额会减少，甚至不能存。TaxFill 不检查这个上限。",
+  "note.form_3520_due":
+    "从美国以外的人那里收到的赠与或遗产在这里不用交税，但一年超过 10 万美元时，要用 Form 3520 申报。这份表单独寄出，截止日期和报税表相同。不申报的罚款最高可达金额的 25%。",
+  "note.state_refund_not_taxed": "州所得税的退税没有算进收入，因为那一年你没有用分项扣除。",
+  "note.foreign_income_not_taxed_here": "你在美国以外的收入没有算进来。非税务居民的这类收入一般不用在美国交税。",
   "note.student_loan_interest_not_on_separate_return": "夫妻分报时不能扣除学生贷款利息。",
   "note.student_loan_interest_not_allowed":
     "你税表上的学生贷款利息在这里没有扣除，因为这份报税表不允许。非税务居民要有美国的工资才能扣除，已婚的人则不能扣除。",

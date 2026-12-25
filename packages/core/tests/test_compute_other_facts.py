@@ -70,3 +70,51 @@ def test_the_loan_of_somebody_else_of_a_nonresident():
     assert done.outcome.amount == 720 and "student_loan_of_another" in {n.code for n in done.notes}
     del given.answers["l.loan_in_own_name"]
     assert abroad.codes(given) == {"loan_in_own_name"}
+
+
+# ── items that leave the return as it is, or stop with a reason ──────────────
+WORKER = w2("110000", "15000")  # 110,000 - 15,750 = 94,250: 5,578.50 + 22% x (94,275 - 48,475) = 15,654.50
+
+
+def noted(done):
+    return {n.code for n in done.notes}
+
+
+def test_a_state_tax_refund_counts_only_after_itemizing():
+    refund = form("1099-G", b2="800")
+    for given in (facts(WORKER, other_items=["state_tax_refund"]), facts(WORKER, refund), on_opt(other_items=["state_tax_refund"])):
+        assert abroad.codes(given) == {"itemized_refund_year"}
+        given.answers["taxpayer.itemized_refund_year"] = False
+        done = compute_return(given)
+        assert "state_refund_not_taxed" in noted(done) and done.outcome.amount == (655 if given.form == "1040" else 720)
+        given.answers["taxpayer.itemized_refund_year"] = True
+        assert codes(given) == {"item_not_covered"}
+    assert codes(facts(WORKER, form("1099-G", b1="800", b2="800"), itemized_refund_year=False)) == {"box_not_covered"}
+
+
+def test_a_roth_ira_and_a_gift_from_abroad():
+    done = compute_return(facts(WORKER, other_items=["roth_ira_contribution", "gift_from_abroad"]))
+    assert done.outcome.amount == 655 and {"roth_ira_changes_nothing", "form_3520_due"} <= noted(done)
+    assert "form_3520_due" not in noted(compute_return(on_opt(other_items=["gift_from_abroad"])))
+    # With little income the money in a Roth IRA can bring the saver's credit, which is not worked.
+    assert codes(facts(w2("30000", "2000"), other_items=["roth_ira_contribution"], full_time_student=False)) == {
+        "savers_credit_may_be_due"}
+
+
+def test_a_registered_partner_shares_the_pay():
+    assert codes(facts(WORKER, other_items=["registered_partner"])) == {"community_property_not_covered"}
+
+
+def test_income_from_abroad_of_a_nonresident():
+    given = on_opt(other_items=["foreign_income"])
+    assert abroad.codes(given) == {"foreign_pay_for_us_work"}
+    given.answers["taxpayer.foreign_pay_for_us_work"] = False
+    done = compute_return(given)
+    assert done.outcome.amount == 720 and "foreign_income_not_taxed_here" in noted(done)
+    given.answers["taxpayer.foreign_pay_for_us_work"] = True
+    assert codes(given) == {"item_not_covered"}
+
+
+def test_a_car_loan_of_a_nonresident():
+    done = compute_return(on_opt(other_items=["car_loan_interest"]))
+    assert done.outcome.amount == 720 and "deductions_not_allowed_for_nonresident" in noted(done)

@@ -618,6 +618,11 @@ Rules
   `sales_not_covered {documents}`, `schedule_b_not_covered`, `separated_spouse_care_not_covered`,
   `spouse_not_resident_all_year`, `student_or_disabled_spouse_not_covered {person}`, `tips_beyond_box_7_not_covered
   {person}`, `tips_over_wage_base_not_covered {person}`, `too_many_payers_not_covered`, `unlisted_child_not_covered`.
+- **Ticked items that do not stop**: `state_tax_refund` (or Form 1099-G box 2) asks `itemized_refund_year`, and a no leaves it out
+  with the note `state_refund_not_taxed`. `roth_ira_contribution` and `gift_from_abroad` bring the notes
+  `roth_ira_changes_nothing` and `form_3520_due` (the last on Form 1040 only). On Form 1040-NR `foreign_income` asks
+  `foreign_pay_for_us_work`, and a no brings `foreign_income_not_taxed_here`. `registered_partner` stops with
+  `community_property_not_covered`.
 - **Employer stock**: with sales, `sold_employer_stock`, and after a yes `stock_pay_not_in_cost` of each Form 1099-B, kept under
   `"<document id>.stock_pay_not_in_cost"`: the pay on Form W-2 that box 1e leaves out. An answer in words that another program
   stored in `employer_stock_sales` settles the first.

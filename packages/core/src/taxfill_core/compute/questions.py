@@ -26,9 +26,10 @@ OTHER_ITEMS = (
     "digital_assets", "rental_or_royalty", "partnership_estate_or_trust", "unemployment", "state_tax_refund",
     "social_security", "retirement_distribution", "disability_pension", "taxable_scholarship", "gambling_or_prizes",
     "alimony", "cancelled_debt", "foreign_income", "inmate_wages", "clergy_or_church_wages", "medicaid_waiver_payments",
-    "property_sale", "other_income", "capital_loss_carryover",
+    "property_sale", "registered_partner", "gift_from_abroad", "other_income", "capital_loss_carryover",
     # deductions
     "overtime_pay", "tip_income", "car_loan_interest", "student_loan_interest", "educator_expenses", "ira_contribution",
+    "roth_ira_contribution",
     "hsa_contribution", "military_or_performer_expenses", "casualty_or_disaster_loss",
     # credits and other taxes
     "education_costs", "adoption", "home_energy", "clean_vehicle", "foreign_tax_paid", "retirement_savings_distribution",
@@ -100,6 +101,9 @@ QUESTIONS: tuple[Question, ...] = (
     # Employer stock among the sales, and of one Form 1099-B the pay on Form W-2 that box 1e leaves out; the person is its id.
     Question("sold_employer_stock", "yes_no", (True, False)),
     Question("stock_pay_not_in_cost", "money", (Decimal("0.00"),)),
+    # Beside a refund of state income tax: the return of the year that tax was for had itemized deductions.
+    Question("itemized_refund_year", "yes_no", (True, False)),
+    Question("foreign_pay_for_us_work", "yes_no", (True, False)),  # of a nonresident, beside income from outside the U.S.
     Question("loan_in_own_name", "yes_no", (True, False)),  # of one Form 1098-E: the filer has to pay the loan back
     Question("eic_child_of_another", "yes_no", (True, False)),
     # After a yes: that person has to file, or files for more than a refund of withheld or estimated tax. Else it is a no.

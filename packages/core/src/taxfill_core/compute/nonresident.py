@@ -86,7 +86,7 @@ _COLUMNS = {Decimal("0.10"): "a", Decimal("0.15"): "b", Decimal("0.30"): "c"}
 _SLIP = frozenset({"1", "2", "3a", "3b", "4a", "7a", "10", "13b"})
 WAGE_DOCUMENTS: dict[str, frozenset[str] | None] = {
     "W-2": w2.BOXES, "1042-S": _SLIP, "1098-E": frozenset({"lender_name", "1"}), "1095-B": ANY_BOX, "1095-C": ANY_BOX,
-    "paystub": ANY_BOX, "1098-T": ANY_BOX,
+    "paystub": ANY_BOX, "1098-T": ANY_BOX, "1099-G": frozenset({"payer_name", "2"}),
 }
 # What a nonresident, for all of the year or a part, tells about school in vain.
 SCHOOL_FORM, SCHOOL_COSTS = "1098-T", "education_costs"
@@ -137,7 +137,7 @@ ANSWERS = frozenset({
     "itemizable_items", "itemized_amounts", *PAYMENTS, *PAYMENTS.values(), "w2_box14", "full_time_student",
     "treaty_exemption", *(q.id for q in QUESTIONS), "student_arrival_in_time", "ssn_valid_for_work", "main_home_in_us", "eic_child_of_another", "eic_other_has_to_file",
     "eic_disallowed_before", "citizen_or_work_authorized", "citizen_or_qualified_alien", *_OF_THE_CHOICE, *SCHOOL_ANSWERS,
-    "loan_in_own_name", "sold_employer_stock", "stock_pay_not_in_cost",
+    "itemized_refund_year", "foreign_pay_for_us_work", "loan_in_own_name", "sold_employer_stock", "stock_pay_not_in_cost",
 })
 
 
@@ -560,8 +560,12 @@ def check(c: Check, *, investments: bool) -> None:
         if item == "student_loan_interest":  # worked from Form 1098-E
             if not _of(facts, "1098-E"):
                 c.add("missing", "document_missing", document_kind="1098-E", owner=ME)
-        elif item != SCHOOL_COSTS:
-            shared.refuse_item(c, item)
+        elif item == "foreign_income":  # pay for work in the U.S. counts, whoever paid it
+            if c.need("foreign_pay_for_us_work"):
+                c.refuse("item_not_covered", item=item)
+        elif item != SCHOOL_COSTS and not (item == "car_loan_interest" and facts.year == 2025):
+            shared.refuse_item(c, item)  # Instructions for Form 1040-NR (2025), Part IV: no deduction for car loan interest
+    shared.check_state_refund(c)
     shared.check_payments(c)
     shared.check_box14_told(c, documents)
     shared.check_box14_state(c, documents)
@@ -1023,7 +1027,8 @@ def _deductions(s: Sheet, facts: ReturnFacts, notes: list[Note]) -> None:
     if state_tax_left_out(facts) and (way.itemizes or not itemized):
         notes.append(Note(code="state_tax_on_exempt_wages_left_out"))
     items = _says(facts, "itemized_amounts") or {}
-    if any(items.get(k) for k in ("real_estate_tax", "personal_property_tax", "mortgage_interest", "medical")):
+    if any(items.get(k) for k in ("real_estate_tax", "personal_property_tax", "mortgage_interest", "medical")) or (
+            "car_loan_interest" in (_says(facts, "other_items") or ())):
         notes.append(Note(code="deductions_not_allowed_for_nonresident"))
     # Said where Schedule A is the way, or would be with these amounts.
     if _way(s, facts, itemized + sum(a for *_, a in shared.no_state_tax(_of(facts, "W-2"))), not_public).itemizes:
@@ -1254,7 +1259,9 @@ def _more_notes(facts: ReturnFacts, owed: int, notes: list[Note]) -> None:
         add("interest_not_taxed")
     if facts.dependents and not _claims_dependents(facts):
         add("dependents_not_allowed_for_nonresident")
-    notes += school_notes(facts)
+    notes += [*school_notes(facts), *shared.item_notes(facts)]
+    if "foreign_income" in (_says(facts, "other_items") or ()):
+        add("foreign_income_not_taxed_here")
     choice = (facts.residency.result or {}).get("first_year_choice") or {}
     if choice.get("available") and _says(facts, "first_year_choice") is None:
         add("first_year_choice_available")

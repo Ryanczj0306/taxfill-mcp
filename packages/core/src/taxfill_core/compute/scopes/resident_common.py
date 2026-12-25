@@ -56,6 +56,7 @@ def _start(w: Work, w2s: list[Any]) -> dict[str, Decimal]:
     for item in w.need("other_items") or ():
         if item not in _ITEMS:
             shared.refuse_item(w.check, item)
+    shared.check_state_refund(check)
     shared.check_payments(check)
     shared.check_box14_told(check, w2s)
     resident_treaty.check_treaty(check, worked=True)
@@ -176,6 +177,7 @@ def _finish(w: Work) -> ComputedReturn:
         w.note("underpayment_penalty_not_figured")
     if told := resident_treaty.treaty_note(w.facts):
         w.note(told)
+    w.notes += shared.item_notes(w.facts)
     return ComputedReturn(
         year=w.year, form="1040", filing_status=w.status, scope_id=SCOPE.id, forms=s.forms, boxes=s.boxes, entries=w.entries,
         not_due=s.not_due, notes=w.notes, outcome=outcome)
@@ -213,7 +215,7 @@ SCOPE = Scope(
     id="resident_common", order=20, matches=_matches, check=_check, compute=_compute,
     documents={
         "W-2": w2.BOXES | {"7", "10", "14b"}, "1095-B": ANY_BOX, "1095-C": ANY_BOX, "paystub": ANY_BOX, **investments.DOCUMENTS,
-        "1098-E": frozenset({"lender_name", "1"}), "1098-T": frozenset({"filer_name", "1", "5", "7"}),
+        "1099-G": frozenset({"payer_name", "2"}), "1098-E": frozenset({"lender_name", "1"}), "1098-T": frozenset({"filer_name", "1", "5", "7"}),
     },
     answers=base.SCOPE.answers | ANSWERS | {"child_care", "sold_employer_stock", "stock_pay_not_in_cost", "loan_in_own_name"}, questions=QUESTIONS,
 )

@@ -251,10 +251,12 @@
     "box",
     "document_id"
    ],
+   "foreign_income_not_taxed_here": [],
    "foreign_tax_credit_not_claimed": [],
    "foreign_tax_over_the_tax_is_lost": [
     "amount"
    ],
+   "form_3520_due": [],
    "form_8843_goes_with_it": [],
    "form_8938_not_checked": [],
    "gains_not_from_us_sources": [],
@@ -288,6 +290,7 @@
    "projected_from_paystub": [
     "documents"
    ],
+   "roth_ira_changes_nothing": [],
    "sales_tax_not_considered": [],
    "schedule_eic_needed": [],
    "schedule_oi_open": [
@@ -305,6 +308,7 @@
    ],
    "social_security_withheld_while_exempt": [],
    "spouse_must_itemize_too": [],
+   "state_refund_not_taxed": [],
    "state_tax_on_exempt_wages_left_out": [],
    "student_loan_interest_not_allowed": [],
    "student_loan_interest_not_for_a_dependent": [],
@@ -1366,6 +1370,12 @@
    "stored": true
   },
   {
+   "id": "foreign_pay_for_us_work",
+   "control": "yes_no",
+   "options": [],
+   "stored": true
+  },
+  {
    "id": "foreign_shares_held_16_days",
    "control": "yes_no",
    "options": [],
@@ -1482,6 +1492,12 @@
     "medical",
     "other"
    ],
+   "stored": true
+  },
+  {
+   "id": "itemized_refund_year",
+   "control": "yes_no",
+   "options": [],
    "stored": true
   },
   {
@@ -1642,6 +1658,8 @@
     "clergy_or_church_wages",
     "medicaid_waiver_payments",
     "property_sale",
+    "registered_partner",
+    "gift_from_abroad",
     "other_income",
     "capital_loss_carryover",
     "overtime_pay",
@@ -1650,6 +1668,7 @@
     "student_loan_interest",
     "educator_expenses",
     "ira_contribution",
+    "roth_ira_contribution",
     "hsa_contribution",
     "military_or_performer_expenses",
     "casualty_or_disaster_loss",
@@ -1968,6 +1987,8 @@
   "clergy_or_church_wages",
   "medicaid_waiver_payments",
   "property_sale",
+  "registered_partner",
+  "gift_from_abroad",
   "other_income",
   "capital_loss_carryover",
   "overtime_pay",
@@ -1976,6 +1997,7 @@
   "student_loan_interest",
   "educator_expenses",
   "ira_contribution",
+  "roth_ira_contribution",
   "hsa_contribution",
   "military_or_performer_expenses",
   "casualty_or_disaster_loss",
@@ -4307,6 +4329,7 @@
   "1098-T",
   "1099-B",
   "1099-DIV",
+  "1099-G",
   "1099-INT",
   "1099-MISC",
   "W-2",
