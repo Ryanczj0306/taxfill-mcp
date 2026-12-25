@@ -304,7 +304,7 @@ def spouse_residency(profile: Profile, interview: Interview, year: int) -> Liter
 
 def spouse_us_person(profile: Profile, interview: Interview, year: int) -> bool | None:
     """The spouse is a citizen, or had a green card by the end of ``year``. None: not married, or not answered."""
-    if not _married_for_year(profile, year):
+    if not married_for_year(profile, year):
         return None
     spouse = profile.household.spouse if profile.household is not None else None
     us = _value(spouse.us_person) if spouse is not None else None

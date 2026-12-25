@@ -642,7 +642,8 @@ person checks, signs and files.
     $80,000 of wages and one child $3,775 back in 2025 instead of $1,145 as Married filing separately. For parents who did live
     apart and had school costs, the question about the spouse's residency came back after every answer. Now there is a figure.
   - *A spouse who died before turning 65* counted as 65, by the year of birth alone. The day is now asked for when it decides.
-  - *A spouse who died after the end of the year* made somebody single who was married for the whole year.
+  - *A spouse who died after the end of the year* made somebody single who was married for the whole year. The citizenship of that
+    spouse counts too, for the two more months that people abroad have to file.
 
   What to do: open the check again. It works everything out anew and asks what is missing. Somebody without a family is asked
   nothing more, with one exception: a student or another person who counts as somebody's child for the EIC is asked whether that

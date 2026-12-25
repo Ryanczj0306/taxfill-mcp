@@ -15,6 +15,7 @@ import pytest
 
 from hand_cases import ORDINARY
 from taxfill_core import calc
+from taxfill_core.checkup import known_facts
 from taxfill_core.compute import engine, people
 from taxfill_core.compute_return import compute_return, facts_from_workspace
 from taxfill_core.entered_documents import create_document
@@ -588,6 +589,18 @@ def test_a_spouse_who_died_after_the_year_was_married_in_it(tmp_path, year, back
     # 80,000 joint: 48,500 -> 2,385 + 12% x 24,650 = 5,343, row 5,346. 2026: 47,800 -> 2,480 + 2,760 = 5,240, row 5,243.
     given = person(year=year, wages=80000, marital="widowed", spouse_death_year=year + 1, spouse_born="1980-11-20", status="married_filing_jointly")
     assert worked(tmp_path, given)[1] == back
+
+
+@pytest.mark.parametrize("year", [2025, 2026])
+def test_a_spouse_who_died_after_the_year_was_a_citizen_in_it(tmp_path, year):
+    # "You were married at the end of 2025 and your spouse died in 2026 before filing a 2025 return": Instructions for Form 1040
+    # (2025), p. 13. The two more months abroad look at one of the couple (Pub. 54 (12-2025), p. 6): checkup.py, _two_months.
+    for marital, more in (("married", {}), ("widowed", {"spouse_death_year": year + 1})):
+        given = person(year=year, wages=60000, marital=marital, spouse="citizen", spouse_born="1991-01-01", visa=True,
+                       status="married_filing_jointly", **more)
+        _, _, ws = answered(tmp_path / marital, given)
+        known = known_facts(ws, today=DAY[year])
+        assert (known.married, known.spouse, known.spouse_us_person) == (True, "resident", True), marital
 
 
 @both(1775, 1849)
