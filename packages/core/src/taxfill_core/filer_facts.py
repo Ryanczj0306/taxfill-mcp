@@ -68,6 +68,7 @@ class FilerFacts(NamedTuple):
     tips: int = 0  # cash tips on the W-2s, all taken as qualified tips: a deduction on Schedule 1-A
     child_ssns: bool = False  # every dependent for whom that is not recorded has a Social Security number valid for work
     home: str | None = None  # whose federal poverty line the premium tax credit takes: alaska, hawaii, other; None: no home recorded
+    care_persons: int | None = None  # how many qualifying persons for care the profile leaves; None: it speaks against nobody
 
     def has_child(self, year: int) -> bool:
         """For the earned income credit a filer with a qualifying child: no limits of age, and an exception for separated
@@ -236,6 +237,22 @@ class FilerView:
         """The places of the children who did not live with you."""
         return tuple(i for i, d in enumerate(self.dependents) if lives_elsewhere(d, self.year))
 
+    @property
+    def care_persons(self) -> int | None:
+        """Form 2441, where a young child is listed who is no qualifying person: one who lived with the other parent (IRC
+        21(e)(5)), or who is no dependent for want of U.S. status (21(b)(1)(A), 152(b)(3)). Then the count of the others who
+        can be one: under 13 for a part of the year, disabled, or a relative who may be."""
+        household, year = self.profile.household, self.year
+        if not any(0 <= _age(d, year) <= 13 and can_be_a_child(d) and False in (d.lived_with_you, d.is_us_citizen_national_or_resident)
+                   for d in (household.dependents if household is not None else [])):
+            return None
+        return sum(d.lived_with_you is not False and (bool(d.permanently_disabled) or _age(d, year) <= 13 or not can_be_a_child(d))
+                   for d in self.dependents)
+
+    def _care_shared(self, facts: FilerFacts) -> bool:
+        """The recorded cost of care was also for a child who does not count, and nobody said how much of it."""
+        return 0 < (facts.care_persons or 0) < self.income.dependent_care_persons
+
     def _qualifies(self, status: str) -> list[bool | None]:
         """For everybody listed: a qualifying child of the earned income credit on your return of ``status``?"""
         filers = [_value(p, "dob") for p in self.people[:2 if status == _JOINT else 1]]
@@ -253,7 +270,7 @@ class FilerView:
         filers = self.people if status == _JOINT else (self.people[spouse],)
         claimable = _value(self.people[spouse], "claimed_as_dependent") is True and status != _JOINT
         facts = FilerFacts(claim=CLAIMABLE if claimable else NOBODY, blind=sum(_value(p, "blind") is True for p in filers),
-                           home=poverty_line_of(homes(self.profile, self.year)))
+                           home=poverty_line_of(homes(self.profile, self.year)), care_persons=self.care_persons)
         if spouse or not self.listed:   # the dependents are on your return
             return facts
         counted, at_home = ([on or on is None and open_too for on in found]
@@ -302,6 +319,8 @@ class FilerView:
         facts = self.facts(status)
         worse = facts._replace(left_out=self.away, wrong_age="eitc" in _amounts(point) and not facts.has_child(self.year) and (
             self.year == 2021 or any(_value(p, "dob") is None for p in self.people[:2 if status == _JOINT else 1])))
+        if self._care_shared(facts):
+            worse = worse._replace(care_persons=0)
         better = self.facts(status, ssns=True, open_too=True)._replace(tips=self._tips(status))
         if status == _JOINT:  # nobody can claim a person on a joint return, but for one filed to get withheld tax back
             if any(_value(p, "claimed_as_dependent") for p in self.people):
@@ -348,6 +367,17 @@ class FilerView:
                 text.append("The credit for a child who lived with the other parent is yours only if that parent signs Form "
                             f"8332 for {year} (IRC 152(e)). Without the form the estimate comes to {say(without)}. {_HELD}")
             notes += [" ".join(text)] * bool(text)
+        shared = self._care_shared(facts)
+        without_care = price(facts._replace(care_persons=0 if shared else None)).bottom
+        if facts.care_persons is not None and without_care != point.bottom:
+            notes.append(
+                f"The cost of care counts only for a child under 13 who lived with you for more than half of {year} and is a U.S. "
+                "citizen, national or resident, or for a disabled person in your home (IRC 21(b)(1) and (e)(5)). "
+                + ("Not everybody for whom you entered a cost is such a person. The estimate counts the cost as if it was for the "
+                   "others: enter only what you paid for them (dependent_care_expenses, dependent_care_persons). Without any it "
+                   f"comes to {say(without_care)}. {_HELD}" if shared else
+                   "Nobody recorded here is such a person, so this estimate has no child and dependent care credit"
+                   + ", and what an employer paid for care (W-2 box 10) is taxed" * any(c.taxed for c in point.care) + "."))
         possible = self._eic(status, ssns=True)
         foreign = [on for d, on, may in zip(self.listed, counted, possible)
                    if may is not False and d.is_us_citizen_national_or_resident is False]

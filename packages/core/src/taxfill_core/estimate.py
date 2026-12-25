@@ -394,7 +394,7 @@ def _care_exclusion(received: int, limit: int, costs: int, earned: list[int]) ->
     untaxed, why = min(
         (received, ""),
         (limit, f"at most ${limit:,} a year can stay untaxed on this return, or less if your plan allows less"),
-        (costs, f"the care cost ${costs:,}"),
+        (costs, f"the care cost ${costs:,}" if costs else "no cost of care counts here"),
         (lowest, f"the spouse who earned less earned ${lowest:,}" if len(earned) > 1 else f"you earned ${lowest:,}"),
         key=lambda bound: bound[0])
     return _Care(received, untaxed, why)
@@ -5204,7 +5204,9 @@ def _price(
             open_facts.add("care_earners")
             if "care_earners" in other_way:
                 earners.append(0)
-        if not costs:
+        if facts.care_persons == 0:
+            costs = 0
+        elif not costs:
             open_facts.add("care_costs")
             costs = 0 if "care_costs" in other_way else received
         elif costs < received:
@@ -5603,9 +5605,11 @@ def _price(
     # fact. MFS gets $0 by rule inside the op (also disclosed). 2021 (ARPA):
     # refundable per the pack flag — it joins the payments, not this bucket.
     dc_refundable = 0
+    care_persons = income.dependent_care_persons if facts.care_persons is None else min(
+        income.dependent_care_persons, facts.care_persons)
     if (
         income.dependent_care_expenses > 0
-        and income.dependent_care_persons > 0
+        and care_persons > 0
         and facts.claim < CLAIMABLE
         and pack_tax.dependent_care is not None
     ):
@@ -5628,7 +5632,7 @@ def _price(
                 dc_earned, dc_spouse_earned = earned, None
             dc = dependent_care_credit(
                 income.dependent_care_expenses,
-                income.dependent_care_persons,
+                care_persons,
                 dc_earned,
                 spouse_earned_income=dc_spouse_earned,
                 agi=max(0, agi),

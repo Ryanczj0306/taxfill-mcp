@@ -303,3 +303,47 @@ def test_the_earned_income_credit_asks_no_citizenship_of_a_child(year, tax, cred
     # A child who is no U.S. resident may well live abroad: an open home or number stays in the range.
     assert ask(ssn=True) == ask(ssn=None) == ask(ssn=None, lived_with_you=True) == ((without, without, with_it), True)
     assert ask(ssn=True, lived_with_you=False) == ask(ssn=False, lived_with_you=True) == ((without,) * 3, False)
+
+
+# ── the cost of care for a child who is no qualifying person ─
+@pytest.mark.parametrize("year, cost, without_form, with_form", [
+    # Single, wages 60,000, 6,000 withheld, a child of 5 who lives with the other parent. IRC 21(e)(5): such a child "shall not be
+    # treated as a qualifying individual with respect to the noncustodial parent"; Instructions for Form 2441 (2025), p. 2. The
+    # child tax credit needs Form 8332, so the low end is without it.
+    # 2025: 44,250, tax 5,075; 925, and 2,200 more. The estimate counted 20% of 3,000 = 600 as well.
+    (2025, 3_000, 925, 3_125),
+    # 2021: 47,450, tax 6,193; 193 owed, and 3,600 more. It counted 50% of 8,000 = 4,000 as well.
+    (2021, 8_000, -193, 3_407),
+])
+def test_care_counts_only_for_the_parent_with_whom_the_child_lives(year, cost, without_form, with_form):
+    def ask(*children, persons=1, **more):
+        return _estimate(_filer("single", *children), year, wages=60_000, federal_withholding=6_000,
+                         dependent_care_expenses=cost, dependent_care_persons=persons, **more)
+    away = _child(f"{year - 5}-05-05", lived_with_you=False)
+    est = ask(away)
+    assert _figures(est) == (without_form, with_form, with_form)
+    assert _says(est, "Nobody recorded here is such a person", "no child and dependent care credit")
+    # A brother of 7 at home: his cost counts. A cost for both counts as his, and the low end is without it.
+    home = _child(f"{year - 7}-05-05", lived_with_you=True)
+    his, theirs = ask(away, home), ask(away, home, persons=2)
+    assert his.point == theirs.point and theirs.low < his.low and not _says(his, "The cost of care counts only")
+    assert _says(theirs, "enter only what you paid for them", "The range holds that figure")
+
+
+def test_benefits_for_the_care_of_a_child_who_lives_elsewhere_are_taxed():
+    # Form 2441 (2025) line 16 asks for the costs of a qualifying person: none, so all of box 10 goes on Form 1040 line 1e.
+    # 65,000 - 15,750 = 49,250, tax 1,192.50 + 12% x 36,550 + 22% x 800 = 5,755 (Tax Table 49,250-49,300). 6,000 - 5,755 = 245,
+    # and 2,445 with the child tax credit. The point was 3,125 with the benefits untaxed.
+    est = _estimate(_filer("single", _child("2020-05-05", lived_with_you=False)), 2025, wages=60_000, federal_withholding=6_000,
+                    dependent_care_benefits=5_000)
+    assert _figures(est) == (245, 2_445, 2_445)
+    assert _says(est, "$5,000 of the $5,000", "no cost of care counts here") and not _says(est, "no cost is recorded")
+
+
+def test_care_of_a_child_who_is_no_dependent_brings_no_credit():
+    # IRC 21(b)(1)(A): "a dependent of the taxpayer (as defined in section 152(a)(1)) who has not attained age 13", and 152(b)(3)
+    # leaves out who is neither a U.S. citizen, national nor resident. 925 as above, and not 1,525.
+    child = _child("2020-05-05", lived_with_you=True, is_us_citizen_national_or_resident=False)
+    est = _estimate(_filer("single", child), 2025, wages=60_000, federal_withholding=6_000,
+                    dependent_care_expenses=3_000, dependent_care_persons=1)
+    assert _figures(est) == (925,) * 3 and _says(est, "Nobody recorded here is such a person")
