@@ -211,4 +211,4 @@ def test_a_spouse_without_a_recorded_number_is_not_sent_for_an_itin():
         est = _estimate(profile, 2025, **income)
         assert _says(est, record, only, "Form W-7")
         assert not _says(est, "requires applying for an ITIN") and not _says(est, "has no SSN/ITIN")
-    assert not _says(_estimate(_choice(None, spouse(tax_id="123-45-6781")), 2025, **income), record)
+    assert not _says(_estimate(_choice(None, spouse(tax_id="123-45-6780")), 2025, **income), record)
