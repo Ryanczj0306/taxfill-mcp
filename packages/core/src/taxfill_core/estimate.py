@@ -353,11 +353,17 @@ class W2Facts(BaseModel):
         """The pay with Medicare tax, box 5. Box 1 stands in when it was not given."""
         return self.box5 if "box5" in self.model_fields_set else self.box1
 
+    @property
+    def box5_missing(self) -> bool:
+        """Box 6 is given and box 5 is not: whether box 6 holds Additional Medicare Tax cannot be told."""
+        return bool(self.box6) and "box5" not in self.model_fields_set
+
     def coded(self, *codes: str) -> int:
         """The box 12 total for the given codes, in whole dollars (cents added first, then rounded)."""
         return irs_round(sum((e.amount for e in self.box12 if e.code.strip().upper() in codes), Decimal(0)))
 
 
+_NOT_IN_BOX_1 = ("D", "E", "F", "G", "S")   # deferrals before income tax, which bear Medicare tax (IRC 3121(v)(1)(A))
 _W2_402G_CODES = ("D", "E", "F", "S", "AA", "BB")   # IRC 402(g)(3) and 402A(c)(1) (w2_box12_codes.yaml)
 
 
@@ -460,6 +466,30 @@ def _box1_stands_in(person: "IncomeSnapshot", total: str, *boxes: str) -> bool:
     return person.wages > 0 and getattr(person, total) is None
 
 
+def _untold_box6(people: Iterable["IncomeSnapshot"], rate: Decimal) -> list[tuple[Decimal, Decimal]]:
+    """The forms with box 6 and without box 5 whose box 6 is more than ``rate`` of the Medicare wages that their other boxes
+    show, each as (box 6, those wages): at least boxes 3 and 7, or box 1 with what it leaves out and box 5 does not, the
+    deferrals of box 12. A dollar of difference is rounding."""
+    shown = [(w.box6, max(w.box3 + w.box7, w.box1 + sum(e.amount for e in w.box12 if e.code.strip().upper() in _NOT_IN_BOX_1)))
+             for p in people for w in p.w2s if w.box5_missing]
+    return [(box6, pay) for box6, pay in shown if box6 - rate * pay > 1]
+
+
+def _with_box5_from_box6(person: "IncomeSnapshot", rule: Any) -> "IncomeSnapshot":
+    """This person with each missing box 5 at the pay whose usual Medicare tax is box 6: 1.45%, and 0.9% more on what one
+    employer paid above $200,000 (IRC 3102(f)(1)). The same object if no such box is missing."""
+    rate, trigger = rule.regular_medicare_withholding_rate, rule.single_w2_filing_trigger
+    if rate is None or trigger is None or not any(w.box5_missing for w in person.w2s):
+        return person
+
+    def pay(box6: Decimal) -> Decimal:
+        over = box6 - rate * trigger
+        return Decimal(irs_round(box6 / rate if over <= 0 else trigger + over / (rate + rule.rate)))
+
+    forms = [w.model_copy(update={"box5": pay(w.box6)}) if w.box5_missing else w for w in person.w2s]
+    return person.model_copy(update={"w2s": forms, "medicare_wages": _w2_aggregates(forms)["medicare_wages"]})
+
+
 def _with_usual_withholding(person: "IncomeSnapshot", pack_tax: Any, children: int) -> "IncomeSnapshot":
     """This person with every box 4 and box 6 of Form W-2 that was not given at what the law takes from the pay: 6.2% up to the
     wage base, 1.45%, and 0.9% of what one employer paid above $200,000 (IRC 3101, 3102(f)); wages without forms count as one
@@ -480,7 +510,8 @@ def _with_usual_withholding(person: "IncomeSnapshot", pack_tax: Any, children: i
     ) if tax and box not in w.model_fields_set} for w in forms]
     if not any(missing):
         return person
-    forms = [w.model_copy(update=boxes) for w, boxes in zip(forms, missing)]
+    # With box 6 worked from the pay, that pay is box 5 too: the credit for what was withheld on top needs both.
+    forms = [w.model_copy(update=boxes | ({"box5": w.medicare_pay} if "box6" in boxes else {})) for w, boxes in zip(forms, missing)]
     totals = _w2_aggregates(forms)
     taxes = {k: totals[k] for k in ("ss_withheld_by_employer", "medicare_tax_withheld") if person.w2s or not getattr(person, k)}
     return person.model_copy(update=taxes | {"medicare_wages": totals["medicare_wages"], "w2s": forms if person.w2s else []})
@@ -3693,11 +3724,13 @@ def safe_harbor_inputs_from_estimate(estimate: "RefundEstimate") -> dict[str, in
 
 def _addmed_box_note(
     income: IncomeSnapshot, year: int, knowledge_dir, statuses: list[str], *, taxed: list[str], primary: str, withheld: bool,
+    box5_open: bool,
 ) -> str | None:
     """The Form 8959 disclosure (JF3, pitfall P-019): what was priced, whether box 1 stood in for box 5,
     and the box-6 credit. It fires when the tax is in a figure (``taxed``: the statuses that have it), when box 6 was
     given, or when box 1 stood in and box 1 plus the year's 402(g) deferral limit reaches the lowest threshold priced — a
-    deferrer's box 5 can cross it while box 1 does not, and the loss would otherwise be silent."""
+    deferrer's box 5 can cross it while box 1 does not, and the loss would otherwise be silent. ``box5_open``: what box 6 tells
+    of a missing box 5 moves the result, and the sentence on that open fact says what is not credited."""
     people = [income, *([income.spouse] if income.spouse is not None else [])]
     standin = [p for p in people if _box1_stands_in(p, "medicare_wages", "box5")]
     box6_given = any(p.medicare_tax_withheld for p in people)
@@ -3731,6 +3764,12 @@ def _addmed_box_note(
                 f" Box 1 is under the ${threshold:,} threshold, but box 1 plus the year's ${limit:,} 402(g) "
                 "deferral limit reaches it, so box 5 may cross it."
             )
+    rate = params.regular_medicare_withholding_rate
+    if not box5_open and rate is not None and (untold := _untold_box6(people, rate)):
+        text += (
+            f" Box 6 of {'a form' if len(untold) == 1 else f'{len(untold)} forms'} without box 5 (${_whole(b for b, _ in untold):,}) "
+            f"is more than 1.45% of the pay that the other boxes show (${_whole(pay for _, pay in untold):,}). Only box 5 tells "
+            "whether that is Additional Medicare Tax, so this estimate credits none of it.")
     if withheld:
         text += (
             " The Additional Medicare Tax your employers withheld — W-2 box 6 above \"your regular Medicare tax "
@@ -3808,6 +3847,10 @@ _OPEN_FACTS = {
     "w2_taxes":
         "The Social Security and Medicare tax taken from your pay (W-2 boxes 4 and 6) is not recorded, or not for every form. "
         "{w2_why} If {w2_if}, the result is {by}. Enter boxes 3 to 6 of every form (w2s).",
+    "w2_box5":
+        "Box 6 of a Form W-2 is given without box 5. Box 1 stands in for box 5 in the Additional Medicare Tax, and nothing of that "
+        "box 6 is credited. If box 6 is the usual Medicare tax (1.45%, and 0.9% more on what one employer paid above $200,000), box "
+        "5 follows from it and the result is {by}. Enter box 5 of every form (w2s).",
     "employer_names":
         "The credit for too much Social Security tax takes every Form W-2 without an employer's name as another employer. "
         "Only different employers can bring this credit: if one employer gave you several of these forms, the result is {by}. "
@@ -5562,6 +5605,14 @@ def _price(
         open_facts.add("w2_taxes")
         if "w2_taxes" in other_way:
             people = usual
+    if pack_tax.additional_medicare_tax is not None:
+        told = tuple(_with_box5_from_box6(person, pack_tax.additional_medicare_tax) for person in people)
+        if any(filled is not person for filled, person in zip(told, people)):
+            open_facts.add("w2_box5")
+            if "w2_box5" in other_way:
+                people = told
+                income = income.model_copy(update={
+                    "medicare_wages": sum(p.wages if p.medicare_wages is None else p.medicare_wages for p in people)})
     se_profit = 0  # Form 8959, the line for self-employment income: only the profits that owe the tax, no loss
     own_earned: list[int] = []  # each person's earned income, a loss included
     for i, person in enumerate(people):
@@ -6277,7 +6328,8 @@ def _price(
 
     # JF3: Additional Medicare Tax withholding — box 6 less "your regular Medicare tax withholding on
     # Medicare wages" (1.45% of box 5); "If zero or less, enter -0-" (Form 8959, 2025). It goes with
-    # federal income tax withholding on the 1040. Only the people who gave box 6 are in it.
+    # federal income tax withholding on the 1040. Only the people who gave box 6 are in it, and of their forms only those with
+    # box 5: box 1 leaves out deferrals that bear Medicare tax, so it cannot show that anything was withheld in excess.
     addmed_withheld = 0
     gave_box6 = [p for p in people if p.medicare_tax_withheld and p.medicare_wages is not None]
     if gave_box6:
@@ -6292,9 +6344,9 @@ def _price(
                 notes.add("addmed_withholding_not_priced")
         else:
             # "include cents when adding the amounts and round off only the total" (Instructions for Form 1040)
-            box6 = sum(w.box6 for p in gave_box6 for w in p.w2s) + sum(
-                sum(p.medicare_tax_withheld) for p in gave_box6 if not p.w2s)
-            box5 = sum(w.medicare_pay for p in gave_box6 for w in p.w2s) + sum(p.medicare_wages for p in gave_box6 if not p.w2s)
+            forms = [w for p in gave_box6 for w in p.w2s if "box5" in w.model_fields_set]
+            box6 = sum(w.box6 for w in forms) + sum(sum(p.medicare_tax_withheld) for p in gave_box6 if not p.w2s)
+            box5 = sum(w.box5 for w in forms) + sum(p.medicare_wages for p in gave_box6 if not p.w2s)
             # Form 8959 Part V line by line, as calc op form_8959 fills it: line 19 (box 6) and line 20 (box 5) are
             # whole dollars, line 21 is the rate times line 20 rounded, line 22 the difference, never below zero.
             regular = irs_round(Decimal(irs_round(Decimal(box5))) * rate)
@@ -6303,8 +6355,7 @@ def _price(
             # threshold) claims only what an employer withheld on top. The rounding of lines 19 and 21 alone is no such tax.
             rule = pack_tax.additional_medicare_tax
             trigger = rule.single_w2_filing_trigger if rule is not None else None
-            needs_8959 = needs_8959 or trigger is not None and any(
-                w.medicare_pay > trigger for p in gave_box6 for w in p.w2s)
+            needs_8959 = needs_8959 or trigger is not None and any(w.box5 > trigger for w in forms)
             if not needs_8959 and Decimal(box6) - Decimal(box5) * rate <= 1:
                 addmed_withheld = 0
             if addmed_withheld:
@@ -7897,6 +7948,7 @@ def estimate_refund(
                                    year, knowledge_dir, statuses, primary=primary,
                                    taxed=[s for s, r in outcomes.items()
                                           if any(ln.slot == "additional_medicare_tax" for ln in r.lines)],
+                                   box5_open=any("w2_box5" in r.open_facts for r in outcomes.values()),
                                    withheld="additional_medicare_withholding" in {
                                        ln.slot for r in outcomes.values() for ln in r.lines})
     if addmed_note is not None:

@@ -7,7 +7,7 @@ from __future__ import annotations
 from datetime import date
 
 import pytest
-from test_estimate_facts_dec23 import US, _child, _estimate, _figures, _filer, _says, _spouse
+from test_estimate_facts_dec23 import US, _amount, _child, _estimate, _figures, _filer, _says, _spouse
 
 from taxfill_core.estimate import IncomeSnapshot
 from taxfill_core.intake import intake_checklist
@@ -87,3 +87,43 @@ def test_the_intake_suggests_head_of_household_with_a_foster_child():
         asked = intake_checklist(_widowed(child, spouse_death_year=2024, maintained_home_for_dependent_child=True), tax_year=2025)
         question = next(q for q in asked.next_questions if q.id == "household.filing_status")
         assert words in question.prompt
+
+
+# ── box 6 of a Form W-2 without box 5 ────────────────────────────────────────
+def _job(**boxes):
+    return dict(employer="First Test Co", box1=60_000, box2=6_000) | boxes
+
+
+NOT_CREDITED = "Only box 5 tells whether that is Additional Medicare Tax, so this estimate credits none of it"
+
+
+@pytest.mark.parametrize("year, refund", [(2025, 925), (2022, 26)])
+@pytest.mark.parametrize("boxes, told", [
+    # 1,160 is 1.45% of 80,000, the ordinary tax. It shows in box 3, or in box 1 with the 20,000 that went into a 401(k).
+    (dict(box3=80_000, box4=4_960), False), (dict(box12=[dict(code="D", amount=20_000)]), False), ({}, True),
+])
+def test_medicare_tax_on_pay_that_box_1_leaves_out_does_not_come_back(year, refund, boxes, told):
+    # 2025: 44,250 at 5,075. 2022: 60,000 - 12,950 = 47,050 (row 47,050-47,100): 4,807.50 + 22% x 5,300 = 5,973.50, so 5,974.
+    est = _estimate(_filer("single"), year, w2s=[_job(box6=1_160, **boxes)])
+    assert _figures(est) == (refund,) * 3 and _says(est, NOT_CREDITED, "$1,160", "$60,000") == told
+    assert _figures(_estimate(_filer("single"), year, w2s=[_job(box5=80_000, box6=1_160, **boxes)])) == (refund,) * 3
+
+
+def test_what_box_6_tells_of_a_pay_above_200_000_is_in_the_range():
+    # 230,000 of pay, 50,000 withheld: 214,250 at 40,199 + 32% x 16,950 = 45,623, and 0.9% x 30,000 = 270. Box 6 of 3,605 is
+    # 1.45% x 230,000 = 3,335 and those 270, which the employer had to withhold (IRC 3102(f)(1)). Of 245,000 it is 3,957.50.
+    for box5, box6 in ((230_000, 3_605), (245_000, 3_957.50)):
+        form = _job(box1=230_000, box2=50_000, box6=box6)
+        est = _estimate(_filer("single"), 2025, w2s=[form])
+        assert _figures(est) == (4_107, 4_107, 4_377) and _says(est, "is given without box 5", "$270 higher")
+        assert not _says(est, NOT_CREDITED) and _amount(est, "additional_medicare_withholding") == 0
+        assert _figures(_estimate(_filer("single"), 2025, w2s=[form | dict(box5=box5)])) == (4_377,) * 3
+
+
+def test_box_6_can_also_show_more_additional_medicare_tax():
+    # Two jobs of 150,000 with 20,000 each in a 401(k): 284,250 at 57,231 + 35% x 33,725 = 69,035, of 70,000 withheld; 2 x 10,540
+    # less 10,918.20 of Social Security tax back. On box 1 0.9% x 100,000 = 900, on the pay behind box 6 0.9% x 140,000 = 1,260.
+    forms = [_job(employer=name, box1=150_000, box2=35_000, box3=170_000, box4=10_540, box6=2_465) for name in ("One Co", "Two Co")]
+    est = _estimate(_filer("single"), 2025, w2s=forms)
+    assert _figures(est) == (9_867, 10_227, 10_227) and _says(est, "is given without box 5", "$360 lower")
+    assert _figures(_estimate(_filer("single"), 2025, w2s=[f | dict(box5=170_000) for f in forms])) == (9_867,) * 3
