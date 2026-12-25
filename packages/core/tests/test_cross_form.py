@@ -381,6 +381,23 @@ def test_the_statement_can_leave_the_nonresident_deductions_to_the_return(year):
         assert _check(year, forms, "sched_a_nr", f"{total} ==").status == "FAIL"
 
 
+@pytest.mark.parametrize("year", YEARS)
+@pytest.mark.parametrize(("line", "theirs"), [("4", "2b"), ("6", "3b")])
+def test_schedule_b_in_a_departure_year(year, line, theirs):
+    """The return is Form 1040-NR (Pub. 519 (2025), chapter 6), and it has the 1,900 of interest or dividends."""
+    def result(amount):
+        forms = _two_parts(year, "f1040nr", year >= 2025)
+        forms["f1040nr"][theirs] = 1900
+        return _check(year, {**forms, "sched_b": {line: amount}}, "sched_b", f"{line} ==")
+
+    if year >= 2025:  # without the labels the statement is not known, and a blank line there is a difference
+        assert result(1900).status == "PASS" and "'f1040nr'" in result(1900).detail
+        wrong = result(190)
+        assert wrong.status == "SKIPPED" and f"line {theirs} of Form 1040-NR yourself (190 and 1900)" in wrong.detail
+    else:
+        assert (result(1900).status, result(190).status) == ("SKIPPED", "FAIL")
+
+
 def test_which_relations_mix_the_return_with_its_statement():
     """Used on packets too: a schedule belongs to the return; what only a nonresident files goes with either form."""
     arrival, departure = {"f1040nr"}, {"f1040"}
@@ -544,13 +561,14 @@ def test_schedule_a_without_form_1040_says_what_to_compare():
 
 def test_a_nonresident_is_not_told_to_attach_a_form_1040():
     """Only one of the two main forms belongs to a filing, and the rules for the other one say so."""
-    forms = {"f1040nr": {**_agi(2025, 90_000), "2b": 1800}, "f2441": {"3": 3000, "7": 90_000}, "sched_b": {"4": 1800}}
+    forms = {"f1040nr": {**_agi(2025, 90_000), "2b": 1800}, "f2441": {"3": 3000, "7": 90_000}, "sched_b": {"4": 1700}}
     for key, start in (("f2441", "7 == f1040."), ("sched_b", "4 == f1040.")):
         check = _check(2025, forms, key, start)
         assert check.status == "SKIPPED" and "which has Form 1040-NR ('f1040nr')" in check.detail
         assert "attach" not in check.detail
     assert _check(2025, forms, "f2441", "7 == f1040nr.").status == "PASS"
-    assert "compare line 4 with line 2b of Form 1040-NR yourself" in _check(2025, forms, "sched_b", "4 ==").detail
+    assert "compare line 4 with line 2b of Form 1040-NR yourself (1700 and 1800)" in _check(2025, forms, "sched_b", "4 ==").detail
+    assert _check(2025, {**forms, "sched_b": {"4": 1800}}, "sched_b", "4 ==").status == "PASS"
     # Line 29 of Form 1040-NR is not the credit for students, so it is not offered.
     student = _check(2025, {"f1040nr": {}, "f8863": {"8": 1000}}, "f8863", "8 ==")
     assert "yourself" not in student.detail

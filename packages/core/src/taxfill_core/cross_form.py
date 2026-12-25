@@ -335,13 +335,23 @@ class _Filing:
         beside = self.beside(main)
         assert beside is not None  # a role is given to a pair
         if self.roles[main.key] == "statement":
-            return _skip(form, rule.text, f"'{main.key}' is only the statement for a part of the year. The other forms go with "
-                                          f"the return, '{beside.key}'{_look(form, rule, beside)}")
+            return self._with_the_other(form, rule, beside, f"'{main.key}' is only the statement for a part of the year. The "
+                                                            f"other forms go with the return, '{beside.key}'")
         check = self._held(form, rule, other)
         if check.status == FAIL and self._holds_with(form, rule, main, beside):
             return _skip(form, rule.text, f"it holds with '{beside.key}', so '{main.key}' looks like the statement for a part of "
                                           f"the year. The other forms go with the return")
         return check
+
+    def _with_the_other(self, form: _Form, rule: _Rule, main: _Form, why: str) -> CrossFormCheck:
+        """A rule that names the main form which is not the return here. Schedule B has no rule for Form 1040-NR, although its
+        lines have the same place there: equal amounts are right, and others are named."""
+        if form.pack.form == "Schedule B (Form 1040)" and (theirs := _same_line(form, rule, main)):
+            check = self._held(form, rule._replace(other=main.usual, theirs=theirs), main)
+            if check.status == PASS:
+                check.detail += f": line {theirs} of '{main.key}'"
+                return check
+        return _skip(form, rule.text, f"{why}{_look(form, rule, main)}")
 
     def _holds_with(self, form: _Form, rule: _Rule, main: _Form, beside: _Form) -> bool:
         """Whether the rule that fails with one main form holds with the other one."""
@@ -377,8 +387,8 @@ class _Filing:
         main = self.only(_OTHER_MAIN[key], form) if key in _OTHER_MAIN else None
         if main is not None and sides[0][0] is None:
             # Somebody with a Form 1040-NR is not missing a Form 1040, and the other way round.
-            return _skip(form, text, f"form_key '{key}' is not part of this filing, which has {_NAME[main.usual]} "
-                                     f"('{main.key}'){_look(form, _Rule(text, sides[0][1], *sides[1]), main)}")
+            return self._with_the_other(form, _Rule(text, sides[0][1], *sides[1]), main,
+                                        f"form_key '{key}' is not part of this filing, which has {_NAME[main.usual]} ('{main.key}')")
         why = f"form_key '{key}' is not part of this filing (normal when the schedule is not required)"
         if other_year := next((f for f in self.forms if key in (f.key, f.usual)), None):
             why = f"'{other_year.key}' is for {other_year.year}, and '{form.key}' for {form.year}"
@@ -420,8 +430,10 @@ def _look(form: _Form, rule: _Rule, main: _Form) -> str:
     theirs = _same_line(form, rule, main)
     if theirs is None and form.pack.jurisdiction == "federal":
         return ""
-    amount = f"line {theirs} of" if theirs else "the same amount on"
-    return f"; compare line {rule.line} with {amount} {_NAME[main.usual]} yourself"
+    if theirs is None:
+        return f"; compare line {rule.line} with the same amount on {_NAME[main.usual]} yourself"
+    return (f"; compare line {rule.line} with line {theirs} of {_NAME[main.usual]} yourself "
+            f"({irs_round(form.amount(rule.line))} and {irs_round(main.amount(theirs))})")
 
 
 # ---------------------------------------------------------------------------
