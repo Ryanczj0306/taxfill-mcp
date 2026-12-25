@@ -5292,6 +5292,7 @@ def _price(
             notes.update(said)
             if s1a.parts:
                 notes.add("schedule_1a")
+            notes.update(f"schedule_1a_{p.part}" for p in s1a.parts if p.deduction)
             if any(p.forfeited_reason for p in s1a.parts):
                 notes.add("m7703_schedule_1a" if married_7703 else "schedule_1a_forfeit")
             if (agi > deduction + nonitemizer and None in numbers[:2 if status == _MFJ else 1]
@@ -7605,13 +7606,14 @@ def estimate_refund(
     if _schedule_1a_engaged(s1a_view, bool(s1a_view.senior_taxpayer or s1a_view.senior_spouse or senior_years and True in aged)):
         s1a_pack = load_knowledge("federal", year, base_dir=knowledge_dir)
         if s1a_pack.tax.obbba_schedule_1a is not None:
-            unchecked = [text for given, text in (
-                (s1a_view.qualified_tips, "that the tips come from an occupation on the list of tipped occupations"),
-                (s1a_view.qualified_overtime_premium, "that the overtime is only the premium part which the FLSA requires"),
-                (s1a_view.car_loan_interest, "that the car was new, was assembled in the U.S. and its VIN is at hand"),
-                (s1a_view.senior_taxpayer and born[0] is None or s1a_view.senior_spouse and born[1] is None,
-                 "that whoever counts as 65 was so by the end of the year"),
-            ) if given]
+            # Only what a figure counts: a separate return deducts no tips, no overtime and no senior amount.
+            unchecked = [text for part, text in (
+                ("II", "that the tips come from an occupation on the list of tipped occupations"),
+                ("III", "that the overtime is only the premium part which the FLSA requires"),
+                ("IV", "that the car was new, was assembled in the U.S. and its VIN is at hand"),
+                ("V", "that whoever counts as 65 was so by the end of the year"),
+            ) if f"schedule_1a_{part}" in notes and (part != "V" or s1a_view.senior_taxpayer and born[0] is None
+                                                     or s1a_view.senior_spouse and born[1] is None)]
             if "schedule_1a" in notes:
                 assumptions.append(
                     "Schedule 1-A deductions (P.L. 119-21) were priced below AGI, after the deduction, with calc op "

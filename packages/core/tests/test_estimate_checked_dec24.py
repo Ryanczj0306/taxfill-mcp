@@ -76,3 +76,15 @@ def test_a_couple_under_its_threshold_is_not_told_that_it_owes_additional_medica
     assert _says(est, "Form 8959", "is $0 on these amounts.", "is credited with your federal withholding")
     # Over the threshold the tax is in the figure, and the sentence says so.
     assert _says(_estimate(joint, 2025, w2s=[_w2(262_300, 50_000, box6=4_364.05)]), "Form 8959", "is in this figure.")
+
+
+def test_only_a_deduction_that_counts_is_named_as_not_checked():
+    # 2026, separate return: tips bring no deduction (IRC 224(f)), the interest on the car loan does. 50,000 - 16,100 - 3,000 =
+    # 30,900, row 30,900-30,950: 1,240 + 12% x 18,525 = 3,463. 4,000 withheld.
+    income = dict(wages=50_000, federal_withholding=4_000, qualified_tips=5_000, car_loan_interest=3_000)
+    separate = _estimate(_filer("married_filing_separately", spouse=_spouse(), spouses_lived_apart_all_year=False), 2026, **income)
+    assert _figures(separate) == (537,) * 3
+    assert _says(separate, "Not checked: that the car was new") and not _says(separate, "tipped occupations")
+    # The joint return deducts both: 50,000 - 32,200 - 8,000 = 9,800, tax 983.
+    joint = _estimate(_filer("married_filing_jointly", spouse=_spouse()), 2026, **income)
+    assert _figures(joint) == (3_017,) * 3 and _says(joint, "Not checked: that the tips come from an occupation")
