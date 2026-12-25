@@ -878,6 +878,8 @@ def test_a_couple_that_files_apart_on_one_form(state, form, status, spouse, own,
     assert (both.status, both.lhs, both.rhs) == ("PASS", 100_000, 100_000) and "two columns" in both.detail
     assert result(40_000, 59_000).status == "FAIL"
     assert (result(0, 100_000).status, result(0, 60_000).status) == ("PASS", "FAIL")
+    forgotten = result(0, 60_000).detail
+    assert f"line {spouse}, the column of the spouse, is blank" in forgotten and "together have to be 100000" in forgotten
     # With two federal returns each column has the income of its own.
     assert result(40_000, 60_000, "separate", 60_000).status == "PASS"
     assert result(40_000, 60_000, "separate", 40_000).status == "PASS"

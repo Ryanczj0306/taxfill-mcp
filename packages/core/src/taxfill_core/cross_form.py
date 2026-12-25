@@ -638,7 +638,12 @@ def _two_columns(form: _Form, rule: _Rule, other: _Form, column: str) -> CrossFo
     """A couple that files apart on one form: the spouse's column belongs to the income as well."""
     spouse, mine, theirs = form.amount(column), form.amount(rule.line), other.amount(rule.theirs)
     if not spouse:
-        return None
+        check = _as_it_stands(form, rule, other)
+        if check.status == FAIL:
+            check.detail += (f". This is a separate filing on one form, and line {column}, the column of the spouse, is blank. Each "
+                             f"column has the income of one person, and the two together have to be {irs_round(theirs)}"
+                             if other.status == "joint" else f". Line {column}, the column of the spouse, is blank")
+        return check
     if other.status != "joint" and irs_round(spouse) == irs_round(theirs):
         return _hold(form, rule.text, spouse, theirs, f"line {column}, the column of the person with '{other.key}'")
     if other.status == "joint" or other.status is None and irs_round(mine) != irs_round(theirs):
