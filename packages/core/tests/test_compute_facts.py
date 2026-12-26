@@ -357,10 +357,16 @@ def test_on_what_terms_a_couple_can_file_jointly(save, mine, theirs, terms):
     own, problems, _ = residence.settle(model, interview, 2025, TODAY)
     assert problems == []
     assert residence.joint_return(own, residence.spouse_residency(model, interview, 2025), None) == terms
-    # What is not open is not offered, and a joint status that was already chosen has to be looked at again.
+    # What is not open is not offered. Where one status is left the return has it, and says why it is not the joint one.
     profile["household"]["filing_status"] = a("married_filing_jointly")
-    found = [(c, p.get("questions")) for _, c, p in said(save(profile, interview, W2)) if c == "facts_contradict"]
-    assert found == ([("facts_contradict", ["filing_status", "marital_status"])] if terms == "not_open" else [])
+    result = save(profile, interview, W2)
+    assert not any(p.code == "facts_contradict" for p in result.problems)
+    if terms == "not_open":
+        assert result.statuses == ["married_filing_separately"] and result.facts.filing_status == "married_filing_separately"
+        assert [n.params for n in result.facts.notes if n.code == "joint_return_not_open"] == [{"reasons": ["nobody_a_resident"]}]
+    elif terms == "needs_choice":
+        assert {("joint_choice", "taxpayer"), ("joint_choice", "spouse")} <= {
+            (p.params.get("question"), p.params.get("person")) for p in result.problems}
 
 
 @pytest.mark.parametrize("theirs, status, before, known", [
@@ -374,8 +380,14 @@ def test_a_separate_return_knows_of_a_spouse_who_was_no_resident(save, theirs, s
         interview["us_status"]["spouse"] = "citizen"
     profile["household"]["filing_status"] = a(status)
     interview["return_answers"] |= {"taxpayer.spouse_itemizes": False, "taxpayer.community_property_state": False,
-                                    "taxpayer.spouse_no_income_not_filing": False}
+                                    "taxpayer.spouse_no_income_not_filing": False, "taxpayer.treaty_residence_abroad": False,
+                                    **{f"{p}.{q}": said for p in ("taxpayer", "spouse") for q, said in (
+                                        ("foreign_pay", 0), ("other_foreign_income", False))}}
     result = save(profile, interview, W2)
+    if before:  # another program recorded the choice; whether it still holds is for the couple to say
+        assert [p.params["question"] for p in result.problems] == ["earlier_joint_choice"]
+        interview["return_answers"]["taxpayer.earlier_joint_choice"] = "g_in_force"
+        result = save(profile, interview)
     assert result.problems == [] and result.facts.answers.get("spouse.resident_all_year") is known
 
 
@@ -408,12 +420,13 @@ def test_the_choice_to_be_treated_as_residents_goes_on(mine, theirs, before, goe
     assert residence.choice_continues(model, interview, 2025, own) is goes_on
     # The person's own residency stays known: it decides about Social Security and Medicare tax (IRC 3121(b)(19)).
     assert own.status == ("nonresident" if mine == STUDENT else "resident")
-    assert [p.code for p in problems] == (["section_6013_election_not_covered"] if goes_on and mine == STUDENT else [])
+    assert problems == []
 
 
-def test_no_return_is_computed_under_a_choice_that_goes_on(save):
-    assert "section_6013_election_not_covered" in {c for _, c, _ in said(save(*couple(STUDENT, "citizen", {"2024": CHOICE}), W2))}
-    assert "section_6013_election_not_covered" not in {c for _, c, _ in said(save(*couple(STUDENT, "citizen"), W2))}
+def test_a_recorded_choice_is_asked_about_and_never_taken_for_granted(save):
+    def asked(before):
+        return "earlier_joint_choice" in {p.params.get("question") for p in save(*couple(STUDENT, "citizen", before), W2).problems}
+    assert asked({"2024": CHOICE}) and not asked(None)
 
 
 def test_the_day_the_next_years_test_was_met():

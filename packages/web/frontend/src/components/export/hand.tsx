@@ -21,11 +21,19 @@ export function sheetName(words: Words, view: Pick<FormsView, "sheets">, key: st
   return sheet.copy > 1 ? `${words.form(sheet.form)} (${sheet.copy})` : words.form(sheet.form);
 }
 export const statementName = (words: Words, code: string) => words.say("statement", { code, params: {} });
+/** Two pages with one name, one for each of a couple, are numbered as further copies of a form are. */
+export const statementNames = (words: Words, codes: string[]) =>
+  codes.map((code, i) => {
+    const copy = codes.slice(0, i + 1).filter((one) => one === code).length;
+    return copy > 1 ? `${statementName(words, code)} (${copy})` : statementName(words, code);
+  });
 
 type Entry = Pick<ByHand, "code" | "params"> & Partial<ByHand>;
 /** `line`: the number of its first place, which can be another one in the next year. */
-export function handText(words: Words, { code, params, at }: Entry): string {
+export function handText(words: Words, { code, params, at, people }: Entry): string {
   if (code === "signature" && Array.isArray(params.people) && params.people.length > 1) return words.t("export.hand.sign_both");
+  if (code === "passport_number" && people?.includes("spouse")) return words.t("export.hand.passport");
+  if (code === "exempt_years_statement" && Array.isArray(params.people)) return words.t("export.hand.exempt_years", { lines: words.join((params.lines as unknown[]).map(String)), people: words.join(params.people.map((who) => words.person(String(who)))) });
   const amount = typeof params.amount === "string" ? { amount: formatMoney(params.amount) } : {};
   const [place] = at ?? [];
   return words.say("by_hand", { code, params: { ...params, ...amount, ...(place && { line: place.line }) } });
@@ -48,8 +56,9 @@ export function penPlaces(words: Words, { code, at, params }: Pick<ByHand, "code
   const { t } = words;
   const pages = new Map<string, Set<string>>();
   for (const { sheet, line, page: on } of at) {
-    const page = typeof params.page === "number" ? params.page : on;
     const form = pageName(words, sheet);
+    const ours = keyOr(`statement.${sheet}`, "code.other") !== "code.other"; // a page of our own has no number
+    const page = typeof params.page === "number" && !ours ? params.page : on;
     const place = page === null ? form : t("export.place", { form, page });
     const lines = pages.get(place) ?? new Set();
     const called = BY_LINE.has(code) ? lineCalled(words, sheet, line) : undefined;
@@ -93,17 +102,17 @@ export function Hand({ words, view, done, onDone }: { words: Words; view: FormsV
   const { t } = words;
   return (
     <ul className="space-y-3">
-      {[...view.by_hand].sort((a, b) => Number(b.needed) - Number(a.needed)).map((entry) => (
-        <li key={entry.code}>
+      {[...view.by_hand].sort((a, b) => Number(b.needed) - Number(a.needed)).map((entry, i) => (
+        <li key={handKey(entry)}>
           <Card className="p-4 sm:px-5 sm:py-4">
-            <div id={`hand-${entry.code}`}>
+            <div id={`hand-${entry.code}-${i}`}>
               <HandEntry words={words} entry={entry} />
             </div>
             {entry.needed && (
               <Checkbox
                 className="mt-1 w-fit font-medium"
                 label={t("export.hand.will")}
-                aria-describedby={`hand-${entry.code}`}
+                aria-describedby={`hand-${entry.code}-${i}`}
                 checked={done.has(handKey(entry))}
                 onChange={(event) => onDone(entry, event.target.checked)}
               />

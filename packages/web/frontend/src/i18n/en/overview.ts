@@ -60,6 +60,9 @@ export const overview = {
   "return.next.export.title": "Print and mail",
   "return.next.export.body": "You have looked at every place on the forms. Now make the file with your name and address, and see the steps for signing and mailing.",
   "return.next.export.action": "Go to printing",
+  "return.next.too_early.title": "It is too early to send",
+  "return.next.too_early.body": "You have looked at every place on the forms. With the First-Year Choice, the return has to wait.",
+  "return.next.too_early.action": "See until when, and what to do until then",
   "return.next.again.title": "Export the PDF again",
   "return.next.again.body": "Something in this return has changed since you exported the PDF of {date}. Do not sign or mail that file: make a new one.",
   "return.next.again.action": "Go to printing",
@@ -117,4 +120,8 @@ export const overview = {
   "error.newer": "A newer version of TaxFill saved this return. Update TaxFill to open it. Nothing was changed.",
   "error.answers_damaged":
     "The saved answers of this return (its file profile.json) cannot be read. TaxFill leaves the file as it is. If another program wrote it, have that program repair it. Or begin a new return.",
+  "return.joint.open": "The two of you can choose a joint return as tax residents. Nothing is chosen.",
+  "return.joint.open.go": "Read what it means",
+  "return.joint.chosen":
+    "You both choose the joint return as tax residents. The figures and the forms follow that choice: Form 1040, whatever the residency of each of you is without it.",
 } as const;

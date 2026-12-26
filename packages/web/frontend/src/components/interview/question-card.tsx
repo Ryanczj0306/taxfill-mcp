@@ -1,6 +1,6 @@
 import { CircleHelp } from "lucide-react";
 import { useId, type ReactNode } from "react";
-import { Checkbox, Choices, DateInput, Input, More, Problem, Select } from "@/components/fields";
+import { Checkbox, Choices, CountrySelect, DateInput, Input, More, Problem } from "@/components/fields";
 import { DependentsEditor, FormsEditor, StatesEditor } from "@/components/interview/list-editors";
 import { PresenceEditor } from "@/components/interview/presence-editor";
 import { VisaEditor } from "@/components/interview/visa-editor";
@@ -12,10 +12,8 @@ import type { ApiError, Question } from "@/lib/api";
 import { useCardFocus } from "@/lib/card-focus";
 import { describeAnswer } from "@/lib/describe";
 import { keyOf, type InterviewStore } from "@/lib/interview-store";
-import { countries } from "@/lib/places";
 import { noteText, questionKey, questionText, type T } from "@/lib/text";
 
-const LIKELY = ["CN", "IN", "KR", "TW", "JP", "CA", "MX", "BR"];
 const LISTS = new Set(["visa_periods", "presence", "state_periods", "dependents"]);
 export const questionAnchor = (key: string) => `question-${key}`;
 
@@ -139,13 +137,13 @@ export function ConflictNote({ other, onMine, onTheirs }: { other: string; onMin
 }
 
 /** "I don't know" is a saved answer; this takes it back. */
-export function UnknownNote({ onAnswer }: { onAnswer: () => void }) {
+export function UnknownNote({ onAnswer, children }: { onAnswer: () => void; children?: ReactNode }) {
   const { t } = useI18n();
   return (
     <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl bg-sunken px-4 py-3">
       <p className="flex items-center gap-2.5 text-small">
         <CircleHelp aria-hidden="true" className="size-5 shrink-0 text-muted" />
-        {t("interview.unknown_saved")}
+        {children ?? t("interview.unknown_saved")}
       </p>
       <Button variant="outline" onClick={onAnswer}>
         {t("interview.answer_now")}
@@ -175,7 +173,7 @@ function ControlFor(props: {
   invalid: boolean;
   refused?: ApiError;
 }): ReactNode {
-  const { t, locale } = useI18n();
+  const { t } = useI18n();
   const { question, draft, onChange, year, labelledBy } = props;
   const list = { question, onChange, showProblems: props.showProblems, year, labelledBy };
   const input = {
@@ -251,21 +249,8 @@ function ControlFor(props: {
         </>
       );
     }
-    case "country": {
-      const all = countries(locale);
-      const option = ({ code, name }: { code: string; name: string }) => (
-        <option key={code} value={code}>
-          {name}
-        </option>
-      );
-      return (
-        <Select value={draft as string} onChange={(event) => onChange(event.target.value, true)} className="max-w-96" {...input}>
-          <option value="">{t("choose")}</option>
-          <optgroup label={t("country.common")}>{all.filter((c) => LIKELY.includes(c.code)).map(option)}</optgroup>
-          <optgroup label={t("country.all")}>{all.filter((c) => !LIKELY.includes(c.code)).map(option)}</optgroup>
-        </Select>
-      );
-    }
+    case "country":
+      return <CountrySelect value={draft as string} onChange={(event) => onChange(event.target.value, true)} className="max-w-96" {...input} />;
     case "visa_periods":
       return <VisaEditor {...list} draft={draft as VisaRow[]} />;
     case "presence":

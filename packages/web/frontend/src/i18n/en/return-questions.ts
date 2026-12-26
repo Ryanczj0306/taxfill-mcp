@@ -130,7 +130,7 @@ export const returnQuestions = {
   "q.resident_all_year.help":
     "A tax resident is someone who files like a citizen: a green-card holder, or someone with enough days in the US. If your spouse came, left or changed status during the year, the answer may be no.",
   "q.resident_all_year.why":
-    "A joint return with a spouse who was a nonresident for some of the year needs a special choice. TaxFill does not work that out.",
+    "A joint return with a spouse who was a nonresident for some of the year takes a choice that both of you make.",
   "q.married_at_year_end.name": "Married on December 31",
   "q.married_at_year_end.prompt": "Were you married on December 31, {year}?",
   "q.married_at_year_end.help":
@@ -320,6 +320,8 @@ export const returnQuestions = {
     "Does {name} have a US tax ID of any kind, or was one applied for by the due date of the {year} return?",
   "q.has_itin_or_atin.help":
     "A Social Security number counts here even if it is not valid for work. So does an ITIN, the tax ID for people who cannot get a Social Security number, and for a child being adopted an ATIN. Do not enter the number itself.",
+  "q.has_itin_or_atin.help.with_form_w7":
+    "A Social Security number counts here even if it is not valid for work, and so does an ITIN, the tax ID for people who cannot get a Social Security number. If your spouse has no number, Form W-7 can go in with the joint return. Sent by the due date of the return, including an extension, that counts as applied for in time. Do not enter the number itself.",
   "q.has_itin_or_atin.why": "Without a number, some credits are lost.",
   "q.home_country.name": "Country of your home",
   "q.home_country.prompt": "In which country is your home when you are not in the US for school or work?",
@@ -594,8 +596,16 @@ export const returnQuestions = {
   "q.foreign_accounts_over_10000.name": "More than $10,000 abroad",
   "q.foreign_accounts_over_10000.prompt":
     "Did all your accounts outside the US together ever hold more than $10,000 during {year}?",
+  "q.foreign_accounts_over_10000.prompt.only_taxpayer":
+    "Did your own accounts outside the US, with those you share, ever hold more than $10,000 together during {year}?",
+  "q.foreign_accounts_over_10000.prompt.only_spouse":
+    "Did the accounts of your spouse outside the US, with those you share, ever hold more than $10,000 together during {year}?",
   "q.foreign_accounts_over_10000.help":
     "Add the highest balance of each account in the year, changed into US dollars. Include accounts you can only sign for.",
+  "q.foreign_accounts_over_10000.help.only_taxpayer":
+    "Add the highest balance of each account in the year, changed into US dollars. Include accounts you can only sign for. Leave out accounts that belong to your spouse alone: your spouse would be a resident only by the joint return by choice, and that does not count for this report.",
+  "q.foreign_accounts_over_10000.help.only_spouse":
+    "Add the highest balance of each account in the year, changed into US dollars. Include accounts your spouse can only sign for. Leave out accounts that belong to you alone: you would be a resident only by the joint return by choice, and that does not count for this report.",
   "q.foreign_accounts_over_10000.why":
     "If so, a separate report called FBAR (FinCEN Form 114) is due. It is not a tax and does not go to the IRS with the return.",
   "q.foreign_trust.name": "Foreign trust",
@@ -970,4 +980,99 @@ export const returnQuestions = {
   "q.last_pay_day.help":
     "One of your pay days falls close to New Year. If the pay comes on December 31 or before, enter that day. If it comes in January, enter the pay day before it. Your employer’s payroll calendar shows the days.",
   "q.last_pay_day.why": "Pay counts for the year in which you get it, not for the year in which you worked for it.",
+
+  // The joint return by choice (section 6013)
+  "q.joint_choice.name": "The joint return by choice",
+  "q.joint_choice.prompt": "Do you choose one joint return with your spouse, with both of you as tax residents for all of {year}?",
+  "q.joint_choice.prompt.spouse":
+    "Does your spouse choose the same: one joint return, with both of you as tax residents for all of {year}?",
+  "q.joint_choice.help": "Each of you decides alone. The choice exists only if both make it and both sign.",
+  "q.joint_choice.help.spouse":
+    "This is your spouse’s own decision. Ask before you answer. The choice exists only if both make it and both sign.",
+  "q.joint_choice.why": "It decides whether there is one joint return, or whether each of you files alone.",
+  "q.joint_choice.option.choose": "Choose it",
+  "q.joint_choice.option.choose.hint":
+    "One return for the whole year: the income of both from all countries counts, both answer for all of the tax, and the rules of a joint return apply.",
+  "q.joint_choice.option.do_not_choose": "Do not choose it",
+  "q.joint_choice.option.do_not_choose.hint":
+    "No joint return: each of you files alone where a return is due, answers only for the tax on it, and is taxed by your own residency.",
+  "q.joint_choice.unknown":
+    "Saved as “I don’t know”. Nothing is chosen, and everything stays as it is. The choice needs a yes from both of you.",
+  "q.earlier_joint_choice.name": "An earlier choice of this kind",
+  "q.earlier_joint_choice.prompt": "Has either of you ever filed a joint return with the choice to be treated as a US tax resident?",
+  "q.earlier_joint_choice.help":
+    "That return had a statement signed by both spouses (section 6013). A joint return with an earlier husband or wife counts too. If neither of you ever heard of it, the answer is probably no.",
+  "q.earlier_joint_choice.why":
+    "One kind of this choice goes on until it ends. By the rules of the IRS, neither kind can be made a second time.",
+  "q.earlier_joint_choice.option.none": "No, neither of us",
+  "q.earlier_joint_choice.option.g_in_force": "Yes, and it still holds",
+  "q.earlier_joint_choice.option.g_in_force.hint":
+    "One of you was a nonresident at the end of that year, and nobody has ended the choice since",
+  "q.earlier_joint_choice.option.g_ended": "Yes, but it has ended",
+  "q.earlier_joint_choice.option.g_ended.hint":
+    "One spouse was a nonresident at the end of that year, and the choice was revoked, or ended by a death, a legal separation or the IRS",
+  "q.earlier_joint_choice.option.h_used": "Yes, for the year in which both had become residents",
+  "q.earlier_joint_choice.option.h_used.hint":
+    "Both spouses were US citizens or tax residents at the end of that year. The choice was for that one year",
+  "q.earlier_joint_choice.option.g_ended_and_h_used": "Both of the last two",
+  "q.treaty_residence_abroad.name": "Residence in another country under a treaty",
+  "q.treaty_residence_abroad.prompt":
+    "Does one of you claim under a tax treaty to be a resident of another country for {year}, and not of the US?",
+  "q.treaty_residence_abroad.help":
+    "That claim is made on Form 8833. A treaty rule for one kind of income, such as a student’s pay, is something else.",
+  "q.treaty_residence_abroad.why": "With the choice of a joint return, neither of you can make that claim.",
+  "q.foreign_pay.name": "Pay for work abroad",
+  "q.foreign_pay.prompt": "How much were you paid in {year} for work outside the US that is on no Form W-2?",
+  "q.foreign_pay.prompt.spouse": "How much was your spouse paid in {year} for work outside the US that is on no Form W-2?",
+  "q.foreign_pay.help":
+    "All of it from January 1 to December 31, also from before a move to the US, before tax and in US dollars. Enter 0 if there was none.",
+  "q.foreign_pay.why": "On a joint return by choice, the pay of both of you from all countries counts for the whole year.",
+  "q.foreign_pay_taxed.name": "Tax abroad on that pay",
+  "q.foreign_pay_taxed.prompt": "Did another country tax your pay for work outside the US, or will it?",
+  "q.foreign_pay_taxed.prompt.spouse": "Did another country tax your spouse’s pay for work outside the US, or will it?",
+  "q.foreign_pay_taxed.help": "Tax that the employer there withheld counts too.",
+  "q.foreign_pay_taxed.why": "Relief for tax paid abroad takes Form 1116 or Form 2555, and TaxFill does not work those out.",
+  "q.other_foreign_income.name": "Other income from abroad",
+  "q.other_foreign_income.prompt": "Did you have other income from outside the US in {year} that is on no document here?",
+  "q.other_foreign_income.prompt.spouse": "Did your spouse have other income from outside the US in {year} that is on no document here?",
+  "q.other_foreign_income.help":
+    "For example interest, rent, a sale of shares or a home, a pension or a business, at any time from January 1 to December 31.",
+  "q.other_foreign_income.why": "On a joint return by choice, the income of both of you from all countries counts for the whole year.",
+  "q.investment_tax_together.name": "The second choice, for investment income",
+  "q.investment_tax_together.prompt": "Do you both also choose to be taken together as residents for the Net investment income tax?",
+  "q.investment_tax_together.help":
+    "The joint return by choice does not reach this tax. A second choice on Form 8960 does. With it, the investment income of both counts together, with a limit of $250,000. Without it, each of you is counted alone, with $125,000, and nobody is counted for a time as a nonresident. If the choice of the joint return goes on in later years, so does this one. If you made it in an earlier year and the first choice still holds, answer yes.",
+  "q.investment_tax_together.why": "By your amounts it changes the tax. It is your choice, and TaxFill does not make it for you.",
+  "q.country_of_citizenship.name": "Country of citizenship",
+  "q.country_of_citizenship.prompt": "Which country is your spouse a citizen of?",
+  "q.country_of_citizenship.why": "The figures for a return of your spouse alone can depend on it.",
+  "q.mortgage_within_separate_limit.name": "The mortgage on a separate return",
+  "q.mortgage_within_separate_limit.prompt": "Would all of the mortgage interest still count if the limit were only half as high?",
+  "q.mortgage_within_separate_limit.help":
+    "A married person who files alone has half of the limit: $375,000 of debt instead of $750,000. For a loan from before December 16, 2017 the limits are higher.",
+  "q.mortgage_within_separate_limit.why": "The figures without a joint return depend on it.",
+  "q.first_year_choice.prompt.spouse": "Does your spouse want to make the First-Year Choice for {year}?",
+  "q.first_year_choice.help.spouse":
+    "Someone who becomes a tax resident in {next} can sometimes choose to count as one from a day in {year} on. That needs 31 days in a row in the US in {year}, and at least 75% of the days from then to December 31. The {year} return may be sent only after the day test for {next} is met. If that is after the due date, an extension (Form 4868) is needed in time.",
+  "q.first_year_choice.why.spouse":
+    "It decides which joint return is open to the two of you. It is your spouse’s choice, and it is hard to undo.",
+  "q.first_year_choice.option.make.hint.spouse":
+    "Your spouse counts as a tax resident at the end of {year}, signs a statement of their own, and the return has to wait for the day test for {next}.",
+  "q.first_year_choice.option.do_not_make.hint.spouse":
+    "Your spouse stays a nonresident at the end of {year}, and signs no statement about a first year. A joint return then rests on you being a resident.",
+  "q.first_year_choice.help.joint_choice":
+    "You both choose the joint return. It needs at least one of you to count as a tax resident at the end of {year}, and the First-Year Choice does that. It needs 31 days in a row in the US in {year}, and at least 75% of the days from then to December 31. The {year} return may be sent only after the day test for {next} is met. If that is after the due date, an extension (Form 4868) is needed in time.",
+  "q.first_year_choice.why.joint_choice":
+    "It decides which joint return is open to the two of you. It is a choice of its own, and it is hard to undo.",
+  "q.first_year_choice.option.make.hint.joint_choice":
+    "You count as a tax resident at the end of {year} and sign a statement of your own. The year is not split: on the joint return both of you are residents all year. The return has to wait for the day test for {next}.",
+  "q.first_year_choice.option.do_not_make.hint.joint_choice":
+    "You stay a nonresident at the end of {year} and sign no statement about a first year. A joint return then rests on your spouse being a resident. Without one, each of you files alone.",
+  "q.first_year_choice.option.make.hint.joint_choice.spouse":
+    "Your spouse counts as a tax resident at the end of {year} and signs a statement of their own. The year is not split: on the joint return both of you are residents all year. The return has to wait for the day test for {next}.",
+  "q.first_year_choice.option.do_not_make.hint.joint_choice.spouse":
+    "Your spouse stays a nonresident at the end of {year} and signs no statement about a first year. A joint return then rests on you being a resident. Without one, each of you files alone.",
+  "q.first_year_choice_last_year.prompt.spouse":
+    "On last year’s return, did your spouse choose to be treated as a tax resident for the last part of that year?",
+  "q.first_year_choice_last_year.why.spouse": "If so, your spouse was already a tax resident on January 1, {year}.",
 } as const;

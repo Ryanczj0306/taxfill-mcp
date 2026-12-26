@@ -9,7 +9,7 @@ export type Goal = "file" | "amend" | "compare" | "estimate";
 /** The paper can be signed. A comparison and an estimate take no personal details, and nothing is written on them by hand. */
 export const isFiling = (goal: Goal) => goal === "file" || goal === "amend";
 /** Why every page would be stamped. None: it is not. */
-export type StampReason = "estimate" | "comparison" | "check_failed" | "not_checked" | "question_open" | "by_hand_open";
+export type StampReason = "estimate" | "comparison" | "too_early" | "check_failed" | "not_checked" | "question_open" | "by_hand_open";
 export type DocumentName = { id: string; kind: string; payer: string | null; owner: Owner };
 
 /** Why there are no figures. `amendment`: what the draft of the amended return still needs, which its own page explains. */
@@ -69,9 +69,13 @@ export type Cell = Place &
 export type Blank = Place & { why: "personal" | "question" | "by_hand"; what: string };
 
 /** What the person writes or adds with the pen. `needed`: a stamp stays until it is acknowledged. `page`: as printed. */
-export type ByHand = Note & { needed: boolean; at: { sheet: string; line: string; page: number | null }[]; acknowledged: boolean };
+export type ByHand = Note & { needed: boolean; at: { sheet: string; line: string; page: number | null }[]; acknowledged: boolean;
+  /** Whose sheets it stands on, where each has its own. */
+  people?: string[] };
 /** A page of our own, in English as it is printed. It is checked as a whole: `{sheet: code, line: "text"}`. */
-export type Statement = Note & Checked & { title: string; text: string[]; signed: boolean; citations: Citation[]; inputs: Ref[] };
+export type Statement = Note & Checked & { title: string; text: string[]; signed: boolean; citations: Citation[]; inputs: Ref[];
+  /** Whose page it is, and who signs it. */
+  people: string[] };
 export const STATEMENT_LINE = "text";
 export type PaperCheck = { part: string; form: string; lines: string[]; relation?: string; status: "PASS" | "FAIL" | "SKIPPED" };
 
@@ -137,6 +141,8 @@ export type CalculationView = Unsettled & {
   due: { date: string; passed: boolean } | null;
   /** Of an estimate: until when tax for the year can be paid ahead. Null once it is too late, and when little will be owed. */
   pay_ahead: string | null;
+  /** A joint return by choice that waits for a First-Year Choice: the first day it can be sent, if that is known. */
+  wait: { day: string | null } | null;
   questions_open: number;
   documents: DocumentName[];
   /** Lines that hold a number and no money, by form. */
@@ -189,6 +195,8 @@ export type Personal = {
   /** Two-letter state, or for an address abroad the ISO code of the country and neither state nor ZIP code. */
   address?: Partial<Record<"street" | "apt" | "city" | "state" | "zip" | "foreign_country" | "foreign_province" | "foreign_postal", string>>;
   home_address?: string;
+  /** Only of a husband or wife who lives elsewhere. */
+  spouse_address?: string;
   phone?: string;
   email?: string;
   bank?: { routing?: string; account?: string; kind?: "checking" | "savings" | null };

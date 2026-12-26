@@ -4,6 +4,7 @@ import { conclusion } from "./en/conclusion";
 import { documents } from "./en/documents";
 import { filed } from "./en/filed";
 import { interview } from "./en/interview";
+import { jointChoice } from "./en/joint-choice";
 import { lines } from "./en/lines";
 import { overview } from "./en/overview";
 import { places } from "./en/places";
@@ -26,6 +27,7 @@ export const en = {
   ...documents,
   ...filed,
   ...interview,
+  ...jointChoice,
   ...lines,
   ...overview,
   ...places,

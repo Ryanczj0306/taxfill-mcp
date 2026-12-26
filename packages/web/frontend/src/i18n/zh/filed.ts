@@ -137,9 +137,8 @@ export const filed: Record<keyof typeof english, string> = {
   "items.group.home": "住房、汽车、收养和灾害",
   "items.group.taxes": "外国税和其他抵免",
   "questions.note.used_on_return": "你的报税表用到了这一项。没有你的回答，TaxFill 就没法拿它来对比。",
-  "questions.note.joint_return_not_open": "这里没有“夫妻合报”。按你的回答，到年底时你们两位都不是美国公民，也不是税务居民，这样的夫妻一般不能合报。",
-  "questions.note.joint_return_needs_choice":
-    "你们当中有一位不是全年都是税务居民。这种情况下，要双方签字作一项选择（税法第 6013 条）才能合报，而且两个人在全世界的收入都要算进来。TaxFill 不计算这种报税表。",
+  "questions.note.joint_return_not_open": "这里没有“夫妻合报”，因为合报需要的那项选择不适用于你们，或者你们当中有人没有选它。",
+  "questions.note.joint_return_needs_choice": "你们当中至少有一位不是全年都是税务居民。这种情况下，要两个人都作一项选择才能合报。如果选“夫妻合报”，会分别问两个人。",
   "questions.note.head_of_household_not_open":
     "“户主（Head of household）”不在这个列表里。它要求：税法上算未婚，家里一半以上的开支由你承担，并且有一个符合条件的孩子或近亲。按你的回答，其中有一项不满足。",
   "questions.none_help": "之后如果你改了回答或文件，可能会出现新的问题。",
@@ -190,4 +189,5 @@ export const filed: Record<keyof typeof english, string> = {
   "pick.calculation.none.body": "数字是根据一份报税记录里的回答和文件算出来的。你现在还没有 TaxFill 能计算的年份的报税记录。",
   "figures.not_here.body": "TaxFill 不计算这一年的数字。",
   "figures.not_here.new": "这个页面只用于正在准备的报税表。如果是报税检查，数字在“结果”里。",
+  "questions.note.for_the_comparison": "只有对比用的数字需要它，你的报税表不用等这个回答。",
 };

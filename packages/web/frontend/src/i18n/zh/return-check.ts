@@ -138,10 +138,10 @@ export const returnCheck: Record<keyof typeof english, string> = {
   "formcheck.residency_not_settled":
     "还没有确定你是不是税务居民，所以 TaxFill 说不出应该用哪种表。“税务居民身份”页面会说明还缺什么。",
   "formcheck.joint_statement_unknown":
-    "你们用 {filed} 合报，而你们当中有一位不是全年都是公民或税务居民。这种情况下，要附上双方签名的声明（税法第 6013 条）才能合报，而且两个人在全世界的收入都要写进去。这次或以前合报时有没有附过这份声明？知道了这一点，才能说应该用哪种表。",
-  "formcheck.joint_choice_not_covered": "你们夫妻选择了两个人都按税务居民处理（税法第 6013 条）。TaxFill 目前不支持作了这个选择的报税表，所以不说应该用哪种表。",
+    "你们用 {filed} 合报，而你们当中至少有一位不是全年都是公民或税务居民。这种情况下，要附上双方签名的声明（税法第 6013 条）才能合报，而且两个人在全世界的收入都要写进去。这次或以前合报时有没有附过这份声明？知道了这一点，才能说应该用哪种表。",
+  "formcheck.joint_choice_not_covered": "你们夫妻选择了两个人都按税务居民处理（税法第 6013 条）。税务居民身份还有没确定的地方，所以现在还说不出应该用哪种表。",
   "formcheck.condition.joint_return_without_statement":
-    "这是夫妻合报的报税表，而你们当中有一位不是全年都是公民或税务居民。这种情况下，要附上双方签名的声明（税法第 6013 条）才能合报，而且两个人在全世界的收入都要写进去。你说当时没有附这份声明。以后仍然可以用更正后的合报（Form 1040-X）加上声明来作这个选择。在这之前，请先和两个人分开报税比较一下。",
+    "这是夫妻合报的报税表，而你们当中至少有一位不是全年都是公民或税务居民。这种情况下，要附上双方签名的声明（税法第 6013 条）才能合报，而且两个人在全世界的收入都要写进去。你说当时没有附这份声明。以后仍然可以用更正后的合报（Form 1040-X）加上声明来作这个选择。要不要这样做，由你们两个人决定。",
   "formcheck.condition.joint_return_of_two_nonresidents":
     "这是夫妻合报的报税表，而到年底时，你们两位都不是美国公民，也不是税务居民。这种情况一般不能合报，附上声明也不行。已婚的非税务居民要分开报税，用 Form 1040-NR。TaxFill 不生成这种更改的草稿，请咨询专业报税人士。",
   "formcheck.condition.first_year_choice_not_recorded":
@@ -189,6 +189,7 @@ export const returnCheck: Record<keyof typeof english, string> = {
   "dochint.one_document_left_out": "差额正好等于一份文件的金额：{documents}。报税时可能漏了它。",
   "dochint.one_document_twice": "差额正好等于一份文件的金额：{documents}。报税时可能算了两次。",
   "dochint.other_box_used": "报税表上的数字和第 {boxes} 格一样，可能抄错了格子。",
+  "dochint.foreign_pay_on_return": "相差的正是你在回答里填的、在美国以外工作的工资 {amount}。选择合报时，它本来就要写在这一行。",
   "dochint.no_document_entered": "报税表上有金额，但这里没有输入对应的文件。如果有，请补上。",
 
   // Why a line differs
@@ -201,6 +202,7 @@ export const returnCheck: Record<keyof typeof english, string> = {
   "diff.rounding": "差一美元左右，是四舍五入造成的。国税局接受四舍五入到整美元。",
   "diff.answers_differ": "这里的数字来自你的回答：{questions}。报税表上是另一个数字。请核对哪一个符合实际情况。",
   "diff.not_in_facts": "你在这里填的内容解释不了这个金额，可能来自还没有输入的文件或情况。",
+  "diff.foreign_pay_left_out": "在美国以外工作的工资 {amount} 没有写在报税表上。选择合报时，两个人在所有国家的工资都要算进来。这个金额来自你的回答：{questions}。",
   "diff.not_taxed_here": "这笔收入在你的文件上有（{documents}第 {boxes} 格），但按你的回答，非税务居民不用为它在美国交税，所以这里是空白。",
   "diff.belongs_on_form": "这笔收入在你的文件上有（{documents}第 {boxes} 格），但在这种报税表上，它应该写在 {form} 第 {lines} 行。",
   "diff.person_not_counted": "报税表上算的人数比按你的回答多。没有算进去的人，是因为这项回答：{questions}。",
@@ -472,7 +474,7 @@ export const returnCheck: Record<keyof typeof english, string> = {
   "amend.adjusted_return_not_covered": "Form 1040-NR 的第二次更正，或者国税局改过之后再换表，TaxFill 都不生成草稿。",
   "amend.joint_to_separate_not_covered":
     "TaxFill 不生成从夫妻合报改成分报的草稿。过了截止日期，法律一般也不允许这样改。",
-  "amend.joint_return_not_open": "按你的回答，你们当时那样合报，一般是不允许的。原因见结果页面的“你用的表”。TaxFill 不生成这种更改的草稿，请咨询专业报税人士。",
+  "amend.joint_return_not_open": "按你的回答，你们当时不能那样合报，或者那样合报一般不算数。原因见结果页面的“你用的表”。TaxFill 不生成这种更改的草稿，请咨询专业报税人士。",
   "amend.spouse_return_unknown": "要改成夫妻合报，还需要知道你的配偶这一年有没有报过税。",
   "amend.payment_with_return_unknown": "请说明报税时和之后各交了多少钱。没有就填 0。",
   "amend.refund_received_unknown": "请说明实际收到了多少退税。没有收到就填 0。",
@@ -731,4 +733,7 @@ export const returnCheck: Record<keyof typeof english, string> = {
   "next.check_fbar":
     "查一下你在美国以外的账户，这一年里合计有没有超过 1 万美元。超过的话，要另外在网上提交 FBAR（FinCEN Form 114），它和报税表分开。",
   "next.keep_papers": "现在不用做什么。请把 W-2 和报税表的副本至少保存三年。",
+  "formcheck.condition.joint_choice_closed":
+    "这是夫妻合报的报税表，而你们当中至少有一位不是全年都是公民或税务居民。这种情况下，要作一项选择（税法第 6013 条）才能合报，而按你的回答，这里不能按有这项选择来算。{joint_reasons}",
+  "formcheck.condition.joint_choice_not_settled": "这是夫妻合报的报税表，而你们当中至少有一位不是全年都是公民或税务居民。这种情况下，要作一项选择（税法第 6013 条）才能合报。{joint_reasons}",
 };

@@ -83,7 +83,14 @@ def asked(entry: ByHand) -> dict[str, Any]:
 def by_hand(entry: ByHand, stored: Review, made: Made) -> dict[str, Any]:
     said = [e.model_dump(mode="json") for e in stored.by_hand]
     return {**asked(entry), "needed": entry.needed,
-            "at": [_at(at, made) for at in entry.at], "acknowledged": entry.model_dump(mode="json") in said}
+            **_places(entry.at, made), "acknowledged": entry.model_dump(mode="json") in said}
+
+
+def _places(places: list[CellAt], made: Made) -> dict[str, Any]:
+    """``people`` only where these sheets are each about one person: the Forms 8843 of a couple with a joint return by choice."""
+    whose = {at.sheet: found.people.get("") for at in places if (found := made.packet.sheet(at.sheet)) is not None}
+    people = list(dict.fromkeys(person for person in whose.values() if person))
+    return {"at": [_at(at, made) for at in places], **({"people": people} if people else {})}
 
 
 def _at(at: CellAt, made: Made) -> dict[str, Any]:
@@ -171,7 +178,7 @@ def _paper(made: Made, stored: Review, done: Reviewed) -> dict[str, Any]:
         "by_hand": [by_hand(entry, stored, made) for entry in packet.by_hand],
         "answers": _answers(made),
         "statements": [{"code": page.code, "params": _about(page.params), "title": page.title, "text": page.text,
-                        "signed": page.signed, "citations": _cited(page.citations), "inputs": _refs(page.inputs),
+                        "signed": page.signed, "people": page.people or packet.signers, "citations": _cited(page.citations), "inputs": _refs(page.inputs),
                         **_state(pages[page.code], "text", packet)}
                        for page in packet.statements],
         "checks": [_check(c) for c in printed.checks],
@@ -224,8 +231,11 @@ def forms(found: State, made: Made, today: date) -> dict[str, Any]:
 # ── the figures ──────────────────────────────────────────────────────────────
 def calculation(found: State, made: Made, today: date) -> dict[str, Any]:
     """``CalculationView``."""
-    due, ahead, computed = None, None, _computed(made.computed)
+    due, ahead, wait, computed = None, None, None, _computed(made.computed)
     if made.packet is not None:
+        choice = made.packet.facts.by_choice if made.packet.facts is not None else None
+        if choice is not None and not choice.met:
+            wait = {"day": choice.day and choice.day.isoformat()}
         due = return_due(made.packet, today)
         if made.goal == "estimate":
             ahead = pay_ahead_by(made.packet, made.computed.outcome, today)
@@ -234,7 +244,7 @@ def calculation(found: State, made: Made, today: date) -> dict[str, Any]:
     return {"revision": found.revision, "year": made.year, "goal": made.goal, "computed": computed,
             # Without figures nobody knows more than the usual day.
             "due": {"date": usual.isoformat(), "passed": today > usual} if due is None else {"date": due.date.isoformat(), "passed": due.passed or due.unsure},
-            "pay_ahead": None if ahead is None else ahead.isoformat(),
+            "pay_ahead": None if ahead is None else ahead.isoformat(), "wait": wait,
             "questions_open": questions_open(made.packet) if made.packet is not None else 0,
             "documents": documents(made.documents), "count_lines": count_lines(made.year),
             "problems": made.problems, "elsewhere": made.elsewhere, "form_8843": made.form_8843}
@@ -278,14 +288,14 @@ def paper_questions(found: State, made: Made) -> dict[str, Any]:
 
 
 # ── what to do with the paper ────────────────────────────────────────────────
-_DOLLARS = ("amount", "minimum", "high_income")
+_DOLLARS = ("amount", "minimum", "high_income", "tax", "paid", "to_pay")
 PARTS = ("sign", "assemble", "pay", "mail", "keep", "dates")
 
 
 def steps(found: FilingSteps, stamp: list[str], made: Made, exported: dict[str, Any] | None) -> dict[str, Any]:
     def param(name: str, value: Any) -> Any:
         if name == "places":
-            return [{**place, "params": _about(place["params"]), "at": [_at(CellAt(**at), made) for at in place["at"]]} for place in value]
+            return [{**place, "params": _about(place["params"]), **_places([CellAt(**at) for at in place["at"]], made)} for place in value]
         return money(value) if name in _DOLLARS and value is not None else value
 
     return {"year": made.year, "goal": made.goal, "stamp": stamp, "exported": exported, "names": made.names, "outcome": _outcome(made),

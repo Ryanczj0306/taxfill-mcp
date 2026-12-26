@@ -136,6 +136,10 @@ export const forms = {
   "forms.statement.body": "Read the whole page. It goes with your forms like this, in English.",
   "forms.statement.first_year_choice":
     "Here you tell the IRS that you choose to be treated as a tax resident for part of {year}. Compare the dates and the days with your travel history.",
+  "forms.statement.first_year_choice.each":
+    "Here the IRS is told of the choice to be treated as a tax resident for part of {year}. Each of you who makes it has a page. Compare the dates and the days with the travel history of each.",
+  "forms.statement.joint_choice":
+    "Here both of you tell the IRS that you choose one joint return, with both of you as tax residents for all of {year}. Compare what it says about each of you.",
   "forms.statement.treaty_wages":
     "Here you tell the IRS that a tax treaty exempts part of your pay, and why it applies to you. Compare the country, the article, the amount and the employer.",
   "forms.statement.treaty_rates":
@@ -150,6 +154,9 @@ export const forms = {
   "forms.statement.deductions_by_period":
     "You were a nonresident for one part of the year and a resident for the other. This page shows which deductions belong to which part.",
   "forms.statement.signed": "You sign this page too.",
+  "forms.statement.signed_both": "Both of you sign this page too.",
+  "forms.statement.signed_spouse": "Your spouse signs this page too.",
+  "forms.statement.signed_each": "Each of you signs your own page.",
   "forms.statement.lines": "You fill in the empty lines later, under “Print and mail” or by hand.",
   "forms.part2.title": "Your explanation",
   "forms.part2.hint": "In English, because the IRS reads it. Say what changed and why.",

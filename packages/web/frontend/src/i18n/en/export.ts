@@ -34,6 +34,8 @@ export const exporting = {
   "export.hand.body": "TaxFill cannot do this for you. Tick each one if you will do it on the paper.",
   "export.hand.will": "I will do this on the paper",
   "export.hand.sign_both": "Both of you sign and date the return, in ink. Without both signatures it does not count as filed.",
+  "export.hand.passport": "Form 8843, line 3b: the passport number of the person whose form it is.",
+  "export.hand.exempt_years": "Form 8843, line {lines}: the answer was yes ({people}). Add a page with the facts that the form asks for.",
 
   "export.details.title": "Your personal details",
   "export.details.body":
@@ -61,6 +63,8 @@ export const exporting = {
   "export.address.abroad": "In another country",
   "export.address.latin": "In Latin letters, as on an envelope.",
   "export.home_address.hint": "Your permanent address in your home country, in Latin letters on one line. The treaty statement asks for it.",
+  "export.spouse_address.hint":
+    "In Latin letters on one line. The statements about the choice ask for the address of each of you. Leave it empty if you live at the same address.",
   "export.bank.warning":
     "Copy the numbers from your bank’s website or from a check, and compare them digit by digit. One wrong digit can send the refund to somebody else, and the IRS may not be able to get it back.",
   "export.bank.own": "Only a US account in your own name, or your spouse’s on a joint return.",
@@ -144,6 +148,7 @@ export const exporting = {
   "detail.foreign_province": "Province or region",
   "detail.foreign_postal": "Postal code",
   "detail.home_address": "Address in your home country",
+  "detail.spouse_address": "Your spouse’s address, if it is another one",
   "detail.phone": "Phone number",
   "detail.email": "E-mail address",
   "detail.routing": "Routing number",
@@ -152,6 +157,7 @@ export const exporting = {
 
   // ── why every page is marked ──
   "stamp.estimate": "This is an estimate, not a return to file.",
+  "stamp.too_early": "It is too early to send this return: the First-Year Choice has to wait.",
   "stamp.comparison": "This is a comparison with the return you sent, not a return to file.",
   "stamp.check_failed": "Something on the forms does not fit together.",
   "stamp.not_checked": "Not every item has been checked.",
@@ -160,6 +166,8 @@ export const exporting = {
 
   // ── what the person writes or adds ──
   "by_hand.signature": "Sign and date the return, in ink. Without a signature it does not count as filed.",
+  "by_hand.form_w7":
+    "Fill in Form W-7 to apply for a tax ID (ITIN) and put it in front of the return: {people}. Form W-7 also wants proof of who the person is. TaxFill does not have this form.",
   "by_hand.paper_question": "What you chose to write yourself:",
   "by_hand.not_printed": "Words that are too long for their place, or have letters the form cannot print:",
   "by_hand.not_on_document": "What the form asks for and your document does not show:",
@@ -190,6 +198,7 @@ export const exporting = {
   "by_hand.dependent_counts": "Form 1040-X, lines 25 and 27: the numbers of dependents, if they change.",
 
   "statement.first_year_choice": "Statement for the First-Year Choice",
+  "statement.joint_choice": "Statement for the joint return by choice",
   "statement.treaty_wages": "Statement about wages exempt under the tax treaty",
   "statement.treaty_rates": "Statement about the lower tax rates of the treaty",
   "statement.visits": "Days you entered and left the US",
@@ -213,6 +222,8 @@ export const exporting = {
   "packet_note.schedules_not_changed": "These stay as they were on the return you sent, so they are not in this packet: {forms}.",
   "packet_note.first_year_choice_late":
     "You make the First-Year Choice. It counts only with a return sent in time, and the last day was {due}. There are few exceptions. Ask a tax professional before you send this return.",
+  "steps.late_choice_unless_extended":
+    "You make the First-Year Choice. It counts only with a return sent in time. If you did not send Form 4868, the last day was {due}, and there are few exceptions: ask a tax professional before you send this return. If you sent Form 4868 by then, the last day is {extended}.",
   "packet_note.expatriation_rules":
     "You were a US citizen or green card holder before. Special rules can apply to you, and TaxFill does not check them. See Publication 519, chapter 4.",
   "packet_note.green_card_without_steps":
@@ -250,6 +261,7 @@ export const exporting = {
   "steps.ask.no": "No",
   "steps.address_waits": "Say at the top where you live, and the address stands here.",
   "steps.address_waits_pay": "Say at the top where you live and how you want to pay, and the address stands here.",
+  "steps.with_form_w7": "Everything goes together with Form W-7 to this address, and not to the usual one for returns:",
   "steps.pay_waits": "Say at the top how you want to pay.",
   "steps.refund_waits": "Say at the top whether a bank account is on the return.",
   "steps.sign": "Print and sign",
@@ -267,6 +279,11 @@ export const exporting = {
   "steps.passed.refund":
     "This day has passed. With a refund there is no penalty for that, because penalties are a share of the unpaid tax. The last day to ask for the refund stands here too.",
   "steps.draft.title": "This packet is still a draft",
+  "steps.early": "Too early to send",
+  "steps.wait_unknown":
+    "Do not send this return yet. With a First-Year Choice it has to wait until the day test for {next} is met: {people}. That day is not known yet.",
+  "steps.extension_tax":
+    "The tax on Form 4868 is the one without the First-Year Choice: {tax}. Total payments you expect to report: {paid}. To pay with it: {to_pay}.",
   "steps.compare.title": "This is a comparison",
   "steps.estimate.title": "This is an estimate",
   "steps.estimate.body": "This version of TaxFill only estimates {year}. It makes no return for that year that can be filed.",
@@ -360,9 +377,17 @@ export const exporting = {
     "By courier: only certain services of DHL, FedEx and UPS count, and they need the street address of the IRS center in {center}.",
   "paper_step.state_return": "A state return is separate. It goes to the state and not into this envelope. TaxFill does not make it.",
   "paper_step.efile_possible": "{form} can also be filed electronically, with other software. TaxFill never files.",
+  "paper_step.efile_not_settled":
+    "Send {form} on paper. No official text that TaxFill has read says whether it can be filed electronically with the statement that both of you sign.",
+  "paper_step.amend_later_years":
+    "If one of you has already sent a return for a year after {year}, that return has to be amended too, so that it fits this choice.",
   "paper_step.paper_only": "On paper only: {why}",
   "paper_step.not_for_filing": "Not for signing: {goal}",
   "paper_step.finish_first": "Every page says that it has not been checked. Nobody should sign it like that. Still open: {reasons}.",
+  "paper_step.wait_to_send":
+    "Do not send this return before {day}. With a First-Year Choice it has to wait until the day test for {next} is met: {people}. The day holds if the stay in the US goes on without a break until then.",
+  "paper_step.ask_for_more_time":
+    "Until then, ask for more time with Form 4868 by {by}, including that day. The return is then due on {until}. The tax itself is still due on {by}.",
   "paper_step.pay_estimated_tax":
     "By this estimate, {amount} will still be owed. You can pay all or part of it ahead, as estimated tax, until {by}. A penalty for paying too little tax during {year} is possible, and it gets smaller the earlier you pay.",
   "paper_step.wait_for_documents": "The papers themselves. This is the last day on which each of them has to be sent to you:",
@@ -374,9 +399,13 @@ export const exporting = {
   "paper_step.follow_refund": "About {weeks} weeks after mailing, the IRS website can show where your refund stands.",
   "paper_step.follow_amendment":
     "About {weeks} weeks after mailing, the IRS website can show where the amended return stands. Working on it usually takes {usual_weeks} weeks, sometimes {most_weeks}.",
+  "paper_step.after_the_choice": "About the joint return by choice for {year}: {section}",
   "paper_step.first_year_choice_late":
     "You make the First-Year Choice. It counts only with a return sent in time, and the last day was {due}. There are few exceptions. Ask a tax professional before you send this return.",
   "paper_step.return_due": "The return and the tax: by {date}, including that day.",
+  "paper_step.joint_choice_by": "The last day to make this choice on an amended return, in general: {date}, including that day.",
+  "paper_step.revoke_choice_by":
+    "Either of you can end the choice for {year} until {date}, including that day. Once it has ended, neither of you can make it again. IRS Publication 519 names this day. The regulation speaks of the due date with an extension, which would be {extended}.",
   "paper_step.extended_due":
     "With an extension that was asked for by {ask_by}: by {date}, including that day. That is for the return only, not for the tax.",
   "paper_step.abroad_extension":
@@ -402,6 +431,9 @@ export const exporting = {
   "step_value.keep_copy.what.documents": "your documents, such as Form W-2",
   "step_value.keep_copy.what.mailing_receipt": "the receipt from the post office",
   "step_value.keep_copy.what.payment_proof": "proof that you paid",
+  "step_value.section.g":
+    "it goes on in later years until it ends. On a joint return for a later year, check the box and write the name beside it again. No new statement is needed.",
+  "step_value.section.h": "it was for that year alone. Neither of you can make it again.",
   "step_value.ways.irs_account": "in your account on irs.gov",
   "step_value.ways.direct_pay": "from a US bank account with IRS Direct Pay, free of charge",
   "step_value.ways.card_or_wallet": "by card or digital wallet, for a fee",
@@ -411,9 +443,11 @@ export const exporting = {
   "step_value.look_up_address.why.territory": "you live in a US territory. Publication 570 says whether your return goes to the IRS, to the tax office of the territory, or to both.",
   "step_value.paper_only.why.dual_status": "the return for a year with both statuses has to be mailed.",
   "step_value.paper_only.why.too_old": "this year is too long ago to be filed electronically.",
+  "step_value.paper_only.why.form_w7": "a return that goes with an application for a tax ID (ITIN) cannot be filed electronically.",
   "step_value.goal.compare": "this is a comparison with the return you sent. It does not go in the mail either.",
   "step_value.goal.estimate": "this is an estimate. It does not go in the mail either.",
   "step_value.reasons.check_failed": "something does not fit together",
+  "step_value.reasons.too_early": "it is too early to send this return",
   "step_value.reasons.not_checked": "not every item has been checked",
   "step_value.reasons.question_open": "a question of the forms has no answer",
   "step_value.reasons.by_hand_open": "you have not said that you will write or add what TaxFill cannot",

@@ -20,6 +20,7 @@ from typing_extensions import TypedDict
 
 # Private in core, imported so that these rules exist once: what looks like a tax ID, which free-text document kinds
 # record an answer, and which category a visa status belongs to.
+from taxfill_core.compute.joint_choice import Sent
 from taxfill_core.entered_documents import _plain, looks_like_tax_id
 from taxfill_core.intake import (
     _mentions_1095a,
@@ -103,6 +104,8 @@ class Facts:
     stays: dict[str, list[tuple[date, date]]] = field(default_factory=dict)  # person: the time in the US, up to today
     onward: dict[str, list[tuple[date, date]]] = field(default_factory=dict)  # and on to the end of the next year
     papers: dict[str, tuple[str, dict[str, Any]]] = field(default_factory=dict)  # file: kind and boxes, as entered
+    sent: Sent | None = None  # the return of the year that was sent, in a checkup
+    joint_choice: bool = False  # a joint return by choice is open to the couple, or an earlier choice is in force
 
     def model(self) -> Profile:
         return Profile.model_validate(self.profile)
@@ -475,12 +478,13 @@ def _died_in_year(f: Facts) -> bool:
 
 
 def _spouse_age(f: Facts, p: Person) -> bool:
-    """The spouse's birth date decides something on a joint return, also of the year the spouse died in, and on a return
-    without the spouse when the spouse had no income: the calculator's own question, answered on another page."""
+    """The spouse's birth date decides something on a joint return, also of the year the spouse died in, and on one that a
+    couple can choose; and on a return without the spouse when the spouse had no income: the calculator's own question, answered
+    on another page."""
     if not (married(f) or _died_in_year(f)):
         return False
     told = (f.extra.model_extra or {}).get("return_answers") or {}
-    return (f.value("household", "filing_status") == "married_filing_jointly"
+    return (f.value("household", "filing_status") == "married_filing_jointly" or f.joint_choice
             or told.get("taxpayer.spouse_no_income_not_filing") is True or bool(f.value(*at(p, "identity", "dob"))))
 
 

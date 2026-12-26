@@ -4,7 +4,7 @@ from __future__ import annotations
 from pathlib import Path
 from typing import Any
 
-from checkup_client import GATE, SENT, W2, Checkup
+from checkup_client import ABROAD, FROM_OCTOBER, GATE, SENT, W2, Checkup, a_couple, answer_rest
 
 SSN, ACCOUNT, STREET, PHONE, EMAIL = "999-88-4586", "0099417722", "77 Quagmire Row", "555-0142", "quillon@example.com"
 PERSONAL = {
@@ -15,7 +15,7 @@ PERSONAL = {
 SECRETS = (SSN, SSN.replace("-", ""), ACCOUNT, STREET, PHONE, EMAIL, "Beekeeper", "123456780")
 # An ordinary answer to each question of the paper.
 ORDINARY: dict[str, Any] = {
-    "digital_assets": False, "main_home_in_us": True, "separated_from_spouse": False, "spouse_has_tax_id": True,
+    "digital_assets": False, "main_home_in_us": True, "separated_from_spouse": False, "spouse_has_tax_id": True, "citizenship": "NP",
     "spouse_died_on": "2025-05-05", "relationship_word": "Cousin", "full_time_student": False, "permanently_disabled": False,
     "foreign_account_countries": [{"country": "CN"}],
     "schools": [{"name": "Example University", "address": "1 College Way, Springfield, IL 62704", "form_1098t": True, "form_1098t_before": False}],
@@ -122,6 +122,26 @@ def student(root: Path, client=None) -> Forms:
     story.document({"1": "24000", "2": "2600", "17": "700"})
     story.finish()
     return story
+
+
+def by_choice(root: Path, first: dict[str, Any], *first_year: str) -> Forms:
+    """A couple with one Form W-2 that chooses the joint return. ``first_year``: who makes a First-Year Choice for it."""
+    story = a_couple(root, first, of=Forms)
+    for person in ("taxpayer", "spouse"):
+        story.answer("joint_choice", "choose", person=person)
+    for person in first_year:
+        story.answer("first_year_choice", "make", person=person)
+    return answer_rest(story)
+
+
+def spouse_abroad(root: Path) -> Forms:
+    """Section 6013(g): the wife has never been in the United States and has no number."""
+    return by_choice(root, ABROAD)
+
+
+def both_from_october(root: Path) -> Forms:
+    """Section 6013(h), on March 1: both make a First-Year Choice, which has to wait until June."""
+    return by_choice(root, FROM_OCTOBER, "taxpayer", "spouse")
 
 
 def filed_wrong(root: Path, kind: str = "checkup", client=None) -> Forms:

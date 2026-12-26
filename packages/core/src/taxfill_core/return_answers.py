@@ -21,13 +21,14 @@ from typing import Any, Literal, get_args
 
 from pydantic import BaseModel, ConfigDict, Field
 
-from taxfill_core.checkup import CheckupFacts, claims_on, known_facts
-from taxfill_core.compute import people, residence
+from taxfill_core.checkup import CheckupFacts, claims_on, known_facts, return_sent
+from taxfill_core.compute import joint_choice, people, residence
 from taxfill_core.compute.facts import people_on_list
+from taxfill_core.compute.joint_choice import CHOOSE, PEOPLE, both_choose
 from taxfill_core.compute.models import FilingStatus, Problem
 from taxfill_core.compute.questions import ABOUT_DOCUMENTS, ABOUT_PAIRS, Question, read_answer
 from taxfill_core.compute.years import RETURN_YEARS
-from taxfill_core.compute_return import all_questions
+from taxfill_core.compute_return import all_questions, compare_choice
 from taxfill_core.filed_return import FiledReturnError, as_filed, load_filed_return
 from taxfill_core.knowledge import Citation, list_treaty_countries, load_treaty, normalize_treaty_country
 from taxfill_core.schemas.profile import Profile
@@ -81,7 +82,7 @@ class ReturnQuestion(_Model):
 
     id: str
     person: str
-    control: Literal["yes_no", "money", "choice", "items", "amounts", "date"]
+    control: Literal["yes_no", "money", "choice", "items", "amounts", "date", "words"]
     options: list[str] = Field(default_factory=list)
     state: Literal["open", "unknown", "answered"]
     value: Any = Field(default=None, description="JSON: money as '6800.00', a date as '2026-12-31'.")
@@ -90,16 +91,20 @@ class ReturnQuestion(_Model):
                                                       "offers, or something that changes no tax.")
     problem: Literal["facts_contradict", "answer_not_readable"] | None = Field(
         default=None, description="Why an answer that is there has to be looked at again.")
-    note: Literal["joint_return_needs_choice", "joint_return_not_open", "head_of_household_not_open", "used_on_return"] | None = Field(
+    note: Literal["joint_return_needs_choice", "joint_return_not_open", "head_of_household_not_open", "used_on_return",
+                  "for_the_comparison"] | None = Field(
         default=None, description="The first two: what the couple's residency means for the options of the filing status. The "
-                                  "third: it was the status, and the answers about the home no longer fit. The last: the return "
-                                  "that was sent uses this treaty claim.")
-    variant: Literal["until_death", "joint", "own_child", "other_child", "elsewhere", "relative", "own_child_unlisted",
+                                  "third: it was the status, and the answers about the home no longer fit. used_on_return: the "
+                                  "return that was sent uses this treaty claim. The last: only ``compare_choice`` needs it.")
+    variant: Literal["until_death", "joint", "joint_choice", "only_taxpayer", "only_spouse", "with_form_w7", "own_child", "other_child", "elsewhere", "relative", "own_child_unlisted",
                      "other_child_unlisted"] | None = Field(
         default=None, description="Other words: the spouse died in the year, or a joint return counts what both spouses have. "
                                   "The next four, of a dependent: which rule says who can list the person (people.CLAIMS); "
                                   "own_child also where the home of a child decides about a surviving spouse. "
-                                  "The two unlisted: a child who is nobody's dependent and still counts for one person.")
+                                  "The two unlisted: a child who is nobody's dependent and still counts for one person. "
+                                  "joint_choice: a First-Year Choice that comes before a joint return by choice. only_: of whom "
+                                  "alone the accounts abroad count, because the other one is a resident by the couple's choice "
+                                  "alone. with_form_w7: the first joint return can bring the application for a number.")
     amount: str | None = Field(default=None, description="The dollars the question names, as '5200.00': the year's income limit.")
     documents: list[str] = Field(default_factory=list, description="The documents it is about.")
     year: int | None = None
@@ -200,7 +205,7 @@ def _json(value: Any) -> Any:
 class _Asked:
     """One look at the questions. ``interview`` and ``profile`` are the files, ``given`` the facts read from them."""
 
-    def __init__(self, ws: Workspace, today: date, sent: bool):
+    def __init__(self, ws: Workspace, today: date, sent: bool, compare: bool):
         self.year = ws.year
         sent = sent and ws.year in RETURN_YEARS
         self.known = {**{i: q for i, q in all_questions().items() if q.stored}, FILING_STATUS.id: FILING_STATUS,
@@ -210,9 +215,19 @@ class _Asked:
         self.given: CheckupFacts = known_facts(ws, today=today)
         self.stored: dict[str, Any] = dict(self.interview.get("return_answers") or {})
         joint = residence.joint_return(self.given.residency, self.given.spouse, self.given.first_year_choice)
+        if self.given.joint is not None and self.given.joint.state != "not_settled":
+            joint = joint_choice.terms(self.given.joint)
+        filed = return_sent(ws)
+        self.compared = compare_choice(ws, today=today, sent=filed) if compare else None
+        # The couple can say it before anybody picks a filing status: two nonresidents of whom one can make the First-Year Choice
+        # are offered no joint return without it. A statement that went with the return has said it.
+        self.couple = PEOPLE if self.given.joint is not None and self.given.joint.state == "open" and not (
+            filed is not None and filed.statement) else ()
         self.statuses = list(self.given.open_statuses)  # what is offered as the filing status
         self.claimed = _claims_sent(ws) if sent else frozenset()
         self.joint: Any = {"needs_choice": "joint_return_needs_choice", "not_open": "joint_return_not_open"}.get(joint or "")
+        if self.given.joint is not None and "spouse_died" in self.given.joint.reasons:
+            self.joint = None  # nobody is asked for the choice: a joint return is refused then
         household = self.profile.household
         status = household.filing_status if household is not None else None
         if self.statuses and "head_of_household" not in self.statuses and status is not None and status.value == "head_of_household" and (
@@ -272,11 +287,25 @@ class _Asked:
             year=more.pop("year", None) or (self.arrival_year() if question.id == _ARRIVAL else None),
             **{**({} if readable else {"problem": "answer_not_readable"}), **more})
 
+    def only_us_person(self) -> str | None:
+        """Whose accounts abroad alone count for the FBAR on a joint return by choice: see joint_choice.only_by_choice."""
+        joint = self.given.joint
+        if joint is None or joint.state not in ("open", "in_force") or joint_choice.turned_down(self.stored):
+            return None
+        own = [s.person for s in joint.sides if s.residency.status != "nonresident" or self.stored.get(f"{s.person}.{CHOICE}") == "make"]
+        return own[0] if len(own) == 1 else None
+
     def variant(self, id_: str, person: str) -> Any:
+        if id_ == "foreign_accounts_over_10000" and (one := self.only_us_person()) is not None:
+            return f"only_{one}"
+        if id_ == "has_itin_or_atin" and person == "spouse" and self.couple:
+            return "with_form_w7"
         if self.widowed_now and (id_ == "resident_all_year" or (person, id_) == ("spouse", "blind")):
             return "until_death"
         if id_ in OF_BOTH | OF_A_COUPLE and self.together:
             return "joint"
+        if id_ == CHOICE and self.known[id_] is not _CHOICE_SENT and both_choose(self.stored):
+            return "joint_choice"  # it only comes first: both are then residents all year, and no year is divided
         found = next((p for p in self.listed if p.key == person), None)
         if found is not None and id_ == "can_be_claimed":
             return found.claim or None
@@ -293,6 +322,11 @@ class _Asked:
             if asked in known and p.code in (
                     "question_open", "question_unknown", "possible_duplicate_document", "answer_not_readable"):
                 self.add(known[asked], p.params.get("person", "taxpayer"), needed=True, year=p.params.get("year"))
+        for person in self.couple:
+            self.add(known[CHOOSE], person, needed=False, optional=True)
+        for p in [p for way in self.compared.ways for p in way.problems] if self.compared is not None else ():
+            if p.params.get("question") in known and p.code in ("question_open", "question_unknown", "answer_not_readable"):
+                self.add(known[p.params["question"]], p.params.get("person", "taxpayer"), needed=False, note="for_the_comparison")
         for p in self.given.problems:
             if p.code == "facts_contradict":
                 for id_ in p.params.get("questions", ()):
@@ -343,17 +377,17 @@ class _Asked:
         return ReturnQuestions(revision=revision, questions=rows, problems=self.given.problems)
 
 
-def return_questions(ws: Workspace, *, today: date | None = None, sent: bool = True) -> ReturnQuestions:
+def return_questions(ws: Workspace, *, today: date | None = None, sent: bool = True, compare: bool = False) -> ReturnQuestions:
     """What is open now, and what was answered. Reads only. ``sent``: the return is behind the person, as in a checkup;
-    False for one that is still to be made."""
+    False for one that is still to be made. ``compare``: also what ``compare_choice`` still needs."""
     with ws.locked():
-        return _Asked(ws, today or date.today(), sent).show(questions_revision(ws))
+        return _Asked(ws, today or date.today(), sent, compare).show(questions_revision(ws))
 
 
 # ── writing ──────────────────────────────────────────────────────────────────
 def save_return_answer(
     ws: Workspace, *, question: str, person: str, state: Literal["answered", "unknown", "clear"], value: Any = None,
-    revision: str, today: date | None = None, now: str = "", sent: bool = True,
+    revision: str, today: date | None = None, now: str = "", sent: bool = True, compare: bool = False,
 ) -> ReturnQuestions:
     """Store one answer and return the round after it. Raises :class:`ReturnAnswerError`, or
     :class:`~taxfill_core.workspace.WorkspaceConflictError` when ``revision`` is not that of the last read."""
@@ -361,7 +395,7 @@ def save_return_answer(
     with ws.locked():
         if questions_revision(ws) != revision:
             raise WorkspaceConflictError("the answers or documents changed since they were read; reload and answer again")
-        asked = _Asked(ws, today, sent)
+        asked = _Asked(ws, today, sent, compare)
         key = f"{person}.{question}"
         if key not in asked.found:
             raise ReturnAnswerError("question_not_available")
@@ -385,7 +419,7 @@ def save_return_answer(
             kept = {k: v for k, v in asked.stored.items() if k != key}
             interview["return_answers"] = {**kept, key: read} if read is not None else kept
         ws.save_answers(profile=profile, interview=interview, now=now)
-        return _Asked(ws, today, sent).show(questions_revision(ws))
+        return _Asked(ws, today, sent, compare).show(questions_revision(ws))
 
 
 def _with_filing_status(profile: dict[str, Any], value: str | None) -> dict[str, Any] | None:

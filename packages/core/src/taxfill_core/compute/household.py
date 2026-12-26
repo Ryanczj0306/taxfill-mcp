@@ -10,7 +10,7 @@ from dataclasses import dataclass
 from datetime import date
 from typing import Any
 
-from taxfill_core.compute import people
+from taxfill_core.compute import joint_choice, people
 from taxfill_core.compute.common import SEPARATE, Work
 from taxfill_core.compute.models import Dependent
 
@@ -57,6 +57,8 @@ def check_filers(w: Work) -> None:
         w.need("claimed_as_dependent", person)
     if w.joint and w.need("resident_all_year", "spouse") is False:
         w.refuse("spouse_not_resident_all_year")
+    if w.facts.by_choice is not None:
+        joint_choice.ask(w)
     for d in w.facts.documents:
         if d.owner not in w.people and not (w.joint and d.owner == "joint"):
             w.refuse("document_owner_not_covered", document_id=d.id, owner=d.owner)

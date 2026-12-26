@@ -470,12 +470,13 @@ def test_a_joint_return_with_a_spouse_abroad_asks_for_the_statement_first(tmp_pa
     assert story.history(joint_statement=False)["history"]["joint_statement"] is False
     check = story.get("checkup")["form_check"]
     assert (check["code"], check["conditions"], check["statement"]) == ("same_form", ["joint_return_without_statement"], True)
-    # With it, both are residents all year. Such a return is not judged, and nothing is said against the form.
+    # With it, both are residents all year, and nothing is said against the form. Nobody is asked again whether they choose.
     story.history(joint_statement=True)
     view = story.get("checkup")
     check = view["form_check"]
-    assert (check["code"], check["conditions"], check["statement"]) == ("joint_choice_not_covered", [], True)
-    assert [p["code"] for p in view["problems"]] == ["section_6013_election_not_covered"]
+    assert (check["code"], check["conditions"], check["statement"]) == ("same_form", [], True)
+    asked = {q["id"] for q in story.get("return-questions")["questions"]}
+    assert "earlier_joint_choice" in asked and "joint_choice" not in asked
     assert_no_figure(view)
     assert_codes(view)
 

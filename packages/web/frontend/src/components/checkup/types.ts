@@ -96,6 +96,14 @@ export type Deadline = Note & {
 /** Since when interest runs on what is unpaid. */
 export type Interest = Pick<Deadline, "date" | "passed" | "unsure"> | null;
 export type CheckedPart = { code: string; checks?: string[]; count?: number };
+/** The figures of one return, form by form. */
+export type ComputedReturn = {
+  form: string;
+  filing_status: string;
+  outcome: Outcome;
+  forms: Record<string, { line: string; amount: string; source: Source | null }[]>;
+  notes: Note[];
+};
 export type CheckupView = {
   year: number;
   summary: {
@@ -130,6 +138,10 @@ export type CheckupView = {
     choice_closed: Note | null;
     /** Until when a couple can still choose to be taxed as residents, beside `joint_return_without_statement`. */
     joint_choice_until: string | null;
+    /** Why no such choice is open, beside a joint return that takes one. */
+    joint_reasons: string[];
+    /** The new figures treat both as residents all year: section 6013(g) or (h). */
+    by_choice: "g" | "h" | null;
     education_credit: string | null;
     problems: Problem[];
     citations: Citation[];
@@ -156,13 +168,7 @@ export type CheckupView = {
   deadlines: Deadline[];
   unable: Note[];
   problems: Problem[];
-  computed: {
-    form: string;
-    filing_status: string;
-    outcome: Outcome;
-    forms: Record<string, { line: string; amount: string; source: Source | null }[]>;
-    notes: Note[];
-  } | null;
+  computed: ComputedReturn | null;
   /** Lines that hold a number and no money, by form. */
   count_lines: Record<string, string[]>;
 };

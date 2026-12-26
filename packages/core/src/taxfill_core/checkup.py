@@ -38,15 +38,17 @@ from pydantic import BaseModel, ConfigDict, Field
 
 from taxfill_core import calc
 from taxfill_core.calc import fica_principal_status, irs_round
-from taxfill_core.compute import nonresident, residence
+from taxfill_core.compute import joint_choice, nonresident, residence
 from taxfill_core.compute.engine import compute_return, law, money
 from taxfill_core.compute.facts import CHOICE, facts_from_workspace, without_choice
 from taxfill_core.compute.household import why_married
+from taxfill_core.compute.joint_choice import Sent
 from taxfill_core.compute.models import (
     STATUS_OF_BOX,
     ComputedReturn,
     FactDocument,
     FilingStatus,
+    JointChoice,
     Line,
     OutOfScope,
     Outcome,
@@ -84,7 +86,7 @@ __all__ = [
     "AmendmentDraft", "ArithmeticCheck", "Checkup", "CheckupFacts", "Deadline", "DocumentCheck", "DueDays", "FicaCheck", "FicaFinding", "FicaPart",
     "FilingHistory", "FormCheck", "IrsAdjusted", "Later", "LineDiff", "NotCompared", "Reason", "ReturnTotals", "TaxPayment", "Totals", "Unable",
     "WithTreaty",
-    "amendment_draft", "checkup", "checkup_facts", "claims_on", "due_days", "known_facts",
+    "amendment_draft", "checkup", "checkup_facts", "claims_on", "due_days", "known_facts", "left_after", "return_sent",
 ]
 
 # ── codes ────────────────────────────────────────────────────────────────────
@@ -104,6 +106,8 @@ FORM_CODES = frozenset({
 })
 FORM_CONDITIONS = frozenset({
     "joint_return_without_statement",   # a spouse was no resident all year, and the return had no section 6013 statement
+    "joint_choice_closed",              # such a choice was used or ended before, or the spouse died: FormCheck.joint_reasons
+    "joint_choice_not_settled",         # it takes a First-Year Choice that was not made in time: joint_choice.REASONS
     "joint_return_of_two_nonresidents",  # neither spouse was a citizen or resident: no choice opens a joint return
     # Form 1040 fits a nonresident only with the First-Year Choice, made on it (residence.choice_sent)
     "first_year_choice_not_recorded",   # nobody has said that this return made it
@@ -136,6 +140,7 @@ DOCUMENT_HINTS = frozenset({
     "one_document_left_out",    # params: documents, each of which alone explains the difference
     "one_document_twice",       # params: documents
     "other_box_used",           # params: boxes; the line is the total of these boxes instead
+    "foreign_pay_on_return",    # params: amount; the line has just this more, the pay for work abroad that was entered as an answer
     "no_document_entered",
 })
 REASON_CODES = frozenset({
@@ -144,6 +149,7 @@ REASON_CODES = frozenset({
     *DOCUMENT_HINTS,            # beside documents_differ
     "rounding",                 # within the rounding of each document
     "answers_differ",           # params: questions
+    "foreign_pay_left_out",     # params: amount, questions; pay for work abroad, which a return by the choice of a couple has too
     "not_in_facts",             # an amount on the return that no document and no answer explains
     "not_taxed_here",           # params: documents, boxes; entered income that this form does not tax
     "belongs_on_form",          # params: documents, boxes, form, lines; entered income that goes there instead
@@ -507,6 +513,7 @@ class CheckupFacts(_Model):
     spouse_us_person: bool | None = Field(default=None, description="The spouse is a citizen or has a green card. None: not known.")
     choice_continues: bool = Field(
         default=False, description="An earlier year's choice to treat both spouses as residents matters in this year.")
+    joint: JointChoice | None = Field(default=None, description="As in FactsResult, after the return that was sent.")
     first_year_choice: Literal["make", "do_not_make"] | None = Field(
         default=None, description="As recorded, as far as the return that was sent leaves it open; also while a question "
                                   "keeps ``facts`` empty.")
@@ -609,7 +616,11 @@ class FormCheck(_Model):
                                                                  "nonresident sent.")
     joint_choice_until: date | None = Field(
         default=None, description="With joint_return_without_statement: until then the couple can, in general, still make the "
-                                  "choice on an amended joint return. None: the day the return was sent is not known.")
+                                  "choice on an amended joint return. Not moved for a weekend: no text says that it is. None: the "
+                                  "day the return was sent is not known.")
+    joint_reasons: list[str] = Field(default_factory=list, description="Why no choice is open: joint_choice.REASONS.")
+    by_choice: Literal["g", "h"] | None = Field(
+        default=None, description="The new figures treat both as residents all year: IRC 6013(g) or (h).")
     education_credit: int | None = Field(default=None, description="With education_credit_not_open: line 29 of the filed "
                                                                    "Form 1040 and line 3 of its Schedule 3 together.")
     citations: list[Citation] = Field(default_factory=lambda: [_CITE_FORM])
@@ -831,9 +842,9 @@ def known_facts(ws: Workspace, *, today: date | None = None) -> CheckupFacts:
     """:func:`facts_from_workspace`, and beside it everything a check or a question can use when the return cannot be computed."""
     today = today or date.today()
     with ws.locked():
-        result = facts_from_workspace(ws, today=today, sent=_sent(ws))
+        result = facts_from_workspace(ws, today=today, sent=return_sent(ws))
         out = CheckupFacts(year=ws.year, facts=result.facts, problems=result.problems, offered=result.offered,
-                           open_statuses=result.statuses, choice_sent=result.first_year_choice,
+                           open_statuses=result.statuses, choice_sent=result.first_year_choice, joint=result.joint,
                            status_rests_on=result.status_rests_on)
         if any(p.code in ("year_not_covered", "year_not_over") for p in result.problems):
             return out
@@ -841,6 +852,8 @@ def known_facts(ws: Workspace, *, today: date | None = None) -> CheckupFacts:
         interview = ws.load_interview() or {}
         out.residency, out.residency_problems, _ = residence.settle(profile, interview, ws.year, counted_to(ws.year, today))
         out.spouse = residence.spouse_residency(profile, interview, ws.year)
+        if out.joint is not None and out.joint.sides[1].december_31 is not None:
+            out.spouse = out.joint.sides[1].residency.status
         out.spouse_us_person = residence.spouse_us_person(profile, interview, ws.year)
         out.choice_continues = residence.choice_continues(profile, interview, ws.year, out.residency)
         marital = profile.household.marital_status if profile.household is not None else None
@@ -860,12 +873,15 @@ def known_facts(ws: Workspace, *, today: date | None = None) -> CheckupFacts:
     return out
 
 
-def _sent(ws: Workspace) -> tuple[str, date | None] | None:
-    """The main form of the stored return, and the day it was sent. A file that cannot be read says nothing here."""
+def return_sent(ws: Workspace) -> Sent | None:
+    """The stored return that was sent. A file that cannot be read says nothing here."""
     try:
         data = ws.load_filed() or {}
-        form, day = data["filed"]["form"], (data.get("history") or {}).get("filed_on")
-        return (form, date.fromisoformat(day) if day else None) if form in _MAIN else None
+        form, history = data["filed"]["form"], data.get("history") or {}
+        day = history.get("filed_on")
+        joint = data["filed"].get("filing_status") == _JOINT
+        return Sent(form, date.fromisoformat(day) if day else None, history.get("joint_statement") if joint else None) if (
+            form in _MAIN) else None
     except (ValueError, KeyError, TypeError, AttributeError, RecursionError):  # a newer version's file too
         return None
 
@@ -873,6 +889,8 @@ def _sent(ws: Workspace) -> tuple[str, date | None] | None:
 def _as_sent(given: CheckupFacts, filed: FiledReturn, history: FilingHistory) -> CheckupFacts:
     """With the First-Year Choice only where the return that was sent made it, and could."""
     said = given.first_year_choice or (given.facts.answers.get(CHOICE) if given.facts is not None else None)
+    if given.facts is not None and given.facts.by_choice is not None:  # joint_choice.settle has looked at the return
+        return given
     sent = given.choice_sent or residence.choice_sent(given.residency, said, filed.form if filed.ok else None, history.filed_on)
     facts = given.facts if given.facts is None or sent in (None, "made") else without_choice(given.facts, sent)
     return given.model_copy(update={"facts": facts, "choice_sent": sent, "first_year_choice": residence.choice_left(said, sent)})
@@ -1604,6 +1622,13 @@ class _Trace:
     def _of_documents(self, node: _Node, read: Iterable[Ref]) -> list[Reason]:
         """A spouse's papers have no place on a return that was sent alone: what they bring to the line is the filing status."""
         check, read = self.checks.get(node), list(read)
+        abroad = [r.question for r in read if (r.question or "").endswith(f".{joint_choice.FOREIGN_PAY}")]
+        if abroad and self.amount(node) < self.right(node):
+            left_out = Reason(code="foreign_pay_left_out", params={
+                "amount": irs_round(sum(Decimal(str(self.facts.answers[key])) for key in abroad)), "questions": abroad})
+            if check is None or check.code == "matches":
+                return [left_out]
+            return [*self._of_documents(node, [r for r in read if r.question not in abroad]), left_out]
         alone = {} if self.status in (None, _JOINT) else {d.id for d in self.facts.documents if d.owner != "taxpayer"}
         mine = [r for r in read if r.document_id not in alone]
         status = [self._status_reason()] if len(mine) < len(read) else []
@@ -1866,6 +1891,8 @@ def _status(facts: CheckupFacts) -> str | None:
     """The residency status the return is made under. A nonresident who makes the First-Year Choice has a dual-status
     year, Form 1040 with a statement (Pub. 519 (2025) pp. 10-11), also while a question of the return is still open, but
     not once the calculator has found that the choice cannot be made."""
+    if facts.facts is not None and facts.facts.by_choice is not None:
+        return "resident"
     status = facts.residency.status if facts.residency is not None else None
     said = facts.first_year_choice or (facts.facts.answers.get(CHOICE) if facts.facts else None)
     if status == "nonresident" and said == "make" and not any(
@@ -1878,12 +1905,19 @@ def _joint(filed: FiledReturn, facts: CheckupFacts) -> residence.JointReturn | N
     """On what terms a joint Form 1040 was open to this couple. None: another return, or not known."""
     if not filed.ok or filed.form != "1040" or STATUS_OF_BOX.get(filed.filing_status or "") != _JOINT:
         return None
+    if facts.joint is not None and facts.joint.state != "not_settled":
+        return joint_choice.terms(facts.joint)
     return residence.joint_return(facts.residency, facts.spouse, facts.first_year_choice)
 
 
 def _both_residents(filed: FiledReturn, facts: CheckupFacts, history: FilingHistory) -> bool:
-    """Both spouses are treated as residents all year, by the choice of an earlier year or of this return."""
+    """Both spouses are treated as residents all year, by the choice of an earlier year or of this return, or because they make
+    it now."""
+    if facts.facts is not None:
+        return facts.facts.by_choice is not None
     joint = _joint(filed, facts)
+    if facts.joint is not None and facts.joint.state == "in_force":
+        return True
     if facts.choice_continues and (joint is not None or _status(facts) != "resident"):
         return True
     return bool(history.joint_statement) and joint == "needs_choice"
@@ -1891,7 +1925,8 @@ def _both_residents(filed: FiledReturn, facts: CheckupFacts, history: FilingHist
 
 def _not_judged(filed: FiledReturn, facts: CheckupFacts, history: FilingHistory) -> Problem | None:
     """Why the return is not worked again although its own facts would allow it."""
-    if _both_residents(filed, facts, history):
+    settled = facts.joint is not None and facts.joint.state != "not_settled"  # then ``problems`` has what is open
+    if not settled and _both_residents(filed, facts, history):
         return Problem(code="section_6013_election_not_covered", kind="out_of_scope")
     if facts.residency is not None and history.joint_statement is None and _joint(filed, facts) == "needs_choice":
         return Problem(code="joint_statement_unknown", kind="missing")
@@ -1909,8 +1944,7 @@ def _india_standard(computed: ComputedReturn | None) -> bool:
 
 
 def _form_check(filed: FiledReturn, lines: _Filed, facts: CheckupFacts, history: FilingHistory,
-                computed: ComputedReturn | None, claim_until: date | None = None) -> FormCheck:
-    """``claim_until``: the last day for a claim, which an amended joint return with the statement has too."""
+                computed: ComputedReturn | None, choice_until: date | None = None) -> FormCheck:
     residency, form = facts.residency, filed.form if filed.ok else None
     was = STATUS_OF_BOX.get(filed.filing_status or "") if filed.ok else None
     is_ = facts.facts.filing_status if facts.facts is not None else None
@@ -1925,6 +1959,7 @@ def _form_check(filed: FiledReturn, lines: _Filed, facts: CheckupFacts, history:
         left = bool(open_) and all(p.code == "left_before_year_end" for p in open_)
         return FormCheck(code="left_before_year_end" if left else "residency_not_settled", filed=form, expected=None,
                          filed_status=was, expected_status=is_, problems=open_)
+    reasons = facts.joint.reasons if facts.joint is not None else []
     status, met_on = _status(facts), residency.next_year_test_met_on
     expected = "1040-NR" if status == "nonresident" else "1040"
     conditions: list[str] = []  # the weightiest first
@@ -1932,6 +1967,13 @@ def _form_check(filed: FiledReturn, lines: _Filed, facts: CheckupFacts, history:
     if joint in ("needs_choice", "not_open"):
         conditions.append("joint_return_without_statement" if joint == "needs_choice" else "joint_return_of_two_nonresidents")
         cites += [_CITE_JOINT, _CITE_JOINT_LATER] if joint == "needs_choice" else [_CITE_JOINT]
+        if history.joint_statement and joint == "needs_choice":
+            conditions.pop()
+            cites.pop()
+        elif {"choice_used", "choice_ended", "spouse_died"} & set(reasons):
+            conditions[-1] = "joint_choice_closed"
+        elif {"first_year_choice_not_made", "sent_before_the_day"} & set(reasons):
+            conditions[-1] = "joint_choice_not_settled"
     choice = _CHOICE.get(facts.choice_sent or "")
     if facts.choice_sent == "made" and None in (met_on, history.filed_on):
         choice = "first_year_choice_day_unknown"
@@ -1961,7 +2003,9 @@ def _form_check(filed: FiledReturn, lines: _Filed, facts: CheckupFacts, history:
     return FormCheck(code=code, filed=form, expected=expected, residency=status, filed_status=was, expected_status=is_,
                      status_answers=facts.status_rests_on.get(was or "", []) if "other_filing_status" in conditions else [],
                      conditions=conditions, statement=joint == "needs_choice", citations=cites, education_credit=credit or None,
-                     joint_choice_until=claim_until if joint == "needs_choice" else None,
+                     joint_choice_until=choice_until if "joint_return_without_statement" in conditions else None,
+                     joint_reasons=reasons if joint == "not_open" else [],
+                     by_choice=facts.facts.by_choice.section if facts.facts is not None and facts.facts.by_choice is not None else None,
                      choice_closed=Hint(code=closed[0], params=closed[1]) if closed is not None else None,
                      test_met_on=met_on if choice in ("first_year_choice_too_early", "first_year_choice_day_unknown") else None)
 
@@ -2063,7 +2107,16 @@ def _document_checks(filed: _Filed, form: str, status: FilingStatus | None, fact
     for c in out:
         if c.code == "line_not_read" and c.boxes:
             unable.say("document_line_not_read", check=c.check, lines=c.params["lines"])
+        if c.check == "wages" and c.code == "return_higher" and (paid := _foreign_pay(facts)) and abs(c.difference + paid) <= 1:
+            c.hints = [Hint(code="foreign_pay_on_return", params={"amount": irs_round(paid)})]
     return out
+
+
+def _foreign_pay(facts: CheckupFacts) -> Decimal:
+    """What a return by the choice of a couple has beside the Forms W-2."""
+    if facts.facts is None or facts.facts.by_choice is None:
+        return Decimal(0)
+    return sum((Decimal(str(facts.facts.answers.get(f"{p}.{joint_choice.FOREIGN_PAY}") or 0)) for p in joint_choice.PEOPLE), Decimal(0))
 
 
 def _place(d: FactDocument, rows: dict[str, _Row], skip: set[str], abroad: bool, unable: _Unables, used: bool) -> None:
@@ -2499,6 +2552,15 @@ class _Calendar:
         """Three years from filing. A return sent after the 15th counts from the day it was sent, also one sent in time on the
         Monday after a weekend, or with more time."""
         return calc._roll_7503(_after(max(self.filed_on, _days_of(r, self.year).counted), self.years.years_from_filing))
+
+    def choice(self) -> date | None:
+        """The last day for the section 6013 choice on an amended joint return, "before the expiration of the period prescribed in
+        section 6511(a)" (26 CFR 1.6013-6(a)(4)(i)). Whether section 7503 moves it from a weekend is not said, so it is not moved."""
+        if self.filed_on is None or self.unsent:
+            return None
+        paid = [p.paid_on for p in self.history.payments or () if first_payment_day(self.year) <= p.paid_on <= self.today]
+        return max([_after(max(self.filed_on, self.first.counted), self.years.years_from_filing),
+                    *(_after(day, self.years.years_from_payment) for day in paid)])
 
     def _in_reach(self, r: _Reading, paid_on: date) -> date:
         """The last day on which a claim made in time still reaches tax that counts as paid on ``paid_on``."""
@@ -3000,10 +3062,30 @@ def _connection(new: ReturnTotals, before: ReturnTotals, books: _Books, received
     return [*out, Hint(code="owed_less" if moves > 0 else "owed_more", params={"owed": -now, "amount": abs(moves)})]
 
 
-def _others(was: FilingStatus | None, is_: FilingStatus | None, history: FilingHistory) -> str | None:
+def _more_on_it(filed: _Filed, computed: ComputedReturn, documents: list[FactDocument]) -> bool:
+    """The joint return shows more income or withholding than the taxpayer's own documents and answers explain. Whose it is, nobody
+    has said."""
+    own = {"1a": ("W-2", ("1",)), "2b": ("1099-INT", ("1", "3")), "3b": ("1099-DIV", ("1a",)), "25d": ("W-2", ("2",))}
+    lines = computed.forms[_MAIN[computed.form]]
+    for name in ("1a", "2b", "3b", "7a", "8", "25d"):
+        kind, names = own.get(name, ("", ()))
+        papers = [money(d, box) or 0 for d in documents if d.kind == kind for box in names]
+        known = max(irs_round(sum(papers, Decimal(0))), lines[name].amount if name in lines else 0)
+        if (filed.get("f1040", name) or 0) > known + len(papers):
+            return True
+    return False
+
+
+def _others(was: FilingStatus | None, is_: FilingStatus | None, history: FilingHistory, filed: _Filed, given: CheckupFacts,
+            computed: ComputedReturn | None) -> str | None:
     """Why the new figures are not of the people who sent the return: then what was paid and refunded says nothing about them.
-    A couple of whom only one sent a return has no such trouble."""
+    A couple of whom only one sent a return has no such trouble, and neither has a joint return that was not open to them and
+    that holds the income and the withholding of the taxpayer alone."""
     if None in (was, is_) or (was == _JOINT) == (is_ == _JOINT):
+        return None
+    if was == _JOINT and given.joint is not None and given.joint.state in ("open", "not_open") and given.documents and all(
+            d.owner == "taxpayer" for d in given.documents) and not filed.get("f1040", "26") and not _more_on_it(
+            filed, computed, given.documents):
         return None
     if was == _JOINT:
         return "separate_beside_joint"
@@ -3125,6 +3207,17 @@ def _totals(filed: _Filed, form: str | None, computed: ComputedReturn | None, hi
     return out, back
 
 
+def left_after(filed: FiledReturn, history: FilingHistory, year: int, results: Iterable[int | None]) -> list[int | None]:
+    """What is still open of each result, + to the person, after the refund that came for the first return and what was paid on it. None:
+    the result or what went back and forth is not known, or a payment with Form 4868 stands on the return and not in every result."""
+    results, lines = list(results), _Filed(filed, year)
+    first = _as_filed(lines, _MAIN[filed.form], _Unables())[0] if filed.ok and filed.form in _MAIN else None
+    if first is None or (history.irs_changed, history.amended_before) != (False, False) or lines.get("sched_3", "10") or (
+            history.payments is None and _net(first) < 0) or (books := _books(first, None, history)).open is not None:
+        return [None] * len(results)
+    return [None if result is None else books.balance(result) for result in results]
+
+
 def _with_treaty(trace: _Trace, form: str, checks: list[DocumentCheck], history: FilingHistory, claimable: _Claimable,
                  others: str | None) -> WithTreaty | None:
     filed, facts = trace.filed, trace.facts
@@ -3206,7 +3299,7 @@ def checkup(filed: FiledReturn, facts: ReturnFacts | CheckupFacts, history: Fili
         on_1099, beside = _withheld_on_1099(lines, form, computed), _beside_1099(computed, history)
         dates = calendar.deadlines(fica, on_1099 != 0)
         claimable = _Claimable(*(calendar.claimable(r, beside) for r in (calendar.latest, calendar.known)))
-    others = _others(status, computed.filing_status if computed is not None else None, history)
+    others = _others(status, computed.filing_status if computed is not None else None, history, lines, given, computed)
     totals, back = _totals(lines, form, computed, history, claimable, unable, undecided, others)
     with_treaty = None if trace is None else _with_treaty(trace, form, checks, history, claimable, others)
     # Interest on what the IRS sent by itself is not expected before it asks for the money: IRC 6404(e)(2).
@@ -3225,8 +3318,8 @@ def checkup(filed: FiledReturn, facts: ReturnFacts | CheckupFacts, history: Fili
         totals.notes.insert(0, Hint(code="extension_payment_counted_once", params={"amount": twice}))
     deadlines = _that_concern(dates, history, claim=back != 0, unpaid=unpaid)
     return Checkup(
-        year=year, form_check=_form_check(compared, lines, given, history, computed, max(
-            (d.date for d in dates if d.code in ("refund_claim", "refund_claim_payment")), default=None)), document_checks=checks,
+        year=year, form_check=_form_check(compared, lines, given, history, computed, calendar.choice() if calendar is not None else None),
+        document_checks=checks,
         arithmetic=arithmetic, arithmetic_checked=checked, line_diffs=diffs, not_compared=not_compared, fica=fica,
         deadlines=deadlines, totals=totals, with_treaty=with_treaty, computed=computed,
         facts=given.facts if computed is not None else None,
@@ -3264,11 +3357,13 @@ def amendment_draft(result: Checkup, filed: FiledReturn, history: FilingHistory 
     was, is_ = STATUS_OF_BOX.get(filed.filing_status or ""), computed.filing_status
     out.filed_status, out.expected_status = was, is_
     adjusted = bool(history.amended_before or history.irs_changed)
+    # The statement alone is a reason to amend: the choice is made with it (26 CFR 1.6013-6(a)(4)).
+    repaired = result.form_check.by_choice is not None and "joint_return_without_statement" in result.form_check.conditions
     # What the draft would start from is the return as it stands now: a change of the IRS can be the mistake itself.
     if any(code.startswith("already_") for code in notes):  # its totals are the ones worked out here
         missing.say("already_changed")
     elif (history.amended_before, history.irs_changed) == (False, False) and not (
-            out.switch or result.line_diffs or was != is_):
+            out.switch or result.line_diffs or was != is_ or repaired):
         missing.say("nothing_to_correct")
     if missing:
         out.missing = list(missing)
@@ -3281,7 +3376,8 @@ def amendment_draft(result: Checkup, filed: FiledReturn, history: FilingHistory 
     if adjusted and out.op == "amend_1040nr":
         missing.say("adjusted_return_not_covered")
     if was == _JOINT != is_:
-        closed = {"joint_return_without_statement", "joint_return_of_two_nonresidents"} & set(result.form_check.conditions)
+        closed = {"joint_return_without_statement", "joint_return_of_two_nonresidents", "joint_choice_closed",
+                  "joint_choice_not_settled"} & set(result.form_check.conditions)
         missing.say("joint_return_not_open" if closed else "joint_to_separate_not_covered")
     if missing:  # no answer and no line would change that, so nothing else is asked for
         out.missing = list(missing)
@@ -3346,7 +3442,9 @@ def amendment_draft(result: Checkup, filed: FiledReturn, history: FilingHistory 
                 previously_amended=bool(history.amended_before), spouse_filed_original=history.spouse_filed if to_joint else None)
         else:
             out.result = amend_1040nr(
-                result.year, before, after, payments, residency=_form_settled(result.residency, result.year),
+                result.year, before, after, payments,
+                residency=_form_settled(
+                    result.residency, result.year, by_choice=result.form_check.by_choice is not None),
                 india_treaty_standard_deduction=_india_standard(computed),
                 original_filed_date=history.filed_on.isoformat() if history.filed_on else None)
     except ValueError as exc:
@@ -3362,9 +3460,11 @@ def amendment_draft(result: Checkup, filed: FiledReturn, history: FilingHistory 
     return out
 
 
-def _form_settled(residency: Residency | None, year: int) -> Mapping[str, Any] | None:
+def _form_settled(residency: Residency | None, year: int, *, by_choice: bool = False) -> Mapping[str, Any] | None:
     """The result of the residency tool, on which a switch of form rests. It has nothing to work out for a citizen, or for
-    a green card held all year: they file Form 1040."""
+    a green card held all year: they file Form 1040. So do two who chose to be residents."""
+    if by_choice:
+        return {"target_year": year, "return_form": "1040", "definitive": True}
     if residency is None or residency.result is not None or residency.status != "resident":
         return residency.result if residency else None
     return {"target_year": year, "return_form": "1040", "definitive": True}
@@ -3393,6 +3493,7 @@ _WHY = {
                                  "the original return.",
     "itemized_deduction_larger": "My itemized deductions of {expected} are larger than the standard deduction of {standard} on "
                                  "the original return.",
+    "foreign_pay_left_out": "Pay of {amount} for work outside the United States was left off the original return.",
     "treaty_exemption_not_on_return": f"{_CLAIMED} The original return did not take it out.",
     "treaty_amount_not_claimed": "The original return took out {amount} of income as exempt by a treaty. I do not claim that "
                                  "exemption.",
@@ -3460,6 +3561,10 @@ def _reasons(result: Checkup, was: FilingStatus, is_: FilingStatus, adjusted: bo
     that follow from no further one. After a change, the comparison with the return as it was sent says nothing about the
     changed figures. After a ``switch`` of form no line is compared, and the treaty is what the new return claims by itself."""
     out = [] if was == is_ else [_status_reason(was, is_, result.year)]
+    section = result.form_check.by_choice
+    if section is not None and (switch or was != is_ or "joint_return_without_statement" in result.form_check.conditions):
+        out.append(f"My spouse and I choose under section 6013({section}) of the Internal Revenue Code to be treated as U.S. "
+                   f"residents for all of {result.year}. The signed statement is attached.")
     if adjusted:
         return [*out, "Column A shows the return as it was changed after it was filed."]
     if switch:

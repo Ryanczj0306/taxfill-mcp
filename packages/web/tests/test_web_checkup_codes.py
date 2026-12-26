@@ -72,9 +72,9 @@ SAID_IN = {
 # The parameters that are neither an amount nor a word.
 NUMBERS = {"children", "count", "days", "limit_mb", "needed", "others", "page", "people", "percent", "usual", "window", "year"}
 WORDS = {
-    "about", "answered", "because", "box", "boxes", "check", "counted_from", "document_id", "document_kind", "documents", "due", "filed", "filed_on",
-    "filing_status", "form", "forms", "half", "income_code", "item", "items", "kind", "kinds", "last_day", "line", "lines", "op", "owner", "pages",
-    "paid_on", "pay_days", "periods", "person", "persons", "places", "question", "questions", "relation", "residency", "seems", "statuses", "until", "w2_code", "why"}
+    "about", "answered", "because", "box", "boxes", "check", "counted_from", "date", "day", "document_id", "document_kind", "documents", "due", "extended", "filed", "filed_on",
+    "filing_status", "form", "forms", "half", "income_code", "item", "items", "kind", "kinds", "last_day", "line", "lines", "names", "op", "owner", "pages",
+    "paid_on", "pay_days", "periods", "person", "persons", "places", "question", "questions", "reasons", "relation", "residency", "seems", "statuses", "until", "w2_code", "why"}
 
 
 def _constants(node: ast.AST | None) -> set[str]:
@@ -131,7 +131,7 @@ def codes() -> dict:
         "codes": {**{area: params(area, set(names)) for area, names in kinds.items()},
                   "next": {code: sorted(sent) for code, sent in checkup_view.NEXT_CODES.items()}},
         "steps": list(sheet.OPS),
-        "questions": [{"id": q.id, "control": q.control, "options": list(q.options), "stored": q.stored}
+        "questions": [{"id": q.id, "control": checkup_view.control_of(q.id, q.control), "options": list(q.options), "stored": q.stored}
                       for q in sorted(all_questions().values(), key=lambda q: q.id)],
         "other_items": list(OTHER_ITEMS),
         "itemized": list(ITEMIZED),
@@ -196,7 +196,8 @@ def test_the_searches_above_still_find_something():
     assert found["unable"]["income_code_not_compared"] == ["document_id", "income_code"]
     assert found["read"]["page_missing"] == ["form", "page"]
     assert {"net_payments_kept", "further_refund"} <= set(codes()["settlement"])
-    assert codes()["question_notes"] == ["head_of_household_not_open", "joint_return_needs_choice", "joint_return_not_open", "used_on_return"]
+    assert codes()["question_notes"] == [
+        "for_the_comparison", "head_of_household_not_open", "joint_return_needs_choice", "joint_return_not_open", "used_on_return"]
     assert {"earned_income_credit", "student_loan_interest"} <= set(codes()["about"])
 
 

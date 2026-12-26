@@ -115,6 +115,7 @@ function causes(words: Words, view: CheckupView): string[] {
   return once([
     ...(has("joint_return_of_two_nonresidents") ? [words.t("head.joint_return_of_two_nonresidents")] : []),
     ...(has("joint_return_without_statement") ? [words.t("head.joint_return_without_statement")] : []),
+    ...(["joint_choice_closed", "joint_choice_not_settled"] as const).filter(has).map((code) => words.t(`head.${code}`)),
     ...(other ? [words.fill("head.other_form", { filed: check.filed, expected: check.expected })] : []),
     ...(has("married_filed_single") ? [words.t("head.married_filed_single")] : []),
     ...(status && !has("married_filed_single") && !has("joint_return_of_two_nonresidents")

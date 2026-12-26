@@ -152,6 +152,8 @@ def read_answer(question: Question, value: Any) -> Any:
         return _money(value)
     if question.control == "date" and question.stored and isinstance(value, str) and re.fullmatch(r"[0-9]{4}-[0-9]{2}-[0-9]{2}", value):
         return date.fromisoformat(value)
+    if question.control == "words" and question.stored and isinstance(value, str) and 0 < len(value.strip()) <= 60:
+        return value.strip()
     if question.control == "choice" and isinstance(value, str) and value in question.options:
         return value
     if question.control == "items" and isinstance(value, list) and all(v in question.options for v in value):

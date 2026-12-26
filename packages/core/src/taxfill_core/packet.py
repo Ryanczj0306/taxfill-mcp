@@ -29,6 +29,11 @@ for Form 1040-X (Rev. December 2025).
   return with "Amended" across the top (i1040x p. 2).
 * Part II of Form 1040-X: "tell us why you are filing Form 1040-X" (the form; i1040x p. 10). Figures are no reason, so the
   person is asked for one, unless it is that the other form should have been filed.
+* The joint return by choice (section 6013(g) or (h)), read 2026-12-26: the box and the name on Form 1040, the statement signed
+  by both in the first year of the choice, and before it the statement of each who makes the First-Year Choice (Pub. 519 (2025)
+  pp. 11-13; 26 CFR 1.6013-6(a)(4) and 1.6013-7). Such a return has no second part and no "Dual Status" words. Form 8843 goes
+  along for each who left out days. Behind Form 1040-X the corrected return has "Amended" across the top (pp. 12 and 13). For
+  a spouse without a number the place stays empty and Form W-7 goes in front (Instructions for Form W-7 (Rev. December 2024) p. 5).
 
 2026, read 2026-12-24 off the blanks and in the instructions that :data:`_DOCUMENTS` names, those for the main forms and Form
 8863 still drafts. A page number in this file is that of 2025; :data:`_PAGES` has those of each year.
@@ -120,12 +125,14 @@ BY_HAND_CODES = frozenset({
     "surviving_spouse",          # {}: "Filing as surviving spouse", where the spouse would sign
     "passport_number",           # {}: Form 8843, line 3b
     "information_on_1040nr",     # {}: Form 8843, line 1a: "Information provided on Form 1040-NR", too long for the cell of 2026
-    "exempt_years_statement",    # {lines}: the facts behind a "Yes" on Form 8843, line 8 or 12
+    "exempt_years_statement",    # {lines}, on a return by choice {people} too: the facts behind a "Yes" on Form 8843, line 8 or 12
     "competent_authority_letter",  # {}: a copy goes along
     "dependent_counts",          # {}: Form 1040-X, lines 25 and 27
+    "form_w7",                   # {people}: an application for an ITIN, in front of the return; no pack of it
 })
 STATEMENT_CODES = frozenset({
     "first_year_choice",  # {year}: Pub. 519 (2025) p. 11
+    "joint_choice",       # {section, year}: the choice of a couple under section 6013(g) or (h), signed by both; p. 12 or 13
     "treaty_wages",       # {country, article}: what Form 8233 would have said
     "treaty_rates",       # {country}: what Form W-8BEN would have said
     "visits",             # {count}: Schedule OI, item G, after the eighth
@@ -272,7 +279,7 @@ _STUDENT = {"23.*": _calc(".aotc_claimed_four_years"), "24.*": _calc(".half_time
 _WORK = _calc("taxpayer.citizen_or_work_authorized") + _ask("citizen_or_work_authorized")
 _SPOUSE_WORK = _calc("spouse.citizen_or_work_authorized") + _ask("citizen_or_work_authorized")
 _BASIS = "@12 @5 @applicable_8949_checkbox @2_short_term @2_long_term @1b @1c"  # a broker need not name the term
-_LAST_ENTRY = _scope("on_schedule_oi") + _facts("taxpayer.visa_periods taxpayer.presence") + _ask("last_entry")
+_LAST_ENTRY = _scope("on_schedule_oi") + _facts(".visa_periods .presence") + _ask("last_entry")
 
 _IN_BOTH_YEARS: dict[str, dict[str, Rules]] = {
     R: {
@@ -290,7 +297,9 @@ _IN_BOTH_YEARS: dict[str, dict[str, Rules]] = {
         "presidential_campaign.*": _ask("presidential_fund"),
         "filing_status.mfs_spouse_name": _own("spouse.full", "separate"),
         "filing_status.hoh_qss_child_name": _own(".full") + _pen("qualifying_child_name"),
-        "filing_status.nra_spouse_name filing_status.nra_spouse_election": _never("not_covered"),
+        "filing_status.nra_spouse_election": _calc(
+            "taxpayer.joint_choice spouse.joint_choice taxpayer.earlier_joint_choice"),
+        "filing_status.nra_spouse_name": _own(".full"),  # the spouse, the filer, or both of them
         "6c 6d 27b": _never("not_covered"), "7b.schedule_d_not_required": _calc("f1040.7a"),
         "12a.you_dependent": _calc("taxpayer.claimed_as_dependent"),
         "12a.spouse_dependent": _calc("spouse.claimed_as_dependent"),
@@ -382,17 +391,19 @@ _IN_BOTH_YEARS: dict[str, dict[str, Rules]] = {
     "f8959": _ID,
     # of its lines the calculator has those for the dividends of real estate funds: no business, and no trust
     "f8995": {**_ID, "1.*": _never("not_covered")},
-    "f8960": {**_ID, "elections.*": _never("not_covered")},
+    "f8960": {**_ID, "elections.section_6013?": _calc("taxpayer.investment_tax_together"),
+              "elections.regulations_1411_10g": _never("not_covered")},
     S8843: {
-        "tax_period.*": _never("calendar_year"), **_ME, "home_country_address mailing_address": _never("goes_with_return"),
-        "1a": _LAST_ENTRY, "1b": _facts("taxpayer.visa_periods taxpayer.green_card_since") + _ask("visa_on_last_day"),
-        "2": _facts("taxpayer.citizenship") + _ask("other_citizenships"),
+        "tax_period.*": _never("calendar_year"), "name.first": _own(".first"), "name.last": _own(".last"),
+        "identifying_number": _own(".tax_id"), "home_country_address mailing_address": _never("goes_with_return"),
+        "1a": _LAST_ENTRY, "1b": _facts(".visa_periods .green_card_since") + _ask("visa_on_last_day"),
+        "2": _facts(".citizenship") + _ask("citizenship") + _ask("other_citizenships"),
         "3a": _ask("passport_country"), "3b": _pen("passport_number"),
-        "4a.*": _facts("taxpayer.presence") + _ask("days_present"),
-        "4b": _facts("taxpayer.presence taxpayer.visa_periods taxpayer.green_card_since") + _ask("days_present")
+        "4a.*": _facts(".presence") + _ask("days_present"),
+        "4b": _facts(".presence .visa_periods .green_card_since") + _ask("days_present")
               + _ask("days_excluded"),
         "5": _ask("teaching_institution"), "6 10": _ask("program_director"), "9": _ask("school"),
-        "7.* 11.* 8.* 12.*": _facts("taxpayer.visa_periods"),
+        "7.* 11.* 8.* 12.*": _facts(".visa_periods"),
         "13.*": _ask("green_card_steps"), "14": _ask("green_card_steps_explained"),
         "15 16 17a 17b 17c 18.*": _never("not_covered"),
     },
@@ -497,6 +508,7 @@ _DOCUMENTS = {2025: {
     "i8863": ("Instructions for Form 8863 (2025)", "https://www.irs.gov/pub/irs-prior/i8863--2025.pdf"),
     "i1040x": ("Instructions for Form 1040-X (Rev. December 2025)", "https://www.irs.gov/pub/irs-pdf/i1040x.pdf"),
     "reg": ("26 CFR 301.7701(b)-4(c)(3)(v)(C)", "https://www.ecfr.gov/current/title-26/section-301.7701(b)-4"),
+    "reg6013": ("26 CFR 1.6013-6(a)(4)", "https://www.ecfr.gov/current/title-26/section-1.6013-6"),
 }, 2026: {
     "i1040": ("DRAFT Instructions for Form 1040 (2026), Nov 24, 2026", "https://www.irs.gov/pub/irs-dft/i1040gi--dft.pdf"),
     "i1040nr": ("DRAFT Instructions for Form 1040-NR (2026), Dec 10, 2026",
@@ -506,6 +518,7 @@ _DOCUMENTS = {2025: {
     "i1040sb": ("Instructions for Schedule B (Form 1040) (2026)", "https://www.irs.gov/pub/irs-prior/i1040sb--2026.pdf"),
     "i8863": ("DRAFT Instructions for Form 8863 (2026), Sep 11, 2026", "https://www.irs.gov/pub/irs-dft/i8863--dft.pdf"),
     "reg": ("26 CFR 301.7701(b)-4(c)(3)(v)(C)", "https://www.ecfr.gov/current/title-26/section-301.7701(b)-4"),
+    "reg6013": ("26 CFR 1.6013-6(a)(4)", "https://www.ecfr.gov/current/title-26/section-1.6013-6"),
 }}
 _PAGES = {2025: {  # and those of Form 1040-X, which no other year has here
     "main_home_in_us": "i1040 13", "presidential_fund": "i1040 13", "separated_from_spouse": "i1040 44",
@@ -518,8 +531,9 @@ _PAGES = {2025: {  # and those of Form 1040-X, which no other year has here
     **dict.fromkeys(("treaty_months_claimed", "treaty_taxed_abroad", "treaty_competent_authority"), "i1040nr 46"),
     **dict.fromkeys(("passport_country", "days_excluded", "school", "program_director", "teaching_institution",
                      "green_card_steps", "green_card_steps_explained"), "f8843 1"),
-    "last_entry": "f8843 3", "arrived_to_study_on": "p519 80", "treaty_claimed_before": "p519 82",
+    "last_entry": "f8843 3", "citizenship": "f8843 1", "arrived_to_study_on": "p519 80", "treaty_claimed_before": "p519 82",
     "services_described": "i1040nr 18",
+    "joint_choice": "p519 12; p519 13; reg6013",
     "first_year_choice": "p519 11; reg", "treaty_wages": "i1040nr 18", "treaty_rates": "i1040nr 46",
     "status_changes": "i1040nr 45", "visa_types": "f8843 1", "foreign_accounts": "i1040sb 3", "explanation": "i1040x 7",
     "deductions_by_period": "p519 46",
@@ -536,8 +550,9 @@ _PAGES = {2025: {  # and those of Form 1040-X, which no other year has here
     **dict.fromkeys(("treaty_taxed_abroad", "treaty_competent_authority"), "i1040nr 51"),
     **dict.fromkeys(("passport_country", "days_excluded", "school", "program_director", "teaching_institution",
                      "green_card_steps", "green_card_steps_explained"), "f8843 1"),
-    "last_entry": "f8843 3", "arrived_to_study_on": "p519 80", "treaty_claimed_before": "p519 82",
+    "last_entry": "f8843 3", "citizenship": "f8843 1", "arrived_to_study_on": "p519 80", "treaty_claimed_before": "p519 82",
     "services_described": "i1040nr 19",
+    "joint_choice": "p519 12; p519 13; reg6013",
     "first_year_choice": "p519 11; reg", "treaty_wages": "i1040nr 19", "treaty_rates": "i1040nr 51",
     "status_changes": "i1040nr 49", "visa_types": "f8843 1", "foreign_accounts": "i1040sb 3", "deductions_by_period": "p519 46",
     "not_a_trust": "i1040nr 50", "work_only_in_us": "i1040nr 50", "on_schedule_oi": "f8843 3",
@@ -546,6 +561,8 @@ _PAGES = {2025: {  # and those of Form 1040-X, which no other year has here
 # What the questionnaire and the calculator were told that a page of our own says again.
 _RESTS_ON = {
     "first_year_choice": "taxpayer.presence taxpayer.visa_periods",
+    "joint_choice": "taxpayer.joint_choice spouse.joint_choice taxpayer.earlier_joint_choice taxpayer.presence spouse.presence "
+                    "taxpayer.visa_periods spouse.visa_periods taxpayer.green_card_since spouse.green_card_since",
     "treaty_wages": "taxpayer.citizenship taxpayer.visa_periods taxpayer.first_entry taxpayer.treaty_exemption",
     "treaty_rates": "taxpayer.citizenship taxpayer.treaty_investment_rates taxpayer.birth_date",
     "visits": "taxpayer.presence", "status_changes": "taxpayer.visa_periods taxpayer.green_card_since",
@@ -761,6 +778,48 @@ class _Running(NamedTuple):
     same: int
 
 
+class _Person:
+    """The filer, or a spouse who has chosen with them to be treated as a resident: what settled the residency of each, without
+    that choice. A return by choice needs a Form 8843 of either."""
+
+    def __init__(self, name: str, facts: ReturnFacts, year: int, green: str | None = None):
+        self.name, self.facts, self.year, self.country = name, facts, year, facts.residency.country
+        self.given: dict[str, Any] = (facts.residency.result or {}).get("inputs") or {}
+        self.stays = [(str(came), str(left)) for came, left in self.given.get("stays") or ()]
+        # (start, end, status), an open end as a day nobody reaches. Schedule OI asks for what "ever" was, so a status of a
+        # later year counts, but only one that has begun: the stays go up to today.
+        begun = max([f"{year}-12-31", *(left for _, left in self.stays)])
+        self.periods = sorted((str(p["start"]), str(p.get("end") or "9999-12-31"), str(p["status"]).strip())
+                              for p in self.given.get("visa_periods") or () if str(p["start"]) <= begun)
+        self.green: str | None = green or self.given.get("lpr_start")
+        if self.green:  # it ends whatever status came before
+            self.periods = [(start, min(end, _day_before(self.green)), status) for start, end, status in self.periods
+                            if start < self.green] + [(self.green, "9999-12-31", _GREEN_CARD)]
+        self.here: int | None = None  # the days of this year, once Schedule OI or Form 8843 has asked for what is missing
+
+    def in_the_year(self) -> list[str]:
+        """The visas of the year, in capitals."""
+        return [status.upper() for _, status in self.held(f"{self.year}-01-01", f"{self.year}-12-31") if status != _GREEN_CARD]
+
+    def held(self, first: str, last: str) -> list[tuple[str, str]]:
+        """(start, status) of each status that reaches into these days."""
+        return [(start, status) for start, end, status in self.periods if start <= last and end >= first]
+
+    def kinds(self) -> list[tuple[str, str, str]]:
+        """The periods by type of visa: time for practical training after the studies is one F-1 with them."""
+        return [(run[0][0], run[-1][1], kind) for kind, found in groupby(self.periods, lambda period: _visa(period[2]))
+                if (run := list(found))]
+
+    def changes(self) -> list[tuple[str, str, str]]:
+        """(before, after, day) of each change of status."""
+        return [(was, now, day) for (*_, was), (day, _, now) in zip(self.periods, self.periods[1:]) if was != now]
+
+    def entered_last(self) -> str | None:
+        """The day of the last entry, if it is known: trips are asked only for the years that count."""
+        day = max((came for came, _ in self.stays if came <= f"{self.year}-12-31"), default="")
+        return day if day >= f"{self.year - 2}-01-01" else None
+
+
 class _Builder:
     """One packet while it is put together. A method with the name of a pack adds what that form has besides figures; what is
     empty after it and has a personal rule waits for that detail."""
@@ -769,7 +828,7 @@ class _Builder:
                  draft: AmendmentDraft | None, filed: FiledReturn | None, profile: Profile | None):
         self.goal, self.facts, self.computed, self.paper = goal, facts, computed, paper
         self.draft, self.filed, self.profile = draft, filed, profile
-        self.year, self.status, self.country = computed.year, computed.filing_status, facts.residency.country
+        self.year, self.status = computed.year, computed.filing_status
         self.planning = self.year in ESTIMATE_YEARS  # nobody can file it yet: nothing to sign, and no job for the pen that must be
         self.main, other = (R, NR) if computed.form == "1040" else (NR, R)
         self.statement_form = other if other in computed.forms else None  # of a dual-status year
@@ -782,21 +841,20 @@ class _Builder:
         # The list can have people who are no dependents. They have no row, so that row 2 may be the third person of the list.
         none = {note.params["person"] for note in computed.notes if note.code == "not_a_dependent"}
         self.dependents_listed = [person for i, _ in enumerate(facts.dependents, 1) if (person := f"dependent_{i}") not in none]
-        self.given: dict[str, Any] = (facts.residency.result or {}).get("inputs") or {}
         self.first_day, self.last_day = f"{self.year}-01-01", f"{self.year}-12-31"
         self.short = functools.partial(nonresident._us_date, Figures(self.year))  # a day as item G of Schedule OI has room for
-        self.stays = [(str(came), str(left)) for came, left in self.given.get("stays") or ()]
-        # (start, end, status), an open end as a day nobody reaches. Schedule OI asks for what "ever" was, so a status of a
-        # later year counts, but only one that has begun: the stays go up to today.
-        begun = max([self.last_day, *(left for _, left in self.stays)])
-        self.periods = sorted((str(p["start"]), str(p.get("end") or "9999-12-31"), str(p["status"]).strip())
-                              for p in self.given.get("visa_periods") or () if str(p["start"]) <= begun)
+        self.choice = facts.by_choice
         # The residency of this year leaves out a green card of a later one.
         _, since = lpr_view(profile.identity if profile is not None else None, None)
-        self.green: str | None = str(since) if since else self.given.get("lpr_start")
-        if self.green:  # it ends whatever status came before
-            self.periods = [(start, min(end, _day_before(self.green)), status) for start, end, status in self.periods
-                            if start < self.green] + [(self.green, "9999-12-31", _GREEN_CARD)]
+        self.people = {ME: _Person(ME, facts, self.year, str(since) if since else None)}
+        if self.choice is not None:
+            self.people[SPOUSE] = _Person(
+                SPOUSE, facts.model_copy(update={"residency": self.choice.own[SPOUSE]}), self.year)
+        self.who = self.people[ME]  # whom the sheet that is being filled is about
+        # The choice is made on this return, and not on an earlier one: the draft of an amended return says so.
+        self.choosing = self.choice is not None and not self.choice.in_force and (
+            draft is None or any(f"under section 6013({self.choice.section})" in reason for reason in draft.explanation))
+        self.without_number = False  # a spouse who applies for a number with this return
         self.sheets: dict[str, Sheet] = {}
         self.about: dict[str, dict[str, str]] = {}  # sheet: row: the person it is about; "" is the whole sheet
         self.flags: dict[str, set[str]] = {}
@@ -807,22 +865,23 @@ class _Builder:
         self.explanation: str | None = None
         self.widowed = False  # a joint return with a spouse who died, on ``died_on`` once that day is known
         self.died_on: str | None = None
-        self.here: int | None = None  # the days of this year, once Schedule OI or Form 8843 has asked for what is missing
 
     def build(self, explanation: str | None) -> Packet:
         for key in dict.fromkeys([*self.computed.forms, *self.boxes, *self.entries]):
             self.add(key)
-        if self.facts.residency.status != "resident" and nonresident._exempt_kinds(self.facts):
-            self.add(S8843)  # its p. 3: whoever leaves out days of presence "must file Form 8843"
+        self.forms_8843()
         if self.draft is not None:
             self.amend(explanation)
         for key, people in self.about.items():
             self.sheets[key].people = people
         self.sheets = dict(sorted(self.sheets.items(), key=self.place))
         for key in sorted(self.sheets, key=lambda key: key == X):  # its Part I repeats rows of Form 1040
-            if fill := getattr(self, self.sheets[key].pack, None):
+            pack = self.sheets[key].pack
+            self.who = self.people[self.person(key, "") if pack == S8843 else ME]
+            if fill := getattr(self, pack, None):
                 fill(key)
             self.leftover(key)
+        self.who = self.people[ME]
         lead = next(iter(self.sheets))
         people = [ME, SPOUSE] if self.status == JOINT and not self.widowed else [ME]
         self.hand("signature", lead, "signature", people=people, page=federal_pack(lead, self.year).signature.page)
@@ -855,37 +914,21 @@ class _Builder:
         if person.startswith("dependent_"):
             dependent = self.facts.dependents[int(person.removeprefix("dependent_")) - 1]
             return getattr(dependent, {"birth_date": "born", "relation": "relationship"}.get(name, name), None) is not None
+        if (who := self.people.get(person)) is None:
+            return False
         if name in _SETTLED_ON:
-            return bool(self.given.get(_SETTLED_ON[name]))
-        return bool({"citizenship": self.country, "dependents": self.facts.dependents}.get(name))
+            return bool(who.given.get(_SETTLED_ON[name]))
+        return bool({"citizenship": who.country, "dependents": self.facts.dependents}.get(name))
 
     def treaty_with(self) -> str:
         """The country as the title of its treaty names it."""
-        return _TREATY_NAMES.get(normalize_treaty_country(self.country), self.country)
+        return _TREATY_NAMES.get(normalize_treaty_country(self.who.country), self.who.country)
 
     def resident_from(self) -> str:
         """The first day as a resident, in a year with two residencies."""
         chosen = dual_status_wages._by_choice(self.facts)
         return dual_status_wages._elected(self.facts).residency_starting_date if chosen else str(
             self.facts.residency.starting_date)
-
-    def held(self, first: str, last: str) -> list[tuple[str, str]]:
-        """(start, status) of each status that reaches into these days."""
-        return [(start, status) for start, end, status in self.periods if start <= last and end >= first]
-
-    def kinds(self) -> list[tuple[str, str, str]]:
-        """The periods by type of visa: time for practical training after the studies is one F-1 with them."""
-        return [(run[0][0], run[-1][1], kind) for kind, found in groupby(self.periods, lambda period: _visa(period[2]))
-                if (run := list(found))]
-
-    def changes(self) -> list[tuple[str, str, str]]:
-        """(before, after, day) of each change of status."""
-        return [(was, now, day) for (*_, was), (day, _, now) in zip(self.periods, self.periods[1:]) if was != now]
-
-    def entered_last(self) -> str | None:
-        """The day of the last entry, if it is known: trips are asked only for the years that count."""
-        day = max((came for came, _ in self.stays if came <= self.last_day), default="")
-        return day if day >= f"{self.year - 2}-01-01" else None
 
     def filed_box(self, line: str) -> CellSource | None:
         """A tick on the front of the Form 1040 that is amended."""
@@ -895,7 +938,7 @@ class _Builder:
 
     def person(self, key: str, line: str) -> str:
         rows = self.about.get(key, {})
-        return rows.get(line.partition(".")[0]) or rows.get("") or ""
+        return rows.get(line.partition(".")[0]) or rows.get("") or (ME if self.sheets[key].pack == S8843 else "")
 
     def documents(self, key: str, line: str) -> list[FactDocument]:
         """What the figures in the row of ``line`` come from; for a box at the head of Form 8949, those of its whole part."""
@@ -963,7 +1006,7 @@ class _Builder:
         for name, text in self.words(key).items():
             if _fits(self.year, pack, name, text):
                 sheet.cells[name] = Cell(kind="text", value=text, source=self.source(key, name))
-        if sheet.copy_no > 1:
+        if sheet.copy_no > 1 and pack != S8843:  # a second one of those is that of the other spouse, and whole
             # "Use additional copies of page 2 as needed for each student" (Form 8863 (2025), p. 2); "a separate Form 8949,
             # page 1, for each applicable box" (Form 8949 (2025), p. 1, and p. 2 says the same of itself).
             pages = {field.line: field.field.partition(".")[0] for field in federal_pack(pack, self.year).fields}
@@ -989,7 +1032,9 @@ class _Builder:
             field = next((r.what for r in rules if r.how == "personal" and set(r.when.split()) <= self.flags[key]), "")
             if field.startswith("."):
                 field = person + field if (person := self.person(key, line)) else ""
-            if field:
+            if field == f"{SPOUSE}.tax_id" and self.without_number:
+                self.leave_empty(key, line)  # "Leave the area of the SSN blank" (Instructions for Form W-7, p. 5)
+            elif field:
                 self.wait(key, line, Blank(field=field))
 
     def tick(self, key: str, line: str, source: CellSource | None = None) -> None:
@@ -1027,10 +1072,11 @@ class _Builder:
                 entry.at.append(at)
             self.wait(key, line, Blank(by_hand=code))
 
-    def ask(self, id_: str, key: str, *lines: str, person: str = ME, fits: Callable[[Any], bool] | None = None,
+    def ask(self, id_: str, key: str, *lines: str, person: str | None = None, fits: Callable[[Any], bool] | None = None,
             options: list[str] | None = None, **params: Any) -> Any:
         """The person's answer. None: the places wait for it, or for the pen if that is what the person chose. An answer that
         does not go with the facts any more, as a visit in another year, is asked for again."""
+        person = person or self.who.name
         name = f"{person}.{id_}"
         asked = self.questions.get(name)
         if asked is None:
@@ -1058,14 +1104,14 @@ class _Builder:
         said = self.says(f"{person}.{id_}")
         return said if said is not None else self.ask(id_, key, *lines, person=person)
 
-    def write_answer(self, id_: str, key: str, line: str, person: str = ME) -> None:
+    def write_answer(self, id_: str, key: str, line: str, person: str | None = None) -> None:
         if said := self.ask(id_, key, line, person=person):
-            self.put(key, line, said, _told(f"{person}.{id_}"))
+            self.put(key, line, said, _told(f"{person or self.who.name}.{id_}"))
 
     def yes_no(self, id_: str, key: str, item: str, **params: Any) -> bool | None:
         said = self.ask(id_, key, f"{item}.yes", f"{item}.no", **params)
         if said is not None:
-            self.tick(key, f"{item}.{'yes' if said else 'no'}", _told(f"{ME}.{id_}"))
+            self.tick(key, f"{item}.{'yes' if said else 'no'}", _told(f"{self.who.name}.{id_}"))
         return said
 
     def note(self, code: str, **params: Any) -> None:
@@ -1074,9 +1120,10 @@ class _Builder:
             self.notes.append(found)
 
     def statement(self, code: str, title: str, *text: "str | tuple[str, str, str | Blank | None] | _Running",
-                  signed: bool = False, **params: Any) -> None:
+                  signed: bool = False, people: list[str] | None = None, **params: Any) -> None:
         """A page of our own. A line of it is (name, what it is, the words). A personal detail comes at the export. A line
-        without words, or with letters that the font lacks, is left to the pen, unless it waits for a question."""
+        without words, or with letters that the font lacks, is left to the pen, unless it waits for a question. ``people``:
+        :attr:`Statement.people`."""
         assert code in STATEMENT_CODES, code
         asked = {at.line for q in self.questions.values() for at in q.at if at.sheet == code}
         out, details, running = [], {}, {}
@@ -1093,9 +1140,12 @@ class _Builder:
                         self.hand("statement_details", code, name)
                 item = f"{what}: {words}"
             out.append(item)
+        rests = _RESTS_ON.get(code, "")
+        if people == [SPOUSE]:
+            rests = rests.replace(f"{ME}.", f"{SPOUSE}.")
         self.pages.append(Statement(code=code, params=params, title=title, text=out, details=details, running=running,
-                                    signed=signed and not self.planning, citations=_cite(self.year, code), inputs=[
-                                        Ref(question=name) for name in _RESTS_ON.get(code, "").split() if self.known(name)]))
+                                    signed=signed and not self.planning, people=people or [], citations=_cite(self.year, code),
+                                    inputs=[Ref(question=name) for name in rests.split() if self.known(name)]))
 
     # the main forms
     def f1040(self, key: str) -> None:
@@ -1104,6 +1154,7 @@ class _Builder:
         self.couple(key, "filing_status.mfs_spouse_name", "filing_status.hoh_qss_child_name")
         self.dependents(key)
         self.main_home(key, people)
+        self.by_choice(key)
         for person, box in zip(people, ("presidential_campaign.you", "presidential_campaign.spouse")):
             if self.goal != "amend":
                 if self.ask("presidential_fund", key, box, person=person):
@@ -1152,16 +1203,41 @@ class _Builder:
                 if said is not None:
                     self.tick(key, f"{item}.{'yes' if said else 'no'}", _told(f"{person}.{id_}"))
 
+    def by_choice(self, key: str) -> None:
+        """The names beside the box for a spouse who is treated as a resident, also "if you and your nonresident spouse made the
+        choice ... in a prior year and the choice remains in effect" (Pub. 519 (2025) p. 13), and the pages for a choice that is
+        made on this return. The First-Year Choice comes first, because the other one rests on it."""
+        if self.choice is None:
+            return
+        if "filing_status.nra_spouse_election" in self.sheets[key].cells:
+            names = self.choice.names
+            self.wait(key, "filing_status.nra_spouse_name", Blank(field=f"{names[0] if len(names) == 1 else 'couple'}.full"))
+        if self.status == JOINT:
+            self.number_of_spouse(key)
+        if self.choosing:
+            for person in self.choice.first_year:
+                self.first_year_choice_of(person)
+            self.joint_choice()
+
+    def number_of_spouse(self, key: str) -> None:
+        """Whoever has no number applies for one with this return: "Attach Form W-7 to the front of your tax return ... Leave the
+        area of the SSN blank on the tax return for each person who is applying for an ITIN" (Instructions for Form W-7 (Rev.
+        December 2024) p. 5)."""
+        if self.has_number(key, joint=True) is False:
+            self.without_number = True
+            self.hand("form_w7", people=[SPOUSE])
+
+    def has_number(self, key: str, **params: Any) -> bool | None:
+        spouse = self.profile.household.spouse if self.profile and self.profile.household else None
+        if spouse is not None and answered(spouse.tax_id):
+            return spouse.tax_id.value.strip().upper() != "NRA"  # how a profile says that there is none
+        return self.ask("spouse_has_tax_id", key, "spouse.identifying_number", **params)
+
     def couple(self, key: str, entry: str, child: str) -> None:
         """The entry space beside the filing status, and the number of a spouse who files alone (i1040 p. 14)."""
         if self.status == SEPARATE:
             self.flags[key].add("separate")
-            spouse = self.profile.household.spouse if self.profile and self.profile.household else None
-            if spouse is not None and answered(spouse.tax_id):
-                has_number = spouse.tax_id.value.strip().upper() != "NRA"  # how a profile says that there is none
-            else:
-                has_number = self.ask("spouse_has_tax_id", key, "spouse.identifying_number")
-            if has_number:
+            if has_number := self.has_number(key):
                 self.flags[key].add("number")
             elif has_number is False:
                 self.wait(key, entry, Blank(field=f"{SPOUSE}.full"))
@@ -1234,8 +1310,9 @@ class _Builder:
         children = [name for i, _ in enumerate(self.facts.dependents, 1)
                     if self.says(name := f"dependent_{i}.lived_with_you_in_us")]
         said = {person: self.says(f"{person}.{line}") for person in people}
-        if (self.given.get("first_us_entry") or "") > f"{self.year}-07-02":  # 182 days are left, less than half of any year
-            said[ME] = False
+        for name in said.keys() & self.people.keys():  # 182 days are left, less than half of any year
+            if (self.people[name].given.get("first_us_entry") or "") > f"{self.year}-07-02":
+                said[name] = False
         if children and len(people) == 1:
             self.tick(key, line, _told(*children))
         elif False in said.values():
@@ -1373,9 +1450,14 @@ class _Builder:
         if self.draft.op == "form_1040x":
             self.columns()
             self.leave_unchanged()
-        else:
-            self.tick(self.main, "special_processing.other", self.scope("amended_return"))
-            self.put(self.main, "special_processing.other_text", "Amended", self.scope("amended_return"))
+        if self.draft.op != "form_1040x" or self.choosing:
+            # "Attach Form 1040 or 1040-SR and enter 'Amended' across the top of the corrected return" (Pub. 519 (2025) pp. 12
+            # and 13): with the choice of a couple also behind a Form 1040-X that has figures.
+            source = self.scope("amended_return")
+            if self.choosing:
+                source.citations = _cite(self.year, "joint_choice")
+            self.tick(self.main, "special_processing.other", source)
+            self.put(self.main, "special_processing.other_text", "Amended", source)
         self.explain(explanation)
 
     def columns(self) -> None:
@@ -1501,7 +1583,8 @@ class _Builder:
         changed = [Ref(form=X, line=line) for line in self.sheets[X].cells if line.endswith(".net_change")]
         # The last one: none of the lines on the front changes.
         words = [said or "\n".join(self.draft.explanation) or "The corrected return is attached."]
-        if not said and not self.draft.switch:  # its draft begins with the reason: "I was a nonresident alien for 2025"
+        # These drafts begin with the reason: "I was a nonresident alien for 2025", "My spouse and I choose under section 6013(h)".
+        if not said and not self.draft.switch and not self.choosing:
             if reason := self.ask("change_reason", X, "explanation", options=self.reasons()):
                 words, told = [reason, *words], [Ref(question=f"{ME}.change_reason")]
         if self.new_status() and _NEW_STATUS.casefold() not in " ".join(words).casefold():
@@ -1533,6 +1616,8 @@ class _Builder:
     def f1040x(self, key: str) -> None:
         """The words of the front, and Part I. The paper procedure has neither: "Don't enter any other information on page 1.
         Also don't complete Part I on page 2" (i1040x p. 2)."""
+        if self.choice is not None and self.status == JOINT:
+            self.number_of_spouse(key)
         if self.draft.op != "form_1040x":
             self.leave_empty(key, "amended_year", "filing_status.*")
             return
@@ -1567,15 +1652,19 @@ class _Builder:
 
     # Schedule OI and Form 8843
     def citizenships(self, key: str, line: str) -> None:
-        """The first is known: no nonresident part is worked out without it."""
-        rows = self.ask("other_citizenships", key, line, country=self.country)
-        names = dict.fromkeys([self.country, *(row["country"] for row in rows or ())])
-        told = [f"{ME}.citizenship", *([f"{ME}.other_citizenships"] if rows else [])]
+        """The first is known of the filer: no nonresident part is worked out without it. That of a spouse may not be."""
+        me = self.who.name
+        country = self.who.country or self.ask("citizenship", key, line)
+        if not country:
+            return
+        rows = self.ask("other_citizenships", key, line, country=country)
+        names = dict.fromkeys([country, *(row["country"] for row in rows or ())])
+        told = [f"{me}.citizenship", *([f"{me}.other_citizenships"] if rows else [])]
         self.put(key, line, ", ".join(names), _told(*told))
 
     def days_present(self, key: str, item: str, none: str) -> None:
         """The days of three years. ``none`` is how the form wants a year without one."""
-        years = {year: nonresident._days(self.facts, year) for year in (self.year - 2, self.year - 1, self.year)}
+        years = {year: nonresident._days(self.who.facts, year) for year in (self.year - 2, self.year - 1, self.year)}
         missing = {year for year, days in years.items() if days is None}
         if missing:
             rows = self.ask("days_present", key, *(f"{item}.{year}" for year in sorted(missing)), years=sorted(missing),
@@ -1583,22 +1672,22 @@ class _Builder:
             years |= {row["year"]: row["days"] for row in rows or () if row["year"] in missing}
         for year, days in years.items():
             if days is not None:
-                source = _told(f"{ME}.days_present") if year in missing else self.source(key, f"{item}.{year}")
+                source = _told(f"{self.who.name}.days_present") if year in missing else self.source(key, f"{item}.{year}")
                 self.put(key, f"{item}.{year}", str(days or none), source)
-        self.here = years[self.year]
+        self.who.here = years[self.year]
 
     def sched_oi(self, key: str) -> None:
         """"Answer all questions" (i1040nr p. 44). What the questionnaire knows, the calculator has filled in."""
         cells = self.sheets[key].cells
         self.citizenships(key, "a")
         self.write_answer("tax_residence", key, "b")
-        if self.green:  # it was applied for, and there is one: nothing to ask, and no rule for somebody who gave it up
+        if self.who.green:  # it was applied for, and there is one: nothing to ask, and no rule for somebody who gave it up
             self.tick(key, "c.yes", _told(f"{ME}.green_card_since"))
             self.tick(key, "d2.yes", _told(f"{ME}.green_card_since"))
         else:
             self.yes_no("green_card_applied", key, "c")
         gave_up = [self.yes_no("us_citizen_before", key, "d1"),
-                   not self.green and self.yes_no("green_card_before", key, "d2")]
+                   not self.who.green and self.yes_no("green_card_before", key, "d2")]
         if True in gave_up:
             self.note("expatriation_rules")
         self.visa_on_last_day(key)
@@ -1625,8 +1714,8 @@ class _Builder:
         # W-8BEN, line 9). With another country in item B the return contradicts itself, and only the person can say why.
         treaty = rows or self.says(f"{ME}.treaty_investment_rates") == "claim" or "india_standard_deduction" in self.pen
         lives = self.questions[f"{ME}.tax_residence"].value
-        if treaty and lives and normalize_treaty_country(lives) != normalize_treaty_country(self.country):
-            self.note("treaty_residence_differs", treaty=self.country, residence=lives)
+        if treaty and lives and normalize_treaty_country(lives) != normalize_treaty_country(self.who.country):
+            self.note("treaty_residence_differs", treaty=self.who.country, residence=lives)
         if rows:
             self.yes_no("treaty_taxed_abroad", key, "l2")
             if self.yes_no("treaty_competent_authority", key, "l3"):
@@ -1635,19 +1724,19 @@ class _Builder:
     def visa_on_last_day(self, key: str) -> None:
         """Item E: the type of visa; for the visa waiver program "VWP" and the country; for no status at all a phrase."""
         held = self.sheets[key].cells.pop("e", None)
-        if self.held(self.last_day, self.last_day)[-1:] == [(self.green, _GREEN_CARD)]:
+        if self.who.held(self.last_day, self.last_day)[-1:] == [(self.who.green, _GREEN_CARD)]:
             self.put(key, "e", _GREEN_CARD.capitalize(), _told(f"{ME}.green_card_since"))
         elif held is None or held.value.casefold() == "other":
             self.write_answer("visa_on_last_day", key, "e")
         elif held.value.upper() == "VWP":
-            self.put(key, "e", f"VWP {self.country}", _told(f"{ME}.visa_periods", f"{ME}.citizenship"))
+            self.put(key, "e", f"VWP {self.who.country}", _told(f"{ME}.visa_periods", f"{ME}.citizenship"))
         else:
             self.put(key, "e", _visa(held.value), held.source)
 
     def visa_changes(self, key: str) -> None:
         """Item F, and a page for changes that its line does not hold."""
-        lines, cells, changes = ("f.yes", "f.no", "f.details"), self.sheets[key].cells, self.changes()
-        if not self.periods or any(status.casefold() == "other" for *_, status in self.periods):
+        lines, cells, changes = ("f.yes", "f.no", "f.details"), self.sheets[key].cells, self.who.changes()
+        if not self.who.periods or any(status.casefold() == "other" for *_, status in self.who.periods):
             for line in lines:
                 cells.pop(line, None)
             rows = self.ask("visa_changes", key, *lines)
@@ -1655,9 +1744,9 @@ class _Builder:
                 return
             changes = [(row["before"], row["after"], row["on"]) for row in rows]
             self.tick(key, "f.yes" if changes else "f.no", _told(f"{ME}.visa_changes"))
-        elif changes and (self.green or "f.no" in cells):  # the calculator counts the visas of this year and before
+        elif changes and (self.who.green or "f.no" in cells):  # the calculator counts the visas of this year and before
             cells.pop("f.no", None)
-            self.tick(key, "f.yes", _told(f"{ME}.visa_periods", *([f"{ME}.green_card_since"] if self.green else [])))
+            self.tick(key, "f.yes", _told(f"{ME}.visa_periods", *([f"{ME}.green_card_since"] if self.who.green else [])))
         if changes:
             said = []
             for was, now, day in changes:
@@ -1678,9 +1767,9 @@ class _Builder:
         cells = self.sheets[key].cells
         if nonresident._days(self.facts, self.year) == 0:
             return
-        stays, source = [stay for stay in self.stays if stay[0] <= self.last_day and stay[1] >= self.first_day], None
+        stays, source = [stay for stay in self.who.stays if stay[0] <= self.last_day and stay[1] >= self.first_day], None
         if not stays:
-            lives = normalize_treaty_country(self.questions[f"{ME}.tax_residence"].value or self.country)
+            lives = normalize_treaty_country(self.questions[f"{ME}.tax_residence"].value or self.who.country)
             if lives in ("canada", "mexico") and self.ask("regular_commuter", key, f"g.{lives}", country=lives):
                 self.tick(key, f"g.{lives}", _told(f"{ME}.regular_commuter"))
                 return
@@ -1719,17 +1808,30 @@ class _Builder:
         if form:
             self.put(key, "i.details", f"{year}, Form {form}", source)
 
+    def forms_8843(self) -> None:
+        """"File Form 8843" goes for whoever leaves out days of presence (its p. 3), also for one whom a choice of the couple makes a
+        resident for the year. On a joint return each of the two has their own."""
+        if self.choice is None:
+            people = [ME] if self.facts.residency.status != "resident" else []
+        else:
+            people = [person for person in ([ME, SPOUSE] if self.status == JOINT else [ME])
+                      if self.choice.own[person].status != "resident"]
+        for person in people:
+            if nonresident._exempt_kinds(self.people[person].facts):
+                self.add(key := f"{S8843}_2" if S8843 in self.sheets else S8843)
+                if self.choice is not None:
+                    self.about[key] = {"": person}
+
     def f8843(self, key: str) -> None:
         """With a Form 1040-NR that is the return lines 1a to 4a are on its Schedule OI. Behind a Form 1040 they are filled
         in here, although the statement has them too."""
-        kinds, held = nonresident._exempt_kinds(self.facts), [
-            status.upper() for _, status in self.held(self.first_day, self.last_day) if status != _GREEN_CARD]
+        kinds, held = nonresident._exempt_kinds(self.who.facts), self.who.in_the_year()
         if self.main == NR:
             self.put(key, "1a", "Information provided on Form 1040-NR", self.scope("on_schedule_oi"), "information_on_1040nr")
         else:
             self.general_information(key)
         self.days_excluded(key)
-        exempt = [record["year"] for record in self.facts.residency.result["exempt_years"]["records"] if record["exempt"]]
+        exempt = [record["year"] for record in self.who.facts.residency.result["exempt_years"]["records"] if record["exempt"]]
         family = any(nonresident.as_family(status) for status in held)  # whose school it is: that of the one they came with
         # "Complete Parts I and II of Form 8843", a teacher or trainee, and "Parts I and III", a student (p. 4).
         for kind, part in (("teacher_trainee", "5 6 7.* 8.*"), ("student", "9 10 11.* 12.* 13.* 14")):
@@ -1749,22 +1851,22 @@ class _Builder:
             steps = self.yes_no("green_card_steps", key, "13")
             if steps:
                 self.write_answer("green_card_steps_explained", key, "14")
-            elif steps is False and self.green and self.green >= self.first_day:
-                self.note("green_card_without_steps", since=self.green)
+            elif steps is False and self.who.green and self.who.green >= self.first_day:
+                self.note("green_card_without_steps", since=self.who.green)
 
     def general_information(self, key: str) -> None:
         """Form 8843, lines 1a to 4a (p. 3): the visa of the most recent entry, and the status of the last day, with the
         change if it "has changed while in the United States" since then."""
-        entry = self.entered_last() or ""
-        if came_with := [status for _, status in self.held(entry, entry)]:
+        entry = self.who.entered_last() or ""
+        if came_with := [status for _, status in self.who.held(entry, entry)]:
             self.put(key, "1a", f"{_visa(came_with[-1])}, {_full(entry)}", self.source(key, "1a"))
         elif rows := self.ask("last_entry", key, "1a", fits=lambda rows: rows[0]["entered"] <= self.last_day):
             entry = rows[0]["entered"]
-            self.put(key, "1a", f"{rows[0]['visa']}, {_full(entry)}", _told(f"{ME}.last_entry"))
-        now = self.held(self.last_day, self.last_day)
+            self.put(key, "1a", f"{rows[0]['visa']}, {_full(entry)}", _told(f"{self.who.name}.last_entry"))
+        now = self.who.held(self.last_day, self.last_day)
         if now and now[-1][1].casefold() != "other":
             words = _visa(now[-1][1])
-            real = [(was, to, day) for was, to, day in self.changes() if day <= self.last_day and _visa(was) != _visa(to)]
+            real = [(was, to, day) for was, to, day in self.who.changes() if day <= self.last_day and _visa(was) != _visa(to)]
             if real and _visa(real[-1][1]) == words and real[-1][2] > entry:
                 words += f", changed from {_visa(real[-1][0])} on {_full(real[-1][2])}"
             self.put(key, "1b", words[0].upper() + words[1:], self.source(key, "1b"))
@@ -1778,78 +1880,137 @@ class _Builder:
     def days_excluded(self, key: str) -> None:
         """Line 4b: the days of this year that the residency test leaves out. With the stays known they are counted. A total
         alone cannot always be split between two statuses, and then the person is asked."""
-        if self.here is None:
+        if self.who.here is None:
             self.ask("days_present", key, "4b")
             return
-        years = ExemptYearsResult.model_validate(self.facts.residency.result["exempt_years"])
-        periods = residency._normalize_periods(self.given["visa_periods"])
-        green, end = self.given.get("lpr_start"), date(self.year, 12, 31).toordinal()
+        years = ExemptYearsResult.model_validate(self.who.facts.residency.result["exempt_years"])
+        periods = residency._normalize_periods(self.who.given["visa_periods"])
+        green, end = self.who.given.get("lpr_start"), date(self.year, 12, 31).toordinal()
         since = set(range(date.fromisoformat(green).toordinal(), end + 1)) if green else set()  # these count, on any visa
         exempt = residency._exempt_ordinals(periods, self.year, years) - since
         covered = residency._union_ordinals(periods, self.year) | since
-        stays = residency._normalize_stays(self.given.get("stays"))
-        if present := residency._present_by_year(stays, {self.year: self.here}):
+        stays = residency._normalize_stays(self.who.given.get("stays"))
+        if present := residency._present_by_year(stays, {self.year: self.who.here}):
             least = most = len(present[self.year] & exempt)
         else:
-            outside = max(0, self.here - len(covered))  # days in no status that is known
-            least, most = max(0, self.here - outside - len(covered - exempt)), min(self.here, len(exempt))
+            outside = max(0, self.who.here - len(covered))  # days in no status that is known
+            least, most = max(0, self.who.here - outside - len(covered - exempt)), min(self.who.here, len(exempt))
         if least != most:
             runs = [[day for _, day in run] for _, run in groupby(enumerate(sorted(exempt)), lambda each: each[1] - each[0])]
             spans = [[date.fromordinal(day).isoformat() for day in (run[0], run[-1])] for run in runs]
             said = self.ask("days_excluded", key, "4b", spans=spans, between=[least, most],
                             fits=lambda days: least <= days <= most)
             if said is not None:
-                self.put(key, "4b", str(said), _told(f"{ME}.days_excluded"))
+                self.put(key, "4b", str(said), _told(f"{self.who.name}.days_excluded"))
             return
-        source, asked = self.source(key, "4b"), self.questions.get(f"{ME}.days_present")
+        source, asked = self.source(key, "4b"), self.questions.get(f"{self.who.name}.days_present")
         if asked is not None and self.year in asked.params["years"]:
             source.inputs.append(Ref(question=asked.key))
         self.put(key, "4b", str(least), source)
 
     def address(self, key: str, line: str, question: str, family: bool) -> None:
-        if rows := self.ask(question, key, line, family=family):
-            self.put(key, line, ", ".join(rows[0].values()), _told(f"{ME}.{question}"))
+        """An F-2 or J-2 has the school of the husband or wife they came with, and the couple is asked for it once."""
+        person = self.who.name
+        if family and (other := next((p for p in self.people.values() if p is not self.who), None)) and any(
+                not nonresident.as_family(status) and status[:1] in {mine[:1] for mine in self.who.in_the_year()}
+                for status in other.in_the_year()):
+            person, family = other.name, False
+        if rows := self.ask(question, key, line, person=person, family=family):
+            self.put(key, line, ", ".join(rows[0].values()), _told(f"{person}.{question}"))
 
     def over(self, key: str, item: str, yes: bool) -> None:
         """Lines 8 and 12 count the exempt years. With a "Yes" the days count, unless the person proves certain facts."""
         self.tick(key, f"{item}.{'yes' if yes else 'no'}")
         if yes:
-            self.hand("exempt_years_statement", lines=[item])
+            self.hand("exempt_years_statement", lines=[item], **({"people": [self.who.name]} if self.choice else {}))
 
     def visa_types(self, key: str, item: str, letters: str) -> None:
         """Lines 7 and 11: the visa of each of the six years before, where a year with two has the first."""
         for year in range(self.year - 6, self.year):
-            types = [status[0] for _, status in self.held(f"{year}-01-01", f"{year}-12-31")
+            types = [status[0] for _, status in self.who.held(f"{year}-01-01", f"{year}-12-31")
                      if re.match(f"[{letters}]-", status)]
             if types:
                 self.put(key, f"{item}.{year}", types[0], self.source(key, f"{item}.{year}"))
-        changed = [f"{_visa(now)}, acquired on {_spelled(day)} (before: {_visa(was)})" for was, now, day in self.changes()
+        changed = [f"{_visa(now)}, acquired on {_spelled(day)} (before: {_visa(was)})" for was, now, day in self.who.changes()
                    if f"{self.year - 6}-01-01" <= day < self.first_day and _visa(was) != _visa(now)]
         if changed:
-            self.statement("visa_types", f"Form 8843, Line {item}: Changes of Visa Type", *changed, line=item)
+            whose = [("name", "Name", Blank(field=f"{self.who.name}.full"))] if self.choice else []
+            self.statement("visa_types", f"Form 8843, Line {item}: Changes of Visa Type", *whose, *changed, line=item,
+                           people=[self.who.name] if self.choice else None)
 
     # pages of our own
     def first_year_choice(self) -> None:
-        """What Pub. 519 (2025) p. 11 lists, and "a signed declaration that the election is being made" (the regulation)."""
-        period, after = dual_status_wages._elected(self.facts).qualifying_period, self.year + 1
-        start, days = _spelled(period.start), dual_status_wages._days_next_year(self.facts)
-        counted_to = min(max(left for _, left in self.stays), f"{after}-12-31")
-        through = f" (through {_spelled(counted_to)})" if counted_to < f"{after}-12-31" else ""
-        # Days pass, and the count goes on with them. The days it leaves out change only with a trip.
-        left_out = date.fromisoformat(counted_to).toordinal() - date(self.year, 12, 31).toordinal() - days
-        away = "; ".join(map(_spelled, period.absence_days_treated_as_presence)) or "none"
+        """Of a year with two residencies."""
+        period = dual_status_wages._elected(self.facts).qualifying_period
+        self.first_year_page(
+            [("address", "Address", Blank(field="address.line"))], period.start, period.end_of_31_days, period.continuous_presence_end,
+            period.absence_days_treated_as_presence, dual_status_wages._days_next_year(self.facts))
+
+    def first_year_choice_of(self, person: str) -> None:
+        """Of one of a couple with the choice of section 6013. Each makes it alone, with a page of their own."""
+        found, self.who = self.choice.first_year[person], self.people[person]
+        self.first_year_page(
+            self.named(person), found.start.isoformat(), found.end_of_31_days.isoformat(), found.present_until.isoformat(),
+            [day.isoformat() for day in found.absences_counted], found.days_next_year if found.counted_to else None, people=[person])
+        self.who = self.people[ME]
+
+    def first_year_page(self, head: list[tuple[str, str, Blank]], start: str, end_of_31_days: str, until: str, absences: list[str],
+                        days: int | None, people: list[str] | None = None) -> None:
+        """What Pub. 519 (2025) p. 11 lists, and "a signed declaration that the election is being made" (the regulation).
+        ``days``: those of the next year so far, None before it has begun."""
+        after, start = self.year + 1, _spelled(start)
+        counted: Any = ("days", f"Number of days of presence in the United States during {after}", None)
+        if days is not None:
+            counted_to = min(max(left for _, left in self.who.stays), f"{after}-12-31")
+            through = f" (through {_spelled(counted_to)})" if counted_to < f"{after}-12-31" else ""
+            # Days pass, and the count goes on with them. The days it leaves out change only with a trip.
+            left_out = date.fromisoformat(counted_to).toordinal() - date(self.year, 12, 31).toordinal() - days
+            counted = _Running(f"{counted[1]}: {days}{through}.", left_out)
+        away = "; ".join(map(_spelled, absences)) or "none"
         self.statement(
-            "first_year_choice", f"First-Year Choice Statement for {self.year}",
-            ("address", "Address", Blank(field="address.line")),
+            "first_year_choice", f"First-Year Choice Statement for {self.year}", *head,
             "I declare that I am making the first-year choice under section 7701(b)(4) of the Internal Revenue Code for "
             f"{self.year}.",
             f"I was not a resident of the United States in {self.year - 1}.",
             f"I am a resident of the United States under the substantial presence test in {after}.",
-            _Running(f"Number of days of presence in the United States during {after}: {days}{through}.", left_out),
-            f"31-day period of presence during {self.year}: {start} through {_spelled(period.end_of_31_days)}.",
-            f"Period of continuous presence during {self.year}: {start} through {_spelled(period.continuous_presence_end)}.",
+            counted,
+            f"31-day period of presence during {self.year}: {start} through {_spelled(end_of_31_days)}.",
+            f"Period of continuous presence during {self.year}: {start} through {_spelled(until)}.",
             f"Dates of absence from the United States during {self.year} that I am treating as days of presence: {away}.",
-            signed=True, year=self.year)
+            signed=True, people=people, year=self.year)
+
+    def named(self, person: str) -> list[tuple[str, str, Any]]:
+        """"The name, address, and TIN of each spouse" (Pub. 519 (2025) p. 13)."""
+        number: Any = Blank(field=f"{person}.tax_id")
+        if person == SPOUSE and self.without_number:
+            number = "applied for with the attached Form W-7"
+        return [(f"{person}_name", "Name", Blank(field=f"{person}.full")), (f"{person}_number", "SSN or ITIN", number),
+                (f"{person}_address", "Address", Blank(field="address.line" if person == ME else "spouse_address"))]
+
+    def joint_choice(self) -> None:
+        """A declaration that the election is being made and that its requirements are met, with name, address and number of each,
+        signed by both: 26 CFR 1.6013-6(a)(4)(ii), for (h) by 1.6013-7(a)(3); Pub. 519 (2025) pp. 12 and 13."""
+        section, names, last = self.choice.section, self.choice.names, f"December 31, {self.year}"
+        own = {person: "citizen" if self.choice.own[person].citizen else "resident alien" for person in (ME, SPOUSE)}
+        if section == "g":
+            other = SPOUSE if names == [ME] else ME
+            status = [
+                ("nonresident", f"On {last}, this spouse was a nonresident alien", Blank(field=f"{names[0]}.full")),
+                ("resident", f"On {last}, this spouse was a {own[other]} of the United States", Blank(field=f"{other}.full")),
+                "The requirements of 26 CFR 1.6013-6(a)(1) are met."]
+        else:
+            first = f"January 1, {self.year}"
+            status = [f"On {first}, each of us was a nonresident alien." if len(names) == 2 else
+                      ("nonresident", f"On {first}, this spouse was a nonresident alien", Blank(field=f"{names[0]}.full")),
+                      f"On {last}, " + (f"both of us were {own[ME]}s" if own[ME] == own[SPOUSE] else
+                                        "one of us was a citizen and the other a resident alien") + " of the United States.",
+                      "We both qualify to make this choice, and neither of us has made it before."]
+        self.statement(
+            "joint_choice", f"Statement of the Choice under Section 6013({section}) for {self.year}",
+            *self.named(ME), *self.named(SPOUSE), f"We were married to each other on {last}.", *status,
+            f"We make the election under section 6013({section}) of the Internal Revenue Code and choose to be treated as U.S. residents "
+            f"for the entire tax year {self.year}.",
+            signed=True, section=section, year=self.year)
 
     def deductions_by_period(self) -> None:
         """Form 1040 prints that line 12e is Schedule A's total. In a year with two residencies the calculator adds the
@@ -1871,7 +2032,7 @@ class _Builder:
         """i1040nr p. 18: "a statement ... containing all information that would have otherwise been required on a Form
         8233", by that form's lines. What the treaty asks of the person was confirmed with the claim. For a student the
         instructions want the words of Pub. 519, App. A, which speak of a year to come; a return is about one that is over."""
-        code, exempt, country = "treaty_wages", nonresident._exempt_wages(self.facts), normalize_treaty_country(self.country)
+        code, exempt, country = "treaty_wages", nonresident._exempt_wages(self.facts), normalize_treaty_country(self.who.country)
         treaty, student = load_treaty(country), nonresident._by_student_article(self.facts)
         limit = treaty.student.compensation_limit if student else treaty.employment_de_minimis.amount
         paid = nonresident._student_wages(self.facts) if student else None
@@ -1881,11 +2042,11 @@ class _Builder:
         name, article = self.treaty_with(), _article(
             treaty.student.compensation_limit_ref if student else treaty.employment_de_minimis.amount_text.partition(":")[0])
         held = [kind if start < self.first_day else f"{kind} since {_spelled(start)}"
-                for start, end, kind in self.kinds() if start <= self.last_day and end >= self.first_day]
-        entered, began = self.given.get("first_us_entry"), min(
-            (start for start, _, status in self.periods if nonresident.as_student(status.upper())), default=None)
+                for start, end, kind in self.who.kinds() if start <= self.last_day and end >= self.first_day]
+        entered, began = self.who.given.get("first_us_entry"), min(
+            (start for start, _, status in self.who.periods if nonresident.as_student(status.upper())), default=None)
         if not student:
-            entered = self.entered_last()
+            entered = self.who.entered_last()
         elif not entered or entered != began:  # an earlier visit is not the arrival that the treaty means
             entered = self.ask("arrived_to_study_on", code, "entered", fits=lambda day: day <= self.last_day)
         lines: list[Any] = [
@@ -1921,7 +2082,7 @@ class _Builder:
         facts = "\n".join(f"{i}. {text.format(treaty=name, limit=limit, year=self.year)}"
                           for i, text in enumerate(_TREATY_FACTS[country], 1))
         self.statement(code, "Statement of Income Tax Treaty Exemption for Wages (Form 1040-NR, Lines 1a and 1k)",
-                       *lines, f"Facts that justify the exemption (14):\n{facts}", country=self.country, article=article,
+                       *lines, f"Facts that justify the exemption (14):\n{facts}", country=self.who.country, article=article,
                        limit=limit if exempt.total == limit else None)
 
     def treaty_rates(self) -> None:
@@ -1948,10 +2109,10 @@ class _Builder:
             "treaty_rates", "Statement of Income Tax Treaty Rates (Form 1040-NR, Schedule NEC)",
             "I claim the rates of an income tax treaty for the income below. Here is the information that Form W-8BEN asks "
             "for. The numbers in parentheses are the lines of Form W-8BEN.",
-            f"Country of citizenship (2): {self.country}",
+            f"Country of citizenship (2): {self.who.country}",
             ("address", "Permanent residence address (3)", Blank(field="home_address")),
             ("mailing_address", "Mailing address, if different (4)", Blank(field="address.line")),
             ("foreign_tax_id", "Foreign tax identifying number, if any (6a)", None),
             ("birth_date", "Date of birth (8)", _spelled(str(born)) if born else None),
-            f"{when} a resident of {self.country} within the meaning of the income tax treaty between the United States and "
-            f"{self.treaty_with()} (9).", *incomes, country=self.country)
+            f"{when} a resident of {self.who.country} within the meaning of the income tax treaty between the United States and "
+            f"{self.treaty_with()} (9).", *incomes, country=self.who.country)

@@ -6,7 +6,7 @@ English · [简体中文](README.zh-CN.md)
 
 ![Status: pre-release](https://img.shields.io/badge/status-pre--release-orange)
 ![CI](https://github.com/Ryanczj0306/taxfill-mcp/actions/workflows/ci.yml/badge.svg)
-![Tests: 25,722 passing](https://img.shields.io/badge/tests-25%2C722%20passing-brightgreen)
+![Tests: 25,914 passing](https://img.shields.io/badge/tests-25%2C914%20passing-brightgreen)
 ![License: MIT](https://img.shields.io/badge/license-MIT-green)
 
 > [!WARNING]
@@ -118,8 +118,10 @@ estimate on the official forms, from your latest pay stub until the W-2 comes; e
 filing, and it lists what to wait for and by when. It also checks a 2025
 federal return you have already filed. You type in its main lines, or the app reads the PDF your tax program saved; it
 compares them with your papers, works out the tax again, gives reasons and sources, and fills in an amended return for
-you to check. There is also a practice run on a made-up person. It leaves out state tax and sends nothing. It answers only
-on your own computer (127.0.0.1). The one-page [guide](docs/web-app/GUIDE.md) says how to use and remove it;
+you to check. For a couple of whom at least one was not a tax resident all year, it shows the joint return by choice
+(section 6013) beside the returns without it, and leaves the choice to the two of them. There is also a practice run on a
+made-up person. It leaves out state tax and sends nothing. It answers only on your own computer (127.0.0.1). The one-page
+[guide](docs/web-app/GUIDE.md) says how to use and remove it;
 how to build it: [browser](docs/USER_GUIDE.md#the-web-app-taxfill-web), [Mac app](desktop/README.md).
 
 ## How a session works

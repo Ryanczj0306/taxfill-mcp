@@ -352,9 +352,9 @@ def test_the_year_somebody_left_has_its_own_name(tmp_path):
 
 
 @pytest.mark.parametrize("filed_on, paid_on, until", [
-    (date(2026, 3, 25), None, date(2029, 4, 17)),               # early counts as April 15, 2026. 2029: a Sunday, then DC's holiday
+    (date(2026, 3, 25), None, date(2029, 4, 15)),               # early counts as April 15, 2026. A Sunday: no text moves it
     (date(2026, 8, 3), None, date(2029, 8, 3)),
-    (date(2026, 3, 25), date(2027, 11, 3), date(2029, 11, 5)),  # two years after that payment is a Saturday
+    (date(2026, 3, 25), date(2027, 11, 3), date(2029, 11, 3)),  # two years after that payment, a Saturday
     (None, None, None),
 ])
 def test_how_long_a_couple_can_still_make_the_choice(filed_on, paid_on, until):

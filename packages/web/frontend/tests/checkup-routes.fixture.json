@@ -3649,6 +3649,8 @@
    "test_met_on": null,
    "choice_closed": null,
    "joint_choice_until": null,
+   "joint_reasons": [],
+   "by_choice": null,
    "education_credit": null,
    "problems": [],
    "citations": [
@@ -4397,6 +4399,8 @@
    "test_met_on": null,
    "choice_closed": null,
    "joint_choice_until": null,
+   "joint_reasons": [],
+   "by_choice": null,
    "education_credit": null,
    "problems": [],
    "citations": [
@@ -4922,6 +4926,8 @@
    "test_met_on": null,
    "choice_closed": null,
    "joint_choice_until": null,
+   "joint_reasons": [],
+   "by_choice": null,
    "education_credit": null,
    "problems": [
     {
@@ -5270,6 +5276,8 @@
    "test_met_on": null,
    "choice_closed": null,
    "joint_choice_until": null,
+   "joint_reasons": [],
+   "by_choice": null,
    "education_credit": null,
    "problems": [],
    "citations": [
@@ -6050,6 +6058,8 @@
    "test_met_on": null,
    "choice_closed": null,
    "joint_choice_until": null,
+   "joint_reasons": [],
+   "by_choice": null,
    "education_credit": null,
    "problems": [],
    "citations": [
@@ -6648,6 +6658,8 @@
    "test_met_on": null,
    "choice_closed": null,
    "joint_choice_until": null,
+   "joint_reasons": [],
+   "by_choice": null,
    "education_credit": null,
    "problems": [],
    "citations": [
@@ -7261,6 +7273,8 @@
    "test_met_on": null,
    "choice_closed": null,
    "joint_choice_until": null,
+   "joint_reasons": [],
+   "by_choice": null,
    "education_credit": null,
    "problems": [],
    "citations": [
@@ -8807,6 +8821,215 @@
     "optional": false,
     "documents": [],
     "note": "joint_return_needs_choice"
+   },
+   {
+    "id": "joint_choice",
+    "person": "taxpayer",
+    "control": "choice",
+    "options": [
+     "choose",
+     "do_not_choose"
+    ],
+    "state": "open",
+    "value": null,
+    "needed": false,
+    "optional": true,
+    "documents": []
+   },
+   {
+    "id": "joint_choice",
+    "person": "spouse",
+    "control": "choice",
+    "options": [
+     "choose",
+     "do_not_choose"
+    ],
+    "state": "open",
+    "value": null,
+    "needed": false,
+    "optional": true,
+    "documents": []
+   },
+   {
+    "id": "blind",
+    "person": "taxpayer",
+    "control": "yes_no",
+    "options": [],
+    "state": "open",
+    "value": null,
+    "needed": false,
+    "optional": false,
+    "documents": [],
+    "note": "for_the_comparison"
+   },
+   {
+    "id": "claimed_as_dependent",
+    "person": "taxpayer",
+    "control": "yes_no",
+    "options": [],
+    "state": "open",
+    "value": null,
+    "needed": false,
+    "optional": false,
+    "documents": [],
+    "note": "for_the_comparison"
+   },
+   {
+    "id": "blind",
+    "person": "spouse",
+    "control": "yes_no",
+    "options": [],
+    "state": "open",
+    "value": null,
+    "needed": false,
+    "optional": false,
+    "documents": [],
+    "note": "for_the_comparison"
+   },
+   {
+    "id": "claimed_as_dependent",
+    "person": "spouse",
+    "control": "yes_no",
+    "options": [],
+    "state": "open",
+    "value": null,
+    "needed": false,
+    "optional": false,
+    "documents": [],
+    "note": "for_the_comparison"
+   },
+   {
+    "id": "treaty_residence_abroad",
+    "person": "taxpayer",
+    "control": "yes_no",
+    "options": [],
+    "state": "open",
+    "value": null,
+    "needed": false,
+    "optional": false,
+    "documents": [],
+    "note": "for_the_comparison"
+   },
+   {
+    "id": "foreign_pay",
+    "person": "taxpayer",
+    "control": "money",
+    "options": [],
+    "state": "open",
+    "value": null,
+    "needed": false,
+    "optional": false,
+    "documents": [],
+    "note": "for_the_comparison"
+   },
+   {
+    "id": "other_foreign_income",
+    "person": "taxpayer",
+    "control": "yes_no",
+    "options": [],
+    "state": "open",
+    "value": null,
+    "needed": false,
+    "optional": false,
+    "documents": [],
+    "note": "for_the_comparison"
+   },
+   {
+    "id": "foreign_pay",
+    "person": "spouse",
+    "control": "money",
+    "options": [],
+    "state": "open",
+    "value": null,
+    "needed": false,
+    "optional": false,
+    "documents": [],
+    "note": "for_the_comparison"
+   },
+   {
+    "id": "other_foreign_income",
+    "person": "spouse",
+    "control": "yes_no",
+    "options": [],
+    "state": "open",
+    "value": null,
+    "needed": false,
+    "optional": false,
+    "documents": [],
+    "note": "for_the_comparison"
+   },
+   {
+    "id": "other_items",
+    "person": "taxpayer",
+    "control": "items",
+    "options": [
+     "self_employment",
+     "household_work_without_w2",
+     "unreported_tips",
+     "interest_or_dividends",
+     "investment_sales",
+     "digital_assets",
+     "rental_or_royalty",
+     "partnership_estate_or_trust",
+     "unemployment",
+     "state_tax_refund",
+     "social_security",
+     "retirement_distribution",
+     "disability_pension",
+     "taxable_scholarship",
+     "gambling_or_prizes",
+     "alimony",
+     "cancelled_debt",
+     "foreign_income",
+     "inmate_wages",
+     "clergy_or_church_wages",
+     "medicaid_waiver_payments",
+     "property_sale",
+     "registered_partner",
+     "gift_from_abroad",
+     "other_income",
+     "capital_loss_carryover",
+     "overtime_pay",
+     "tip_income",
+     "car_loan_interest",
+     "student_loan_interest",
+     "educator_expenses",
+     "ira_contribution",
+     "roth_ira_contribution",
+     "hsa_contribution",
+     "military_or_performer_expenses",
+     "casualty_or_disaster_loss",
+     "education_costs",
+     "adoption",
+     "home_energy",
+     "clean_vehicle",
+     "foreign_tax_paid",
+     "retirement_savings_distribution",
+     "prior_year_amt_credit",
+     "household_employee",
+     "early_retirement_withdrawal",
+     "first_home_credit_repayment",
+     "incentive_stock_options",
+     "other_credit_or_tax"
+    ],
+    "state": "open",
+    "value": null,
+    "needed": false,
+    "optional": false,
+    "documents": [],
+    "note": "for_the_comparison"
+   },
+   {
+    "id": "spouse_no_income_not_filing",
+    "person": "taxpayer",
+    "control": "yes_no",
+    "options": [],
+    "state": "open",
+    "value": null,
+    "needed": false,
+    "optional": false,
+    "documents": [],
+    "note": "for_the_comparison"
    }
   ],
   "elsewhere": [
@@ -8836,6 +9059,2333 @@
     "kind": "missing"
    }
   ]
+ },
+ "questions_joint_choice": {
+  "revision": "0000000000000000000000000000000000000000000000000000000000000001",
+  "questions": [
+   {
+    "id": "filing_status",
+    "person": "taxpayer",
+    "control": "choice",
+    "options": [
+     "married_filing_jointly",
+     "married_filing_separately"
+    ],
+    "state": "open",
+    "value": null,
+    "needed": true,
+    "optional": false,
+    "documents": [],
+    "note": "joint_return_needs_choice"
+   },
+   {
+    "id": "joint_choice",
+    "person": "taxpayer",
+    "control": "choice",
+    "options": [
+     "choose",
+     "do_not_choose"
+    ],
+    "state": "open",
+    "value": null,
+    "needed": false,
+    "optional": true,
+    "documents": []
+   },
+   {
+    "id": "joint_choice",
+    "person": "spouse",
+    "control": "choice",
+    "options": [
+     "choose",
+     "do_not_choose"
+    ],
+    "state": "open",
+    "value": null,
+    "needed": false,
+    "optional": true,
+    "documents": []
+   },
+   {
+    "id": "blind",
+    "person": "taxpayer",
+    "control": "yes_no",
+    "options": [],
+    "state": "answered",
+    "value": false,
+    "needed": false,
+    "optional": false,
+    "documents": []
+   },
+   {
+    "id": "claimed_as_dependent",
+    "person": "taxpayer",
+    "control": "yes_no",
+    "options": [],
+    "state": "answered",
+    "value": false,
+    "needed": false,
+    "optional": false,
+    "documents": []
+   },
+   {
+    "id": "blind",
+    "person": "spouse",
+    "control": "yes_no",
+    "options": [],
+    "state": "answered",
+    "value": false,
+    "needed": false,
+    "optional": false,
+    "documents": []
+   },
+   {
+    "id": "claimed_as_dependent",
+    "person": "spouse",
+    "control": "yes_no",
+    "options": [],
+    "state": "answered",
+    "value": false,
+    "needed": false,
+    "optional": false,
+    "documents": []
+   },
+   {
+    "id": "treaty_residence_abroad",
+    "person": "taxpayer",
+    "control": "yes_no",
+    "options": [],
+    "state": "answered",
+    "value": false,
+    "needed": false,
+    "optional": false,
+    "documents": []
+   },
+   {
+    "id": "foreign_pay",
+    "person": "taxpayer",
+    "control": "money",
+    "options": [],
+    "state": "answered",
+    "value": "0.00",
+    "needed": false,
+    "optional": false,
+    "documents": []
+   },
+   {
+    "id": "other_foreign_income",
+    "person": "taxpayer",
+    "control": "yes_no",
+    "options": [],
+    "state": "answered",
+    "value": false,
+    "needed": false,
+    "optional": false,
+    "documents": []
+   },
+   {
+    "id": "foreign_pay",
+    "person": "spouse",
+    "control": "money",
+    "options": [],
+    "state": "answered",
+    "value": "0.00",
+    "needed": false,
+    "optional": false,
+    "documents": []
+   },
+   {
+    "id": "other_foreign_income",
+    "person": "spouse",
+    "control": "yes_no",
+    "options": [],
+    "state": "answered",
+    "value": false,
+    "needed": false,
+    "optional": false,
+    "documents": []
+   },
+   {
+    "id": "other_items",
+    "person": "taxpayer",
+    "control": "items",
+    "options": [
+     "self_employment",
+     "household_work_without_w2",
+     "unreported_tips",
+     "interest_or_dividends",
+     "investment_sales",
+     "digital_assets",
+     "rental_or_royalty",
+     "partnership_estate_or_trust",
+     "unemployment",
+     "state_tax_refund",
+     "social_security",
+     "retirement_distribution",
+     "disability_pension",
+     "taxable_scholarship",
+     "gambling_or_prizes",
+     "alimony",
+     "cancelled_debt",
+     "foreign_income",
+     "inmate_wages",
+     "clergy_or_church_wages",
+     "medicaid_waiver_payments",
+     "property_sale",
+     "registered_partner",
+     "gift_from_abroad",
+     "other_income",
+     "capital_loss_carryover",
+     "overtime_pay",
+     "tip_income",
+     "car_loan_interest",
+     "student_loan_interest",
+     "educator_expenses",
+     "ira_contribution",
+     "roth_ira_contribution",
+     "hsa_contribution",
+     "military_or_performer_expenses",
+     "casualty_or_disaster_loss",
+     "education_costs",
+     "adoption",
+     "home_energy",
+     "clean_vehicle",
+     "foreign_tax_paid",
+     "retirement_savings_distribution",
+     "prior_year_amt_credit",
+     "household_employee",
+     "early_retirement_withdrawal",
+     "first_home_credit_repayment",
+     "incentive_stock_options",
+     "other_credit_or_tax"
+    ],
+    "state": "answered",
+    "value": [],
+    "needed": false,
+    "optional": false,
+    "documents": []
+   },
+   {
+    "id": "spouse_no_income_not_filing",
+    "person": "taxpayer",
+    "control": "yes_no",
+    "options": [],
+    "state": "answered",
+    "value": true,
+    "needed": false,
+    "optional": false,
+    "documents": []
+   }
+  ],
+  "elsewhere": [],
+  "problems": [
+   {
+    "code": "question_open",
+    "params": {
+     "question": "filing_status",
+     "person": "taxpayer"
+    },
+    "kind": "missing"
+   }
+  ]
+ },
+ "joint_choice_open": {
+  "revision": "0000000000000000000000000000000000000000000000000000000000000001",
+  "year": 2025,
+  "joint": {
+   "state": "open",
+   "options": [
+    {
+     "section": "g",
+     "first_year_choices": [],
+     "names": [
+      "spouse"
+     ],
+     "met": true,
+     "day": null
+    }
+   ],
+   "reasons": [],
+   "family_alone": [],
+   "earlier": false
+  },
+  "answers": {
+   "taxpayer": null,
+   "spouse": null
+  },
+  "question": "taxpayer.joint_choice",
+  "option": {
+   "section": "g",
+   "first_year_choices": [],
+   "names": [
+    "spouse"
+   ],
+   "met": true,
+   "day": null
+  },
+  "made": false,
+  "ways": [
+   {
+    "way": "joint_by_choice",
+    "back": "2894.00",
+    "still": null,
+    "amounts": {
+     "income": "68000.00",
+     "adjusted": "68000.00",
+     "deductions": "31500.00",
+     "taxable": "36500.00",
+     "total_tax": "3906.00",
+     "payments": "6800.00"
+    },
+    "returns": [
+     {
+      "person": "both",
+      "why": null,
+      "computed": {
+       "form": "1040",
+       "filing_status": "married_filing_jointly",
+       "outcome": {
+        "kind": "refund",
+        "amount": "2894.00"
+       },
+       "forms": {
+        "f1040": [
+         {
+          "line": "1a",
+          "amount": "68000.00",
+          "source": {
+           "kind": "document",
+           "op": "sum_boxes",
+           "inputs": [
+            {
+             "document_id": "d_0000000000000002",
+             "box": "1"
+            }
+           ],
+           "citations": [
+            {
+             "title": "Instructions for Form 1040 (2025), Line 1a, pp. 23-24: Form W-2, box 1",
+             "url": "https://www.irs.gov/pub/irs-prior/i1040gi--2025.pdf"
+            }
+           ]
+          }
+         },
+         {
+          "line": "1z",
+          "amount": "68000.00",
+          "source": {
+           "kind": "calculation",
+           "op": "copy",
+           "inputs": [
+            {
+             "form": "f1040",
+             "line": "1a"
+            }
+           ],
+           "citations": []
+          }
+         },
+         {
+          "line": "9",
+          "amount": "68000.00",
+          "source": {
+           "kind": "calculation",
+           "op": "copy",
+           "inputs": [
+            {
+             "form": "f1040",
+             "line": "1z"
+            }
+           ],
+           "citations": []
+          }
+         },
+         {
+          "line": "11a",
+          "amount": "68000.00",
+          "source": {
+           "kind": "calculation",
+           "op": "copy",
+           "inputs": [
+            {
+             "form": "f1040",
+             "line": "9"
+            }
+           ],
+           "citations": []
+          }
+         },
+         {
+          "line": "11b",
+          "amount": "68000.00",
+          "source": {
+           "kind": "calculation",
+           "op": "copy",
+           "inputs": [
+            {
+             "form": "f1040",
+             "line": "11a"
+            }
+           ],
+           "citations": []
+          }
+         },
+         {
+          "line": "12e",
+          "amount": "31500.00",
+          "source": {
+           "kind": "law",
+           "op": "standard_deduction",
+           "inputs": [
+            {
+             "question": "taxpayer.birth_date"
+            },
+            {
+             "question": "taxpayer.blind"
+            },
+            {
+             "question": "spouse.birth_date"
+            },
+            {
+             "question": "spouse.blind"
+            }
+           ],
+           "citations": [
+            {
+             "title": "2025 Instructions for Form 1040, line 12e Standard Deduction charts and Standard Deduction Worksheet for Dependents (OBBBA, P.L. 119-21, amounts — supersede Rev. Proc. 2024-40, Section 2.15(1)); additional aged/blind amounts per Rev. Proc. 2024-40, Section 2.15(3)",
+             "url": "https://www.irs.gov/pub/irs-prior/i1040gi--2025.pdf"
+            },
+            {
+             "title": "Instructions for Form 1040 (2025), Lines 12b to 12e, pp. 33-34",
+             "url": "https://www.irs.gov/pub/irs-prior/i1040gi--2025.pdf"
+            }
+           ]
+          }
+         },
+         {
+          "line": "14",
+          "amount": "31500.00",
+          "source": {
+           "kind": "calculation",
+           "op": "copy",
+           "inputs": [
+            {
+             "form": "f1040",
+             "line": "12e"
+            }
+           ],
+           "citations": []
+          }
+         },
+         {
+          "line": "15",
+          "amount": "36500.00",
+          "source": {
+           "kind": "calculation",
+           "op": "subtract_not_below_zero",
+           "inputs": [
+            {
+             "form": "f1040",
+             "line": "11b"
+            },
+            {
+             "form": "f1040",
+             "line": "14"
+            }
+           ],
+           "citations": []
+          }
+         },
+         {
+          "line": "16",
+          "amount": "3906.00",
+          "source": {
+           "kind": "law",
+           "op": "tax_table",
+           "inputs": [
+            {
+             "form": "f1040",
+             "line": "15"
+            }
+           ],
+           "citations": [
+            {
+             "title": "2025 Tax Table, Publication 1040, \"TAX AND EARNED INCOME CREDIT TABLES\" (Cat. No. 46895T), extracted from the 2025 Instructions for Form 1040 (worked example: MFJ taxable income $25,300 -> $2,562)",
+             "url": "https://www.irs.gov/pub/irs-prior/p1040--2025.pdf"
+            }
+           ]
+          }
+         },
+         {
+          "line": "18",
+          "amount": "3906.00",
+          "source": {
+           "kind": "calculation",
+           "op": "copy",
+           "inputs": [
+            {
+             "form": "f1040",
+             "line": "16"
+            }
+           ],
+           "citations": []
+          }
+         },
+         {
+          "line": "22",
+          "amount": "3906.00",
+          "source": {
+           "kind": "calculation",
+           "op": "copy",
+           "inputs": [
+            {
+             "form": "f1040",
+             "line": "18"
+            }
+           ],
+           "citations": []
+          }
+         },
+         {
+          "line": "24",
+          "amount": "3906.00",
+          "source": {
+           "kind": "calculation",
+           "op": "copy",
+           "inputs": [
+            {
+             "form": "f1040",
+             "line": "22"
+            }
+           ],
+           "citations": []
+          }
+         },
+         {
+          "line": "25a",
+          "amount": "6800.00",
+          "source": {
+           "kind": "document",
+           "op": "sum_boxes",
+           "inputs": [
+            {
+             "document_id": "d_0000000000000002",
+             "box": "2"
+            }
+           ],
+           "citations": []
+          }
+         },
+         {
+          "line": "25d",
+          "amount": "6800.00",
+          "source": {
+           "kind": "calculation",
+           "op": "copy",
+           "inputs": [
+            {
+             "form": "f1040",
+             "line": "25a"
+            }
+           ],
+           "citations": []
+          }
+         },
+         {
+          "line": "33",
+          "amount": "6800.00",
+          "source": {
+           "kind": "calculation",
+           "op": "copy",
+           "inputs": [
+            {
+             "form": "f1040",
+             "line": "25d"
+            }
+           ],
+           "citations": []
+          }
+         },
+         {
+          "line": "34",
+          "amount": "2894.00",
+          "source": {
+           "kind": "calculation",
+           "op": "subtract_not_below_zero",
+           "inputs": [
+            {
+             "form": "f1040",
+             "line": "33"
+            },
+            {
+             "form": "f1040",
+             "line": "24"
+            }
+           ],
+           "citations": []
+          }
+         },
+         {
+          "line": "35a",
+          "amount": "2894.00",
+          "source": {
+           "kind": "calculation",
+           "op": "copy",
+           "inputs": [
+            {
+             "form": "f1040",
+             "line": "34"
+            }
+           ],
+           "citations": []
+          }
+         }
+        ]
+       },
+       "notes": []
+      }
+     }
+    ],
+    "problems": [],
+    "notes": []
+   },
+   {
+    "way": "without_choice",
+    "back": "385.00",
+    "still": null,
+    "amounts": {
+     "income": "68000.00",
+     "adjusted": "68000.00",
+     "deductions": "15750.00",
+     "taxable": "52250.00",
+     "total_tax": "6415.00",
+     "payments": "6800.00"
+    },
+    "returns": [
+     {
+      "person": "taxpayer",
+      "why": null,
+      "computed": {
+       "form": "1040",
+       "filing_status": "married_filing_separately",
+       "outcome": {
+        "kind": "refund",
+        "amount": "385.00"
+       },
+       "forms": {
+        "f1040": [
+         {
+          "line": "1a",
+          "amount": "68000.00",
+          "source": {
+           "kind": "document",
+           "op": "sum_boxes",
+           "inputs": [
+            {
+             "document_id": "d_0000000000000002",
+             "box": "1"
+            }
+           ],
+           "citations": [
+            {
+             "title": "Instructions for Form 1040 (2025), Line 1a, pp. 23-24: Form W-2, box 1",
+             "url": "https://www.irs.gov/pub/irs-prior/i1040gi--2025.pdf"
+            }
+           ]
+          }
+         },
+         {
+          "line": "1z",
+          "amount": "68000.00",
+          "source": {
+           "kind": "calculation",
+           "op": "copy",
+           "inputs": [
+            {
+             "form": "f1040",
+             "line": "1a"
+            }
+           ],
+           "citations": []
+          }
+         },
+         {
+          "line": "9",
+          "amount": "68000.00",
+          "source": {
+           "kind": "calculation",
+           "op": "copy",
+           "inputs": [
+            {
+             "form": "f1040",
+             "line": "1z"
+            }
+           ],
+           "citations": []
+          }
+         },
+         {
+          "line": "11a",
+          "amount": "68000.00",
+          "source": {
+           "kind": "calculation",
+           "op": "copy",
+           "inputs": [
+            {
+             "form": "f1040",
+             "line": "9"
+            }
+           ],
+           "citations": []
+          }
+         },
+         {
+          "line": "11b",
+          "amount": "68000.00",
+          "source": {
+           "kind": "calculation",
+           "op": "copy",
+           "inputs": [
+            {
+             "form": "f1040",
+             "line": "11a"
+            }
+           ],
+           "citations": []
+          }
+         },
+         {
+          "line": "12e",
+          "amount": "15750.00",
+          "source": {
+           "kind": "law",
+           "op": "standard_deduction",
+           "inputs": [
+            {
+             "question": "taxpayer.birth_date"
+            },
+            {
+             "question": "taxpayer.blind"
+            },
+            {
+             "question": "spouse.birth_date"
+            },
+            {
+             "question": "spouse.blind"
+            }
+           ],
+           "citations": [
+            {
+             "title": "2025 Instructions for Form 1040, line 12e Standard Deduction charts and Standard Deduction Worksheet for Dependents (OBBBA, P.L. 119-21, amounts — supersede Rev. Proc. 2024-40, Section 2.15(1)); additional aged/blind amounts per Rev. Proc. 2024-40, Section 2.15(3)",
+             "url": "https://www.irs.gov/pub/irs-prior/i1040gi--2025.pdf"
+            },
+            {
+             "title": "Instructions for Form 1040 (2025), Lines 12b to 12e, pp. 33-34",
+             "url": "https://www.irs.gov/pub/irs-prior/i1040gi--2025.pdf"
+            }
+           ]
+          }
+         },
+         {
+          "line": "14",
+          "amount": "15750.00",
+          "source": {
+           "kind": "calculation",
+           "op": "copy",
+           "inputs": [
+            {
+             "form": "f1040",
+             "line": "12e"
+            }
+           ],
+           "citations": []
+          }
+         },
+         {
+          "line": "15",
+          "amount": "52250.00",
+          "source": {
+           "kind": "calculation",
+           "op": "subtract_not_below_zero",
+           "inputs": [
+            {
+             "form": "f1040",
+             "line": "11b"
+            },
+            {
+             "form": "f1040",
+             "line": "14"
+            }
+           ],
+           "citations": []
+          }
+         },
+         {
+          "line": "16",
+          "amount": "6415.00",
+          "source": {
+           "kind": "law",
+           "op": "tax_table",
+           "inputs": [
+            {
+             "form": "f1040",
+             "line": "15"
+            }
+           ],
+           "citations": [
+            {
+             "title": "2025 Tax Table, Publication 1040, \"TAX AND EARNED INCOME CREDIT TABLES\" (Cat. No. 46895T), extracted from the 2025 Instructions for Form 1040 (worked example: MFJ taxable income $25,300 -> $2,562)",
+             "url": "https://www.irs.gov/pub/irs-prior/p1040--2025.pdf"
+            }
+           ]
+          }
+         },
+         {
+          "line": "18",
+          "amount": "6415.00",
+          "source": {
+           "kind": "calculation",
+           "op": "copy",
+           "inputs": [
+            {
+             "form": "f1040",
+             "line": "16"
+            }
+           ],
+           "citations": []
+          }
+         },
+         {
+          "line": "22",
+          "amount": "6415.00",
+          "source": {
+           "kind": "calculation",
+           "op": "copy",
+           "inputs": [
+            {
+             "form": "f1040",
+             "line": "18"
+            }
+           ],
+           "citations": []
+          }
+         },
+         {
+          "line": "24",
+          "amount": "6415.00",
+          "source": {
+           "kind": "calculation",
+           "op": "copy",
+           "inputs": [
+            {
+             "form": "f1040",
+             "line": "22"
+            }
+           ],
+           "citations": []
+          }
+         },
+         {
+          "line": "25a",
+          "amount": "6800.00",
+          "source": {
+           "kind": "document",
+           "op": "sum_boxes",
+           "inputs": [
+            {
+             "document_id": "d_0000000000000002",
+             "box": "2"
+            }
+           ],
+           "citations": []
+          }
+         },
+         {
+          "line": "25d",
+          "amount": "6800.00",
+          "source": {
+           "kind": "calculation",
+           "op": "copy",
+           "inputs": [
+            {
+             "form": "f1040",
+             "line": "25a"
+            }
+           ],
+           "citations": []
+          }
+         },
+         {
+          "line": "33",
+          "amount": "6800.00",
+          "source": {
+           "kind": "calculation",
+           "op": "copy",
+           "inputs": [
+            {
+             "form": "f1040",
+             "line": "25d"
+            }
+           ],
+           "citations": []
+          }
+         },
+         {
+          "line": "34",
+          "amount": "385.00",
+          "source": {
+           "kind": "calculation",
+           "op": "subtract_not_below_zero",
+           "inputs": [
+            {
+             "form": "f1040",
+             "line": "33"
+            },
+            {
+             "form": "f1040",
+             "line": "24"
+            }
+           ],
+           "citations": []
+          }
+         },
+         {
+          "line": "35a",
+          "amount": "385.00",
+          "source": {
+           "kind": "calculation",
+           "op": "copy",
+           "inputs": [
+            {
+             "form": "f1040",
+             "line": "34"
+            }
+           ],
+           "citations": []
+          }
+         }
+        ]
+       },
+       "notes": []
+      }
+     },
+     {
+      "person": "spouse",
+      "why": "no_income",
+      "computed": null
+     }
+    ],
+    "problems": [],
+    "notes": []
+   }
+  ],
+  "extension": null
+ },
+ "joint_choice_waits": {
+  "revision": "0000000000000000000000000000000000000000000000000000000000000001",
+  "year": 2025,
+  "joint": {
+   "state": "open",
+   "options": [
+    {
+     "section": "g",
+     "first_year_choices": [
+      "taxpayer"
+     ],
+     "names": [
+      "spouse"
+     ],
+     "met": false,
+     "day": "2026-06-02"
+    },
+    {
+     "section": "g",
+     "first_year_choices": [
+      "spouse"
+     ],
+     "names": [
+      "taxpayer"
+     ],
+     "met": false,
+     "day": "2026-06-02"
+    },
+    {
+     "section": "h",
+     "first_year_choices": [
+      "taxpayer",
+      "spouse"
+     ],
+     "names": [
+      "taxpayer",
+      "spouse"
+     ],
+     "met": false,
+     "day": "2026-06-02"
+    }
+   ],
+   "reasons": [],
+   "family_alone": [],
+   "earlier": false
+  },
+  "answers": {
+   "taxpayer": null,
+   "spouse": null
+  },
+  "question": "taxpayer.joint_choice",
+  "option": {
+   "section": "g",
+   "first_year_choices": [
+    "taxpayer"
+   ],
+   "names": [
+    "spouse"
+   ],
+   "met": false,
+   "day": "2026-06-02"
+  },
+  "made": false,
+  "ways": [
+   {
+    "way": "joint_by_choice",
+    "back": "2894.00",
+    "still": null,
+    "amounts": {
+     "income": "68000.00",
+     "adjusted": "68000.00",
+     "deductions": "31500.00",
+     "taxable": "36500.00",
+     "total_tax": "3906.00",
+     "payments": "6800.00"
+    },
+    "returns": [
+     {
+      "person": "both",
+      "why": null,
+      "computed": {
+       "form": "1040",
+       "filing_status": "married_filing_jointly",
+       "outcome": {
+        "kind": "refund",
+        "amount": "2894.00"
+       },
+       "forms": {
+        "f1040": [
+         {
+          "line": "1a",
+          "amount": "68000.00",
+          "source": {
+           "kind": "document",
+           "op": "sum_boxes",
+           "inputs": [
+            {
+             "document_id": "d_0000000000000002",
+             "box": "1"
+            }
+           ],
+           "citations": [
+            {
+             "title": "Instructions for Form 1040 (2025), Line 1a, pp. 23-24: Form W-2, box 1",
+             "url": "https://www.irs.gov/pub/irs-prior/i1040gi--2025.pdf"
+            }
+           ]
+          }
+         },
+         {
+          "line": "1z",
+          "amount": "68000.00",
+          "source": {
+           "kind": "calculation",
+           "op": "copy",
+           "inputs": [
+            {
+             "form": "f1040",
+             "line": "1a"
+            }
+           ],
+           "citations": []
+          }
+         },
+         {
+          "line": "9",
+          "amount": "68000.00",
+          "source": {
+           "kind": "calculation",
+           "op": "copy",
+           "inputs": [
+            {
+             "form": "f1040",
+             "line": "1z"
+            }
+           ],
+           "citations": []
+          }
+         },
+         {
+          "line": "11a",
+          "amount": "68000.00",
+          "source": {
+           "kind": "calculation",
+           "op": "copy",
+           "inputs": [
+            {
+             "form": "f1040",
+             "line": "9"
+            }
+           ],
+           "citations": []
+          }
+         },
+         {
+          "line": "11b",
+          "amount": "68000.00",
+          "source": {
+           "kind": "calculation",
+           "op": "copy",
+           "inputs": [
+            {
+             "form": "f1040",
+             "line": "11a"
+            }
+           ],
+           "citations": []
+          }
+         },
+         {
+          "line": "12e",
+          "amount": "31500.00",
+          "source": {
+           "kind": "law",
+           "op": "standard_deduction",
+           "inputs": [
+            {
+             "question": "taxpayer.birth_date"
+            },
+            {
+             "question": "taxpayer.blind"
+            },
+            {
+             "question": "spouse.birth_date"
+            },
+            {
+             "question": "spouse.blind"
+            }
+           ],
+           "citations": [
+            {
+             "title": "2025 Instructions for Form 1040, line 12e Standard Deduction charts and Standard Deduction Worksheet for Dependents (OBBBA, P.L. 119-21, amounts — supersede Rev. Proc. 2024-40, Section 2.15(1)); additional aged/blind amounts per Rev. Proc. 2024-40, Section 2.15(3)",
+             "url": "https://www.irs.gov/pub/irs-prior/i1040gi--2025.pdf"
+            },
+            {
+             "title": "Instructions for Form 1040 (2025), Lines 12b to 12e, pp. 33-34",
+             "url": "https://www.irs.gov/pub/irs-prior/i1040gi--2025.pdf"
+            }
+           ]
+          }
+         },
+         {
+          "line": "14",
+          "amount": "31500.00",
+          "source": {
+           "kind": "calculation",
+           "op": "copy",
+           "inputs": [
+            {
+             "form": "f1040",
+             "line": "12e"
+            }
+           ],
+           "citations": []
+          }
+         },
+         {
+          "line": "15",
+          "amount": "36500.00",
+          "source": {
+           "kind": "calculation",
+           "op": "subtract_not_below_zero",
+           "inputs": [
+            {
+             "form": "f1040",
+             "line": "11b"
+            },
+            {
+             "form": "f1040",
+             "line": "14"
+            }
+           ],
+           "citations": []
+          }
+         },
+         {
+          "line": "16",
+          "amount": "3906.00",
+          "source": {
+           "kind": "law",
+           "op": "tax_table",
+           "inputs": [
+            {
+             "form": "f1040",
+             "line": "15"
+            }
+           ],
+           "citations": [
+            {
+             "title": "2025 Tax Table, Publication 1040, \"TAX AND EARNED INCOME CREDIT TABLES\" (Cat. No. 46895T), extracted from the 2025 Instructions for Form 1040 (worked example: MFJ taxable income $25,300 -> $2,562)",
+             "url": "https://www.irs.gov/pub/irs-prior/p1040--2025.pdf"
+            }
+           ]
+          }
+         },
+         {
+          "line": "18",
+          "amount": "3906.00",
+          "source": {
+           "kind": "calculation",
+           "op": "copy",
+           "inputs": [
+            {
+             "form": "f1040",
+             "line": "16"
+            }
+           ],
+           "citations": []
+          }
+         },
+         {
+          "line": "22",
+          "amount": "3906.00",
+          "source": {
+           "kind": "calculation",
+           "op": "copy",
+           "inputs": [
+            {
+             "form": "f1040",
+             "line": "18"
+            }
+           ],
+           "citations": []
+          }
+         },
+         {
+          "line": "24",
+          "amount": "3906.00",
+          "source": {
+           "kind": "calculation",
+           "op": "copy",
+           "inputs": [
+            {
+             "form": "f1040",
+             "line": "22"
+            }
+           ],
+           "citations": []
+          }
+         },
+         {
+          "line": "25a",
+          "amount": "6800.00",
+          "source": {
+           "kind": "document",
+           "op": "sum_boxes",
+           "inputs": [
+            {
+             "document_id": "d_0000000000000002",
+             "box": "2"
+            }
+           ],
+           "citations": []
+          }
+         },
+         {
+          "line": "25d",
+          "amount": "6800.00",
+          "source": {
+           "kind": "calculation",
+           "op": "copy",
+           "inputs": [
+            {
+             "form": "f1040",
+             "line": "25a"
+            }
+           ],
+           "citations": []
+          }
+         },
+         {
+          "line": "33",
+          "amount": "6800.00",
+          "source": {
+           "kind": "calculation",
+           "op": "copy",
+           "inputs": [
+            {
+             "form": "f1040",
+             "line": "25d"
+            }
+           ],
+           "citations": []
+          }
+         },
+         {
+          "line": "34",
+          "amount": "2894.00",
+          "source": {
+           "kind": "calculation",
+           "op": "subtract_not_below_zero",
+           "inputs": [
+            {
+             "form": "f1040",
+             "line": "33"
+            },
+            {
+             "form": "f1040",
+             "line": "24"
+            }
+           ],
+           "citations": []
+          }
+         },
+         {
+          "line": "35a",
+          "amount": "2894.00",
+          "source": {
+           "kind": "calculation",
+           "op": "copy",
+           "inputs": [
+            {
+             "form": "f1040",
+             "line": "34"
+            }
+           ],
+           "citations": []
+          }
+         }
+        ]
+       },
+       "notes": [
+        {
+         "code": "joint_return_not_before",
+         "params": {
+          "day": "2026-06-02"
+         }
+        },
+        {
+         "code": "treaty_not_checked",
+         "params": {}
+        }
+       ]
+      }
+     }
+    ],
+    "problems": [],
+    "notes": []
+   },
+   {
+    "way": "without_choice",
+    "back": "-3080.00",
+    "still": null,
+    "amounts": {
+     "income": "68000.00",
+     "adjusted": "68000.00",
+     "deductions": "0.00",
+     "taxable": "68000.00",
+     "total_tax": "9880.00",
+     "payments": "6800.00"
+    },
+    "returns": [
+     {
+      "person": "taxpayer",
+      "why": null,
+      "computed": {
+       "form": "1040-NR",
+       "filing_status": "married_filing_separately",
+       "outcome": {
+        "kind": "owed",
+        "amount": "3080.00"
+       },
+       "forms": {
+        "f1040nr": [
+         {
+          "line": "1a",
+          "amount": "68000.00",
+          "source": {
+           "kind": "document",
+           "op": "sum_boxes",
+           "inputs": [
+            {
+             "document_id": "d_0000000000000002",
+             "box": "1"
+            }
+           ],
+           "citations": [
+            {
+             "title": "Instructions for Form 1040-NR (2025), Line 1a, pp. 17-18, and Line 1k, p. 19",
+             "url": "https://www.irs.gov/pub/irs-prior/i1040nr--2025.pdf"
+            }
+           ]
+          }
+         },
+         {
+          "line": "1z",
+          "amount": "68000.00",
+          "source": {
+           "kind": "calculation",
+           "op": "copy",
+           "inputs": [
+            {
+             "form": "f1040nr",
+             "line": "1a"
+            }
+           ],
+           "citations": []
+          }
+         },
+         {
+          "line": "9",
+          "amount": "68000.00",
+          "source": {
+           "kind": "calculation",
+           "op": "copy",
+           "inputs": [
+            {
+             "form": "f1040nr",
+             "line": "1z"
+            }
+           ],
+           "citations": []
+          }
+         },
+         {
+          "line": "11a",
+          "amount": "68000.00",
+          "source": {
+           "kind": "calculation",
+           "op": "copy",
+           "inputs": [
+            {
+             "form": "f1040nr",
+             "line": "9"
+            }
+           ],
+           "citations": []
+          }
+         },
+         {
+          "line": "11b",
+          "amount": "68000.00",
+          "source": {
+           "kind": "calculation",
+           "op": "copy",
+           "inputs": [
+            {
+             "form": "f1040nr",
+             "line": "11a"
+            }
+           ],
+           "citations": []
+          }
+         },
+         {
+          "line": "14",
+          "amount": "0.00",
+          "source": {
+           "kind": "calculation",
+           "op": "copy",
+           "inputs": [],
+           "citations": []
+          }
+         },
+         {
+          "line": "15",
+          "amount": "68000.00",
+          "source": {
+           "kind": "calculation",
+           "op": "subtract_not_below_zero",
+           "inputs": [
+            {
+             "form": "f1040nr",
+             "line": "11b"
+            },
+            {
+             "form": "f1040nr",
+             "line": "14"
+            }
+           ],
+           "citations": []
+          }
+         },
+         {
+          "line": "16",
+          "amount": "9880.00",
+          "source": {
+           "kind": "law",
+           "op": "tax_table",
+           "inputs": [
+            {
+             "form": "f1040nr",
+             "line": "15"
+            }
+           ],
+           "citations": [
+            {
+             "title": "2025 Tax Table, Publication 1040, \"TAX AND EARNED INCOME CREDIT TABLES\" (Cat. No. 46895T), extracted from the 2025 Instructions for Form 1040 (worked example: MFJ taxable income $25,300 -> $2,562)",
+             "url": "https://www.irs.gov/pub/irs-prior/p1040--2025.pdf"
+            }
+           ]
+          }
+         },
+         {
+          "line": "18",
+          "amount": "9880.00",
+          "source": {
+           "kind": "calculation",
+           "op": "copy",
+           "inputs": [
+            {
+             "form": "f1040nr",
+             "line": "16"
+            }
+           ],
+           "citations": []
+          }
+         },
+         {
+          "line": "22",
+          "amount": "9880.00",
+          "source": {
+           "kind": "calculation",
+           "op": "copy",
+           "inputs": [
+            {
+             "form": "f1040nr",
+             "line": "18"
+            }
+           ],
+           "citations": []
+          }
+         },
+         {
+          "line": "24",
+          "amount": "9880.00",
+          "source": {
+           "kind": "calculation",
+           "op": "copy",
+           "inputs": [
+            {
+             "form": "f1040nr",
+             "line": "22"
+            }
+           ],
+           "citations": []
+          }
+         },
+         {
+          "line": "25a",
+          "amount": "6800.00",
+          "source": {
+           "kind": "document",
+           "op": "sum_boxes",
+           "inputs": [
+            {
+             "document_id": "d_0000000000000002",
+             "box": "2"
+            }
+           ],
+           "citations": []
+          }
+         },
+         {
+          "line": "25d",
+          "amount": "6800.00",
+          "source": {
+           "kind": "calculation",
+           "op": "copy",
+           "inputs": [
+            {
+             "form": "f1040nr",
+             "line": "25a"
+            }
+           ],
+           "citations": []
+          }
+         },
+         {
+          "line": "33",
+          "amount": "6800.00",
+          "source": {
+           "kind": "calculation",
+           "op": "copy",
+           "inputs": [
+            {
+             "form": "f1040nr",
+             "line": "25d"
+            }
+           ],
+           "citations": []
+          }
+         },
+         {
+          "line": "37",
+          "amount": "3080.00",
+          "source": {
+           "kind": "calculation",
+           "op": "subtract_not_below_zero",
+           "inputs": [
+            {
+             "form": "f1040nr",
+             "line": "24"
+            },
+            {
+             "form": "f1040nr",
+             "line": "33"
+            }
+           ],
+           "citations": []
+          }
+         }
+        ]
+       },
+       "notes": [
+        {
+         "code": "underpayment_penalty_not_figured",
+         "params": {}
+        },
+        {
+         "code": "treaty_not_checked",
+         "params": {}
+        }
+       ]
+      }
+     },
+     {
+      "person": "spouse",
+      "why": "no_income",
+      "computed": null
+     }
+    ],
+    "problems": [],
+    "notes": []
+   }
+  ],
+  "extension": {
+   "tax": "9880.00",
+   "paid": "6800.00",
+   "to_pay": "3080.00"
+  }
+ },
+ "joint_choice_sent": {
+  "revision": "0000000000000000000000000000000000000000000000000000000000000001",
+  "year": 2025,
+  "joint": {
+   "state": "open",
+   "options": [
+    {
+     "section": "g",
+     "first_year_choices": [],
+     "names": [
+      "spouse"
+     ],
+     "met": true,
+     "day": null
+    }
+   ],
+   "reasons": [],
+   "family_alone": [],
+   "earlier": false
+  },
+  "answers": {
+   "taxpayer": null,
+   "spouse": null
+  },
+  "question": "taxpayer.joint_choice",
+  "option": {
+   "section": "g",
+   "first_year_choices": [],
+   "names": [
+    "spouse"
+   ],
+   "met": true,
+   "day": null
+  },
+  "made": false,
+  "ways": [
+   {
+    "way": "joint_by_choice",
+    "back": "2894.00",
+    "still": "2509.00",
+    "amounts": {
+     "income": "68000.00",
+     "adjusted": "68000.00",
+     "deductions": "31500.00",
+     "taxable": "36500.00",
+     "total_tax": "3906.00",
+     "payments": "6800.00"
+    },
+    "returns": [
+     {
+      "person": "both",
+      "why": null,
+      "computed": {
+       "form": "1040",
+       "filing_status": "married_filing_jointly",
+       "outcome": {
+        "kind": "refund",
+        "amount": "2894.00"
+       },
+       "forms": {
+        "f1040": [
+         {
+          "line": "1a",
+          "amount": "68000.00",
+          "source": {
+           "kind": "document",
+           "op": "sum_boxes",
+           "inputs": [
+            {
+             "document_id": "d_0000000000000002",
+             "box": "1"
+            }
+           ],
+           "citations": [
+            {
+             "title": "Instructions for Form 1040 (2025), Line 1a, pp. 23-24: Form W-2, box 1",
+             "url": "https://www.irs.gov/pub/irs-prior/i1040gi--2025.pdf"
+            }
+           ]
+          }
+         },
+         {
+          "line": "1z",
+          "amount": "68000.00",
+          "source": {
+           "kind": "calculation",
+           "op": "copy",
+           "inputs": [
+            {
+             "form": "f1040",
+             "line": "1a"
+            }
+           ],
+           "citations": []
+          }
+         },
+         {
+          "line": "9",
+          "amount": "68000.00",
+          "source": {
+           "kind": "calculation",
+           "op": "copy",
+           "inputs": [
+            {
+             "form": "f1040",
+             "line": "1z"
+            }
+           ],
+           "citations": []
+          }
+         },
+         {
+          "line": "11a",
+          "amount": "68000.00",
+          "source": {
+           "kind": "calculation",
+           "op": "copy",
+           "inputs": [
+            {
+             "form": "f1040",
+             "line": "9"
+            }
+           ],
+           "citations": []
+          }
+         },
+         {
+          "line": "11b",
+          "amount": "68000.00",
+          "source": {
+           "kind": "calculation",
+           "op": "copy",
+           "inputs": [
+            {
+             "form": "f1040",
+             "line": "11a"
+            }
+           ],
+           "citations": []
+          }
+         },
+         {
+          "line": "12e",
+          "amount": "31500.00",
+          "source": {
+           "kind": "law",
+           "op": "standard_deduction",
+           "inputs": [
+            {
+             "question": "taxpayer.birth_date"
+            },
+            {
+             "question": "taxpayer.blind"
+            },
+            {
+             "question": "spouse.birth_date"
+            },
+            {
+             "question": "spouse.blind"
+            }
+           ],
+           "citations": [
+            {
+             "title": "2025 Instructions for Form 1040, line 12e Standard Deduction charts and Standard Deduction Worksheet for Dependents (OBBBA, P.L. 119-21, amounts — supersede Rev. Proc. 2024-40, Section 2.15(1)); additional aged/blind amounts per Rev. Proc. 2024-40, Section 2.15(3)",
+             "url": "https://www.irs.gov/pub/irs-prior/i1040gi--2025.pdf"
+            },
+            {
+             "title": "Instructions for Form 1040 (2025), Lines 12b to 12e, pp. 33-34",
+             "url": "https://www.irs.gov/pub/irs-prior/i1040gi--2025.pdf"
+            }
+           ]
+          }
+         },
+         {
+          "line": "14",
+          "amount": "31500.00",
+          "source": {
+           "kind": "calculation",
+           "op": "copy",
+           "inputs": [
+            {
+             "form": "f1040",
+             "line": "12e"
+            }
+           ],
+           "citations": []
+          }
+         },
+         {
+          "line": "15",
+          "amount": "36500.00",
+          "source": {
+           "kind": "calculation",
+           "op": "subtract_not_below_zero",
+           "inputs": [
+            {
+             "form": "f1040",
+             "line": "11b"
+            },
+            {
+             "form": "f1040",
+             "line": "14"
+            }
+           ],
+           "citations": []
+          }
+         },
+         {
+          "line": "16",
+          "amount": "3906.00",
+          "source": {
+           "kind": "law",
+           "op": "tax_table",
+           "inputs": [
+            {
+             "form": "f1040",
+             "line": "15"
+            }
+           ],
+           "citations": [
+            {
+             "title": "2025 Tax Table, Publication 1040, \"TAX AND EARNED INCOME CREDIT TABLES\" (Cat. No. 46895T), extracted from the 2025 Instructions for Form 1040 (worked example: MFJ taxable income $25,300 -> $2,562)",
+             "url": "https://www.irs.gov/pub/irs-prior/p1040--2025.pdf"
+            }
+           ]
+          }
+         },
+         {
+          "line": "18",
+          "amount": "3906.00",
+          "source": {
+           "kind": "calculation",
+           "op": "copy",
+           "inputs": [
+            {
+             "form": "f1040",
+             "line": "16"
+            }
+           ],
+           "citations": []
+          }
+         },
+         {
+          "line": "22",
+          "amount": "3906.00",
+          "source": {
+           "kind": "calculation",
+           "op": "copy",
+           "inputs": [
+            {
+             "form": "f1040",
+             "line": "18"
+            }
+           ],
+           "citations": []
+          }
+         },
+         {
+          "line": "24",
+          "amount": "3906.00",
+          "source": {
+           "kind": "calculation",
+           "op": "copy",
+           "inputs": [
+            {
+             "form": "f1040",
+             "line": "22"
+            }
+           ],
+           "citations": []
+          }
+         },
+         {
+          "line": "25a",
+          "amount": "6800.00",
+          "source": {
+           "kind": "document",
+           "op": "sum_boxes",
+           "inputs": [
+            {
+             "document_id": "d_0000000000000002",
+             "box": "2"
+            }
+           ],
+           "citations": []
+          }
+         },
+         {
+          "line": "25d",
+          "amount": "6800.00",
+          "source": {
+           "kind": "calculation",
+           "op": "copy",
+           "inputs": [
+            {
+             "form": "f1040",
+             "line": "25a"
+            }
+           ],
+           "citations": []
+          }
+         },
+         {
+          "line": "33",
+          "amount": "6800.00",
+          "source": {
+           "kind": "calculation",
+           "op": "copy",
+           "inputs": [
+            {
+             "form": "f1040",
+             "line": "25d"
+            }
+           ],
+           "citations": []
+          }
+         },
+         {
+          "line": "34",
+          "amount": "2894.00",
+          "source": {
+           "kind": "calculation",
+           "op": "subtract_not_below_zero",
+           "inputs": [
+            {
+             "form": "f1040",
+             "line": "33"
+            },
+            {
+             "form": "f1040",
+             "line": "24"
+            }
+           ],
+           "citations": []
+          }
+         },
+         {
+          "line": "35a",
+          "amount": "2894.00",
+          "source": {
+           "kind": "calculation",
+           "op": "copy",
+           "inputs": [
+            {
+             "form": "f1040",
+             "line": "34"
+            }
+           ],
+           "citations": []
+          }
+         }
+        ]
+       },
+       "notes": []
+      }
+     }
+    ],
+    "problems": [],
+    "notes": []
+   },
+   {
+    "way": "without_choice",
+    "back": "385.00",
+    "still": "0.00",
+    "amounts": {
+     "income": "68000.00",
+     "adjusted": "68000.00",
+     "deductions": "15750.00",
+     "taxable": "52250.00",
+     "total_tax": "6415.00",
+     "payments": "6800.00"
+    },
+    "returns": [
+     {
+      "person": "taxpayer",
+      "why": null,
+      "computed": {
+       "form": "1040",
+       "filing_status": "married_filing_separately",
+       "outcome": {
+        "kind": "refund",
+        "amount": "385.00"
+       },
+       "forms": {
+        "f1040": [
+         {
+          "line": "1a",
+          "amount": "68000.00",
+          "source": {
+           "kind": "document",
+           "op": "sum_boxes",
+           "inputs": [
+            {
+             "document_id": "d_0000000000000002",
+             "box": "1"
+            }
+           ],
+           "citations": [
+            {
+             "title": "Instructions for Form 1040 (2025), Line 1a, pp. 23-24: Form W-2, box 1",
+             "url": "https://www.irs.gov/pub/irs-prior/i1040gi--2025.pdf"
+            }
+           ]
+          }
+         },
+         {
+          "line": "1z",
+          "amount": "68000.00",
+          "source": {
+           "kind": "calculation",
+           "op": "copy",
+           "inputs": [
+            {
+             "form": "f1040",
+             "line": "1a"
+            }
+           ],
+           "citations": []
+          }
+         },
+         {
+          "line": "9",
+          "amount": "68000.00",
+          "source": {
+           "kind": "calculation",
+           "op": "copy",
+           "inputs": [
+            {
+             "form": "f1040",
+             "line": "1z"
+            }
+           ],
+           "citations": []
+          }
+         },
+         {
+          "line": "11a",
+          "amount": "68000.00",
+          "source": {
+           "kind": "calculation",
+           "op": "copy",
+           "inputs": [
+            {
+             "form": "f1040",
+             "line": "9"
+            }
+           ],
+           "citations": []
+          }
+         },
+         {
+          "line": "11b",
+          "amount": "68000.00",
+          "source": {
+           "kind": "calculation",
+           "op": "copy",
+           "inputs": [
+            {
+             "form": "f1040",
+             "line": "11a"
+            }
+           ],
+           "citations": []
+          }
+         },
+         {
+          "line": "12e",
+          "amount": "15750.00",
+          "source": {
+           "kind": "law",
+           "op": "standard_deduction",
+           "inputs": [
+            {
+             "question": "taxpayer.birth_date"
+            },
+            {
+             "question": "taxpayer.blind"
+            },
+            {
+             "question": "spouse.birth_date"
+            },
+            {
+             "question": "spouse.blind"
+            }
+           ],
+           "citations": [
+            {
+             "title": "2025 Instructions for Form 1040, line 12e Standard Deduction charts and Standard Deduction Worksheet for Dependents (OBBBA, P.L. 119-21, amounts — supersede Rev. Proc. 2024-40, Section 2.15(1)); additional aged/blind amounts per Rev. Proc. 2024-40, Section 2.15(3)",
+             "url": "https://www.irs.gov/pub/irs-prior/i1040gi--2025.pdf"
+            },
+            {
+             "title": "Instructions for Form 1040 (2025), Lines 12b to 12e, pp. 33-34",
+             "url": "https://www.irs.gov/pub/irs-prior/i1040gi--2025.pdf"
+            }
+           ]
+          }
+         },
+         {
+          "line": "14",
+          "amount": "15750.00",
+          "source": {
+           "kind": "calculation",
+           "op": "copy",
+           "inputs": [
+            {
+             "form": "f1040",
+             "line": "12e"
+            }
+           ],
+           "citations": []
+          }
+         },
+         {
+          "line": "15",
+          "amount": "52250.00",
+          "source": {
+           "kind": "calculation",
+           "op": "subtract_not_below_zero",
+           "inputs": [
+            {
+             "form": "f1040",
+             "line": "11b"
+            },
+            {
+             "form": "f1040",
+             "line": "14"
+            }
+           ],
+           "citations": []
+          }
+         },
+         {
+          "line": "16",
+          "amount": "6415.00",
+          "source": {
+           "kind": "law",
+           "op": "tax_table",
+           "inputs": [
+            {
+             "form": "f1040",
+             "line": "15"
+            }
+           ],
+           "citations": [
+            {
+             "title": "2025 Tax Table, Publication 1040, \"TAX AND EARNED INCOME CREDIT TABLES\" (Cat. No. 46895T), extracted from the 2025 Instructions for Form 1040 (worked example: MFJ taxable income $25,300 -> $2,562)",
+             "url": "https://www.irs.gov/pub/irs-prior/p1040--2025.pdf"
+            }
+           ]
+          }
+         },
+         {
+          "line": "18",
+          "amount": "6415.00",
+          "source": {
+           "kind": "calculation",
+           "op": "copy",
+           "inputs": [
+            {
+             "form": "f1040",
+             "line": "16"
+            }
+           ],
+           "citations": []
+          }
+         },
+         {
+          "line": "22",
+          "amount": "6415.00",
+          "source": {
+           "kind": "calculation",
+           "op": "copy",
+           "inputs": [
+            {
+             "form": "f1040",
+             "line": "18"
+            }
+           ],
+           "citations": []
+          }
+         },
+         {
+          "line": "24",
+          "amount": "6415.00",
+          "source": {
+           "kind": "calculation",
+           "op": "copy",
+           "inputs": [
+            {
+             "form": "f1040",
+             "line": "22"
+            }
+           ],
+           "citations": []
+          }
+         },
+         {
+          "line": "25a",
+          "amount": "6800.00",
+          "source": {
+           "kind": "document",
+           "op": "sum_boxes",
+           "inputs": [
+            {
+             "document_id": "d_0000000000000002",
+             "box": "2"
+            }
+           ],
+           "citations": []
+          }
+         },
+         {
+          "line": "25d",
+          "amount": "6800.00",
+          "source": {
+           "kind": "calculation",
+           "op": "copy",
+           "inputs": [
+            {
+             "form": "f1040",
+             "line": "25a"
+            }
+           ],
+           "citations": []
+          }
+         },
+         {
+          "line": "33",
+          "amount": "6800.00",
+          "source": {
+           "kind": "calculation",
+           "op": "copy",
+           "inputs": [
+            {
+             "form": "f1040",
+             "line": "25d"
+            }
+           ],
+           "citations": []
+          }
+         },
+         {
+          "line": "34",
+          "amount": "385.00",
+          "source": {
+           "kind": "calculation",
+           "op": "subtract_not_below_zero",
+           "inputs": [
+            {
+             "form": "f1040",
+             "line": "33"
+            },
+            {
+             "form": "f1040",
+             "line": "24"
+            }
+           ],
+           "citations": []
+          }
+         },
+         {
+          "line": "35a",
+          "amount": "385.00",
+          "source": {
+           "kind": "calculation",
+           "op": "copy",
+           "inputs": [
+            {
+             "form": "f1040",
+             "line": "34"
+            }
+           ],
+           "citations": []
+          }
+         }
+        ]
+       },
+       "notes": []
+      }
+     },
+     {
+      "person": "spouse",
+      "why": "no_income",
+      "computed": null
+     }
+    ],
+    "problems": [],
+    "notes": []
+   }
+  ],
+  "extension": null
+ },
+ "joint_choice_not_open": {
+  "revision": "0000000000000000000000000000000000000000000000000000000000000001",
+  "year": 2025,
+  "joint": {
+   "state": "not_open",
+   "options": [],
+   "reasons": [
+    "nobody_a_resident"
+   ],
+   "family_alone": [],
+   "earlier": false
+  },
+  "answers": {
+   "taxpayer": null,
+   "spouse": null
+  },
+  "question": null,
+  "option": null,
+  "made": false,
+  "ways": [],
+  "extension": null
  },
  "questions_family": {
   "revision": "0000000000000000000000000000000000000000000000000000000000000001",
@@ -9165,6 +11715,8 @@
    "test_met_on": null,
    "choice_closed": null,
    "joint_choice_until": null,
+   "joint_reasons": [],
+   "by_choice": null,
    "education_credit": null,
    "problems": [],
    "citations": [
@@ -9396,8 +11948,10 @@
     "params": {}
    },
    {
-    "code": "ask_professional",
-    "params": {}
+    "code": "pay_balance",
+    "params": {
+     "amount": "3465.00"
+    }
    }
   ],
   "checked": [
@@ -9455,6 +12009,10 @@
    "test_met_on": null,
    "choice_closed": null,
    "joint_choice_until": null,
+   "joint_reasons": [
+    "nobody_a_resident"
+   ],
+   "by_choice": null,
    "education_credit": null,
    "problems": [],
    "citations": [
@@ -9565,16 +12123,25 @@
    "refund_received": "385.00",
    "refund_offset": "0.00",
    "difference": "-3465.00",
-   "still_open": null,
+   "still_open": "-3465.00",
    "code": "in_the_irs_favour",
-   "direction": null,
-   "connection": [],
-   "notes": [
+   "direction": "pay",
+   "connection": [
     {
-     "code": "separate_beside_joint",
-     "params": {}
+     "code": "received",
+     "params": {
+      "amount": "385.00"
+     }
+    },
+    {
+     "code": "owed_more",
+     "params": {
+      "owed": "3080.00",
+      "amount": "3465.00"
+     }
     }
    ],
+   "notes": [],
    "citations": [
     {
      "title": "IRS Pub. 17 (2025), Amended Returns and Claims for Refund, p. 18: \"You should correct your return if, after you have filed it, you find that: 1. You didn't report some income, 2. You claimed deductions or credits you shouldn't have claimed, 3. You didn't claim deductions or credits you could have claimed, or 4. You should have claimed a different filing status.\"",
@@ -9602,9 +12169,9 @@
      "amount": "1980.00"
     }
    },
-   "difference": null,
-   "code": null,
-   "still_open": null
+   "difference": "-2365.00",
+   "code": "in_the_irs_favour",
+   "still_open": "-2365.00"
   },
   "line_diffs": [],
   "not_compared": [],
@@ -9661,6 +12228,23 @@
      {
       "title": "2025 Instructions for Form 1040 (\"Amount You Owe\"/installment and extension text, April 15, 2026); IRC 6511(a)",
       "url": "https://www.irs.gov/pub/irs-prior/i1040gi--2025.pdf"
+     }
+    ]
+   },
+   {
+    "code": "interest_from",
+    "date": "2026-04-15",
+    "passed": true,
+    "unsure": false,
+    "later": [],
+    "params": {
+     "disaster": "unknown"
+    },
+    "amount_limit": null,
+    "citations": [
+     {
+      "title": "IRS Pub. 17 (2025), ch. 1, p. 16: \"Interest is charged on tax you don't pay by the due date of your return. Interest is charged even if you get an extension of time for filing.\"",
+      "url": "https://www.irs.gov/pub/irs-prior/p17--2025.pdf"
      }
     ]
    }
@@ -9967,7 +12551,7 @@
   ],
   "open_lines": [],
   "blank_fits": false,
-  "direction": null,
+  "direction": "pay",
   "notes": [],
   "totals": {
    "federal_only": true,
@@ -10002,16 +12586,25 @@
    "refund_received": "385.00",
    "refund_offset": "0.00",
    "difference": "-3465.00",
-   "still_open": null,
+   "still_open": "-3465.00",
    "code": "in_the_irs_favour",
-   "direction": null,
-   "connection": [],
-   "notes": [
+   "direction": "pay",
+   "connection": [
     {
-     "code": "separate_beside_joint",
-     "params": {}
+     "code": "received",
+     "params": {
+      "amount": "385.00"
+     }
+    },
+    {
+     "code": "owed_more",
+     "params": {
+      "owed": "3080.00",
+      "amount": "3465.00"
+     }
     }
    ],
+   "notes": [],
    "citations": [
     {
      "title": "IRS Pub. 17 (2025), Amended Returns and Claims for Refund, p. 18: \"You should correct your return if, after you have filed it, you find that: 1. You didn't report some income, 2. You claimed deductions or credits you shouldn't have claimed, 3. You didn't claim deductions or credits you could have claimed, or 4. You should have claimed a different filing status.\"",
@@ -10048,7 +12641,11 @@
     "6"
    ]
   },
-  "interest_from": null,
+  "interest_from": {
+   "date": "2026-04-15",
+   "passed": true,
+   "unsure": false
+  },
   "result": null
  },
  "checkup_owed": {
@@ -10131,6 +12728,8 @@
    "test_met_on": null,
    "choice_closed": null,
    "joint_choice_until": null,
+   "joint_reasons": [],
+   "by_choice": null,
    "education_credit": null,
    "problems": [],
    "citations": [
@@ -11545,6 +14144,8 @@
    "test_met_on": null,
    "choice_closed": null,
    "joint_choice_until": null,
+   "joint_reasons": [],
+   "by_choice": null,
    "education_credit": null,
    "problems": [],
    "citations": [
@@ -12788,6 +15389,8 @@
    "test_met_on": null,
    "choice_closed": null,
    "joint_choice_until": null,
+   "joint_reasons": [],
+   "by_choice": null,
    "education_credit": null,
    "problems": [],
    "citations": [
@@ -13819,6 +16422,8 @@
    "test_met_on": null,
    "choice_closed": null,
    "joint_choice_until": null,
+   "joint_reasons": [],
+   "by_choice": null,
    "education_credit": null,
    "problems": [],
    "citations": [
@@ -14948,6 +17553,8 @@
    "test_met_on": null,
    "choice_closed": null,
    "joint_choice_until": null,
+   "joint_reasons": [],
+   "by_choice": null,
    "education_credit": null,
    "problems": [],
    "citations": [
@@ -16012,6 +18619,8 @@
    "test_met_on": null,
    "choice_closed": null,
    "joint_choice_until": null,
+   "joint_reasons": [],
+   "by_choice": null,
    "education_credit": null,
    "problems": [],
    "citations": [
@@ -17263,6 +19872,8 @@
    "test_met_on": null,
    "choice_closed": null,
    "joint_choice_until": null,
+   "joint_reasons": [],
+   "by_choice": null,
    "education_credit": null,
    "problems": [],
    "citations": [
@@ -19057,6 +21668,8 @@
    "test_met_on": null,
    "choice_closed": null,
    "joint_choice_until": null,
+   "joint_reasons": [],
+   "by_choice": null,
    "education_credit": null,
    "problems": [],
    "citations": [
@@ -19610,6 +22223,8 @@
    "test_met_on": null,
    "choice_closed": null,
    "joint_choice_until": null,
+   "joint_reasons": [],
+   "by_choice": null,
    "education_credit": null,
    "problems": [
     {
@@ -19859,6 +22474,8 @@
    "test_met_on": null,
    "choice_closed": null,
    "joint_choice_until": null,
+   "joint_reasons": [],
+   "by_choice": null,
    "education_credit": null,
    "problems": [],
    "citations": [
@@ -21011,6 +23628,8 @@
    "test_met_on": null,
    "choice_closed": null,
    "joint_choice_until": null,
+   "joint_reasons": [],
+   "by_choice": null,
    "education_credit": null,
    "problems": [],
    "citations": [
@@ -22146,6 +24765,8 @@
    "test_met_on": null,
    "choice_closed": null,
    "joint_choice_until": null,
+   "joint_reasons": [],
+   "by_choice": null,
    "education_credit": null,
    "problems": [],
    "citations": [
@@ -22699,6 +25320,8 @@
    "test_met_on": null,
    "choice_closed": null,
    "joint_choice_until": null,
+   "joint_reasons": [],
+   "by_choice": null,
    "education_credit": null,
    "problems": [],
    "citations": [
@@ -23568,6 +26191,8 @@
    "test_met_on": null,
    "choice_closed": null,
    "joint_choice_until": null,
+   "joint_reasons": [],
+   "by_choice": null,
    "education_credit": null,
    "problems": [],
    "citations": [
@@ -24618,6 +27243,8 @@
    "test_met_on": null,
    "choice_closed": null,
    "joint_choice_until": null,
+   "joint_reasons": [],
+   "by_choice": null,
    "education_credit": null,
    "problems": [],
    "citations": [
@@ -25617,6 +28244,8 @@
    "test_met_on": null,
    "choice_closed": null,
    "joint_choice_until": null,
+   "joint_reasons": [],
+   "by_choice": null,
    "education_credit": null,
    "problems": [],
    "citations": [
@@ -26549,6 +29178,8 @@
    "test_met_on": null,
    "choice_closed": null,
    "joint_choice_until": null,
+   "joint_reasons": [],
+   "by_choice": null,
    "education_credit": null,
    "problems": [],
    "citations": [

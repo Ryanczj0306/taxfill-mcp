@@ -156,6 +156,17 @@ TWO_NONRESIDENTS = {
     "visa_periods": [{"status": "F-1", "activity": "student", "start": "2023-08-15", "end": None}],
     **{f"spouse.{k}": v for k, v in _SINCE_2023.items()},
     "spouse.visa_periods": [{"status": "F-2", "activity": None, "start": "2023-08-15", "end": None}]}
+# F-1 and F-2 until September 30, 2025, H-1B and H-4 from then on: neither is a resident for 2025 unless they choose it.
+_SINCE_2021 = {"us_status": "neither", "first_entry": "2021-08-20", "presence": HERE}
+_OCTOBER = [("F-1", "student", "H-1B"), ("F-2", None, "H-4")]
+FROM_OCTOBER = {
+    "marital_status": "married", **{f"{who}{k}": v for who in ("", "spouse.") for k, v in _SINCE_2021.items()},
+    **{f"{who}visa_periods": [{"status": student, "activity": activity, "start": "2021-08-20", "end": "2025-09-30"},
+                              {"status": worker, "activity": None, "start": "2025-10-01", "end": None}]
+       for who, (student, activity, worker) in zip(("", "spouse."), _OCTOBER, strict=True)}}
+# What a couple with one job in the United States and nothing abroad answers, but for the choice itself.
+OF_THE_COUPLE = {"earlier_joint_choice": "none", "foreign_pay": "0", "foreign_pay_taxed": False, "other_foreign_income": False,
+                 "treaty_residence_abroad": False, "spouse_no_income_not_filing": True, "spouse_itemizes": False}
 # An answer to every question of the questionnaire that a page can link to.
 FITTING = {
     "us_status": "citizen", "green_card_since": "2015-01-01", "citizenship": "CN", "visa_periods": H1B, "first_entry": "2023-08-15",
@@ -167,9 +178,27 @@ FITTING = {
 SENT = {"filed_on": "2026-04-10", "extended": False, "amended_before": False, "irs_changed": False, "payments": []}
 
 
-def begin(root: Path, first: dict[str, Any]) -> Checkup:
+def a_couple(root: Path, first: dict[str, Any], *, kind: str = "new", today: date = date(2026, 3, 1),
+             of: type[Checkup] = Checkup, **said: Any) -> Any:
+    """The questionnaire and every question but those the couple decides with. 68,000 of wages, 6,800 withheld."""
+    story = begin(root, first, of, client=client_for(root, today=lambda: today), kind=kind)
+    story.household(marital_status=None, citizenship=said.pop("citizenship", "BR"), **said)
+    if story.read()["conclusion"]["joint"]["state"] == "open":
+        story.say("birth_date", "1994-02-03", person="spouse")
+    return answer_rest(story)
+
+
+def answer_rest(story: Checkup) -> Checkup:
+    decided = ("joint_choice", "first_year_choice", "filing_status")
+    while open_ := [q for q in story.get("return-questions")["questions"] if q["state"] == "open" and q["id"] not in decided]:
+        q = open_[0]
+        assert story.answer(q["id"], {**ORDINARY, **OF_THE_COUPLE}[q["id"]], person=q["person"]).status_code == 200, q
+    return story
+
+
+def begin(root: Path, first: dict[str, Any], of: type[Checkup] = Checkup, **of_the_app: Any) -> Any:
     """Somebody who has answered only ``first`` ("spouse.us_status" is about the spouse), with one Form W-2."""
-    story = Checkup(root)
+    story = of(root, **of_the_app)
     for key, value in first.items():
         person, _, question = key.rpartition(".")
         story.say(question, value, person=person or "taxpayer")

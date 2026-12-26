@@ -15,7 +15,7 @@ from __future__ import annotations
 from decimal import Decimal
 from typing import Any
 
-from taxfill_core.compute import credits, deductions, household, investments, resident_treaty, shared, w2
+from taxfill_core.compute import credits, deductions, household, investments, joint_choice, resident_treaty, shared, w2
 from taxfill_core.compute.common import ANSWERS, QUESTIONS, SEPARATE, Work
 from taxfill_core.compute.shared import boxes
 from taxfill_core.compute.engine import ANY_BOX, Check, Scope, money
@@ -85,13 +85,15 @@ def _work(facts: ReturnFacts) -> Work:
     married = household.couple(w)
     members = household.dependents(w)
     s.tick(f, f"filing_status.{_BOX[w.status]}")
+    if (choice := w.facts.by_choice) is not None and (w.status == "married_filing_jointly" or "spouse" in choice.names):
+        s.tick(f, "filing_status.nra_spouse_election")
     s.tick(f, "digital_assets.no")
     shared.work_authorization(s, f, w.check, w.people)
 
     # income
     w.exempt = resident_treaty.exempt_pay(w)
     care = credits.care_benefits(w, members, w2s)
-    w.add(f, "1a", boxes(w2s, "1"), citations=[w.cite("wages")])
+    w.add(f, "1a", boxes(w2s, "1"), joint_choice.foreign_pay(w), [w.cite("wages")])
     s.derive(f, "1z")
     investments.interest_and_dividends(w)
     sold = investments.sales(w)
@@ -159,7 +161,8 @@ def _other_taxes(w: Work, w2s: list[Any]) -> int:
     """Schedule 2 Part II. Returns Form 8959 line 24, the withholding it moves to Form 1040 line 25c."""
     s, two = w.s, "sched_2"
     withheld = shared.taxes_on_wages(s, w.facts, w2s, _medicare_status(w, w2s))
-    if investments.form_8960(s, w.status, w.year, w) and s.amount("sched_a", "5a"):
+    invested = investments.each_alone(w) if w.facts.by_choice is not None else investments.form_8960(s, w.status, w.year, w)
+    if invested and s.amount("sched_a", "5a"):
         w.note("niit_state_tax_not_deducted")  # Form 8960 line 9b, by a method the person chooses
     if two in s.forms:
         s.derive(two, "21")
@@ -234,5 +237,6 @@ SCOPE = Scope(
         "W-2": w2.BOXES | {"7", "10", "14b"}, "1095-B": ANY_BOX, "1095-C": ANY_BOX, "paystub": ANY_BOX, **investments.DOCUMENTS,
         **shared.INFORMING, "1099-G": frozenset({"payer_name", "2"}), "1098-E": frozenset({"lender_name", "1"}), "1098-T": frozenset({"filer_name", "1", "5", "7"}),
     },
-    answers=base.SCOPE.answers | ANSWERS | {"child_care", "sold_employer_stock", "stock_pay_not_in_cost", "loan_in_own_name"}, questions=QUESTIONS,
+    answers=base.SCOPE.answers | ANSWERS | {"child_care", "sold_employer_stock", "stock_pay_not_in_cost", "loan_in_own_name"} | joint_choice.ANSWERS,
+    questions=(*QUESTIONS, *joint_choice.QUESTIONS),
 )

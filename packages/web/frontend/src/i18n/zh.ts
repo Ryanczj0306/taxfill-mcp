@@ -5,6 +5,7 @@ import { conclusion } from "./zh/conclusion";
 import { documents } from "./zh/documents";
 import { filed } from "./zh/filed";
 import { interview } from "./zh/interview";
+import { jointChoice } from "./zh/joint-choice";
 import { lines } from "./zh/lines";
 import { overview } from "./zh/overview";
 import { places } from "./zh/places";
@@ -26,6 +27,7 @@ export const zh: Messages = {
   ...documents,
   ...filed,
   ...interview,
+  ...jointChoice,
   ...lines,
   ...overview,
   ...places,

@@ -155,9 +155,9 @@ export const filed = {
   "questions.note.used_on_return":
     "Your return uses this. Without your answer, TaxFill cannot compare the return with it.",
   "questions.note.joint_return_not_open":
-    "“Married filing jointly” is not on this list. By your answers, neither of you was a US citizen or a tax resident at the end of the year, and such a couple generally cannot file together.",
+    "“Married filing jointly” is not on this list, because the choice that it takes is not open to you, or one of you did not choose it.",
   "questions.note.joint_return_needs_choice":
-    "One of you was not a tax resident for all of the year. Filing together then needs a choice that both sign (section 6013), and the income of both from the whole world counts. TaxFill does not work out such a return.",
+    "At least one of you was not a tax resident for all of the year. A joint return then takes a choice that both of you make. If you pick “Married filing jointly”, both are asked for it.",
   "questions.note.head_of_household_not_open":
     "“Head of household” is not on this list. It needs someone who counts as unmarried, who paid more than half the cost of a home, and a child or close relative who counts for it. By your answers, one of these is missing.",
   "questions.none_help": "A question can appear later, when you change an answer or a document.",
@@ -210,4 +210,5 @@ export const filed = {
   "pick.calculation.none.body": "The figures come from the answers and documents of one return. None of your returns is of a year that TaxFill can work out.",
   "figures.not_here.body": "TaxFill does not work out the figures of this year.",
   "figures.not_here.new": "This page belongs to a return that you are preparing. A checkup has its figures under Results.",
+  "questions.note.for_the_comparison": "Only the figures of the comparison need this. Your return does not wait for it.",
 } as const;

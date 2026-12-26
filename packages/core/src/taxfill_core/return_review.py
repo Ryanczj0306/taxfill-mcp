@@ -43,7 +43,7 @@ from pydantic_core import to_jsonable_python
 from taxfill_core.calc import irs_round
 from taxfill_core.compute.engine import all_questions
 from taxfill_core.compute.lines import form_of
-from taxfill_core.compute.models import Dependent, Ref, ReturnFacts
+from taxfill_core.compute.models import Dependent, Ref, Residency, ReturnFacts
 from taxfill_core.compute.years import ESTIMATE_YEARS, RETURN_YEARS
 from taxfill_core.entered_documents import looks_like_tax_id
 from taxfill_core.filler import PLANNING_STAMP
@@ -237,20 +237,28 @@ def known_besides(facts: ReturnFacts) -> dict[str, Any]:
     ends a stay that goes on today. Here one that goes beyond the year has no end, or a page would change every night. In an
     estimate the days are counted to the end of the year, so there one that goes on to its last day has no end either: when
     the year is over, nothing has changed."""
-    given, last = (facts.residency.result or {}).get("inputs") or {}, f"{facts.year}-12-31"
+    last = f"{facts.year}-12-31"
     ended = f"{facts.year}-12-30" if facts.year in ESTIMATE_YEARS else last
+
+    def settled_on(person: str, own: Residency) -> dict[str, Any]:
+        given = (own.result or {}).get("inputs") or {}
+        return {
+            f"{person}.citizenship": own.country,
+            f"{person}.visa_periods": given.get("visa_periods"),
+            f"{person}.presence": {
+                "stays": [[came, left if left <= ended else None] for came, left in given.get("stays") or () if came <= last],
+                "days": {year: days for year, days in (given.get("days_by_year") or {}).items() if int(year) <= facts.year},
+                "first_day": given.get("first_day_present")},
+            f"{person}.first_entry": given.get("first_us_entry"),
+            f"{person}.green_card_since": given.get("lpr_start") or given.get("is_lawful_permanent_resident"),
+            f"{person}.filed_forms": given.get("prior_year_return_form"),
+        }
+
     return {
         "taxpayer.filing_status": facts.filing_status,
-        "taxpayer.citizenship": facts.residency.country,
         "taxpayer.dependents": _digest([_who(facts, n + 1) for n in range(len(facts.dependents))]),
-        "taxpayer.visa_periods": given.get("visa_periods"),
-        "taxpayer.presence": {
-            "stays": [[came, left if left <= ended else None] for came, left in given.get("stays") or () if came <= last],
-            "days": {year: days for year, days in (given.get("days_by_year") or {}).items() if int(year) <= facts.year},
-            "first_day": given.get("first_day_present")},
-        "taxpayer.first_entry": given.get("first_us_entry"),
-        "taxpayer.green_card_since": given.get("lpr_start") or given.get("is_lawful_permanent_resident"),
-        "taxpayer.filed_forms": given.get("prior_year_return_form"),
+        **settled_on("taxpayer", facts.residency),
+        **(settled_on("spouse", facts.by_choice.own["spouse"]) if facts.by_choice else {}),
     }
 
 
@@ -494,6 +502,10 @@ def review(packet: Packet, checks: Iterable[PaperCheck], stored: Review) -> Revi
     reasons: dict[StampReason, bool] = {
         "estimate": packet.goal == "estimate" or packet.year not in RETURN_YEARS,
         "comparison": packet.goal == "compare",
+        # "You cannot file Form 1040 or 1040-SR or the statement until you meet the substantial presence test for" the next year:
+        # Pub. 519 (2025) p. 11, on the First-Year Choice.
+        "too_early": packet.goal in ("file", "amend") and packet.facts is not None and packet.facts.by_choice is not None and (
+            not packet.facts.by_choice.met),
         "check_failed": any(check.status == "FAIL" for check in checks),
         "not_checked": any(state in ("open", "changed", "waits") for state in states),
         "question_open": any(q.state == "open" and not q.optional for q in packet.questions),

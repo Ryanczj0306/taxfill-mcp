@@ -98,7 +98,10 @@ function Round({ id, goal, back, asked, sheet, state, words, interview }: {
   const open = openPaper(sheet).length;
   const left = t(open === 1 ? "questions.open_one" : open > 0 ? "questions.open" : questions.some((q) => q.state === "open") ? "questions.optional_left" : "questions.all_answered", { count: open });
   const stuck = store.stuck();
-  const citizenship = interview?.questions.find((q) => keyOf(q) === "taxpayer.citizenship")?.value;
+  const citizenship = (person: string) => {
+    const said = [...(interview?.questions ?? []), ...questions].find((q) => keyOf(q) === `${person}.citizenship` && q.value)?.value;
+    return typeof said === "string" ? said : undefined;
+  };
 
   const here = useRef(true);
   useEffect(() => {
@@ -181,7 +184,7 @@ function Round({ id, goal, back, asked, sheet, state, words, interview }: {
                     conflict={state.entries[keyOf(q)]?.conflict}
                     showProblems={stopped}
                     estimate={estimate}
-                    citizenship={typeof citizenship === "string" ? citizenship : undefined}
+                    citizenship={citizenship(q.person)}
                   />
                 ))}
               </section>

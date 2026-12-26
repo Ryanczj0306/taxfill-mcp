@@ -25,7 +25,7 @@ const AREAS: Record<string, Record<string, string[]>> = {
   past: fixture.events,
 };
 /** What the page fills in besides a code's params. `line`: the number of the place it stands at. */
-const BESIDE: Record<string, string[]> = { by_hand: ["year", "line"], statement: ["year"], packet_note: ["year"], paper_step: ["year"], past: [] };
+const BESIDE: Record<string, string[]> = { by_hand: ["year", "line"], statement: ["year"], packet_note: ["year"], paper_step: ["year", "next"], past: [] };
 
 for (const [area, codes] of Object.entries(AREAS))
   test(`every code of ${area} has a text that uses only what is sent with it`, () => {

@@ -59,6 +59,9 @@ export const overview: Record<keyof typeof english, string> = {
   "return.next.export.title": "打印和寄出",
   "return.next.export.body": "报税表上的每一处你都看过了。接下来填上姓名和地址，做出文件，再看签名和寄出的步骤。",
   "return.next.export.action": "去打印",
+  "return.next.too_early.title": "现在寄还太早",
+  "return.next.too_early.body": "报税表上的每一处你都看过了。作了“首年选择”（First-Year Choice），报税表还要等一等才能寄。",
+  "return.next.too_early.action": "看看要等到什么时候，在那之前做什么",
   "return.next.again.title": "重新导出 PDF",
   "return.next.again.body": "{date}导出 PDF 之后，这份报税表又有改动。那份文件请不要签名，也不要寄出，请重新导出一份。",
   "return.next.again.action": "去打印",
@@ -115,4 +118,7 @@ export const overview: Record<keyof typeof english, string> = {
   "error.changed": "这里的内容在另一个窗口或程序里被改过。页面现在显示的是较新的版本。",
   "error.newer": "这份报税记录是用更新版本的 TaxFill 保存的。请更新 TaxFill 再打开。内容没有任何改动。",
   "error.answers_damaged": "这份报税记录里保存的回答（文件 profile.json）无法读取。TaxFill 不会改动那个文件。如果是别的程序写的，请用那个程序修好它，或者新建一份报税。",
+  "return.joint.open": "你们夫妻可以选择合报、两个人都按税务居民处理。目前什么都没有选。",
+  "return.joint.open.go": "看看这意味着什么",
+  "return.joint.chosen": "你们两个人都选择合报、按税务居民处理。数字和报税表都按这项选择来：用 Form 1040，不看每个人不作选择时的身份。",
 };

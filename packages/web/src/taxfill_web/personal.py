@@ -46,7 +46,7 @@ def _half_width(raw: Any) -> Any:
 def _texts(personal: Personal) -> dict[str, str]:
     texts = {f"{person}.{name}": value for person, line in personal.people.items() for name, value in line}
     texts |= {f"address.{name}": value for name, value in personal.address}
-    texts |= {"home_address": personal.home_address, "phone": personal.phone, "email": personal.email,
+    texts |= {"home_address": personal.home_address, "spouse_address": personal.spouse_address, "phone": personal.phone, "email": personal.email,
               "bank.routing": personal.bank.routing, "bank.account": personal.bank.account}
     return texts
 

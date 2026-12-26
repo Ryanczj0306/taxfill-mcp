@@ -1,4 +1,4 @@
-import type { AmendmentView, CheckupView, LineRef, Problem } from "@/components/checkup/types";
+import type { AmendmentView, CheckupView, ComputedReturn, LineRef, Problem } from "@/components/checkup/types";
 
 // The shapes in docs/dev/WEB_CONTRACT.md. The client sends ids and codes only, never a path.
 export type ReturnKind = "new" | "checkup" | "amend";
@@ -107,9 +107,22 @@ export type Conclusion = {
   /** For a dual-status year: what of it this engine can prepare. */
   limits: { tax_year: number; within: boolean; outside: string[]; inputs_open: number } | null;
 };
+/** The joint return of a couple who are not both residents all year (section 6013(g) and (h)), and whether they can choose it.
+ *  `earlier`: whether a choice of an earlier year still holds is asked first. */
+export type JointChoice = {
+  state: "open" | "in_force" | "not_open" | "not_settled";
+  options: JointOption[];
+  reasons: string[];
+  earlier: boolean;
+  /** Whose days are left out as those of a student's or visitor's family, while the other one was none: that is in doubt. */
+  family_alone: Person[];
+};
+/** `first_year_choices`: who makes that choice first. `met`: the day test of the next year is met; else `day` is the first day it can be. */
+export type JointOption = { section: "g" | "h"; first_year_choices: Person[]; names: Person[]; met: boolean; day: string | null };
 /** `form_8843`: whose days are left out because of an F, J, M or Q visa, and when and where to an own Form 8843 goes. */
 export type HouseholdConclusion = Conclusion & {
   spouse: Conclusion | null;
+  joint: JointChoice | null;
   form_8843: { people: Person[]; alone_by: string; address: string | null; form: string; citations: Citation[];
     /** The answers know of no income at all: why there may be no return to send beside this form. */
     no_return?: Citation[] } | null;
@@ -242,7 +255,7 @@ export type ReturnQuestion = {
   id: string;
   /** Sent back as it is: a person, `dependent_2`, a document's id, or two ids joined by "+". */
   person: string;
-  control: "yes_no" | "money" | "choice" | "items" | "amounts" | "date";
+  control: "yes_no" | "money" | "choice" | "items" | "amounts" | "date" | "country";
   options: string[];
   state: "open" | "answered" | "unknown";
   value: unknown;
@@ -259,6 +272,32 @@ export type ReturnQuestion = {
   variant?: string;
   /** The amount that the question compares with. */
   amount?: string;
+};
+/** The returns with the choice and without it. `amounts` are those of all returns of the way together, null with `problems`. */
+export type JointWay = {
+  way: "joint_by_choice" | "separate_by_choice" | "without_choice";
+  amounts: Record<"income" | "adjusted" | "deductions" | "taxable" | "total_tax" | "payments", string> | null;
+  /** Refunds less what is owed: below zero is to pay. */
+  back: string | null;
+  /** What is left of it after the refund that came for the return that was sent, and what was paid on it. Null: not known, or none was sent. */
+  still: string | null;
+  returns: { person: Person | "both"; why: "no_income" | null; computed: ComputedReturn | null }[];
+  problems: Problem[];
+  notes: Note[];
+};
+export type JointChoiceView = {
+  revision: string;
+  year: number;
+  joint: JointChoice | null;
+  answers: Record<Person, "choose" | "do_not_choose" | "unknown" | null>;
+  /** Where the couple decides now, as "spouse.joint_choice". */
+  question: string | null;
+  option: JointOption | null;
+  /** The return that was sent had the statement of both. */
+  made: boolean;
+  ways: JointWay[];
+  /** Form 4868 of a couple who wait for a First-Year Choice, until it is due. */
+  extension: { tax: string; paid: string; to_pay: string } | null;
 };
 export type Elsewhere =
   | { place: "questionnaire"; code: string; step: StepId; question: string; person: Person; year?: number }
@@ -409,6 +448,7 @@ export const api = {
   returnQuestions: (id: string) => request<ReturnQuestions>("GET", `${at(id)}/return-questions`),
   saveReturnAnswer: (id: string, change: ReturnAnswerChange) =>
     request<ReturnQuestions>("PUT", `${at(id)}/return-answers`, change),
+  jointChoice: (id: string) => request<JointChoiceView>("GET", `${at(id)}/joint-choice`),
   checkup: (id: string) => request<CheckupView>("GET", `${at(id)}/checkup`),
   amendment: (id: string) => request<AmendmentView>("POST", `${at(id)}/checkup/amendment`),
   settings: () => request<Settings>("GET", "/api/settings"),

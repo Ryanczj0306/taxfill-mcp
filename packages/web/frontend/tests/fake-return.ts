@@ -108,7 +108,7 @@ export class FakeReturn {
       year: this.year,
       steps,
       questions,
-      conclusion: { ...this.outcome(missing), spouse: null, form_8843: null, ...this.conclusion },
+      conclusion: { ...this.outcome(missing), spouse: null, joint: null, form_8843: null, ...this.conclusion },
       handled_later: ["tax_id", "address", "bank_account"],
     };
   }

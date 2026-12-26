@@ -20,7 +20,7 @@ import { formatDate, formatMoney } from "@/lib/format";
 import { isWithoutWork, openStep, outcomeNow, RESULT, stepsNow, unsettling } from "@/lib/interview";
 import { keyOf, useInterview } from "@/lib/interview-store";
 import { checklist } from "@/lib/paper";
-import { afterSaving, openQuestions, saysNoPay, unknownAnswers } from "@/lib/return-questions";
+import { afterSaving, bothChoose, isUndecided, openQuestions, saysNoPay, unknownAnswers } from "@/lib/return-questions";
 import { amendPath, checkupPath, documentsPath, exportPath, figuresPath, filedPath, formsPath, identityPath, Link, questionsPath, stepsPath } from "@/lib/router";
 
 const loadQuestions = afterSaving(api.returnQuestions);
@@ -93,7 +93,9 @@ export function ReturnProgress({ row: { id, kind, year, ...row } }: { row: Retur
   const own: Next = first.what === "documents" && prepared && noPay && asks(questions.data) ? { what: "questions", to: questionsPath(id) } : first;
   const further = own.what === "look" || own.what === "done";
   const estimate = isEstimate(app, { kind, year });
-  const outside = (prepared ? isOutside(figures.data) : checked && isOutside(results.data)) && !own.what.startsWith("finish");
+  // A couple who can still choose a joint return finds the figures of it on the same page.
+  const undecided = questions.data !== undefined && isUndecided(questions.data);
+  const outside = !undecided && (prepared ? isOutside(figures.data) : checked && isOutside(results.data)) && !own.what.startsWith("finish");
   const next: Next = outside ? { what: needsOnly8843(figures.data) ? "only_8843" : "outside", to: prepared ? figuresPath(id) : checkupPath(id) }
     : further && checked ? nextInCheckup(id, filed.data, questions.data, kind === "amend" ? { forms: forms.data } : undefined)
     : further && prepared ? nextInNew(id, questions.data, forms.data, estimate) : own;
@@ -170,7 +172,7 @@ export function ReturnProgress({ row: { id, kind, year, ...row } }: { row: Retur
 
 type OwnStep = "finish" | "finish_document" | "identity" | "go_on" | "documents" | "look" | "done";
 type CheckupStep = "finish_filed" | "finish_history" | "filed" | "confirm" | "history" | "questions" | "results";
-type FormsStep = "outside" | "only_8843" | "again" | "calculation" | "amended" | "changed" | "forms" | "export" | "mail" | "later";
+type FormsStep = "outside" | "only_8843" | "again" | "calculation" | "amended" | "changed" | "forms" | "export" | "too_early" | "mail" | "later";
 type Next = { what: OwnStep | CheckupStep | FormsStep; to: string; step?: string };
 export function nextStep(id: string, interview: Interview, list: DocumentList | undefined, stuck: Question[] = []): Next {
   const step = openStep(interview);
@@ -192,6 +194,7 @@ function nextOnPaper(id: string, forms: FormsView | undefined, figures: Next): N
   if (changed > 0) return { what: "changed", to: formsPath(id) };
   if (checked === 0) return figures;
   if (checked < items) return { what: "forms", to: formsPath(id) };
+  if (forms.stamp.includes("too_early")) return { what: "too_early", to: stepsPath(id) };
   if (forms.exported?.outdated) return { what: "again", to: exportPath(id) };
   return forms.exported && forms.stamp.length === 0 ? { what: "mail", to: stepsPath(id) } : { what: "export", to: exportPath(id) };
 }
@@ -335,6 +338,13 @@ function QuestionsRow({ id, early, data, error }: { id: string; early: boolean }
             : t(elsewhere > 0 && early ? "return.questions.later" : elsewhere > 0 ? "return.questions.elsewhere" : data && unknownAnswers(data).length > 0 ? "questions.with_unknown" : "questions.none")}
         </p>
       )}
+      {data && isUndecided(data) && (
+        <div className="text-small">
+          <p>{t("return.joint.open")}</p>
+          <GoLink go={{ to: questionsPath(id, "taxpayer.joint_choice"), text: t("return.joint.open.go") }} />
+        </div>
+      )}
+      {data && bothChoose(data) && <p className="text-small">{t("return.joint.chosen")}</p>}
     </Row>
   );
 }

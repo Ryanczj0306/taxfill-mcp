@@ -3,7 +3,7 @@ import { useState, type ReactNode } from "react";
 import { ArrowText, PageHeader } from "@/components/common";
 import { Disclosure, GoLink, Section } from "@/components/checkup/parts";
 import { NoFigures } from "@/components/calculation/no-figures";
-import { HandEntry, sheetName } from "@/components/export/hand";
+import { HandEntry, handKey, sheetName } from "@/components/export/hand";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { isFiling, STATEMENT_LINE, type Goal, type Sheet } from "@/lib/forms";
@@ -134,7 +134,7 @@ export function Overview({ f, stops, note }: { f: Facts; stops: Stop[]; note?: R
               {estimate && <p className="max-w-[42rem] text-muted">{t("forms.hand.body.estimate")}</p>}
               <ul className="space-y-3">
                 {hand.map((entry) => (
-                  <li key={entry.code} className="border-l-2 border-line pl-4">
+                  <li key={handKey(entry)} className="border-l-2 border-line pl-4">
                     <HandEntry words={f.words} entry={entry} />
                   </li>
                 ))}

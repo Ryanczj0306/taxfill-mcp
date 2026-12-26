@@ -5,7 +5,7 @@ import { App } from "../src/app";
 import { en } from "../src/i18n/en";
 import { EXCEPTIONS } from "../src/components/interview/presence-editor";
 import { zh } from "../src/i18n/zh";
-import type { DocumentList, ReturnRow } from "../src/lib/api";
+import type { DocumentList, JointChoice, ReturnRow } from "../src/lib/api";
 import { checklist, type Expected } from "../src/lib/paper";
 import { openSession } from "../src/lib/session";
 import backend from "./backend.fixture.json";
@@ -223,11 +223,17 @@ test("the W-2 is the first paper to look for, whoever it is", () => {
   expect(list([{ kind: "1095-A", status: "not_applicable" }], ["W-2"])).toEqual(["W-2 have"]);
 });
 
+/** Two residents at the end of the year, one of them only since July. */
+const joint: JointChoice = {
+  state: "open", reasons: [], earlier: false, family_alone: [],
+  options: [{ section: "h", first_year_choices: [], names: ["taxpayer"], met: true, day: null }],
+};
 const dual = {
   status: "dual_status", return_form: "dual_status", definitive: true, supported: false,
-  reason_codes: ["dual_status_year", "first_year_choice_waits", "election_6013h_possible", "a_new_reason"],
+  reason_codes: ["dual_status_year", "first_year_choice_waits", "a_new_reason"],
   facts: { year: 2025, residency_starting_date: "2025-07-01" },
   limits: { tax_year: 2025, within: false, outside: ["documents", "a_new_limit"], inputs_open: 0 },
+  joint,
 };
 
 test("a split year, its limits and the choices are explained, and nothing is chosen", async () => {
@@ -238,7 +244,7 @@ test("a split year, its limits and the choices are explained, and nothing is cho
   await heading(en["step.result"]);
   for (const text of [
     "2025 splits into two parts", "Tax residency would start on Jul 1, 2025", en["limits.documents"], en["limits.other"],
-    en["choice.section_6013.title"], en["choice.first_year_choice.title"], en["choice.yours"], "depends on the days in 2026",
+    en["joint.title"], en["joint.means.liable"], en["joint.means.h"].replace("{year}", "2025"), en["choice.first_year_choice.title"], en["choice.yours"], "depends on the days in 2026",
     "Code: a_new_reason",
   ]) expect(main).toHaveTextContent(text);
   expect(within(main).queryAllByRole("radio")).toEqual([]);
@@ -415,7 +421,7 @@ test("a checkup whose Form 1040-NR was sent does not offer the First-Year Choice
   expect(screen.queryByText(en["choice.first_year_choice.title"])).toBeNull();
   expect(screen.queryByRole("link", { name: "See or enter the days in 2026" })).toBeNull();
   // What the two could choose together is another matter.
-  expect(main()).toHaveTextContent(en["choice.section_6013.title"]);
+  expect(main()).toHaveTextContent(en["joint.title"]);
 });
 
 test("a page done for oneself is left for what it asks about the spouse, further down", async () => {

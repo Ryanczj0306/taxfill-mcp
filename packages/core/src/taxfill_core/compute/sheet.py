@@ -55,6 +55,7 @@ OPS = (
     "care_credit_rate",             # Form 2441 line 9a
     "credit_limit",                 # the tax left for a nonrefundable credit
     "federal_public_benefit",       # Schedule 3-A line 8: whether the refunded part of the credits is paid
+    "own_share",                    # joint_choice.py: one spouse's own boxes, and half of those of both
     "not_due",                      # worked, and comes to nothing: ComputedReturn.not_due
     "not_taxed",                    # also in not_due: income on a document that does not belong on this line
 )

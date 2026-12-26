@@ -25,7 +25,7 @@ __all__ = [
 Goal = Literal["file", "amend", "compare", "estimate"]
 
 # Why every page is stamped. No reason: nothing stands against signing it.
-StampReason = Literal["estimate", "comparison", "check_failed", "not_checked", "question_open", "by_hand_open"]
+StampReason = Literal["estimate", "comparison", "too_early", "check_failed", "not_checked", "question_open", "by_hand_open"]
 STAMP_REASONS: tuple[StampReason, ...] = get_args(StampReason)
 
 PACKET_CODES = frozenset({
@@ -145,6 +145,9 @@ class Statement(_Model):
                                           "of it stays the same: the days that are not in it. return_review goes by that, "
                                           "or the page would have to be checked again each morning.")
     signed: bool = Field(default=False, description="Needs a signature of its own.")
+    people: list[str] = Field(default_factory=list, description="Whose page it is, and who signs it if it is signed: the "
+                                                               "statement of one spouse on a joint return. Empty: of those "
+                                                               "who sign the return.")
     inputs: list[Ref] = Field(default_factory=list, description="The answers that it repeats, beside the paper's questions "
                                                                 "that name it in ``at``.")
     citations: list[Citation] = Field(default_factory=list)
@@ -284,7 +287,7 @@ class Personal(_Private):
     :attr:`Blank.field` and :attr:`Statement.details` name a detail: ``<person>.first``, ``.last``, ``.full`` ("First Last"),
     ``.tax_id``, ``.occupation``, ``.ip_pin``; ``couple.full``, the "Name(s) shown on return", with both names on a joint
     return; ``address.<part>``, ``address.line``, all of it in one line, and ``address.us_line``, the same if it is in the
-    United States; ``home_address``; ``phone``; ``email``; ``bank.routing``, ``bank.account``, ``bank.checking``,
+    United States; ``home_address``; ``spouse_address``; ``phone``; ``email``; ``bank.routing``, ``bank.account``, ``bank.checking``,
     ``bank.savings``.
     """
 
@@ -292,6 +295,8 @@ class Personal(_Private):
     address: Address = Field(default_factory=Address)
     home_address: str = Field(default="", description="The address in the country of residence, in one line: a treaty "
                                                       "statement asks for it.")
+    spouse_address: str = Field(default="", description="Of a husband or wife who lives elsewhere, in one line: the statement "
+                                                        "of a joint return by choice wants it. Empty: that of the return.")
     phone: str = ""
     email: str = ""
     bank: Bank = Field(default_factory=Bank)

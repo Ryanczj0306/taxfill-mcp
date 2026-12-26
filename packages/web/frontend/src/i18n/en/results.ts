@@ -276,7 +276,7 @@ export const results = {
   "head.joint_statement_unknown":
     "Did this joint return, or one of an earlier year, have the statement signed by both of you? Without that answer there are no new figures, because it decides which form fits.",
   "head.joint_choice_not_covered":
-    "You both chose to be treated as tax residents. TaxFill does not work out such a return.",
+    "You both chose to be treated as tax residents. Something about your tax residency is still open, so there are no new figures yet.",
   "head.other_form": "You sent {filed}. By your answers, {expected} would be expected.",
   "head.joint_return_of_two_nonresidents":
     "You filed jointly. By your answers, a joint return was generally not open to the two of you.",
@@ -299,6 +299,7 @@ export const results = {
     "{line}: your return seems to use box {boxes} of your paper. It shows {was}, and {now} is expected.",
   "head.no_document_entered": "{line}: your return has {was}, and no paper for it is entered here.",
   "head.not_in_facts": "{line}: your return has {was}, and nothing entered here explains it.",
+  "head.foreign_pay_left_out": "{line}: pay of {amount} for work abroad is not on your return.",
   "head.answers_differ": "{line}: {was} on your return, {now} by your answers.",
   "head.rounding": "{line}: {was} and {now}, a difference from rounding.",
   "head.not_taxed_here": "Your return taxes income that a nonresident pays no US tax on, by your answers: {documents}.",
@@ -401,4 +402,13 @@ export const results = {
     "Your return leaves {amount} untaxed because of a tax treaty. By your answer here, you do not claim the treaty.",
   "head.left_out_answer":
     "Your return seems to leave out {amount}: {line}. It comes from your answer to “{questions}”.",
+  "results.form.brief.joint_choice_closed":
+    "A joint return by the two of you takes a choice (section 6013), and by your answers TaxFill cannot count on it.",
+  "results.form.brief.joint_choice_not_settled":
+    "A joint return by the two of you takes a First-Year Choice made in time. This return did not make it in time, so generally it does not count.",
+  "results.form.by_choice":
+    "The new figures treat both of you as tax residents for the whole year, by the choice under section 6013({by_choice}).",
+  "head.joint_choice_closed": "You filed jointly. By your answers, TaxFill cannot count on the choice that such a joint return takes.",
+  "head.joint_choice_not_settled":
+    "You filed jointly. The First-Year Choice that such a joint return takes was not made in time, so generally it does not count.",
 } as const;

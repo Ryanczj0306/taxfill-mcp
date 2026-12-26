@@ -17,6 +17,7 @@ import test_hand_cases_2026 as whole
 import test_hand_cases_2026_refunds as refunds
 import test_packet as before
 from test_packet import (
+    OF_A_CHOICE,
     ONLY_AMENDED,
     amounts,
     as_answered,
@@ -239,10 +240,10 @@ def test_every_code_is_used_and_every_form_seen():
         seen["notes"] |= {note.code for note in given.notes}
         seen["scope"] |= {cell.source.code for sheet in given.sheets for cell in sheet.cells.values()}
     assert seen["forms"] == CELL_RULES[YEAR].keys() - {"f8995"}  # stops for want of its threshold, see LATER
-    assert seen["questions"] == PAPER_QUESTIONS.keys() - ONLY_AMENDED
+    assert seen["questions"] == PAPER_QUESTIONS.keys() - ONLY_AMENDED - OF_A_CHOICE
     # Nothing is signed, and the choice of 2026 waits for the days of 2027 (test_compute_abroad_2026.py).
-    assert seen["pen"] == BY_HAND_CODES - ONLY_AMENDED - {"signature", "surviving_spouse"}
-    assert seen["pages"] == STATEMENT_CODES - ONLY_AMENDED - {"first_year_choice"}
+    assert seen["pen"] == BY_HAND_CODES - ONLY_AMENDED - OF_A_CHOICE - {"signature", "surviving_spouse"}
+    assert seen["pages"] == STATEMENT_CODES - ONLY_AMENDED - OF_A_CHOICE - {"first_year_choice"}
     assert PACKET_NOTES - {"schedules_not_changed"} <= seen["notes"] and not ON_PAPER & seen["notes"]
     # The words for line 1a of Form 8843 are too long for its cell: test_form_8843_beside_schedule_oi.
     assert seen["scope"] - {None} == SCOPE_FACTS.keys() - ONLY_AMENDED - {"on_schedule_oi"}

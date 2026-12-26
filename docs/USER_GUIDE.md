@@ -191,6 +191,12 @@ released. On one page, for people: [guide](web-app/GUIDE.md) · [使用说明](w
   nowhere. While something is not looked at or not answered, each page says "DRAFT - NOT CHECKED - DO NOT FILE". A list
   of steps goes with it: sign, put together, pay, where to mail it and by when. If you have to send Form 8843, the app
   says so even when it can give no figures;
+- the joint return by choice (IRC 6013(g) and (h)) for a couple of whom at least one was not a tax resident all year: whether
+  it is open to them and why not, what it means, and the figures with it and without it beside each other. Both are asked, and
+  nothing is picked for them. If they choose it, the app fills in the joint return with the statement that both sign. If the
+  return has to wait for a First-Year Choice, it says until when, and what Form 4868 takes. It gives no figure where another
+  country taxes pay for work abroad, where one of them claims to live in another country under a tax treaty, or for a choice
+  that is made or still in force once a spouse has died;
 - the 2026 estimate, where those rules cover your facts: what will probably come out, on the official forms. Until the
   W-2 comes, your latest pay stub stands in for it, with the pay days still to come in the year. The app says what the
   estimate counts on, which forms still rest on an IRS draft, and which credits the IRS may not pay out to you. If you

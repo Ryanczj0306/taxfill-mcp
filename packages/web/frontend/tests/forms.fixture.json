@@ -18,6 +18,7 @@
      "filing_status.mfs",
      "filing_status.hoh",
      "filing_status.qss",
+     "filing_status.nra_spouse_election",
      "digital_assets.yes",
      "digital_assets.no",
      "dependents.more_than_four",
@@ -457,7 +458,10 @@
     "pen": []
    },
    "f8960": {
-    "cells": [],
+    "cells": [
+     "elections.section_6013g",
+     "elections.section_6013h"
+    ],
     "pen": []
    },
    "f8843": {
@@ -629,6 +633,7 @@
      "filing_status.mfs",
      "filing_status.hoh",
      "filing_status.qss",
+     "filing_status.nra_spouse_election",
      "digital_assets.yes",
      "digital_assets.no",
      "citizen_or_work_authorized.you.yes",
@@ -1127,7 +1132,10 @@
     "pen": []
    },
    "f8960": {
-    "cells": [],
+    "cells": [
+     "elections.section_6013g",
+     "elections.section_6013h"
+    ],
     "pen": []
    },
    "f8843": {
@@ -1212,6 +1220,7 @@
   "spouse.last",
   "spouse.occupation",
   "spouse.tax_id",
+  "spouse_address",
   "taxpayer.first",
   "taxpayer.ip_pin",
   "taxpayer.last",
@@ -1645,6 +1654,16 @@
    "columns": []
   },
   {
+   "id": "citizenship",
+   "control": "country",
+   "options": [],
+   "optional": false,
+   "params": [
+    "year"
+   ],
+   "columns": []
+  },
+  {
    "id": "days_excluded",
    "control": "number",
    "options": [],
@@ -1842,6 +1861,9 @@
    "people",
    "sequence"
   ],
+  "form_w7": [
+   "people"
+  ],
   "former_spouse_number": [],
   "india_standard_deduction": [],
   "information_on_1040nr": [],
@@ -1873,10 +1895,15 @@
   "deductions_by_period": [],
   "explanation": [],
   "first_year_choice": [
+   "people",
    "year"
   ],
   "foreign_accounts": [
    "count"
+  ],
+  "joint_choice": [
+   "section",
+   "year"
   ],
   "status_changes": [
    "count"
@@ -1890,7 +1917,8 @@
    "limit"
   ],
   "visa_types": [
-   "line"
+   "line",
+   "people"
   ],
   "visits": [
    "count"
@@ -1911,6 +1939,7 @@
   ],
   "first_year_choice_late": [
    "due",
+   "extended",
    "sure"
   ]
  },
@@ -1928,12 +1957,14 @@
   "care_costs_left_out",
   "care_credit_needs_a_joint_return",
   "child_credit_income_too_high",
+  "choice_can_be_ended_until",
   "claim_stays_with_you",
   "closer_connection_not_considered",
   "credits_need_a_tax_number",
   "deductions_need_a_joint_return",
   "deductions_not_allowed_for_nonresident",
   "dependents_not_allowed_for_nonresident",
+  "dependents_with_the_taxpayer",
   "drafts_used",
   "dual_status_paper_only",
   "education_credit_not_open",
@@ -1945,13 +1976,19 @@
   "eic_child_not_listed",
   "eic_spouse_was_nonresident",
   "espp_purchase_not_taxed",
+  "extension_payment_left_out",
   "fbar_due",
   "fbar_not_decided",
+  "fbar_without_accounts_of",
   "federal_public_benefit_not_paid",
   "first_year_choice_available",
   "first_year_choice_closed",
   "flat_local_tax_not_deducted",
+  "foreign_accounts_left_out",
+  "foreign_accounts_not_divided",
   "foreign_income_not_taxed_here",
+  "foreign_pay_exclusion_not_checked",
+  "foreign_pay_taken_as_before_the_move",
   "foreign_tax_credit_not_claimed",
   "foreign_tax_credit_not_for_nonresident",
   "foreign_tax_over_the_tax_is_lost",
@@ -1961,11 +1998,19 @@
   "gains_not_taxed_under_183_days",
   "gifts_without_itemizing",
   "interest_not_taxed",
+  "investment_tax_each_alone",
+  "investment_tax_election_goes_on",
+  "investment_tax_election_made",
+  "investment_tax_form_of_each",
   "investment_tax_limit_after_living_apart",
   "investment_tax_limit_while_married",
   "investment_tax_limit_while_married_same_tax",
   "itemized_larger_than_standard",
   "itemized_limits_while_married",
+  "joint_accounts_halved",
+  "joint_choice_name_not_settled",
+  "joint_return_not_before",
+  "joint_return_not_open",
   "medicare_tax_limit_while_married",
   "medicare_tax_limit_while_married_same_tax",
   "new_york_insurance_not_deducted",
@@ -1988,6 +2033,7 @@
   "social_security_withheld_while_exempt",
   "spouse_age_as_head_of_household",
   "spouse_must_itemize_too",
+  "spouse_treaty_not_checked",
   "standard_deduction_while_married",
   "state_refund_not_taxed",
   "state_tax_on_exempt_wages_left_out",
@@ -2018,6 +2064,7 @@
  "stamp": [
   "estimate",
   "comparison",
+  "too_early",
   "check_failed",
   "not_checked",
   "question_open",
@@ -2157,6 +2204,18 @@
   ],
   "refund_by_check": [],
   "nothing_to_pay": [],
+  "wait_to_send": [
+   "day",
+   "people"
+  ],
+  "ask_for_more_time": [
+   "by",
+   "until",
+   "tax",
+   "paid",
+   "to_pay",
+   "url"
+  ],
   "wait_for_first_refund": [],
   "mail_to": [
    "address",
@@ -2191,6 +2250,12 @@
   ],
   "paper_only": [
    "why"
+  ],
+  "efile_not_settled": [
+   "form"
+  ],
+  "amend_later_years": [
+   "year"
   ],
   "not_for_filing": [
    "goal"
@@ -2235,9 +2300,14 @@
    "most_weeks",
    "url"
   ],
+  "after_the_choice": [
+   "section",
+   "year"
+  ],
   "first_year_choice_late": [
    "due",
-   "sure"
+   "sure",
+   "extended"
   ],
   "return_due": [
    "date",
@@ -2293,6 +2363,15 @@
   "deductions_day_corrected": [
    "date",
    "passed"
+  ],
+  "revoke_choice_by": [
+   "year",
+   "date",
+   "extended"
+  ],
+  "joint_choice_by": [
+   "date",
+   "passed"
   ]
  },
  "step_values": {
@@ -2329,13 +2408,19 @@
   ],
   "paper_only.why": [
    "dual_status",
-   "too_old"
+   "too_old",
+   "form_w7"
+  ],
+  "section": [
+   "g",
+   "h"
   ],
   "goal": [
    "compare",
    "estimate"
   ],
   "reasons": [
+   "too_early",
    "check_failed",
    "not_checked",
    "question_open",

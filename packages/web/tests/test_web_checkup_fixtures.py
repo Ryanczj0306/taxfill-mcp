@@ -19,11 +19,13 @@ from checkup_client import (
     ABROAD,
     BILL,
     BILL_PAID,
+    FROM_OCTOBER,
     GATE,
     SENT,
     TWO_NONRESIDENTS,
     W2,
     Checkup,
+    a_couple,
     begin,
     filled_pdf,
     gate,
@@ -153,6 +155,32 @@ def checkup_first_year_choice(root: Path) -> dict:
 def questions_filing_status(root: Path) -> dict:
     """A resident and a spouse who was never here: a joint return takes a choice by both, and the question says so."""
     return begin(root, ABROAD).get("return-questions")
+
+
+def questions_joint_choice(root: Path) -> dict:
+    """A new return of the same couple, with everything answered but the choice."""
+    return a_couple(root, ABROAD).get("return-questions")
+
+
+def joint_choice_open(root: Path) -> dict:
+    return a_couple(root, ABROAD).get("joint-choice")
+
+
+def joint_choice_waits(root: Path) -> dict:
+    """F-1 and F-2 until September 2025, looked at on March 1, 2026: every way begins with a First-Year Choice."""
+    return a_couple(root, FROM_OCTOBER).get("joint-choice")
+
+
+def joint_choice_sent(root: Path) -> dict:
+    """The joint return of ABROAD went without the statement, and its refund of 385 came."""
+    story = a_couple(root, ABROAD, kind="checkup")
+    story.file({**GATE, **dict.fromkeys(("25a", "25d", "33"), "6,800"), "34": "385", "35a": "385", "37": "0"}, status="married_filing_jointly")
+    story.history(**SENT, joint_statement=False, refund_received="385", spouse_filed=False)
+    return story.get("joint-choice")
+
+
+def joint_choice_not_open(root: Path) -> dict:
+    return a_couple(root, TWO_NONRESIDENTS, citizenship="CN").get("joint-choice")
 
 
 def questions_family(root: Path) -> dict:
@@ -498,7 +526,7 @@ STORIES = (
     filed_empty, filed, import_preview, lines_refused, questions_round, questions_elsewhere, questions_first_year_choice,
     questions_answered, checkup_differences, checkup_none, checkup_residency_open, checkup_to_confirm, checkup_wrong_form,
     checkup_fica_found, checkup_first_year_choice, amendment, amendment_missing, amendment_other_form, amendment_back_to_1040,
-    questions_filing_status, questions_family, questions_without_w2, checkup_statement_unknown, checkup_two_nonresidents,
+    questions_filing_status, questions_joint_choice, joint_choice_open, joint_choice_waits, joint_choice_sent, joint_choice_not_open, questions_family, questions_without_w2, checkup_statement_unknown, checkup_two_nonresidents,
     amendment_two_nonresidents, checkup_owed, amendment_owed, checkup_changed_by_irs, amendment_already_changed, checkup_claim_over,
     amendment_claim_over, checkup_claim_may_be_late, amendment_claim_may_be_late, checkup_split_year,
     checkup_nonresident_investments, checkup_children, checkup_fica_repaid,
@@ -528,7 +556,7 @@ STEPS = {
     # China: a treaty claim is still open, and the visa and the days alone decide the form.
     "wrong_form": "settle_treaty check_residency add_history check_entries",
     "fica_found": "settle_treaty check_residency add_history check_entries",    # the employer comes after these four
-    "two_nonresidents": "settle_treaty check_residency check_entries ask_professional",
+    "two_nonresidents": "settle_treaty check_residency check_entries pay_balance",
     "first_year_choice": "enter_trips",                                         # 183 days in 2026, and nobody knows which
     "statement_unknown": "answer_questions add_history",
     "owed": "check_entries read_draft pay_balance",
@@ -583,7 +611,7 @@ def test_the_fixtures_show_what_their_names_say():
     assert [(a["form"], a["lines"]) for a in there["attach"]] == [("sched_oi", []), ("f8843", [])] and there["papers"] == ["W-2"]
     reasons = {name: {d["line"]: [r["code"] for r in d["reasons"]] for d in view["line_diffs"]}
                for name, view in saved.items() if name.startswith("checkup_")}
-    assert {q["id"]: q["note"] for q in saved["questions_filing_status"]["questions"]}["filing_status"] == "joint_return_needs_choice"
+    assert {q["id"]: q.get("note") for q in saved["questions_filing_status"]["questions"]}["filing_status"] == "joint_return_needs_choice"
     assert "any_w2" in {q["id"] for q in saved["questions_without_w2"]["questions"]}
     assert saved["checkup_statement_unknown"]["form_check"]["code"] == "joint_statement_unknown"
     assert "joint_return_of_two_nonresidents" in saved["checkup_two_nonresidents"]["form_check"]["conditions"]

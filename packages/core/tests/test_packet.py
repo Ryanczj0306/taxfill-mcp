@@ -894,6 +894,7 @@ def test_rules_name_only_what_there_is():
 
 # What only the forms of 2026 ask or need, and what only an amended return does, which there is none of for 2026.
 ONLY_2026 = {"citizen_or_work_authorized", "employer_number", "tips_by_employer", "information_on_1040nr"}
+OF_A_CHOICE = {"citizenship", "form_w7", "joint_choice"}  # the joint return by choice: test_packet_joint.py
 ONLY_AMENDED = {"dependents_changed", "change_reason", "explanation", "tax_year", "amended_return", "dependent_counts"}
 
 
@@ -923,9 +924,9 @@ def test_every_code_is_used_and_every_form_seen():
         "taxpayer.foreign_account_countries": [{"country": "Brazil"}] * 40}).statements}
     seen["notes"] |= {note.code for note in packet("green_card", {"taxpayer.green_card_steps": False}).notes}
     assert seen["forms"] == CELL_RULES[YEAR].keys()
-    assert seen["questions"] == PAPER_QUESTIONS.keys() - ONLY_2026
-    assert seen["pen"] == BY_HAND_CODES - ONLY_2026
-    assert seen["pages"] == STATEMENT_CODES
+    assert seen["questions"] == PAPER_QUESTIONS.keys() - ONLY_2026 - OF_A_CHOICE
+    assert seen["pen"] == BY_HAND_CODES - ONLY_2026 - OF_A_CHOICE
+    assert seen["pages"] == STATEMENT_CODES - OF_A_CHOICE
     assert PACKET_NOTES <= seen["notes"] and not ON_PAPER & seen["notes"]
     assert SCOPE_FACTS.keys() == seen["scope"] - {None}
 
@@ -1173,7 +1174,8 @@ def look_at(given):
     questions, pen = {q.key: q for q in given.questions}, by_hand(given)
     assert len(questions) == len(given.questions) and len(pen) == len(given.by_hand)
     assert pen.keys() <= BY_HAND_CODES and {each.code for each in given.statements} <= STATEMENT_CODES
-    assert all(each.signed == (each.code == "first_year_choice") for each in given.statements)
+    signed = ("first_year_choice", "joint_choice") if given.year not in ESTIMATE_YEARS else ()
+    assert all(each.signed == (each.code in signed) for each in given.statements)
     for sheet in given.sheets:
         assert sheet.copy_no == (1 if sheet.key == sheet.pack else int(sheet.key.removeprefix(f"{sheet.pack}_")))
         if any((blank.field or "").startswith("bank.") for blank in sheet.blanks.values()):  # for a refund, and only there

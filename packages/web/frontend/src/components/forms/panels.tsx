@@ -75,17 +75,20 @@ export function WordsPanel({ f, sheet, cells, state, chosen, above }: { f: Facts
 export function StatementPanel({ f, pages }: { f: Facts; pages: Statement[] }) {
   const { t } = f;
   const filing = isFiling(f.view.goal);
-  const why = keyOr(`forms.statement.${pages[0]?.code}`, "forms.statement.body");
+  const whose = [...new Set(pages.filter(({ signed }) => signed).flatMap(({ people }) => people))];
+  const why = keyOr(`forms.statement.${pages[0]?.code}${pages.length > 1 || pages[0]?.people.includes("spouse") ? ".each" : ""}`, keyOr(`forms.statement.${pages[0]?.code}`, "forms.statement.body"));
   return (
     <div className="space-y-4">
       {pages.map((page) => (
-        <Changed key={page.title} f={f} item={page} />
+        <Changed key={page.title + page.people.join()} f={f} item={page} />
       ))}
       {why !== "forms.statement.body" && <p>{t(why, { year: f.year })}</p>}
       <p>{t("forms.statement.body")}</p>
       <Notes f={f} sheet={pages[0]?.code ?? ""} lines={[STATEMENT_LINE]} />
       {filing && pages.some(({ text }) => text.some((line) => line.includes("____"))) && <p>{t("forms.statement.lines")}</p>}
-      {filing && pages.some(({ signed }) => signed) && <p>{t("forms.statement.signed")}</p>}
+      {filing && whose.length > 0 && (
+        <p>{t(whose.length > 1 ? (pages.length > 1 ? "forms.statement.signed_each" : "forms.statement.signed_both") : whose[0] === "spouse" ? "forms.statement.signed_spouse" : "forms.statement.signed")}</p>
+      )}
       <Sources citations={pages.flatMap(({ citations }) => citations).filter((one, i, all) => all.findIndex(({ url, title }) => url === one.url && title === one.title) === i)} />
     </div>
   );
@@ -118,7 +121,7 @@ export function StatementPages({ f, pages }: { f: Facts; pages: Statement[] }) {
     <div className="space-y-4">
       {pages.map((page) => (
         // Its title is no heading: that of the page can come after it.
-        <article key={page.title} aria-label={page.title} className="space-y-2 rounded-lg border border-line bg-surface p-4 text-small xl:p-8">
+        <article key={page.title + page.people.join()} aria-label={page.title} className="space-y-2 rounded-lg border border-line bg-surface p-4 text-small xl:p-8">
           <p lang="en" className="font-semibold">{page.title}</p>
           <OnPaper f={f} lines={page.text} />
         </article>

@@ -2,7 +2,7 @@ import { CircleCheck, Plus } from "lucide-react";
 import { useId, type ReactNode } from "react";
 import type { Words } from "@/components/checkup/words";
 import { Sources } from "@/components/common";
-import { Checkbox, Choices, DateInput, Field, Input, More, Problem, RowCard, Select, Suggestion } from "@/components/fields";
+import { Checkbox, Choices, CountrySelect, DateInput, Field, Input, More, Problem, RowCard, Select, Suggestion } from "@/components/fields";
 import { ConflictNote, questionAnchor } from "@/components/interview/question-card";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -12,11 +12,10 @@ import { useCardFocus } from "@/lib/card-focus";
 import { formatDate } from "@/lib/format";
 import { keyOf } from "@/lib/interview-store";
 import { emptyRow, fixedRows, rowProblem, toValue, UNFIT, type PaperItem, type PaperStore, type Row, type RowsDraft } from "@/lib/paper-questions";
-import { countries, countryName } from "@/lib/places";
+import { countryName } from "@/lib/places";
 import { noteText, type T } from "@/lib/text";
 
 type Column = PaperItem["columns"][number];
-const LIKELY = ["CN", "IN", "KR", "TW", "JP", "CA", "MX", "BR"];
 /** What the paper's own English phrases say. They are printed as they stand, so they are not translated in place. */
 const MEANING: Record<string, MessageKey> = {
   "Present in U.S.-No U.S. immigration status": "paper.option.present_without_status",
@@ -228,22 +227,9 @@ function One({ column, value, onValue, locale, ...ids }: {
   switch (column.control) {
     case "date":
       return <DateInput value={value} onValue={onValue} {...ids} />;
-    case "country": {
+    case "country":
       // The forms ask for foreign countries here.
-      const all = countries(locale).filter(({ code }) => code !== "US" && code !== "UM");
-      const option = ({ code, name }: (typeof all)[number]) => (
-        <option key={code} value={code}>
-          {name}
-        </option>
-      );
-      return (
-        <Select value={value} onChange={(event) => onValue(event.target.value)} {...ids}>
-          <option value="">{t("choose")}</option>
-          <optgroup label={t("country.common")}>{all.filter(({ code }) => LIKELY.includes(code)).map(option)}</optgroup>
-          <optgroup label={t("country.all")}>{all.filter(({ code }) => !LIKELY.includes(code)).map(option)}</optgroup>
-        </Select>
-      );
-    }
+      return <CountrySelect without={["US", "UM"]} value={value} onChange={(event) => onValue(event.target.value)} {...ids} />;
     case "choice":
       return (
         <Select value={value} onChange={(event) => onValue(event.target.value)} {...ids}>

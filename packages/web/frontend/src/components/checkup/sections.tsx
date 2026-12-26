@@ -26,7 +26,7 @@ const checkNames = (words: Words, checks: string[]) => checks.map(words.checkNam
 /** What the sentences about the form need besides their code. */
 const formBeside = ({ form_check: check, problems }: CheckupView) => ({
   filed: check.filed, expected: check.expected, form: check.filed, filed_status: check.filed_status, expected_status: check.expected_status,
-  test_met_on: check.test_met_on, education_credit: check.education_credit,
+  joint_reasons: check.joint_reasons, test_met_on: check.test_met_on, education_credit: check.education_credit,
   last_day: [...problems, ...check.problems].find((p) => p.code === "left_before_year_end")?.params.last_day,
 });
 /** Which test of the First-Year Choice the days fail: why Form 1040 does not fit after all. */
@@ -43,6 +43,7 @@ const formSaid = (words: Words, view: CheckupView) => {
     ...(check.conditions.includes("joint_return_without_statement") && check.joint_choice_until
       ? [words.t("results.form.joint_until", { date: words.day(check.joint_choice_until) })]
       : []),
+    ...(check.by_choice ? [words.t("results.form.by_choice", { by_choice: check.by_choice })] : []),
   ];
 };
 /** The page that settles what the form check could not. */

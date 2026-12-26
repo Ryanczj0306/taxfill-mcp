@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useState, type ReactNode } from "react";
 import { useApp } from "@/app-context";
 import { NoFigures } from "@/components/calculation/no-figures";
 import { StepList } from "@/components/calculation/step-list";
@@ -6,6 +6,7 @@ import { AllLines } from "@/components/checkup/difference";
 import { Fold, GoLink, Section } from "@/components/checkup/parts";
 import { makeWords, type Words } from "@/components/checkup/words";
 import { ArrowText, BulletList, ErrorNote, LoadingText, PageHeader } from "@/components/common";
+import { JointSection } from "@/components/joint-choice";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
@@ -47,6 +48,8 @@ export function CalculationPage({ id }: { id: string }) {
     }),
     [view, locale, id, interview],
   );
+  const joint = words && <JointSection id={id} words={words} interview={interview} />;
+  const choosing = interview?.conclusion.joint?.state === "open";
   const year = returns.rows?.find((row) => row.id === id)?.year;
   const estimate = view ? view.goal === "estimate" : app.years.some((y) => y.year === year && y.goal === "estimate");
   return (
@@ -64,18 +67,27 @@ export function CalculationPage({ id }: { id: string }) {
       ) : (
         <div className="space-y-10">
           <Unsaved words={words} id={id} />
-          {view.computed ? <Figures id={id} words={words} view={view} computed={view.computed} /> : <NoFigures words={words} problems={view.problems} form8843={view.form_8843} due={view.due} />}
+          {!view.computed && choosing && joint}
+          {view.computed ? <Figures id={id} words={words} view={view} computed={view.computed} joint={joint} /> : <NoFigures words={words} problems={view.problems} form8843={view.form_8843} due={view.due} />}
+          {!view.computed && !choosing && joint}
         </div>
       )}
     </>
   );
 }
 
-function Figures({ id, words, view, computed }: { id: string; words: Words; view: CalculationView; computed: NonNullable<CalculationView["computed"]> }) {
+function Figures({ id, words, view, computed, joint }: {
+  id: string;
+  words: Words;
+  view: CalculationView;
+  computed: NonNullable<CalculationView["computed"]>;
+  joint: ReactNode;
+}) {
   const { t } = words;
   const [opened, setOpened] = useState(false);
   const { outcome, forms } = computed;
   const estimate = view.goal === "estimate";
+  const wait = !estimate && view.wait;
   const form = words.form(computed.form === "1040-NR" ? "f1040nr" : "f1040");
   const due = view.due && t(`calc.due.${outcome.kind === "owed" ? "owed" : "return"}${view.due.passed ? "_passed" : ""}`, { date: words.day(view.due.date) });
   const said = (codes: string[]) => (estimate ? codes.flatMap((code) => computed.notes.filter((note) => note.code === code)) : []);
@@ -95,6 +107,12 @@ function Figures({ id, words, view, computed }: { id: string; words: Words; view
           {t(`calc.head.${outcome.kind}${estimate ? ".estimate" : ""}`, { amount: words.money(outcome.amount), year: view.year })}
         </h2>
         {due && <p className="max-w-[42rem]">{due}</p>}
+        {wait && (
+          <p className="max-w-[42rem]">
+            {words.sentences([wait.day ? t("joint.wait.day", { day: words.day(wait.day) }) : t("joint.wait.open", { next: view.year + 1 }),
+              ...(view.due?.passed ? [] : [t("calc.wait_extension")])])}
+          </p>
+        )}
         {view.pay_ahead && (
           <div>
             <p className="max-w-[42rem]">{t("calc.ahead", { date: words.day(view.pay_ahead) })}</p>
@@ -111,6 +129,7 @@ function Figures({ id, words, view, computed }: { id: string; words: Words; view
           <GoLink go={questions} />
         </Section>
       )}
+      {joint}
       {notes("counts", counts)}
       {notes("not_in", missing)}
       <Section id="calculation-steps" title={t("calc.steps.title")}>

@@ -71,7 +71,7 @@ def personal() -> set[str]:
     """The names of the details that somebody types only for the paper."""
     rules = [rule for year in YEARS for form in packet.CELL_RULES[year] for of in packet.cell_rules(year, form).values() for rule in of]
     whose = [f"dependent_1{rule.what}" if rule.what.startswith(".") else rule.what for rule in rules if rule.how == "personal"]
-    return {"home_address", *(name for what in whose for name in inputs(what))}
+    return {"home_address", "spouse_address", *(name for what in whose for name in inputs(what))}
 
 
 def codes() -> dict:

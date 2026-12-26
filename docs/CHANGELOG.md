@@ -693,6 +693,19 @@ person checks, signs and files.
   reads the PDF a tax program saved, in memory and without keeping it. It compares them with the documents, works out the
   tax again where its rules cover the facts and otherwise says why there is no figure, gives reasons and IRS sources, and
   drafts what Form 1040-X would say. Federal tax only.
+- **The web app works out the joint return by choice.** A couple of whom at least one was not a tax resident for the whole year
+  can file together only if both choose it (IRC 6013(g) and (h)). The app says whether the choice is open and why not, asks each of
+  the two, and shows the figures with it and without it. It picks nothing and calls no way better. If both choose it:
+  - The joint Form 1040 comes with the box and the name beside it, the statement that both sign, a Form 8843 for each who needs one,
+    and the steps for a spouse without a tax number (Form W-7).
+  - Where a First-Year Choice comes first, the app names the first day the return can be sent, and the amounts for Form 4868.
+  - A joint return that was sent without the statement can be repaired with Form 1040-X. The figures stand beside what was already
+    refunded or paid.
+  - The Net investment income tax is worked for each of the two, as the choice does not reach it. The second choice on Form 8960 is
+    asked for when it is open and changes the tax.
+  - A spouse who is a resident only by this choice does not count for the FBAR, and the question about accounts abroad says so.
+  - Not worked out, and said where it matters: Forms 1116 and 2555, a tax treaty of the spouse, and a choice once a spouse has
+    died. Where an official text leaves a point open, the app names it. In core: `compute/joint_choice.py` and `compute/joint_compare.py`.
 - **The web app as a Mac app.** `desktop/build.py` puts `taxfill web`, a Python of its own and a small window into `TaxFill.app` and
   a disk image, for Apple silicon and macOS 13.3 or later. The app is signed ad hoc and not notarized, and no built copy is part of
   a release. The build flow for Windows is not verified: nobody has run it. A one-page guide in Chinese and English says how to

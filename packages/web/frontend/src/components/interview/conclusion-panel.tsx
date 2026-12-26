@@ -1,14 +1,16 @@
 import { ArrowRight, CircleAlert, CircleCheck, CircleDashed, Split } from "lucide-react";
 import { useEffect, useState, type ReactNode } from "react";
+import { GoLink } from "@/components/checkup/parts";
 import { BulletList, Sources } from "@/components/common";
 import { useIsCheckup, useIsPrepared } from "@/components/only-checkup";
+import { JointText, jointTitle } from "@/components/joint-choice";
 import { keyOr, useI18n } from "@/i18n";
 import { api, type Conclusion, type FiledRecord, type Interview, type Question } from "@/lib/api";
 import { CHOICES, outcomeOf, type Outcome } from "@/lib/conclusion";
 import { formatDate } from "@/lib/format";
 import { keyOf } from "@/lib/interview-store";
 import { unsettling } from "@/lib/interview";
-import { identityPath, Link } from "@/lib/router";
+import { checkupPath, figuresPath, identityPath, Link } from "@/lib/router";
 import { noteText, questionText, type T } from "@/lib/text";
 
 const ICON = {
@@ -174,6 +176,17 @@ export function ConclusionBody({
         ))}
       {!short && conclusion.spouse && <SpouseConclusion conclusion={conclusion.spouse} year={year} />}
       {!short && <PossibleChoices id={id} interview={interview} />}
+      {!short && conclusion.joint && (
+        <div className="rounded-xl border border-field bg-surface p-4 sm:p-5">
+          <p className="mb-2 font-semibold">{jointTitle(t, conclusion.joint)}</p>
+          <div className="text-small">
+            <JointText joint={conclusion.joint} year={year} />
+          </div>
+          {conclusion.joint.state === "open" && (checkup || prepared) && (
+            <GoLink go={{ to: prepared ? figuresPath(id) : checkupPath(id), text: t("joint.figures") }} />
+          )}
+        </div>
+      )}
       {(outcome === "resident" || outcome === "nonresident") && (
         <p className="text-fine text-muted">{t("conclusion.tax_only")}</p>
       )}

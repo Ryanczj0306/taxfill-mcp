@@ -8,7 +8,7 @@ import { BlankForms, blanksIn } from "@/components/export/blanks";
 import { PrintButton, PrintSheet, useMade } from "@/components/export/sheet";
 import { OldFile } from "@/components/export/old-file";
 import { firstOpen } from "@/components/export/open";
-import { estimateGroups, filingGroups, stepText, StepParts, type Waiting } from "@/components/export/steps";
+import { earlyGroup, estimateGroups, filingGroups, stepText, StepParts, type Waiting } from "@/components/export/steps";
 import { ABROAD, toldFor } from "@/components/export/told";
 import { ADDRESS_STATES, addressState } from "@/components/export/typed";
 import { Choices, Field, Select } from "@/components/fields";
@@ -137,13 +137,14 @@ function Body({ words, steps, form8843, family = false, answers, onAnswer }: { w
   if (steps.stamp.length > 0) {
     const filing = isFiling(goal);
     const next = filing ? firstOpen(words, goal, steps.stamp) : undefined;
+    const early = earlyGroup(words, steps);
     const say = (step: Step) => <p key={step.code}>{stepText(words, step)}</p>;
     return (
       <div className="space-y-8">
         <OldFile words={words} exported={steps.exported} goal={goal} />
         <Alert>
           <p className="font-semibold">{t(filing ? "steps.draft.title" : "steps.compare.title")}</p>
-          {steps.mail.map(say)}
+          {steps.mail.filter((step) => !early.steps.includes(step)).map(say)}
         </Alert>
         {next && (
           <Button asChild>
@@ -158,7 +159,7 @@ function Body({ words, steps, form8843, family = false, answers, onAnswer }: { w
             <GoLink go={{ to: amendPath(id), text: t("steps.amend.action") }} />
           </div>
         )}
-        {steps.dates.length > 0 && <StepParts words={words} groups={[]} dates={steps.dates} />}
+        {steps.dates.length > 0 && <StepParts words={words} groups={early.steps.length > 0 ? [early] : []} dates={steps.dates} />}
       </div>
     );
   }

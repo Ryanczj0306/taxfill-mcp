@@ -28,6 +28,10 @@
     "box",
     "document_id"
    ],
+   "cannot_be_divided": [
+    "person",
+    "question"
+   ],
    "care_benefits_on_separate_return_not_covered": [],
    "care_benefits_over_limit_not_covered": [
     "person"
@@ -81,6 +85,9 @@
    "first_year_choice_not_available": [],
    "foreign_account_income_not_covered": [],
    "foreign_tax_credit_not_covered": [],
+   "foreign_tax_on_pay_not_covered": [
+    "person"
+   ],
    "foreign_trust_not_covered": [],
    "gifts_of_property_not_covered": [],
    "gifts_over_limit_not_covered": [],
@@ -97,11 +104,15 @@
     "relation"
    ],
    "investment_income_not_covered": [],
+   "investment_tax_of_each_not_covered": [
+    "people"
+   ],
    "item_not_covered": [
     "item"
    ],
    "itemized_deductions_not_covered": [],
    "itemizing_may_be_larger": [],
+   "joint_choice_after_death_not_covered": [],
    "joint_statement_unknown": [],
    "left_before_year_end": [
     "last_day"
@@ -114,6 +125,9 @@
    ],
    "no_investment_income": [],
    "nondividend_over_basis_not_covered": [],
+   "other_foreign_income_not_covered": [
+    "person"
+   ],
    "other_itemized_not_covered": [],
    "pay_paper_missing": [
     "year"
@@ -192,6 +206,7 @@
    "treaty_rate_not_covered": [
     "income"
    ],
+   "treaty_residence_abroad_not_covered": [],
    "treaty_status_changed": [],
    "treaty_time_limit_over": [],
    "trump_account_contributions_over_limit": [],
@@ -224,6 +239,10 @@
    "care_provider_needed": [],
    "care_statement_needed": [],
    "child_credit_income_too_high": [],
+   "choice_can_be_ended_until": [
+    "date",
+    "extended"
+   ],
    "claim_stays_with_you": [
     "person"
    ],
@@ -235,6 +254,7 @@
    "deductions_not_allowed_for_nonresident": [],
    "dependents_not_allowed_for_nonresident": [],
    "dependents_statement_needed": [],
+   "dependents_with_the_taxpayer": [],
    "drafts_used": [
     "forms"
    ],
@@ -257,9 +277,15 @@
     "lines"
    ],
    "espp_purchase_not_taxed": [],
+   "extension_payment_left_out": [
+    "amount"
+   ],
    "fbar_due": [],
    "fbar_not_decided": [
     "questions"
+   ],
+   "fbar_without_accounts_of": [
+    "person"
    ],
    "federal_public_benefit_not_paid": [
     "amount"
@@ -272,7 +298,15 @@
     "box",
     "document_id"
    ],
+   "foreign_accounts_left_out": [
+    "person"
+   ],
+   "foreign_accounts_not_divided": [],
    "foreign_income_not_taxed_here": [],
+   "foreign_pay_exclusion_not_checked": [],
+   "foreign_pay_taken_as_before_the_move": [
+    "person"
+   ],
    "foreign_tax_credit_not_claimed": [],
    "foreign_tax_credit_not_for_nonresident": [],
    "foreign_tax_over_the_tax_is_lost": [
@@ -288,6 +322,14 @@
    "gains_not_taxed_under_183_days": [],
    "gifts_without_itemizing": [],
    "interest_not_taxed": [],
+   "investment_tax_each_alone": [
+    "person"
+   ],
+   "investment_tax_election_goes_on": [],
+   "investment_tax_election_made": [],
+   "investment_tax_form_of_each": [
+    "people"
+   ],
    "investment_tax_limit_after_living_apart": [
     "amount"
    ],
@@ -298,6 +340,16 @@
    "itemized_larger_than_standard": [],
    "itemized_limits_while_married": [
     "amount"
+   ],
+   "joint_accounts_halved": [],
+   "joint_choice_name_not_settled": [
+    "names"
+   ],
+   "joint_return_not_before": [
+    "day"
+   ],
+   "joint_return_not_open": [
+    "reasons"
    ],
    "main_home_not_answered": [],
    "medicare_tax_limit_while_married": [
@@ -352,6 +404,7 @@
     "amount"
    ],
    "spouse_must_itemize_too": [],
+   "spouse_treaty_not_checked": [],
    "standard_deduction_while_married": [
     "amount"
    ],
@@ -423,6 +476,8 @@
    "first_year_choice_not_recorded": [],
    "first_year_choice_too_early": [],
    "head_of_household_nonresident": [],
+   "joint_choice_closed": [],
+   "joint_choice_not_settled": [],
    "joint_return_of_two_nonresidents": [],
    "joint_return_without_statement": [],
    "married_filed_single": [],
@@ -454,6 +509,9 @@
    "return_lower": []
   },
   "dochint": {
+   "foreign_pay_on_return": [
+    "amount"
+   ],
    "no_document_entered": [],
    "one_document_left_out": [
     "documents"
@@ -529,6 +587,10 @@
     "filed"
    ],
    "follows": [],
+   "foreign_pay_left_out": [
+    "amount",
+    "questions"
+   ],
    "itemized_deduction_larger": [
     "expected",
     "standard"
@@ -1163,6 +1225,7 @@
   "care_credit_rate",
   "credit_limit",
   "federal_public_benefit",
+  "own_share",
   "not_due",
   "not_taxed"
  ],
@@ -1306,6 +1369,12 @@
    "stored": true
   },
   {
+   "id": "country_of_citizenship",
+   "control": "country",
+   "options": [],
+   "stored": true
+  },
+  {
    "id": "credits_disallowed_before",
    "control": "yes_no",
    "options": [],
@@ -1327,6 +1396,18 @@
    "id": "drug_felony",
    "control": "yes_no",
    "options": [],
+   "stored": true
+  },
+  {
+   "id": "earlier_joint_choice",
+   "control": "choice",
+   "options": [
+    "none",
+    "g_in_force",
+    "g_ended",
+    "h_used",
+    "g_ended_and_h_used"
+   ],
    "stored": true
   },
   {
@@ -1441,7 +1522,19 @@
    "stored": true
   },
   {
+   "id": "foreign_pay",
+   "control": "money",
+   "options": [],
+   "stored": true
+  },
+  {
    "id": "foreign_pay_for_us_work",
+   "control": "yes_no",
+   "options": [],
+   "stored": true
+  },
+  {
+   "id": "foreign_pay_taxed",
    "control": "yes_no",
    "options": [],
    "stored": true
@@ -1540,6 +1633,12 @@
    "stored": true
   },
   {
+   "id": "investment_tax_together",
+   "control": "yes_no",
+   "options": [],
+   "stored": true
+  },
+  {
    "id": "itemizable_items",
    "control": "words",
    "options": [],
@@ -1575,6 +1674,15 @@
    "id": "job_last_day",
    "control": "date",
    "options": [],
+   "stored": true
+  },
+  {
+   "id": "joint_choice",
+   "control": "choice",
+   "options": [
+    "choose",
+    "do_not_choose"
+   ],
    "stored": true
   },
   {
@@ -1650,6 +1758,12 @@
    "stored": true
   },
   {
+   "id": "mortgage_within_separate_limit",
+   "control": "yes_no",
+   "options": [],
+   "stored": true
+  },
+  {
    "id": "multiple_support",
    "control": "yes_no",
    "options": [],
@@ -1700,6 +1814,12 @@
   {
    "id": "nonresident_period_withholding",
    "control": "money",
+   "options": [],
+   "stored": true
+  },
+  {
+   "id": "other_foreign_income",
+   "control": "yes_no",
    "options": [],
    "stored": true
   },
@@ -1987,6 +2107,12 @@
     "claim",
     "do_not_claim"
    ],
+   "stored": true
+  },
+  {
+   "id": "treaty_residence_abroad",
+   "control": "yes_no",
+   "options": [],
    "stored": true
   },
   {
@@ -4426,6 +4552,7 @@
   "documents"
  ],
  "question_notes": [
+  "for_the_comparison",
   "head_of_household_not_open",
   "joint_return_needs_choice",
   "joint_return_not_open",

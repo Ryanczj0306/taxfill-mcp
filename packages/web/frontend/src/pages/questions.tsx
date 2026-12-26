@@ -1,10 +1,11 @@
 import { ChevronDown } from "lucide-react";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { useApp } from "@/app-context";
-import { LINK, SaidList } from "@/components/checkup/parts";
+import { GoLink, LINK, SaidList } from "@/components/checkup/parts";
 import type { Problem } from "@/components/checkup/types";
 import { makeWords, problemList, type Said, type Words } from "@/components/checkup/words";
 import { ArrowText, ErrorNote, LoadingText, PageHeader, useAfterDraw, useGoTo, useWay, WayText } from "@/components/common";
+import { JointText, jointTitle } from "@/components/joint-choice";
 import { questionAnchor } from "@/components/interview/question-card";
 import { ReturnQuestionCard, sayQuestion } from "@/components/return-questions/card";
 import { Alert } from "@/components/ui/alert";
@@ -15,7 +16,7 @@ import { keyOr, useI18n } from "@/i18n";
 import { useIsCheckup } from "@/components/only-checkup";
 import { api, type Elsewhere, type Interview, type ReturnQuestion, type ReturnQuestions, type TaxDocument } from "@/lib/api";
 import { keyOf, useStore, type SheetState } from "@/lib/interview-store";
-import { aboutHowMany, heldBack, openQuestions, returnQuestionStore, saveLists, unknownAnswers } from "@/lib/return-questions";
+import { aboutHowMany, canSkip, heldBack, openQuestions, returnQuestionStore, saveLists, unknownAnswers } from "@/lib/return-questions";
 import { checkupPath, documentsPath, figuresPath, identityPath, navigate, questionsPath, withBack, type Back } from "@/lib/router";
 import type { T } from "@/lib/text";
 import { BackToReturn, SaveState } from "@/pages/interview";
@@ -135,7 +136,7 @@ function Round({
   // The changed card can itself have come down there, with an answer that no longer fits.
   const added = openQuestions(sheet).filter((q) => later.includes(keyOf(q)) && keyOf(q) !== cause);
   const unknown = unknownAnswers(sheet).length > 0;
-  const optional = [...shown, ...below].filter((q) => q.optional && q.state === "open").length;
+  const optional = [...shown, ...below].filter((q) => canSkip(q) && q.state === "open").length;
   const outside = sheet.problems.filter((p) => p.kind === "out_of_scope");
   const elsewhere = elsewhereList(words, id, sheet);
   // A link to the page itself would lead nowhere.
@@ -176,6 +177,16 @@ function Round({
       treaty={treatyTexts(t, q, about.interview)}
       resident={about.interview?.conclusion.status === "resident"}
     />
+  );
+  // What a joint return means for a couple who can have it only by a choice stands before the first question about that.
+  const joint = about.interview?.conclusion.joint;
+  const ofJoint = joint ? shown.find(({ id: asked, note }) => ["joint_choice", "earlier_joint_choice"].includes(asked) || note?.startsWith("joint_return")) : undefined;
+  const explained = joint && (
+    <Card key="joint" className="space-y-3">
+      <h3 className="text-lead font-semibold">{jointTitle(t, joint)}</h3>
+      <JointText joint={joint} year={words.year} />
+      {joint.state === "open" && <GoLink go={{ to: checkup ? checkupPath(id) : figuresPath(id), text: t("joint.figures") }} />}
+    </Card>
   );
   const here = useRef(true);
   useEffect(() => {
@@ -256,7 +267,7 @@ function Round({
                 <p className="text-small text-muted">{t(optional === 1 ? "questions.optional_more_one" : "questions.optional_more", { count: optional })}</p>
               )}
             </div>
-            {shown.map(card)}
+            {shown.map((q) => (q === ofJoint ? [explained, card(q)] : card(q)))}
           </div>
         )}
         {!onTop && others}

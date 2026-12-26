@@ -9,8 +9,8 @@ import { isFiling, type ExportedFile, type FormsView } from "@/lib/forms";
 import { Link, stepsPath } from "@/lib/router";
 import { forgetSaved, inShell, showFile, useSaved } from "@/shell";
 import { detailWhose } from "./details";
-import { HandEntry, sheetName, statementName } from "./hand";
-import { firstOpen } from "./open";
+import { HandEntry, handKey, sheetName, statementNames } from "./hand";
+import { firstOpen, tooEarly } from "./open";
 import { leftEmpty, type Typed, type Where } from "./typed";
 
 export type Made = ExportedFile & { url: string; view: FormsView; typed: Typed; where: Where };
@@ -55,7 +55,7 @@ export function Done({ words, made, stale, heading }: { words: Words; made: Made
   const empty = toSign ? leftEmpty(view.blanks, typed, where) : [];
   const entries = toSign ? view.by_hand : [];
   const next = draft
-    ? firstOpen(words, view.goal, stamp)
+    ? (firstOpen(words, view.goal, stamp) ?? tooEarly(words, view.goal))
     : view.goal !== "compare" && { to: stepsPath(words.id, filing ? view.goal : undefined), text: t(filing ? "export.done.steps" : "steps.title.estimate") };
   return (
     <Card className="space-y-5 border-accent">
@@ -76,7 +76,7 @@ export function Done({ words, made, stale, heading }: { words: Words; made: Made
         <BulletList
           items={[
             ...view.sheets.map((sheet) => t("answer.pair", { name: sheetName(words, view, sheet.key), value: pages(sheet.pages) })),
-            ...view.statements.map(({ code }) => t("export.done.statement", { name: statementName(words, code) })),
+            ...statementNames(words, view.statements.map(({ code }) => code)).map((name) => t("export.done.statement", { name })),
           ]}
         />
       </div>
@@ -91,7 +91,7 @@ export function Done({ words, made, stale, heading }: { words: Words; made: Made
               </li>
             ))}
             {entries.map((entry) => (
-              <li key={entry.code} className="border-l-2 border-line pl-4">
+              <li key={handKey(entry)} className="border-l-2 border-line pl-4">
                 <HandEntry words={words} entry={entry} />
               </li>
             ))}

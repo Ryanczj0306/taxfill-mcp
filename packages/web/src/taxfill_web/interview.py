@@ -15,6 +15,7 @@ from typing import Any
 
 from pydantic import ValidationError
 
+from taxfill_core.checkup import return_sent
 from taxfill_core.entered_documents import entered_boxes
 from taxfill_core.intake import _deductions_payments_questions, intake_checklist
 from taxfill_core.presence import PresenceError, PresenceNote, PresenceResult, count_presence, stays_onward
@@ -77,6 +78,7 @@ def load(ws: Workspace, today: date) -> tuple[Facts, str]:
         facts = Facts(ws.year, today, {} if profile is None else profile, Extra.model_validate(ws.load_interview() or {}))
         facts.model()
         facts.papers = entered_boxes(ws)
+        facts.sent = return_sent(ws)
     return facts, ws.answers_revision()
 
 
@@ -303,6 +305,7 @@ def _prepare(f: Facts) -> tuple[dict[str, Any], list[Question]]:
     f.asked, f.relevant = set(asked), set(relevant)
     f.computed = {p: _computed(f, p) for p in PEOPLE if p == "taxpayer" or married(f)}
     conclusion, people = household_conclusion(f, profile)
+    f.joint_choice = (conclusion["joint"] or {}).get("state") in ("open", "in_force")
     if people["taxpayer"].definitive and f.stays.get("taxpayer"):
         f.asked -= _SETTLED_BY_STAYS
     f.open = {p: c.open for p, c in people.items()}

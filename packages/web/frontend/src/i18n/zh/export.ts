@@ -33,6 +33,8 @@ export const exporting: Record<keyof typeof english, string> = {
   "export.hand.body": "这些 TaxFill 做不了。打算在纸上自己完成的，请逐项勾选。",
   "export.hand.will": "我会在纸上完成",
   "export.hand.sign_both": "你们两人都要用墨水笔在报税表上签名，并写上日期。少一个签名，就不算提交了报税表。",
+  "export.hand.passport": "Form 8843 第 3b 行：这张表是谁的，就写谁的护照号码。",
+  "export.hand.exempt_years": "Form 8843 第 {lines} 行：回答了“是”（{people}）。请附一页，写明表格要求说明的事实。",
 
   "export.details.title": "你的个人信息",
   "export.details.body":
@@ -60,6 +62,7 @@ export const exporting: Record<keyof typeof english, string> = {
   "export.address.abroad": "在其他国家或地区",
   "export.address.latin": "用拉丁字母，和信封上的写法一样。",
   "export.home_address.hint": "你在本国的固定地址，用拉丁字母写成一行。税收协定的声明需要它。",
+  "export.spouse_address.hint": "用拉丁字母写成一行。关于这项选择的声明要写两个人各自的地址。住在一起就不用填。",
   "export.bank.warning":
     "请从银行网站或支票上抄这些号码，并逐位核对。错一位，退税就可能进了别人的账户，国税局不一定能追回来。",
   "export.bank.own": "只能填写你自己名下的美国账户。夫妻合报时，也可以是配偶名下的。",
@@ -143,6 +146,7 @@ export const exporting: Record<keyof typeof english, string> = {
   "detail.foreign_province": "省或地区",
   "detail.foreign_postal": "邮政编码",
   "detail.home_address": "你在本国的地址",
+  "detail.spouse_address": "配偶的地址，和你的不同才填",
   "detail.phone": "电话号码",
   "detail.email": "电子邮箱",
   "detail.routing": "银行路由号码（Routing number）",
@@ -150,6 +154,7 @@ export const exporting: Record<keyof typeof english, string> = {
   "detail.kind": "账户类型",
 
   "stamp.estimate": "这是估算，不是用来提交的报税表。",
+  "stamp.too_early": "现在寄这份报税表还太早：“首年选择”（First-Year Choice）要再等一等。",
   "stamp.comparison": "这是和你提交的报税表做的对比，不是用来提交的报税表。",
   "stamp.check_failed": "表格上有对不上的地方。",
   "stamp.not_checked": "还有没核对的项目。",
@@ -157,6 +162,7 @@ export const exporting: Record<keyof typeof english, string> = {
   "stamp.by_hand_open": "TaxFill 填不了的部分，你还没有确认会自己手写或附上。",
 
   "by_hand.signature": "用墨水笔在报税表上签名，并写上日期。没有签名，就不算提交了报税表。",
+  "by_hand.form_w7": "填写申请个人报税号（ITIN）的 Form W-7，放在报税表最前面。申请人：{people}。Form W-7 还要附上身份证明材料。TaxFill 没有这张表。",
   "by_hand.paper_question": "你选择自己手写的内容：",
   "by_hand.not_printed": "下面这些地方放不下你填的文字，或者有表格无法打印的字符：",
   "by_hand.not_on_document": "表格要求填写，但你的税务文件上没有的内容：",
@@ -184,6 +190,7 @@ export const exporting: Record<keyof typeof english, string> = {
   "by_hand.dependent_counts": "Form 1040-X 第 25 行和第 27 行：如果受抚养人的人数有变化，请填写。",
 
   "statement.first_year_choice": "“首年选择”（First-Year Choice）的声明",
+  "statement.joint_choice": "选择合报的声明",
   "statement.treaty_wages": "按税收协定免税的工资的声明",
   "statement.treaty_rates": "按税收协定使用较低税率的声明",
   "statement.visits": "进出美国的日期",
@@ -207,6 +214,8 @@ export const exporting: Record<keyof typeof english, string> = {
   "packet_note.schedules_not_changed": "这些表和你当时提交的一样，所以没有放进来：{forms}。",
   "packet_note.first_year_choice_late":
     "你作了“首年选择”（First-Year Choice）。它只有随按时提交的报税表一起提出才算数，而最后一天是{due}。只有很少的例外，寄出之前请先咨询专业报税人士。",
+  "steps.late_choice_unless_extended":
+    "你作了“首年选择”（First-Year Choice）。它只有随按时提交的报税表一起提出才算数。如果没有提交过 Form 4868，最后一天是{due}，而且只有很少的例外，寄出之前请先咨询专业报税人士。如果当时按时提交了 Form 4868，最后一天是{extended}。",
   "packet_note.expatriation_rules":
     "你以前是美国公民或持有绿卡，可能适用一些特别的规则，TaxFill 不检查这些。请看国税局第 519 号出版物（Publication 519）第 4 章。",
   "packet_note.green_card_without_steps": "你从{since}起持有绿卡，但回答说 {year} 年没有为申请绿卡做过任何事。请再看一下这个回答。",
@@ -241,6 +250,7 @@ export const exporting: Record<keyof typeof english, string> = {
   "steps.ask.no": "没有",
   "steps.address_waits": "请先在上面选你住在哪里，这里才会显示地址。",
   "steps.address_waits_pay": "请先在上面选你住在哪里、想怎么交税，这里才会显示地址。",
+  "steps.with_form_w7": "所有材料要和 Form W-7 一起寄到这个地址，不要寄到平时寄报税表的地址：",
   "steps.pay_waits": "请先在上面选你想怎么交税。",
   "steps.refund_waits": "请先在上面选报税表上有没有银行账户。",
   "steps.sign": "打印和签名",
@@ -256,6 +266,9 @@ export const exporting: Record<keyof typeof english, string> = {
   "steps.passed.owed": "这一天已经过了。从那时起要算利息，还可能有罚款，见“交税”那一部分。",
   "steps.passed.refund": "这一天已经过了。有退税就不会因此罚款，因为罚款按没交的税来算。要求退税的最后一天也写在这里。",
   "steps.draft.title": "这份表格还是草稿",
+  "steps.early": "现在寄还太早",
+  "steps.wait_unknown": "这份报税表先不要寄。作了“首年选择”（First-Year Choice），就要等 {next} 年的天数达到要求：{people}。具体哪天还不知道。",
+  "steps.extension_tax": "Form 4868 上的税额，按不作“首年选择”（First-Year Choice）来算：{tax}。预计会写在报税表上的已交税款合计：{paid}。要随它一起付：{to_pay}。",
   "steps.compare.title": "这是对比用的表格",
   "steps.estimate.title": "这是估算",
   "steps.estimate.body": "这个版本的 TaxFill 只能估算 {year} 年，做不出那一年可以提交的报税表。",
@@ -344,9 +357,13 @@ export const exporting: Record<keyof typeof english, string> = {
   "paper_step.private_delivery": "如果用快递：只有 DHL、FedEx 和 UPS 的某些服务才算数，而且要用 {center} 国税局中心的街道地址。",
   "paper_step.state_return": "州税报税表是另外一份，寄给州里，不要放进这个信封。TaxFill 不制作州税报税表。",
   "paper_step.efile_possible": "{form} 也能用其他软件在网上提交。TaxFill 不提交报税表。",
+  "paper_step.efile_not_settled": "请邮寄纸质的 {form}。附有两个人签名的声明时能不能在网上提交，TaxFill 查过的官方文件都没有写明。",
+  "paper_step.amend_later_years": "如果你们当中有人已经提交过 {year} 年以后的报税表，那份报税表也要更正，和这项选择保持一致。",
   "paper_step.paper_only": "只能用纸质表格：{why}",
   "paper_step.not_for_filing": "不能签名：{goal}",
   "paper_step.finish_first": "每一页都标明没有核对过，这样的表格谁都不应该签名。还没做完的：{reasons}。",
+  "paper_step.wait_to_send": "{day}之前不要寄这份报税表。作了“首年选择”（First-Year Choice），就要等 {next} 年的天数达到要求：{people}。这一天的前提是到那时为止一直待在美国。",
+  "paper_step.ask_for_more_time": "在那之前，请最晚在{by}（含当天）用 Form 4868 申请延期。这样报税表可以等到{until}再交，但税还是要在{by}之前交。",
   "paper_step.pay_estimated_tax":
     "按这个估算，到时还要交 {amount}。你可以把它作为预缴税，先交一部分或全部，最晚到{by}。{year} 年里交的税太少，可能会有罚款；交得越早，罚款越少。",
   "paper_step.wait_for_documents": "税表本身。下面是对方最晚要把每张表寄给你的日子：",
@@ -357,9 +374,13 @@ export const exporting: Record<keyof typeof english, string> = {
   "paper_step.follow_refund": "寄出大约 {weeks} 周之后，可以在国税局网站上查退税的进度。",
   "paper_step.follow_amendment":
     "寄出大约 {weeks} 周之后，可以在国税局网站上查更正申报的进度。处理一般要 {usual_weeks} 周，有时要 {most_weeks} 周。",
+  "paper_step.after_the_choice": "关于 {year} 年选择合报：{section}",
   "paper_step.first_year_choice_late":
     "你作了“首年选择”（First-Year Choice）。它只有随按时提交的报税表一起提出才算数，而最后一天是{due}。只有很少的例外，寄出之前请先咨询专业报税人士。",
   "paper_step.return_due": "提交报税表和交税：最晚{date}（含当天）。",
+  "paper_step.joint_choice_by": "在更正申报上作这项选择，一般最晚到{date}（含当天）。",
+  "paper_step.revoke_choice_by":
+    "你们任何一个人都可以在{date}之前（含当天）从 {year} 年起结束这项选择。结束以后，两个人都不能再作。这个日期来自国税局第 519 号出版物；法规写的是延期之后的截止日期，也就是{extended}。",
   "paper_step.extended_due": "如果在{ask_by}之前（含当天）申请了延期：最晚{date}（含当天）。延期的只是报税表，交税的日期不变。",
   "paper_step.abroad_extension": "如果你是美国公民或税务居民，而且在截止日那天住在美国和波多黎各以外并在那里工作：最晚{date}（含当天），信封里要附一份说明。利息照算。如果在那之前又提交了 Form 4868：{extended}。",
   "paper_step.refund_claim": "要求这笔退税的最后一天：{date}（含当天）。从{counted_from}起算。",
@@ -381,6 +402,8 @@ export const exporting: Record<keyof typeof english, string> = {
   "step_value.keep_copy.what.documents": "你的税务文件，比如 Form W-2",
   "step_value.keep_copy.what.mailing_receipt": "邮局的回执",
   "step_value.keep_copy.what.payment_proof": "交税的证明",
+  "step_value.section.g": "以后的年度继续有效，直到结束。以后年度合报时，还要勾选那个方框，并在旁边写上姓名，不用再附声明。",
+  "step_value.section.h": "只管那一年。你们两个人都不能再作。",
   "step_value.ways.irs_account": "登录你在 irs.gov 的账户",
   "step_value.ways.direct_pay": "用 IRS Direct Pay 从美国的银行账户付款，免费",
   "step_value.ways.card_or_wallet": "用银行卡或电子钱包，要付手续费",
@@ -390,9 +413,11 @@ export const exporting: Record<keyof typeof english, string> = {
   "step_value.look_up_address.why.territory": "你住在美国属地。第 570 号出版物（Publication 570）写明了报税表该寄给国税局、当地税务机关，还是两边都寄。",
   "step_value.paper_only.why.dual_status": "双重身份年度的报税表必须邮寄。",
   "step_value.paper_only.why.too_old": "这个年度太早，不能在网上提交。",
+  "step_value.paper_only.why.form_w7": "和个人报税号（ITIN）申请一起交的报税表，不能在网上提交。",
   "step_value.goal.compare": "这是和你提交的报税表做的对比，也不要寄出。",
   "step_value.goal.estimate": "这是估算，也不要寄出。",
   "step_value.reasons.check_failed": "有对不上的地方",
+  "step_value.reasons.too_early": "现在寄还太早",
   "step_value.reasons.not_checked": "还有没核对的项目",
   "step_value.reasons.question_open": "表格上还有问题没有回答",
   "step_value.reasons.by_hand_open": "TaxFill 填不了的部分，你还没有确认会自己完成",

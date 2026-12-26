@@ -19,23 +19,22 @@ from types import SimpleNamespace
 from typing import Any
 
 from taxfill_core import dual_status, residency, residency_profile
-from taxfill_core.compute import residence
+from taxfill_core.compute import joint_choice, residence
 from taxfill_core.compute.engine import law
-from taxfill_core.compute.models import Residency
+from taxfill_core.compute.models import JointChoice, Residency
 # Private in core, imported so that the page and intake agree on when an election is in effect or not available.
 from taxfill_core.intake import (
     _confirmed_status,
     _election_in_effect,
-    _election_unavailable,
     _mentions_foreign_account,
 )
 from taxfill_core.knowledge import Citation
 from taxfill_core.line_boxes import federal_pack
-from taxfill_core.presence import CITATION_PRESENCE, presence_years
+from taxfill_core.presence import CITATION_PRESENCE, counted_to, presence_years
 from taxfill_core.schemas.profile import Immigration, Profile, ResidencyFacts
 from taxfill_web.questions import Facts, Person, following_year, green_card_since, married, us_status
 
-__all__ = ["OTHER_CODES", "REASON_CODES", "Conclusion", "conclude", "household_conclusion"]
+__all__ = ["OTHER_CODES", "REASON_CODES", "Conclusion", "conclude", "household_conclusion", "joint_view"]
 
 CITATION_ALIEN = Citation(
     source="IRS Pub. 519 (2025), Introduction: \"For tax purposes, an alien is an individual who is not a U.S. citizen.\"",
@@ -73,8 +72,7 @@ REASON_CODES = (
     "year_without_status", "first_day_does_not_fit", "facts_do_not_fit",
     # choices and exceptions the engine names and does not decide
     "closer_connection_possible", "left_before_year_end", "first_year_choice_possible", "first_year_choice_waits",
-    "first_year_choice_not_open", "election_6013g_possible", "election_6013h_possible", "election_6013_possible",
-    "section_6013_election_recorded", "section_6013_election_continues",
+    "first_year_choice_not_open", "section_6013_election_recorded", "section_6013_election_continues",
     *OTHER_CODES,
 )
 
@@ -558,18 +556,20 @@ def _dual_limits(profile: Profile, year: int, result: residency.ClassificationRe
     return {"tax_year": dual_status.YEAR, "within": scope.in_scope, "outside": outside, "inputs_open": len(scope.pending)}
 
 
-def _election_choice(f: Facts, profile: Profile, own: Conclusion, spouse: Conclusion) -> None:
-    """Say that a couple with a nonresident or part-year resident could choose to file as residents (IRC 6013(g) or
-    (h)). Described only: nothing here, and no question, records an election."""
-    if not (own.definitive and spouse.definitive) or f.value("residency_facts", "section_6013_election") is not None:
-        return
-    sides = [c.result.classification if c.result is not None else "us" for c in (own, spouse)]
-    foreign = [s in ("nonresident", "dual_status_candidate") for s in sides]
-    if not any(foreign) or sides == ["nonresident", "nonresident"] or _election_unavailable(profile, f.year):
-        return
-    kind = residency.section_6013_kind(*sides)
-    own.say({"g": "election_6013g_possible", "h": "election_6013h_possible"}.get(kind, "election_6013_possible"))
-    own.citations.append(residency.CITATION_SECTION_6013)
+def joint_view(joint: JointChoice | None) -> dict[str, Any] | None:
+    """The joint return by choice (IRC 6013(g), (h)) as the pages show it. None: not married for the year, or both are residents all
+    year. ``earlier``: whether a choice of an earlier year still holds is asked first."""
+    if joint is None or joint.state == "not_needed":
+        return None
+    return {**joint.model_dump(mode="json", include={"state", "options", "reasons"}),
+            "family_alone": [s.person for s in joint.sides if s.family_alone],
+            "earlier": any(p.params.get("question") == joint_choice.EARLIER for p in joint.problems)}
+
+
+def _joint(f: Facts, profile: Profile) -> JointChoice | None:
+    interview, today = f.extra.model_dump(mode="json"), counted_to(f.year, f.today)
+    own, problems, _ = residence.settle(profile, interview, f.year, today)
+    return joint_choice.settle(profile, interview, f.year, today, own, problems, interview.get("return_answers") or {}, f.sent)
 
 
 def _under_the_choice(f: Facts, profile: Profile, own: Conclusion) -> Conclusion | None:
@@ -592,10 +592,9 @@ def household_conclusion(f: Facts, profile: Profile) -> tuple[dict[str, Any], di
         found["spouse"] = conclude(f, profile, "spouse")
         if (chosen := _under_the_choice(f, profile, shown)) is not None:
             shown = chosen
-        else:
-            _election_choice(f, profile, shown, found["spouse"])
     spouse = found.get("spouse")
     return {**shown.shown(), "spouse": spouse.shown() if spouse is not None else None,
+            "joint": joint_view(_joint(f, profile)) if spouse is not None else None,
             "form_8843": _form_8843(f.year, [person for person, own in found.items() if _days_left_out(own, f.year)])}, found
 
 

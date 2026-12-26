@@ -16,7 +16,7 @@ type Known = { id: string; year: number; documents: CheckupView["documents"]; in
 type Place = "filed" | "lines" | "history" | "questions" | "documents" | "identity" | "results";
 
 const list = (value: unknown): unknown[] => (Array.isArray(value) ? value : [value]);
-const DATES = new Set(["last_day", "counted_from", "test_met_on", "paid_on", "filed_on", "due", "joint_choice_until", "until", "date", "since"]);
+const DATES = new Set(["last_day", "counted_from", "test_met_on", "paid_on", "filed_on", "due", "joint_choice_until", "until", "extended", "date", "since", "day"]);
 const MONEY = new Set(["amount", "limit", "short_term", "long_term", "expected", "amount_limit", "exemption", "refund", "paid", "owed",
   "before", "after", "old", "full", "threshold", "over", "cut", "lowest", "standard", "itemized", "each", "on_return", "child_amount",
   "other_amount", "used", "education_credit", "bill", "state_tax", "wages", "state_wages"]);
@@ -223,7 +223,11 @@ export function makeWords(t: T, locale: string, { id, year, documents, interview
       case "questions":
         return names((q) => question(q, typeof all.person === "string" ? all.person : undefined));
       case "people":
+      case "names":
         return names(person);
+      case "reasons":
+      case "joint_reasons":
+        return sentences(["", ...list(value).map((why) => t(keyOr(`joint.reason.${String(why)}`, "code.other"), { code: String(why), year, next: year + 1 }))]).trim();
       case "person":
       case "owner":
         return person(value);
@@ -300,6 +304,10 @@ export function makeWords(t: T, locale: string, { id, year, documents, interview
   const say = (area: string, note: Note, beside: Record<string, unknown> = {}): string => {
     const other = keyOr(`${area}.other`, "code.other");
     const general = keyOr(`${area}.${note.code}`, area === "problem" ? keyOr(`code.${note.code}`, other) : other);
+    // What is not known yet, or has no reason but the couple's own answer, has words of its own.
+    const bare = note.code === "joint_return_not_before" && note.params.day === null ? "open"
+      : note.code === "joint_return_not_open" && list(note.params.reasons).length === 0 ? "declined" : undefined;
+    if (bare) return t(keyOr(`${area}.${note.code}.${bare}`, general));
     // Some boxes of a form have their own sentence.
     const kind = documents.find((d) => d.id === note.params.document_id)?.kind;
     const key = keyOr(`${area}.${note.code}.${kind}.${String(note.params.box)}`, general);
@@ -312,6 +320,7 @@ export function makeWords(t: T, locale: string, { id, year, documents, interview
    *  because the usual ones point to parts of the checkup or ask for what the forms have. */
   const packetNote = (note: Note) => {
     const { pay_days: ahead, ...params } = note.params;
+    if (note.code === "first_year_choice_late" && params.extended) return fill("steps.late_choice_unless_extended", params);
     const text = say(keyOr(`packet_note.${note.code}`, "code.other") === "code.other" ? "note" : "packet_note", { code: note.code, params }, { year });
     if (!ahead) return text;
     const stubs = Object.entries(ahead as Record<string, string[]>).map(([stub, days]) => ({ name: paper(stub), value: payDays(note.code, days) }));

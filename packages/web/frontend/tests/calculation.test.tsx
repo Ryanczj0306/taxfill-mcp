@@ -79,6 +79,17 @@ test("the figures of a return in both languages: the result, the day it is due, 
   }
 });
 
+test("beside the due date stands the first day a return with a First-Year Choice can be sent, and Form 4868 while there is time", async () => {
+  for (const [day, passed] of [["2026-06-02", false], [null, false], ["2026-06-02", true]] as const) {
+    fake.paper.figures = { ...structuredClone(PAPER.calculation), due: { date: "2026-04-15", passed }, wait: { day } };
+    const page = await open("/calculation", "nav.calculation");
+    expect(await screen.findByText(new RegExp(`^${say(...(day ? ["joint.wait.day", { day: "Jun 2, 2026" }] : ["joint.wait.open", { next: 2026 }]) as [MessageKey, Params])}`))).toBeVisible();
+    expect(screen.queryAllByText(new RegExp(say("calc.wait_extension")))).toHaveLength(passed ? 0 : 1);
+    await clean();
+    page.unmount();
+  }
+});
+
 test("the steps are lines of the form, and lead to the result", () => {
   for (const { computed } of [PAPER.calculation, PAPER.calculation_nonresident]) {
     const main = computed!.form === "1040-NR" ? "f1040nr" : "f1040";

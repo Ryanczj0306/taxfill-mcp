@@ -10,6 +10,7 @@ from decimal import Decimal
 from typing import Any
 
 from taxfill_core import calc
+from taxfill_core.compute import joint_choice
 from taxfill_core.compute.common import SEPARATE, Work
 from taxfill_core.compute.engine import money
 from taxfill_core.compute.household import still_married, without_spouse
@@ -132,6 +133,9 @@ def _schedule_b(w: Work, interest: list[FactDocument], dividends: list[FactDocum
             w.s.tick(form, "7a.fincen.yes" if over else "7a.fincen.no")
         if over:
             w.note("fbar_due")  # line 7b also asks for the country
+            # "a resident alien under 26 U.S.C. 7701(b)": 31 CFR 1010.350(b)(2). The question leaves out the accounts of who is none.
+            for p in joint_choice.only_by_choice(w.facts.by_choice) if w.facts.by_choice is not None else ():
+                w.note("fbar_without_accounts_of", person=p)
         w.note("form_8938_not_checked")
     return None
 
@@ -400,21 +404,115 @@ def form_8960(s: Sheet, status: str, year: int, couple: Work | None = None) -> i
     if not done.magi_excess:
         s.blank(form, ["*"], [*rests, line(f, "11a")])
         return 0
-    for name, ref in zip(("1", "2", "5a"), rests, strict=True):
-        if s.amount(f, ref.line):
-            s.copy(form, name, f, ref.line)
+    return _fill_8960(s, done)
+
+
+def _fill_8960(s: Sheet, done: calc.NiitResult) -> int:
+    """Form 8960 with the figures of Form 1040."""
+    form, f = "f8960", "f1040"
+    for name, source in (("1", "2b"), ("2", "3b"), ("5a", "7a")):
+        if s.amount(f, source):
+            s.copy(form, name, f, source)
         else:
-            s.blank(form, [name], [ref])
+            s.blank(form, [name], [line(f, source)])
+    s.copy(form, "13", f, "11a")
+    return _finish_8960(s, done)
+
+
+def _finish_8960(s: Sheet, done: calc.NiitResult) -> int:
+    form = "f8960"
     if s.amount(form, "5a"):
         s.derive(form, "5d")
-    if form in s.forms:
+    if any(s.amount(form, name) for name in ("1", "2", "5a")):
         s.derive(form, "8")
     else:
-        s.put(form, "8", 0, "calculation", "not_due", [line(f, "9")])  # none in the total income
+        s.put(form, "8", 0, "calculation", "not_due", [line("f1040", "9")])  # none in the total income
     s.derive(form, "12")
-    s.copy(form, "13", f, "11a")
     s.put(form, "14", int(done.threshold), "law", "fixed_amount", (), [done.citation])
     s.derive(form, "15")
     s.derive(form, "16")
     s.put(form, "17", done.niit, "law", "net_investment_income_tax", [line(form, "16")], [done.citation])
     return s.copy("sched_2", "net_investment", form, "17") if done.niit else 0
+
+
+# ── two who chose to be residents ────────────────────────────────────────────
+def each_alone(w: Work) -> int:
+    """The same tax on a return by the choice of IRC 6013(g) or (h), which does not reach it: without a second election, made on
+    Form 8960, "you'll be treated under the default method as married filing separately" (Instructions for Form 8960 (2025), pp. 2-3).
+    Each has their own income and $125,000. A nonresident is not under this tax (IRC 1411(e)(1)); who was a resident for a part of
+    the year is for that part alone. No text says how an account of both is split: half each is the reading here."""
+    s, f, choice = w.s, "f1040", w.facts.by_choice
+    rests = [line(f, name) for name in ("2b", "3b", "7a", "11a")]
+    total = sum(s.amount(f, ref.line) for ref in rests[:3])
+    sold = w.joint and bool(w.docs("1099-B") or any(w.dollars(q) for q in _CARRYOVER))
+    alone: dict[str, tuple[dict[str, int], calc.NiitResult]] = {}
+    for p in w.people:
+        if p in joint_choice.only_by_choice(choice):
+            continue
+        own = _own_income(w, p)
+        if sold:  # whose gain it was is not worked out: all of it counts for each, to see whether anything hangs on it
+            own["5a"] = max(0, s.amount(f, "7a"))
+        alone[p] = own, calc.niit(own["1"] + own["2"] + own["5a"], own["13"], SEPARATE, w.year)
+    due = [p for p, (_, done) in alone.items() if done.niit]
+    together = calc.niit(total, s.amount(f, "11a"), w.status, w.year) if w.joint else None
+    # With (g) it is made "for the first taxable year ... in which the United States taxpayer is subject to tax under section 1411 ...
+    # without regard to the effect of the section 6013(g) election", and then goes on: 26 CFR 1.1411-2(a)(2)(iii)(B)(2). Only one of an
+    # earlier year can hold where nobody owes the tax alone.
+    may = bool(due) or choice.section == "h" or choice.in_force
+    if together is not None and may and sum(done.niit for _, done in alone.values()) != together.niit:
+        elected = w.need(joint_choice.TOGETHER)
+        if elected:
+            w.note("investment_tax_election_goes_on" if choice.section == "g" else "investment_tax_election_made")
+            tax = _fill_8960(s, together)
+            s.tick("f8960", f"elections.section_6013{choice.section}")
+            return tax
+        if elected is None:
+            return 0
+    if due and (len(due) > 1 or sold or choice.own[due[0]].status != "resident" or w.joint and s.amount(f, "10")):
+        w.refuse("investment_tax_of_each_not_covered", people=due)
+        return 0
+    over = [p for p, (_, done) in alone.items() if done.magi_excess]
+    if not due:
+        s.blank("sched_2", ["net_investment"], rests)
+    if len(over) != 1 or sold or choice.own[over[0]].status != "resident":
+        s.blank("f8960", ["*"], rests)
+        if over:  # "Attach Form 8960 to your return if your [MAGI] is greater than the applicable threshold amount", tax or none
+            w.note("investment_tax_form_of_each", people=over)
+        return 0
+    own, done = alone[over[0]]
+    if not w.joint:
+        return _fill_8960(s, done)
+    for name in ("1", "2", "5a"):
+        if own[name]:
+            s.put("f8960", name, own[name], "document", "own_share", _own_boxes(w, over[0], name))
+        else:
+            s.blank("f8960", [name], [rests[("1", "2", "5a").index(name)]])
+    s.put("f8960", "13", own["13"], "document", "own_share", [ref for name in ("1a", "1", "2", "5a") for ref in _own_boxes(w, over[0], name)])
+    w.note("investment_tax_each_alone", person=over[0])
+    return _finish_8960(s, done)
+
+
+# By line of Form 8960, and Form 1040 line 1a: where one spouse's own income stands.
+_OWN = {"1a": ("W-2", ("1",)), "1": ("1099-INT", ("1", "3")), "2": ("1099-DIV", ("1a",)), "5a": ("1099-DIV", ("2a",))}
+
+
+def _own_documents(w: Work, person: str, name: str) -> dict[tuple[str, str], Decimal]:
+    kind, names = _OWN[name]
+    out = boxes(w.docs(kind, person), *names)
+    return {**out, **{key: amount / 2 for key, amount in boxes(w.docs(kind, "joint"), *names).items()}}
+
+
+def _own_boxes(w: Work, person: str, name: str) -> list[Any]:
+    paid = [answer(f"{person}.foreign_pay")] if name == "1a" and w.dollars("foreign_pay", person) else []
+    return [box(*key) for key in _own_documents(w, person, name)] + paid
+
+
+def _own_income(w: Work, person: str) -> dict[str, int]:
+    """One spouse's lines of Form 8960. On line 13 no deduction from income is taken off, because nobody has said whose it is."""
+    s, f = w.s, "f1040"
+    if not w.joint:
+        return {"1": s.amount(f, "2b"), "2": s.amount(f, "3b"), "5a": s.amount(f, "7a"), "13": s.amount(f, "11a")}
+    exact = {name: sum(_own_documents(w, person, name).values(), Decimal(0)) for name in _OWN}
+    exact["1a"] += w.dollars("foreign_pay", person)
+    out = {name: calc.irs_round(amount) for name, amount in exact.items()}
+    return {**out, "13": calc.irs_round(sum(exact.values(), Decimal(0))) - (w.exempt if person == "taxpayer" else 0)}

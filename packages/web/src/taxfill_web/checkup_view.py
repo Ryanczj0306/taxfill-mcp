@@ -27,6 +27,7 @@ from taxfill_core.checkup import (
     Unable,
 )
 from taxfill_core.compute.codes import REFUSED_FOR
+from taxfill_core.compute.joint_choice import COUNTRY
 from taxfill_core.compute.lines import count_lines as counted
 from taxfill_core.compute.models import STATUS_OF_BOX, ComputedReturn, Note, Problem, Ref, Source
 from taxfill_core.compute.questions import ITEMIZED
@@ -41,7 +42,7 @@ from taxfill_core.read_return import BLOCKING_CODES, COUNT_LINES, KEY_LINES, MAI
 from taxfill_core.return_answers import FILING_STATUS, ReturnQuestion, ReturnQuestions
 from taxfill_core.schemas.profile import Profile
 from taxfill_core.statescope import state_scope
-from taxfill_web.countries import code_of
+from taxfill_web.countries import COUNTRIES, code_of
 from taxfill_web.errors import ApiError
 from taxfill_web.questions import BY_KEY
 
@@ -212,11 +213,23 @@ def preview(read: FiledReturn) -> dict[str, Any]:
 
 
 # ── the questions ────────────────────────────────────────────────────────────
+def control_of(id_: str, control: str) -> str:
+    """Core takes the name of a country in words. The page has a list, and sends and gets its code."""
+    return "country" if id_ == COUNTRY else control
+
+
+def from_code(id_: str, value: Any) -> Any:
+    """The way back, for core. What is no code goes through as it is."""
+    return COUNTRIES.get(value, value) if id_ == COUNTRY and isinstance(value, str) else value
+
+
 def _question(q: ReturnQuestion) -> dict[str, Any]:
     out = q.model_dump(mode="json", exclude={"treaty", "year", "problem", "note", "variant", "amount"})
     for name in ("year", "problem", "note", "variant", "amount"):
         if getattr(q, name) is not None:
             out[name] = getattr(q, name)
+    if q.id == COUNTRY:
+        out |= {"control": control_of(q.id, q.control), "value": code_of(q.value) if q.value else None}
     if q.treaty is not None:
         out["treaty"] = {"country": code_of(q.treaty.country), "citations": _cited([q.treaty.citation])}
     return out
@@ -534,7 +547,8 @@ def checkup(result: Checkup, record: FiledRecord, given: FiledReturn, facts: Che
             "conditions": check.conditions, "filed_status": check.filed_status, "expected_status": check.expected_status,
             "status_answers": check.status_answers, "statement": check.statement, "test_met_on": _day(check.test_met_on),
             "choice_closed": None if check.choice_closed is None else _said(check.choice_closed),
-            "joint_choice_until": _day(check.joint_choice_until), "education_credit": money(check.education_credit),
+            "joint_choice_until": _day(check.joint_choice_until), "joint_reasons": check.joint_reasons,
+            "by_choice": check.by_choice, "education_credit": money(check.education_credit),
             "problems": [problem(p) for p in check.problems], "citations": _cited(check.citations)},
         "document_checks": [{
             "check": c.check, "code": c.code, "params": _params(c.params), "lines": _refs(c.lines), "boxes": _refs(c.boxes),

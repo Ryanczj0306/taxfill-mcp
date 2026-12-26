@@ -613,9 +613,9 @@ def test_a_first_year_choice_that_comes_late():
         return found[0] if found else None
     april, may, december = date(2026, 4, 15), date(2026, 5, 20), date(2026, 12, 24)
     assert late(april) is None and late(december, ARRIVAL) is None
-    assert late(may) == {"due": "2026-04-15", "sure": False}        # an extension that nobody has told of
+    assert late(may) == {"due": "2026-04-15", "sure": False, "extended": "2026-10-15"}        # an extension that nobody has told of
     assert late(may, extended=True) is None and late(date(2026, 10, 16), extended=True, disaster=False)["due"] == "2026-10-15"
-    assert late(may, extended=False, abroad=False, disaster=False) == {"due": "2026-04-15", "sure": True}
+    assert late(may, extended=False, abroad=False, disaster=False) == {"due": "2026-04-15", "sure": True, "extended": None}
     # What the calculator was told of Form 4868 counts too.
     assert late(may, with_papers(given, extension="none"), abroad=False, disaster=False)["sure"]
     assert late(may, with_papers(given, extension="$90 with Form 4868", extension_paid=90)) is None
@@ -1084,6 +1084,12 @@ def everything():
         yield steps(what, outcome, paid_online=on, deposit=on, today=today, **place, **first)
 
 
+# What only the joint return by choice has: test_packet_joint.py.
+OF_A_CHOICE = set("""wait_to_send ask_for_more_time efile_not_settled amend_later_years after_the_choice revoke_choice_by
+    joint_choice_by""".split())
+VALUES_OF_A_CHOICE = {"section": {"g", "h"}, "paper_only.why": {"form_w7"}, "reasons": {"too_early"}}
+
+
 def test_every_code_comes_up_as_declared():
     seen, values = set(), {name: set() for name in STEP_VALUES}
     for done in everything():
@@ -1103,7 +1109,8 @@ def test_every_code_comes_up_as_declared():
         if not {"not_for_filing", "finish_first"} & set(found):
             instead = [s for s in done.mail if s.code == "look_up_address" and s.params["why"] != "territory"]
             assert ("mail_to" in found) + len(instead) == 1
-    assert seen == set(STEP_CODES) and {name: set(known) for name, known in STEP_VALUES.items()} == values
+    assert seen == STEP_CODES.keys() - OF_A_CHOICE
+    assert values == {name: set(known) - VALUES_OF_A_CHOICE.get(name, set()) for name, known in STEP_VALUES.items()}
 
 
 def test_a_packet_that_is_not_to_be_filed():

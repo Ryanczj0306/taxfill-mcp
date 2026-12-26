@@ -119,7 +119,7 @@ export const checkup = {
   "problem.left_before_year_end":
     "Your time in the US seems to end on {last_day}. Your tax residency may have ended then too, which splits the year. TaxFill does not work that out. A tax professional can help.",
   "problem.section_6013_election_not_covered":
-    "By what is entered here, you and your spouse chose to have a nonresident spouse treated as a tax resident (section 6013). TaxFill does not work out a return with that choice.",
+    "Another program recorded here that you and your spouse chose to be treated as tax residents (section 6013). The record does not say which kind of choice it was, so TaxFill cannot work with it.",
   "problem.joint_statement_unknown":
     "It is not known whether this joint return, or one of an earlier year, had the signed statement that a couple needs when one spouse was not a tax resident for all of the year. Without the answer there is no figure.",
   "problem.filing_status_not_covered":
@@ -137,7 +137,7 @@ export const checkup = {
   "problem.child_elsewhere_not_covered":
     "{person} did not live with you for more than half of the year. Rules for parents who live apart may apply, and TaxFill does not work them out.",
   "problem.spouse_not_resident_all_year":
-    "Your spouse was not a tax resident for all of the year. A joint return then needs a special choice that TaxFill does not work out.",
+    "Your spouse was not a tax resident for all of the year. A joint return then takes a choice that both of you make, and by what is entered here there is none.",
   "problem.community_property_not_covered":
     "In a community property state, each spouse or registered domestic partner can have to report half of the other’s pay. TaxFill does not work that split out.",
   "problem.itemizing_may_be_larger":
@@ -511,4 +511,51 @@ export const checkup = {
   "op.other": "Another step",
   "op.as_filed": "Taken over from the return you sent",
   "op.state_tax_limit_reduced": "The limit for state and local tax, lowered because of a high income",
+  "problem.cannot_be_divided":
+    "“{question}” was answered for both of you together. The figures without the joint return need it for each of you alone, and TaxFill does not divide it.",
+  "problem.foreign_tax_on_pay_not_covered":
+    "Another country taxes pay for work abroad ({person}). Relief for that takes Form 1116 or Form 2555, which TaxFill does not work out, so there is no figure for this return. TaxFill does not check either whether a treaty helps with this pay.",
+  "problem.other_foreign_income_not_covered":
+    "There is income from outside the US that TaxFill does not work out on this return ({person}).",
+  "problem.treaty_residence_abroad_not_covered":
+    "One of you claims under a tax treaty to be a resident of another country. With the choice of a joint return, neither of you can do that. The two do not go together. TaxFill does not check whether another article of a treaty would still help.",
+  "problem.joint_choice_after_death_not_covered":
+    "Your spouse has died, and a joint return by choice would be needed. If a choice of an earlier year was in force, it still holds for the year of the death. Whoever acts for your spouse signs in your spouse’s place. TaxFill does not work out either case. Ask a tax professional.",
+  "problem.investment_tax_of_each_not_covered":
+    "The Net investment income tax counts each of you alone on this return. By your amounts it is due ({people}), and TaxFill does not work it out for this case.",
+  "note.joint_return_not_before":
+    "A return with a First-Year Choice can be sent on {day} at the earliest, if the stay in the US goes on without a break until then.",
+  "note.joint_return_not_before.open":
+    "A return with a First-Year Choice can be sent only after the day test for the following year is met. That day is not known yet.",
+  "note.joint_return_not_open": "A joint return is not open here. {reasons}",
+  "note.joint_return_not_open.declined":
+    "At least one of you does not choose the joint return, so these figures are for a separate return.",
+  "note.joint_choice_name_not_settled":
+    "The name beside the box on Form 1040 here: {names}. The instructions for Form 1040 and Publication 519 differ about whose name goes there when one of you is still a nonresident and the other became a resident during the year. The tax is the same either way.",
+  "note.foreign_pay_exclusion_not_checked":
+    "The pay for work abroad counts in full here. Someone who lived and worked abroad long enough can sometimes leave out part of it, with Form 2555. TaxFill does not check that.",
+  "note.spouse_treaty_not_checked":
+    "Your spouse was in the US with a student or exchange status. A tax treaty could exempt some of that pay on a joint return too. TaxFill works out a treaty only for you, not for your spouse.",
+  "note.fbar_without_accounts_of":
+    "For the FBAR (FinCEN Form 114), the accounts abroad that belong to {person} alone do not count here. That report is for US citizens and for residents by the usual tests, and this choice makes nobody a resident for it.",
+  "note.investment_tax_each_alone":
+    "The choice of a joint return does not reach the Net investment income tax (Form 8960). Each of you is counted alone, and the form here is for one of you: {person}.",
+  "note.investment_tax_form_of_each":
+    "No Net investment income tax is due. But by the income, Form 8960 still goes with the return ({people}), and TaxFill does not fill it in for this case.",
+  "note.investment_tax_election_made":
+    "You both also chose to be taken together as residents for the Net investment income tax. That choice is made on Form 8960.",
+  "note.investment_tax_election_goes_on":
+    "You both also chose to be taken together as residents for the Net investment income tax. That choice is made on Form 8960 and goes on in later years.",
+  "note.joint_accounts_halved": "Each amount on a document in both names is split in half between the two of you.",
+  "note.dependents_with_the_taxpayer": "Your dependents are on your own return here, not on your spouse’s.",
+  "note.foreign_pay_taken_as_before_the_move":
+    "The pay for work abroad is taken to be from before becoming a tax resident, so it is left out here ({person}).",
+  "note.extension_payment_left_out":
+    "The {amount} paid with the extension is left out here, because nothing says which of you it belongs to.",
+  "note.choice_can_be_ended_until":
+    "Either of you can end the choice for this year until {date}, including that day. IRS Publication 519 names this day. The regulation speaks of the due date with an extension, which would be {extended}. Once it has ended, neither of you can make it again.",
+  "note.foreign_accounts_left_out": "The questions about accounts abroad are left out here ({person}). No tax depends on them.",
+  "note.foreign_accounts_not_divided":
+    "Your answer about accounts abroad is for both of you, and it stands on each return here. No tax depends on it.",
+  "op.own_share": "The part that belongs to one of you",
 } as const;

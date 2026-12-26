@@ -335,13 +335,13 @@ could still make a nonresident a resident. The trips go to the engine as days (`
 student or scholar period count in a year that has both, and the residency start and the 31 days in a row are looked for
 on days spent here. Someone whose days end before December 31 and who is no resident in the next year gets
 `left_before_year_end`: still `resident`, but the page does not call it a full year. `dual_status` is its own outcome
-with `supported` false and `limits`, the bounds of what TaxFill prepares. Codes that start with `election_` or
-`first_year_choice` describe possible choices; no answer records one. `form_8843` beside `spouse` says whose days are left
+with `supported` false and `limits`, the bounds of what TaxFill prepares. Codes that start with
+`first_year_choice` describe a possible choice; no answer records one. What a couple can choose together is `joint` (below). `form_8843` beside `spouse` says whose days are left
 out because of a visa, by when and where to: as in `FormsView`, null when nobody's.
 
-A year's `filed_forms` of `1040_with_6013_election` is a choice that goes on (Pub. 519, ch. 1). While it stands the result
-is `undetermined` without a form, first reason `section_6013_election_continues`: both spouses count as residents, which
-TaxFill does not work out. In a checkup, `dual_status` is not shown as "not supported": Results works out a simple split
+A year's `filed_forms` of `1040_with_6013_election` is a choice that may go on (Pub. 519, ch. 1). While it stands the result
+of the residency page is `undetermined` without a form, first reason `section_6013_election_continues`. The calculator does not
+take it for granted: it asks the couple (`earlier_joint_choice`) and works the return ("The joint return by choice"). In a checkup, `dual_status` is not shown as "not supported": Results works out a simple split
 year, but TaxFill fills in no forms for it.
 
 The backend exports its lists of question ids, options, reason codes and `handled_later` as constants, so that a test
@@ -402,14 +402,16 @@ document boxes keep cents until the line that adds them.
 # compute_return.py
 compute_return(facts: ReturnFacts) -> ComputedReturn        # raises OutOfScope(problems=[Problem])
 facts_from_workspace(ws, *, today=None, sent=None) -> FactsResult   # facts, or None with every problem; scope_id; offered,
-                                                            # the keys of questions that may stay open; first_year_choice.
-                                                            # sent: (main form, day or None) of a return that was sent
+                                                            # the keys of questions that may stay open; first_year_choice;
+                                                            # joint: JointChoice|None. sent: joint_choice.Sent(form,
+                                                            # filed_on, statement) of a return that was sent
+compare_choice(ws, *, today=None, sent=None) -> ChoiceComparison|None    # the returns with the choice of a couple and without it
 likely_lines(ws, *, today=None) -> frozenset[(form, line)]  # where the facts on record make an amount likely
 all_questions() -> {id: Question}, read_answer(question, value)
 PROBLEM_CODES, NOTE_CODES                                   # every code; each needs a text
 Problem:       code, params, kind "missing"|"unknown"|"out_of_scope"
 ReturnFacts:   year, form "1040"|"1040-NR", filing_status, residency Residency, documents [FactDocument], dependents,
-               answers {"taxpayer.blind": value}, unknown ["taxpayer.blind"], notes [Note]
+               answers {"taxpayer.blind": value}, unknown ["taxpayer.blind"], notes [Note], by_choice ByChoice|None
 Residency:     status "resident"|"nonresident"|"dual_status", starting_date, citizen, country, statuses_in_year, result
 ComputedReturn: year, form, filing_status, scope_id, forms {form_key: {line: Line}}, boxes {form_key: [checkbox line]},
                entries {form_key: {line: text}} (dates, a country, a treaty article, the rate of a Schedule NEC column),
@@ -456,7 +458,8 @@ Checkup:       year, form_check, document_checks [DocumentCheck], arithmetic [Ar
 FormCheck:     code, filed, expected, residency, conditions [code], filed_status, expected_status, status_answers
                [question key] (what keeps out the status on the return), statement (the filed return needed the signed
                statement of section 6013), test_met_on (no return with the First-Year Choice before this day),
-               joint_choice_until (beside `joint_return_without_statement`), education_credit (the
+               joint_choice_until (beside `joint_return_without_statement`), joint_reasons [code] (why no choice is open),
+               by_choice "g"|"h"|None (the new figures rest on that choice), education_credit (the
                amount beside `education_credit_not_open`), problems, citations
 DocumentCheck: check, code, params, lines, boxes, not_entered, as_filed, documents, difference, hints [Hint(code, params)],
                confirm, citations
@@ -466,7 +469,7 @@ FicaCheck:     code|None (why there is nothing to look at: FICA_NOT_CHECKED), pa
                repaid, amount (what is still open; the three are empty while a finding is), route, citations
 FicaFinding:   document_id, code, params, exempt [Period], due [Period] (the rest of the time worked), social_security,
                medicare, additional_medicare, withheld (in the exempt time), repaid, amount (still open), at_most, conditions
-CheckupFacts:  facts|None, problems, offered, residency, residency_problems, documents, statuses, jobs, spouse,
+CheckupFacts:  facts|None, problems, offered, joint JointChoice|None, residency, residency_problems, documents, statuses, jobs, spouse,
                spouse_us_person (a citizen or a green card), married, choice_continues, first_year_choice (as far as the
                return that was sent leaves it open), choice_sent "made"|"closed"|"too_early"|"not_open"|"not_recorded"|None
                (what that return did about it)
@@ -819,6 +822,81 @@ Rules
   `social_security_withheld_while_exempt`, `first_year_choice_available`, `first_year_choice_statement_needed`,
   `dual_status_paper_only`, `dual_status_statement_withholding {amount}` ("Stmt" and the amount beside line 25d).
 
+#### The joint return by choice (`compute/joint_choice.py`, `joint_compare.py`)
+
+A married couple of whom at least one was no resident for the whole year can file jointly only by a choice of both to be treated as residents
+all year: IRC 6013(g) and (h), Pub. 519 (2025) ch. 1, pp. 11-14. The hand cases and the rules behind every line are in
+`packages/core/tests/data/hand_cases_joint_choice/`. **Nobody's choice is made here**: nothing is preselected, no order means
+anything, and no text says that one way is better.
+
+```
+JointChoice:   state "not_needed"|"open"|"in_force"|"not_open"|"not_settled", sides [Side] (taxpayer, spouse), options [JointOption],
+               reasons [code], problems [Problem] (with not_settled)
+Side:          person, residency, january_1, december_31 "resident"|"nonresident"|None (before any choice), first_year FirstYear|None,
+               family_alone (days are left out as those of the family of somebody who was no exempt individual then), problems
+FirstYear:     start (first of 31 days in a row, and the first day of residency), end_of_31_days, present_until, absences_counted
+               [day], met, day, days_needed, days_next_year, counted_to
+JointOption:   section "g"|"h", first_year_choices [person], names [person] (beside the box of Form 1040), met, day
+ByChoice:      section, in_force, names, own {person: Residency} (without the choice), first_year {person: FirstYear}, met, day
+ChoiceComparison: joint, option (the way the joint figures are worked with), ways [Way], extension WithTheExtension|None
+Way:           way "joint_by_choice"|"separate_by_choice"|"without_choice", returns [WayReturn], problems, notes, tax|None, back|None
+WayReturn:     person "both"|"taxpayer"|"spouse", computed ComputedReturn|None, why "no_income"|None
+WithTheExtension: tax, paid, to_pay
+```
+
+- **One source.** `FactsResult.joint` and `CheckupFacts.joint` say which choice is open, from the residency of both as
+  `residence.settle` finds it. None: not married for the year. `open` has every way in `options`: (g) with one nonresident on
+  December 31, (h) with two residents then, and each once more with the First-Year Choices that change that. `not_settled`: the
+  residency of one of them is open, or an earlier return is recorded and nobody has said what became of its choice; no way is offered.
+- **`reasons`** of `not_open`: `nobody_a_resident` (both nonresidents on December 31, and no First-Year Choice can change it),
+  `choice_ended`, `choice_used` (once in a lifetime for (h); also with another spouse, by the regulations; the Code speaks of
+  "such two individuals"), `choice_rests` (a (g) choice is suspended in a year in which neither is a citizen or resident),
+  `spouse_died` (a choice for or after the year of a death is not worked here; one in force holds for the year of the death, 26 CFR
+  1.6013-6(b)(2), which is not worked either: `joint_choice_after_death_not_covered`), `first_year_choice_closed` (resident in the year before), and about a return that was sent
+  `first_year_choice_not_made` and `sent_before_the_day`: who fails the rules of the First-Year Choice files as a nonresident, but for
+  clear and convincing evidence of steps taken in time (26 CFR 301.7701(b)-4(c)(3)(v), (vi)). That is said, and nothing is worked.
+- **`Side.family_alone`**: the days of a family are left out only while the visa is "derived from and dependent on" that of an exempt
+  individual (26 CFR 301.7701(b)-3(b)(8)). What holds for other days is not said there, so the day test stays as it is and the page
+  names the doubt.
+- **`day`**: a return with a First-Year Choice cannot be sent before the test for the next year is met. `met` false and a
+  `day`: the first day if the person stays here without a break. `met` false without a day: not known. The figures are worked
+  all the same, with the note `joint_return_not_before {day}`. Until then Form 4868 keeps the time (`extension`).
+- **Questions**, in `return_answers`: `joint_choice` of each spouse ("choose", "do_not_choose"); `earlier_joint_choice`
+  ("none", "g_in_force", "g_ended", "h_used", "g_ended_and_h_used", of the two in any marriage); `first_year_choice` and
+  `first_year_choice_last_year`, now of the spouse too. On the return by choice only: `treaty_residence_abroad` (one of them is a
+  resident of another country under a treaty), of each `foreign_pay` (money: pay for work abroad from January 1 to December 31 that
+  is on no Form W-2, in dollars), `foreign_pay_taxed` (another country took tax from it) and `other_foreign_income`; and
+  `investment_tax_together` where it changes the tax. For the comparison only: `country_of_citizenship` of the spouse (words)
+  and `mortgage_within_separate_limit` (is all of the interest deductible with half of the limit too?).
+- **With the choice** `facts.residency` is a resident's, `facts.by_choice` has the rest, `form` is "1040" and the scopes of residents
+  work it. The box `filing_status.nra_spouse_election` of `f1040` is ticked by the calculator; the names beside it
+  (`filing_status.nra_spouse_name`) and the statement are for the paper: `names`, `section`, `own` and `first_year` have what they
+  need. `in_force`: no new statement, but the box and the names again. A choice in force also holds on separate Forms 1040.
+- **Without it**, or with one "do not choose", the joint status falls away. Where one status is left the return has it, with the
+  note `joint_return_not_open {reasons}`; else `filing_status` is asked.
+- Refused on the return by choice: `treaty_residence_abroad_not_covered`, `foreign_tax_on_pay_not_covered {person}` (Forms 1116 and
+  2555 are not here), `other_foreign_income_not_covered {person}`, `investment_tax_of_each_not_covered {people}`.
+- **Net investment income tax**: the choice does not reach it. Each spouse counts alone with $125,000, and half of a joint account
+  is a reading, not a text. `investment_tax_together` is the second election on Form 8960, and is asked only when the tax
+  differs, and for a new (g) only if one of them alone owes it (26 CFR 1.1411-2(a)(2)(iii)(B)(2)). An amount of one spouse has the op `own_share`. Notes: `investment_tax_each_alone {person}`,
+  `investment_tax_form_of_each {people}` (each is over the amount, and nothing is filled in), `investment_tax_election_made` for (h),
+  `investment_tax_election_goes_on` for (g).
+- Other notes: `foreign_pay_exclusion_not_checked`, `joint_choice_name_not_settled {names}` ((g) with one dual-status spouse: two
+  official texts name different people), `spouse_treaty_not_checked`, `fbar_without_accounts_of {person}`: a resident by the choice of
+  the couple alone is none "under 26 U.S.C. 7701(b)" (31 CFR 1010.350(b)(2)), so `foreign_accounts_over_10000` leaves out what
+  belongs to that person alone (variants `only_taxpayer`, `only_spouse`).
+- **`compare_choice`** (with `sent=checkup.return_sent(ws)`, as `known_facts` has it) works while a choice is open or in force, also before anybody has decided. `tax` is the total tax of the returns of
+  a way, `back` the refunds less what is owed (below zero: to pay). A way with `problems` has neither; a return of it that
+  could be worked is still there. Under a choice in force there are three ways, and "without_choice" is the year if the choice were
+  revoked, which ends (g) for good; it is there only while it still can be (`choice_can_be_ended_until {date, extended}`). `extension` is the tax "as if you were a nonresident alien for the entire year" (Pub. 519 (2025)
+  p. 11), beside the total payments expected (Form 4868, line 5); null once the return is due. What the couple told together and nobody can divide is `cannot_be_divided {question, person}`.
+  The notes of a way: `joint_accounts_halved`, `dependents_with_the_taxpayer`, `foreign_pay_taken_as_before_the_move {person}`,
+  `extension_payment_left_out {amount}`, `foreign_accounts_left_out {person}` (no Schedule B for them; no tax rests on it) and
+  `foreign_accounts_not_divided` (line 7a of Schedule B is the answer of both on each return). Show them. These returns are figures
+  and never go to the paper.
+- `return_questions` and `save_return_answer` with `compare=True` add the questions that only the comparison needs, with the note
+  `for_the_comparison` and `needed` false. A `Question` can have the control `words` (at most 60 characters).
+
 #### Tax year 2026, an estimate
 
 - **A line has the number printed on the form of its year**, in `forms`, in every `Ref` and in every param. Lines moved from 2025 to
@@ -956,13 +1034,18 @@ Rules
 - **A joint return with a nonresident.** It is open only with the choice of IRC 6013(g) or (h), which needs one spouse who is
   a citizen or resident at the end of the year and a signed statement. So when a filed joint Form 1040 has a spouse who
   was no resident all year, `history.joint_statement` is asked (`statement`), and until it is answered there is no expected
-  form and no figure (`joint_statement_unknown`). With "yes", or a choice made in an earlier year and not ended
-  (`CheckupFacts.choice_continues`), both are residents: such a return is not judged (`joint_choice_not_covered`,
-  `section_6013_election_not_covered`). With "no" the condition is `joint_return_without_statement`, and `joint_choice_until`
-  is the last day on which the couple can, in general, still make the choice on an amended joint return (Pub. 519 (2025) pp.
-  12-13; empty while the day the return was sent is not known). When neither spouse was
-  a citizen or resident, no statement helps: `joint_return_of_two_nonresidents`, and nothing is asked. The draft of both is
-  `joint_return_not_open`, never the rule that keeps a valid joint return from being split after the due date.
+  form and no figure (`joint_statement_unknown`). With "yes" both have chosen, and a choice of an earlier year that is in force
+  needs no statement: the return of two residents is worked and compared (`by_choice`). With "no" the condition is
+  `joint_return_without_statement`: both are asked `joint_choice`, the new figures are those of the way they take, and the draft of
+  the joint one names the statement in its explanation. `joint_choice_until` is the last day on which the couple can, in general,
+  still make the choice on an amended joint return (26 CFR 1.6013-6(a)(4); Pub. 519 (2025) pp. 12-13; three years from the day
+  the return counts as filed or two from a payment). It is not moved from a weekend, because no text says that it is. Empty while the
+  day the return was sent is not known. No choice open: `joint_return_of_two_nonresidents` (and nothing is asked),
+  `joint_choice_closed` (used, ended, or a death) or `joint_choice_not_settled` (it takes a First-Year Choice that this return
+  did not or could not make), with `joint_reasons`. The draft of separate returns is `joint_return_not_open`, never the rule that
+  keeps a valid joint return from being split after the due date. Where all documents are the taxpayer's, what is to be paid or
+  comes back (`still_open`) is given for their own return; else it is `separate_beside_joint`. While the residency of
+  one of them is not settled, `joint_choice_not_covered` and `section_6013_election_not_covered` remain.
 - **The First-Year Choice** is behind the person here, so the question is whether the return that was sent made it, and it is
   named only for a filed Form 1040 of a nonresident year: `first_year_choice_not_recorded` (open, and nobody has said),
   `first_year_choice_too_early` (sent before `test_met_on`), `first_year_choice_not_open` (said to be made, and the days do not
@@ -1024,6 +1107,8 @@ Rules
   amount and no other. The text must say "seems". When no single amount fits, the reason stays `lines_not_given`.
 - A line the correct return leaves blank follows from its inputs like any other (`not_due`): a credit claimed on too low an
   income is a consequence. `not_in_facts` is only for a line the calculator never works on.
+- Pay for work abroad on a joint return by choice: left off it is `foreign_pay_left_out {amount, questions}`; on it, the hint of the
+  check of the wages is `foreign_pay_on_return {amount}`.
 - **A schedule that is not entered** is `form_not_given {form}` only when the return can have had it: the line that takes its
   amount from there has one, or nobody looked at that line. A blank line says that there was none, as do the standard
   deduction on line 12e and, for Schedule B, no more than $1,500 on lines 2b and 3b and no account abroad. Then nothing is
@@ -1311,6 +1396,7 @@ Two addresses are for a page that needs one thing from another (`lib/router.tsx`
 | `POST /api/blanks` `{forms}` | 204; downloads official IRS blanks for `blank_needed`, only after the person agrees. It waits at most 10 seconds for an answer of the IRS, tries a few times, and stops at the first form that no connection could be made for. 503 `blank_unavailable` names the `forms` still missing |
 | `GET /api/returns/{id}/return-questions` | `{"revision", "questions": [ReturnQuestion], "elsewhere": [...], "problems": [...]}` |
 | `PUT /api/returns/{id}/return-answers` `{question, person, state, value?, revision}` | as GET |
+| `GET /api/returns/{id}/joint-choice` | `JointChoiceView`, for every kind; saves nothing |
 | `GET /api/returns/{id}/checkup` | `CheckupView` |
 | `POST /api/returns/{id}/checkup/amendment` | `AmendmentView`; computed on request, saved nowhere |
 
@@ -1338,13 +1424,14 @@ would read is a link, and 409 `answers_damaged` when the answers or `meta.json` 
   `body.history.payments.N.paid_on`. `disaster_until`, the day that a notice of the IRS gave, counts only with `disaster` true and
   lies between April 16 after the tax year and December 31 of the year after that; another day is refused in the same way.
   Amounts about a document that was deleted are dropped with it.
-- `ReturnQuestion`: `{id, person, control: "yes_no" | "money" | "choice" | "items" | "amounts" | "date", options, state: "open" |
+- `ReturnQuestion`: `{id, person, control: "yes_no" | "money" | "choice" | "items" | "amounts" | "date" | "words" | "country", options, state: "open" |
   "unknown" | "answered", value, needed, optional, documents, year?, treaty?: {country, citations}, problem?:
   "facts_contradict" | "answer_not_readable", note?: "joint_return_needs_choice" | "joint_return_not_open" |
-  "head_of_household_not_open" | "used_on_return", variant?: "until_death" | "joint" | "own_child" | "other_child" |
-  "elsewhere" | "relative" | "own_child_unlisted" | "other_child_unlisted",
+  "head_of_household_not_open" | "used_on_return" | "for_the_comparison", variant?: "until_death" | "joint" | "own_child" | "other_child" |
+  "elsewhere" | "relative" | "own_child_unlisted" | "other_child_unlisted" | "joint_choice" |
+  "only_taxpayer" | "only_spouse" | "with_form_w7",
   amount?}`. `variant` is another wording (`until_death`: `resident_all_year` and `blind` of a spouse who died in the year; `joint`: what a
-  joint return counts for both; the next four: the rule that says who can list a dependent, for `can_be_claimed`;
+  joint return counts for both; `joint_choice`: `first_year_choice` of a couple that has chosen the joint return; `only_…`: of whom alone the accounts abroad count for the FBAR; `with_form_w7`: the number of a spouse can be applied for with the joint return; the next four: the rule that says who can list a dependent, for `can_be_claimed`;
   the last two: a child whom nobody can list, for `can_be_claimed` and `who_comes_first`;
   `own_child` also with `lived_all_year` of a surviving spouse's child), `amount` what the question compares with (`income_under_limit`). `person` is sent
   back as it is: a person, `dependent_N`, a document id, or
@@ -1358,7 +1445,7 @@ would read is a link, and 409 `answers_damaged` when the answers or `meta.json` 
   available. In a checkup that one is a `yes_no` about the return that was sent (`value` true or false; stored as "make" or
   "do_not_make"), and it is not there when Form 1040-NR was sent. `return_questions` and `save_return_answer` take
   `sent=False` for a return still to be made, where it stays a choice. Neither has a value before the person gives one. `filing_status` has a `note` about a joint return when a spouse
-  was no resident all year: it needs a choice that TaxFill does not work out, or, for two nonresidents, it is not open
+  was no resident all year: it needs the choice of both, or, for two nonresidents, it is not open
   and not among the options.
 - `elsewhere`: `{"place": "questionnaire", "code", "step", "question", "person", "year"?}` or `{"place": "documents",
   "code", ...}` with `document_id`, `documents`, `document_kind`, `owner`, `box` or `boxes`. A question that is in
@@ -1394,7 +1481,7 @@ explanation of an amendment.
   constants are in `checkup_view.py`.
 - `with_treaty` `{questions, recomputed, difference, code, still_open}` or null: the amounts if the person claims the treaty,
   where they are others than without it. `form_check.choice_closed` is `{code, params}` or null.
-- `form_check` has `statement`, `test_met_on`, `joint_choice_until` and `education_credit` for the sentences of its
+- `form_check` has `statement`, `test_met_on`, `joint_choice_until`, `joint_reasons`, `by_choice` and `education_credit` for the sentences of its
   conditions. `fica` has `code` and `params` when there was nothing to look at, and `withheld`, `repaid` and `amount`; each
   finding has these three too, and `due` beside `exempt`.
 - `totals`: `as_filed`, `irs_adjusted` and `recomputed` `{total_tax, total_payments, overpaid, applied, owed, penalty, outcome:
@@ -1603,7 +1690,7 @@ forms_revision(ws, *, today) -> (revision, figures)
 
 # filing_steps.py: what to do with the paper, as codes
 filing_steps(packet, *, stamp: Reviewed.stamp, outcome, state, foreign, paid_online, deposit, facts: CheckupFacts=None,
-             history: FilingHistory=None, today) -> FilingSteps      # STEP_CODES, STEP_VALUES
+             history: FilingHistory=None, extension: WithTheExtension=None, today) -> FilingSteps      # STEP_CODES, STEP_VALUES
 choice_too_late(packet, today) -> Step | None      # a First-Year Choice on a return that is sent late
 return_due(packet, today) -> Deadline;  checkup.days_of(filed, facts, history, today, computed, unsent=False) -> (calendar, [Deadline])
 ```
@@ -1719,6 +1806,84 @@ Rules
   forms with a figure that rests on a draft, of the form or of its instructions, while there is one) and `look_again`; and in
   `dates` the day the return is due.
 
+### The joint return by choice, on paper
+
+`Packet.facts.by_choice` decides all of it; every other packet is as before. Sources: Form 1040 p. 1; Instructions for Form 1040
+(2025) pp. 13-14; Pub. 519 (2025) ch. 1, pp. 10-14; 26 CFR 1.6013-6(a)(4), 1.6013-7 and 301.7701(b)-4(c)(3)(v); Instructions for
+Form W-7 (Rev. December 2024) pp. 5-6.
+
+- **Form 1040** has the box `filing_status.nra_spouse_election` and beside it `filing_status.nra_spouse_name`, a personal detail:
+  `spouse.full`, `taxpayer.full`, or `couple.full` for both. In 2026 the pair stands in the section "Other Information". There is no
+  "Dual-Status" anywhere, and no Form 1040-NR.
+- **Pages of our own**, in this order: `first_year_choice {year}` for each who makes that choice, signed by that person alone, then
+  `joint_choice {section: "g"|"h", year}`, signed by both. A choice in force has neither. `Statement.people` says whose page it
+  is: `["spouse"]`. Empty (every other return): the people who sign the return. So two pages can have the code `first_year_choice`,
+  and also `visa_types` and `exempt_years_statement`; tell them apart by `people`. For `review.json` two pages with one code are one item, as before.
+- **Form 8843** goes along for each of the two who left out days, by what each was without the choice. With both the sheets are
+  `f8843` (the taxpayer's) and `f8843_2` (the spouse's); with the spouse alone it is `f8843`. `Sheet.people[""]` says whose.
+- **Paper questions** that now come with `person` "spouse" too: `passport_country`, `other_citizenships`, `visa_on_last_day`,
+  `last_entry`, `days_present`, `days_excluded`, `school`, `program_director`, `teaching_institution`, `green_card_steps`,
+  `green_card_steps_explained`. The school of an F-2 or J-2 is that of the husband or wife, so it is asked once, of the other one,
+  and `at` has both sheets. New: `citizenship` (control `country`): what the spouse is a citizen of, if nobody has said.
+  `spouse_has_tax_id` is asked on this return too, then with the param `joint: true`.
+- **A spouse without a number**: the place on Form 1040 stays empty ("Leave the area of the SSN blank", Instructions for Form W-7
+  p. 5), the statement says that it is applied for, and `by_hand` has `form_w7 {people}` with no place: the person fills in Form W-7
+  and puts it in front of the return. Its place in the step `stack` is `before` the first sheet.
+- **`Personal.spouse_address`**: one line, only if the husband or wife lives at another address; each statement needs the address of both.
+  Empty: that of the return. It is asked for by `Statement.details` like every detail.
+- **Too early.** A return with a First-Year Choice cannot be sent before the test for the next year is met (`by_choice.met`). Until
+  then `file` and `amend` have the stamp reason `too_early`: the draft stamp stays whatever was checked.
+- **An amended return** that makes the choice (`amend`, not in force): the corrected Form 1040 has the box "Other" with the word
+  "Amended" also behind a Form 1040-X with figures, the statement goes along, and both sign Form 1040-X. `change_reason` is
+  not asked, because the draft begins with the reason.
+- **Steps** (`filing_steps`, with the new argument `extension: WithTheExtension | None`, from `compare_choice`):
+  - `wait_to_send {day, people}` in `mail`: not before this day; `day` null: not known yet. `people`: who makes the First-Year
+    Choice. Also beside `finish_first`, and in the steps of an estimate.
+  - `ask_for_more_time {by, until, tax, paid, to_pay, url}` after it: Form 4868 by `by`, which gives time until `until`, with the
+    tax as if a nonresident all year. `tax`, `paid` and `to_pay` are null without `extension`. Not once that day is over or the
+    person has said that there is an extension.
+  - `sign_statement {statement, people}`: one for each page, with the people of that page.
+  - `with_form_w7 {address}` has `needed` true and stands instead of `mail_to` and `private_delivery`; `paper_only.why` can be
+    `form_w7`: a return with an application for an ITIN cannot be sent electronically.
+  - `efile_not_settled {form}` instead of `efile_possible` while a statement of the choice goes along: no text read here says
+    whether that can be sent electronically; paper is safe.
+  - `after_the_choice {section, year}` in `keep`: (g) goes on in the years after `year`, with the box and the name again and no new
+    statement, until it ends; (h) was for `year` alone and cannot be made again.
+  - `revoke_choice_by {year, date, extended}` in `dates`, only for a (g) choice in force and only while that day is ahead: either of them can end it
+    for the year, and it cannot be made again. The Publication says the due date, the regulation the date with an extension.
+  - `joint_choice_by {date, passed}` in `dates`, of an amended return that makes the choice: the last day in general. Not moved from a
+    weekend, because no text says that it is.
+  - `amend_later_years {year}` in `mail`, of the same: a return that one of them has sent for a year after `year` has to be
+    amended too. Only once there can be one.
+
+### The joint return by choice, on the pages
+
+Nothing is picked before the couple says it, no way is recommended and no figure is called better. One component,
+`joint-choice.tsx`, says what the choice means on the page of the residency, above the questions, under the calculation and in
+the results of a checkup; its words are `i18n/*/joint-choice.ts`.
+
+- `conclusion.joint` (`GET /interview`): null for whoever is not married or needs no choice, else `{state: "not_settled" | "not_open" |
+  "open" | "in_force", options: [{section, first_year_choices, names, met, day}], reasons: [code], earlier: whether an earlier choice still holds is asked first,
+  family_alone: [person]}`. A couple to whom it is not open reads
+  the `reasons`, as `joint.reason.<code>`.
+- `JointChoiceView`: `{revision, year, joint, answers: {taxpayer, spouse}, question, option, made, ways: [{way, back, still, amounts, returns: [{person,
+  why, computed}], problems, notes}], extension}`. An answer is "choose", "do_not_choose", "unknown" or null; `question` is the key of the card
+  where the couple decides now. `amounts` are `income`, `adjusted`, `deductions`, `taxable`, `total_tax` and `payments` of all returns of a
+  way together, null while one of them cannot be worked out; `back` below zero is to pay. `still`: what is left of
+  `back` after the refund that came and what was paid (`checkup.left_after`), null without a sent return or where that is not known.
+  `made`: the return that was sent had the statement, so nobody is asked to choose. `extension` is `{tax, paid, to_pay}`.
+- The two cards `joint_choice` are always there while the choice is open, and `optional`. "I don't know" keeps everything as it is, and
+  the page says what is missing. Once both choose, a joint return is not asked for again under `filing_status`, and what only a return
+  without the choice rules out is no problem while something about the choice is still asked.
+- `/return-questions` also has what only the comparison needs, with the note `for_the_comparison`; the figures wait for none of it.
+  `country_of_citizenship` goes to the page with the control `country` and a code; core stores the name.
+- `form_check` has `joint_reasons` and `by_choice`. The notes `joint_return_not_before` without a `day` and `joint_return_not_open` without
+  `reasons` have words of their own, `.open` and `.declined`.
+- `FormsView.statements` have `people`: whose page it is and who signs it. An entry of `by_hand` has `people` where its sheets are each
+  about one person, the two Forms 8843 of a couple.
+- `POST /filing-steps` works the comparison out for a new return that is too early, so that `ask_for_more_time` has its amounts. The
+  stamp `too_early` is settled by nothing but time: the page leads to the steps and not to the forms.
+
 ### What the person has checked
 
 `review.json`, with the rules of `filed.json` (owner-only, schema, lock, atomic, revision, links refused, purged). It
@@ -1752,7 +1917,7 @@ digest of their words, so a changed one shows no `before`. Days that only go on 
 
 `stamp` is empty only when no cell is `open`, `changed`, `waits` or `failed`, no paper question is open (one that may stay
 empty is no reason), every needed `by_hand` entry is acknowledged, no check failed and the goal is `file` or `amend`. Else
-its reasons are `STAMP_REASONS`: `estimate`, `comparison`, `check_failed`, `not_checked`, `question_open`, `by_hand_open`,
+its reasons are `STAMP_REASONS`: `estimate`, `comparison`, `too_early`, `check_failed`, `not_checked`, `question_open`, `by_hand_open`,
 all that apply. A stamped export is always open to the person.
 
 **Which revision goes where.** The page holds one, `FormsView.revision`, which is `forms_revision(ws, today).revision`. The
@@ -1787,7 +1952,7 @@ pen with an amount go too. A `review.json` that cannot be read or opened is `rev
   return: `file`, `estimate` or null, nothing is worked out.
 - `CalculationView`: `{revision, year, goal, computed: {form, filing_status, outcome, forms, notes} or null, due:
   {date, passed} or null (the day the return and its tax are due, of an estimate too; `notes` are without those that the forms settle),
-  pay_ahead: a day or null (until when tax for the year of an estimate can be paid ahead, as in the step), questions_open, documents, count_lines, problems, elsewhere, form_8843}`.
+  pay_ahead: a day or null (until when tax for the year of an estimate can be paid ahead, as in the step), wait: null or {day: the first day a return with a First-Year Choice can be sent, or null}, questions_open, documents, count_lines, problems, elsewhere, form_8843}`.
 - `FormsView`: `{revision, figures, year, goal, goals, outcome, sheets: [{key, form, copy, role, sequence, pages, numbers, people, top}], cells:
   {sheet: [{line, kind, value, page, rects, state, source, statement?, before?, filed?}]}, blanks: {sheet: [{line, page, rects,
   why}]}, questions_open, by_hand, answers, statements, checks, not_checked, progress: {items, checked, changed, failed}, stamp:
@@ -1816,7 +1981,7 @@ pen with an amount go too. A `review.json` that cannot be read or opened is `rev
   - `answers`: `{key: value}` for every question that a cell or a statement rests on, so that a person confirms an answer
     they can see. Amounts are strings, days ISO, countries codes; a question without an answer has no entry. `statements`
     have `inputs`, the questions behind them.
-  - `notes` begin with `first_year_choice_late {due, sure}` when the return with that choice is late.
+  - `notes` begin with `first_year_choice_late {due, sure, extended}` when the return with that choice is late.
 - A **problem** of the kind `out_of_scope` has `because` where an answer or a document is the reason: `[{place: "questions",
   person, question} | {place: "questionnaire", step, person, question} | {place: "documents", document_id}]`
   (`REFUSED_FOR` in `compute/codes.py`).

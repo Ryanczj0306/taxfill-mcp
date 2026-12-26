@@ -21,7 +21,7 @@ const codes = fixture.codes as Record<string, Record<string, string[]>>;
 /** What the page has besides a code's params: the fields of the finding the code is on. */
 const BESIDE: Record<string, string[]> = {
   formcheck: ["filed", "expected", "last_day"],
-  "formcheck.condition": ["filed_status", "expected_status", "test_met_on", "education_credit"],
+  "formcheck.condition": ["filed_status", "expected_status", "test_met_on", "education_credit", "joint_reasons"],
   doccheck: ["difference"],
   fica: ["document_id"],
   deadline: ["amount_limit"],
@@ -31,7 +31,8 @@ const BESIDE: Record<string, string[]> = {
 const EXTRA: Record<string, RegExp> = {
   deadline: /\.(passed|unsure|ahead)$|^interest_from\.disaster$/,
   // the sentence of one box of one form, and of a box without a number, as on a pay stub
-  note: /^pay_days(\.(passed|none))?$/, // the pay days of a pay stub, behind its note
+  // the pay days of a pay stub, behind its note; a day that is not known, and a couple who did not choose
+  note: /^pay_days(\.(passed|none))?$|^joint_return_not_(before\.open|open\.declined)$/,
   problem: /^(document_box_missing|box_not_readable)\.[^.]+\.\w+$|\.(named|current|ytd)$/,
   diff: /^(other|follows\.(unchecked|too)|age_or_blindness\.hint|child_credit_used|(state_tax_limit_reduced|itemized_over_state_tax_limit)\.half|seems)$/,
 };
@@ -179,7 +180,7 @@ test("on a joint return the words name the spouse", () => {
   }
 });
 
-const CHOICES = ["treaty_exemption", "treaty_standard_deduction", "treaty_investment_rates", "first_year_choice", "foreign_tax_credit"];
+const CHOICES = ["treaty_exemption", "treaty_standard_deduction", "treaty_investment_rates", "first_year_choice", "foreign_tax_credit", "joint_choice"];
 
 test("an election or a treaty claim explains both sides evenly", () => {
   const twoWays = fixture.questions.filter((q) => q.options.some((o) => o.startsWith("do_not_"))).map((q) => q.id);

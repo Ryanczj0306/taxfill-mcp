@@ -8,6 +8,7 @@ import { gaps, leftEmpty, splitName, toPersonal, whyWrong } from "../src/compone
 import { LanguageProvider, translate, type MessageKey, type Params } from "../src/i18n";
 import type { Language } from "../src/lib/api";
 import type { FilingSteps, FormsView, Goal } from "../src/lib/forms";
+import { formatDate } from "../src/lib/format";
 import { navigate } from "../src/lib/router";
 import { ExportPage } from "../src/pages/export";
 import { StepsPage } from "../src/pages/export-steps";
@@ -95,9 +96,9 @@ const readable = (container: HTMLElement, name: string) => {
 // ── what is typed ────────────────────────────────────────────────────────────
 test("the body has what was typed, by its place, without the other kind of address", () => {
   const typed = { "taxpayer.first": "Quillon", "dependent_1.tax_id": "999-88-4588", "address.city": "Recife", "address.zip": "62704",
-    "address.foreign_country": "BR", "bank.kind": "", phone: " ", home_address: "12 Example Road" };
+    "address.foreign_country": "BR", "bank.kind": "", phone: " ", home_address: "12 Example Road", spouse_address: "7 Example Lane" };
   expect(toPersonal(typed, "abroad")).toEqual({
-    people: { taxpayer: { first: "Quillon" }, dependent_1: { tax_id: "999-88-4588" } }, address: { city: "Recife", foreign_country: "BR" }, home_address: "12 Example Road",
+    people: { taxpayer: { first: "Quillon" }, dependent_1: { tax_id: "999-88-4588" } }, address: { city: "Recife", foreign_country: "BR" }, home_address: "12 Example Road", spouse_address: "7 Example Lane",
   });
   expect(toPersonal(typed, "us").address).toEqual({ city: "Recife", zip: "62704" });
 });
@@ -303,6 +304,13 @@ test("a First-Year Choice that comes late is said with its last day", async () =
   const { container } = show(<StepsPage id="r_1" goal="file" />);
   await screen.findByText(/the last day was Apr 15, 2026/);
   readable(container, "a late choice");
+  cleanup();
+  // Nobody has said whether Form 4868 was sent.
+  const maybe = { ...late, params: { due: "2026-04-15", sure: false, extended: "2026-10-15" } };
+  steps = () => ({ status: 200, body: { ...owed, dates: [maybe, ...owed.dates] } });
+  const again = show(<StepsPage id="r_1" goal="file" />);
+  await screen.findByText(/If you did not send Form 4868, the last day was Apr 15, 2026.*the last day is Oct 15, 2026/);
+  readable(again.container, "a choice that may be late");
 });
 
 test("no address and no way to pay before the person has said where they live and how they pay", async () => {
@@ -346,6 +354,43 @@ test("a packet that is stamped has no steps for signing or mailing", async () =>
   expect(await screen.findByText(en("steps.draft.title"))).toBeVisible();
   for (const part of ["sign", "assemble", "mail", "keep"] as const) expect(screen.queryByRole("heading", { name: new RegExp(en(`steps.${part}`)) })).toBeNull();
   expect(screen.getByRole("link", { name: en("nav.export") })).toHaveAttribute("href", "#/returns/r_1/export?goal=file");
+});
+
+// ── the joint return by choice ──
+test.each(LANGUAGES)("in %s, a return that has to wait for the First-Year Choice says until when, and how to keep the time", async (language) => {
+  const t = say(language);
+  steps = () => ({ status: 200, body: fixture.steps_too_early });
+  const { container } = show(<StepsPage id="r_1" goal="file" />, language);
+  const early = (await screen.findByRole("heading", { name: `1. ${t("steps.early")}` })).closest("section")!;
+  const day = (iso: string) => formatDate(iso, language);
+  expect(early).toHaveTextContent(day("2026-06-02"));
+  expect(early).toHaveTextContent(t("paper_step.ask_for_more_time", { by: day("2026-04-15"), until: day("2026-10-15") }));
+  expect(early).toHaveTextContent(t("steps.extension_tax", { tax: "$9,880", paid: "$6,800", to_pay: "$3,080" }));
+  for (const part of ["sign", "assemble", "mail", "keep"] as const) expect(screen.queryByRole("heading", { name: new RegExp(t(`steps.${part}`)) })).toBeNull();
+  await clean(container);
+  readable(container, language);
+});
+
+test("with an application for a number all of it goes to one address, wherever the couple lives", async () => {
+  steps = () => ({ status: 200, body: fixture.steps_with_form_w7 });
+  const { container } = show(<StepsPage id="r_1" goal="file" />);
+  expect(await screen.findByText(en("steps.with_form_w7"))).toBeVisible();
+  expect(container).toHaveTextContent("ITIN Operation");
+  expect(container).not.toHaveTextContent(en("steps.address_waits"));
+  const stack = [...container.querySelectorAll("ol.list-decimal")][0]!;
+  expect(stack.firstElementChild).toHaveTextContent("Form W-7");
+  expect(container).toHaveTextContent(en("step_value.section.g"));
+});
+
+test.each(LANGUAGES)("in %s, a couple reads what each does by hand, and may give the address of the other", async (language) => {
+  const t = say(language);
+  const { container } = await showExport("forms_both_from_october", language);
+  expect(screen.getByText(t("stamp.too_early"))).toBeVisible();
+  expect(screen.queryByText(t("export.open.none"))).toBeNull();
+  expect(screen.getByText(t("export.hand.passport"))).toBeVisible();
+  expect(screen.getByLabelText(t("detail.spouse_address"))).toHaveAccessibleDescription(t("export.spouse_address.hint"));
+  await clean(container);
+  readable(container, language);
 });
 
 // ── after a change ───────────────────────────────────────────────────────────

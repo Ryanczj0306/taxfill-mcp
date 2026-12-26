@@ -4,8 +4,8 @@ import { keyOr, type MessageKey, type Params } from "./index";
 /** The words for one line of a return: `name`, and for a cell of a table its `column`. `{n}` is the row. */
 export type LineName = { name: MessageKey; column?: MessageKey; params: Params };
 
-// More than one page of these can be in a return: f8949_2, f8863_3.
-const COPIES = /^(f8949|f8863)_\d+$/;
+// More than one page of these can be in a return: f8949_2, f8863_3, f8843_2.
+const COPIES = /^(f8949|f8863|f8843)_\d+$/;
 // A line of these can be a row with columns: Schedule D "1a.d", Schedule NEC "2c.c" and "3a", Form 8949 "long_term.2.h".
 const TABLES = new Set(["f8949", "sched_d", "sched_nec"]);
 

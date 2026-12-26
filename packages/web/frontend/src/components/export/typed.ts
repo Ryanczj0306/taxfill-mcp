@@ -23,7 +23,7 @@ export function toPersonal(typed: Typed, where: Where): Personal {
   for (const [name, value] of Object.entries(typed)) {
     if (!value.trim() || !isAsked(name, where)) continue;
     const [owner = "", part] = name.split(".");
-    if (part === undefined) personal[owner as "home_address" | "phone" | "email"] = value;
+    if (part === undefined) personal[owner as "home_address" | "spouse_address" | "phone" | "email"] = value;
     else if (owner === "address") personal.address = { ...personal.address, [part]: value };
     else if (owner === "bank") personal.bank = { ...personal.bank, [part]: value };
     else personal.people = { ...personal.people, [owner]: { ...personal.people?.[owner], [part]: value } as Partial<PersonDetails> };
@@ -55,7 +55,7 @@ export function splitName(name: string | undefined): { first: string; last: stri
 }
 
 /** Most people have no PIN, and nobody has to give a phone number, an e-mail address or an account. */
-const MAY_BE_EMPTY = /^(phone|email|bank\..*|address\.(apt|foreign_province|foreign_postal)|.*\.ip_pin)$/;
+const MAY_BE_EMPTY = /^(spouse_address|phone|email|bank\..*|address\.(apt|foreign_province|foreign_postal)|.*\.ip_pin)$/;
 /** The details that a place on the paper takes, as `inputs` in taxfill_web/personal.py has them. */
 function takes({ what }: Blank): string[] {
   if (what === "couple.full") return ["taxpayer.first", "taxpayer.last"];

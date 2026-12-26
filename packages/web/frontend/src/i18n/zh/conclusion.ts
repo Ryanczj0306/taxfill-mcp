@@ -19,7 +19,7 @@ export const conclusion: Record<keyof typeof english, string> = {
     "目前的回答还不能确定 {year} 年该用哪种表。填到这一步，这很正常。在确定之前，TaxFill 不会指定表格，也不会显示金额。",
   "conclusion.choice_continues.title": "以前作的选择可能仍然有效",
   "conclusion.choice_continues.body":
-    "以前的报税表作过选择，把夫妻两人都当作税务居民（税法第 6013 条）。这个选择在以后的年度会一直有效，直到被终止或暂停，所以 {year} 年两个人都可能按税务居民报税。TaxFill 不支持作了这个选择的报税表，所以这里不说用哪种表。",
+    "以前的报税表作过选择，把夫妻两人都当作税务居民（税法第 6013 条）。这个选择在以后的年度会一直有效，直到被终止或暂停，所以 {year} 年两个人都可能按税务居民报税。它现在怎么样了，会在后面的问题里问。",
   "conclusion.missing": "还缺这些信息",
   "conclusion.missing_record": "还没有回答的",
   "conclusion.missing_year": "{name}（{years} 年）",
@@ -69,9 +69,6 @@ export const conclusion: Record<keyof typeof english, string> = {
   "choice.first_year_choice.next_met": "{next} 年到目前为止的天数，已经达到那一年的天数测试要求。",
   "choice.first_year_choice.days": "查看或填写 {next} 年的天数",
   "choice.first_year_choice.closed": "你已经交了 Form 1040-NR，{year} 年的首年选择（First-Year Choice）一般已经错过了。",
-  "choice.section_6013.title": "把非税务居民配偶当作税务居民",
-  "choice.section_6013.body":
-    "如果夫妻中有一方是美国公民或税务居民，可以选择让两个人 {year} 年全年都按税务居民处理，一起报税。这样两个人在全世界的收入都要在美国报税。这个选择也可能影响以后的年度（税法第 6013 条）。",
 
   "reason.us_status_missing": "还不知道是不是美国公民，或者有没有绿卡。",
   "reason.us_citizen": "美国公民不管住在哪里，都按税务居民报税。",
@@ -149,7 +146,7 @@ export const conclusion: Record<keyof typeof english, string> = {
   "later.address": "通信地址：打印之前才填，TaxFill 不会保存。",
   "later.bank_account": "收退税用的银行账户：如果想写在表上，打印之前再填。",
   "later.filing_status": "报税身份（Filing status），比如单身或夫妻合报：计算税款时由你来选。",
-  "later.section_6013_election": "要不要把非税务居民配偶当作税务居民：只有你们夫妻自己能决定。",
+  "later.section_6013_election": "你们夫妻要不要选择合报、两个人都按税务居民处理：只有你们自己能决定。",
   "later.bank_interest": "利息属于哪一种：计算税款时会问。",
   "later.retirement_savings": "退休储蓄怎么分配：TaxFill 按你的工资单或 W-2 上的数字计算。",
   "later.last_year_figures": "去年报税表上的几个数字：TaxFill 目前还用不到。",

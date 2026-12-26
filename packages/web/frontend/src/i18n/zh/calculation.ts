@@ -12,6 +12,7 @@ export const calculation: Record<keyof typeof english, string> = {
   "calc.due.owed_passed": "付款和报税的截止日期是 {date}，已经过了。国税局会从那天起加收利息，往往还有罚款。早点付款、早点报，加收的就少一些。",
   "calc.due.return": "报税的截止日期是 {date}。",
   "calc.due.return_passed": "报税的截止日期是 {date}，已经过了。之后仍然可以申请退税，但有期限。最后期限写在打印和寄出的步骤里。",
+  "calc.wait_extension": "在截止日期之前提交 Form 4868，报税表可以晚一点交，但税还是要在截止日期之前交。",
   "calc.basis": "按 {form} 计算，报税身份是“{status}”。",
   "calc.federal": "这里只算联邦所得税，州税另算。",
   "calc.draft": "这是给你核对用的草稿，最后以国税局的决定为准。",

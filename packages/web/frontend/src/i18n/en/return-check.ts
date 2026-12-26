@@ -155,11 +155,11 @@ export const returnCheck = {
   "formcheck.residency_not_settled":
     "It is not settled whether you were a tax resident, so TaxFill cannot say which form to expect. The page “Tax residency” shows what is missing.",
   "formcheck.joint_statement_unknown":
-    "You used {filed} as a joint return, and one of you was not a US citizen or tax resident for all of the year. Such a couple can file together only with a statement signed by both (section 6013), and then the income of both from the whole world belongs on the return. Did this return, or one of an earlier year, have that statement? The answer decides which form to expect.",
+    "You used {filed} as a joint return, and at least one of you was not a US citizen or tax resident for all of the year. Such a couple can file together only with a statement signed by both (section 6013), and then the income of both from the whole world belongs on the return. Did this return, or one of an earlier year, have that statement? The answer decides which form to expect.",
   "formcheck.joint_choice_not_covered":
-    "You and your spouse chose to have both treated as tax residents (section 6013). TaxFill does not cover a return with that choice yet, so it does not say which form to expect.",
+    "You and your spouse chose to have both treated as tax residents (section 6013). Something about your tax residency is still open, so TaxFill does not say yet which form to expect.",
   "formcheck.condition.joint_return_without_statement":
-    "This is a joint return, and one of you was not a US citizen or tax resident for all of the year. Such a couple can file together only with a statement signed by both (section 6013), and then the income of both from the whole world belongs on the return. You said that there was no such statement. The choice can still be made later, on an amended joint return (Form 1040-X) with that statement. Before that, compare it with a separate return for each of you.",
+    "This is a joint return, and at least one of you was not a US citizen or tax resident for all of the year. Such a couple can file together only with a statement signed by both (section 6013), and then the income of both from the whole world belongs on the return. You said that there was no such statement. The choice can still be made later, on an amended joint return (Form 1040-X) with that statement. Whether you make it is for the two of you to decide.",
   "formcheck.condition.joint_return_of_two_nonresidents":
     "This is a joint return, and at the end of the year neither of you was a US citizen or a tax resident. A joint return was generally not open to you then, with or without a statement. Married nonresidents file separately, on Form 1040-NR. TaxFill does not draft that change; a tax professional can.",
   "formcheck.condition.first_year_choice_not_recorded":
@@ -211,6 +211,8 @@ export const returnCheck = {
     "The difference is as large as one paper: {documents}. It may have been left out of the return.",
   "dochint.one_document_twice": "The difference is as large as one paper: {documents}. It may have been counted twice.",
   "dochint.other_box_used": "The return has the amount of box {boxes}. A neighbouring box may have been copied.",
+  "dochint.foreign_pay_on_return":
+    "The difference is the pay of {amount} for work outside the US that you entered as an answer. A joint return by choice has it on this line too.",
   "dochint.no_document_entered":
     "The return has an amount, but no document for it is entered here. Add the paper if you have it.",
 
@@ -226,6 +228,8 @@ export const returnCheck = {
     "The amount here comes from your answers: {questions}. The return has another amount. Check which one is what happened.",
   "diff.not_in_facts":
     "Nothing you entered here explains this amount. It may come from a paper or an event that is not entered yet.",
+  "diff.foreign_pay_left_out":
+    "Pay of {amount} for work outside the US is not on the return. With the joint return by choice, the pay of both of you counts from all countries. The amount is from your answers: {questions}.",
   "diff.not_taxed_here":
     "This income is on your documents ({documents}, box {boxes}), but by your answers a nonresident pays no US tax on it. So the line stays blank here.",
   "diff.belongs_on_form":
@@ -598,7 +602,7 @@ export const returnCheck = {
   "amend.joint_to_separate_not_covered":
     "TaxFill does not draft a change from a joint return to separate ones. After the due date the law usually does not allow it.",
   "amend.joint_return_not_open":
-    "By your answers, the joint return was generally not open to the two of you as it was filed. The results page says why, under “The form you used”. TaxFill does not draft that change. Ask a tax professional.",
+    "By your answers, the joint return was not open to the two of you as it was filed, or it generally does not count that way. The results page says why, under “The form you used”. TaxFill does not draft that change. Ask a tax professional.",
   "amend.spouse_return_unknown":
     "A change to a joint return also needs to know whether your spouse filed a return for this year.",
   "amend.payment_with_return_unknown": "Say what you paid with the return and afterwards. Enter 0 if nothing.",
@@ -898,4 +902,8 @@ export const returnCheck = {
   "next.check_fbar":
     "Find out whether your accounts outside the US came to more than $10,000 together at any time in the year. If they did, the FBAR (FinCEN Form 114) is due online, apart from the return.",
   "next.keep_papers": "Nothing to do now. Keep your W-2 and a copy of the return for at least three years.",
+  "formcheck.condition.joint_choice_closed":
+    "This is a joint return, and at least one of you was not a US citizen or tax resident for all of the year. Such a couple can file together only by a choice (section 6013), and by your answers TaxFill cannot count on it. {joint_reasons}",
+  "formcheck.condition.joint_choice_not_settled":
+    "This is a joint return, and at least one of you was not a US citizen or tax resident for all of the year. Such a couple can file together only by a choice (section 6013). {joint_reasons}",
 } as const;

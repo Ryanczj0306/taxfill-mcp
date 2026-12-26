@@ -6,16 +6,16 @@ from __future__ import annotations
 
 import re
 from collections import Counter
-from collections.abc import Collection, Mapping
+from collections.abc import Collection, Iterable, Mapping
 from datetime import date
 from typing import Any, get_args
 
 from taxfill_core import residency_profile
 from taxfill_core.benefit_status import benefit_answer, benefit_view
-from taxfill_core.compute import paystubs, people, residence, shared
+from taxfill_core.compute import joint_choice, paystubs, people, residence, shared
 from taxfill_core.compute.engine import YEARS, all_questions, checked, law, money
 from taxfill_core.compute.lines import printed
-from taxfill_core.compute.models import Dependent, FactDocument, FactsResult, FilingStatus, Note, Problem, ReturnFacts
+from taxfill_core.compute.models import ByChoice, Dependent, FactDocument, FactsResult, FilingStatus, JointChoice, Note, Problem, ReturnFacts
 from taxfill_core.compute.questions import ABOUT_DOCUMENTS, ABOUT_PAIRS, is_none, read_answer
 from taxfill_core.compute.resident_treaty import treaty_state
 from taxfill_core.compute.years import ESTIMATE_YEARS, RETURN_YEARS
@@ -27,10 +27,10 @@ from taxfill_core.presence import counted_to
 from taxfill_core.schemas.profile import Profile
 from taxfill_core.workspace import Workspace
 
-__all__ = ["allowed_statuses", "facts_from_workspace", "likely_lines", "people_on_list", "without_choice"]
+__all__ = ["allowed_statuses", "entered", "facts_from_workspace", "facts_of", "likely_lines", "people_on_list", "without_choice"]
 
 CHOICE = "taxpayer.first_year_choice"
-HOUSEHOLD = "head_of_household"
+JOINT, HOUSEHOLD = "married_filing_jointly", "head_of_household"
 SPOUSE_RESIDENT = "spouse.resident_all_year"
 
 # Rows of the document inventory that are really a yes or no: "missing" is yes, "not_applicable" is no.
@@ -77,29 +77,36 @@ def without_choice(facts: ReturnFacts, sent: residence.FirstYearChoice) -> Retur
 
 
 def facts_from_workspace(
-    ws: Workspace, *, today: date | None = None, sent: tuple[str, date | None] | None = None,
+    ws: Workspace, *, today: date | None = None, sent: joint_choice.Sent | None = None,
 ) -> FactsResult:
-    """Read one return under the workspace lock. ``today`` is for tests. ``sent``: the main form ("1040" or "1040-NR") of a
-    return that was sent already, and the day. A profile or questionnaire file that cannot be read raises, as its own
+    """Read one return under the workspace lock. ``today`` is for tests. ``sent``: about a
+    return that was sent already. A profile or questionnaire file that cannot be read raises, as its own
     loaders do."""
     today = today or date.today()
     year = ws.year
     if year not in YEARS:
         return FactsResult(problems=[_out("year_not_covered", year=year)])
-    running = today <= date(year, 12, 31)
-    if running and year not in ESTIMATE_YEARS:
+    if today <= date(year, 12, 31) and year not in ESTIMATE_YEARS:
         return FactsResult(problems=[_out("year_not_over", year=year)])
     problems: list[Problem] = []
-    notes = [Note(code="year_not_over_yet", params={"until": f"{year}-12-31"})] if running else []
-    damaged = False
     with ws.locked():
         profile = Profile.model_validate(ws.load_profile() or {})
         interview: Mapping[str, Any] = ws.load_interview() or {}
         try:
-            documents = _entered(ws)
+            documents: list[FactDocument] | None = entered(ws)
         except EnteredDocumentError as exc:
-            documents, damaged = [], True
+            documents = None
             problems += [_missing(p.code, **p.params) for p in exc.problems]
+    return facts_of(profile, interview, documents, year, today, sent, problems)
+
+
+def facts_of(
+    profile: Profile, interview: Mapping[str, Any], papers: list[FactDocument] | None, year: int, today: date,
+    sent: joint_choice.Sent | None = None, problems: Iterable[Problem] = (),
+) -> FactsResult:
+    """The same from what the files hold. ``papers``: None when a document could not be read."""
+    running, damaged, documents, problems = today <= date(year, 12, 31), papers is None, list(papers or ()), list(problems)
+    notes = [Note(code="year_not_over_yet", params={"until": f"{year}-12-31"})] if running else []
     files = {f"documents/entered/{d.id}.json" for d in documents}
     answers, unknown = _answers(profile, interview, year, problems, {d.id for d in documents})
     if running and "taxpayer.extension" not in answers:  # nobody can ask for more time to file yet
@@ -113,34 +120,55 @@ def facts_from_workspace(
     residency, open_, more_notes = residence.settle(profile, interview, year, counted_to(year, today))
     problems += open_
     notes += more_notes
-    choice = residence.choice_sent(residency, answers.get(CHOICE), *(sent or (None, None)))
-    joint = residence.joint_return(
-        residency, residence.spouse_residency(profile, interview, year), residence.choice_left(answers.get(CHOICE), choice))
+    choice = residence.choice_sent(residency, answers.get(CHOICE), *(sent or (None, None))[:2])
+    couple = joint_choice.settle(profile, interview, year, counted_to(year, today), residency, open_, answers, sent)
+    if couple is not None and couple.sides[1].december_31 is not None:  # settled by the days, before what was said
+        answers[SPOUSE_RESIDENT] = couple.sides[1].residency.status == "resident"
+        unknown = [k for k in unknown if k != SPOUSE_RESIDENT]
+    if sent is not None and sent.statement and couple is not None and couple.state == "open":  # both signed it
+        answers |= {f"{p}.{joint_choice.CHOOSE}": "choose" for p in ("taxpayer", "spouse")}
+    chosen, asked = _by_choice(profile, interview, couple, answers, unknown)
+    problems += asked
+    theirs = couple.sides[1].residency.status if couple is not None and couple.sides[1].december_31 is not None else (
+        residence.spouse_residency(profile, interview, year))
+    joint = residence.joint_return(residency, theirs, residence.choice_left(answers.get(CHOICE), choice))
+    if chosen is not None and chosen.in_force:
+        joint = "open"
+    elif chosen is not None or couple is not None and couple.state == "open" and joint_choice.both_choose(answers):
+        joint = "chosen"  # also while something else about the choice is still asked
+    elif couple is not None and (couple.state == "not_open" or couple.state == "open" and joint_choice.turned_down(answers)):
+        joint = "not_open" if couple.state == "open" else joint_choice.terms(couple)
     # The choice of an earlier joint return makes the spouse a resident on every later return, also on one of the filer's own:
     # Instructions for Form 1040 (2025), p. 13; Pub. 501 (2025), p. 9: "You are considered married if you choose to treat your
-    # spouse as a resident alien". A joint return under such a choice is not worked on, so there the spouse's own residency stays.
-    continues = residence.choice_continues(profile, interview, year, residency)
+    # spouse as a resident alien".
+    continues = chosen is not None or (couple is None or couple.state == "not_settled") and (
+        residence.choice_continues(profile, interview, year, residency))
     alone = {**answers, SPOUSE_RESIDENT: True} if continues else answers
-    status, more = _filing_status(profile, interview, year, joint, residency is not None and residency.status != "resident",
-                                  alone, unknown)
+    abroad = chosen is None and residency is not None and residency.status != "resident"
+    status, more = _filing_status(profile, interview, year, joint, abroad, alone, unknown)
     problems += more
+    if status is not None and status != JOINT and _of_household(profile, "filing_status") == JOINT:
+        notes.append(Note(code="joint_return_not_open", params={"reasons": couple.reasons if couple is not None else []}))
     dependents = _dependents(profile, interview, problems)
     if status is not None and printed("f1040", "credits_held_back", year):  # the forms from 2026 on
         answers |= _on_the_filing_day(profile, interview, status, year, today)
         unknown = [k for k in unknown if k not in answers]
-    if continues and status in ("married_filing_separately", HOUSEHOLD):
+    if chosen is not None or continues and status in ("married_filing_separately", HOUSEHOLD):
         answers[SPOUSE_RESIDENT] = True
-    left = allowed_statuses(profile, year, joint, residency is not None and residency.status != "resident",
-                            interview=interview, answers=alone)
+    left = allowed_statuses(profile, year, joint, abroad, interview=interview, answers=alone)
     statuses = list(left) if isinstance(left, tuple) else []
-    rests_on = status_rests_on(profile, interview, year, joint, residency is not None and residency.status != "resident", alone)
+    rests_on = status_rests_on(profile, interview, year, joint, abroad, alone)
     if residency is None or open_ or status is None or damaged:  # without every document no scope can be judged
-        return FactsResult(problems=_unique(problems), first_year_choice=choice, statuses=statuses, status_rests_on=rests_on)
+        return FactsResult(problems=_unique(problems), first_year_choice=choice, statuses=statuses, status_rests_on=rests_on, joint=couple)
     facts = ReturnFacts(
         year=year, form="1040-NR" if residency.status == "nonresident" else "1040", filing_status=status,
         residency=residency, documents=documents, dependents=dependents, answers=answers, unknown=unknown, notes=notes,
         spouse_died_in_year=_of_household(profile, "marital_status") == "widowed" and (
             _of_household(profile, "spouse_death_year") == year))
+    if chosen is not None:
+        facts, choice = joint_choice.with_choice(facts, chosen), None
+    else:
+        facts = joint_choice.without(facts)
     if choice not in (None, "made"):
         facts = without_choice(facts, choice)
     scope, inside = checked(facts)
@@ -148,14 +176,50 @@ def facts_from_workspace(
         choice = "not_open"  # by the days of the year itself, which only that scope counts
         facts = without_choice(facts, choice)
         scope, inside = checked(facts)
+    if status == JOINT and couple is not None and (asked or joint_choice.terms(couple) == "needs_choice"):  # what the couple is asked decides about that
+        inside.problems = [p for p in inside.problems if p.code not in _SETTLED_BY_THE_CHOICE]
+    elif chosen is None and couple is not None and couple.state == "open" and not (
+            _of_household(profile, "filing_status") or joint_choice.turned_down(answers)) and (
+            owned := [p for p in inside.problems if p.code == "document_owner_not_covered"]):
+        # Nothing is wrong with the papers of the spouse while the couple has not decided: the decision is what is missing.
+        ask = _Asking(answers, [*unknown, *(interview.get("unknown") or [])])
+        for person in joint_choice.PEOPLE:
+            ask(joint_choice.CHOOSE, person)
+        inside.problems = [*(p for p in inside.problems if p not in owned), *ask.problems]
     problems = _unique([*problems, *(paystubs.on_the_paystub(p, documents) for p in inside.problems)])
     return FactsResult(facts=None if problems else facts, problems=problems, scope_id=scope.id,
                        # What the questionnaire settles is not asked again; an answer given to the question itself stays.
                        offered=[key for key in inside.offered if key not in answers or key in (interview.get("return_answers") or {})],
-                       first_year_choice=choice, statuses=statuses, status_rests_on=rests_on)
+                       first_year_choice=choice, statuses=statuses, status_rests_on=rests_on, joint=couple)
 
 
-def _entered(ws: Workspace) -> list[FactDocument]:
+# Of a joint return without the choice. While the couple is still asked about it, none of these is known.
+_SETTLED_BY_THE_CHOICE = {"spouse_not_resident_all_year", "filing_status_not_covered", "document_owner_not_covered"}
+
+
+def _by_choice(
+    profile: Profile, interview: Mapping[str, Any], couple: JointChoice | None, answers: Mapping[str, Any], unknown: list[str],
+) -> tuple[ByChoice | None, list[Problem]]:
+    """What the couple chose, or what to ask because they want a joint return that needs the choice."""
+    if couple is None or couple.state == "not_needed":
+        return None, []
+    wanted = _of_household(profile, "filing_status") == JOINT and not joint_choice.turned_down(answers)
+    if couple.state == "not_open":
+        # In the year of the death an earlier choice under (g) still holds, whatever they file.
+        holds = answers.get(f"taxpayer.{joint_choice.EARLIER}") == "g_in_force"
+        return None, [_out("joint_choice_after_death_not_covered")] if "spouse_died" in couple.reasons and (wanted or holds) else []
+    ask = _Asking(answers, [*unknown, *(interview.get("unknown") or [])])
+    if couple.state == "not_settled":  # the taxpayer's own open questions are said already
+        mine, theirs = couple.sides
+        earlier = [p for p in couple.problems if p not in mine.problems and p not in theirs.problems]
+        away = mine.residency is not None and mine.residency.status != "resident"
+        return None, earlier or (theirs.problems if away and (wanted or joint_choice.both_choose(answers)) else [])
+    if couple.state == "open" and not wanted and not joint_choice.both_choose(answers):
+        return None, []
+    return joint_choice.taken(couple, ask), ask.problems
+
+
+def entered(ws: Workspace) -> list[FactDocument]:
     return [FactDocument(id=d.id, kind=d.kind, owner=d.owner, payer=d.payer, boxes=d.boxes) for d in list_documents(ws)]
 
 
@@ -168,7 +232,7 @@ def likely_lines(ws: Workspace, *, today: date | None = None) -> frozenset[tuple
     with ws.locked():
         profile, interview = Profile.model_validate(ws.load_profile() or {}), ws.load_interview() or {}
         try:
-            documents = _entered(ws)
+            documents = entered(ws)
         except EnteredDocumentError:
             documents = []
     answers, _ = _answers(profile, interview, year, [], {d.id for d in documents})
@@ -381,6 +445,9 @@ class _Asking:
                 params={"question": question, "person": person}))
         return said
 
+    def contradict(self, *questions: str) -> None:
+        self.problems.append(_missing("facts_contradict", questions=list(questions)))
+
 
 def _filing_status(
     profile: Profile, interview: Mapping[str, Any], year: int, joint: residence.JointReturn | None, abroad: bool,
@@ -407,10 +474,12 @@ def _filing_status(
             allowed = tuple(s for s in allowed if s != HOUSEHOLD)
     if chosen is None or chosen == HOUSEHOLD and HOUSEHOLD not in allowed:  # said before that was known not to be open
         return (allowed[0], []) if len(allowed) == 1 else open_("filing_status")
+    if chosen == JOINT and joint == "not_open":  # the law leaves them no joint return, or one of them does not want the choice
+        return (allowed[0], []) if len(allowed) == 1 else open_("filing_status")
     # Single stays open to someone who could file as head of household, never the other way around.
     if chosen in allowed or (chosen == "single" and allowed == (HOUSEHOLD,)):
         return chosen, []
-    return None, [_missing("facts_contradict", questions=["filing_status", "marital_status"])]
+    return None, [_missing("facts_contradict", questions=["filing_status", joint_choice.CHOOSE if joint == "chosen" else "marital_status"])]
 
 
 def _of_household(profile: Profile, name: str) -> Any:
@@ -440,6 +509,8 @@ def allowed_statuses(
     if marital == "widowed" and _of_household(profile, "spouse_death_year") is None:
         return "spouse_death_year"
     if residence.married_for_year(profile, year):
+        if joint == "chosen":  # "you and your spouse must file a joint return": Instructions for Form 1040 (2025), p. 14
+            return (JOINT,)
         separate = ("married_filing_separately",)
         if not abroad and _married_household(profile, interview, year, answers, _peek(answers)) is not False:
             separate = ("married_filing_separately", HOUSEHOLD)

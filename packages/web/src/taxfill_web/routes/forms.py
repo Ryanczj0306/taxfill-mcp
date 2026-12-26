@@ -12,6 +12,7 @@ from pydantic import BaseModel, ConfigDict
 from starlette.concurrency import run_in_threadpool
 
 from taxfill_core import packet_pdf
+from taxfill_core.compute.joint_compare import WithTheExtension, compare_choice
 from taxfill_core.filing_steps import filing_steps
 from taxfill_core.line_boxes import federal_pack
 from taxfill_core.packet_models import ByHand, PacketError, Personal
@@ -23,7 +24,7 @@ from taxfill_web import forms_view as view
 from taxfill_web import personal as details
 from taxfill_web.errors import ApiError
 from taxfill_web.packets import Made, State, forms_opened, made_from, on_paper, paper_error, state, typeset, while_it_is_there
-from taxfill_web.routes.filed import CHECKED_KINDS, now
+from taxfill_web.routes.filed import CHECKED_KINDS, now, opened
 from taxfill_web.store import KINDS
 from taxfill_web.work import in_thread
 
@@ -262,12 +263,23 @@ async def post_steps(row_id: str, body: StepsIn, request: Request) -> dict:
         raise ApiError(422, "invalid_request", fields=["body.state"])
     found = await run_in_threadpool(_state, request, row_id, body.goal)
     made = await _printed(request, found)
-    return await run_in_threadpool(_steps, body, found, made, request.app.state.today())
+    extension = await run_in_threadpool(_extension, request, row_id, made)
+    return await run_in_threadpool(_steps, body, found, made, extension, request.app.state.today())
 
 
-def _steps(body: StepsIn, state: State, made: Made, today: Any) -> dict:
+def _extension(request: Request, row_id: str, made: Made) -> WithTheExtension | None:
+    """What Form 4868 takes of a couple whose first return has to wait for a First-Year Choice."""
+    choice = made.packet.facts.by_choice if made.packet.facts is not None else None
+    if made.kind != "new" or choice is None or choice.met:
+        return None
+    with opened(request, row_id, ("new",)) as ws:
+        found = compare_choice(ws, today=request.app.state.today())
+    return None if found is None else found.extension
+
+
+def _steps(body: StepsIn, state: State, made: Made, extension: WithTheExtension | None, today: Any) -> dict:
     stamp = view.reviewed(made, state.stored).stamp
     found = filing_steps(made.typeset.packet, stamp=stamp, outcome=view.outcome(made), state=body.state, foreign=body.foreign,
-                         paid_online=body.paid_online, deposit=body.deposit, facts=made.given,
+                         paid_online=body.paid_online, deposit=body.deposit, facts=made.given, extension=extension,
                          history=None if made.record is None else made.record.history.facts(), today=today)
     return view.steps(found, stamp, made, state.exported)

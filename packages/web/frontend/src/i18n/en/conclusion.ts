@@ -18,7 +18,7 @@ export const conclusion = {
     "The answers so far do not settle which form to use for {year}. That is normal at this point. TaxFill names no form and shows no amount until they do.",
   "conclusion.choice_continues.title": "An earlier choice may still count",
   "conclusion.choice_continues.body":
-    "An earlier return was filed with the choice to treat both spouses as tax residents (section 6013). That choice goes on in later years until it is ended or suspended, so {year} can be a year as a resident for both. TaxFill does not cover a return with that choice, so it names no form.",
+    "An earlier return was filed with the choice to treat both spouses as tax residents (section 6013). That choice goes on in later years until it is ended or suspended, so {year} can be a year as a resident for both. TaxFill asks what became of it under “A few more questions”.",
   "conclusion.missing": "What is still needed",
   "conclusion.missing_record": "Still open",
   "conclusion.missing_year": "{name} ({years})",
@@ -69,9 +69,6 @@ export const conclusion = {
   "choice.first_year_choice.next_met": "The days so far in {next} already pass that year’s day test.",
   "choice.first_year_choice.days": "See or enter the days in {next}",
   "choice.first_year_choice.closed": "You already sent Form 1040-NR, so the First-Year Choice for {year} is normally closed.",
-  "choice.section_6013.title": "Treating a nonresident spouse as a resident",
-  "choice.section_6013.body":
-    "A couple where one spouse is a US citizen or resident can choose to have both treated as residents for all of {year} and file together. The income of both, from anywhere in the world, is then taxed in the US. The choice can affect later years too (section 6013).",
 
   "reason.us_status_missing": "It is not yet known whether this person is a US citizen or has a green card.",
   "reason.us_citizen": "US citizens file as residents wherever they live.",
@@ -156,7 +153,7 @@ export const conclusion = {
   "later.address": "Your mailing address. You enter it just before printing, and TaxFill does not keep it.",
   "later.bank_account": "A bank account for a refund. You enter it just before printing, if you want one on the form.",
   "later.filing_status": "Your filing status, such as Single or Married filing jointly. You choose it when the tax is worked out.",
-  "later.section_6013_election": "Whether to treat a nonresident spouse as a resident. This is a choice only the two of you can make.",
+  "later.section_6013_election": "Whether you and your spouse choose a joint return as tax residents. Only the two of you can decide that.",
   "later.bank_interest": "What kind of interest you had. It is asked when the tax is worked out.",
   "later.retirement_savings": "How you split your retirement savings. TaxFill goes by what your pay stub or W-2 shows.",
   "later.last_year_figures": "A few figures from last year’s return. TaxFill does not use them so far.",

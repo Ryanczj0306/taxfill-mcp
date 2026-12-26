@@ -53,7 +53,7 @@ PAPER_QUESTIONS: dict[str, PaperQuestion] = {q.id: q for q in (
     _q("main_home_in_us", "yes_no"),  # each filer: more than half of the year
     _q("presidential_fund", "yes_no", optional=True),  # each filer: $3 for the campaign fund
     _q("separated_from_spouse", "yes_no"),  # the box below the dependents: lived apart, or legally separated
-    _q("spouse_has_tax_id", "yes_no"),  # of a spouse who files separately
+    _q("spouse_has_tax_id", "yes_no"),  # of a spouse who files separately, or whom a choice makes a resident (``joint``)
     _q("spouse_died_on", "date"),
     _q("relationship_word", "text", most=15),  # a dependent whose relationship the form has no usual word for
     # The boxes decide something only where age alone does not make a qualifying child, and there the calculator asks.
@@ -84,6 +84,7 @@ PAPER_QUESTIONS: dict[str, PaperQuestion] = {q.id: q for q in (
     # Form 8843
     _q("last_entry", "rows", _q("visa", "text", most=30), _q("entered", "date"), most=1),  # line 1a
     _q("passport_country", "country"),
+    _q("citizenship", "country"),  # of a spouse who is treated as a resident by choice, if nobody has said
     # Line 4b, if the days of two statuses are known only together: how many of them were within the ``spans``.
     _q("days_excluded", "number", most=366),
     _q("school", "rows", *_WHERE, most=1),  # line 9

@@ -8,7 +8,7 @@ import { keyOr, type MessageKey, type Params } from "@/i18n";
 import type { Citation } from "@/lib/api";
 import { formatMoney, safeUrl } from "@/lib/format";
 import type { ByHand, FilingSteps, Step } from "@/lib/forms";
-import { HandEntry, handText, pageName, statementName } from "./hand";
+import { HandEntry, handKey, handText, pageName, statementName, statementNames } from "./hand";
 
 const PARTS = ["sign", "assemble", "pay", "mail", "keep"] as const;
 /** The steps under one heading. `offer`: nobody has to, so there is nothing to tick off. */
@@ -30,7 +30,7 @@ export function filingGroups({ t }: Words, steps: FilingSteps, waiting: Waiting)
   const refund = !steps.pay.some(({ code }) => ["pay_online", "pay_by_check"].includes(code));
   const hint: Partial<Record<(typeof PARTS)[number], MessageKey | false>> = {
     pay: waiting.pay ? "steps.pay_waits" : waiting.deposit && "steps.refund_waits",
-    mail: (waiting.where || waiting.pay) && (waiting.pay ? "steps.address_waits_pay" : "steps.address_waits"),
+    mail: steps.mail.some((step) => waits(step, waiting)) && (waiting.pay ? "steps.address_waits_pay" : "steps.address_waits"),
   };
   return PARTS.filter((part) => steps[part].length > 0).map((part) => {
     const wait = hint[part];
@@ -41,13 +41,21 @@ export function filingGroups({ t }: Words, steps: FilingSteps, waiting: Waiting)
   });
 }
 
+/** What a First-Year Choice of a couple has to wait for, and what keeps the time until then. */
+const EARLY = ["wait_to_send", "ask_for_more_time"];
+export const earlyGroup = ({ t }: Words, { mail }: FilingSteps): Group => ({ id: "early", title: t("steps.early"), steps: mail.filter(({ code }) => EARLY.includes(code)) });
+
 /** Of an estimate: what can still be done for the year, what to wait for, and what then. Day by day, so the last days are last. */
-export function estimateGroups({ t }: Words, { mail, dates }: FilingSteps): Group[] {
+export function estimateGroups(words: Words, view: FilingSteps): Group[] {
+  const { t } = words;
+  const { mail, dates } = view;
+  const early = earlyGroup(words, view);
   const [ahead, wait] = [["pay_estimated_tax"], ["wait_for_documents", "wait_for_final_forms"]].map((codes) => mail.filter(({ code }) => codes.includes(code))) as [Step[], Step[]];
   const groups: Group[] = [
     { id: "ahead", title: t("steps.ahead"), steps: ahead, offer: true },
     { id: "wait", title: t("steps.wait"), steps: wait, hint: wait.some(({ code }) => code === "wait_for_documents") ? undefined : t("steps.wait.in") },
-    { id: "again", title: t("steps.again"), steps: mail.filter((step) => step.code !== "not_for_filing" && !ahead.includes(step) && !wait.includes(step)) },
+    { id: "again", title: t("steps.again"), steps: mail.filter((step) => step.code !== "not_for_filing" && ![ahead, wait, early.steps].some((group) => group.includes(step))) },
+    early,
     { id: "dates", title: t("steps.dates"), steps: dates },
   ];
   return groups.filter(({ steps, hint }) => steps.length > 0 || hint);
@@ -194,6 +202,7 @@ function remarks({ code, params }: Step, money: Money): [MessageKey, Params?][] 
   if (params.unsure === true) said.push(["results.dates.unsure"]);
   if (params.with_payment === true) said.push(["steps.with_payment"]);
   if (params.post_only === true) said.push(["steps.post_only"]);
+  if (params.tax != null) said.push(["steps.extension_tax"]);
   if (typeof params.mailed_in === "number") said.push(["steps.mailed_in", { year: params.mailed_in }]);
   if (code === "late_charges" || code === "amended_charges") {
     if (typeof params.extended === "string") said.push(["steps.charges.extended"]);
@@ -208,8 +217,8 @@ function remarks({ code, params }: Step, money: Money): [MessageKey, Params?][] 
   return said;
 }
 
-const DATES = new Set(["date", "by", "ask_by", "extended", "abroad", "due", "counted_from", "since", "pay_by", "file_by"]);
-const AMOUNTS = new Set(["amount", "minimum", "high_income"]);
+const DATES = new Set(["date", "by", "ask_by", "extended", "abroad", "due", "counted_from", "since", "pay_by", "file_by", "day", "until"]);
+const AMOUNTS = new Set(["amount", "minimum", "high_income", "tax", "paid", "to_pay"]);
 
 /** What comes with a step, its codes, days and amounts in words. */
 function inWords(words: Words, { code, params }: Step): Params {
@@ -230,8 +239,11 @@ function inWords(words: Words, { code, params }: Step): Params {
 /** The sentence of a step. */
 export function stepText(words: Words, step: Step): string {
   if (step.code === "sign_by_hand" && strings(step.params.people).length > 1) return words.t("steps.sign_both", inWords(words, step));
-  const key = keyOr(`paper_step.${step.code}`, "code.other");
-  return words.t(key, key === "code.other" ? { code: step.code } : inWords(words, step));
+  // The application for a number goes along for sure, or nobody knows the day yet.
+  if (step.code === "with_form_w7" && step.needed) return words.t("steps.with_form_w7");
+  const key = step.code === "wait_to_send" && step.params.day == null ? "steps.wait_unknown"
+    : step.code === "first_year_choice_late" && step.params.extended ? "steps.late_choice_unless_extended" : keyOr(`paper_step.${step.code}`, "code.other");
+  return words.t(key, key === "code.other" ? { code: step.code } : { next: words.year + 1, ...inWords(words, step) });
 }
 
 /** What a step lists: the pages in their order, papers to attach or to wait for, an address, ways to pay, what to keep. */
@@ -245,7 +257,7 @@ function More({ words, step }: { words: Words; step: Step }) {
       const own = params.by_hand as (Pick<ByHand, "code" | "params"> & { before: string | null })[];
       const added = (before: string | null) => own.filter((entry) => entry.before === before).map((entry) => t("steps.own_page", { text: handText(words, entry) }));
       const sheets = strings(params.sheets).flatMap((key) => [...added(key), pageName(words, key)]);
-      const statements = strings(params.statements).map((name) => t("steps.statement_page", { name: statementName(words, name) }));
+      const statements = statementNames(words, strings(params.statements)).map((name) => t("steps.statement_page", { name }));
       return (
         <ol className="list-decimal space-y-1 pl-6 print:columns-2 print:gap-x-10 print:space-y-0">
           {[...sheets, ...added(null), ...statements].map((text) => (
@@ -258,7 +270,7 @@ function More({ words, step }: { words: Words; step: Step }) {
       return (
         <ul className="space-y-2">
           {(params.places as ByHand[]).map((entry) => (
-            <li key={entry.code} className="print:break-inside-avoid">
+            <li key={handKey(entry)} className="print:break-inside-avoid">
               <HandEntry words={words} entry={entry} tick />
             </li>
           ))}

@@ -64,6 +64,21 @@ export const reading = {
   "aid.choice.continuous": "Period of continuous presence during {year}: {from} through {until}.",
   "aid.choice.absent":
     "Dates of absence from the United States during {year} that I am treating as days of presence: {value}.",
+  "aid.name": "Name: {value}",
+  "aid.number": "SSN or ITIN: {value}",
+  "aid.part.number_applied": "applied for with the attached Form W-7",
+  "aid.joint.married": "We were married to each other on {day}.",
+  "aid.joint.nonresident": "On {day}, this spouse was a nonresident alien: {value}",
+  "aid.joint.resident": "On {day}, this spouse was a resident alien of the United States: {value}",
+  "aid.joint.citizen": "On {day}, this spouse was a citizen of the United States: {value}",
+  "aid.joint.met": "The requirements of 26 CFR 1.6013-6(a)(1) are met.",
+  "aid.joint.each_nonresident": "On {day}, each of us was a nonresident alien.",
+  "aid.joint.both_residents": "On {day}, both of us were resident aliens of the United States.",
+  "aid.joint.both_citizens": "On {day}, both of us were citizens of the United States.",
+  "aid.joint.one_citizen": "On {day}, one of us was a citizen and the other a resident alien of the United States.",
+  "aid.joint.qualify": "We both qualify to make this choice, and neither of us has made it before.",
+  "aid.joint.elect":
+    "We make the election under section 6013({section}) of the Internal Revenue Code and choose to be treated as U.S. residents for the entire tax year {year}.",
   "aid.period.status":
     "I was a nonresident alien from January 1 through {until}, and a resident alien from {from}, through {end}.",
   "aid.period.total": "Form 1040, line 12e, has the itemized deductions of both parts of the year: {amount}.",

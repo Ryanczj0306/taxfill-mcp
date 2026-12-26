@@ -11,6 +11,7 @@ export const calculation = {
   "calc.due.owed_passed": "The payment and the return were due on {date}. The IRS adds interest from then on, and often a penalty. The sooner you pay and file, the less it is.",
   "calc.due.return": "The return is due on {date}.",
   "calc.due.return_passed": "The return was due on {date}. A refund can still be claimed after that, but not forever. The steps for printing and mailing name the last day.",
+  "calc.wait_extension": "Form 4868, sent by the due date, gives more time for the return. The tax is still due on that day.",
   "calc.basis": "Worked out on {form}, filing status “{status}”.",
   "calc.federal": "This is federal income tax only. State tax is separate.",
   "calc.draft": "It is a draft for you to check. The IRS makes the final decision.",

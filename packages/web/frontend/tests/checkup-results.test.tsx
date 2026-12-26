@@ -534,12 +534,12 @@ test("every code the engine can send becomes a sentence in both languages", () =
   const params: Record<string, unknown> = {
     question: "visa_periods", questions: ["taxpayer.birth_date", "spouse.blind", "other_items"], person: "dependent_2", owner: "joint",
     document_id: "d_1", documents: ["d_1", "d_2"], document_kind: "1099-INT", box: "14", boxes: ["2_short_term", "applicable_8949_checkbox"],
-    lines: [{ form: "f1040", line: "1a" }], line: "7a", form: "sched_d", forms: ["f1040", "sched_3a"], filed: "single", expected: "100.00", relation: "15 == max(0, 11b - 14)",
+    date: "2026-04-15", extended: "2026-10-15", lines: [{ form: "f1040", line: "1a" }], line: "7a", form: "sched_d", forms: ["f1040", "sched_3a"], filed: "single", expected: "100.00", relation: "15 == max(0, 11b - 14)",
     items: ["b", "d1", "k.alt_method", "treaty_1.months_claimed"], item: "gambling_or_prizes", income: "dividends", residency: "dual_status",
     filing_status: "single", periods: [{ start: "2025-02-01", end: "2025-12-31" }], about: "student_loan_interest", refund: "3.00", paid: "4.00",
     paid_on: "2027-01-05", filed_on: "2026-04-16", due: "2026-04-15", until: "2026-12-31",
     amount: "1.00", short_term: "1.00", long_term: "2.00", last_day: "2025-05-01", counted_from: "2026-04-15",
-    children: 2, others: 1, people: 2, percent: 30, persons: ["dependent_1"], because: "resident_not_exempt", why: "article",
+    children: 2, others: 1, people: ["taxpayer", "spouse"], names: ["spouse"], day: "2026-06-02", reasons: ["choice_used"], percent: 30, persons: ["dependent_1"], because: "resident_not_exempt", why: "article",
     statuses: ["H-1B"], kinds: ["qualified_dividends", "long_term_gain"], seems: true, answered: true, half: true,
     ...Object.fromEntries(["on_return", "child_amount", "other_amount", "used", "cut", "old", "full", "income", "over", "threshold", "lowest", "exemption", "standard",
       "itemized", "each", "before", "after", "owed", "bill", "state_tax", "wages", "state_wages"].map((name) => [name, "1.00"])),
@@ -552,7 +552,7 @@ test("every code the engine can send becomes a sentence in both languages", () =
   ];
   const beside = { filed: "1040", expected: "1040-NR", filed_status: "single", expected_status: "married_filing_jointly",
     test_met_on: "2026-06-03", difference: "-5.00", document_id: "d_1", amount_limit: "10.00",
-    education_credit: "700.00", last_day: "2025-05-01" };
+    education_credit: "700.00", last_day: "2025-05-01", joint_reasons: ["spouse_died"] };
   for (const language of LANGUAGES) {
     const words = makeWords(say(language), language, { id: "r_1", year: 2025, documents });
     for (const [area, codes] of Object.entries(codeList.codes as Record<string, Record<string, string[]>>)) {
@@ -806,12 +806,24 @@ test("two nonresidents who filed jointly read that first, and all about the form
   await results(view);
   expect(came()).toBe(en("head.joint_return_of_two_nonresidents"));
   expect(first()).toHaveTextContent("You sent Form 1040. By your answers, Form 1040-NR would be expected.");
-  expect(first()).toHaveTextContent(en("total.note.separate_beside_joint"));
-  expect(first()).not.toHaveTextContent(/[Ii]nterest is running/);
+  // Their joint return had the income and the withholding of one of them alone, so the figures are about the same person.
+  expect(first()).not.toHaveTextContent(en("total.note.separate_beside_joint"));
   const statuses = { filed_status: en(`q.filing_status.option.${filed_status}` as MessageKey), expected_status: en(`q.filing_status.option.${expected_status}` as MessageKey) };
   const form = section("results.form.title");
   for (const code of conditions) expect(form).toHaveTextContent(en(`formcheck.condition.${code}` as MessageKey, statuses));
   expect(form).toHaveTextContent(en("results.form.other_rules"));
+});
+
+test("a joint return without its choice says why the choice cannot be counted on, and one with it whose rules the figures follow", async () => {
+  const view = structuredClone(fixture.checkup_two_nonresidents!);
+  Object.assign(view.form_check, { conditions: ["joint_choice_closed"], joint_reasons: ["choice_used"] });
+  const page = await results(view);
+  expect(first()).toHaveTextContent(en("head.joint_choice_closed"));
+  expect(section("results.form.title")).toHaveTextContent(en("joint.reason.choice_used"));
+  page.unmount();
+  Object.assign(view.form_check, { conditions: [], joint_reasons: [], by_choice: "h" });
+  await results(view);
+  expect(section("results.form.title")).toHaveTextContent(en("results.form.by_choice", { by_choice: "h" }));
 });
 
 test("every sentence about the form has its short one for the first card", () => {
@@ -1165,9 +1177,9 @@ test("a draft says in order what is to be done with it", async () => {
 
 test.each([
   // The figures of one of them beside their joint return.
-  ["separate_beside_joint", {}, "Ask a tax professional before you pay anything by it."],
+  ["separate_beside_joint", { still_open: null }, "Ask a tax professional before you pay anything by it."],
   // The figures of both beside the return of one, and the other sent one too.
-  ["spouse_return_left_out", { difference: null, code: null }, "What your spouse paid or got back with a return of their own is not counted."],
+  ["spouse_return_left_out", { difference: null, code: null, still_open: null }, "What your spouse paid or got back with a return of their own is not counted."],
 ])("figures of other people than the return (%s) are a comparison, and nothing is open by them", async (code, totals, said) => {
   const view = structuredClone(fixture.checkup_two_nonresidents!);
   Object.assign(view.totals, { ...totals, notes: [{ code, params: {} }] });

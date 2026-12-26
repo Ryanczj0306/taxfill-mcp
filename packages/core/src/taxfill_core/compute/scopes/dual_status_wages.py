@@ -35,8 +35,8 @@ from datetime import date
 from decimal import Decimal
 from typing import Any
 
-from taxfill_core import calc, residency
-from taxfill_core.compute import deductions, investments, nonresident, shared, w2
+from taxfill_core import calc
+from taxfill_core.compute import deductions, investments, nonresident, residence, shared, w2
 from taxfill_core.compute.common import Work
 from taxfill_core.compute.engine import ANY_BOX, Check, Scope, law, money, source
 from taxfill_core.compute.models import ComputedReturn, FactDocument, Note, Outcome, Problem, ReturnFacts
@@ -347,22 +347,7 @@ def _days_next_year(facts: ReturnFacts) -> int | None:
 
 
 def _resident_last_year(facts: ReturnFacts) -> bool | None:
-    """Whether either residency test was met for the year before: recorded, or settled by that year's own days."""
-    given, year = facts.residency.result["inputs"], facts.year - 1
-    if given.get("prior_year_resident") is not None:
-        return given["prior_year_resident"]
-    days = {int(y): n for y, n in given["days_by_year"].items() if int(y) <= year}
-    if given.get("lpr_start") or year not in days:
-        return None
-    if not days[year]:  # the substantial presence test needs 31 days in the year itself
-        return False
-    if not {year - 1, year - 2} <= set(days):
-        return None
-    try:
-        found = residency.classify(given["visa_periods"], days, year, first_us_entry=given.get("first_us_entry"))
-    except ValueError:
-        return None
-    return found.classification != "nonresident" if found.definitive else None
+    return residence.resident_last_year(facts.residency.result["inputs"], facts.year)
 
 
 def _elected(facts: ReturnFacts) -> FirstYearChoiceResult:

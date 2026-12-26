@@ -10,7 +10,7 @@ import { Done, save, type Made } from "@/components/export/done";
 import { Hand, handKey } from "@/components/export/hand";
 import { LeaveGuard } from "@/components/export/leave";
 import { OldFile } from "@/components/export/old-file";
-import { openLink } from "@/components/export/open";
+import { openLink, tooEarly } from "@/components/export/open";
 import { tell as tellSteps } from "@/components/export/told";
 import { gaps, toPersonal, whyWrong, type Typed, type Where } from "@/components/export/typed";
 import { Alert } from "@/components/ui/alert";
@@ -270,7 +270,9 @@ function Open({ words, view, handOpen }: { words: Words; view: FormsView; handOp
     ...(questions_open > 0 ? [{ text: count(questions_open, "export.open.questions_one", "export.open.questions"), go: questions }] : []),
   ];
   // Something is open that the counts do not name.
-  if (open.length === 0) open.push(...stamp.filter((reason) => reason !== "by_hand_open").map((reason) => ({ text: t(`stamp.${reason}`), go: forms })));
+  const early = stamp.includes("too_early") ? [{ text: t("stamp.too_early"), go: tooEarly(words, view.goal) }] : [];
+  if (open.length === 0) open.push(...stamp.filter((reason) => reason !== "by_hand_open" && reason !== "too_early").map((reason) => ({ text: t(`stamp.${reason}`), go: forms })));
+  open.push(...early);
   const unchecked = view.not_checked.length > 0 ? [{ text: t("export.open.not_checked"), go: forms }] : [];
   const notes = view.notes.map(words.packetNote);
   return (

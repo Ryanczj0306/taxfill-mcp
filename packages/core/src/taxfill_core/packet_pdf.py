@@ -153,6 +153,7 @@ class _Paper:
 # pdfium sets an entry in the form's own font only as far as Latin-1 goes. For the punctuation at U+2000 it takes whatever
 # Asian font the computer has: a wide gap after every curly apostrophe, a font no other reader finds in the file, and an
 # en dash that vanishes. So typographic marks are written plain.
+_MARK = "special_processing.other"  # the box "Other" on top of Form 1040, and its entry line
 _PLAIN = str.maketrans({
     **dict.fromkeys("\u2018\u2019\u201a\u201b\u2032\u02bc", "'"), **dict.fromkeys("\u201c\u201d\u201e\u201f\u2033", '"'),
     **dict.fromkeys("\u2010\u2011\u2012\u2013\u2014\u2015\u2212", "-"), "\u2026": "...",
@@ -190,7 +191,7 @@ def _check_letters(packet: Packet, personal: Personal) -> None:
     """Before anything is filled. Personal details first, under the names the person typed them in."""
     texts = {f"{person}.{name}": value for person, line in personal.people.items() for name, value in line}
     texts |= {f"address.{name}": value for name, value in personal.address}
-    texts |= {name: getattr(personal, name) for name in ("home_address", "phone", "email")}
+    texts |= {name: getattr(personal, name) for name in ("home_address", "spouse_address", "phone", "email")}
     texts |= {f"bank.{name}": getattr(personal.bank, name) for name in ("routing", "account")}
     texts |= {f"{sheet.key}.{line}": cell.value for sheet in packet.sheets for line, cell in sheet.cells.items()
               if isinstance(cell.value, str)}
@@ -233,7 +234,7 @@ def _detail(personal: Personal, field: str, line: str, joint: bool, *, short: bo
     name that a couple shares only once, for a cell that is too short for both names."""
     owner, _, part = field.rpartition(".")
     if not owner:
-        return _joined(getattr(personal, part))
+        return _joined(getattr(personal, part)) or (_in_one_line(personal.address) if part == "spouse_address" else "")
     if owner == "address":
         if part == "us_line" and personal.address.foreign_country:
             return ""
@@ -468,17 +469,28 @@ def _typeset(packet: Packet, personal: Personal, folder: Path, download: bool) -
 
     with LOCK, _quiet(), _work(folder) as work:
         sheets: dict[str, FilledSheet] = {}
+        filled_in: dict[str, dict[str, object]] = {}
         for sheet in packet.sheets:
             details = _details(personal, sheet, packs[sheet.key], blanks[sheet.key], joint)
             values = {line: value for line, value in details.items() if value}
             values |= {line: _plain(cell.value) if isinstance(cell.value, str) else cell.value
                        for line, cell in sheet.cells.items()}
+            filled_in[sheet.key] = values
             top = re.sub(r"\{(.*?)\}", lambda part: part[1] and _detail(personal, part[1], "", joint) or "_" * 30,
                          sheet.top)
             sheets[sheet.key] = _fill(sheet, packs[sheet.key], values, blanks[sheet.key], work / f"{sheet.key}.pdf", top)
         # The files alone: the calculator's figures would only prove themselves.
         report = verify_filing([FilingItem(form_key=key, pack=packs[key], pdf_path=work / f"{key}.pdf") for key in sheets],
                                rehearsal=any(filled.stamped for filled in sheets.values()))
+        if main := _marked_beside_amounts(packet):
+            # A Form 1040 marked "Amended" is to the engine the right form in place of a wrong one, and Form 1040-X stays empty
+            # beside it (Instructions for Form 1040-X, p. 2). For the choice of a couple it carries the mark beside amounts
+            # (Pub. 519 (2025) pp. 12 and 13), which are held against the return as it is without the mark.
+            _fill(main, packs[main.key], {line: value for line, value in filled_in[main.key].items() if not line.startswith(_MARK)},
+                  blanks[main.key], work / "unmarked.pdf", "")
+            report.cross_form = verify_filing(
+                [FilingItem(form_key=key, pack=packs[key], pdf_path=work / f"{'unmarked' if key == main.key else key}.pdf")
+                 for key in sheets], rehearsal=any(filled.stamped for filled in sheets.values())).cross_form
         clipped: dict[str, set[str | None]] = defaultdict(set)
         for check in report.clipping:
             if check.status == "FAIL":
@@ -490,6 +502,13 @@ def _typeset(packet: Packet, personal: Personal, folder: Path, download: bool) -
     checks, not_checked = _paper_checks(report, packet, packs, sheets)
     papers = [paper for statement in packet.statements for paper in _laid_out(statement, packet, personal, joint)]
     return Typeset(packet, sheets, checks, not_checked, papers)
+
+
+def _marked_beside_amounts(packet: Packet) -> Sheet | None:
+    """The Form 1040 marked "Amended" behind a Form 1040-X with amounts."""
+    amounts = any(sheet.pack == "f1040x" and "1" in sheet.cells for sheet in packet.sheets)
+    return next((sheet for sheet in packet.sheets if amounts and sheet.pack == "f1040" and (
+        mark := sheet.cells.get(f"{_MARK}_text")) and mark.value == "Amended"), None)
 
 
 def _fill(sheet: Sheet, pack: FormPack, values: dict[str, object], blank: Path, path: Path, top: str) -> FilledSheet:
@@ -680,7 +699,7 @@ def _laid_out(statement: Statement, packet: Packet, personal: Personal, joint: b
         name = _detail(personal, "couple.full", "", joint, short=True)
     tax_id = _detail(personal, "taxpayer.tax_id", "", joint)
     # One of the paragraphs may have it: the address in the United States is a line of Form 8233.
-    has_address = any(field == "address.line" or field == "address.us_line" and not personal.address.foreign_country
+    has_address = any(field in ("address.line", "spouse_address") or field == "address.us_line" and not personal.address.foreign_country
                       for field in statement.details.values())
     address = [] if has_address else _wrapped(_detail(personal, "address.line", "", joint), 10)
     main = federal_pack(packet.sheets[0].pack, packet.year)
@@ -715,7 +734,7 @@ def _laid_out(statement: Statement, packet: Packet, personal: Personal, joint: b
             y -= 14
         y -= 8
     if statement.signed:  # "If you are filing a joint return, your spouse must also sign." (i1040gi (2025) p. 65)
-        for who in ({"taxpayer": "Your signature", "spouse": "Spouse's signature"}[person] for person in packet.signers):
+        for who in ({"taxpayer": "Your signature", "spouse": "Spouse's signature"}[person] for person in statement.people or packet.signers):
             if y - 48 < _BOTTOM:
                 y = fresh()
             y -= 36

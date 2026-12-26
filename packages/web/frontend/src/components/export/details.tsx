@@ -22,7 +22,7 @@ export function detailWhose(t: T, names: FormsView["names"], name: string): stri
 /** The details as they stand below each other on this page: people, address, telephone, account. The paper has another order. */
 export function inPageOrder(asked: string[]): string[] {
   const people = [...new Set(asked.map(ownerOf))].filter(isPerson);
-  const groups = [...people.flatMap((person) => [person, `${person}.ip_pin`]), "address", "home_address", "phone", "email", "bank"];
+  const groups = [...people.flatMap((person) => [person, `${person}.ip_pin`]), "address", "home_address", "spouse_address", "phone", "email", "bank"];
   const group = (name: string) => groups.indexOf(ownerOf(name) === "" || name.endsWith(".ip_pin") ? name : ownerOf(name));
   return [...asked].sort((a, b) => group(a) - group(b));
 }
@@ -32,9 +32,9 @@ const isPerson = (owner: string) => !["", "address", "bank"].includes(owner);
 const KEYS: Record<string, "numeric" | "tel" | "email"> = { tax_id: "numeric", ip_pin: "numeric", routing: "numeric", phone: "tel", email: "email" };
 const HINTS: Record<string, MessageKey> = {
   tax_id: "export.tax_id.hint", occupation: "export.occupation.hint", ip_pin: "export.ip_pin.hint",
-  home_address: "export.home_address.hint", routing: "export.bank.routing_hint", account: "export.bank.account_hint",
+  home_address: "export.home_address.hint", spouse_address: "export.spouse_address.hint", routing: "export.bank.routing_hint", account: "export.bank.account_hint",
 };
-const WIDE = new Set(["street", "home_address", "tax_id"]);
+const WIDE = new Set(["street", "home_address", "spouse_address", "tax_id"]);
 
 type Props = {
   view: Pick<FormsView, "personal" | "names">;
@@ -116,7 +116,7 @@ export function Details({ view, typed, onType, where, onWhere, wrong }: Props) {
               ),
             )}
           </Fields>
-          {has("home_address") && field("home_address")}
+          {["home_address", "spouse_address"].filter(has).map(field)}
         </Group>
       )}
       {(has("phone") || has("email")) && (

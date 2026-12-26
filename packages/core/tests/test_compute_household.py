@@ -28,7 +28,8 @@ MEXICO, HERE = "canada_mexico", "us"
 QUICK = {**ORDINARY, "lived_with_you": True, "can_be_claimed": True, "blind": False, "citizen_or_work_authorized": True, "citizen_or_qualified_alien": True, "has_itin_or_atin": True,
          "full_time_student": False, "permanently_disabled": False, "income_under_limit": True, "paid_most_support": True, "multiple_support": False,
          "released_to_other_parent": False, "who_comes_first": "neither", "separated_from_spouse": False, "apart_last_six_months": False,
-         "resident_all_year": True, "unlisted_child": False, "lived_with_you_in_us": True, "placed_by_agency": True}
+         "resident_all_year": True, "unlisted_child": False, "lived_with_you_in_us": True, "placed_by_agency": True,
+         "earlier_joint_choice": "g_in_force", "foreign_pay": 0, "other_foreign_income": False, "treaty_residence_abroad": False}
 
 
 @pytest.fixture(autouse=True)
@@ -862,11 +863,12 @@ def test_the_box_on_line_27c_beside_a_nonresident_spouse_in_the_home(tmp_path, y
 
 @both(-1855, -1576)
 def test_the_visa_rows_of_the_spouse_come_before_an_old_yes(tmp_path, year, back):
-    # "Resident all year" was said of a wife who was never here: no joint return without the choice.
+    # "Resident all year" was said of a wife who was never here: no joint return without the choice, so both are asked for it.
     given = person(year=year, withheld=5000, marital="married", spouse="abroad", spouse_born="1992-01-05", visa=True, status="married_filing_jointly",
-                   says={"spouse.resident_all_year": True})
-    result, _, _ = answered(tmp_path / "joint", given)
-    assert "spouse_not_resident_all_year" in {p.code for p in result.problems}
+                   says={"spouse.resident_all_year": True, "taxpayer.earlier_joint_choice": "none"})
+    result, _, _ = answered(tmp_path / "joint", given, stop=("joint_choice",))
+    assert [(p.code, p.params) for p in result.problems] == [
+        ("question_open", {"question": "joint_choice", "person": p}) for p in ("taxpayer", "spouse")]
     given = person(year=year, withheld=5000, marital="married", spouse="abroad", visa=True, status="married_filing_separately")
     assert worked(tmp_path / "apart", given)[1] == back
 

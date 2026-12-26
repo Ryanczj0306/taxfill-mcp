@@ -16,7 +16,7 @@ from pathlib import Path
 
 import pytest
 from checkup_client import BILL, BILL_PAID, SENT, TODAY, W2, with_a_w2_left_out
-from forms_client import SECRETS, Forms, filed_wrong, investing, items, student, treaty_student, working
+from forms_client import SECRETS, Forms, both_from_october, filed_wrong, investing, items, spouse_abroad, student, treaty_student, working
 from test_web_forms import forms
 from web_client import WRITE, client_for
 
@@ -68,6 +68,18 @@ def forms_nonresident_checked(root: Path) -> dict:
     return story.check_all()
 
 
+def forms_spouse_abroad(root: Path) -> dict:
+    """The joint return by choice, with a box and a page of our own that says so."""
+    return spouse_abroad(root).forms()
+
+
+def forms_both_from_october(root: Path) -> dict:
+    """The same with a First-Year Choice of each: three pages of our own and two Forms 8843."""
+    story = both_from_october(root)
+    story.answer_the_paper(spouse_has_tax_id=False)
+    return story.check_all()
+
+
 def forms_without_figures(root: Path) -> dict:
     return Forms(root).forms()
 
@@ -104,6 +116,11 @@ def paper_questions_answered(root: Path) -> dict:
     return story.reply("passport_country", state="by_hand").json()
 
 
+def paper_questions_couple(root: Path) -> dict:
+    """What the two Forms 8843 of a couple ask of each."""
+    return both_from_october(root).get("paper-questions")
+
+
 def paper_questions_new(root: Path) -> dict:
     return working(root).get("paper-questions")
 
@@ -127,6 +144,20 @@ def steps_nonresident(root: Path) -> dict:
 
 def steps_amend(root: Path) -> dict:
     return _finished(filed_wrong(root), "amend")
+
+
+def steps_with_form_w7(root: Path) -> dict:
+    story = spouse_abroad(root)
+    story.answer_the_paper(spouse_has_tax_id=False)
+    story.export(story.check_all())
+    return story.steps("file").json()
+
+
+def steps_too_early(root: Path) -> dict:
+    story = both_from_october(root)
+    story.answer_the_paper()
+    story.export(story.check_all())
+    return story.steps("file").json()
 
 
 def steps_stamped(root: Path) -> dict:
@@ -164,9 +195,10 @@ def _finished(story: Forms, goal: str, **said) -> dict:
 
 STORIES = (
     forms_new, forms_new_checked, forms_new_changed, forms_compare, forms_amend, forms_nonresident, forms_nonresident_checked,
+    forms_spouse_abroad, forms_both_from_october,
     forms_without_figures, forms_amend_missing, calculation, calculation_nonresident,
     calculation_without_figures, paper_questions, paper_questions_answered,
-    paper_questions_new, paper_questions_amend, steps_refund, steps_owed, steps_nonresident, steps_amend, steps_stamped,
+    paper_questions_couple, paper_questions_new, paper_questions_amend, steps_refund, steps_owed, steps_nonresident, steps_amend, steps_with_form_w7, steps_too_early, steps_stamped,
     steps_compare, history)
 
 
