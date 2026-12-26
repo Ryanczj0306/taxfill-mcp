@@ -982,6 +982,10 @@ person checks, signs and files.
     Head of household. The same income gives $975 back with it ($1,049), and $75 owed on a separate return ($23).
   - *A married child who cannot be a dependent* opens no Head of household (IRC 2(b)(1)(A)(i); Instructions, p. 14) and does not
     count for the EIC (IRC 32(c)(3)(B)). An unmarried parent with that income has $75 owed ($23) and not $975 back ($1,049).
+  - *A child of 16 or 17 who files a joint return with a husband or wife*, and not only to get withheld tax back, is no dependent and
+    does not count for the EIC or for Head of household (IRC 152(b)(2) and (c)(1)(E)). Both the check and `estimate_refund` looked at that
+    from 18 on only. Unmarried parent, $30,000 of wages, $2,000 withheld, for 2025: $525 back, and not up to $6,823.
+    `intake_checklist` and the check now ask about the joint return from 16 on.
 
   What to do: open the check again if you have a child like that. It asks who can count the child, and from 16 on whether the child
   is married. The child goes on Schedule EIC and not into the list of dependents.

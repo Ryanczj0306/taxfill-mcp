@@ -32,8 +32,8 @@ def _question(profile, id_, year=2025):
     ("2015-05-05", "child", HOME | {"can_be_claimed": False, "released_to_other_parent": False}, ["who_comes_first"]),
     ("2015-05-05", "child", {"lived_with_you": False}, ["can_be_claimed"]),
     ("2015-05-05", "foster child", MINE, ["placed_by_agency"]),
-    # Support from 16 on, a joint return from 18 on, school from 19 to 23 (pp. 17-18).
-    ("2008-05-05", "child", MINE, ["supports_self"]), ("2007-05-05", "child", MINE, ["supports_self", "joint_return"]),
+    # Support and a joint return from 16 on, school from 19 to 23 (pp. 17-18).
+    ("2010-05-05", "child", MINE, []), ("2009-05-05", "child", MINE, ["supports_self", "joint_return"]),
     # At 20 the likely answer is "no student": the questions of a relative follow, and the health of a child at any age.
     ("2005-05-05", "child", MINE | {"full_time_student": True}, ["supports_self", "joint_return"]),
     ("1995-05-05", "child", MINE | {"permanently_disabled": False}, ["joint_return", "income_under_limit", "paid_most_support"]),

@@ -155,7 +155,7 @@ def _qualifies_for_the_eic(member: Member, year: int, filers: Sequence[date | No
     (IRC 32(c)(3)(A) leaves out 152(c)(1)(D) and 152(e))."""
     d = member.row
     age = _age(d, year)
-    if age < 0 or not can_be_a_child(d) or d.lived_with_you is False or member.taken or d.joint_return and age >= 18:
+    if age < 0 or not can_be_a_child(d) or d.lived_with_you is False or member.taken or d.joint_return and age >= 16:
         return False
     here = None if d.only_resident_of_canada_or_mexico else d.lived_with_you or d.is_us_citizen_national_or_resident is not False or None
     if d.permanently_disabled:

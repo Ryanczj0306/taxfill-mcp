@@ -162,6 +162,16 @@ def test_a_relative_whose_income_and_support_nobody_recorded_is_open():
     assert _figures(_of(_kid(), status="single")) == (3_125,) * 3
 
 
+@pytest.mark.parametrize("supports_self", [True, False])
+@pytest.mark.parametrize("age", [16, 17, 18])
+def test_a_child_with_a_joint_return_of_their_own_brings_nothing_at_any_age(age, supports_self):
+    # IRC 152(c)(1)(E) and (b)(2); p. 41, Step 3, "Who isn't filing a joint return for 2025". 30,000 of pay, 2,000 withheld, single:
+    # 14,250 at 1,475.
+    est = _estimate(_filer(None, _kid(f"{2025 - age}-05-05", joint_return=True, supports_self=supports_self), paid_home_cost=True),
+                    2025, wages=30_000, federal_withholding=2_000)
+    assert (_figures(est), est.filing_status_used) == ((525,) * 3, "single")
+
+
 @pytest.mark.parametrize("year, back, owed, credit", [
     # 60,000 of pay, 5,000 withheld. 2025: 36,375 at 4,025 as head of household, 44,250 at 5,075 as single. 2026: 35,850 at 3,951,
     # 43,900 at 5,023. The credit at 20,000 of pay is the maximum: 4,328 for 2025, 4,427 for 2026.

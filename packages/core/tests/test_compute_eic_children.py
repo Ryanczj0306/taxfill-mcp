@@ -76,6 +76,15 @@ def test_what_still_ends_the_credit(tmp_path, year, back, says, last):
         assert f"dependent_1.{last}" in {r.question for r in done.not_due["f1040"]["27a"].inputs}
 
 
+@both(72, 107)
+@pytest.mark.parametrize("age", [16, 17])
+def test_a_joint_return_of_the_child_has_no_lowest_age(tmp_path, year, back, age):
+    # IRC 152(c)(1)(E) and (b)(2); p. 17, Step 1. Single, and no credit: 1,000 - 928, and 1,000 - 893.
+    says = {"dependent_1.supports_self": False, "dependent_1.joint_return": True}
+    done, got, _ = worked(tmp_path, low(of_age(year, age), year=year, says=says))
+    assert (done.filing_status, got) == (SINGLE, back) and "schedule_eic_needed" not in notes(done)
+
+
 @both(4132, 4353)
 def test_a_child_somebody_else_counted_without_the_right(tmp_path, year, back):
     says = {**PAYS, "dependent_1.can_be_claimed": False, "dependent_1.who_comes_first": "neither"}

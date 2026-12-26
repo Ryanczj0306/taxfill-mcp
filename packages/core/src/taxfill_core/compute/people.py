@@ -141,7 +141,7 @@ def _look(p: Person, year: int, filers: Sequence[date], ask: Ask, unlisted: bool
                 return p
             p.disabled = of_age = bool(disabled)
         if of_age and p.lived:
-            if age >= 16:
+            if age >= 16:  # neither test has an age (IRC 152(c)(1)(D) and (E)); nobody is asked about a younger child
                 if not (for_credit and p.dependent is False):
                     said = ask("supports_self", key)
                     if said is None:
@@ -155,13 +155,12 @@ def _look(p: Person, year: int, filers: Sequence[date], ask: Ask, unlisted: bool
                 # IRC 32(c)(3)(B), and 2(b)(1)(A)(i) for the home ("Your unmarried qualifying child who isn't your dependent":
                 # Instructions for Form 1040 (2025), p. 14). It settles the joint return as well.
                 question = "married_at_year_end" if married and p.dependent is False else "joint_return"
-                if age >= 18 or question != "joint_return":
-                    said = ask(question, key)
-                    if said is None:
-                        return p
-                    if said:
-                        p.qualifying = False
-                        return no(question)
+                said = ask(question, key)
+                if said is None:
+                    return p
+                if said:
+                    p.qualifying = False
+                    return no(question)
             p.qualifying = True
         elif of_age and relation in OWN_CHILD:  # parents who live apart have rules of their own (p. 20)
             p.qualifying, p.elsewhere, p.claim = False, True, "elsewhere"
@@ -176,7 +175,7 @@ def _look(p: Person, year: int, filers: Sequence[date], ask: Ask, unlisted: bool
         for question, wanted in (  # Step 4, p. 19
                 *((() if relation in _RELATED else (("lived_all_year", True),)) if p.lived else ()),
                 ("income_under_limit", True), ("paid_most_support", True),
-                *((("joint_return", False),) if relation in _CHILD_LINE and age >= 18 else ())):
+                *((("joint_return", False),) if relation in _CHILD_LINE and age >= 16 else ())):
             said = ask(question, key)
             if said is None:
                 return p
