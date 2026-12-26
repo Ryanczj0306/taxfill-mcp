@@ -145,6 +145,7 @@ def test_tax_can_be_paid_ahead_until_the_last_day(owing, clock):
     """1,876 is at least 1,000 (Form 1040-ES (NR) (2026), p. 1), and the last payment is due on January 15, 2027 (p. 3)."""
     figures = owing.get("calculation")
     assert figures["computed"]["outcome"] == {"kind": "owed", "amount": "1876.00"} and figures["pay_ahead"] == "2027-01-15"
+    forms(owing)  # the steps look at the printed forms: skipped without the blanks
     asked = {"goal": "estimate", "state": None, "foreign": False, "paid_online": False, "deposit": False}
     steps = owing.ok("POST", "filing-steps", asked)
     assert [steps[part] for part in ("sign", "assemble", "pay", "keep")] == [[]] * 4

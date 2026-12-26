@@ -492,6 +492,8 @@ def test_a_paper_answer_looks_again_before_it_is_stored(root, monkeypatch):
 def test_the_page_shows_what_the_typesetting_found(root, monkeypatch):
     """Words that turn out too long are left for the pen, and a check that was not possible is said."""
     story, real = working(root), packet_pdf.typeset
+    forms(story)
+    story.client.app.state.packets._kept.clear()
     late = ByHand(code="not_printed", at=[CellAt(sheet="f1040", line="1a")])
     skipped = PaperCheck(part="relations", form="f1040", lines=["1a"], relation="1z == 1a", status="SKIPPED")
 
