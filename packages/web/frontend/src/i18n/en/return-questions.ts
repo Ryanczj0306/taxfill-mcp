@@ -137,6 +137,11 @@ export const returnQuestions = {
     "Answer yes if you were married but lived apart, without a divorce or legal separation.",
   "q.married_at_year_end.why":
     "A married person can file as Head of household only in some cases, and other rules then apply.",
+  "q.married_at_year_end.prompt.dependent": "Was {name} married on December 31, {year}?",
+  "q.married_at_year_end.help.dependent":
+    "Also answer yes if {name}’s husband or wife died in {year} and {name} files a joint return for that year.",
+  "q.married_at_year_end.why.dependent":
+    "A married child who cannot be your dependent does not count for the earned income credit (EIC) or for your filing status.",
   "q.spouse_itemizes.name": "How your spouse deducts",
   "q.spouse_itemizes.prompt": "Does your spouse itemize deductions on a separate {year} return?",
   "q.spouse_itemizes.help":
@@ -200,6 +205,14 @@ export const returnQuestions = {
   "q.can_be_claimed.help.relative":
     "Usually yes. Answer no if {name} counts as the child of someone else who files a return, and not only to get withheld tax back. That is someone under 19, a full-time student under 24, or a disabled person, who lives with a parent, a grandparent, a brother or sister, or an aunt or uncle. Also answer no if {name} files a joint return with a spouse. It does not decide anything that someone else listed {name}.",
   "q.can_be_claimed.why": "Only one return can list the same person.",
+  "q.can_be_claimed.prompt.own_child_unlisted": "Can you be the one for whom {name} counts as a child for {year}?",
+  "q.can_be_claimed.prompt.other_child_unlisted": "Can you be the one for whom {name} counts as a child for {year}?",
+  "q.can_be_claimed.help.own_child_unlisted":
+    "Nobody can list {name} as a dependent, but {name} can still count for the earned income credit (EIC) and, in some cases, for your filing status. Usually yes, because {name} lived with you for more than half of {year}. It does not decide anything that someone else already counted {name}. Answer no only if the other parent comes first, or if you leave {name} to a relative in your home. The other parent comes first only when both of you count {name}, and {name} lived longer with them, or the same time and their income (AGI) is higher.",
+  "q.can_be_claimed.help.other_child_unlisted":
+    "Nobody can list {name} as a dependent, but {name} can still count for the earned income credit (EIC) and, in some cases, for your filing status. A parent comes first if {name} lived with that parent for more than half of {year} and the parent counts {name}. If no such parent counts {name}, you can, when your income (AGI) is higher than that parent’s. It also has to be higher than that of any other relative with whom {name} lived for so long. If there is nobody else like that, answer yes.",
+  "q.can_be_claimed.why.own_child_unlisted": "The same child can count for only one person, or for one couple with a joint return.",
+  "q.can_be_claimed.why.other_child_unlisted": "The same child can count for only one person, or for one couple with a joint return.",
   "q.relation.option.aunt_uncle_or_in_law": "Aunt, uncle, stepparent or in-law",
   "q.relation.option.aunt_uncle_or_in_law.hint": "In-laws are parents, children, brothers and sisters by marriage",
   "q.relation.option.distant_relative": "Cousin or another relative",
@@ -220,7 +233,7 @@ export const returnQuestions = {
   "q.supports_self.prompt": "Did {name} pay for more than half of their own support in {year}?",
   "q.supports_self.help":
     "Support is food, housing, clothing, school, medical care and the like. A scholarship does not count as money the child paid.",
-  "q.supports_self.why": "Someone who pays most of their own way is not a qualifying child.",
+  "q.supports_self.why": "Someone who pays most of their own way cannot be your dependent. They can still count for the earned income credit (EIC).",
   "q.joint_return.name": "A joint return with a spouse",
   "q.joint_return.prompt": "Does {name} file a joint return with a husband or wife for {year}?",
   "q.joint_return.help":
@@ -254,6 +267,15 @@ export const returnQuestions = {
   "q.who_comes_first.help":
     "You did not sign Form 8332. Then a child who lived with you for more than half of the year can go to someone else only in these two cases.",
   "q.who_comes_first.why": "If neither case fits, {name} still counts for you, even if someone else listed {name}.",
+  "q.who_comes_first.prompt.own_child_unlisted": "Why can {name} count for someone else for {year}?",
+  "q.who_comes_first.help.own_child_unlisted":
+    "A child who lived with you for more than half of the year can count for someone else only in these two cases.",
+  "q.who_comes_first.why.own_child_unlisted":
+    "If neither case fits, {name} still counts for you, even if someone else already counted {name}.",
+  "q.who_comes_first.option.other_parent_first.hint.own_child_unlisted":
+    "The other parent counts {name} too. {name} lived longer with them, or the same time and their income (AGI) is higher than yours",
+  "q.who_comes_first.option.relative_first.hint.own_child_unlisted":
+    "You do not count {name}. The relative lived with {name} for more than half of the year, and their income (AGI) is higher than yours",
   "q.who_comes_first.option.other_parent_first": "The other parent comes first",
   "q.who_comes_first.option.other_parent_first.hint":
     "The other parent lists {name} too. {name} lived longer with them, or the same time and their income (AGI) is higher than yours",

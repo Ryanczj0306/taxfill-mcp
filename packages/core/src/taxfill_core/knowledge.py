@@ -19,6 +19,7 @@ every failure tells the pack author exactly what to fix.
 
 from __future__ import annotations
 
+import pickle
 import re
 from collections.abc import Mapping
 from datetime import date
@@ -2748,6 +2749,13 @@ class KnowledgePack(BaseModel):
         return self
 
 
+@lru_cache(maxsize=16)
+def _parsed(path: Path, mtime_ns: int, size: int) -> bytes:
+    """One version of a pack's file, parsed. An estimate loads the same pack for every reading of its range, and the parsing is
+    nearly all of the time. As bytes, so that every caller gets a pack of its own."""
+    return pickle.dumps(read_yaml(path))
+
+
 def load_knowledge(
     jurisdiction: str,
     year: int,
@@ -2788,7 +2796,8 @@ def load_knowledge(
             f"knowledge/sources.yaml (irs.gov only) and cite each block — never fill a line whose authority "
             f"you cannot cite."
         )
-    raw = read_yaml(path)
+    stat = path.stat()
+    raw = pickle.loads(_parsed(path, stat.st_mtime_ns, stat.st_size))
     if not isinstance(raw, dict):
         raise ValueError(
             f"{display_path(path, base)}: a knowledge pack must be a YAML mapping (key: value pairs), got "

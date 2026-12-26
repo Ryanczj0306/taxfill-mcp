@@ -9,7 +9,8 @@ rejected):
   insurance-company deposit, not effectively connected; excluded for a nonresident under
   IRC 871(i)(2)(A), taxed under a §6013(g)/(h) election, joint or separate),
   bank_deposit_interest_nonresident_period (the part of bank_deposit_interest RECEIVED before the
-  residency starting date of a dual-status year, from the account statements - never prorated;
+  residency starting date of a dual-status year, or after a departure for good, from the account
+  statements - never prorated;
   only that part is excluded on a dual-status payee's return, Treas. Reg. 1.871-13(a)(1), and the
   rest is taxed), dividends (1099-DIV 1a), qualified_dividends (1b subset), capital_gain_long (signed),
   capital_gain_short (signed), self_employment_net (signed; the IRC 199A deduction is taken where the
@@ -30,31 +31,42 @@ rejected):
   S 25%, early_exception_amount off the base, code 8 corrective earnings exempt) and the 4973 excise from
   traditional_ira_excess / roth_ira_excess (Form 5329 lines 16/24) capped at traditional_ira_dec31_value /
   roth_ira_dec31_value,
-  social_security_benefits (SSA-1099 box 5), other_income
+  social_security_benefits (SSA-1099 box 5; SSA-1042S box 5 of a nonresident), other_income
 - adjustments: student_loan_interest_paid (1098-E), pre_agi_adjustments (confirmed-eligible
-  above-the-line), treaty_exempt_income (1042-S box 2 — agent-confirmed treaty amount; the
+  above-the-line), treaty_exempt_income (the whole agent-confirmed amount a treaty exempts; the
   assumption names where it is reported for the profile's residency: Schedule OI for a
   nonresident, in parentheses on Schedule 1's other-income line for a resident alien),
-  itemized_deductions? (only if itemizing; else standard deduction — NRAs itemize only),
+  treaty_exempt_on_1042s (the part of it on Form 1042-S and in no income field: W-2 box 1
+  leaves it out, so it is reported and never subtracted; 0 = none, all of it is inside the
+  income given; not given = the point subtracts the whole amount and the low end nothing),
+  itemized_deductions? (only if itemizing; else standard deduction — NRAs itemize only; from 2026 the total
+  BEFORE the limit at the 37% bracket, which the estimate works itself),
   other_state_local_taxes? (JW2a: state and local taxes paid beyond W-2 box 17 — a mandatory state
   disability or family leave contribution in box 14 (not a private plan such as VPDI, nor a flat tax such
   as LST; New York's only when the insurer is the state's own, NYSIF), box 19, state estimated payments,
   real estate tax, a value-based vehicle fee; never priced alone), foreign_tax_paid? (1099-DIV box 7;
-  named in the roadmap, the credit is NOT estimated)
+  the point has no credit for it, the high end has up to $300, $600 on a joint return, the most that may
+  need no Form 1116)
 - Schedule 1-A (JF7, P.L. 119-21, TY2025-2028 — BELOW AGI, after the deduction; never pre_agi_adjustments
   or itemized_deductions): qualified_tips, qualified_overtime_premium (the FLSA premium half only),
-  car_loan_interest; the senior deduction is derived from the profile's date of birth and SSN
-  (senior_taxpayer / senior_spouse override it). MFS forfeits tips, overtime and the senior deduction,
-  not car-loan interest; a year whose pack lacks the block reports it in missing_blocks
+  car_loan_interest; the senior deduction is derived from the profile's date of birth; a recorded
+  tax_id that is no SSN ends it, and the deduction for the tips and overtime of that person (senior_taxpayer /
+  senior_spouse override the first). MFS forfeits tips, overtime and the senior deduction,
+  not car-loan interest; a year whose pack lacks the block reports it in missing_blocks. Tips on a W-2 (box 12
+  code TP; box 7 for 2025) are not deducted by themselves: ask whether they qualify and give qualified_tips, 0
+  if none does. Until then the high end holds the deduction and the assumptions name the conditions
 - w2s (JT4a): each Form W-2 as printed, cents allowed {employer?, box1..box7, box10, box12: [{code,
   amount}], box14b?, box17? (state income tax)} — the
   aggregates (wages, ss_wages, medicare_wages, the box 4 / box 6 lists, dependent_care_benefits from box 10,
-  qualified_overtime_premium from code TT) derive from them, and an aggregate also given must agree; the
+  qualified_overtime_premium from code TT) derive from them, and an aggregate also given must agree (only
+  dependent_care_benefits may be less: what was received, without what was forfeited); the
   assumptions flag a 402(g) excess across employers and a code W figure deducted again
 - W-2 boxes beyond box 1 (JF3): medicare_wages (box 5 total — what Form 8959 prices; box 1 stands in
-  when omitted), ss_wages (boxes 3 + 7 total — what Schedule SE subtracts from the wage base),
+  when omitted, with the deferrals of box 12, or boxes 3 + 7 where they show more),
+  ss_wages (boxes 3 + 7 total — what Schedule SE subtracts from the wage base),
   medicare_tax_withheld [box 6 per employer — the excess over 1.45% of box 5 is credited; needs
-  medicare_wages; never also in federal_withholding]
+  medicare_wages; never also in federal_withholding]. In w2s, a box 6 without its box 5 gives no credit; the
+  high end holds one where box 6 implies pay above $200,000 from one employer
 - credit inputs: ss_withheld_by_employer [W-2 box 4 per employer], aotc_qualified_expenses
   [per eligible student] with aotc_students_ssn_ok [per student, 2026 onward (P-024): True for you, your
   spouse or a dependent issued a valid SSN before the due date; False for an ITIN/ATIN-only dependent; a
@@ -86,7 +98,70 @@ credit is filed. Asylum or a green card applied for is not granted yet.
 Who may take the EIC and the child credits: the tax_id and dob of identity and household.spouse decide. An
 ITIN (it starts with 9) ends the EIC, on a joint return either spouse's, and from 2025 the child tax credit
 when no filer has an SSN ($500 per child instead). Without a qualifying child the EIC needs a filer aged 25
-to 64. Not recorded: the credit is counted and the assumptions say so.
+to 64. Not recorded: the credit is counted and the assumptions say so; while the age is open the low end
+leaves the credit out. household.dependents[].has_ssn not recorded: $500 and no EIC for this child at the
+point, the credits with a number in the high end.
+
+Facts about the people that no document shows (all optional, None = not recorded):
+- identity.claimed_as_dependent: CAN somebody else, a parent for example, claim the filer, whether they do or
+  not? Ask every filer under 24. True: the smaller standard deduction for dependents, no EIC without a child,
+  nothing for dependents of the filer's own, no premium tax credit; the range also holds the return of a filer
+  who IS claimed (no education credit, no student loan interest). Not recorded, for a filer under 24 without
+  spouse and children: the low end is that figure. Form 8615 (income beyond pay taxed at the parents' rate) is
+  in the low end for every filer under 24 over the year's amount (2019: the rates of estates and trusts). household.spouse.claimed_as_dependent does
+  the same for the spouse's separate return; nobody can claim a person who files a joint return.
+- household.dependents[].lived_with_you: did this person live with the filer for more than half of the year?
+  False for a child under 19: no EIC and no head of household through this child, and the child tax credit only
+  with the other parent's Form 8332 (the low end leaves it out). Not recorded: the child is counted and the EIC
+  sentence names the condition. A cousin, friend or partner who did not (False) is no dependent.
+- household.dependents[].full_time_student (five months of the year) and .permanently_disabled: a child of 19 to
+  23 who is a student, or of any age who is disabled, counts for the EIC. Neither recorded at 19 to 23: not in
+  the point, but in the high end.
+- household.dependents[].relationship and .is_us_citizen_national_or_resident: only a child, stepchild, foster
+  child, brother, sister or a descendant of one brings the child credits; a partner's child or "other" does not.
+  relationship not recorded, or in a word that leaves it open (other_relative): counted, and
+  the low end is without them. The U.S. status not recorded: counted; a sentence names the other result where a
+  number or a home with the filer speaks for the status, else the low end is that result.
+- household.apart_last_six_months or spouses_lived_apart_all_year true and a child with lived_with_you true: the EIC on a separate
+  return too, from 2021 (IRC 32(d)(2)(B)), and with hoh_qualifying_person true the care credit there. Not
+  recorded: the assumptions name that figure.
+- household.dependents[], the rest of the official test, one fact each: joint_return, supports_self,
+  can_be_claimed (rules decide, not who listed the person first; with released_to_other_parent for Form 8332 and
+  who_comes_first), placed_by_agency (a foster child), lived_all_year (a friend or cousin), and for a parent, a
+  relative or a grown child income_under_limit (2025: $5,200, 2026: $5,300), paid_most_support and
+  multiple_support (Form 2120: $500, never head of household). A recorded fact against the person takes them out,
+  and the assumptions say why. The income and support of such a relative not recorded: counted, and the low end is
+  without them. only_resident_of_canada_or_mexico: a dependent who brings no credit.
+- Head of household: hoh_qualifying_person is the whole test in one answer, unless the people listed speak
+  against it (then the first assumption, CHECK YOUR HOUSEHOLD, says so). household.paid_home_cost with the people
+  listed decides it too, and dependents[].paid_home_cost for the own home of a father or mother.
+- household.spouse_death_year or spouse_died_on: a death after the end of the year leaves the filer married for
+  it; the day decides whether the spouse reached 65.
+- identity.claimant_has_to_file and .claimed_on_another_return settle how far a claim to the filer reaches;
+  identity.eic_child_of_another and .eic_other_has_to_file: a filer who is somebody else's child for the EIC.
+- A confirmed filing_status that the record speaks against keeps the figure; the first assumption, CHECK YOUR
+  FILING STATUS, gives the result of the status that fits. Ask which of the two is right.
+- identity.blind and household.spouse.blind (at the end of the year): the higher standard deduction.
+
+Age 65: the same dates of birth decide the higher standard deduction, in every year. One that is not
+recorded: the point is the figure of a person under 65, and the range holds the other one too.
+
+Form 1040-NR, a nonresident without the election: record residency_facts.home_country, else identity.citizenship_country stands for the
+country of residence. The child credits are counted only for a U.S. national and for citizens of Canada and
+Mexico; for South Korea, India and no recorded country they are in the high end only. Social security benefits
+leave the worksheet: a flat 30% of 85% of them, nothing or 15% where Pub. 915 names a treaty. Dividends, interest
+without deposit character and net gains leave the brackets too (Schedule NEC, no deductions, no loss against other
+income): 30%, or the treaty rate for Canada, China, India, South Korea and Mexico. Such interest is free at the high
+end (portfolio interest, IRC 871(h)); gains are taxed only from 183 days in the year on
+(residency_facts.days_in_us). other_income and pensions stay in the brackets, and the assumptions name the kinds
+(prizes, gambling winnings, royalties, rents) that are taxed at 30% instead. No self-employment tax on a
+nonresident's self_employment_net (IRC 1402(b)), under the election too: give each spouse's own profit
+(income.spouse). A split year counts it on the whole profit, and the high end leaves it out.
+
+A citizen or resident whose spouse is a nonresident, with no election recorded and no status confirmed: the
+point is the return without the election (separate, or head of household where its tests are recorded). The joint
+return is a candidate in the range, IF both spouses make the election. The same where the residency of one of them
+is open: a joint return needs no election only if both were residents all year.
 
 Residency (P-018): record the §6013(g)/(h) election as profile residency_facts.section_6013_election
 (true = elected or still in effect) — it makes both spouses residents for the whole year, so the
@@ -94,7 +169,9 @@ standard deduction, preferential rates and NIIT apply and the deposit exclusion 
 FICA keeps following the day counts. It applies on a figure with a spouse (married for the
 year, or a confirmed MFJ/MFS status), never onto single/HOH, and never when the recorded facts
 show neither spouse a U.S. citizen or resident (IRC 6013(g)(3) - then separate Form 1040-NRs, one
-for each spouse who meets the nonresident filing requirements). A confirmed
+for each spouse who meets the nonresident filing requirements). Where a First-Year Choice (IRC
+7701(b)(4)) of one or both of them would open a joint return, residency_caveat says what it takes,
+asks for next year's days and names the joint figure in words - never in the range: ask them. A confirmed
 married_filing_jointly status for a filer whose own residency is nonresident is read as the election (a joint return with a nonresident exists only under it) unless the election
 is recorded as DECLINED (false): a decline drops MFJ for a couple with a nonresident in it, and
 a confirmed MFJ those facts rule out is priced MFS with the contradiction as the FIRST
@@ -103,7 +180,10 @@ whichever the facts point to (a recorded election in a dual-status year gives bo
 an earlier 6013(g) election still in effect - unless the taxpayer's prior-year return is recorded
 as '1040_with_6013_election', which makes it IRC 6013(g): IRC 6013(g)(3), the election applies "to
 all subsequent taxable years until terminated", and 6013(h)(2) bars a second 6013(h); with that
-prior-year return and NO answer recorded for the year the election is NOT applied from that return
+prior-year return (up to three years back) and NO answer recorded for the year, a citizen or
+resident with a nonresident spouse is priced with the election going on, which closes head of
+household except after six months apart with an own child, and the range holds the figure if it
+ended; for a nonresident or dual-status taxpayer the election is NOT applied from that return
 alone (a confirmed joint status of a nonresident or dual-status taxpayer is still read as the
 election, JF5a) - an assumption
 and intake's household.section_6013_election ask whether it is still in effect). With no answer
@@ -136,10 +216,10 @@ combined figure stays and the NIIT note names income.spouse.
 The taxpayer's return for the prior year (profile prior_filings.return_forms[year - 1]: '1040',
 '1040-NR', 'dual_status', '1040_with_6013_election', 'not_filed') is the prior-year residency
 fact (JF5b): a prior-year resident who meets the SPT is priced as a resident from January 1
-(standard deduction, no arrival split; only the start of the year is settled - a departure caveat
-names the IRC 7701(b)(2)(B) ending-date rule when the last status period ends before Dec 31), with
-a FIRST CHECK THE PRIOR-YEAR RETURN judgment when the recorded timeline makes that prior year a
-fully exempt year; one who fails the SPT gets the classifier's CONTRADICTION reason as the FIRST
+(standard deduction, no arrival split), with
+a FIRST CHECK THE PRIOR-YEAR RETURN judgment (and both figures) when the recorded facts make that
+prior year a fully exempt year or give it fewer than 31 days; one who fails the SPT gets the
+classifier's CONTRADICTION reason as the FIRST
 assumption. A nonresident answer that may flip (a lookback year missing from the day
 counts - classify's "may be WRONG") or that contradicts the prior year is priced on Form 1040-NR
 rules with the RESIDENT reading bracketed in the range and the reason first; a spouse's own
@@ -149,15 +229,23 @@ point - no standard deduction (itemized or $0), no EITC, no education credits, n
 or HOH, MFS rates if married and single rates otherwise (an inference - ch. 6 names the rate column only for a married filer) - as one whole-year snapshot (NIIT on
 the whole year's investment income may be overstated: Treas. Reg. 1.1411-2(a)(2)(ii) counts
 resident-period income only); the range's other end is the same-status full-year-resident
-figure when a prior-year residency is not ruled out (route (i)), while for a married filer the
+figure when a prior-year residency is not ruled out (route (i)): a recorded 1040-NR rules it out,
+and so do the recorded days (fewer than 31 of them and no green card: IRC 7701(b)(3)(A)(i),
+(4)(A)(iv)(I); or a year the timeline and days settle as nonresident). For a married filer the
 election's route (ii) is its own married-filing-jointly CANDIDATE, priced under the election
-(or the same-status resident figure when no joint candidate is priced); it collapses to the
-point for an unmarried filer whose prior year is a recorded 1040-NR. Only bank_deposit_interest_nonresident_period is excluded on a dual-status
+(or the same-status resident figure when no joint candidate is priced); with neither route open
+the range is the point. Only bank_deposit_interest_nonresident_period is excluded on a dual-status
 payee's return (the spouse's separate return by the spouse's own year), with a disclosure
 naming the amount - or, without the split, the amount taxed in full and what to record. A
 dual-status SPOUSE's own separate return (no election) is priced the same way at the point (Pub
-519 ch. 6: no standard deduction, no EITC or education credit, MFS rates), and the range prices
-that return for the whole year under resident rules and under Form 1040-NR rules.
+519 ch. 6: no standard deduction, no EITC or education credit, MFS rates); the range prices that
+return for the whole year under resident rules while the spouse's prior year is open, and under
+Form 1040-NR rules while the days that count are not settled.
+A DEPARTURE: when a resident's (or a resident spouse's) last status ends before December 31 and no
+recorded fact shows a longer stay (a later status, a green card, every day of the year here,
+residence in the year after), the point keeps the whole year and the range adds the split year of
+IRC 7701(b)(2)(B), with what came in after the departure taxed either way. ASK whether they left for
+good: if so, quote the figure the note names, not the point; if not, record the status held since.
 
 The result's `composition` is a reconciling LEDGER: each line carries a stable `slot`, a
 `role`, and an `effect` (its signed contribution to the bottom line; the effects sum EXACTLY

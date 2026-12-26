@@ -312,7 +312,7 @@ export const checkup: Record<keyof typeof english, string> = {
     "子女和其他受抚养人的抵免没有算进来，因为按你的回答，{person}没有美国的报税号码，也没有按时申请。",
   "note.not_a_dependent": "按你的回答，{person}这一年不算你的受抚养人，所以没有列进去。决定这一点的回答是：{question}。",
   "note.claim_stays_with_you":
-    "你回答说不能由你来报{person}，但这里仍然把{person}算作你的受抚养人：{person}有半年以上和你同住，你没有签 Form 8332，按你的回答，也没有别人比你更优先。如果别人也报了{person}，国税局（IRS）可能会要求你们双方提供证明。",
+    "你回答说{person}不能算在你这边，但这里仍然算上了{person}：{person}有半年以上和你同住，按你的回答，另一位家长和其他人都不比你优先。如果别人的报税表上也有{person}，国税局（IRS）可能会要求你们双方提供证明。",
   "note.form_2120_needed":
     "{person}由你们几个人一起供养，所以报税时要附上 Form 2120，写明其他几个人是谁。他们签过字的声明要自己留好。TaxFill 不生成这张表。{person}不能让你用“户主”（Head of household）身份。",
   "note.fbar_due":
@@ -328,6 +328,8 @@ export const checkup: Record<keyof typeof english, string> = {
     "州销售税可以代替州所得税来扣除。TaxFill 没有比较这两者。如果你住在没有所得税的州，可能会有差别。",
   "note.eic_spouse_was_nonresident":
     "这份报税表里有低收入工作者抵免（EIC），而你的配偶这一年至少有一段时间是非税务居民。税法和国税局 Publication 596 只看你自己的居民身份，所以 TaxFill 算上了这项抵免。但 Form 1040 说明里的步骤也问到配偶，照那样就不能用这项抵免，还要勾选第 27c 行的方框。国税局可能会问起这一点。想稳妥的话，申请之前先问专业报税人士。",
+  "note.eic_child_not_listed":
+    "{person}不是你的受抚养人，但仍然算进低收入工作者抵免（EIC）。这项抵免不看孩子靠谁供养，也不看孩子是不是美国公民或税务居民。{person}要填在 Schedule EIC 上，不填进受抚养人名单。",
   "note.schedule_eic_needed": "有孩子的低收入工作者抵免（EIC）还需要 Schedule EIC。TaxFill 目前还不生成这一页。",
   "note.scholarship_more_than_tuition":
     "{document_id}上，奖学金（第 5 格）比学费（第 1 格）多。用作生活费的部分可能要交税。请和你申报的内容对比。",

@@ -671,6 +671,22 @@ SECTION_6013_ENDING = (
 )
 
 
+def earlier_election_goes_on(target_year: int, prior: int, otherwise: str = "") -> str:
+    """The choice behind the joint return of ``prior``, taken as going on: nobody recorded that it ended. ``otherwise``: the
+    result if it did. One text for the estimate and intake."""
+    return (
+        f"Your joint return for {prior} treated your spouse as a U.S. resident (the section 6013 choice, "
+        f"prior_filings.return_forms). Nobody recorded that this choice ended, so for {target_year} it is taken as going on: "
+        f"IRC 6013(g)(3), and \"This choice remains in effect in subsequent years until terminated\" (Instructions for Form 1040 "
+        f"(2025), p. 13). Both of you count as residents with your worldwide income, on a joint or "
+        f"separate return, and a nonresident spouse does not open head of household: \"You are considered married if you choose "
+        f"to treat your spouse as a resident alien\" (Pub. 501). Only six months apart with your own child at home still open "
+        f"it.{otherwise} It ended if one of you revoked it, or by a legal separation or an earlier death. It also does not go on if it was the "
+        f"choice for the year in which your spouse became a resident (6013(h)), which holds for that year only. Record "
+        f"residency_facts.section_6013_election: true if it is still in effect, false if not."
+    )
+
+
 def prior_year_election_continues(target_year: int) -> str:
     """The prior-year joint return under the §6013(g)/(h) election, with no election recorded for
     ``target_year``: the election it rests on may continue, so the fact must be recorded — never
@@ -1087,6 +1103,13 @@ def is_exempt_category_status(status: str) -> bool:
     )
 
 
+def category_not_recorded(status: str, sub_status: str | None = None) -> bool:
+    """A J or Q status without a word on what it was for: a student's, or a teacher's or trainee's (IRC 7701(b)(5)(C), (D))."""
+    normalized = " ".join(status.lower().split())
+    return bool(_JQ_STATUS_RE.match(normalized)) and sub_status != "student" and not any(
+        word in normalized for word in ("student", *_TEACHER_TRAINEE_KEYWORDS))
+
+
 def _categorize_status(status: str, *, index: int) -> ExemptCategory | None:
     """Map a visa status string to its exempt-individual category (None = days count normally)."""
     normalized = " ".join(status.lower().split())
@@ -1097,12 +1120,16 @@ def _categorize_status(status: str, *, index: int) -> ExemptCategory | None:
             return "student"
         if any(keyword in normalized for keyword in _TEACHER_TRAINEE_KEYWORDS):
             return "teacher_trainee"
+        # J-2 is the family of a J-1 visitor and Q-3 that of a Q-2 one: the visitor's program counts, under the own status.
+        own, holder = {"j2": ("J-2", "J-1"), "q3": ("Q-3", "Q-2")}.get(
+            normalized[:3].replace("-", "")[:2], (f"{normalized[0].upper()}-1", None))
+        whose = f" of the {holder} holder whose family member this is" if holder else ""
         raise ValueError(
             f"visa_periods[{index}] status {status!r} is ambiguous for the exempt-individual rules: J and Q "
             f"visas can be students (up to 5 exempt calendar years, lifetime) or teachers/trainees (the "
-            f"2-of-6-preceding-years rule) — IRS Pub. 519. Resubmit with the program category, e.g. "
-            f"'J-1 student' or 'J-1 researcher' / 'J-1 teacher' / 'J-1 trainee' "
-            f"(printed in box 4 of Form DS-2019)."
+            f"2-of-6-preceding-years rule) — IRS Pub. 519. Resubmit with the program category{whose}, e.g. "
+            f"'{own} student' or '{own} researcher' / '{own} teacher' / '{own} trainee'"
+            + (" (printed in box 4 of Form DS-2019)." if normalized[0] == "j" else ".")
         )
     ag = _AG_STATUS_RE.match(normalized)
     if ag:
@@ -1135,7 +1162,8 @@ def _pick(raw: Any, key: str) -> Any:
     return getattr(raw, key, None)
 
 
-def _normalize_periods(visa_periods: Any) -> list[_Period]:
+def _normalize_periods(visa_periods: Any, *, categories: bool = True) -> list[_Period]:
+    """The periods, checked. Without ``categories`` only their dates are wanted, and a status that has none is no error."""
     if isinstance(visa_periods, (str, bytes)) or not isinstance(visa_periods, Iterable):
         raise ValueError(
             f"visa_periods must be a list of periods shaped like "
@@ -1159,7 +1187,10 @@ def _normalize_periods(visa_periods: Any) -> list[_Period]:
                 f"{start.isoformat()} — swap or fix the dates; use end=None while the period is ongoing"
             )
         sub_status = _pick(raw, "sub_status")
-        out.append(_Period(status=status, start=start, end=end, category=_categorize_status(status, index=index),
+        # A bare "J-1" with "student" recorded as what the person did is the 'J-1 student' the categories ask for.
+        said = f"{status} student" if sub_status == "student" and _JQ_STATUS_RE.match(status.lower()) else status
+        out.append(_Period(status=status, start=start, end=end,
+                           category=_categorize_status(said, index=index) if categories else None,
                            sub_status=sub_status if isinstance(sub_status, str) else None))
     return out
 
@@ -1178,6 +1209,12 @@ def _union_ordinals(periods: Iterable[_Period], year: int) -> set[int]:
     for period in periods:
         covered.update(_ordinals_in_year(period, year))
     return covered
+
+
+def most_days(visa_periods: Iterable[Any], year: int, first_day: date | None = None) -> int:
+    """The most days of ``year`` that the declared periods leave room for, none of them before ``first_day``."""
+    days = _union_ordinals(_normalize_periods(visa_periods, categories=False), year)
+    return len(days) if first_day is None else sum(day >= first_day.toordinal() for day in days)
 
 
 def _clipped_span(period: _Period, year: int) -> str:
@@ -1913,7 +1950,9 @@ def classify(
     lookback year (target-1 / target-2) that a declared period covers but
     ``days_by_year`` lacks is counted as 0 WITH an explicit warning — made
     prominent when a nonresident answer could flip to resident on the real
-    counts. Supply all three lookback years (0 is a valid answer).
+    counts. The target year itself is never counted as 0: the call is
+    rejected with instructions, unless no count of it could meet the test.
+    Supply all three years (0 is a valid answer).
 
     ``section_6013_election=True`` applies the §6013(g)/(h) election (P-018):
     the couple are "treated for income tax purposes as residents for your
@@ -2311,6 +2350,22 @@ def _classify(
     # partially exempt year) — so a non-definitive answer always names the counts to recount.
     open_years = [y for y in (year, year - 1, year - 2) if adjusted.get(y, 0) < _max_countable(y)]
 
+    # The days of the tax year decide both parts of the test (IRC 7701(b)(3)(A)): without a count of them there is no
+    # answer, unless no count could change it.
+    covering = [p for p in periods if _ordinals_in_year(p, year)]
+    if year not in days and covering and not is_lawful_permanent_resident:
+        if not recount_cannot_meet:
+            raise ValueError(
+                f"days_by_year has no entry for {year}, but the visa timeline has a period ({_statuses(covering)}) in "
+                f"{year} and the substantial presence test turns on the days of {year} first; add {year} to "
+                f"days_by_year with the days present that year (0 is a valid answer for a year spent entirely outside "
+                f"the US)"
+            )
+        reasons.append(
+            f"No count for {year} was given, and none is needed: even with a stay on every day of {year} that the "
+            f"recorded periods cover, the substantial presence test is not met."
+        )
+
     # The prior year's residency on the facts themselves (JR1): read when the recorded fact is unknown.
     lpr_in_year = lpr_date is not None and lpr_date.year == year
     prior_from_facts, prior_settle, prior_choice_open = (
@@ -2618,9 +2673,9 @@ def _classify(
                     )
                 reasons.append(carried)
                 citations.append(CITATION_RESIDENCY_DATES)
-                # JR1: whenever the recorded timeline makes year-1 a FULLY exempt year — which neither the
-                # SPT nor the First-Year Choice (IRC 7701(b)(4): exempt days are not days of presence) can
-                # make a resident year — with or without an arrival split in this year.
+                # JR1: whenever the recorded facts make year-1 a FULLY exempt year or give it fewer than 31 days —
+                # which neither the SPT nor the First-Year Choice (IRC 7701(b)(4): exempt days are not days of
+                # presence) can make a resident year — with or without an arrival split in this year.
                 conflict = _prior_year_conflict(periods, days, year, exempt, exempt_only=True)
                 if conflict:
                     # The form is evidence, never the test (IRC 7701(b)(1)(A)): a recorded prior-year
@@ -2997,16 +3052,24 @@ def _prior_year_conflict(
 ) -> str:
     """The clause naming why the recorded facts cannot support a resident's return for year-1, or ''.
 
-    ``exempt_only``: only the fully-exempt-year conflict. The nonresident-year conflict is
-    judged only when year-1's days are recorded, and it is worded as the substantial
-    presence test's answer — the First-Year Choice (IRC 7701(b)(4)) can still make such a
-    year a resident year for its last part."""
+    ``exempt_only``: only a year neither the substantial presence test nor the First-Year Choice
+    can make a resident year: fully exempt, or fewer than 31 recorded days. The other
+    nonresident-year conflict is judged only when year-1's days are recorded, and it is worded
+    as the substantial presence test's answer — the First-Year Choice (IRC 7701(b)(4)) can still
+    make such a year a resident year for its last part."""
     prior = year - 1
     if prior in exempt.fully_exempt_years:
         return (
             f" — and the recorded visa timeline makes {prior} itself a FULLY exempt-individual year (its days do "
             f"not count as U.S. presence), so on these facts {prior} could not have been a substantial-presence "
             f"year, which conflicts with a resident's return for {prior}"
+        )
+    if days.get(prior, 31) < 31:
+        return (
+            f" — and the same visa timeline and day counts classify {prior} itself as a NONRESIDENT year: the "
+            f"{days[prior]} day(s) recorded for it are fewer than the 31 that the substantial presence test and the "
+            f"First-Year Choice each ask for (IRC 7701(b)(3)(A)(i), (4)(A)(iv)(I)), which conflicts with a resident's "
+            f"return for {prior} unless you held a green card then"
         )
     if exempt_only or prior not in days:
         return ""
@@ -3119,7 +3182,7 @@ def _prior_year_check_reason(year: int, conflict: str) -> str:
         f"{PRIOR_YEAR_CHECK_PREFIX} — a judgment about the recorded facts, not a determination: your {prior} return "
         f"is recorded as a resident's (or dual-status) return, so {year} is treated as a resident year from January "
         f"1{conflict}. The form is evidence, never the test — {_RESIDENT_IF_AND_ONLY_IF}. Two readings: (a) the "
-        f"visa timeline starts too late or is incomplete (e.g. exempt years really past the student limit), and "
+        f"visa timeline or the day counts are incomplete (e.g. exempt years really past the student limit), and "
         f"resident from January 1 stands; (b) the {prior} return was filed on the wrong form (a Form 1040 filed by "
         f"an exempt F/J student does not make anyone a resident), so {prior} was not a resident year, and {year}'s "
         f"residency starts on the residency starting date — the first day of presence that is not an "
@@ -3170,7 +3233,7 @@ def may_flip_reason(result: ClassificationResult) -> str | None:
 def missing_lookback_years(visa_periods: Iterable[Any], days_by_year: Mapping[Any, int], target_year: int) -> list[int]:
     """The preceding lookback years (target-1 / target-2) a declared period covers but
     ``days_by_year`` lacks — the years classify counts as 0 with a warning."""
-    periods = _normalize_periods(visa_periods)
+    periods = _normalize_periods(visa_periods, categories=False)
     days = _normalize_days(days_by_year)
     return sorted(
         y for y in (target_year - 1, target_year - 2)
@@ -3288,10 +3351,6 @@ def certain_nonresident(
     if prior_year_resident is True:
         return False
     try:
-        # A missing CURRENT-year count is counted as 0 by classify with no flip test, so it is
-        # never certain (the 31-day prong would "fail" on a count nobody recorded).
-        if target_year not in _normalize_days(days_by_year):
-            return False
         result = classify(visa_periods, days_by_year, target_year, first_us_entry=first_us_entry,
                           documented_days=documented_days)
     except (ValueError, AssertionError):

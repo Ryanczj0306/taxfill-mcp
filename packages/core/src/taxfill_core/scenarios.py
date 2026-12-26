@@ -307,7 +307,7 @@ def _apply_overrides(base_income: IncomeSnapshot, overrides: dict[str, Any]) -> 
     # Re-VALIDATE rather than model_copy(update=...): update= assigns raw values
     # without coercion, so a {'spouse': {...}} override would smuggle a bare dict
     # where the engine expects an IncomeSnapshot.
-    return IncomeSnapshot.model_validate({**base_income.model_dump(), **overrides})
+    return IncomeSnapshot.model_validate({**base_income.model_dump(exclude_unset=True), **overrides})
 
 
 def _override_steps(overrides: list[str]) -> list[list[str]]:
@@ -654,6 +654,8 @@ def compare_scenarios(
         def _how(s: ScenarioSpec) -> str:
             if elections[s.name].implied:
                 return "read from its confirmed married-filing-jointly status of a nonresident"
+            if elections[s.name].goes_on:
+                return f"taken as going on since the joint return for {elections[s.name].goes_on}"
             return "flagged" if s.us_resident_election is True else "recorded on the profile"
 
         kinds = {elections[s.name].kind for s in elected}
@@ -722,11 +724,14 @@ def compare_scenarios(
                     "(Pub 519 ch. 1: \"If, at the end of your tax year, you are married ...\")"
                 )
             assumptions.append(f"Scenario {s.name!r} {source}, but the election was NOT applied: {why}.")
+    # The First-Year Choice can open a joint return to two nonresidents: the caveat of the estimate says how.
+    choice_open = any(state.unavailable for state in elections.values()) and residency_profile.two_nonresidents(
+        profile, year)[0]
     for name in unavailable:
         assumptions.append(
             f"Scenario {name!r} seeks the §6013(g)/(h) election, but on the recorded facts NEITHER spouse is a U.S. "
-            f"citizen or resident, so it is NOT available (IRC 6013(g)(3); its residency_caveat quotes why) and the "
-            f"figure is priced WITHOUT it"
+            f"citizen or resident, so it is NOT available (IRC 6013(g)(3); its residency_caveat says why"
+            + (", and what the First-Year Choice can change" if choice_open else "") + ") and the figure is priced WITHOUT it"
             + (
                 " — a joint return is not a filing option as specified, so never the recommended scenario."
                 if name in unavailable_joint else
@@ -736,7 +741,8 @@ def compare_scenarios(
     for name in blocked:
         reopen = (
             " On these facts the election is not available either (neither spouse is a U.S. citizen or resident — "
-            "IRC 6013(g)(3)), so no joint return exists for this couple."
+            "IRC 6013(g)(3)), so no joint return exists for this couple"
+            + (" unless one of you makes the First-Year Choice (its residency_caveat says how)." if choice_open else ".")
             if elections[name].unavailable else
             " To price a joint return, run it with us_resident_election true."
         )

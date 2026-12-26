@@ -231,8 +231,8 @@ person checks, signs and files.
     Instructions for Form 1040 and 1040-NR (posted as drafts; no address or filing threshold is taken from a draft)
     and Pub 501.
 - **Corrected for TY2026: who is paid the refunded part of the EIC, the ACTC and the AOTC.** The rule behind the draft
-  Schedule 3-A is final (T.D. 10064, Treas. Reg. 1.32-4, filed December 21, 2026, scheduled for publication on December
-  23, 2026) and covers calendar year 2026. That part, the credits over the tax, is paid only with a U.S. citizen, a U.S.
+  Schedule 3-A is final (T.D. 10064, Treas. Reg. 1.32-4, 91 FR 85190, December 23, 2026) and covers calendar year
+  2026. That part, the credits over the tax, is paid only with a U.S. citizen, a U.S.
   national or a qualified alien (8 U.S.C. 1641) on the return on the day it is filed. An H-1B or F-1 holder is none of
   these, also when they are a resident for tax.
   - `estimate_refund` used to count that money in its point and to leave it out of the low end only. When the filer, on a
@@ -257,11 +257,230 @@ person checks, signs and files.
   - Without a qualifying child the EIC needs a filer, or a spouse on a joint return, of 25 to 64 at the end of the year
     (IRC 32(c)(1)(A)(ii)(II); for 2021 from 19, a student from 24, with no upper age). A recorded age outside ends it.
   - What the profile does not say is said in the answer, with the amount: no tax ID or date of birth recorded, a child of
-    19 to 23 in school (a larger credit), a separated spouse. These sentences hung on a label that no year has printed
+    19 to 23 in school (a larger credit), a separated spouse (the last two can be recorded now, see below). These sentences hung on a label that no year has printed
     since the packs carry the IRS's EIC Table, so nobody saw them.
 - **Corrected: the qualified business income deduction in `estimate_refund`.** For 2025 the estimate now takes it as Form
   8995 does, up to the income threshold; above it, and for the years whose pack has no Form 8995 figures (2019 to 2024 and
   2026), the answer names the deduction as missing. It was left out without a word.
+- **Corrected: `estimate_refund` for families, students, low incomes and small businesses.** Refund or balance due before
+  and now, for 2025 unless another year is named; every figure was worked by hand from the official text first.
+  - *Earned income* follows EIC Worksheet B and Schedule 8812: a business loss lowers it, half of the self-employment tax
+    comes off, treaty-exempt pay does not count. Head of household, one child, wages 14,000, loss 6,000: 6,328, now 3,854
+    (IRC 32(c)(2), 24(d)(1)(B)(i)).
+  - *Who is a dependent.* Somebody without U.S. status brings no credit; a parent, in-law, cousin or friend brings only the
+    500 credit, a cousin, friend or partner only as a member of the household. A cousin of 13, wages 30,000: 6,986, now
+    2,025 (IRC 152(b)(3), (c)(2), (d)(2)). An unmarried filer who said that nobody qualifies them as head of household no
+    longer gets it at the high end of the range.
+  - *A filer whom somebody can claim* (`identity.claimed_as_dependent`, also the spouse's) has the smaller standard
+    deduction, no EIC and no credits for dependents. Age 19, wages 6,000, interest 1,100, 180 withheld: 180, now 114
+    (IRC 63(c)(5), 32(c)(1)(A)(ii)(III), 152(b)(1), 36B(c)(1)(D)).
+  - *Where a child lived and studied* (`household.dependents[]`: `lived_with_you`, `full_time_student`,
+    `permanently_disabled`). A child who lives with the other parent brings no EIC: wages 30,000, 1,000 withheld, 4,986,
+    now 1,725, and 475 owed without Form 8332. A student under 24 does: head of household, wages 25,000, 500 withheld:
+    500, now 4,560 (IRC 32(c)(3), 152(c)(3), 152(e)).
+  - *Separated spouses* get the EIC from 2021 on with `household.spouses_lived_apart_all_year` and a child at home: wages
+    25,000, 500 withheld, 1,772, now 5,832 (IRC 32(d)(2)(B)).
+  - *Age 65 and blindness* (`identity.blind`, also the spouse's) raise the standard deduction. Born 1955, pay 60,000, 6,000
+    withheld: 1,645, now 1,885 (IRC 63(f)). The senior deduction no longer vanishes when no tax ID is recorded.
+  - *Tips and overtime* need the Social Security number of whoever earned them. ITIN, wages 60,000, 5,000 of overtime
+    premium: 1,525, now 925 (IRC 224(e), 225(d)). Tips on a W-2 that nobody claimed are named and stand at the high end.
+  - *Two Forms W-2 of one employer* bring no excess social security credit. 7,000 in box 4 of each: 3,801, now 719 (IRC
+    6413(c)(1)). Medicare tax withheld is added up with its cents, so no dollar of extra withholding appears.
+  - *Dependent care benefits* (W-2 box 10) above their limit are income. Joint, 5,000 from each employer, care of 12,000:
+    1,902, now 1,002 (IRC 129(a)(2), Form 2441 Part III).
+  - *Refunded child tax credit of three or more children* also by the payroll tax method. 4,000 of pay, 12,300 of interest:
+    225, now 306 (Schedule 8812 Part II-B).
+  - *The credits also pay a repayment of advance premium credit.* Head of household with a parent, 27,000 of pay, 750 to
+    repay: 250, now 412 (Schedule 2 Part I).
+  - *Additional Medicare Tax*: one spouse's loss no longer hides the other's profit. Profit 300,000, loss 100,000: owed
+    46,726, now 46,969 (Form 8959 line 8).
+  - *2026: the limit on itemized deductions* is worked for each filing status. Joint, 900,000 of pay, 60,000 itemized: tax
+    238,815, now 240,013 (IRC 68; the Schedule A worksheet is a draft, Pub. 505 (2026) is final).
+  - *The last band of the EIC Table* (also `calc` op `eitc`, 2019 to 2026) ends where the credit ends. One child, 50,433 of
+    pay: a credit of 1, now 3; from 50,434 on none (the footnotes of the printed table).
+  - A couple with the W-2s of one spouse and a plain `wages` amount of the other gets an estimate and not an error.
+- **Corrected: `estimate_refund` for nonresidents, new arrivals and people who left.**
+  - *Child credits on Form 1040-NR* only for U.S. nationals and residents of Canada and Mexico, within limits for South Korea
+    and India. Student from China, one child, wages 60,000, 8,000 withheld: a refund of 2,080, now 120 owed (IRC 873(b)(3),
+    Instructions for Form 1040-NR line 19).
+  - *Dividends, interest, gains and U.S. social security* are taxed at the flat or treaty rate of Schedule NEC, on ledger
+    lines of their own. Student from Brazil, wages 20,000 (2,200 withheld), dividends 1,000 (300 withheld): 215, now 35.
+    Pensioner in the Philippines, benefits 12,000, 3,060 withheld: 3,060, now 0 (IRC 871(a)).
+  - *Pay that a treaty exempts and Form 1042-S reports* (`treaty_exempt_on_1042s`) is not in W-2 box 1 and is no longer
+    subtracted from it. Student from China, W-2 27,000, 5,000 on Form 1042-S: a refund of 321, now 279 owed.
+  - *No self-employment tax* for a nonresident. Student from China, wages 15,000, contract work 4,000: 1,484 owed, now 949
+    (IRC 1402(b)).
+  - *Year of arrival*: fewer than 31 days in the year before and no green card settle the split year, so the range no longer
+    holds a full-year resident's refund. *Year of departure*: the range holds the split year as well. Left on June 30,
+    wages 60,000: 3,191, now 608 to 3,191 (IRC 7701(b)).
+  - *2026: cash gifts without itemizing* also on Form 1040-NR, up to 1,000. Wages 60,000, gifts 600: 82, now 214 (IRC
+    170(p); the instructions are a draft).
+  - Words only: which part of a spouse's social security tax can come back, what opens a joint return to two nonresidents
+    through the First-Year Choice, and exactly which days or statuses are missing when residency is not determined.
+- **`estimate_refund`: open facts and the words around the figure.** A fact that is not recorded and can move the result is in
+  the range, with a sentence that names the field and the amount: dates of birth, a child's number or studies, tuition
+  under 24, foreign tax up to 300 (600 joint), W-2s without an employer's name. The list of likely forms follows the lines
+  of the figure, and sentences that do not concern the person are gone.
+- **Corrected after four more independent checks of `estimate_refund` (December 24 and 25, 2026).** "Back" is a refund and "owed"
+  a balance due, before both rounds and now; "A to B" is the range the answer gives. 2025 unless another year is named.
+  - *Married to a nonresident, no choice recorded.* A joint return with a nonresident exists only when both spouses choose it, so
+    it is no longer the estimate. The estimate is the return without it, and the joint result is the high end. Citizen with
+    a spouse who came on an F-2 visa, 60,000 of pay, 6,000 withheld: 3,054 back, now 925 back, and 3,054 only with the choice (IRC
+    6013(a)(1), (g)). The same where the residency of the spouse, or your own, is open: the sentence says that a joint return
+    needs no choice if both of you were residents all year, and what settles it. A spouse recorded only as no U.S. person, same
+    pay: 3,054 back, now 925, in a range from 2,120 owed (if the spouse itemizes) to 3,054 back.
+  - *Married to a nonresident, the choice declined.* Without the choice a citizen or resident with a home for a child is head of
+    household, and that is now the estimate; the separate return is the low end. It is also the estimate where the spouse is
+    recorded as no U.S. person and nothing more about their residency, because the declined choice already counts such a spouse as a
+    nonresident, and where nobody recorded your own status either (75,000 of pay, 7,000 withheld, a child: 1,245 back, now 3,375).
+    Where only the spouse's name is recorded, the joint return stays (4,454 back), and a sentence now says what a nonresident
+    spouse would change (Pub. 519 (2025), chapter 1). 60,000 of pay, 6,000
+    withheld, a child of 7: 3,125 back, now 4,175; 90,000 of pay, 9,000 withheld: 55 owed, now 3,422 back (IRC 2(b)(2)(B)). A
+    status you confirmed stays.
+  - *A spouse without a recorded number.* The answer asks for the Social Security number or ITIN first. An ITIN (Form W-7) is only
+    for a spouse who has neither and cannot get a Social Security number (Pub. 519). The question of `intake_checklist` about that
+    number says so too. No amount changes.
+  - *Residency.* A stay of fewer than 31 days in the year, or too few days in three years, settles a nonresident year without any
+    visa history. A J-1 student is read as a student. J-1, J-2 or Q-1 without a word on the program is settled in the first two
+    calendar years, in which no day counts, for a student, a teacher or a trainee: from Spain, J-1 since August
+    2024, 60,000 of pay, 6,000 withheld: 925 back, now 2,120 owed. From China the range also holds pay that the treaty leaves
+    untaxed for a researcher. From the third year on it stays open (IRC 7701(b)(5)); somebody in J-2 or Q-3 status is asked
+    about the program of the person whose family they are, with examples of their own status, by the `residency` tool too. A status that the tool cannot
+    read, and a year without one, are named. A count of days that is missing is in the range where it matters: in H-1B status
+    since 2020, 60,000 of pay, the days of 2025 not recorded: 2,120 owed, now 2,120 owed to 925 back. Whoever recorded a foreign
+    citizenship and did not say whether they are a U.S. person sees both results. 30,000 of pay: 1,525 back, now 365 owed to
+    1,525 back (IRC 7701(b)).
+  - *Head of household.* A widowed parent can be one from the third year after the death (60,000 of pay, a child of 13: 1,125 back,
+    now 2,175), and so can a married parent who lives apart with a child (it is in the range now). Without a nonresident
+    spouse in the home, the credits treat such a parent as unmarried: 60,000 of pay, 5,000 of overtime: 4,775 back, as before (IRC
+    2(b), 2(c), 7703(b)).
+  - *Married, living apart, Form 1040-NR.* A resident of Canada, Mexico or South Korea, a U.S. national and a student from India who
+    lives apart with a child can file as single. It is in the range, and the estimate when everything is recorded.
+  - *A confirmed filing status that the record speaks against* is named first, with the result of the status that fits. Single, but
+    recorded as married, 50,000 of pay: 875 owed, and now also "1,147 back as married filing jointly". Qualifying surviving
+    spouse with only a foster child: 5,254 back, and now also 4,175 as head of household (IRC 2(a)(1)(B)(i)).
+  - *Widowed in the tax year itself.* With the year recorded, the answer no longer says that it is missing. It says that a joint
+    return for that year is possible if you did not marry again, and what a separate one gives (IRC 6013(a)(2)).
+  - *The earned income credit.* A child without a Social Security number opens the small credit at every age from 2021 on: a parent
+    of 70, 8,000 of pay: 0, now 614 back. A child with a number who is no U.S. citizen, national or resident counts for this credit
+    and no longer for the child tax credit: 30,000 of pay, 5,823 back, now 3,623. The answer says when investment
+    income is what ends the credit (IRC 32(c), 152(b)(3), Pub. L. 117-2, sec. 9622).
+  - *Who the dependents are.* If nobody recorded what a dependent is to you, the range holds both answers. If nobody recorded
+    whether a dependent is a U.S. citizen, national or resident, the dependent counts. Where the dependent has a Social Security
+    number, or lived with you and nobody on the return is recorded as no U.S. person, a sentence names the result without that:
+    a child of 10 with a number, 60,000 of pay as head of household: 4,175 back, and 1,975 if not. Otherwise the range holds
+    both. A child of 12 whose relationship is not recorded, 14,000 of pay:
+    7,428 back, now 1,789 to 7,428 (IRC 152(b)(3), (c)(2)).
+  - *Child care.* The cost counts only for a dependent child who lived with you: a child of 5 with the other parent, 3,000 of care:
+    3,725 back, now 925 to 3,125. A married parent who lives apart, with a home for the child, has the credit and
+    the full limit for an employer's benefits on a separate return. 50,000 of pay, 5,000 of benefits: 2,325 back, now 2,025 to 2,390
+    (IRC 21(e)).
+  - *Form 1040-NR.* No deduction for the interest on a car loan for 2025: 61,000 of pay, 2,000 of interest, 600 back, now 160. The
+    draft instructions for 2026 no longer rule it out, so 2026 has both results. The standard deduction of a student from
+    India is in the range: 15,000 of pay, 565 owed, now 565 owed to 1,000 back. So is pay that a tax treaty can leave untaxed when
+    nothing is recorded about it: a student from China, 15,000 of pay: 565 owed, now 565 to 3 owed.
+  - *Forms W-2 and 1099 with a box missing.* No box 4 or 6: the usual tax is in the range (jobs of 150,000 and 90,000: 3,823 owed, now
+    4,183 to 221 owed). Box 6 without box 5 gives no credit for tax withheld in excess: 60,000 in box 1, 80,000 in
+    box 3, 1,160 in box 6: 2,085 back, now 925. Dividends without box 1b: 10,000 of them, 855 owed, now 855 owed to 40
+    back. A Form 1095-A with an empty column: 1,325 back, now 1,325 to 8,525. Money from a Roth IRA with box 2a blank: 1,681 owed,
+    now 1,681 owed to 79 back (2023). No box 2 at all is said.
+  - *Medicare tax.* What an employer withheld above 1.45% is credited in 2019 to 2022 too: 2019, one job of 230,000, 3,694 owed, now
+    3,424. A few cents in box 6 are no longer taken for it.
+  - *Pay that went into a retirement plan before income tax.* Box 1 of Form W-2 leaves it out, but Medicare and Social Security
+    tax are owed on it. Where box 5 is not given, it is now counted from box 12 (codes D, E, F, G and S), or from boxes 3 and 7
+    where they show more, and the answer still asks for box 5. This concerns couples and people with several jobs above the
+    limit of the Additional Medicare Tax. A joint return, 140,000 and 130,000 in box 1, 23,500 each in a 401(k), 44,000 withheld:
+    1,066 back, now 463. One person, jobs of 110,000 and 95,000, 20,000 and 3,000 in a 401(k), 36,900 withheld: 1,367 owed, now
+    1,619. If boxes 3 and 7 show less than box 1, that result is in the range too. With a profit of 50,000 beside such a job
+    (140,000 in box 1, 23,500 in a 401(k), boxes 3 and 7 not given) the self-employment tax is lower: 7,065, now 2,901 (IRC
+    3121(v)(1)(A)). A total of box 5 that you type with those deferrals is no longer refused when it lifts one form above 200,000.
+  - *More than 200,000 from one employer, box 5 not given.* That employer withholds the 0.9% on the pay above 200,000 itself (IRC
+    3102(f)(1)), so the estimate no longer counts it as still owed. One job of 240,000, 50,000 withheld: 817 back, now 1,177. A
+    couple with 223,000 and 124,000 in box 1 and 20,000 in the second 401(k), 67,000 withheld: 4,533 back, now 4,740. What to do:
+    enter boxes 5 and 6 of every form, then nothing is taken for granted.
+  - *Premium tax credit.* Alaska and Hawaii have their own poverty line: 2026, Alaska, 70,000 of pay: 3,576 owed, now 1,952 back.
+    Below the poverty line the range holds the result without the credit. For 2026 the answer no longer promises a limit on what
+    goes back, because there is none (P.L. 119-21, sec. 71305).
+  - *Gifts to charity without itemizing* count in 2020 and 2021: 2020, 18,000 of pay, a gift of 250: 137 back, now 162.
+  - *Capital loss of a married head of household.* The law allows 1,500 and the form 3,000: a loss of 5,000: 3,355 back, now 3,355 to
+    3,535 (IRC 1211(b)(1)).
+  - *Separate returns.* The range holds the case that your spouse itemizes: 60,000 of pay, 925 back, now 2,120 owed to 925 back (IRC
+    63(c)(6)(A)).
+  - *Young people with investment income in 2019* (Form 8615): the rates of estates and trusts apply unless the parents' rate is
+    chosen. 6,000 of interest at 16, recorded as somebody whom a parent can claim: nothing owed, now 493 to 658 owed. Where that
+    is not recorded, the estimate stays at nothing owed and the range goes to 658 owed. A person without a recorded birth date
+    hears what a parent's claim would change.
+  - *Named, not in the figure, and only to the people it concerns:* for 2020 and 2021 a stimulus payment that never came, the choice to
+    use the income of 2019, and unemployment pay of 2020 that is not taxed; Social Security paid for an earlier year; the last day to
+    claim a refund; blindness that is not recorded; the ITIN a dependent without a Social Security number needs; the
+    conditions of the American opportunity credit; Social Security tax above the limit on two forms of one employer.
+  - *Social Security and Medicare tax withheld in error* (students, IRC 3121(b)(19)): the amount counts box 6 too, only the months in
+    F-1 or J-1 status, also when that status came second. 10,000 of pay: "at least 620", now 765.
+  - `what_would_change_it` has every sentence on an open fact that is in the range, and the list of forms names Schedule NEC.
+  - An estimate is faster: each knowledge pack is parsed once. A couple with open facts: 5 seconds, now 0.2.
+- **Corrected: `estimate_refund` holds a family against the whole official tests.** Until 2026-12-25 it took parts of them for
+  granted that the return calculator asks. The profile has a field for each part now, all optional; the likely answer stands in
+  for one that is not recorded. "Back" is a refund, for 2025. A single person earns 60,000 with 6,000 withheld where nothing
+  else is said. What to do: record the facts named here and run the estimate again.
+  - *A dependent who only lives in Canada or Mexico* (`only_resident_of_canada_or_mexico`) brings no credit but opens head of
+    household: with a child, 4,175 back, now 1,975 (Instructions for Schedule 8812). The earned income credit needs a home with you
+    in the United States, so it is no longer in the estimate, only in the range with a sentence: head of household, 30,000 of
+    pay, 1,000 withheld, 3,623 back, now 362 (Instructions for Form 1040 (2025), p. 41, Step 3; IRC 32(c)(3)(C)).
+  - *A child of parents who live apart.* With Form 8332 for the other parent (`released_to_other_parent`) the child tax credit is
+    gone, and head of household, the earned income credit and the child care credit stay: 4,175 back, now 1,975. Without the form
+    the rules decide who claims the child, not who listed the child first (`can_be_claimed`, `who_comes_first`; IRC 152(c)(4), (e)).
+  - *A parent, another relative or a grown child* is a dependent only with little income and most of the support from you
+    (`income_under_limit`, `paid_most_support`; IRC 152(d)(1)). Where that is not recorded, the low end is now without the person:
+    a mother, 1,425 back, now 925 to 1,425. Support shared under Form 2120 (`multiple_support`) brings the 500, and head of household is
+    no longer in the range. A person who files a joint return, or a child who pays most of their own support, is no dependent:
+    1,425 back, now 925.
+  - *Where somebody lived.* Only a father or a mother who lives elsewhere opens head of household: a grandmother in her own home,
+    1,425 to 2,475 back, now 1,425. A niece of 10 who lived elsewhere brings 500 and not 2,200: 3,125 back, now 1,425. The same goes for
+    a child whom the parents left with you and no agency placed (`placed_by_agency`).
+  - *Head of household from the facts.* The cost of the home (`household.paid_home_cost`) with a child recorded in it makes the
+    status: 3,125 back, now 4,175. The one yes in `hoh_qualifying_person` stays the whole test, unless everybody listed is
+    recorded in a way that rules it out: a child who lived with the other parent, 4,175 back, now 3,125, and the first note says so.
+    A father or mother in your home, whose cost you did not pay for the most part, no longer leaves the status in the range: 1,425 to
+    2,475 back, now 1,425. Their own home counts only when they lived elsewhere (Instructions for Form 1040 (2025), p. 14, Tests 1 and 2).
+  - *A partner's child* (`relationship`: "partner's child", "child of partner", or "other", which means no relative) is a member of the
+    household and no child of yours: the 500, no child tax credit, no earned income credit. A child of 5: 3,125 back, now 1,425; with
+    30,000 of pay and 1,000 withheld 4,986, now 25 (Instructions for Form 1040 (2025), p. 17, Step 1, and p. 19, Step 4). A word that
+    does not settle it, like "ward" or "great-niece", no longer counts silently as a child: the range holds both.
+  - *A qualifying surviving spouse* needs a child they can claim, or could but for the child's income or joint return. A child whom the
+    other parent claims by Form 8332, or who pays most of their own support, no longer puts that status into the range: up to 3,054
+    back, now up to 1,975 and 925; a status you confirmed stays, with a note first (Instructions for Form 1040 (2025), p. 15, item 2;
+    IRC 2(a)(1)(B)). `intake_checklist` asks such a person for the cost of their home instead.
+  - *A stepchild on the joint return of a widowed person* counts as the child of one of the two, also for the year of the death: where
+    somebody else listed the child without a right, 3,054 back, now 5,254 (Instructions for Form 1040 (2025), pp. 13 and 21).
+  - *A spouse who died after the end of the year* leaves you married for it: 925 back, now 3,054 on a joint return (Instructions
+    for Form 1040 (2025), p. 12). `intake_checklist` goes by the same rule. A spouse who died in the year before turning 65: 3,054 to
+    3,907 back, now 3,054 with the day recorded (`household.spouse_died_on`).
+  - *Six months apart are enough* (`household.apart_last_six_months`) for a married parent to have the earned income credit on a
+    separate return: 25,000 of pay, 500 withheld, 1,772 back, now 5,832 (IRC 7703(b), 32(d)(2)(B)).
+  - *A nonresident spouse of a head of household.* The figure keeps the 125,000 of the law for the 0.9% (IRC 3101(b)(2)(B)), and the note
+    now says that the table in the Instructions for Form 8959 prints 200,000.
+  - *A young parent whose own parents need not file* keeps the credits (`identity.claimant_has_to_file`, `eic_other_has_to_file`): 22
+    years old, a child of 2, 14,000 of pay, 500 withheld: 500 back, now 6,528 (IRC 152(b)(1), 32(c)(1)(B)).
+  - *A parent under 24 whom somebody can claim as a relative.* With a child of their own the earned income credit asks only whether
+    the parent counts as somebody else's child (`identity.eic_child_of_another`), not whether they can be claimed. 22 years old, no
+    student, a child of 2, 5,000 of pay: with that answer no, 0 back, now 1,709 in 2025 and 2026; without an answer the range now goes
+    up to 1,709 and a sentence says why (Instructions for Form 1040 (2025), p. 41, Step 3; Pub. 596 (2025), Rule 10).
+  - *Form 1040-NR.* The country of the home decides about the dependents, not the passport (`residency_facts.home_country`): from
+    Brazil with a home in Mexico, a child, 30,000 of pay, 4,000 withheld: 635 back, now 2,835 (Pub. 519, chapter 5).
+  - *What the amounts have to be* is said in the answer and at the fields: interest only on a student loan of your own; tuition of a school
+    whose students can get federal student aid, also when others paid it; care not paid to close family; pay in shares as part
+    of their cost; overtime only as the extra half for hours above 40 a week. For the treaty deduction of students from
+    India: nobody has settled whether work on OPT after the degree counts.
+- **Corrected: `intake_checklist` asks the parts of the family tests it took for granted.** Until 2026-12-25 it asked of a person
+  listed only the birth date and the number. It now asks what the official test needs, and only of whom it can concern: the relationship,
+  the home, the U.S. status of a person without a number, Form 8332, income, support and Form 2120 of a relative, a student or disabled
+  child. A filer under 24 is asked whether somebody can claim them (until now never), a
+  married parent whether the spouse lived elsewhere for the last six months, a widowed person the day of the death where it decides
+  about age 65, a nonresident with dependents the country of their home. Head of household is not offered when nobody listed can open it; a
+  spouse who died after the year leaves the filer married for it. The question on the relationship names the words to
+  use and comes again after a word that does not settle it; a partner's child is asked for like a friend. The questions on foreign accounts name the spouse too, those on
+  state tax the tax paid with an earlier year's return (Instructions for Schedule A (2025), line 5a). What to do: call it again for a
+  profile with dependents and answer what is new.
 - **Corrected: `compare_scenarios` with `income_overrides` on the first scenario.** The attribution walked from the income
   without them, which gave steps for changes that were none, or an error instead of an answer.
 - **The finals watch reads the knowledge pack.** `scripts/check_finals.py` stops re-alerting a publication whose
@@ -785,6 +1004,73 @@ person checks, signs and files.
     More than half of the cost of that home has to be paid (IRC 21(e)(4)(A)(ii)). Who is head of household through a parent got the
     credit also after a no: $5,275 back with a child of 9, and now $4,675.
   What to do: open the check again. If your case is here, look at the line that is named, also on a return you have sent.
+- **A child who is nobody's dependent can still count, and for one person alone.** The return calculator tied the earned income
+  credit (EIC) to tests that it does not have. What changes, for 2025 (2026):
+  - *A child who pays for most of their own support* counts for the EIC, which has no support test (IRC 32(c)(3)(A); Instructions
+    for Form 1040 (2025), Line 27a, Step 3, p. 41). Single, $25,000 of wages, $1,000 withheld and a child of 17: $4,132 back
+    ($4,353), $72 before ($107). The filing status Head of household keeps the test.
+  - *A child who is no US citizen, national or tax resident* and has a Social Security number valid for work counts for the EIC
+    on a joint return too, and on a separate one after living apart. A couple with $25,000 of wages, $1,000 withheld and a child
+    of 10: $5,328 back ($5,427), $1,091 before ($1,137). The home still has to be in the US for more than half of the year.
+  - *Such a child of whom the other parent comes first* does not count (IRC 152(c)(4)). Nobody was asked, and an unmarried parent
+    with $60,000 of wages and $5,000 withheld was Head of household with $975 back ($1,049). It is Single, with $75 owed ($23).
+    Form 8332 for the other parent is something else: for the parent with whom the child lived it leaves the status and the EIC as
+    they are (IRC 2(b)(1)(A)(i) and 32(c)(3)(A)). `estimate_refund` goes by the same rules.
+  - *A parent whose husband or wife never was in the US, with a child at home who is no US citizen or resident*, was not offered
+    Head of household. The same income gives $975 back with it ($1,049), and $75 owed on a separate return ($23).
+  - *A married child who cannot be a dependent* opens no Head of household (IRC 2(b)(1)(A)(i); Instructions, p. 14) and does not
+    count for the EIC (IRC 32(c)(3)(B)). An unmarried parent with that income has $75 owed ($23) and not $975 back ($1,049).
+  - *A child of 16 or 17 who files a joint return with a husband or wife*, and not only to get withheld tax back, is no dependent and
+    does not count for the EIC or for Head of household (IRC 152(b)(2) and (c)(1)(E)). Both the check and `estimate_refund` looked at that
+    from 18 on only. Unmarried parent, $30,000 of wages, $2,000 withheld, for 2025: $525 back, and not up to $6,823.
+    `intake_checklist` and the check now ask about the joint return from 16 on.
+
+  What to do: open the check again if you have a child like that. It asks who can count the child, and from 16 on whether the child
+  is married. The child goes on Schedule EIC and not into the list of dependents.
+- **`estimate_refund` and `intake_checklist` follow the same rules for a married head of household.** The figures now agree with the
+  return calculator. Where the words of a form say something else, a sentence names both, and the range holds both.
+  - *State and local taxes* count up to half the limit (IRC 164(b)(6)), also after living apart. With $150,000 of wages, a child and
+    $28,000 of property tax the message named the limit of $40,000. It is $20,000, and the range still holds the figure by the
+    form's words. Beside an itemized total that you enter, a sentence names the two half limits.
+  - *The standard deduction* is zero when the spouse itemizes on an own return (IRC 63(c)(6)(A) and (g)), but not after six months
+    apart with an own child at home. Where nobody gave the spouse's amounts, the estimate said nothing about it: with $60,000 of
+    wages and one child $4,175 back, now $1,337 to $4,175 with the reason. An empty `income.spouse` settles it. Living apart from a
+    nonresident spouse who itemizes no longer costs the deduction: $3,672 back, now $4,074.
+  - *Age 65 and blindness* add $1,600 each for 2025 and $1,650 for 2026, the amount of married people (IRC 63(f)(3) and (g)): 75 years
+    old, $60,000 of wages, one child: $4,415 back, now $4,367. A spouse of 75 without income whom nobody can claim adds the
+    same (IRC 63(f)(1)(B)): $4,175 back, now $4,367. A sentence has the figure by the chart of the instructions. After six months
+    apart with an own child at home the $2,000 and $2,050 stay.
+  - *Student loan interest and Form 8959.* The estimate followed the law already (IRC 221(e)(2) and 3101(b)(2)(B)). Now a sentence has
+    the amount by the words of the form, and the range holds it: $240 on $2,000 of interest, $225 on $150,000 of wages.
+  - *Net investment income tax after six months apart* from a nonresident spouse, with an own child at home, starts at $200,000 and not
+    at $125,000 (IRC 1411(b)(2) with 7703(b)). With $130,000 of wages and $20,000 of interest $5,002 back, now $5,762. The other limit
+    is named and in the range, because the regulation (26 CFR 1.1411-2(a)(2)(iii)(A)) does not speak of living apart.
+  - *The alternative minimum tax* (Form 6251) is worked out for 2025 and 2026 as far as the amounts entered go, for every filing
+    status: before, the estimate only said that it was not modeled. A married head of household has half of a couple's exemption (IRC
+    55(d)(1)): on $190,000 of wages $591 more tax for 2025 and $583 for 2026, and the range holds the exemption that the form lists.
+    Single with $100,000 of wages and a long-term gain of $700,000: $926 more. A nonresident's return is still without it.
+  - *An earlier choice to treat a nonresident spouse as a resident* goes on until it is ended (IRC 6013(g)(3)). Where a joint return
+    under it is recorded for one of the last three years, and nobody said whether it ended, the estimate no longer offers head of
+    household beside the nonresident spouse: with $80,000 of wages and one child $3,775 back, now $4,854 on a joint return, and
+    a sentence has the $3,775 for a choice that ended. Six months apart with an own child at home still open the status. If you
+    confirmed head of household all the same, the first sentence says what does not fit. `intake_checklist` asks and says the same.
+  - *A choice recorded beside head of household* after six months apart is no longer passed over: the spouse counts as a resident.
+  - *A child of 16 or older who pays most of their own support* and whom somebody else counts: `intake_checklist` now asks why
+    the child can count for them. The earned income credit hangs on it (with $20,000 of wages in 2025: $4,900 back or $572), because
+    it does not mind who pays for the child (IRC 32(c)(3)(A)). It does not ask about Form 8332, which has no effect on a child who
+    does not get over half of the support from the parents (IRC 152(e)(1)(A)). The same words come for a child who is no US citizen,
+    national or resident: nobody can list this child either. Where nobody said whether the child can count for you, it is asked, and
+    the estimate says that it counts the child: with $20,000 of wages and $1,500 withheld $5,400 back in 2025, or $1,072 if the
+    other parent comes first.
+  - *Child care after six months apart* brings the credit also where the child at home is a grandchild or another person whose care
+    counts, on the return of a head of household beside a nonresident spouse and on a separate one: IRC 21(e)(4) wants the home of
+    "a qualifying individual", not of an own child. With $60,000 of wages and $3,000 of care $4,775 back in 2025, before $4,175.
+  - *The earned income credit after six months apart beside a nonresident spouse* needs a child under 19, a student under 24 or a
+    disabled one at home from 2021 on (IRC 32(d)(2)). With a grown child only, the estimate gave the small credit of a person
+    without a child: with $5,000 of wages in 2025 $384 too much.
+  - *The alternative minimum tax beside itemized deductions*: where only box 17 of a W-2 shows state tax, the range now also holds
+    the case that the total has more of it, such as real estate tax. Before, it said so only where no state tax was recorded at all.
+  What to do: if this is you, ask for the estimate again.
 - **The checkup of a return that was sent gives the right reason for a deduction.** It said that itemized deductions "come to more"
   also where they are less, for example $6,000 against a standard deduction of $23,625 that is not open because the spouse itemizes
   (IRC 63(c)(6)(A)). It now names the answer or the filing status behind the difference. The figures were right.

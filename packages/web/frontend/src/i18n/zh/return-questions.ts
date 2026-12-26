@@ -116,6 +116,10 @@ export const returnQuestions: Record<keyof typeof english, string> = {
   "q.married_at_year_end.prompt": "{year} 年 12 月 31 日那天，你是已婚吗？",
   "q.married_at_year_end.help": "如果已婚但分开住，没有离婚也没有依法分居，请选“是”。",
   "q.married_at_year_end.why": "已婚的人只有在某些情况下才能用户主（Head of household）身份，而且会有别的规则。",
+  "q.married_at_year_end.prompt.dependent": "{year} 年 12 月 31 日那天，{name}是已婚吗？",
+  "q.married_at_year_end.help.dependent": "如果{name}的配偶在 {year} 年去世，而{name}为这一年和配偶合报，也选“是”。",
+  "q.married_at_year_end.why.dependent":
+    "已婚而且不能算你的受抚养人的孩子，不能算进低收入工作者抵免（EIC），也不影响你的报税身份。",
   "q.spouse_itemizes.name": "配偶用哪种扣除",
   "q.spouse_itemizes.prompt": "你的配偶单独报 {year} 年的税时，用的是分项扣除（Itemized deductions）吗？",
   "q.spouse_itemizes.help":
@@ -173,6 +177,14 @@ export const returnQuestions: Record<keyof typeof english, string> = {
   "q.can_be_claimed.help.relative":
     "通常选“是”。如果{name}算作别人的孩子，而那个人要报税（不只是为了退回预扣的税），请选“否”：也就是不到 19 岁、不到 24 岁的全日制学生，或者残疾的人，并且和父母、祖父母、兄弟姐妹或叔伯姑舅姨同住。如果{name}和自己的配偶合报，也选“否”。别人已经报了{name}，并不能决定什么。",
   "q.can_be_claimed.why": "同一个人只能列在一份报税表上。",
+  "q.can_be_claimed.prompt.own_child_unlisted": "{year} 年，{name}是不是可以算作你这边的孩子？",
+  "q.can_be_claimed.prompt.other_child_unlisted": "{year} 年，{name}是不是可以算作你这边的孩子？",
+  "q.can_be_claimed.help.own_child_unlisted":
+    "谁都不能把{name}报成受抚养人，但{name}仍然可能算进低收入工作者抵免（EIC），有时也会影响你的报税身份。通常选“是”，因为{name}在 {year} 年有一半以上的时间和你同住。别人已经算上了{name}，并不能决定什么。只有两种情况选“否”：另一位家长优先，或者你把{name}让给同住的亲属来算。只有两个人都算上了{name}，而且{name}和对方同住的时间更长，或者时间一样长但对方的收入（AGI）更高，另一位家长才优先。",
+  "q.can_be_claimed.help.other_child_unlisted":
+    "谁都不能把{name}报成受抚养人，但{name}仍然可能算进低收入工作者抵免（EIC），有时也会影响你的报税身份。如果{name}在 {year} 年有一半以上的时间和自己的父亲或母亲同住，而且这位家长算上了{name}，就由这位家长优先。如果这样的家长没有算上{name}，而你的收入（AGI）比这位家长高，就可以算在你这边。如果还有别的亲属也和{name}同住了这么久，你的收入也要比他们高。没有这样的人，就选“是”。",
+  "q.can_be_claimed.why.own_child_unlisted": "同一个孩子只能算在一个人名下，或者算在一对合报的夫妻名下。",
+  "q.can_be_claimed.why.other_child_unlisted": "同一个孩子只能算在一个人名下，或者算在一对合报的夫妻名下。",
   "q.relation.option.aunt_uncle_or_in_law": "叔伯姑舅姨、继父母或姻亲",
   "q.relation.option.aunt_uncle_or_in_law.hint": "姻亲指配偶的父母和兄弟姐妹、女婿、儿媳等",
   "q.relation.option.distant_relative": "堂表亲或其他亲属",
@@ -189,7 +201,7 @@ export const returnQuestions: Record<keyof typeof english, string> = {
   "q.supports_self.name": "孩子靠谁供养",
   "q.supports_self.prompt": "{year} 年，{name}自己负担了自己一半以上的开销吗？",
   "q.supports_self.help": "开销包括吃饭、住房、衣服、上学、看病等。奖学金不算孩子自己出的钱。",
-  "q.supports_self.why": "自己负担大部分开销的人，不算“符合条件的孩子”（Qualifying child）。",
+  "q.supports_self.why": "自己负担大部分开销的人，不能算你的受抚养人，但仍然可能算进低收入工作者抵免（EIC）。",
   "q.joint_return.name": "和配偶合报",
   "q.joint_return.prompt": "{year} 年，{name}有没有和自己的配偶一起合报？",
   "q.joint_return.help": "没有结婚的，选“否”。如果两个人只是为了退回预扣的税才报，而且分开报时谁都不用交税，也选“否”。",
@@ -217,6 +229,12 @@ export const returnQuestions: Record<keyof typeof english, string> = {
   "q.who_comes_first.prompt": "{year} 年，为什么可以由别人来报{name}？",
   "q.who_comes_first.help": "你没有签 Form 8332。这样的话，和你同住了半年以上的孩子，只有在下面两种情况下才能由别人来报。",
   "q.who_comes_first.why": "如果两种情况都不是，{name}仍然算你的受抚养人，就算别人已经报了{name}也一样。",
+  "q.who_comes_first.prompt.own_child_unlisted": "{year} 年，为什么{name}可以算在别人名下？",
+  "q.who_comes_first.help.own_child_unlisted": "和你同住了半年以上的孩子，只有在下面两种情况下才能算在别人名下。",
+  "q.who_comes_first.why.own_child_unlisted": "如果两种情况都不是，{name}仍然算在你这边，就算别人已经算上了{name}也一样。",
+  "q.who_comes_first.option.other_parent_first.hint.own_child_unlisted":
+    "对方也算上了{name}，而且{name}和对方同住的时间更长，或者时间一样长但对方的收入（AGI）比你高",
+  "q.who_comes_first.option.relative_first.hint.own_child_unlisted": "你自己不算{name}。这位亲属和{name}同住了半年以上，收入（AGI）也比你高",
   "q.who_comes_first.option.other_parent_first": "另一位家长优先",
   "q.who_comes_first.option.other_parent_first.hint":
     "对方也报了{name}，而且{name}和对方同住的时间更长，或者时间一样长但对方的收入（AGI）比你高",

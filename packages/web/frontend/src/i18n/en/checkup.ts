@@ -343,7 +343,7 @@ export const checkup = {
   "note.not_a_dependent":
     "By your answers, {person} is not your dependent this year and is left out of that list. The answer that decides it: {question}.",
   "note.claim_stays_with_you":
-    "{person} counts for you here, although you answered that you cannot list {person}. {person} lived with you for more than half of the year, and you signed no Form 8332. Nothing you answered puts somebody else first. If someone else listed {person} too, the IRS may ask both of you for proof.",
+    "{person} counts for you here, although you answered that it cannot be you. {person} lived with you for more than half of the year. Nothing you answered gives {person} to the other parent or puts somebody else first. If {person} is on someone else’s return too, the IRS may ask both of you for proof.",
   "note.form_2120_needed":
     "Several of you support {person}, so the return needs Form 2120, which names the others. Keep the statements they signed. TaxFill does not make this form. {person} does not count for the filing status Head of household.",
   "note.fbar_due":
@@ -360,6 +360,8 @@ export const checkup = {
     "The Net investment income tax (Form 8960) could be a little lower with part of your state tax on line 9b. How to split that tax is your choice, so TaxFill left it at 0.",
   "note.sales_tax_not_considered":
     "You can deduct state sales tax in place of state income tax. TaxFill did not compare the two. It can matter if you live in a state without income tax.",
+  "note.eic_child_not_listed":
+    "{person} counts for the earned income credit without being your dependent. This credit does not ask who paid for a child’s support, or whether the child is a US citizen or resident. {person} goes on Schedule EIC, not into the list of dependents.",
   "note.schedule_eic_needed":
     "The earned income credit with a child also needs Schedule EIC. TaxFill does not make that page yet.",
   "note.scholarship_more_than_tuition":

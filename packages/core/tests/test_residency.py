@@ -227,6 +227,17 @@ def test_bare_j1_status_is_rejected_as_ambiguous():
         exempt_individual_years([period("J-1", date(2022, 9, 1))], 2024)
 
 
+@pytest.mark.parametrize("status, own, holder", [("J-2", "J-2", "J-1"), ("j2 dependent", "J-2", "J-1"), ("Q-3", "Q-3", "Q-2")])
+def test_a_family_member_gets_examples_of_their_own_status(status, own, holder):
+    # Pub. 519 (2025), Teachers and trainees: "Also included are immediate family members of exempt teachers and trainees."
+    with pytest.raises(ValueError) as refused:
+        exempt_individual_years([period(status, date(2022, 9, 1))], 2024)
+    text = str(refused.value)
+    assert f"'{own} student' or '{own} researcher'" in text and f"of the {holder} holder" in text and "'J-1 student'" not in text
+    assert ("DS-2019" in text) == (own == "J-2")
+    assert exempt_individual_years([period(f"{own} student", date(2022, 9, 1))], 2024).fully_exempt_years == [2022, 2023, 2024]
+
+
 @pytest.mark.parametrize(
     "status", ["OPT", "STEM OPT", "cap-gap", "cap gap", "CPT", "Optional Practical Training"]
 )

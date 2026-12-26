@@ -31,6 +31,7 @@ from taxfill_core.schemas.profile import (
     Provenance,
     ResidencePeriod,
     ResidencyFacts,
+    Spouse,
     StateFootprintYear,
     VisaPeriod,
     WorkPeriod,
@@ -241,7 +242,7 @@ def test_1c_the_limit_is_the_packs_block_applied_as_the_schedule_a_worksheet_app
 
 def test_1c_the_phase_down_limits_the_itemized_outcome_in_the_range():
     profile = _filer(_doc("W-2"))
-    rich = {"box1": 600_000, "box2": 170_000, "box17": 60_000}
+    rich = {"box1": 600_000, "box2": 170_000, "box5": 600_000, "box6": 12_300, "box17": 60_000}
     est = estimate_refund(profile, YEAR, IncomeSnapshot(w2s=[rich]))
     cmp = est.itemizing_comparison
     # AGI 600,000 is 100,000 over the 500,000 threshold: 40,000 less 30,000 leaves the 10,000 floor.
@@ -295,8 +296,9 @@ def test_1c_a_candidate_status_whose_standard_deduction_the_tax_beats_is_priced_
 
 
 def test_1c_each_spouses_separate_return_is_weighed_on_its_own_state_tax():
-    profile = Profile(household=Household(
-        marital_status=_ans("married"), filing_status=_ans("married_filing_separately")))
+    born = _ans(date(1990, 6, 1))
+    profile = Profile(identity=Identity(dob=born), household=Household(
+        marital_status=_ans("married"), filing_status=_ans("married_filing_separately"), spouse=Spouse(dob=born)))
     mine = {"box1": 120_000, "box2": 20_000, "box17": 17_000}
     theirs = {"box1": 90_000, "box2": 13_000, "box17": 16_500}
     est = estimate_refund(profile, YEAR, IncomeSnapshot(w2s=[mine], spouse=IncomeSnapshot(w2s=[theirs])))
@@ -311,7 +313,7 @@ def test_1c_a_nonresident_return_says_the_state_tax_is_not_deducted():
     from taxfill_core.schemas.profile import Immigration, ResidencyFacts, VisaPeriod
 
     profile = Profile(
-        identity=Identity(us_person=_ans(False)),
+        identity=Identity(us_person=_ans(False), dob=_ans(date(1990, 6, 1)), citizenship_country=_ans("Brazil")),
         immigration=Immigration(visa_timeline=[VisaPeriod(status="F-1", start=date(2024, 8, 1), provenance=US)]),
         residency_facts=ResidencyFacts(days_in_us={2024: _ans(150), 2025: _ans(340)}),
         household=Household(marital_status=_ans("unmarried"), filing_status=_ans("single")),
@@ -377,7 +379,7 @@ def test_1d_an_entry_appears_only_with_its_input():
     assert "threshold (not carried here for 2022)" in _entry(older, "Likely: Schedule B")
 
 
-def test_1d_foreign_tax_is_named_in_the_roadmap_and_never_priced():
+def test_1d_foreign_tax_is_named_in_the_roadmap_and_not_in_the_point():
     profile = Profile(identity=Identity(us_person=_ans(True)),
                       household=Household(marital_status=_ans("unmarried"), filing_status=_ans("single")))
     base = {"wages": 60_000, "federal_withholding": 7_000, "dividends": 2_400}
@@ -386,8 +388,9 @@ def test_1d_foreign_tax_is_named_in_the_roadmap_and_never_priced():
     assert _entry(plain, "Likely: Schedule 3") is None
     entry = _entry(est, "Likely: Schedule 3 (Form 1040), the foreign tax credit")
     assert "$42 of foreign tax" in entry and "Form 1116" in entry
-    assert (est.low, est.point, est.high) == (plain.low, plain.point, plain.high)   # no credit is priced
-    note = next(a for a in est.assumptions if a.startswith("NOT ESTIMATED — the foreign tax credit"))
+    # Up to $300 the credit may need no Form 1116 (Instructions for Form 1040, Schedule 3 line 1): the high end has it.
+    assert (est.low, est.point, est.high) == (plain.low, plain.point, plain.high + 42)
+    note = next(a for a in est.assumptions if "the foreign tax credit needs no Form 1116 and the result is $42 higher" in a)
     assert note in est.what_would_change_it
     couple = IncomeSnapshot(wages=1, foreign_tax_paid=10, spouse=IncomeSnapshot(wages=2, foreign_tax_paid="5.25"))
     assert couple.combined_with_spouse().foreign_tax_paid == Decimal("15.25")
@@ -424,7 +427,8 @@ def test_1d_state_returns_follow_the_footprint_and_a_nonresident_gets_no_form_10
     )
     nra = estimate_refund(student, YEAR, IncomeSnapshot(wages=30_000, interest=5_000, capital_gain_long=900))
     assert nra.roadmap.returns_and_forms[:2] == ["Form 1040-NR", "Form 8843"]
-    assert not any(f.startswith("Likely:") for f in nra.roadmap.returns_and_forms)
+    # Only the schedule of the form itself, for the interest taxed at a flat rate; nothing from the Form 1040 list.
+    assert [f[:36] for f in nra.roadmap.returns_and_forms if f.startswith("Likely:")] == ["Likely: Schedule NEC (Form 1040-NR) "]
     assert any(f.startswith("State return: CA") for f in nra.roadmap.returns_and_forms)
 
 

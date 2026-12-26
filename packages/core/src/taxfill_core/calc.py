@@ -2755,7 +2755,7 @@ def eitc(
       (max_credit / earned_income_amount in, max_credit / (complete - begin)
       out, on the greater of AGI or earned income), disclosed in ``work``.
 
-    MFS: generally NOT eligible (IRC 32(d)). Since 2021 (ARPA section 9622)
+    MFS: generally NOT eligible (IRC 32(d)). Since 2021 (ARPA section 9623)
     there is a NARROW exception — an MFS filer who lived with their qualifying
     child for more than half the year AND either did not live with the spouse
     during the last 6 months or has a separation decree/agreement and lived
@@ -2800,7 +2800,7 @@ def eitc(
         return _denied(
             "married filing separately is not eligible for the EITC (IRC 32(d))",
             f"married filing separately is denied the credit by rule (IRC 32(d)). The only exception "
-            f"(post-2021, ARPA section 9622): the filer lived with their qualifying child for more than "
+            f"(post-2021, ARPA section 9623): the filer lived with their qualifying child for more than "
             f"half of {year} AND either did not live with the spouse during the last 6 months of {year} "
             f"or has a separation decree/agreement and lived apart at year end — if that applies, work "
             f"the credit from Pub 596 (this op conservatively returns $0 for MFS).",
