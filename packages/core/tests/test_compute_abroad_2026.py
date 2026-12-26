@@ -372,12 +372,13 @@ def test_no_deduction_is_cut_across_two_schedules():
     assert some(computed(dual_facts(w2(**paid))), "f1040", "15", "16") == (700000, 214957)
 
 
-def test_the_first_year_choice_of_2026_waits_for_the_days_of_2027():
+def test_the_first_year_choice_of_2026_is_not_worked_yet():
     periods, stays = [{"status": "H-1B", "start": "2026-10-01", "end": None}], (("2026-10-01", "2026-12-31"),)
     who = person("Brazil", periods, (0, 0, 92), stays, prior_year_resident=False)
     given = dual_facts(w2(b1="30000", b2="3900"), who=who, first_year_choice="make", first_year_choice_last_year=False,
                        **part(wages=0, withholding=0))
-    assert codes(given) == {"first_year_choice_not_available"}
+    # The operation behind the choice has the rules of 2025 only: that is the reason, and not the days.
+    assert codes(given) == {"first_year_choice_year_not_covered"}
 
 
 def test_the_operation_still_takes_2025_only():

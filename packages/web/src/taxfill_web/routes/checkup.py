@@ -82,7 +82,7 @@ def get_joint_choice(row_id: str, request: Request) -> dict:
             still = left_after(as_filed(record.filed, ws.year), record.history.facts(), ws.year, [w.back for w in found.ways])
         return joint_choice(found.joint if found is not None else known_facts(ws, today=today).joint, found,
                             return_questions(ws, today=today, sent=_sent(request, ws)), ws.year,
-                            made=sent is not None and bool(sent.statement), still=still)
+                            sent=sent, still=still)
 
 
 def _compare(request: Request, row_id: str) -> tuple[Checkup, FiledRecord, CheckupFacts, Profile]:

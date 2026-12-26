@@ -301,7 +301,8 @@ def _way_taken(joint: JointChoice, answers: Mapping[str, Any]) -> JointOption:
 
 def compare_choice(ws: Workspace, *, today: date | None = None, sent: joint_choice.Sent | None = None) -> ChoiceComparison | None:
     """The joint return by the choice and the returns without it. Under a choice of an earlier year, also two returns under it, and
-    "without_choice" is what it would be if the choice were revoked for the year, as long as it still can be. None: no such choice is open or in force, or a
+    "without_choice" is what it would be if the choice were revoked for the year, as long as it still can be. Nor is it there once a
+    joint return that was sent with the statement can no longer be changed into separate ones. None: no such choice is open or in force, or a
     document cannot be read. ``sent``: about a return that was sent already."""
     today, year = today or date.today(), ws.year
     with ws.locked():
@@ -338,7 +339,15 @@ def compare_choice(ws: Workspace, *, today: date | None = None, sent: joint_choi
         if today > extended:
             return ChoiceComparison(joint=joint, option=option, ways=ways)
         refuse[f"{ME}__{joint_choice.EARLIER}"] = "g_ended"
+    made = joint.state == "open" and sent is not None and bool(sent.statement)
+    # "Separate returns shall not be made by the spouses after the time for filing the return of either has expired": 26 CFR
+    # 1.6013-1(a)(1). Pub. 501 (2025) p. 8 has "the due date of the return". Whether there was more time may not be known.
+    if made and today > (due if sent.extended is False else extended):
+        return ChoiceComparison(joint=joint, option=option, ways=ways)
     ways.append(_own_returns("without_choice", files, joint, year, today, **refuse))
+    if made:
+        ways[-1].notes.insert(0, Note(code="joint_return_can_be_changed_until", params={
+            "date": due.isoformat(), "extended": None if sent.extended is False else extended.isoformat()}))
     if joint.state == "in_force":
         ways[-1].notes.insert(0, Note(code="choice_can_be_ended_until", params={"date": due.isoformat(), "extended": extended.isoformat()}))
     return ChoiceComparison(joint=joint, option=option, ways=ways, extension=_extension(option, ways[-1]) if today <= due else None)

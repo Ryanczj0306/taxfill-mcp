@@ -83,6 +83,12 @@
    ],
    "first_year_choice_made": [],
    "first_year_choice_not_available": [],
+   "first_year_choice_waits": [
+    "day"
+   ],
+   "first_year_choice_year_not_covered": [
+    "year"
+   ],
    "foreign_account_income_not_covered": [],
    "foreign_tax_credit_not_covered": [],
    "foreign_tax_on_pay_not_covered": [
@@ -344,6 +350,10 @@
    "joint_accounts_halved": [],
    "joint_choice_name_not_settled": [
     "names"
+   ],
+   "joint_return_can_be_changed_until": [
+    "date",
+    "extended"
    ],
    "joint_return_not_before": [
     "day"

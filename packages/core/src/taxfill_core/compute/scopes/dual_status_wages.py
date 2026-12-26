@@ -44,6 +44,7 @@ from taxfill_core.compute.questions import Question
 from taxfill_core.compute.shared import PAYMENTS, boxes, check_words, entered
 from taxfill_core.compute.sheet import Sheet, answer, box, line
 from taxfill_core.dual_status import BY_PERIOD, NO_STANDARD_DEDUCTION, DualStatusYear, work_dual_status
+from taxfill_core.first_year_choice import YEARS as FIRST_YEAR_CHOICE_YEARS
 from taxfill_core.first_year_choice import FirstYearChoiceResult, first_year_choice
 from taxfill_core.schedule_a import salt_limit
 
@@ -143,6 +144,8 @@ def _check(c: Check) -> None:
     if "claim" in (_says(facts, "treaty_exemption"), _says(facts, "treaty_standard_deduction")):
         c.refuse("treaty_claim_not_covered")
     choice = _choice(c)
+    if any(p.code.startswith("first_year_choice_") for p in c.problems):  # then nothing is divided into two parts of the year
+        return
     received = _check_1099s(c)
     split = [c.need(WAGES), c.need(WITHHELD), *([c.need(STATE)] if _state_boxes(facts) else [])]
     if any(money(d, "1") is None or money(d, "2") is None for d in documents) or None in split or not (
@@ -318,6 +321,9 @@ def _choice(c: Check) -> bool | None:
     """Whether the First-Year Choice can be made: None when it is not asked for."""
     if not _by_choice(c.facts):
         return None
+    if c.facts.year not in FIRST_YEAR_CHOICE_YEARS:
+        c.refuse("first_year_choice_year_not_covered", year=c.facts.year)
+        return False
     last_year = c.need("first_year_choice_last_year")
     if not ((c.facts.residency.result or {}).get("inputs") or {}).get("stays"):
         c.add("missing", "question_open", question="presence", person=ME, year=c.facts.year)

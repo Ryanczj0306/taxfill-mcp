@@ -55,14 +55,14 @@ function Told({ joint, year }: { joint: JointChoice; year: number }) {
         <Meaning items={[t("joint.means.income"), t("joint.means.treaty"), t("joint.in_force.ends"), t("joint.means.payroll")]} />
       </div>
     );
-  const { options } = joint;
+  const { options, made } = joint;
   const way = ({ section, first_year_choices: makers }: JointOption) =>
     sentences([...(makers.length > 0 ? [t(`joint.first.${makers.length > 1 ? "both" : makers[0]!}`)] : []), t(`joint.way.${section}`, params)]);
-  const waits = options.filter(({ met }) => !met);
+  const waits = made ? [] : options.filter(({ met }) => !met);
   const days = [...new Set(waits.map(({ day }) => day))];
   return (
     <div className="max-w-[42rem] space-y-3">
-      <p>{t("joint.open", params)}</p>
+      <p>{t(made ? "joint.made" : "joint.open", params)}</p>
       {options.length === 1 ? (
         <p>{way(options[0]!)}</p>
       ) : (
@@ -83,7 +83,7 @@ function Told({ joint, year }: { joint: JointChoice; year: number }) {
         items={[
           t("joint.means.income"), t("joint.means.liable"), t("joint.means.treaty"),
           ...(["g", "h"] as const).filter((section) => options.some((o) => o.section === section)).map((section) => t(`joint.means.${section}`, params)),
-          t("joint.means.statement"), t("joint.means.final"), t("joint.means.payroll"),
+          ...(made ? [] : [t("joint.means.statement")]), t("joint.means.final"), t("joint.means.payroll"),
         ]}
       />
     </div>
@@ -123,8 +123,9 @@ export function JointSection({ id, words, interview }: { id: string; words: Word
     <Section id="joint-choice" title={jointTitle(t, view.joint)}>
       <JointText joint={view.joint} year={view.year} />
       {view.joint.earlier && <GoLink go={words.questionLink("taxpayer.earlier_joint_choice")} />}
-      {view.joint.state === "open" && (view.made ? <p className="max-w-[42rem]">{t("joint.made")}</p> : <Answers words={words} view={view} />)}
-      {view.ways.length > 0 && <Comparison words={words} view={view} inForce={view.joint.state === "in_force"} />}
+      {view.joint.state === "open" && !view.joint.made && <Answers words={words} view={view} />}
+      {/* One way alone is the return itself, and the page has its figures already. */}
+      {view.ways.length > 1 && <Comparison words={words} view={view} inForce={view.joint.state === "in_force"} />}
     </Section>
   );
 }

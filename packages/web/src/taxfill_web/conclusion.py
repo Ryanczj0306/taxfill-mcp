@@ -556,14 +556,16 @@ def _dual_limits(profile: Profile, year: int, result: residency.ClassificationRe
     return {"tax_year": dual_status.YEAR, "within": scope.in_scope, "outside": outside, "inputs_open": len(scope.pending)}
 
 
-def joint_view(joint: JointChoice | None) -> dict[str, Any] | None:
+def joint_view(joint: JointChoice | None, sent: joint_choice.Sent | None) -> dict[str, Any] | None:
     """The joint return by choice (IRC 6013(g), (h)) as the pages show it. None: not married for the year, or both are residents all
-    year. ``earlier``: whether a choice of an earlier year still holds is asked first."""
+    year. ``earlier``: whether a choice of an earlier year still holds is asked first. ``made``: they made it with the return that was
+    sent, whose statement both signed, so nobody offers it to them."""
     if joint is None or joint.state == "not_needed":
         return None
     return {**joint.model_dump(mode="json", include={"state", "options", "reasons"}),
             "family_alone": [s.person for s in joint.sides if s.family_alone],
-            "earlier": any(p.params.get("question") == joint_choice.EARLIER for p in joint.problems)}
+            "earlier": any(p.params.get("question") == joint_choice.EARLIER for p in joint.problems),
+            "made": joint.state == "open" and sent is not None and bool(sent.statement)}
 
 
 def _joint(f: Facts, profile: Profile) -> JointChoice | None:
@@ -594,7 +596,7 @@ def household_conclusion(f: Facts, profile: Profile) -> tuple[dict[str, Any], di
             shown = chosen
     spouse = found.get("spouse")
     return {**shown.shown(), "spouse": spouse.shown() if spouse is not None else None,
-            "joint": joint_view(_joint(f, profile)) if spouse is not None else None,
+            "joint": joint_view(_joint(f, profile), f.sent) if spouse is not None else None,
             "form_8843": _form_8843(f.year, [person for person, own in found.items() if _days_left_out(own, f.year)])}, found
 
 

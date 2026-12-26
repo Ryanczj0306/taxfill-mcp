@@ -32,8 +32,8 @@ const EXTRA: Record<string, RegExp> = {
   deadline: /\.(passed|unsure|ahead)$|^interest_from\.disaster$/,
   // the sentence of one box of one form, and of a box without a number, as on a pay stub
   // the pay days of a pay stub, behind its note; a day that is not known, and a couple who did not choose
-  note: /^pay_days(\.(passed|none))?$|^joint_return_not_(before\.open|open\.declined)$/,
-  problem: /^(document_box_missing|box_not_readable)\.[^.]+\.\w+$|\.(named|current|ytd)$/,
+  note: /^pay_days(\.(passed|none))?$|^joint_return_not_(before\.open|open\.declined)$|^joint_return_can_be_changed_until\.date$/,
+  problem: /^(document_box_missing|box_not_readable)\.[^.]+\.\w+$|\.(named|current|ytd)$|^first_year_choice_waits\.open$/,
   diff: /^(other|follows\.(unchecked|too)|age_or_blindness\.hint|child_credit_used|(state_tax_limit_reduced|itemized_over_state_tax_limit)\.half|seems)$/,
 };
 

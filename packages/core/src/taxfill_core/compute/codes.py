@@ -14,6 +14,7 @@ PROBLEM_CODES = frozenset({
     "document_not_entered", "document_owner_not_covered", "dual_status_not_covered",
     "eic_after_disallowance_not_covered", "excess_deferral_possible", "excess_social_security_not_covered",
     "facts_contradict", "federal_public_benefit_undecided", "filing_status_not_covered", "first_year_choice_made", "first_year_choice_not_available",
+    "first_year_choice_waits", "first_year_choice_year_not_covered",
     "foreign_account_income_not_covered", "foreign_tax_credit_not_covered", "foreign_trust_not_covered",
     "gifts_of_property_not_covered", "gifts_over_limit_not_covered", "income_code_not_covered",
     "interest_adjustments_not_covered", "interest_not_covered", "internal_check_failed", "joint_choice_after_death_not_covered",
@@ -68,7 +69,7 @@ NOTE_CODES = frozenset({
     "investment_tax_election_made", "investment_tax_form_of_each", "joint_choice_name_not_settled", "joint_return_not_before",
     "joint_return_not_open", "spouse_treaty_not_checked", "fbar_without_accounts_of", "choice_can_be_ended_until",
     "dependents_with_the_taxpayer", "extension_payment_left_out", "foreign_accounts_left_out", "foreign_accounts_not_divided", "foreign_pay_taken_as_before_the_move",
-    "joint_accounts_halved",
+    "joint_accounts_halved", "joint_return_can_be_changed_until",
 })
 
 # The answer that a refusal comes from, where its parameters do not name it: with it a page can lead back to the question.
@@ -83,6 +84,7 @@ REFUSED_FOR = {
     "dependents_of_a_dependent_not_covered": "taxpayer.claimed_as_dependent",
     "dividend_source_not_covered": "taxpayer.dividends_from_us_companies",
     "eic_after_disallowance_not_covered": "taxpayer.eic_disallowed_before",
+    "first_year_choice_year_not_covered": "taxpayer.first_year_choice",
     "foreign_account_income_not_covered": "taxpayer.foreign_account_income",
     "foreign_tax_on_pay_not_covered": "foreign_pay_taxed",
     "foreign_trust_not_covered": "taxpayer.foreign_trust",

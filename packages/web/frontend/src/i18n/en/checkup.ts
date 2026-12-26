@@ -245,6 +245,12 @@ export const checkup = {
     "You made the First-Year Choice, so the year is split in two and this calculation for a full nonresident year does not fit.",
   "problem.first_year_choice_not_available":
     "By your days in the US, this return could not make the First-Year Choice. Look at the days again, and at your answer about that choice.",
+  "problem.first_year_choice_waits":
+    "It is too early for a return with the First-Year Choice. It can be sent on {day} at the earliest, if the stay in the US goes on without a break up to that day. Until then, Form 4868 keeps the time if it is sent by the due date.",
+  "problem.first_year_choice_waits.open":
+    "It is too early for a return with the First-Year Choice. It can be sent only after the day test for the following year is met, and that day is not known yet. Until then, Form 4868 keeps the time if it is sent by the due date.",
+  "problem.first_year_choice_year_not_covered":
+    "TaxFill does not work out a return of your own with the First-Year Choice for {year} yet. That does not mean that the choice is closed to you.",
   "problem.dual_status_not_covered":
     "TaxFill cannot work out this split year with these amounts, for example because an extra tax on investment income applies. A tax professional can help.",
   "problem.internal_check_failed":
@@ -554,6 +560,10 @@ export const checkup = {
     "The {amount} paid with the extension is left out here, because nothing says which of you it belongs to.",
   "note.choice_can_be_ended_until":
     "Either of you can end the choice for this year until {date}, including that day. IRS Publication 519 names this day. The regulation speaks of the due date with an extension, which would be {extended}. Once it has ended, neither of you can make it again.",
+  "note.joint_return_can_be_changed_until":
+    "You have chosen the joint return. In general, it can be changed into separate returns only until the due date, {date}. If you had more time to file, that time ran until {extended}. Ask a tax professional before you count on that later day.",
+  "note.joint_return_can_be_changed_until.date":
+    "You have chosen the joint return. In general, it can be changed into separate returns only until the due date, {date}, including that day.",
   "note.foreign_accounts_left_out": "The questions about accounts abroad are left out here ({person}). No tax depends on them.",
   "note.foreign_accounts_not_divided":
     "Your answer about accounts abroad is for both of you, and it stands on each return here. No tax depends on it.",

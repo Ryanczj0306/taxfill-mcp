@@ -880,7 +880,8 @@ def return_sent(ws: Workspace) -> Sent | None:
         form, history = data["filed"]["form"], data.get("history") or {}
         day = history.get("filed_on")
         joint = data["filed"].get("filing_status") == _JOINT
-        return Sent(form, date.fromisoformat(day) if day else None, history.get("joint_statement") if joint else None) if (
+        return Sent(form, date.fromisoformat(day) if day else None, history.get("joint_statement") if joint else None,
+                    history.get("extended")) if (
             form in _MAIN) else None
     except (ValueError, KeyError, TypeError, AttributeError, RecursionError):  # a newer version's file too
         return None
@@ -1896,7 +1897,7 @@ def _status(facts: CheckupFacts) -> str | None:
     status = facts.residency.status if facts.residency is not None else None
     said = facts.first_year_choice or (facts.facts.answers.get(CHOICE) if facts.facts else None)
     if status == "nonresident" and said == "make" and not any(
-            p.code == "first_year_choice_not_available" for p in facts.problems):
+            p.code in ("first_year_choice_not_available", "first_year_choice_waits") for p in facts.problems):
         return "dual_status"
     return status
 

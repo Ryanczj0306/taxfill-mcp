@@ -114,6 +114,8 @@ export type JointChoice = {
   options: JointOption[];
   reasons: string[];
   earlier: boolean;
+  /** They made it with the return that was sent: the statement that both signed went with it. */
+  made: boolean;
   /** Whose days are left out as those of a student's or visitor's family, while the other one was none: that is in doubt. */
   family_alone: Person[];
 };
@@ -293,8 +295,6 @@ export type JointChoiceView = {
   /** Where the couple decides now, as "spouse.joint_choice". */
   question: string | null;
   option: JointOption | null;
-  /** The return that was sent had the statement of both. */
-  made: boolean;
   ways: JointWay[];
   /** Form 4868 of a couple who wait for a First-Year Choice, until it is due. */
   extension: { tax: string; paid: string; to_pay: string } | null;

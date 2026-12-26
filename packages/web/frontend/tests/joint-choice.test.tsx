@@ -7,7 +7,7 @@ import { makeWords } from "../src/components/checkup/words";
 import { translate, type MessageKey, type Params } from "../src/i18n";
 import { en } from "../src/i18n/en";
 import { zh } from "../src/i18n/zh";
-import type { JointChoiceView, Language, ReturnKind, ReturnQuestions } from "../src/lib/api";
+import type { JointChoiceView, JointWay, Language, ReturnKind, ReturnQuestions } from "../src/lib/api";
 import { formatDate } from "../src/lib/format";
 import { forgetReturnQuestions, isUndecided } from "../src/lib/return-questions";
 import { openSession } from "../src/lib/session";
@@ -130,13 +130,29 @@ test.each(LANGUAGES)("in %s, after a return was sent, what is left stands under 
   await clean();
 });
 
-test("a choice that was made with the return is not asked for again", async () => {
-  show({ ...SENT, made: true });
+test.each(LANGUAGES)("in %s, a choice that was made with the return is neither offered nor asked for again", async (lang) => {
+  language = lang;
+  const [together, apart] = SENT.ways as [JointWay, JointWay];
+  const note = { code: "joint_return_can_be_changed_until", params: { date: "2026-04-15", extended: null } };
+  show({ ...SENT, joint: { ...SENT.joint!, made: true }, ways: [together, { ...apart, notes: [note] }] });
   await open("/calculation", "nav.calculation");
   const section = await screen.findByRole("region", { name: say("joint.title") });
   expect(section).toHaveTextContent(say("joint.made"));
   expect(section).not.toHaveTextContent(say("joint.undecided"));
   expect(within(section).queryByText(say("joint.answers"))).toBeNull();
+  expect(section).not.toHaveTextContent(say("joint.open"));
+  expect(section).not.toHaveTextContent(say("joint.means.statement"));
+  expect(section).toHaveTextContent(say("joint.means.final"));
+  expect(section).toHaveTextContent(say("note.joint_return_can_be_changed_until.date", { date: formatDate("2026-04-15", lang) }));
+  await clean();
+  cleanup();
+  // Once it can no longer be changed, the way without the choice is gone, and nothing is left to compare.
+  show({ ...SENT, joint: { ...SENT.joint!, made: true }, ways: [together] });
+  await open("/calculation", "nav.calculation");
+  const alone = await screen.findByRole("region", { name: say("joint.title") });
+  expect(alone).toHaveTextContent(say("joint.made"));
+  expect(within(alone).queryByRole("table")).toBeNull();
+  expect(alone).not.toHaveTextContent(say("joint.way.without_choice"));
 });
 
 test("a doubt about the days of a family is said", async () => {
@@ -200,6 +216,12 @@ test("what a code leaves open has a sentence of its own", () => {
     const said = (code: string, params: Record<string, unknown>) => words.say("note", { code, params });
     expect(said("joint_return_not_before", { day: null })).toBe(say("note.joint_return_not_before.open"));
     expect(said("joint_return_not_before", { day: "2026-06-02" })).toContain(formatDate("2026-06-02", language));
+    const early = (day: string | null) => words.say("problem", { code: "first_year_choice_waits", params: { day } });
+    expect(early(null)).toBe(say("problem.first_year_choice_waits.open"));
+    expect(early("2026-06-02")).toContain(formatDate("2026-06-02", language));
+    const until = (extended: string | null) => said("joint_return_can_be_changed_until", { date: "2026-04-15", extended });
+    expect(until("2026-10-15")).toContain(formatDate("2026-10-15", language));
+    expect(until(null)).toBe(say("note.joint_return_can_be_changed_until.date", { date: formatDate("2026-04-15", language) }));
     expect(said("joint_return_not_open", { reasons: [] })).toBe(say("note.joint_return_not_open.declined"));
     expect(said("joint_return_not_open", { reasons: ["choice_used"] })).toContain(say("joint.reason.choice_used"));
   }

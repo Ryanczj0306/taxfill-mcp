@@ -5,7 +5,7 @@ from __future__ import annotations
 from datetime import date
 
 import pytest
-from checkup_client import ABROAD, FROM_OCTOBER, GATE, SENT, TWO_NONRESIDENTS, Checkup, a_couple, answer_rest
+from checkup_client import ABROAD, FROM_OCTOBER, GATE, OF_THE_COUPLE, ORDINARY, SENT, TWO_NONRESIDENTS, Checkup, a_couple, answer_rest
 from web_client import client_for
 
 def ways(view: dict) -> dict[str, tuple[str, str, str]]:
@@ -77,13 +77,36 @@ def test_a_return_that_was_sent(tmp_path):
     story.file(lines, status="married_filing_jointly")
     story.history(**SENT, joint_statement=False)
     view = story.get("joint-choice")
-    assert [w["still"] for w in view["ways"]] == [None, None] and view["made"] is False  # nobody has said what came back
+    assert [w["still"] for w in view["ways"]] == [None, None] and view["joint"]["made"] is False  # nobody has said what came back
     story.history(**SENT, joint_statement=False, refund_received="385", spouse_filed=False)
     view = story.get("joint-choice")
     assert {w["way"]: (w["back"], w["still"]) for w in view["ways"]} == {
         "joint_by_choice": ("2894.00", "2509.00"), "without_choice": ("385.00", "0.00")}
     story.history(**SENT, joint_statement=True, refund_received="385", spouse_filed=False)
-    assert story.get("joint-choice")["made"] is True
+    assert story.get("joint-choice")["joint"]["made"] is True
+
+
+@pytest.mark.parametrize(("today", "extended", "ways_left", "until"), [
+    (date(2026, 4, 15), False, 2, {"date": "2026-04-15", "extended": None}),
+    (date(2026, 4, 16), False, 1, None),
+    (date(2026, 7, 1), False, 1, None),
+    (date(2026, 7, 1), None, 2, {"date": "2026-04-15", "extended": "2026-10-15"}),
+    (date(2026, 10, 15), True, 2, {"date": "2026-04-15", "extended": "2026-10-15"}),
+    (date(2026, 10, 16), True, 1, None)])
+def test_a_choice_that_was_made_is_no_offer(today, extended, ways_left, until, tmp_path):
+    """The statement of both went with the joint return. "Separate returns shall not be made by the spouses after the time for filing the
+    return of either has expired" (26 CFR 1.6013-1(a)(1)), so the way without the choice goes with that day."""
+    story = a_couple(tmp_path / "ws", ABROAD, kind="checkup", today=today)
+    lines = {**GATE, "12e": "31,500", "14": "31,500", "15": "36,500", **dict.fromkeys(("16", "18", "22", "24"), "3,906"),
+             **dict.fromkeys(("25a", "25d", "33"), "6,800"), "34": "2,894", "35a": "2,894", "37": "0"}
+    story.file(lines, status="married_filing_jointly")
+    story.history(**{**SENT, "extended": extended}, joint_statement=True, refund_received="2894")
+    view = story.get("joint-choice")
+    assert view["joint"]["state"] == "open" and view["joint"]["made"] is True
+    assert story.read()["conclusion"]["joint"]["made"] is True  # so no page offers what they did
+    assert [w["way"] for w in view["ways"]] == ["joint_by_choice", "without_choice"][:ways_left]
+    said = [n["params"] for w in view["ways"] for n in w["notes"] if n["code"] == "joint_return_can_be_changed_until"]
+    assert said == ([until] if until else [])
 
 
 def test_the_page_says_when_a_return_that_waits_can_be_sent(tmp_path):
@@ -136,3 +159,48 @@ def test_the_questionnaire_of_another_year_names_the_choice_too(year, tmp_path):
         person, _, question = key.rpartition(".")
         story.say(question, value, person=person or "taxpayer")
     assert story.conclusion["joint"]["options"][0]["section"] == "g"
+
+
+CHILD = {"name": "Example Three", "relationship": "child", "born": "2022-03-03", "has_ssn": True, "us_status": "us"}
+
+
+def test_only_the_open_answer_is_named_once_both_chose(tmp_path):
+    """Both chose, and only the question about an earlier choice is open. Dependents are not worked out on the return without the
+    choice, and that is no reason to send them away: the joint return has the credit."""
+    changed = {f"{who}visa_periods": [{**old, "end": "2025-06-14"}, {**new, "start": "2025-06-15"}]
+               for who in ("", "spouse.") for old, new in [FROM_OCTOBER[f"{who}visa_periods"]]}
+    story = a_couple(tmp_path / "ws", {**FROM_OCTOBER, **changed})
+    story.say("dependents", [CHILD])
+    story.say("child_care", False)
+    for person in ("taxpayer", "spouse"):
+        story.answer("joint_choice", "choose", person=person)
+    while open_ := [q for q in story.get("return-questions")["questions"] if q["needed"]]:
+        q = open_[0]
+        said = {**ORDINARY, **OF_THE_COUPLE, "unlisted_child": False, "credits_disallowed_before": False, "relation": "child"}.get(q["id"], True)
+        assert story.answer(q["id"], said, person=q["person"]).status_code == 200, q
+    story.answer("earlier_joint_choice", state="clear")
+    assert [(p["code"], p["params"]) for p in story.get("calculation")["problems"]] == [
+        ("question_open", {"question": "earlier_joint_choice", "person": "taxpayer"})]
+    assert [q["id"] for q in story.get("return-questions")["questions"] if q["needed"]] == ["earlier_joint_choice"]
+    story.answer("earlier_joint_choice", "none")
+    assert story.get("calculation")["problems"] == []
+    computed = story.get("calculation")["computed"]
+    credit = next(line["amount"] for line in computed["forms"]["f1040"] if line["line"] == "19")
+    assert (computed["filing_status"], credit) == ("married_filing_jointly", "2200.00")
+
+
+def test_only_the_open_decision_is_named_before_the_first_possible_day(tmp_path):
+    """Both had chosen, each with a First-Year Choice, and then one of them does not know. On March 1 nobody can say of the days
+    that they do not allow it: they have until June 2."""
+    story = a_couple(tmp_path / "ws", FROM_OCTOBER)
+    for person in ("taxpayer", "spouse"):
+        story.answer("joint_choice", "choose", person=person)
+    for person in ("taxpayer", "spouse"):
+        story.answer("first_year_choice", "make", person=person)
+    answer_rest(story)
+    story.answer("joint_choice", person="spouse", state="unknown")
+    assert [(p["code"], p["params"]) for p in story.get("calculation")["problems"]] == [
+        ("question_unknown", {"question": "joint_choice", "person": "spouse"})]
+    # One of them says no: then the First-Year Choice of the other is on their own return, and it still waits.
+    story.answer("joint_choice", "do_not_choose", person="spouse")
+    assert [(p["code"], p["params"]) for p in story.get("calculation")["problems"]] == [("first_year_choice_waits", {"day": "2026-06-02"})]

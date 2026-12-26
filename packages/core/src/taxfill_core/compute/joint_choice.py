@@ -28,7 +28,7 @@ from taxfill_core.compute.questions import Question
 from taxfill_core.schemas.profile import Profile
 
 __all__ = ["ANSWERS", "CHOOSE", "EARLIER", "QUESTIONS", "REASONS", "TOGETHER", "Sent", "ask", "both_choose", "foreign_pay", "notes",
-           "settle", "taken", "terms", "turned_down", "with_choice", "without"]
+           "possible", "settle", "taken", "terms", "turned_down", "with_choice", "without"]
 
 PEOPLE: tuple[Person, ...] = get_args(Person)
 CHOOSE, EARLIER = "joint_choice", "earlier_joint_choice"
@@ -64,11 +64,13 @@ REASONS = frozenset({"nobody_a_resident", "spouse_died", "choice_ended", "choice
 
 
 class Sent(NamedTuple):
-    """A return that was sent: the main form, the day, and whether a joint one had the statement of the choice. None: not known."""
+    """A return that was sent: the main form, the day, whether a joint one had the statement of the choice, and whether there was more
+    time to file. None: not known."""
 
     form: str
     filed_on: date | None = None
     statement: bool | None = None
+    extended: bool | None = None
 
 
 # ── which choice is open ─────────────────────────────────────────────────────
@@ -211,11 +213,27 @@ def turned_down(answers: Mapping[str, Any]) -> bool:
     return any(answers.get(f"{p}.{CHOOSE}") == "do_not_choose" for p in PEOPLE)
 
 
+def possible(joint: JointChoice, answers: Mapping[str, Any]) -> list[ByChoice]:
+    """Every return by the choice that can still come out of what is open, to see what each of them would ask or refuse."""
+    own = {s.person: s.residency for s in joint.sides}
+    if None in own.values():
+        return []
+    if joint.state == "not_settled":  # only whether an earlier choice still holds is open: then this return is one of two residents
+        return [ByChoice(section="g", in_force=True, names=["spouse"], own=own)]
+    fit = [o for o in joint.options if all(
+        (said := answers.get(f"{p}.{FIRST_YEAR}")) is None or (said == "make") == (p in o.first_year_choices) for p in PEOPLE)]
+    return [_way(joint, o) for o in fit or joint.options]
+
+
+def _way(joint: JointChoice, way: JointOption) -> ByChoice:
+    return ByChoice(section=way.section, in_force=False, names=way.names, own={s.person: s.residency for s in joint.sides}, met=way.met,
+                    day=way.day, first_year={s.person: s.first_year for s in joint.sides if s.person in way.first_year_choices})
+
+
 def taken(joint: JointChoice, ask: Asking) -> ByChoice | None:
     """The way the couple takes, or None with the questions asked through ``ask``. Called when both want a joint return."""
-    own = {s.person: s.residency for s in joint.sides}
     if joint.state == "in_force":
-        return ByChoice(section="g", in_force=True, names=joint.options[0].names, own=own)
+        return ByChoice(section="g", in_force=True, names=joint.options[0].names, own={s.person: s.residency for s in joint.sides})
     if joint.state != "open":
         return None
     said = [ask(CHOOSE, p) for p in PEOPLE]
@@ -232,9 +250,7 @@ def taken(joint: JointChoice, ask: Asking) -> ByChoice | None:
     if len(left) != 1:
         ask.contradict(FIRST_YEAR, CHOOSE)
         return None
-    way = left[0]
-    return ByChoice(section=way.section, in_force=False, names=way.names, own=own, met=way.met, day=way.day,
-                    first_year={s.person: s.first_year for s in joint.sides if s.person in way.first_year_choices})
+    return _way(joint, left[0])
 
 
 def with_choice(facts: ReturnFacts, choice: ByChoice) -> ReturnFacts:
@@ -256,6 +272,8 @@ def without(facts: ReturnFacts) -> ReturnFacts:
 
 
 def _less(facts: ReturnFacts, gone: set[str]) -> dict[str, Any]:
+    """Also less an "I don't know" to the choice itself: here it is settled or still asked, and no scope reads it."""
+    gone = gone | {f"{p}.{CHOOSE}" for p in PEOPLE if f"{p}.{CHOOSE}" in facts.unknown}
     return {"answers": {k: v for k, v in facts.answers.items() if k not in gone}, "unknown": [k for k in facts.unknown if k not in gone]}
 
 

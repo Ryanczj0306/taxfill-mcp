@@ -441,7 +441,7 @@ def _dates(name):
         theirs["not_before"], first = str(key["not_before"]), key["not_before"]
         first = first if isinstance(first, date) else date.fromisoformat(first)
         early, in_time = (_facts(name, on)[0].problems for on in (first - timedelta(days=1), first))
-        assert [problem.code for problem in early] == ["first_year_choice_not_available"]
+        assert [problem.code for problem in early] == ["first_year_choice_waits"]
         ours["not_before"] = theirs["not_before"] if not in_time else None
     if name not in SPLIT:  # steps_nonresidents.yaml, last_days: "first return of a nonresident who wants deductions"
         code = "deductions_day_corrected" if name == AMENDED else "deductions_last_day"

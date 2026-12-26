@@ -4,7 +4,7 @@ from __future__ import annotations
 
 from typing import Any, get_args
 
-from taxfill_core.compute.joint_choice import CHOOSE
+from taxfill_core.compute.joint_choice import CHOOSE, Sent
 from taxfill_core.compute.joint_compare import ChoiceComparison, Way
 from taxfill_core.compute.lines import printed
 from taxfill_core.compute.models import ComputedReturn, JointChoice, Person
@@ -34,19 +34,18 @@ def _way(way: Way, still: int | None) -> dict[str, Any]:
 
 
 def joint_choice(joint: JointChoice | None, found: ChoiceComparison | None, asked: ReturnQuestions, year: int, *,
-                 made: bool = False, still: list[int | None] | None = None) -> dict[str, Any]:
+                 sent: Sent | None = None, still: list[int | None] | None = None) -> dict[str, Any]:
     """``JointChoiceView``. ``question``: where the couple decides now. The filing status comes first: without the wish for a
-    joint return nobody is asked for the choice. ``made``: the return that was sent had the statement of both."""
+    joint return nobody is asked for the choice. ``sent``: the return that was sent, if one was."""
     questions = {q.key: q for q in asked.questions}
     said = {p: questions.get(f"{p}.{CHOOSE}") for p in get_args(Person)}
     keys = [f"{p}.{CHOOSE}" for p, q in said.items() if q is not None and q.state != "answered"] + [
         key for key in (f"taxpayer.{CHOOSE}", f"spouse.{CHOOSE}", "taxpayer.filing_status") if key in questions]
     return {
-        "revision": asked.revision, "year": year, "joint": joint_view(joint),
+        "revision": asked.revision, "year": year, "joint": joint_view(joint, sent),
         "answers": {p: None if q is None else q.value or ("unknown" if q.state == "unknown" else None) for p, q in said.items()},
         "question": keys[0] if keys else None,
         "option": None if found is None or found.option is None else found.option.model_dump(mode="json"),
-        "made": made,
         "ways": [] if found is None else [_way(w, left) for w, left in zip(found.ways, still or [None] * len(found.ways), strict=True)],
         "extension": None if found is None or found.extension is None else {
             name: money(amount) for name, amount in found.extension.model_dump().items()}}

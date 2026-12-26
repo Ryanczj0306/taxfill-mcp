@@ -9307,7 +9307,8 @@
    ],
    "reasons": [],
    "family_alone": [],
-   "earlier": false
+   "earlier": false,
+   "made": false
   },
   "answers": {
    "taxpayer": null,
@@ -9323,7 +9324,6 @@
    "met": true,
    "day": null
   },
-  "made": false,
   "ways": [
    {
     "way": "joint_by_choice",
@@ -10025,7 +10025,8 @@
    ],
    "reasons": [],
    "family_alone": [],
-   "earlier": false
+   "earlier": false,
+   "made": false
   },
   "answers": {
    "taxpayer": null,
@@ -10043,7 +10044,6 @@
    "met": false,
    "day": "2026-06-02"
   },
-  "made": false,
   "ways": [
    {
     "way": "joint_by_choice",
@@ -10691,7 +10691,8 @@
    ],
    "reasons": [],
    "family_alone": [],
-   "earlier": false
+   "earlier": false,
+   "made": false
   },
   "answers": {
    "taxpayer": null,
@@ -10707,7 +10708,6 @@
    "met": true,
    "day": null
   },
-  "made": false,
   "ways": [
    {
     "way": "joint_by_choice",
@@ -11375,7 +11375,8 @@
     "nobody_a_resident"
    ],
    "family_alone": [],
-   "earlier": false
+   "earlier": false,
+   "made": false
   },
   "answers": {
    "taxpayer": null,
@@ -11383,7 +11384,6 @@
   },
   "question": null,
   "option": null,
-  "made": false,
   "ways": [],
   "extension": null
  },

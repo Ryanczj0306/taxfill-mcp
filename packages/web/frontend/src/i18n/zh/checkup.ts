@@ -221,6 +221,12 @@ export const checkup: Record<keyof typeof english, string> = {
   "problem.first_year_choice_made":
     "你作了“首年选择”（First-Year Choice），这一年分成了两段，所以不适用全年非税务居民的计算。",
   "problem.first_year_choice_not_available": "按你的在美天数，这份报税表不能作“首年选择”（First-Year Choice）。请再看一下填写的天数，以及关于这个选择的回答。",
+  "problem.first_year_choice_waits":
+    "作了“首年选择”（First-Year Choice）的报税表，现在还不能交。最早要到{day}才能寄出，前提是到那时为止一直待在美国。在那之前，按时提交 Form 4868 可以延期。",
+  "problem.first_year_choice_waits.open":
+    "作了“首年选择”（First-Year Choice）的报税表，现在还不能交。要等第二年的天数达到要求以后才能寄出，具体哪天还不知道。在那之前，按时提交 Form 4868 可以延期。",
+  "problem.first_year_choice_year_not_covered":
+    "你自己单独报税并作“首年选择”（First-Year Choice）时，TaxFill 还不能计算 {year} 年的报税表。这不等于你不能作这个选择。",
   "problem.dual_status_not_covered":
     "按这些金额，TaxFill 算不出这个分成两段的年度，比如需要交额外的投资收入税。可以请专业报税人士帮忙。",
   "problem.internal_check_failed":
@@ -490,6 +496,9 @@ export const checkup: Record<keyof typeof english, string> = {
   "note.foreign_pay_taken_as_before_the_move": "在国外工作的工资，这里当作成为税务居民之前的收入，所以没有算进来（{person}）。",
   "note.extension_payment_left_out": "申请延期时付的 {amount}，这里没有算进来，因为没有写明是替谁付的。",
   "note.choice_can_be_ended_until": "你们任何一个人都可以在{date}之前（含当天）结束今年的这项选择。这个日期来自国税局第 519 号出版物；法规写的是延期之后的截止日期，也就是{extended}。结束以后，两个人都不能再作。",
+  "note.joint_return_can_be_changed_until":
+    "你们已经选择了合报。一般来说，只有在截止日期{date}之前（含当天）才能改成分开报税。如果当时申请了延期，期限是{extended}。要按这个较晚的日期来办，请先咨询专业报税人士。",
+  "note.joint_return_can_be_changed_until.date": "你们已经选择了合报。一般来说，只有在截止日期{date}之前（含当天）才能改成分开报税。",
   "note.foreign_accounts_left_out": "关于国外账户的问题，这里没有写（{person}）。这不影响税额。",
   "note.foreign_accounts_not_divided": "关于国外账户，你是替两个人一起回答的，这里两份报税表都用同一个回答。这不影响税额。",
   "op.own_share": "属于其中一位的部分",
