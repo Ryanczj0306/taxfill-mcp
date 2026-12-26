@@ -12,7 +12,7 @@ is invented. A phase starts only after the gate of the phase before it has passe
 | P3b | Checkup: exact recompute, one return type at a time | **passed 2026-12-23** |
 | P3c | Checkup: reasons, sources, amendment drafts | **passed 2026-12-23** |
 | P4 | Form review with highlights, confirmation, export | **passed 2026-12-26** |
-| P5 | Clean install, Mac app | built and joined 2026-12-26, before its gate |
+| P5 | Clean install, Mac app | passed 2026-12-26; the visible window has not been looked at by a person |
 | State | TY2026 VA, NJ, AZ resident returns, planning-only | **passed 2026-12-22**, merged |
 | Federal 2026 | Remaining finals; check at the start of each phase | waiting on the IRS |
 
@@ -107,3 +107,13 @@ is invented. A phase starts only after the gate of the phase before it has passe
   an amended return for a year with two residencies is not covered; about 1,300 rarely used places were seen only with made-up
   filling; no real screen reader, printer or Safari itself.
 - **2026-12-26, federal 2026:** twelve documents still answer 404, among them 1040-X, 2210, 8949, 8995 and the instructions.
+- **2026-12-26, P5 passed.** Three reviews had 19 findings, all fixed. The gate, by somebody who had not built it: from the dmg
+  alone, in a sandbox without developer tools and with a new home, the app starts, works, quits and is removed. A made-up F-1
+  student went from the questions to a 9-page PDF (1,525 refunded, 325 right, 1,200 to give back, worked by hand too), in
+  Playwright's WebKit on the service inside the app. After that the last fix of P4 was merged and the app was built again; its 23
+  tests pass on the new dmg.
+- **Tests at that point:** 21,947 offline, 0 failed; 674 Vitest; 17 of the shell; both golden checks identical. The network tests
+  ran before the last merge: 0 failed.
+- **Open from P5:** nobody has looked at the visible window, menus, dialogs, print sheet, Finder or a dropped file; opening a
+  downloaded copy past Gatekeeper; another Mac, an older macOS. Windows has a build flow only: not verified. No certificate, not
+  notarized.
