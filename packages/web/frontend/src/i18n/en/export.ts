@@ -10,6 +10,7 @@ export const exporting = {
   "export.old.body": "Something in this return has changed since then. Do not sign or mail that file, and throw away what you printed from it.",
   "export.old.again": "Export the PDF again, and use the new one.",
   "export.old.sent": "If you have mailed it already, do not simply send the new one after it. What is wrong in a return that was sent is put right with an amended return (Form 1040-X).",
+  "export.old.sent.amend": "If you have mailed it already, do not simply send the new one after it. A further amended return starts from the amounts of the one that you sent.",
 
   "export.open.title": "Is anything still open?",
   "export.open.none":

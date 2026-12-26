@@ -236,10 +236,32 @@ def test_a_year_without_any_w2():
     # Nothing says that a Form W-2 is missing: the person is asked. A Form 1042-S that is not covered says why by itself.
     assert codes(facts("Brazil")) == {"any_w2"}
     assert codes(facts("Brazil", any_w2=True)) == {"document_missing"}
-    assert codes(facts("Brazil", any_w2=False)) == {"pay_without_w2_not_covered"}
+    # A form that never came does not say that there was no job, and the last day to file hangs on that: IRC 6072(c).
+    assert codes(facts("Brazil", any_w2=False)) == {"any_job"}
+    for job in (True, False):
+        assert codes(facts("Brazil", any_w2=False, any_job=job)) == {"pay_without_w2_not_covered"}
     scholar = [{"status": "J-1 research scholar", "start": "2024-08-15", "end": None}]
     who = person("China", scholar, (0, 139, 365), (("2024-08-15", "2025-12-31"),))
     assert codes(facts("China", slip(b1="19", b2="40000", b3a="04"), residency=who)) == {"income_code_not_covered"}
+
+
+def test_pay_that_was_told_of_is_not_left_out_of_a_return_on_investments():
+    """Interest alone makes a return, due June 15. Somebody who told of pay has another one, due April 15."""
+    interest = FactDocument(id="i", kind="1099-INT", payer="Example Bank", boxes={"1": "50"})
+    said = {"interest_from_bank_deposits": True}
+    assert compute_return(facts("Brazil", interest, **said))
+    assert codes(facts("Brazil", interest, **said, any_w2=True)) == {"document_missing"}
+    assert codes(facts("Brazil", interest, **said, any_w2=False, any_job=True)) == {"pay_without_w2_not_covered"}
+    assert codes(facts("Brazil", interest, **said, other_items=["tip_income"])) == {"any_w2"}
+    assert compute_return(facts("Brazil", interest, **said, any_w2=False, any_job=False))
+
+
+@pytest.mark.parametrize(("year", "code", "boxes", "pay"), [
+    (2025, "20", {}, True), (2025, "18", {}, True), (2025, "19", {}, True), (2025, "19", {"3a": "04"}, False), (2025, "17", {}, False),
+    (2025, "16", {}, False), (2026, "20", {"3a": "04", "3b": "0"}, False)])
+def test_which_form_1042_s_has_wages_of_an_employer(year, code, boxes, pay):
+    """Code 17 is for independent services. What a treaty exempts "is excepted from wages": 26 CFR 31.3401(a)(6)-1(f)."""
+    assert nonresident.pay_slip(year, FactDocument(id="s", kind="1042-S", boxes={"1": code, "2": "900", **boxes})) is pay
 
 
 def test_a_treaty_is_the_persons_choice():

@@ -667,7 +667,9 @@ person checks, signs and files.
   sign and mail, or a draft with "DRAFT - NOT CHECKED - DO NOT FILE" on every page, and lists the steps: sign, put
   together, pay, mail. An amended return works the same way: Form 1040-X with the corrected return behind it. The SSN,
   address and bank account are typed for that file and stored nowhere. Whoever has to send Form 8843 is told so also where
-  the app gives no figures. In core: `packet` (which forms, and every cell with
+  the app gives no figures. Once something changes after the export, every page says that the PDF is out of date and not to be
+  mailed. A nonresident on an F, J, M or Q visa without a job and without other taxed income is told that perhaps only Form
+  8843 is due; June 15 is shown only after a "no" to the job itself, else April 15. In core: `packet` (which forms, and every cell with
   its source), `packet_pdf` (the checked file), `return_review` (what was confirmed), `paper_questions`, `filing_steps`.
 - **The printed forms carry what the calculator now works out for families, nonresidents and investors.** Each new place has its
   explanation and its official source beside it:

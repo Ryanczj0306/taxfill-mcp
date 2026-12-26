@@ -88,7 +88,10 @@ export function StepsPage({ id, goal }: { id: string; goal?: Goal }) {
         )
       )}
       {none ? (
-        <NoFigures words={words} problems={none.problems} form8843={none.form_8843} />
+        <div className="space-y-10">
+          <OldFile words={words} exported={none.exported} goal={none.goal} stuck />
+          <NoFigures words={words} problems={none.problems} form8843={none.form_8843} />
+        </div>
       ) : steps ? (
         <Body words={words} steps={steps} form8843={interview?.conclusion.form_8843 ?? undefined} family={interview?.questions.some(hasFamily)} answers={answers} onAnswer={(more) => setAnswers((before) => ({ ...before, ...more }))} />
       ) : (
@@ -137,7 +140,7 @@ function Body({ words, steps, form8843, family = false, answers, onAnswer }: { w
     const say = (step: Step) => <p key={step.code}>{stepText(words, step)}</p>;
     return (
       <div className="space-y-8">
-        {filing && <OldFile words={words} exported={steps.exported} />}
+        <OldFile words={words} exported={steps.exported} goal={goal} />
         <Alert>
           <p className="font-semibold">{t(filing ? "steps.draft.title" : "steps.compare.title")}</p>
           {steps.mail.map(say)}
@@ -167,7 +170,7 @@ function Body({ words, steps, form8843, family = false, answers, onAnswer }: { w
   return (
     <div className="space-y-10 print:space-y-5">
       <p className="hidden font-semibold print:block">{t(goal === "amend" ? "kind.amend" : "kind.new", { year: steps.year })}</p>
-      <OldFile words={words} exported={steps.exported}>
+      <OldFile words={words} exported={steps.exported} goal={goal}>
         <GoLink go={{ to: exportPath(id, goal), text: t("return.next.again.title") }} />
       </OldFile>
       <Ask words={words} answers={answers} onAnswer={onAnswer} owed={owed} refund={refund} />

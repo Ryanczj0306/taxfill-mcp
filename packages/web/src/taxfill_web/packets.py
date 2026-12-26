@@ -9,6 +9,7 @@ from collections import OrderedDict
 from collections.abc import AsyncIterator, Iterator
 from dataclasses import dataclass, field
 from datetime import date
+from decimal import Decimal
 from functools import partial
 from pathlib import Path
 from typing import Any
@@ -19,7 +20,8 @@ from starlette.concurrency import run_in_threadpool
 from taxfill_core import packet_pdf
 from taxfill_core.checkup import AmendmentDraft, Checkup, CheckupFacts, amendment_draft, checkup, checkup_facts
 from taxfill_core.compute.models import ComputedReturn, FactDocument, Problem, ReturnFacts
-from taxfill_core.compute.years import ESTIMATE_YEARS
+from taxfill_core.compute.nonresident import as_family, pay_slip
+from taxfill_core.compute.shared import PAYMENTS
 from taxfill_core.compute_return import OutOfScope, compute_return, facts_from_workspace
 from taxfill_core.entered_documents import EnteredDocumentError, list_documents
 from taxfill_core.filed_return import FiledRecord, as_filed, load_filed_return
@@ -63,7 +65,7 @@ class Given:
     form_8843: dict[str, Any] | None = None
     record: FiledRecord | None = None  # of a checkup, as is the next
     checkup: CheckupFacts | None = None
-    no_wages: bool = False  # a nonresident who said that there was no Form W-2: due in June
+    no_wages: bool = False  # a nonresident who had no job, by the answers and documents: due in June
 
 
 @dataclass(repr=False)
@@ -207,34 +209,53 @@ def read(ws: Workspace, kind: str, today: date, explanation: str | None = None) 
     except EnteredDocumentError:  # it is among the problems
         documents = []
     found = interview(ws, today)["conclusion"]
+    no_wages = found["return_form"] == "1040-NR" and _without_wages(ws, documents, found["reason_codes"])
+    form = found["form_8843"]
+    # Nothing else is open or refused, and no paper is there.
+    if kind == "new" and no_wages and not documents and [p.code for p in problems] == ["pay_without_w2_not_covered"]:
+        form = _no_return(ws, profile, form)
     return Given(profile=profile, facts=facts, problems=problems, asked=asked, documents=documents, paper=paper,
-                 explanation=explanation, form_8843=found["form_8843"], record=record, checkup=checked,
-                 no_wages=found["return_form"] == "1040-NR" and _without_wages(ws, documents))
+                 explanation=explanation, form_8843=form, record=record, checkup=checked, no_wages=no_wages)
 
 
-# Pay for work: Form 1042-S (2025), income codes 17 to 20. The others are no wages.
-_PAY_CODES = {"17", "18", "19", "20"}
+# Ticks that are, or can be, pay from an employer. Beside a "no" to the job they contradict it, and the earlier day stands.
+_PAY_TICKS = {"tip_income", "overtime_pay", "unreported_tips", "inmate_wages", "clergy_or_church_wages", "medicaid_waiver_payments",
+              "disability_pension"}
+# While the First-Year Choice is open it can still make the person a resident on December 31, whose day is April 15.
+_CHOICE_OPEN = {"first_year_choice_possible", "first_year_choice_waits"}
 
 
-def _without_wages(ws: Workspace, documents: list[FactDocument]) -> bool:
-    """By the answer to whether there was a Form W-2 (a job, before those come), and by the documents."""
-    said = (ws.load_interview() or {}).get("return_answers") or {}
-    asked = "any_job" if ws.year in ESTIMATE_YEARS else "any_w2"
-    return said.get(f"taxpayer.{asked}") is False and not any(
-        d.kind in ("W-2", "paystub") or d.kind == "1042-S" and str(d.boxes.get("1")) in _PAY_CODES for d in documents)
+def _without_wages(ws: Workspace, documents: list[FactDocument], codes: list[str]) -> bool:
+    """Whether the day in June is sure: "other than those whose wages are subject to withholding under chapter 24" (IRC 6072(c)).
+    Only a "no" to the job says so. A Form W-2 that did not come leaves it open."""
+    answers = (ws.load_interview() or {}).get("return_answers") or {}
+    said = {name: answers.get(f"taxpayer.{name}") for name in (
+        "any_job", "any_w2", "other_items", "foreign_pay_for_us_work", "first_year_choice")}
+    ticked = {item for item in said["other_items"] or () if isinstance(item, str)}
+    return (said["any_job"] is False and said["any_w2"] is not True and not ticked & _PAY_TICKS
+            and not ("foreign_income" in ticked and said["foreign_pay_for_us_work"] is not False)
+            and said["first_year_choice"] != "make"
+            and not (said["first_year_choice"] is None and _CHOICE_OPEN & {*codes})
+            and not any(d.kind in ("W-2", "paystub") or pay_slip(ws.year, d) for d in documents))
 
 
-def _no_return(made: Made) -> dict[str, Any] | None:
-    """``form_8843``, with ``no_return`` where the answers know of no income at all: "You don't need to file Form 1040-NR if
-    ... You were a nonresident alien student, teacher, or trainee who was temporarily present in the United States under an
-    'F', 'J', 'M', or 'Q' visa, and you have no income that is subject to tax under section 871" (Instructions for Form
-    1040-NR (2025), p. 7). Nothing else is open or in the way, so nothing was said of other income."""
-    form = made.form_8843
-    if not (form and made.no_wages and "taxpayer" in form["people"] and not made.documents
-            and [p["code"] for p in made.problems] == ["pay_without_w2_not_covered"]):
+def _no_return(ws: Workspace, profile: Profile, form: dict[str, Any] | None) -> dict[str, Any] | None:
+    """``form``, the note about Form 8843, with ``no_return`` for a person without income that is taxed here: "You don't need to
+    file Form 1040-NR if ... You were a nonresident alien student, teacher, or trainee who was temporarily present in the United
+    States under an 'F', 'J', 'M', or 'Q' visa, and you have no income that is subject to tax under section 871" (Instructions
+    for Form 1040-NR (2025), p. 7). Their family is not named there; nothing in Table A (p. 8) asks a return of somebody without
+    a business and without income here. Not for somebody who paid ahead, which only a return brings back, nor for one who had
+    another status in the year."""
+    year, answers = ws.year, (ws.load_interview() or {}).get("return_answers") or {}
+    held = [p.status.strip().upper() for p in (profile.immigration.visa_timeline if profile.immigration else ())
+            if p.start.year <= year and (p.end is None or p.end.year >= year)]
+    if not (form and "taxpayer" in form["people"] and held and all(status[:1] in "FJMQ" for status in held)) or any(
+            Decimal(answers.get(f"taxpayer.{paid}") or 0) for paid in PAYMENTS.values()):
         return form
-    title, url = instructions("i1040nr", made.year)
-    return {**form, "no_return": [{"title": f"{title}, Exceptions, p. 7" if made.year == 2025 else f"{title}, Exceptions", "url": url}]}
+    title, url = instructions("i1040nr", year)
+    page = year == 2025  # the pages of a draft can still move
+    places = ["Exceptions" + ", p. 7" * page, *(["Table A" + ", p. 8" * page] if any(map(as_family, held)) else [])]
+    return {**form, "no_return": [{"title": f"{title}, {place}", "url": url} for place in places]}
 
 
 # ── working out ──────────────────────────────────────────────────────────────
@@ -266,8 +287,6 @@ def work_out(kind: str, goal: str, year: int, given: Given, today: date) -> Made
             more = {"amendment": made.draft, "explanation": given.explanation}
         more["filed"] = made.filed
     made.problems, made.elsewhere = [view.problem(p) for p in problems], view._elsewhere(problems, given.asked)
-    if kind == "new" and made.computed is None:
-        made.form_8843 = _no_return(made)
     if made.computed is None and goal != "amend":
         return made
     try:

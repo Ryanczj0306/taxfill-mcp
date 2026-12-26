@@ -535,6 +535,8 @@ Rules
   Only when no document says what the person was paid: `any_w2`. "Yes" is a missing document, "no" the refusal
   `pay_without_w2_not_covered`: TaxFill does not guess that a paper is missing. In a year in `ESTIMATE_YEARS` nobody may have
   the form yet, so `any_job` stands in its place; "yes" is `pay_paper_missing {year}`, a Form W-2 or the latest pay stub.
+  A nonresident who says "no" to `any_w2` is asked `any_job` as well, because the last day to file hangs on the job and not on
+  the form. Beside investments or a scholarship neither is asked, unless the person told of pay in another answer.
   Within reach only: `ssn_valid_for_work`, `main_home_in_us` (read from the state periods when they settle it),
   `eic_child_of_another`, `eic_other_has_to_file`, `eic_disallowed_before`, `full_time_student`, `treaty_exemption`, `student_arrival_in_time`,
   `taught_or_researched` (H-1B or O-1, from a country whose treaty can exempt the pay of a teacher or researcher).
@@ -1796,7 +1798,8 @@ pen with an amount go too. A `review.json` that cannot be read or opened is `rev
     (`export_grounds` in `return_review.py`), a digest of the profile, the questionnaire, the filed return, the entered
     documents and the explanation at that time. The file is `outdated` when they give another digest now, or when that
     cannot be told. So a change is seen also after the new figures were looked at, when no item is `changed` any more. The
-    return's page, the lists, the export, the steps and the history then say not to mail it. A new version of TaxFill that
+    return's page, the lists, the export, the steps and the history then say not to mail it, also while there are no figures.
+    A document that was deleted and typed in again counts as another one. A new version of TaxFill that
     works out another amount is not seen this way, only by the items that it opens again.
   - `outcome` `{kind, amount}`: what this packet brings or costs. Of an amended return the refund or payment that there was
     already is counted, so lines 34 to 37 of the corrected return can say something else.
@@ -1816,11 +1819,14 @@ pen with an amount go too. A `review.json` that cannot be read or opened is `rev
   visa. It goes with that person's return, or alone to `address` by `alone_by`. `people` has the taxpayer and the spouse;
   of children TaxFill knows no visa, so the page says that it is for them too. TaxFill does not make a Form 8843 alone.
   The residency conclusion has the same, and `nothing_to_export` too, beside `problems` and `elsewhere`.
-  `no_return: [citation]` is added for a new return when the taxpayer is in `people`, there is no document, the answer to
-  "Did you get a Form W-2?" (`any_job` for an estimate) is no, and nothing else is open or refused: such a student, teacher
-  or trainee has no return to file without income taxed in the US (i1040nr p. 7), and the page says that first.
-- `due` is June 15 for a nonresident who said that there was no Form W-2, while no document has pay (W-2, pay stub, or Form
-  1042-S with a code from 17 to 20): the return without wages subject to withholding has that day (IRC 6072(c)).
+  `no_return: [citation]` is added for a new return when the taxpayer is in `people` and was on F, J, M or Q all year, `due` is
+  the day in June, there is no document, nothing was paid ahead, and nothing else is open or refused: such a student, teacher
+  or trainee, and their family, has no return to file without income taxed in the US (i1040nr p. 7 and Table A), and the page
+  says that first.
+- `due` without figures is April 15, and June 15 only for a nonresident who surely had no wages subject to withholding (IRC
+  6072(c)): `any_job` is no, `any_w2` is not yes, no tick or document tells of pay from an employer (tips, overtime, a W-2, a
+  pay stub, a Form 1042-S with code 18, 19 or 20 that no treaty exempts), and the First-Year Choice is neither made nor open.
+  Whatever leaves this open shows the earlier day.
 - `PaperQuestions`: `{revision, year, goal, questions: [{id, person, control, options, most, optional, state, params, value,
   at, columns, citations}], documents, problems, elsewhere}`. A country is its ISO code both ways, the paper has its name.
   An answer that does not go with the facts is kept and comes back with 200 and the question still `open`; the page says so.

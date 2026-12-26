@@ -65,8 +65,8 @@ from taxfill_core.knowledge import Citation, list_treaty_countries, load_treaty,
 from taxfill_core.schedule_a import salt_limit, work_schedule_a
 
 __all__ = [
-    "ANSWERS", "INCOME_DOCUMENTS", "ON_W2", "QUESTIONS", "STUDENT_WAGES", "WAGE_DOCUMENTS", "as_student", "ask_arrival", "check", "check_investments",
-    "SCHOOL_ANSWERS", "SCHOOL_COSTS", "SCHOOL_FORM", "compute", "has_investments", "investment_rates", "is_nonresident_return", "offer",
+    "ANSWERS", "INCOME_DOCUMENTS", "ON_W2", "QUESTIONS", "STUDENT_WAGES", "WAGE_DOCUMENTS", "as_family", "as_student", "ask_arrival", "check", "check_investments",
+    "SCHOOL_ANSWERS", "SCHOOL_COSTS", "SCHOOL_FORM", "compute", "has_investments", "investment_rates", "is_nonresident_return", "offer", "pay_slip",
     "schedule_nec", "school_notes", "slip_kind", "statuses", "total_itemized",
 ]
 
@@ -231,7 +231,7 @@ def as_student(status: str) -> bool:
     return status.startswith(("F-1", "M-1")) or status.startswith(("J-1", "Q-1")) and "STUDENT" in status
 
 
-def _as_family(status: str) -> bool:
+def as_family(status: str) -> bool:
     """F-2, J-2, M-2 or Q-3: the residency test leaves their days out like the student's, but a treaty's student article is
     for the student."""
     return calc.FICA_DEPENDANT_STATUS_RE.match(status) is not None
@@ -291,6 +291,12 @@ def taxed_scholarship(year: int, document: FactDocument) -> bool:
     return document.kind == "1042-S" and _two_digits(document, "1") == "16" and _exemption(year, document) != "04"
 
 
+def pay_slip(year: int, document: FactDocument) -> bool:
+    """A Form 1042-S with pay from an employer that no treaty exempts: codes 18 to 20. Code 17 is work on one's own account, and
+    what a treaty exempts is not subject to withholding on wages (26 CFR 31.3401(a)(6)-1(f))."""
+    return document.kind == "1042-S" and _two_digits(document, "1") in ("18", "19", "20") and _exemption(year, document) != "04"
+
+
 def _slips(facts: ReturnFacts, kind: str) -> list[FactDocument]:
     return [d for d in _of(facts, "1042-S") if slip_kind(facts, d) == kind]
 
@@ -330,7 +336,7 @@ def offer(facts: ReturnFacts) -> str | None:
     if country is None:
         return "unread"
     treaty, held, kinds = load_treaty(country), statuses(facts), _exempt_kinds(facts)
-    student = any(as_student(s) for s in held) or "student" in kinds and not any(_as_family(s) for s in held)
+    student = any(as_student(s) for s in held) or "student" in kinds and not any(as_family(s) for s in held)
     if student and treaty.student is not None:
         if treaty.student.compensation_limit is not None and shared.student_time(facts) != "past":
             return "wages"
@@ -554,9 +560,11 @@ def check(c: Check, *, investments: bool) -> None:
             household.dependents(_work(facts, c))
         else:
             c.refuse("dependents_not_covered")  # p. 17: only for these residents, and U.S. nationals
-    if not documents and not _slips(facts, "wages") and not _slips(facts, "scholarship") and not investments:
-        if not _of(facts, "1042-S"):  # else the refusal of its income code says why
-            shared.ask_for_w2(c)
+    if not documents and not _slips(facts, "wages"):
+        # Investments or a scholarship can be all there was, unless the person has told of pay.
+        paid = _says(facts, "any_w2") or _says(facts, "any_job") or {"tip_income", "overtime_pay"} & {*(_says(facts, "other_items") or ())}
+        if paid or not investments and not _of(facts, "1042-S"):  # else the refusal of its income code says why
+            shared.ask_for_w2(c, job=True)
     shared.check_documents(c, unused=(SCHOOL_FORM,))
     shared.check_paystubs(c)
     w2.check_w2s(c, documents, born, w2.OVERTIME, frozenset({"TT", "TP"}))  # overtime and tips, for Schedule 1-A

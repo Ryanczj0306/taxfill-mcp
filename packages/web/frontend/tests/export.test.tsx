@@ -371,6 +371,23 @@ for (const language of LANGUAGES)
     expect(await screen.findByText(title)).toBeVisible();
   });
 
+for (const language of LANGUAGES)
+  test(`a file that a change left without figures is not to be mailed either, ${language}`, async () => {
+    const t = say(language);
+    const title = t("export.old.title", { date: new Intl.DateTimeFormat(language === "zh" ? "zh-CN" : "en", { dateStyle: "medium" }).format(new Date(OLD.at)) });
+    for (const [goal, body, sent] of [["file", fixture.forms_without_figures, "export.old.sent"], ["amend", fixture.forms_amend_missing, "export.old.sent.amend"]] as const)
+      for (const page of [<ExportPage id="r_1" goal={goal} />, <StepsPage id="r_1" goal={goal} />]) {
+        forms = { status: 200, body: { ...body, exported: OLD } };
+        steps = () => ({ status: 422, body: { error: { code: "nothing_to_export", params: {} } } });
+        const shown = show(page, language);
+        expect(await screen.findByText(title)).toBeVisible();
+        expect(screen.getByText(t("export.old.body"))).toBeVisible(); // and no word of a new export, which cannot be made yet
+        expect(screen.getByText(t(sent))).toBeVisible();
+        await clean(shown.container);
+        shown.unmount();
+      }
+  });
+
 test("the history says of a file that it is out of date", async () => {
   const one = structuredClone(routes.history[0]!) as { events: unknown[] };
   const made = { code: "exported", at: OLD.at, params: { goal: "file", stamp: [], sheets: ["f1040"], outdated: true } };
@@ -379,6 +396,7 @@ test("the history says of a file that it is out of date", async () => {
   const { container } = show(<HistoryPage />);
   await screen.findByRole("group");
   expect(container.textContent!.split(en("past.outdated"))).toHaveLength(2);
+  expect(container.textContent).toContain(`. ${en("past.outdated")}`); // two sentences
   // The name of the link reads as one phrase, not "Open this return: : ...".
   expect(screen.getByRole("link").getAttribute("aria-label")).toMatch(new RegExp(`^${en("past.page.open")}: \\S`));
 });

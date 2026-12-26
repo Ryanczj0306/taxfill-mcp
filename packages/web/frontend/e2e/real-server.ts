@@ -164,7 +164,7 @@ export async function readyReturn(page: Page, { address }: App) {
       async ([verb, at, text]) => {
         const headers = { "X-TaxFill-Key": sessionStorage.getItem("taxfill_key")!, "X-TaxFill": "1", "Content-Type": "application/json" };
         const response = await fetch(`/api${at}`, { method: verb as string, headers, body: text as string | undefined });
-        return { status: response.status, json: await response.json() };
+        return { status: response.status, json: response.status === 204 ? null : await response.json() };
       },
       [method, path, body && JSON.stringify(body)] as const,
     );

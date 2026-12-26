@@ -19,6 +19,7 @@ export const overview = {
   "return.next.documents.body.estimate":
     "The questions are answered as far as they go. Now copy the figures from your latest pay stub, and from any tax papers that are already there.",
   "return.next.documents.action": "Add a document",
+  "return.next.documents.none": "I got no such paper",
   "return.next.documents.body.idle": "The questions are answered as far as they go. Now copy the figures from the tax papers that you got.",
   "return.next.look.title": "Look over your documents",
   "return.next.look.body": "In at least one of them, a box is empty or does not fit the others.",
@@ -41,7 +42,7 @@ export const overview = {
     "Your situation has something that is not in this version. The page says what it is and who can help. Nothing you typed is lost.",
   "return.next.outside.action": "See why",
   "return.next.only_8843.title": "Perhaps no return, only Form 8843",
-  "return.next.only_8843.body": "By your answers you had no income in {year}. The page says who needs no return then, and by when and where to Form 8843 goes.",
+  "return.next.only_8843.body": "By your answers you had no job in {year}, and no other income that is taxed in the US. The page says who needs no return then, and by when and where to Form 8843 goes.",
   "return.next.only_8843.action": "See about Form 8843",
   "return.next.calculation.title": "See what comes out",
   "return.next.calculation.body": "Your documents and answers are in. The calculation shows the result, step by step, or says what is still missing.",

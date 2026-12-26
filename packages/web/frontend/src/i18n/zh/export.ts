@@ -10,6 +10,7 @@ export const exporting: Record<keyof typeof english, string> = {
   "export.old.body": "在那之后，这份报税表又有改动。那份文件请不要签名，也不要寄出。已经打印的也请作废。",
   "export.old.again": "请重新导出 PDF，用新的那一份。",
   "export.old.sent": "如果已经寄出，不要直接再寄一份新的。提交过的报税表，要用更正申报（Form 1040-X）来改。",
+  "export.old.sent.amend": "如果已经寄出，不要直接再寄一份新的。再次更正时，要从已经寄出的那份更正申报上的金额改起。",
 
   "export.open.title": "还有没做完的吗？",
   "export.open.none": "每一项你都核对过了，TaxFill 也没有发现对不上的地方。要不要签名寄出，由你决定。",

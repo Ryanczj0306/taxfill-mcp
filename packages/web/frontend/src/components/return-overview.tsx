@@ -1,6 +1,7 @@
 import { useEffect, useState, type ReactNode } from "react";
 import { isEstimate, useApp } from "@/app-context";
 import type { CheckupView } from "@/components/checkup/types";
+import { GoLink } from "@/components/checkup/parts";
 import { ArrowText, ErrorNote, LoadingText } from "@/components/common";
 import { Entered } from "@/components/filed/entered";
 import { MissingFacts, OutcomeTitle, UnsavedAnswers } from "@/components/interview/conclusion-panel";
@@ -19,7 +20,7 @@ import { formatDate, formatMoney } from "@/lib/format";
 import { isWithoutWork, openStep, outcomeNow, RESULT, stepsNow, unsettling } from "@/lib/interview";
 import { keyOf, useInterview } from "@/lib/interview-store";
 import { checklist } from "@/lib/paper";
-import { afterSaving, openQuestions, unknownAnswers } from "@/lib/return-questions";
+import { afterSaving, openQuestions, saysNoPay, unknownAnswers } from "@/lib/return-questions";
 import { amendPath, checkupPath, documentsPath, exportPath, figuresPath, filedPath, formsPath, identityPath, Link, questionsPath, stepsPath } from "@/lib/router";
 
 const loadQuestions = afterSaving(api.returnQuestions);
@@ -86,7 +87,10 @@ export function ReturnProgress({ row: { id, kind, year, ...row } }: { row: Retur
       </>
     );
   const stuck = store.stuck();
-  const own = nextStep(id, interview, documents, stuck);
+  const noPay = saysNoPay(questions.data);
+  const first = nextStep(id, interview, documents, stuck);
+  // Without any paper the way to figures, or to a return that is not needed, leads through what is still asked.
+  const own: Next = first.what === "documents" && prepared && noPay && asks(questions.data) ? { what: "questions", to: questionsPath(id) } : first;
   const further = own.what === "look" || own.what === "done";
   const estimate = isEstimate(app, { kind, year });
   const outside = (prepared ? isOutside(figures.data) : checked && isOutside(results.data)) && !own.what.startsWith("finish");
@@ -95,7 +99,7 @@ export function ReturnProgress({ row: { id, kind, year, ...row } }: { row: Retur
     : further && prepared ? nextInNew(id, questions.data, forms.data, estimate) : own;
   // The forms are read again with every answer, the list of returns is not.
   const exported = forms.data ? forms.data.exported : row.exported ? { at: row.exported, outdated: row.outdated } : null;
-  const idle = isWithoutWork(interview);
+  const idle = isWithoutWork(interview) || noPay;
   const ahead = figures.data?.pay_ahead;
   const body =
     next.what === "documents" && idle ? "return.next.documents.body.idle"
@@ -122,6 +126,11 @@ export function ReturnProgress({ row: { id, kind, year, ...row } }: { row: Retur
                 <ArrowText>{t(`return.next.${next.what}.action`)}</ArrowText>
               </Link>
             </Button>
+            {next.what === "documents" && prepared && !noPay && (
+              <p className="mt-2">
+                <GoLink go={{ to: questionsPath(id), text: t("return.next.documents.none") }} />
+              </p>
+            )}
           </>
         )}
       </section>

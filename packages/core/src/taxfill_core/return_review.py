@@ -657,7 +657,9 @@ def export_grounds(ws: Workspace, stored: Review) -> str:
     """An id of all that a file is printed from, but for the day and the person's details. A file whose ``grounds`` are not
     these was made before something changed, so it may no longer say what the return says. The order in which something was
     saved counts for nothing: with the same answers again the file fits again."""
-    parts = [ws.load_profile(), ws.load_interview(), ws.load_filed(), *((i, ws.load_entered(i)) for i in ws.entered_ids())]
+    said = {name: sorted(value) if name in ("paper_by_hand", "unknown") and isinstance(value, list) else value  # sets, as lists
+            for name, value in (ws.load_interview() or {}).items()}
+    parts = [ws.load_profile(), said, ws.load_filed(), *((i, ws.load_entered(i)) for i in ws.entered_ids())]
     return _digest([*parts, stored.explanation])
 
 

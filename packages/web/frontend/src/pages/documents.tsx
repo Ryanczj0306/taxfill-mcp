@@ -19,6 +19,7 @@ import { formatDate, formatMoney, safeUrl } from "@/lib/format";
 import { hasStudent, isMarried, isWithoutWork } from "@/lib/interview";
 import { checklist, kindForYear, type Expected } from "@/lib/paper";
 import { documentsPath, filedPath, questionsPath, Link, navigate, withBack, type Back } from "@/lib/router";
+import { saysNoPay } from "@/lib/return-questions";
 import { sentences } from "@/lib/text";
 import { BackToReturn } from "@/pages/interview";
 
@@ -45,15 +46,17 @@ const useTo = (id: string, back?: Back) => (doc?: string, kind?: string) => with
 
 type Loaded = { list?: DocumentList; kinds?: DocumentKind[]; married: boolean; expected: Expected; year?: number; error?: unknown };
 
-function useDocuments(id: string) {
+/** `prepared`: the calculator asks whether there was a Form W-2 or a job, and a "no" takes the W-2 off the list. */
+function useDocuments(id: string, prepared: boolean) {
   const [state, setState] = useState<Loaded>({ married: false, expected: {} });
   const load = useCallback(async () => {
     try {
-      const [list, kinds, interview] = await Promise.all([
+      const [list, kinds, interview, noPay] = await Promise.all([
         api.documents(id),
         api.documentKinds(),
         // For whose document it is and how that year's paper numbers its boxes: the page works without it.
         api.interview(id).catch(() => undefined),
+        prepared && api.returnQuestions(id).then(saysNoPay, () => false),
       ]);
       const used = (kind: string) =>
         new Set(list.documents.flatMap((d) => (d.kind === kind ? Object.keys(d.boxes) : [])));
@@ -61,13 +64,13 @@ function useDocuments(id: string) {
         list,
         kinds: interview ? kinds.map((k) => kindForYear(k, interview.year, used(k.kind))) : kinds,
         married: interview !== undefined && isMarried(interview),
-        expected: interview ? { student: hasStudent(interview), idle: isWithoutWork(interview) } : {},
+        expected: interview ? { student: hasStudent(interview), idle: isWithoutWork(interview) || noPay, noPay } : {},
         year: interview?.year,
       });
     } catch (error) {
       setState((before) => ({ ...before, error }));
     }
-  }, [id]);
+  }, [id, prepared]);
   useEffect(() => void load(), [load]);
   const add = (document: TaxDocument) =>
     setState((before) => before.list ? { ...before, list: { ...before.list, documents: [...before.list.documents, document] } } : before);
@@ -76,7 +79,7 @@ function useDocuments(id: string) {
 
 export function DocumentsPage({ id, doc, kind, back }: { id: string; doc?: string; kind?: string; back?: Back }) {
   const { t } = useI18n();
-  const { list, kinds, married, expected, year, error, load, add } = useDocuments(id);
+  const { list, kinds, married, expected, year, error, load, add } = useDocuments(id, useIsPrepared(id));
   const estimate = useIsEstimate(id);
   const to = useTo(id, back);
   // Every address has a form of its own. Only a new document keeps the one it has when the first save moves it to its own
@@ -261,6 +264,11 @@ function DocumentsList({
                   {t("doc.add")}
                 </Link>
               </Button>
+              {prepared && !expected.noPay && (
+                <Button asChild variant="ghost">
+                  <Link to={questionsPath(id)}>{t("return.next.documents.none")}</Link>
+                </Button>
+              )}
             </div>
           </Card>
         ) : (

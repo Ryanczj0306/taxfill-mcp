@@ -386,12 +386,21 @@ def test_who_files_a_form_8843(root):
     assert other.read()["conclusion"]["form_8843"] is None
 
 
-def without_income(root, **more) -> Forms:
-    story = Forms(root)
-    story.stay("F-1", "2023-08-15", "student", country="BR")
-    story.household()
-    story.finish(any_w2=False, **more)
+def without_income(root, status="F-1", start="2023-08-15", activity="student", house=None, year=2025, **more) -> Forms:
+    story = Forms(root, year=year)
+    story.stay(status, start, activity, country="BR")
+    story.household(**(house or {}))
+    story.finish(**{"any_w2": False, "any_job": False, **more})
     return story
+
+
+def due(story: Forms) -> tuple[str, bool]:
+    """The day, and whether the page says that perhaps no return has to be sent."""
+    figures = story.get("calculation")
+    return figures["due"]["date"], "no_return" in (figures["form_8843"] or {})
+
+
+APRIL, JUNE = "2026-04-15", "2026-06-15"
 
 
 def test_a_student_without_income_normally_files_no_return(root):
@@ -399,16 +408,68 @@ def test_a_student_without_income_normally_files_no_return(root):
     story = without_income(root)
     figures = story.get("calculation")
     assert figures["computed"] is None and [p["code"] for p in figures["problems"]] == ["pay_without_w2_not_covered"]
-    assert figures["due"]["date"] == "2026-06-15" == figures["form_8843"]["alone_by"]
+    assert figures["due"]["date"] == JUNE == figures["form_8843"]["alone_by"]
     [source] = figures["form_8843"]["no_return"]
-    assert source["title"].startswith("Instructions for Form 1040-NR (2025)") and source["title"].endswith("p. 7")
+    assert source["title"] == "Instructions for Form 1040-NR (2025), Exceptions, p. 7"
     assert story.forms()["form_8843"]["no_return"] == [source]
-    paid = story.document({"1": "20", "2": "900"}, "1042-S", payer="Example University")  # pay, though without a Form W-2
-    now = story.get("calculation")
-    assert now["due"]["date"] == "2026-04-15" and "no_return" not in (now["form_8843"] or {}), paid
+    story.document({"1": "20", "2": "900"}, "1042-S", payer="Example University")  # pay, though without a Form W-2
+    assert due(story) == (APRIL, False)
     story.document({"1": "24000", "2": "2600"})  # there was pay after all
-    now = story.get("calculation")
-    assert now["due"]["date"] == "2026-04-15" and "no_return" not in (now["form_8843"] or {})
+    assert due(story) == (APRIL, False)
+
+
+@pytest.mark.parametrize(("said", "day"), [
+    ({"any_job": True}, APRIL),    # the employer refuses the form, or it is lost
+    ({"any_job": None}, APRIL),    # nobody has said yet whether there was a job
+    ({"other_items": ["tip_income"]}, APRIL), ({"other_items": ["overtime_pay"]}, APRIL), ({"other_items": ["unreported_tips"]}, APRIL),
+    ({"other_items": ["foreign_income"], "foreign_pay_for_us_work": True}, APRIL),
+    ({"other_items": ["self_employment"]}, JUNE)])
+def test_june_only_for_somebody_who_surely_had_no_pay_from_an_employer(root, said, day):
+    """"Other than those whose wages are subject to withholding under chapter 24", whatever became of the form: IRC 6072(c)."""
+    assert due(without_income(root, **said)) == (day, False)
+
+
+def test_an_estimate_goes_by_the_job_too(root):
+    # The forms from 2026 on also ask whether the person may work here.
+    assert due(without_income(root / "a", year=2026, house={"extension": None}, citizen_or_work_authorized=True)) == ("2027-06-15", True)
+    tips = without_income(root / "b", year=2026, house={"extension": None}, citizen_or_work_authorized=True, other_items=["tip_income"])
+    assert due(tips) == ("2027-04-15", False)
+
+
+def test_the_first_year_choice_brings_april(root):
+    """A resident on December 31 has that day (Pub. 519 (2025), ch. 6). While the choice is open nobody knows, so the earlier."""
+    story = without_income(root, "H-1B", "2025-11-01", None)
+    assert due(story)[0] == APRIL
+    for choice, day in (("make", APRIL), ("do_not_make", JUNE)):
+        assert story.answer("first_year_choice", choice).status_code == 200
+        assert due(story) == (day, False), choice
+
+
+def test_income_from_abroad_is_none_that_is_taxed_here(root):
+    assert due(without_income(root, other_items=["foreign_income"], foreign_pay_for_us_work=False)) == (JUNE, True)
+
+
+@pytest.mark.parametrize(("words", "dollars"), [
+    ("estimated_payments", "estimated_tax_paid"), ("prior_year_overpayment_applied", "overpayment_applied"), ("extension", "extension_paid")])
+def test_what_was_paid_ahead_comes_back_only_with_a_return(root, words, dollars):
+    """"You should file one if you can get money back": Instructions for Form 1040-NR (2025), p. 7."""
+    assert due(without_income(root, house={words: "yes"}, **{dollars: "500"})) == (JUNE, False)
+
+
+def test_no_word_of_no_return_to_somebody_who_was_on_h_1b_too(root):
+    story = Forms(root)
+    story.stay("F-1", "2022-08-15", "student", country="BR")
+    story.say("visa_periods", [{"status": "F-1", "activity": "student", "start": "2022-08-15", "end": "2025-09-30"},
+                               {"status": "H-1B", "activity": None, "start": "2025-10-01", "end": None}])
+    story.household()
+    story.finish(any_w2=False, any_job=False)
+    assert due(story) == (APRIL, False)
+
+
+def test_the_family_of_a_student_has_a_source_of_its_own(root):
+    """The exception on p. 7 names students, teachers and trainees only. Table A asks nothing of an F-2 without income."""
+    sources = without_income(root, "F-2", "2023-08-15", None).get("calculation")["form_8843"]["no_return"]
+    assert [s["title"].rpartition("(2025), ")[2] for s in sources] == ["Exceptions, p. 7", "Table A, p. 8"]
 
 
 # ── between two looks ────────────────────────────────────────────────────────

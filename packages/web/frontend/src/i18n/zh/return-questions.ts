@@ -745,12 +745,13 @@ export const returnQuestions: Record<keyof typeof english, string> = {
   "q.any_job.name": "{year} 年的工作",
   "q.any_job.prompt": "{year} 年你有没有受雇工作？",
   "q.any_job.help":
-    "只要是雇主发工资的工作都算，已经结束的也算。{year} 年的 W-2 表要到 {next} 年初才会寄出，在那之前用最近一份工资单就可以。",
-  "q.any_job.why": "这里还没有 W-2 表，也没有工资单，而大多数报税表都要从工资算起。",
+    "只要是雇主发工资的工作都算，已经结束的也算，雇主一直没有给 W-2 的也算。自己做生意、接活不算。",
+  "q.any_job.help.from_2026": "只要是雇主发工资的工作都算，已经结束的也算。{year} 年的 W-2 表要到 {next} 年初才会寄出，在那之前用最近一份工资单就可以。",
+  "q.any_job.why": "这里还没有输入工资。大多数报税表都要从工资算起，非税务居民最晚哪天报税，也要看有没有受雇工作。",
   "q.any_w2.name": "{year} 年的 W-2 表",
   "q.any_w2.prompt": "你有没有收到 {year} 年的 W-2 表？",
   "q.any_w2.help": "雇主会在第二年一月寄出，上面写着全年的工资。按税收协定免税的工资，以及很多奖学金，写在 Form 1042-S 上。",
-  "q.any_w2.why": "TaxFill 根据 W-2 上的工资计算非税务居民的报税表。没有 W-2 就算不出数字。",
+  "q.any_w2.why": "TaxFill 根据 W-2 上的工资计算报税表。没有 W-2 就算不出数字。",
 
   // The year split in two
   "q.nonresident_period_wages.name": "成为税务居民之前的工资",

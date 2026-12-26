@@ -7,6 +7,7 @@ import { watch } from "./engines";
 import { look } from "./look";
 import { startMock } from "./mock-server";
 import { h1, kept, readPages, readyReturn, test } from "./real-server";
+import { steps } from "./steps";
 
 const answers = routes as unknown as Record<string, object & { goal: string }>;
 const ROWS = [["r_n", "default", "new"], ["r_a", "checkup-1", "checkup"], ["r_m", "amend-1", "amend"]].map(([id, return_id, kind]) => ({
@@ -168,3 +169,118 @@ test("a draft of the real forms has the details in it, and TaxFill keeps none of
   expect(pages[1]).toContain("Beekeeper");
   expect(kept(app.workspace)).not.toMatch(/Quagmire|999-?88-?4586|62704|Beekeeper/);
 });
+
+for (const [language, words, width] of [["zh", zh, 390], ["en", en, 1280]] as const)
+  test(`a file to sign is named out of date wherever it is, until it fits again or there is a new one, ${language}`, async ({ page, app }) => {
+    test.skip(!process.env.TAXFILL_BLANKS_CACHE && !process.env.CI, "needs the official blank forms: set TAXFILL_BLANKS_CACHE");
+    test.setTimeout(process.env.CI ? 480_000 : 240_000);
+    await page.setViewportSize({ width, height: 900 });
+    const { own, send } = await readyReturn(page, app);
+    await send("PUT", "/settings", { language });
+    await page.reload();
+    const { t, box, main, saved, see } = steps(page, words);
+    /** The pages of the forms take a few seconds. */
+    const to = async (path: string, title: string) => {
+      await page.evaluate((hash) => void (location.hash = hash), path);
+      await expect(h1(page)).toHaveText(title);
+      await expect(main.locator(".animate-pulse")).toHaveCount(0, { timeout: 60_000 });
+    };
+    /** Every place that is still open, as if the person had looked at each. */
+    const lookAtAll = async () => {
+      const { goal, revision, cells } = await send("GET", `${own}/forms`);
+      const items = Object.entries(cells as Record<string, { line: string; state: string }[]>)
+        .flatMap(([sheet, all]) => all.filter(({ state }) => state === "open" || state === "changed").map(({ line }) => ({ sheet, line })));
+      if (items.length > 0) await send("PUT", `${own}/forms/checked`, { goal, items, checked: true, revision });
+    };
+    const make = async () => {
+      await main.getByRole("checkbox", { name: t("export.hand.will") }).check();
+      const download = page.waitForEvent("download", { timeout: 60_000 });
+      await main.getByRole("button", { name: t("export.make.final"), exact: true }).click();
+      await download;
+      await expect(page.getByRole("heading", { name: t("export.done.title"), exact: true })).toBeFocused();
+    };
+    // The words without the date, which is that of the computer.
+    const part = (key: MessageKey) => t(key).split(/\{date\}/).sort((a, b) => b.length - a.length)[0]!.trim();
+    /** What each page says of the last file. `before`: of an older one the history goes on saying it. */
+    const said = async (old: boolean, { name, before = false }: { name?: string; before?: boolean } = {}) => {
+      for (const [path, title, key] of [
+        [own, "kind.new", "return.export.old"], ["/", "home.title", "stage.exported_before"], ["/returns", "returns.title", "stage.exported_before"],
+        [`${own}/export`, "nav.export", "export.old.title"], [`${own}/export/steps`, "steps.title", "export.old.title"], ["/history", "nav.history", "past.outdated"],
+      ] as const) {
+        await to(path, t(title, { year: 2025 }));
+        // Something of the last file, so that a page which is not there yet does not count as one that says nothing.
+        if (path === own) await expect(main).toContainText(part(old ? "return.export.old" : "return.export.made"), { timeout: 60_000 });
+        else if (path.endsWith("/export")) await expect(main.locator("#export-make")).toBeVisible();
+        else if (path.endsWith("/steps")) await expect(main.locator("#steps-ask, .bg-sunken").first()).toBeVisible();
+        else if (path === "/history") await expect(main).toContainText(t("past.goal.file"));
+        else await expect(main).toContainText(part(old ? "stage.exported_before" : "stage.exported_on"));
+        const notice = main.getByText(part(key));
+        if (path === "/history") await expect(notice).toHaveCount(Number(old) + Number(before));
+        else if (old) await expect(notice.first(), path).toBeVisible();
+        else await expect(notice, path).toHaveCount(0);
+        if (name) await see(`${name} ${path}`);
+      }
+    };
+    const pay = async (amount: string) => {
+      const [paper] = (await send("GET", `${own}/documents`)).documents;
+      await to(`${own}/documents/${paper.id}`, t("doc.edit_title", { kind: paper.kind }));
+      await box("1").fill(amount);
+      await page.getByRole("button", { name: t("doc.save"), exact: true }).click();
+      await expect(page.getByText(t("doc.saved.none"))).toBeVisible();
+    };
+    const digitalAssets = async (answer: MessageKey) => {
+      await to(`${own}/paper/taxpayer.digital_assets`, t("paper.title"));
+      await page.getByRole("region", { name: t("pq.digital_assets.prompt", { year: 2025 }) }).getByRole("radio", { name: t(answer), exact: true }).check();
+      await saved();
+    };
+
+    for (const { id, person, state, optional } of (await send("GET", `${own}/paper-questions`)).questions) {
+      if (state !== "open" || optional) continue;
+      const { revision } = await send("GET", `${own}/paper-questions`);
+      await send("PUT", `${own}/paper-answers`, { question: id, person, state: "answered", goal: null, revision, value: false });
+    }
+    await lookAtAll();
+    await to(`${own}/export`, t("nav.export"));
+    await make();
+    await said(false);
+
+    // An amount, and the same after the new figures were looked at.
+    await pay("70,000.00");
+    await said(true);
+    await lookAtAll();
+    await said(true, { name: "out of date" });
+    await to(own, t("kind.new", { year: 2025 }));
+    await expect(page.getByRole("heading", { level: 2, name: t("return.next.again.title"), exact: true })).toBeVisible();
+    await main.getByRole("link", { name: t("return.next.again.action"), exact: true }).first().click();
+    await expect(main).toContainText(t("export.old.sent"));
+    await make();
+    await expect(main).not.toContainText(t("export.old.sent"));
+    await said(false, { before: true });
+
+    // A word that only the paper has, and back.
+    await digitalAssets("yes");
+    await said(true, { before: true });
+    await digitalAssets("no");
+    await said(false, { before: true });
+
+    // Without the W-2 there are no figures, and so no new file. The paper that was printed is as wrong as before.
+    const [paper] = (await send("GET", `${own}/documents`)).documents;
+    await send("DELETE", `${own}/documents/${paper.id}`);
+    for (const [path, title] of [["/export", "nav.export"], ["/export/steps", "steps.title"]] as const) {
+      await to(own + path, t(title));
+      await expect(main.getByText(part("export.old.title")), path).toBeVisible();
+      await expect(main).toContainText(t("export.old.sent"));
+      await expect(main).not.toContainText(t("export.old.again"));
+      await see(`without figures ${path}`);
+    }
+
+    // The digest it goes by is in this return's folder alone, and goes with it.
+    const digests = [...kept(app.workspace).matchAll(/"grounds": "([0-9a-f]{64})"/g)].map(([, digest]) => digest!);
+    expect(new Set(digests).size).toBe(2);
+    expect(app.wrote()).not.toMatch(new RegExp(digests.join("|")));
+    await to("/returns", t("returns.title"));
+    await main.getByRole("button", { name: t("returns.delete_label", { title: t("kind.new", { year: 2025 }) }) }).click();
+    await page.getByRole("dialog").getByRole("button", { name: t("delete.confirm") }).click();
+    await expect(main.getByRole("listitem")).toHaveCount(0);
+    expect(kept(`${app.workspace}/..`)).not.toMatch(new RegExp(digests.join("|")));
+  });

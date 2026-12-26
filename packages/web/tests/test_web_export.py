@@ -444,3 +444,16 @@ def test_an_answer_for_the_paper_makes_the_file_out_of_date_and_looking_does_not
     assert story.forms()["exported"]["outdated"] is True
     assert story.reply("digital_assets", False).status_code == 200  # as it was: the file says it again
     assert story.forms()["exported"]["outdated"] is False
+
+
+def test_the_order_in_which_the_pen_was_chosen_does_not_make_a_file_out_of_date(root):
+    story = student(root)
+    by_pen = ["green_card_steps", "tax_residence"]
+    for question in by_pen:
+        assert story.reply(question, state="by_hand").status_code == 200
+    story.answer_the_paper()
+    assert story.export(story.check_all()).headers["x-taxfill-stamp"] == "none"
+    assert story.reply(by_pen[0], False).status_code == 200
+    assert story.forms()["exported"]["outdated"] is True
+    assert story.reply(by_pen[0], state="by_hand").status_code == 200  # now the last of the two
+    assert story.forms()["exported"]["outdated"] is False

@@ -80,7 +80,7 @@ QUESTIONS: tuple[Question, ...] = (
     # From the profile's retirement_contributions, which the questionnaire does not ask.
     *(_known(name, "money", (0,)) for name in ("traditional_ira", "roth_ira", "hsa")),
     Question("any_w2", "yes_no", (True, False)),  # only when no Form W-2 is entered: is one missing, or was there none?
-    Question("any_job", "yes_no", (True, False)),  # in its place until the employers send the forms
+    Question("any_job", "yes_no", (True, False)),  # in its place until the employers send the forms; of a nonresident after a "no" to it
     Question("blind", "yes_no"),
     Question("claimed_as_dependent", "yes_no"),
     # Only of someone who can be claimed, and only when a line depends on it.

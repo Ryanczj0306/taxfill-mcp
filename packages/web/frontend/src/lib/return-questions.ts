@@ -112,6 +112,11 @@ export const aboutHowMany = (interview: Interview | undefined): number => {
 /** What still waits for an answer: a choice the law only offers does not, unless the return that was sent made it. */
 export const openQuestions = (sheet: ReturnQuestions) =>
   sheet.questions.filter((q) => ((q.needed || q.note === "used_on_return") && q.state === "open") || q.problem !== undefined);
+/** The person said that no Form W-2 came, or that there was no job. */
+export const saysNoPay = (sheet: ReturnQuestions | undefined): boolean => {
+  const said = (id: string) => sheet?.questions.find((q) => q.id === id)?.value;
+  return said("any_w2") === false || (said("any_job") === false && said("any_w2") !== true);
+};
 /** "I don't know" where the calculation cannot do without the answer. */
 export const unknownAnswers = (sheet: ReturnQuestions) =>
   sheet.questions.filter((q) =>

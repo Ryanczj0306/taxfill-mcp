@@ -29,7 +29,7 @@ export const history: Record<keyof typeof english, string> = {
   "past.made": "开始",
   "past.changed": "最后一次修改",
   "past.checked": "最近一次核对表格，已核对 {items} 项",
-  "past.exported": "导出了 PDF：{goal}，{stamp}。里面有：{sheets}",
+  "past.exported": "导出了 PDF：{goal}，{stamp}。里面有：{sheets}。",
   "past.outdated": "之后报税表又有改动，请不要寄出这份文件。",
   "past.sent": "按你的填写，报税表在这天寄出或提交",
   "past.paid": "交给国税局 {amount}（{kind}）",

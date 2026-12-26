@@ -70,7 +70,14 @@ export function ExportPage({ id, goal }: { id: string; goal?: Goal }) {
       ) : (
         <div className="space-y-10">
           {(other === "amend" || other === "compare") && <GoLink go={{ to: other === "compare" ? amendPath(id) : exportPath(id, other), text: t(`export.other.${other}`) }} />}
-          {view.sheets.length === 0 ? <NoFigures words={words} problems={view.problems} form8843={view.form_8843} /> : <Make words={words} view={view} setView={setView} />}
+          {view.sheets.length === 0 ? (
+            <>
+              <OldFile words={words} exported={view.exported} goal={view.goal} stuck />
+              <NoFigures words={words} problems={view.problems} form8843={view.form_8843} />
+            </>
+          ) : (
+            <Make words={words} view={view} setView={setView} />
+          )}
         </div>
       )}
     </>
@@ -162,7 +169,7 @@ function Make({ words, view, setView }: { words: Words; view: FormsView; setView
   return (
     <>
       <LeaveGuard active={anything && (made === undefined || stale)} />
-      {filing && <OldFile words={words} exported={view.exported} />}
+      <OldFile words={words} exported={view.exported} goal={view.goal} />
       {filing && (
         <Section id="export-open" title={t("export.open.title")}>
           <Open words={words} view={view} handOpen={handOpen} />

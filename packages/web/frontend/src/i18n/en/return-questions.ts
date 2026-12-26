@@ -870,13 +870,14 @@ export const returnQuestions = {
   "q.any_job.name": "A job in {year}",
   "q.any_job.prompt": "Did you have a job with an employer in {year}?",
   "q.any_job.help":
-    "Count every job with a paycheck, also one that has ended. The Form W-2 for {year} comes early in {next}. Until then the latest pay stub is enough.",
-  "q.any_job.why": "No Form W-2 or pay stub is entered here, and the pay from a job is where most returns start.",
+    "Count every job with a paycheck, also one that has ended, and one whose Form W-2 never came. Work for yourself is no job here.",
+  "q.any_job.help.from_2026": "Count every job with a paycheck, also one that has ended. The Form W-2 for {year} comes early in {next}. Until then the latest pay stub is enough.",
+  "q.any_job.why": "No pay is entered here. Most returns start from the pay of a job, and for a nonresident the last day to file depends on it too.",
   "q.any_w2.name": "Form W-2 for {year}",
   "q.any_w2.prompt": "Did you get a Form W-2 for {year}?",
   "q.any_w2.help":
     "An employer sends it in January for the pay of the year before. Pay that a tax treaty makes exempt, and many scholarships, come on Form 1042-S instead.",
-  "q.any_w2.why": "TaxFill works out a nonresident’s return from the pay on Forms W-2. Without one there are no figures.",
+  "q.any_w2.why": "TaxFill works out a return from the pay on Forms W-2. Without one there are no figures.",
 
   // The year split in two
   "q.nonresident_period_wages.name": "Pay before you became a tax resident",

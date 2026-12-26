@@ -117,8 +117,9 @@ export function layout(kind: string, boxes: BoxSpec[]): BoxSpec[][] {
   return rows;
 }
 
-/** What the answers say of the papers. `student`: here to study or as an exchange visitor. `idle`: nobody worked in the US. */
-export type Expected = { student?: boolean; idle?: boolean };
+/** What the answers say of the papers. `student`: here to study or as an exchange visitor. `idle`: nobody worked in the US. `noPay`: the
+ *  calculator was told that no Form W-2 came or that there was no job. */
+export type Expected = { student?: boolean; idle?: boolean; noPay?: boolean };
 /** The papers to look for. A W-2 comes first for everyone who may have had a job, and for a student Form 1042-S after it. */
 export function checklist({ documents, required }: DocumentList, { student = false, idle = false }: Expected = {}): DocumentList["required"] {
   const first = [...(idle ? [] : ["W-2"]), ...(student ? ["1042-S"] : [])].map((kind) => ({

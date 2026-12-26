@@ -6,10 +6,12 @@ import { App } from "../src/app";
 import { stepsOf } from "../src/components/calculation/steps";
 import { makeWords } from "../src/components/checkup/words";
 import { translate, type MessageKey, type Params } from "../src/i18n";
-import type { Language, ReturnKind } from "../src/lib/api";
+import type { Language, ReturnKind, ReturnQuestions } from "../src/lib/api";
 import type { PaperQuestion } from "../src/lib/forms";
 import { emptyRow, forgetPaper, rowProblem, toDraft, toValue, type PaperItem } from "../src/lib/paper-questions";
 import { openSession } from "../src/lib/session";
+import BACKEND from "./backend.fixture.json";
+import CHECKUPS from "./checkup-routes.fixture.json";
 import { PAPER } from "./fake-paper";
 import { FakeReturn, studentReturn } from "./fake-return";
 
@@ -39,6 +41,7 @@ beforeEach(() => {
     const plain: Record<string, unknown> = {
       "/api/app": { version: "0", workspace: "~/w", years: [{ year: 2025, status: "filing", checkup: true, goal }] },
       "/api/settings": { language },
+      "/api/document-kinds": BACKEND.document_kinds,
       "/api/returns": [{ id: "r_1", year: 2025, return_id: "default", kind, stage: "empty", exported, outdated: false, documents: 1, updated: null }],
     };
     if (path in plain) return new Response(JSON.stringify(plain[path]));
@@ -188,6 +191,7 @@ test("without any income the page says first that no return may be needed, and w
     expect(screen.queryByRole("heading", { name: say("results.not_covered.title") })).toBeNull();
     expect(screen.getByRole("link", { name: /Instructions for Form 1040-NR \(2025\), Exceptions, p\. 7/ })).toBeVisible();
     expect(screen.getByText(say("f8843.passed"))).toBeVisible();
+    expect(screen.getByText("73301-0215")).toHaveClass("whitespace-nowrap"); // never half of it on a line
     expect(screen.queryByText(say("steps.passed"))).toBeNull();
     await clean();
     cleanup();
@@ -200,6 +204,37 @@ test("the overview of a return without any income leads to Form 8843", async () 
   window.history.replaceState(null, "", "/#/returns/r_1");
   render(<App opening={openSession()} />);
   expect(await screen.findByRole("heading", { level: 2, name: say("return.next.only_8843.title") })).toBeVisible();
+});
+
+test("somebody without a Form W-2 is led to the questions, and is not asked for one again", async () => {
+  for (const q of fake.interview().questions) if (q.state === "open") fake.answers.set(`${q.person}.${q.id}`, { state: "unknown", value: null });
+  fake.documents = [];
+  fake.paper.figures = { ...structuredClone(PAPER.calculation_without_figures), problems: [] };
+  fake.checkup.sheet = structuredClone(CHECKUPS.questions_without_w2) as unknown as ReturnQuestions;
+  const nothing = say("return.next.documents.none");
+  const suggested = () => /Your answers suggest: .*W-2/.test(document.querySelector("main")!.textContent!);
+  const home = () => {
+    window.history.replaceState(null, "", "/#/returns/r_1");
+    return render(<App opening={openSession()} />);
+  };
+  const overview = home();
+  expect(await screen.findByRole("heading", { level: 2, name: say("return.next.documents.title") })).toBeVisible();
+  expect(screen.getByRole("link", { name: nothing })).toHaveAttribute("href", "#/returns/r_1/questions");
+  expect(suggested()).toBe(true);
+  overview.unmount();
+  const list = await open("/documents", "nav.documents");
+  expect(await screen.findByRole("link", { name: nothing })).toHaveAttribute("href", "#/returns/r_1/questions");
+  list.unmount();
+
+  // "No" to the form, and the question about the job is still open.
+  Object.assign(fake.checkup.sheet.questions.find((q) => q.id === "any_w2")!, { state: "answered", value: false });
+  const after = home();
+  expect(await screen.findByRole("heading", { level: 2, name: say("return.next.questions.title") })).toBeVisible();
+  expect(suggested()).toBe(false);
+  after.unmount();
+  await open("/documents", "nav.documents");
+  expect(await screen.findByText(say("doc.empty.idle"))).toBeVisible();
+  expect(screen.queryByRole("link", { name: nothing })).toBeNull();
 });
 
 test("what TaxFill does not work out is the first thing the overview says", async () => {

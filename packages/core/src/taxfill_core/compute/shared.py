@@ -340,17 +340,19 @@ def foreign_accounts(check: Check) -> bool | None:
     return check.need("foreign_accounts")
 
 
-def ask_for_w2(check: Check) -> None:
+def ask_for_w2(check: Check, *, job: bool = False) -> None:
     """No Form W-2 is among the documents. Only the person knows whether one is missing or there never was one; without pay
     on a Form W-2 there is nothing here to work on. Before the employers send the forms "no" would be everybody's answer, so
-    the question is then about the job, and a pay stub will do (compute/paystubs.py)."""
+    the question is then about the job, and a pay stub will do (compute/paystubs.py). ``job``: ask about the job after a "no" to
+    the form too. A nonresident without wages subject to withholding files by June 15 (IRC 6072(c)), and a form that never
+    came does not say that there were no wages."""
     early = check.facts.year in ESTIMATE_YEARS
     found = check.need("any_job" if early else "any_w2")
     if found and early:
         check.add("missing", "pay_paper_missing", year=check.facts.year)
     elif found:
         check.add("missing", "document_missing", document_kind="W-2", owner=ME)
-    elif found is False:
+    elif found is False and (early or not job or check.need("any_job") is not None):
         check.refuse("pay_without_w2_not_covered")
 
 

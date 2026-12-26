@@ -15,7 +15,8 @@ export function Form8843Note({ words, form, packed = false }: { words: Words; fo
       <p>{t(form.address ? "f8843.alone" : "f8843.alone_no_address", day)}</p>
       {form.address && (
         <address lang="en" className="w-fit rounded-xl border border-field px-4 py-3 font-semibold not-italic">
-          {form.address}
+          {/* Nobody should copy half of a ZIP code. */}
+          {form.address.split(/(\d{5}-\d{4})/).map((part, i) => (i % 2 ? <span key={i} className="whitespace-nowrap">{part}</span> : part))}
         </address>
       )}
       {form.alone_by < today() && <p>{t("f8843.passed")}</p>}

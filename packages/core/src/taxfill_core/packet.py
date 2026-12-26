@@ -1730,7 +1730,7 @@ class _Builder:
             self.general_information(key)
         self.days_excluded(key)
         exempt = [record["year"] for record in self.facts.residency.result["exempt_years"]["records"] if record["exempt"]]
-        family = any(nonresident._as_family(status) for status in held)  # whose school it is: that of the one they came with
+        family = any(nonresident.as_family(status) for status in held)  # whose school it is: that of the one they came with
         # "Complete Parts I and II of Form 8843", a teacher or trainee, and "Parts I and III", a student (p. 4).
         for kind, part in (("teacher_trainee", "5 6 7.* 8.*"), ("student", "9 10 11.* 12.* 13.* 14")):
             if kind not in kinds:

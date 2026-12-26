@@ -4,7 +4,7 @@ import { h1, kept, readPages, storyTest as test, type App } from "./real-server"
 import { LANGUAGES, steps } from "./steps";
 
 /**
- * Seven people on `taxfill web` itself, from the first page to the paper, with the pages alone. They, their employers and
+ * Eight people on `taxfill web` itself, from the first page to the paper, with the pages alone. They, their employers and
  * the amounts are invented. What is expected here was worked out by hand, from the 2025 forms, instructions and Tax Table.
  *
  * WORKER: single, a US citizen, in Texas. W-2: pay 68,000, withheld 6,800.
@@ -38,6 +38,11 @@ import { LANGUAGES, steps } from "./steps";
  *    1,192.50 + 4,386.00 + 22% of 11,550, which is 2,541.00. Together 8,119.50, printed as 8,120. Back: 8,800 - 8,120 = 680.
  *
  * FREELANCE: the worker, with a business beside the job. TaxFill does not work that out.
+ *
+ * STUDYING: single, a citizen of Brazil, on F-1 since August 15, 2023, without any income. No Form 1040-NR (its Instructions
+ * (2025), p. 7, Exceptions), but Form 8843, by June 15, 2026. Then a W-2 turns up after all: pay 24,000, withheld 2,600.
+ *    There is no standard deduction, and no state tax is entered: 24,000, in the table at 24,025: 1,192.50 + 12% of 12,100, which is 1,452.00.
+ *    Together 2,644.50, printed as 2,645. To pay: 2,645 - 2,600 = 45.
  */
 const pay = (wages: string, withheld: string, social: string, medicare: string) => ({ "1": wages, "2": withheld, "3": wages, "4": social, "5": wages, "6": medicare });
 const W2 = {
@@ -530,6 +535,64 @@ for (const [language, words, locale] of LANGUAGES) {
       await go.on("nav.forms", "nav.forms");
       await go.toOverview("new");
       await go.see("freelance-overview");
+      expect(problems).toEqual([]);
+    });
+
+    test("STUDYING without income: perhaps no return, only Form 8843, until there is a W-2", async ({ page, folder, servers, problems }) => {
+      const go = person(page);
+      const { t, main } = go;
+      await go.open(folder, servers, "2026-06-15");
+      await go.start("new");
+      const own = new URL(page.url()).hash.split("/identity")[0]!;
+      const to = async (path: string, title: MessageKey) => {
+        await page.evaluate((hash) => void (location.hash = hash), own + path);
+        await expect(h1(page)).toHaveText(t(title, { year: 2025 }));
+      };
+      await go.pick("us_status", t("q.us_status.option.neither"));
+      await go.region("citizenship").getByRole("combobox").selectOption("BR");
+      const visas = go.region("visa_periods");
+      await visas.getByRole("button", { name: t("visa.path.f1"), exact: true }).click();
+      await visas.getByRole("group", { name: t("visa.row", { n: 1 }) }).getByLabel(t("visa.start_date")).fill("2023-08-15");
+      await go.stayedSince("2023-08-15");
+      await go.rest("Test Student", "2004-03-04", "TX", "not_filed");
+      // There is no paper to enter, so the way goes on to the questions: "no" to a Form W-2, to a job, and to other income.
+      await to("", "kind.new");
+      await go.nextStep("return.next.documents.title");
+      await go.see("studying-no-paper");
+      await go.on("return.next.documents.none", "checkup.part.questions");
+      await expect(main).not.toContainText(t("q.any_job.prompt", { year: 2025 })); // only after the "no" to the form
+      await go.answerAll({});
+
+      const title = page.getByRole("heading", { level: 2, name: t("calc.no_return.title"), exact: true });
+      await to("", "kind.new");
+      await go.nextStep("return.next.only_8843.title");
+      await go.see("studying-overview");
+      await go.on("return.next.only_8843.action", "nav.calculation");
+      for (const [path, name] of [["/calculation", "nav.calculation"], ["/forms", "nav.forms"], ["/export", "nav.export"], ["/export/steps", "steps.title"]] as const) {
+        await to(path, name);
+        await expect(title).toBeVisible();
+        await expect(main.getByRole("heading", { level: 2 })).toHaveText([t("calc.no_return.title"), t("f8843.title")]);
+        await expect(main).toContainText(go.day("2026-06-15"));
+        await expect(main).not.toContainText(t("f8843.passed")); // it is that day
+        await expect(main.locator("address")).toContainText("Austin, TX 73301-0215"); // Form 8843 (2025), "When and Where To File"
+        await expect(main.getByRole("link", { name: /Instructions for Form 1040-NR \(2025\), Exceptions, p\. 7/ })).toBeVisible();
+        await go.see(`studying${path}`);
+      }
+
+      await main.getByRole("link", { name: new RegExp(t("nav.documents")) }).first().click();
+      await expect(h1(page)).toHaveText(t("nav.documents"));
+      await expect(main).toContainText(t("doc.empty.idle")); // no word of a W-2 any more
+      await go.see("studying-documents");
+      await go.saveW2("Example University", { "1": "24,000.00", "2": "2,600.00" });
+      await to("/calculation", "nav.calculation");
+      await expect(main).toContainText(t("calc.head.owed", { amount: "$45" }));
+      await expect(main).toContainText(go.day("2026-04-15")); // with wages it was due then
+      await expect(title).toHaveCount(0);
+      await to("", "kind.new");
+      await go.nextStep("return.next.calculation.title");
+      await to("/forms", "nav.forms");
+      await expect(main.locator('a[href$="/forms/f1040nr"]')).toBeVisible({ timeout: 60_000 });
+      await expect(title).toHaveCount(0);
       expect(problems).toEqual([]);
     });
   });

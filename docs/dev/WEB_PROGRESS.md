@@ -11,7 +11,7 @@ is invented. A phase starts only after the gate of the phase before it has passe
 | P3a | Checkup: right form, W-2 match, FICA, deadlines | **passed 2026-12-23** |
 | P3b | Checkup: exact recompute, one return type at a time | **passed 2026-12-23** |
 | P3c | Checkup: reasons, sources, amendment drafts | **passed 2026-12-23** |
-| P4 | Form review with highlights, confirmation, export | built; its gate is running |
+| P4 | Form review with highlights, confirmation, export | **passed 2026-12-26** |
 | P5 | Clean install, Mac app | not started |
 | State | TY2026 VA, NJ, AZ resident returns, planning-only | **passed 2026-12-22**, merged |
 | Federal 2026 | Remaining finals; check at the start of each phase | waiting on the IRS |
@@ -88,3 +88,22 @@ is invented. A phase starts only after the gate of the phase before it has passe
   planning-only: Schedule A, Schedule A (Form 1040-NR), Schedule 3-A, Form 8949 and the instructions are still drafts.
 - **2026-12-24, P4 built and joined:** the forms of a 2025 return, new or amended, beside the explanation of every amount;
   confirmation item by item; the export; the steps after it. Seven stories run in both languages in Chromium and WebKit.
+- **2026-12-24 and 25, more corrected figures, on `main`:** the whole official family tests, a head of household beside a
+  nonresident spouse, the EIC of a child who supports themself or has no U.S. status, and `estimate_refund` for families,
+  nonresidents, older and blind filers. Each has its source, a test and an independent check on people worked by hand.
+- **Decision, the Code before the form's words:** for a head of household whose nonresident spouse lives at home, the limits
+  "for married people" stay (IRC 2(b)(2)(B) lifts the marriage for the filing status only). A note names the form's amount.
+- **2026-12-26, P4 passed.** Reviews before the gate had 112 findings, all fixed. The gate, by people who had not built it:
+  2,894 of 2,894 places of 2025 and 2026 lie on their box of the official blank; 16 new people were worked by hand first, and
+  528 amounts, 4 counts, 143 texts and 167 boxes read back from their PDFs equal the page. Nothing of 2026, no comparison and
+  no unfinished return left without its stamp. 86 earlier findings were tried again: 84 hold, two in part. New: an exported
+  PDF was still to be mailed after the return had changed (now called out of date everywhere), and 12 small ones.
+- **2026-12-26, a date stopped before it reached `main`:** June 15 for a nonresident without wages was first taken from "no Form
+  W-2". A second reader showed that it also met people with a job whose W-2 never came, with a First-Year Choice, or with
+  tips: their day is April 15. June 15 now needs a "no" to the job itself; whatever is open shows April 15.
+- **Tests at that point:** 21,922 offline, 0 failed, 31 skipped; 665 Vitest; Playwright in Chromium and WebKit; both golden
+  checks identical. The 3,774 network tests were not run.
+- **Open from P4:** no Form 1040-V, Schedule EIC or Form 2120 is made; Form 8843 alone comes later; Form 8995 stops for 2026;
+  an amended return for a year with two residencies is not covered; about 1,300 rarely used places were seen only with made-up
+  filling; no real screen reader, printer or Safari itself.
+- **2026-12-26, federal 2026:** twelve documents still answer 404, among them 1040-X, 2210, 8949, 8995 and the instructions.
