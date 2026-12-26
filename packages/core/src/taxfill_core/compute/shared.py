@@ -12,7 +12,7 @@ from typing import Any
 
 from taxfill_core import calc
 from taxfill_core.compute import w2
-from taxfill_core.compute.engine import Check, law, money, source
+from taxfill_core.compute.engine import ANY_BOX, Check, law, money, source
 from taxfill_core.compute.models import FactDocument, Note, Outcome, ReturnFacts
 from taxfill_core.compute.questions import SAME_PAPER, is_none
 from taxfill_core.compute.sheet import Sheet, answer, box, line
@@ -23,8 +23,9 @@ from taxfill_core.schedule_a import ScheduleAParams, _year_rules  # Private in c
 
 __all__ = [
     "NO_FIGURES", "PAYMENTS", "SAME_DOCUMENT", "ask_for_w2", "born_65", "boxes", "check_box14_state", "check_box14_told", "check_documents",
-    "check_payments", "check_paystubs", "check_savers_credit", "check_words", "eic_age", "eic_in_reach", "entered", "excess_social_security",
-    "foreign_accounts", "main_home_in_us", "no_state_tax", "no_state_tax_notes", "refund_or_owed", "refundable_credits", "sale_day",
+    "check_payments", "check_paystubs", "check_savers_credit", "child_of_another", "check_words", "eic_age", "eic_in_reach", "entered", "excess_social_security",
+    "foreign_accounts", "main_home_in_us", "no_state_tax", "no_state_tax_notes", "refund_or_owed", "check_state_refund", "item_notes", "refuse_item", "refundable_credits", "sale_day",
+    "stock_pay",
     "schedule_a_figures", "senior_deduction", "standard_deduction", "state_tax_boxes", "student_time", "taxes_on_wages",
     "work_authorization",
 ]
@@ -54,14 +55,14 @@ def boxes(documents: Iterable[FactDocument], *names: str) -> dict[tuple[str, str
 SAME_DOCUMENT: dict[str, tuple[tuple[str, ...], tuple[str, ...]]] = {
     "W-2": (("1", "2", "3", "4", "5", "6"), ()),
     "1042-S": (("2", "7a"), ("1",)),
-    "1098-E": (("1",), ()),
+    "1098-E": (("1",), ()), "1099-G": (("2",), ()),
     "1098-T": (("1", "5"), ()),
     "1099-B": (("1d", "1e", "1g"), ("1a", "1b", "1c")),
     "1099-DIV": (("1a", "1b", "2a", "3", "4", "12"), ()),
     "1099-INT": (("1", "2", "3", "4", "8"), ()),
     "1099-MISC": (("2", "4"), ()),
 }
-NO_FIGURES = frozenset({"1095-B", "1095-C", "paystub"})  # nothing on the return comes from these
+NO_FIGURES = frozenset({"1095-B", "1095-C", "paystub", "3922", "5498"})  # nothing on the return comes from these
 # One income on two kinds of form: the income code of a Form 1042-S, and where a Form 1099 has the same income. Wages are
 # not here: Form 1042-S holds the treaty-exempt part and Form W-2 the rest, and the two can be equal.
 _ALSO_ON_A_1099 = {
@@ -189,10 +190,77 @@ def eic_age(year: int, born: date | None) -> bool:
     return born is not None and date.fromisoformat(age["born_after"]) < born < date.fromisoformat(age["born_before"])
 
 
+_REASONS = {  # of their own: a home that was sold many do not take for income, and half of a partner's pay nobody expects
+    "property_sale": "property_sale_not_covered", "registered_partner": "community_property_not_covered"}
+
+
+def refuse_item(check: Check, item: str) -> None:
+    """Refuse a ticked item, unless it leaves the return as it is; then ``item_notes`` has a word on it."""
+    if item in _REASONS:
+        check.refuse(_REASONS[item])
+    elif item != "state_tax_refund" and item not in _HARMLESS:  # ``check_state_refund`` asks about the first
+        check.refuse("item_not_covered", item=item)
+
+
+# "No income is recognized when you exercise an option under an employee stock purchase plan" (Form 3922), and a Form 5498 with
+# the value of the account and money put into a Roth IRA: "Do not deduct on your income tax return" (its box 10).
+INFORMING: dict[str, frozenset[str] | None] = {
+    "3922": ANY_BOX,
+    "5498": frozenset({"trustee_name", "participant_name", "account_number", "5", "7_ira", "7_roth_ira", "10"}),
+}
+
+
+def _roth_ira(facts: ReturnFacts) -> bool:
+    return "roth_ira_contribution" in (facts.answers.get(f"{ME}.other_items") or ()) or any(
+        money(d, "10") for d in facts.documents if d.kind == "5498")
+
+
+_HARMLESS = {"roth_ira_contribution": "roth_ira_changes_nothing", "gift_from_abroad": "form_3520_due"}
+
+
+def _state_refund(facts: ReturnFacts) -> bool:
+    return "state_tax_refund" in (facts.answers.get(f"{ME}.other_items") or ()) or any(
+        money(d, "2") for d in facts.documents if d.kind == "1099-G")
+
+
+def check_state_refund(check: Check) -> None:
+    """"None of your refund is taxable if, in the year you paid the tax, you ... didn't itemize deductions" (Instructions for
+    Form 1040 (2025), p. 88). A nonresident with state tax nearly always did."""
+    if _state_refund(check.facts) and check.need("itemized_refund_year"):
+        check.refuse("item_not_covered", item="state_tax_refund")
+
+
+def item_notes(facts: ReturnFacts) -> list[Note]:
+    """Gifts from abroad: "More than $100,000 from a nonresident alien individual or a foreign estate" (Instructions for Form
+    3520 (Rev. December 2025), p. 2), of a U.S. person only."""
+    ticked = facts.answers.get(f"{ME}.other_items") or ()
+    out = [code for item, code in _HARMLESS.items() if item in ticked and (item != "gift_from_abroad" or facts.form == "1040")]
+    out += ["roth_ira_changes_nothing"] if _roth_ira(facts) and "roth_ira_changes_nothing" not in out else []
+    out += ["espp_purchase_not_taxed"] if any(d.kind == "3922" for d in facts.documents) else []
+    out += ["state_refund_not_taxed"] if _state_refund(facts) else []
+    return [Note(code=code) for code in out]
+
+
+def stock_pay(check: Check, documents: Iterable[FactDocument]) -> dict[str, Decimal]:
+    """Of each Form 1099-B: what the shares cost beside box 1e. "Your basis ... is the amount you paid for it plus the amount you
+    included in income as compensation" (Pub. 525 (2025), p. 14), and the broker often prints the first part alone, or 0."""
+    sold = list(documents)
+    if not sold or not check.need("sold_employer_stock"):
+        return {}
+    return {d.id: check.need("stock_pay_not_in_cost", d.id) or Decimal(0) for d in sold}
+
+
+def child_of_another(check: Check) -> bool | None:
+    """Step 3 question 6 and Step 4 question 5 of the earned income credit, with "Check No if the other person isn't required to
+    file, and isn't filing" or files only for a refund of withheld or estimated tax (Instructions for Form 1040 (2025), p. 42)."""
+    child = check.need("eic_child_of_another")
+    return check.need("eic_other_has_to_file") if child else child
+
+
 def check_savers_credit(check: Check, documents: Iterable[FactDocument], person: str, agi: int) -> None:
     """Form 8880 is not worked: refuse when it would give a credit. The caller knows whether any tax is left for it."""
     rule, born = law(check.facts.year).credits.savers_credit, check.facts.answers.get(f"{person}.birth_date")
-    saved = any((a or 0) > 0 for d in documents if d.owner == person for _, code, a in w2.box12(d) if code in w2.DEFERRALS)
+    saved = _roth_ira(check.facts) or any((a or 0) > 0 for d in documents if d.owner == person for _, code, a in w2.box12(d) if code in w2.DEFERRALS)
     if saved and born and agi <= rule["agi_limit"][check.facts.filing_status] and (
             born <= date.fromisoformat(rule["not_born_after"])):
         if check.need("full_time_student", person) is False:
@@ -371,7 +439,7 @@ def no_state_tax_notes(documents: list[FactDocument]) -> list[Note]:
             for (kind, id_, name), amount in found.items()]
 
 
-def _additional_medicare(facts: ReturnFacts, documents: list[FactDocument]) -> Any:
+def _additional_medicare(facts: ReturnFacts, documents: list[FactDocument], status: str) -> Any:
     """Form 8959's result, or None when there is no form to file.
 
     Instructions for Form 8959 (2025), Who Must File, p. 1: box 5 of one Form W-2 over $200,000, or the total over the
@@ -379,7 +447,7 @@ def _additional_medicare(facts: ReturnFacts, documents: list[FactDocument]) -> A
     lines 19 and 21 are each rounded, and their rounding alone is no withholding to claim."""
     if not documents:
         return None
-    done = form_8959(facts.filing_status, facts.year, w2s=w2.medicare_rows(documents))
+    done = form_8959(status, facts.year, w2s=w2.medicare_rows(documents))
     if not done.file_required:
         return None
     rule = law(facts.year).tax.additional_medicare_tax
@@ -391,10 +459,10 @@ def _additional_medicare(facts: ReturnFacts, documents: list[FactDocument]) -> A
     return done if withheld - total * rule.regular_medicare_withholding_rate > 1 else None
 
 
-def taxes_on_wages(s: Sheet, facts: ReturnFacts, documents: list[FactDocument]) -> int:
+def taxes_on_wages(s: Sheet, facts: ReturnFacts, documents: list[FactDocument], status: str | None = None) -> int:
     """Additional Medicare Tax and uncollected Social Security and Medicare tax, on Schedule 2. Returns Form 8959 line 24,
-    the withholding it moves to line 25c."""
-    done = _additional_medicare(facts, documents)
+    the withholding it moves to line 25c. ``status``: whose threshold counts, where it is not that of the filing status."""
+    done = _additional_medicare(facts, documents, status or facts.filing_status)
     if done is not None:
         _write_8959(s, documents, done)
         if s.amount("f8959", "for_schedule_2"):

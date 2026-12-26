@@ -119,7 +119,7 @@ export const filed = {
     "Copy them from the letter from the IRS or from your Form 1040-X. The comparison uses total tax and total payments. Leave empty what you do not find.",
   "history.spouse_filed_help": "A return your spouse sent alone counts, and so does one you sent together.",
   "history.spouse_filed_short": "Your spouse sent a return",
-  "history.joint_statement_short": "The signed statement was with the joint return",
+  "history.joint_statement_short": "The signed statement was with this joint return or an earlier one",
   "history.fica": "Social Security and Medicare tax on {document}",
   "history.fica_help":
     "These two taxes (FICA) are withheld from pay. Students on F-1 are often exempt from them, so it matters how much was withheld and how much the employer has already returned.",
@@ -158,6 +158,8 @@ export const filed = {
     "“Married filing jointly” is not on this list. By your answers, neither of you was a US citizen or a tax resident at the end of the year, and such a couple generally cannot file together.",
   "questions.note.joint_return_needs_choice":
     "One of you was not a tax resident for all of the year. Filing together then needs a choice that both sign (section 6013), and the income of both from the whole world counts. TaxFill does not work out such a return.",
+  "questions.note.head_of_household_not_open":
+    "“Head of household” is not on this list. It needs someone who counts as unmarried, who paid more than half the cost of a home, and a child or close relative who counts for it. By your answers, one of these is missing.",
   "questions.none_help": "A question can appear later, when you change an answer or a document.",
   "questions.with_unknown": "You answered “I don’t know” to a question the calculation needs",
   "questions.unknown_help": "Where you answered “I don’t know”, the calculation has no answer to use, so there are no figures yet. You can come back once you have found out.",
@@ -169,6 +171,8 @@ export const filed = {
   "questions.all_answered": "All questions here are answered",
   "questions.open": "{count} questions are open",
   "questions.open_one": "1 question is open",
+  "questions.added": "{count} new questions after your change",
+  "questions.added_one": "1 new question after your change",
   "questions.before": "{count} questions answered before",
   "questions.before_one": "1 question answered before",
   "return.filed.start": "Enter the return",

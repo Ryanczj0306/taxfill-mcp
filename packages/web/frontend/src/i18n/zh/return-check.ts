@@ -21,6 +21,7 @@ export const returnCheck: Record<keyof typeof english, string> = {
   "form.short.f8949": "Form 8949",
   "form.short.f8959": "Form 8959",
   "form.short.f8960": "Form 8960",
+  "form.short.f8995": "Form 8995",
   "form.short.f2441": "Form 2441",
   "form.short.f8863": "Form 8863",
   "form.short.f8843": "Form 8843",
@@ -42,6 +43,7 @@ export const returnCheck: Record<keyof typeof english, string> = {
   "form.f8949": "Form 8949，卖出投资的明细",
   "form.f8959": "Form 8959，较高工资的额外医疗保险税",
   "form.f8960": "Form 8960，净投资收入税",
+  "form.f8995": "Form 8995，合格经营收入扣除",
   "form.f2441": "Form 2441，照看孩子和受抚养人的抵免",
   "form.f8863": "Form 8863，教育抵免",
   "form.f8843": "Form 8843，说明在美国的哪些天不计入",
@@ -136,7 +138,7 @@ export const returnCheck: Record<keyof typeof english, string> = {
   "formcheck.residency_not_settled":
     "还没有确定你是不是税务居民，所以 TaxFill 说不出应该用哪种表。“税务居民身份”页面会说明还缺什么。",
   "formcheck.joint_statement_unknown":
-    "你们用 {filed} 合报，而你们当中有一位不是全年都是公民或税务居民。这种情况下，要附上双方签名的声明（税法第 6013 条）才能合报，而且两个人在全世界的收入都要写进去。当时有没有附这份声明？知道了这一点，才能说应该用哪种表。",
+    "你们用 {filed} 合报，而你们当中有一位不是全年都是公民或税务居民。这种情况下，要附上双方签名的声明（税法第 6013 条）才能合报，而且两个人在全世界的收入都要写进去。这次或以前合报时有没有附过这份声明？知道了这一点，才能说应该用哪种表。",
   "formcheck.joint_choice_not_covered": "你们夫妻选择了两个人都按税务居民处理（税法第 6013 条）。TaxFill 目前不支持作了这个选择的报税表，所以不说应该用哪种表。",
   "formcheck.condition.joint_return_without_statement":
     "这是夫妻合报的报税表，而你们当中有一位不是全年都是公民或税务居民。这种情况下，要附上双方签名的声明（税法第 6013 条）才能合报，而且两个人在全世界的收入都要写进去。你说当时没有附这份声明。以后仍然可以用更正后的合报（Form 1040-X）加上声明来作这个选择。在这之前，请先和两个人分开报税比较一下。",
@@ -213,6 +215,10 @@ export const returnCheck: Record<keyof typeof english, string> = {
   "diff.tax_lookup_differs": "按报税表上的应税收入，税额应该是 {expected}。",
   "diff.age_or_blindness": "标准扣除对 65 岁或失明的计算似乎不同。按你的回答是 {expected}。",
   "diff.itemized_on_return": "报税表用的是分项扣除，这里的数字用的是标准扣除。",
+  "diff.itemized_over_state_tax_limit":
+    "报税表的分项扣除里，州税和地方税超过了能算的数额。这里的上限是 {limit}。按这个上限，分项扣除是 {itemized}，标准扣除更多，是 {expected}。",
+  "diff.itemized_over_state_tax_limit.half":
+    "已婚而没有合报的人只能用上限的一半，用“户主”身份的人也一样。",
   "diff.standard_deduction_differs": "这种报税身份的标准扣除应该是 {expected}。",
   "diff.no_standard_deduction_split_year":
     "分成两段的年度没有标准扣除（Standard deduction），只能用分项扣除（Itemized deductions），比如州所得税。依据是国税局第 519 号出版物（Publication 519）第 6 章。",
@@ -237,7 +243,7 @@ export const returnCheck: Record<keyof typeof english, string> = {
   "diff.state_tax_limit_old": "报税表把州税和地方税的扣除算到 {old} 为止，那是以前的上限。这份报税表的上限是 {limit}。",
   "diff.state_tax_limit_reduced":
     "州税和地方税的扣除上限是 {full}，收入高时会降低。你的收入是 {income}，比 {threshold} 多 {over}。其中的 {percent}% 是 {cut}，所以这里的上限是 {limit}。它最低不会少于 {lowest}。",
-  "diff.state_tax_limit_reduced.half": "夫妻分报时，只能用降低后的上限的一半。",
+  "diff.state_tax_limit_reduced.half": "已婚而没有合报的人，只能用降低后的上限的一半，用“户主”身份的人也一样。",
   "diff.treaty_amount_differs": "按你的回答，税收协定可以让 {expected} 的工资免税。报税表上是另一个数字。",
   "diff.treaty_amount_not_claimed": "报税表按税收协定让 {amount} 免税。这里的数字没有用协定，因为你的回答里没有申请它。",
   "diff.treaty_amount_not_covered": "报税表按税收协定让 {amount} 免税。TaxFill 不计算这种申请，所以这里把它算作要交税。这并不表示报税表上的申请有错。",
@@ -527,7 +533,7 @@ export const returnCheck: Record<keyof typeof english, string> = {
   "history.intro": "这些只有你知道。如果不确定，可以在 irs.gov 的个人账户里查看付款、退税和更改。",
   "history.filed_on": "你是哪天提交报税表的？",
   "history.filed_on_help": "网上报税填发送的那天：报税软件的确认信息里有“电子邮戳”（Electronic postmark）日期，它可能比国税局接受的日期早几天。纸质的填寄出的那天。",
-  "history.extended": "你有没有申请过延期报税（Form 4868）？",
+  "history.extended": "你有没有申请过延期报税？用 Form 4868，或者在网上付款时注明是延期，都算。",
   "history.abroad": "{due}那天，你是不是在美国以外生活和工作？",
   "history.abroad_help": "指住处和主要工作地点都在美国和波多黎各以外，或者在那里服兵役。只是出国旅行不算。美国公民和税务居民这样可以晚两个月提交报税表，并要附上一份说明，还可以申请更多时间。夫妻合报的，有一方符合就可以。",
   "history.abroad_not_counted": "可以晚两个月的，只有美国公民和税务居民。按你的回答，你是非税务居民，所以这个回答不会改变任何日期。",
@@ -536,8 +542,8 @@ export const returnCheck: Record<keyof typeof english, string> = {
     "在风暴、洪水或火灾之后，国税局会给一些地方更多时间。它的通知会写明是哪些地方、哪些报税表、新的日期是哪天。如果有一份通知包括你住的地方（或者给你报税的人、你的报税资料所在的地方），也包括你原来的最后日期（{last}），就回答“是”。",
   "history.disaster_until": "那份通知上的新日期",
   "history.disaster_until_help": "也就是报税表最晚要在哪天提交。不知道就留空。",
-  "history.joint_statement": "你们合报时，有没有附上签名的声明？",
-  "history.joint_statement_help": "夫妻中有一位不是美国公民或税务居民时，要附上一份双方签名的声明，才能合报。声明里写明两个人都选择按美国税务居民处理（税法第 6013 条）。",
+  "history.joint_statement": "这次合报，或者以前某一年的合报，有没有附上签名的声明？",
+  "history.joint_statement_help": "夫妻中有一位不是美国公民或税务居民时，要附上一份双方签名的声明，才能合报。声明里写明两个人都选择按美国税务居民处理（税法第 6013 条）。这份声明只需要附在第一次合报的那年。如果那年附过，之后也没有取消，就选“有”。",
   "history.paid": "提交时或之后，你有没有向国税局交过钱？",
   "history.paid_none": "没有交过",
   "history.payment.date": "付款日期",
@@ -554,7 +560,8 @@ export const returnCheck: Record<keyof typeof english, string> = {
   "history.refund_difference.not_yet_issued": "还没有发放",
   "history.refund_difference.other": "其他原因，或者不知道",
   "history.irs_changed": "国税局有没有改过你的报税表？",
-  "history.irs_changed_help": "如果改过，你会收到信，比如 CP11、CP12 或 CP2000 通知。",
+  "history.irs_changed_help":
+    "如果改过，你会收到信，比如 CP11 或 CP12 通知。CP2000 只是提出修改建议，还没有结果之前选“否”。",
   "history.amended_before": "你有没有更正过这份报税表（Form 1040-X）？",
   "history.adjusted": "更改之后的数字",
   "history.adjusted.total_tax": "更改后的全年应交税款",

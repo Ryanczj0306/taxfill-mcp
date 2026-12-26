@@ -2,7 +2,7 @@
 from __future__ import annotations
 
 import pytest
-from test_compute_facts import FAMILY, STUDENT, alien, couple, plain
+from test_compute_facts import FAMILY, ROW, STUDENT, alien, couple, plain
 
 from hand_cases import TODAY, load, settle
 from taxfill_core.checkup import checkup_facts
@@ -12,9 +12,9 @@ from taxfill_core.entered_documents import create_document, delete_document
 from taxfill_core.filed_return import save_filed_return
 from taxfill_core.return_answers import (
     ReturnAnswerError,
+    follow_dependents,
     return_questions,
     save_return_answer,
-    without_dependents,
 )
 from taxfill_core.workspace import Workspace, WorkspaceConflictError
 
@@ -97,7 +97,7 @@ def test_a_married_person_chooses_the_filing_status_and_nothing_is_chosen_before
     _, _, ws = settle(load("rf01_missing_filing_status"), tmp_path)
     q = shown(ws)["taxpayer.filing_status"]
     assert (q.state, q.value, q.needed) == ("open", None, True)
-    assert q.options == ["married_filing_jointly", "married_filing_separately", "head_of_household"]
+    assert q.options == ["married_filing_jointly", "married_filing_separately"]  # nobody on the list to keep a home for
     say(ws, "filing_status", "married_filing_separately")
     kept = ws.load_profile()["household"]["filing_status"]
     assert kept == {"value": "married_filing_separately", "provenance": {"kind": "user_stated"}}
@@ -117,7 +117,7 @@ STATUSES = ["married_filing_jointly", "married_filing_separately", "head_of_hous
     (STUDENT, "citizen", STATUSES[:2], "joint_return_needs_choice"),
 ])
 def test_the_filing_status_question_says_what_a_joint_return_takes(tmp_path, mine, theirs, offered, note):
-    profile, interview = couple(mine, theirs)
+    profile, interview = couple(mine, theirs, dependents=[ROW])
     ws = Workspace.open(tmp_path, 2025)
     ws.save_answers(profile=profile, interview=interview, expected_revision=None)
     create_document(ws, kind="W-2", payer="Example Systems", boxes={"1": "68000.00", "2": "6800.00"})
@@ -258,9 +258,28 @@ def test_a_stored_answer_that_cannot_be_read_is_asked_again(tmp_path):
     assert (q.state, q.value, q.problem) == ("open", None, "answer_not_readable")
 
 
-def test_answers_about_dependents_go_when_the_list_changes():
-    kept = without_dependents({"unknown": ["dependent_1.a", "taxpayer.b"], "return_answers": {"dependent_2.c": 1, "spouse.d": 2}, "x": 3})
-    assert kept == {"unknown": ["taxpayer.b"], "return_answers": {"spouse.d": 2}, "x": 3}
+ANA, LEO, MAX = ("Ana Reed", "2015-05-05"), ("Leo Reed", "2018-01-02"), ("Max Reed", "2018-01-02")
+
+
+@pytest.mark.parametrize(("before", "after", "one", "two"), [
+    ([ANA, LEO], [ANA, LEO, MAX], "dependent_1", "dependent_2"),
+    ([ANA, LEO], [LEO], None, "dependent_1"),                                # who is left keeps the own answers
+    ([ANA, LEO], [ANA], "dependent_1", None),
+    ([ANA, LEO], [], None, None),
+    ([ANA, LEO], [("Anna Reed", ANA[1]), LEO], "dependent_1", "dependent_2"),  # a letter put right
+    ([ANA, LEO], [("Ana", ANA[1]), LEO], "dependent_1", "dependent_2"),
+    ([ANA, LEO], [(ANA[0], "2015-05-06"), LEO], "dependent_1", "dependent_2"),
+    ([(ANA[0], None), LEO], [ANA, LEO], "dependent_1", "dependent_2"),
+    ([ANA, LEO], [("Tom Reed", ANA[1]), LEO], None, "dependent_2"),          # somebody else in this place
+    ([ANA, LEO], [("Anna Reed", "2020-01-01"), LEO], None, "dependent_2"),
+    ([LEO, MAX], [MAX], None, "dependent_1"),                                # twins
+    ([("王小明", ANA[1]), LEO], [("王晓明", ANA[1]), LEO], "dependent_1", "dependent_2"),
+])
+def test_answers_about_dependents_stay_with_the_person(before, after, one, two):
+    kept = follow_dependents({"unknown": ["dependent_1.a", "taxpayer.b"], "x": 3,
+                              "return_answers": {"dependent_1.c": 1, "dependent_2.c": 2, "spouse.d": 3}}, before, after)
+    assert kept == {"unknown": [*([f"{one}.a"] if one else []), "taxpayer.b"], "x": 3, "return_answers": {
+        **({f"{one}.c": 1} if one else {}), **({f"{two}.c": 2} if two else {}), "spouse.d": 3}}
 
 
 def test_every_question_can_be_shown():
@@ -280,3 +299,15 @@ def test_a_status_that_no_longer_fits_can_be_replaced(tmp_path):
         say(ws, "filing_status", "married_filing_separately")
     say(ws, "filing_status", state="clear")
     assert checkup_facts(ws, today=TODAY).facts.filing_status == "single"
+
+
+def test_a_joint_return_asks_for_both(tmp_path):
+    """Income, costs and payments of both spouses go on it, so the words name both."""
+    profile, interview = couple("citizen", "citizen")
+    ws = Workspace.open(tmp_path, 2025)
+    ws.save_answers(profile=profile, interview=interview, expected_revision=None)
+    create_document(ws, kind="W-2", payer="Example Systems", boxes={"1": "68000.00", "2": "6800.00"})
+    say(ws, "filing_status", "married_filing_jointly")
+    assert shown(ws)["taxpayer.other_items"].variant == "joint"
+    say(ws, "filing_status", "married_filing_separately")
+    assert shown(ws)["taxpayer.other_items"].variant is None

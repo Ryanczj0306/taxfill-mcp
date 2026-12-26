@@ -204,14 +204,19 @@ def test_the_forms_that_rest_on_a_draft_are_named():
 
 
 # ── a child on the Form 1040-NR of a resident of Canada or Mexico: case r15 ───
-def commuter(country, **said):
+HOMES = {"Canada": "canada", "Mexico": "mexico", "South Korea": "korea", "India": "india"}
+
+
+def commuter(country, home=None, **said):
     """A nurse who comes over the bridge to work: such days do not count. Her daughter is a U.S. citizen."""
     given = facts(country, w2(b1="15000", b2="1100", b3="15000", b4="930", b5="15000", b6="217.50", b17="500"),
                   residency=Residency(status="nonresident", country=country, statuses_in_year=["TN"]),
-                  dependents=[Dependent(name="Zoe", relationship="child", born=date(2019, 8, 5), has_ssn=True, us_status=True)],
-                  claimed_as_dependent=False, ssn_valid_for_work=True, credits_disallowed_before=False, **said)
+                  dependents=[Dependent(name="Zoe", relationship="child", born=date(2019, 8, 5), has_ssn=True, us_status=True,
+                                        only_canada_or_mexico=False)],
+                  claimed_as_dependent=False, ssn_valid_for_work=True, credits_disallowed_before=False,
+                  home_country=home or HOMES.get(country, "other"), **said)
     return given.model_copy(update={"answers": {
-        **given.answers, "dependent_1.can_be_claimed": True, "dependent_1.lived_with_you": True}})
+        **given.answers, "dependent_1.can_be_claimed": True, "dependent_1.ssn_valid_for_work": True, "dependent_1.lived_with_you": True}})
 
 
 @pytest.mark.parametrize("country", ["Canada", "Mexico"])
@@ -249,6 +254,16 @@ def test_who_has_no_such_child_credit():
     done = computed(commuter("Brazil"))
     assert "19" not in amounts(done) and "dependents_not_allowed_for_nonresident" in noted(done)
     assert "dependents_not_covered" in codes(commuter("Canada").model_copy(update={"year": 2025}))
+
+
+def test_the_home_decides_and_not_the_passport():
+    done = computed(commuter("Mexico", home="other"))  # a citizen of Mexico whose home was in Spain
+    assert "19" not in amounts(done) and "dependents_not_allowed_for_nonresident" in noted(done)
+    done = computed(commuter("China", home="canada", citizen_or_qualified_alien=True))
+    assert amounts(done)["32c"] == 705
+    without = commuter("Mexico").model_copy(deep=True)
+    del without.answers["taxpayer.home_country"]
+    assert codes(without) == {"home_country"}
 
 
 # ── days of a year that still runs ───────────────────────────────────────────
@@ -378,3 +393,10 @@ def test_the_operation_still_takes_2025_only():
     assert any("irs-dft/i1040nr--dft.pdf" in c.url for c in done.citations)
     with pytest.raises(ValueError, match="does not settle a 2026 dual-status year"):
         work_dual_status(2026, "arrival", **{**given, "residency": {**given["residency"], "target_year": 2025}})
+
+
+def test_overtime_in_box_12_of_a_nonresident():
+    # Code TT 900: 90,000 - 900 = 89,100. Single, 2026: 5,800 + 22% x (89,125 - 50,400) = 14,319.50. It stopped the return.
+    pay = w2(b1="90000", b2="14000", b12a="TT 900.00")
+    done = compute_return(facts("Brazil", pay, ssn_valid_for_work=True))
+    assert (amounts(done)["13a"], amounts(done)["16"], done.outcome.amount) == (900, 14320, 320)

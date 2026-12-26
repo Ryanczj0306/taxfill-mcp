@@ -19,6 +19,7 @@ export const returnCheck = {
   "form.short.f8949": "Form 8949",
   "form.short.f8959": "Form 8959",
   "form.short.f8960": "Form 8960",
+  "form.short.f8995": "Form 8995",
   "form.short.f2441": "Form 2441",
   "form.short.f8863": "Form 8863",
   "form.short.f8843": "Form 8843",
@@ -40,6 +41,7 @@ export const returnCheck = {
   "form.f8949": "Form 8949, the list of investments sold",
   "form.f8959": "Form 8959, Additional Medicare Tax on higher pay",
   "form.f8960": "Form 8960, Net investment income tax",
+  "form.f8995": "Form 8995, Qualified business income deduction",
   "form.f2441": "Form 2441, credit for child and dependent care",
   "form.f8863": "Form 8863, education credits",
   "form.f8843": "Form 8843, days in the US that do not count",
@@ -153,7 +155,7 @@ export const returnCheck = {
   "formcheck.residency_not_settled":
     "It is not settled whether you were a tax resident, so TaxFill cannot say which form to expect. The page “Tax residency” shows what is missing.",
   "formcheck.joint_statement_unknown":
-    "You used {filed} as a joint return, and one of you was not a US citizen or tax resident for all of the year. Such a couple can file together only with a statement signed by both (section 6013), and then the income of both from the whole world belongs on the return. Did your return have that statement? The answer decides which form to expect.",
+    "You used {filed} as a joint return, and one of you was not a US citizen or tax resident for all of the year. Such a couple can file together only with a statement signed by both (section 6013), and then the income of both from the whole world belongs on the return. Did this return, or one of an earlier year, have that statement? The answer decides which form to expect.",
   "formcheck.joint_choice_not_covered":
     "You and your spouse chose to have both treated as tax residents (section 6013). TaxFill does not cover a return with that choice yet, so it does not say which form to expect.",
   "formcheck.condition.joint_return_without_statement":
@@ -247,6 +249,10 @@ export const returnCheck = {
   "diff.age_or_blindness":
     "The standard deduction seems to count age 65 or blindness differently. By your answers it is {expected}.",
   "diff.itemized_on_return": "The return itemizes deductions. The figures here use the standard deduction.",
+  "diff.itemized_over_state_tax_limit":
+    "The return itemizes more state and local tax than counts. The limit here is {limit}. With it, itemized deductions come to {itemized}, and the standard deduction is larger: {expected}.",
+  "diff.itemized_over_state_tax_limit.half":
+    "Someone married who files without the spouse gets half the limit, also as Head of household.",
   "diff.standard_deduction_differs": "The standard deduction for this filing status comes to {expected}.",
   "diff.no_standard_deduction_split_year":
     "In a split year there is no standard deduction. Only itemized deductions count, such as state income tax. IRS Publication 519, chapter 6, says so.",
@@ -280,7 +286,7 @@ export const returnCheck = {
     "The return stops the deduction for state and local tax at {old}, the limit of earlier years. For this return it is {limit}.",
   "diff.state_tax_limit_reduced":
     "The limit for state and local tax is {full}, and a high income lowers it. Your income of {income} is {over} above {threshold}. {percent}% of that is {cut}, so the limit here is {limit}. It never falls below {lowest}.",
-  "diff.state_tax_limit_reduced.half": "On a separate return, half of the reduced limit counts.",
+  "diff.state_tax_limit_reduced.half": "Someone married who files without the spouse gets half of the reduced limit, also as Head of household.",
   "diff.treaty_amount_differs":
     "By your answers, the treaty leaves {expected} of your pay untaxed. The return has another amount.",
   "diff.treaty_amount_not_claimed":
@@ -664,7 +670,7 @@ export const returnCheck = {
   "history.filed_on": "When did you send the return?",
   "history.filed_on_help":
     "For an electronic return, the day it was sent: the confirmation from the tax program shows it as the electronic postmark. It can be some days before the IRS accepted it. For paper, the day you mailed it.",
-  "history.extended": "Did you ask for more time to file (Form 4868)?",
+  "history.extended": "Did you ask for more time to file, with Form 4868 or with a payment marked for an extension?",
   "history.abroad": "Were you living and working outside the United States on {due}?",
   "history.abroad_help":
     "This means that your home and your main place of work were both outside the United States and Puerto Rico, or that you were on military duty there. A trip does not count. US citizens and tax residents then had two more months to send the return, with a statement attached that explains this, and could ask for still more time. For a joint return it is enough if this is true for one of you.",
@@ -676,9 +682,9 @@ export const returnCheck = {
   "history.disaster_until": "The new day in that notice",
   "history.disaster_until_help":
     "The last day to send the return, as the notice gives it. Leave this blank if you do not know it.",
-  "history.joint_statement": "Did your joint return have the signed statement?",
+  "history.joint_statement": "Did this joint return, or one of an earlier year, have the signed statement?",
   "history.joint_statement_help":
-    "A couple in which one spouse is not a US citizen or tax resident can file together only with a statement that both sign. It says that both choose to be treated as US residents (section 6013).",
+    "A couple in which one spouse is not a US citizen or tax resident can file together only with a statement that both sign. It says that both choose to be treated as US residents (section 6013). It goes only with the joint return of the first year. If you sent it then and did not end the choice, the answer is yes.",
   "history.paid": "Did you pay the IRS with the return or later?",
   "history.paid_none": "No payment",
   "history.payment.date": "Date paid",
@@ -696,7 +702,8 @@ export const returnCheck = {
   "history.refund_difference.not_yet_issued": "It has not been paid yet",
   "history.refund_difference.other": "Another reason, or I do not know",
   "history.irs_changed": "Did the IRS change your return?",
-  "history.irs_changed_help": "You would have had a letter, for example notice CP11, CP12 or CP2000.",
+  "history.irs_changed_help":
+    "You would have had a letter, for example notice CP11 or CP12. A CP2000 only proposes a change, so answer no until it is settled.",
   "history.amended_before": "Did you already amend this return (Form 1040-X)?",
   "history.adjusted": "The figures after that change",
   "history.adjusted.total_tax": "Total tax after the change",

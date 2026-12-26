@@ -150,7 +150,7 @@ export const storyTest = base.extend<{ folder: string; servers: App[]; problems:
 export const h1 = (page: Page) => page.getByRole("heading", { level: 1 });
 
 /** Invented: a single US citizen with one Form W-2. */
-const SAID = { us_status: "citizen", birth_date: "1995-03-01", marital_status: "unmarried", dependents: [], home_for_relative: false,
+const SAID = { us_status: "citizen", birth_date: "1995-03-01", marital_status: "unmarried", dependents: [],
   marketplace_insurance: false, foreign_accounts: false, itemizable_items: "none", estimated_payments: "none", extension: "none",
   prior_year_overpayment_applied: "none" };
 const W2 = { kind: "W-2", owner: "taxpayer", payer: "Example Systems", boxes: { "1": "68000", "2": "6800" } };

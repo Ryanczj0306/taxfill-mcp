@@ -122,7 +122,8 @@ def care_and_more():
     return common.care(
         common.w2("90000", "9000", b10="5000", b17="6000"), common.w2("60000", "6000", "spouse"),
         common.form("1099-INT", b1="1600"), common.form("1099-DIV", b1a="50", b1b="40"), common.sale(-500, reported=False),
-        common.form("1098-E", b1="100"), kids=4, sales_adjustments=False, foreign_trust=False, **common.BANK,
+        common.form("1098-E", b1="100"), kids=4,
+        sales_adjustments=False, sold_employer_stock=False, foreign_trust=False, **common.BANK,
         **common.NO_HELP)
 
 
@@ -134,7 +135,8 @@ def three_students():
         other_items=["education_costs"], **common.NUMBERS, **common.of("each", 2, **common.HOME, **common.AOTC,
                                                                       full_time_student=True, education_expenses=D(4000)),
         **{"education_expenses": D(0), "spouse.education_expenses": D(3000), "spouse.half_time_toward_degree": True,
-           "spouse.aotc_claimed_four_years": False, "spouse.finished_four_years": True, "spouse.drug_felony": False})
+           "spouse.aotc_claimed_four_years": False, "spouse.finished_four_years": True, "spouse.drug_felony": False,
+           "spouse.eligible_school": True})
     given.answers["dependent_1.education_expenses"] = D(3000)
     return given
 
@@ -151,15 +153,19 @@ def high_income():
     return common.facts(common.w2("260000", "50000"), common.form("1099-INT", b1="5000"), **common.BANK, foreign_trust=False)
 
 
+DISTANT = {"lived_all_year": True, "income_under_limit": True, "paid_most_support": True}
+
+
 def five_children():
     """The first and the last without a word that a questionnaire offers, and an answer instead."""
     words_ = "Foster Child", None, "Ward", "great-grandniece of my late husband's aunt", None
-    asked_ = {2: "niece_or_nephew", 3: "other_relative", 4: "other_relative", 5: "child"}
+    asked_ = {2: "niece_or_nephew", 3: "distant_relative", 4: "distant_relative", 5: "child"}
     return common.facts(
         common.w2("150000", "15000"), status=common.JOINT, kids=[common.child(relationship=word) for word in words_],
         **common.NUMBERS, **common.of("each", 5, **common.HOME),
         **{f"dependent_{i}.relation": relation for i, relation in asked_.items()},
-        **{"dependent_1.lived_with_you_in_us": True, "dependent_2.lived_with_you_in_us": False})
+        **{"dependent_1.lived_with_you_in_us": True, "dependent_2.lived_with_you_in_us": False,
+           "dependent_1.placed_by_agency": True}, **common.of("dependent_3", **DISTANT), **common.of("dependent_4", **DISTANT))
 
 
 def accounts_abroad():
@@ -172,7 +178,7 @@ def long_words():
     kind, owner, boxes = common.sale(500, reported=False)
     return common.facts(
         common.w2("68000", "7000"), (kind, owner, {**boxes, "1a": "1,000 sh " + "Example " * 8, "1b": "2020-01-02"}),
-        (kind, owner, {**boxes, "1b": "various", "1c": "6/3/25"}), sales_adjustments=False)
+        (kind, owner, {**boxes, "1b": "various", "1c": "6/3/25"}), sales_adjustments=False, sold_employer_stock=False)
 
 
 def paid_by_somebody_long():
@@ -186,7 +192,7 @@ def head_and_married():
     """Apart from a spouse, with a child, and with too much income for the credit that would have asked for it."""
     return common.facts(
         common.w2("90000", "9000"), status=common.HEAD, kids=[common.child()], married_at_year_end=True,
-        community_property_state=False, **common.NUMBERS, **common.of("each", 1, **common.HOME))
+        **common.SEPARATE, **common.NUMBERS, **common.of("each", 1, **common.HOME))
 
 
 # Boxes that no other return ticks, each named in the comment.
@@ -208,7 +214,8 @@ def small_account_abroad():  # Form 1040, 7b, and the second "No" of Schedule B,
 
 def three_children(wages="4000", kids=3):  # Form 1040, 27c, and below line 20 of Schedule 8812 a "Yes"
     return common.facts(common.w2(wages), status=common.JOINT, kids=[common.child()] * kids, **common.of(
-        "each", kids, **common.HOME, lived_with_you_in_us=True), **common.NUMBERS | {"spouse.ssn_valid_for_work": False})
+        "each", kids, **common.HOME, lived_with_you_in_us=True), **common.NUMBERS | {
+            "spouse.ssn_valid_for_work": False, "spouse.has_itin_or_atin": True})
 
 
 def small_wages():  # Schedule 8812, 19 "No"
@@ -233,19 +240,19 @@ def surviving():
 
 def short_and_long():  # Form 8949, boxes B and D, and Schedule D, 17 "No"
     return common.facts(common.w2("68000", "7000"), common.sale(900, long=False, reported=False),
-                        common.sale(-400, **{"1g": "100"}), sales_adjustments=False)
+                        common.sale(-400, **{"1g": "100"}), sales_adjustments=False, sold_employer_stock=False)
 
 
 def sales_of_two_kinds():
     """One with its basis reported and a wash sale, one without: a page 1 of Form 8949 for each box."""
     return common.facts(common.w2("68000", "7000"), common.sale(-400, long=False, **{"1g": "100"}),
-                        common.sale(900, long=False, reported=False), sales_adjustments=False)
+                        common.sale(900, long=False, reported=False), sales_adjustments=False, sold_employer_stock=False)
 
 
 def twelve_sales():
     """Page 2 of Form 8949 has eleven rows."""
     return common.facts(common.w2("68000", "7000"), *[common.sale(100 * n, reported=False) for n in range(12)],
-                        sales_adjustments=False)
+                        sales_adjustments=False, sold_employer_stock=False)
 
 
 def another_rate():  # Schedule NEC, the head of column (d)
@@ -420,7 +427,98 @@ def card_after_the_year():
 def bitcoin_by_a_broker():
     """Digital assets on a Form 1099-B that was typed in, so nothing beside the documents was ticked."""
     return common.facts(common.w2("68000", "7000"), common.sale(900, reported=False, **{"1a": "0.5 BTC (Bitcoin)"}),
-                        sales_adjustments=False)
+                        sales_adjustments=False, sold_employer_stock=False)
+
+
+# What the tests of a dependent, of a status and of a sale bring onto the paper.
+NO_CHILD = {"income_under_limit": True, "paid_most_support": True}
+
+
+def friend(born=date(1992, 4, 4), **more):
+    return common.child(born, relationship="other", **more)
+
+
+def supported_by_several():  # Form 2120, for a mother and an aunt
+    kids = [common.child(date(1950, 1, 2), relationship=word) for word in ("parent", "aunt_uncle_or_in_law")]
+    return common.facts(common.w2("64000", "6000"), kids=kids, **common.NUMBERS, **common.of(
+        "each", 2, can_be_claimed=True, lived_with_you=True, ssn_valid_for_work=True, income_under_limit=True,
+        paid_most_support=False, multiple_support=True))
+
+
+def not_every_one_a_dependent():
+    """A friend who moved in during the year stands first on the list, and in the third place a brother who earns too much:
+    the two children have rows 1 and 2."""
+    kids = [friend(), common.child(), common.child(date(1995, 4, 4), relationship="sibling"), common.child(date(2017, 7, 7))]
+    return common.facts(
+        common.w2("60000", "5500"), status=common.HEAD, kids=kids, married_at_year_end=False, **common.NUMBERS,
+        **common.of("dependent_1", lived_with_you=True, lived_all_year=False),
+        **common.of("dependent_2", **common.HOME, full_time_student=True),
+        **common.of("dependent_3", lived_with_you=True, permanently_disabled=False, income_under_limit=False),
+        **common.of("dependent_4", **common.HOME), paid_home_cost=True)
+
+
+def child_released():
+    """Head of household for a child on the list whom the other parent claims by Form 8332, with the cost of care."""
+    return common.facts(
+        common.w2("52000", "5000"), status=common.HEAD, kids=[common.child()], married_at_year_end=False, child_care=True,
+        paid_home_cost=True, **common.NUMBERS, **common.NO_HELP, **common.of(
+            "dependent_1", lived_with_you=True, can_be_claimed=False, released_to_other_parent=True, ssn_valid_for_work=True,
+            care_expenses=D(3000), care_paid_to_family=D(0)))
+
+
+def married_head(wages, *more, **answers):
+    """Beside a spouse who is a nonresident: the household is the filer's, and the limits are those of a married person."""
+    boxes = {f"b{box}": amount for box, amount in {"5": wages, "6": f"{int(wages) * 0.0145:.2f}"}.items()}
+    return common.facts(
+        common.w2(wages, "25000", **boxes), *more, status=common.HEAD, kids=[common.child()], married_at_year_end=True,
+        paid_home_cost=True, apart_last_six_months=False, separated_from_spouse=False, **{
+            **common.SEPARATE, **common.NUMBERS, **common.BANK, **common.of("each", 1, **common.HOME),
+            "spouse.resident_all_year": False, "sales_adjustments": False, "sold_employer_stock": False, "foreign_trust": False,
+            **answers})
+
+
+def lower_limits():
+    """A loss of 1,500 at most, 125,000 on Forms 8959 and 8960, half of the limit for state taxes, and Schedule A."""
+    return married_head("150000", common.sale(-5000), common.form("1099-INT", b1="20000"),
+                        itemizable_items="a home", mortgage_fully_deductible=True,
+                        itemized_amounts={"real_estate_tax": D(28000), "mortgage_interest": D(12000)})
+
+
+def older_spouse():
+    """Form 1040, 12d: the boxes for the spouse of a head of household, who has no income and files no return."""
+    return married_head("60000", **{
+        "spouse_no_income_not_filing": True, "spouse.birth_date": date(1955, 1, 1), "spouse.blind": True,
+        "spouse.claimed_as_dependent": False})
+
+
+def spouse_abroad_itemizes():  # 12b and a zero on 12e, for a head of household
+    return married_head("60000", spouse_itemizes=True)
+
+
+def real_estate_fund():  # Form 8995
+    return common.facts(common.w2("110000", "15000"), common.form("1099-DIV", b1a="900", b1b="250", b5="500"),
+                        dividend_adjustments=False)
+
+
+def shares_from_the_employer():
+    """Form 8949, column (f): B for a cost that the broker told the IRS without the pay, BW with a wash sale too, W alone, and
+    nothing where the cost on the paper is only a wrong one that the IRS has not."""
+    given = common.facts(
+        common.w2("110000", "15000"), common.sale(6000, long=False), common.sale(300, long=False, **{"1g": "100"}),
+        common.sale(-400, long=False, **{"1g": "100"}), common.sale(3000, long=False, reported=False),
+        sales_adjustments=False, sold_employer_stock=True)
+    given.answers |= {"d1.stock_pay_not_in_cost": D(5000), "d2.stock_pay_not_in_cost": D(4000),
+                      "d3.stock_pay_not_in_cost": D(0), "d4.stock_pay_not_in_cost": D(3000)}
+    return given
+
+
+def nonresident_overtime():  # Schedule 1-A beside Form 1040-NR
+    return abroad.facts("Brazil", abroad.w2(b1="60000", b2="7000"), other_items=["overtime_pay"], qualified_overtime=D(4000),
+                        ssn_valid_for_work=True)
+
+
+def gift_from_abroad():  # Form 3520, in an envelope of its own
+    return common.facts(common.w2("110000", "15000"), other_items=["gift_from_abroad"])
 
 
 RETURNS = {make.__name__: make for make in (
@@ -430,7 +528,8 @@ RETURNS = {make.__name__: make for make in (
     well_paid, here_before, never_here, canadian, korean, two_treaty_rows, two_residencies, green_card, spouse_itemizes,
     one_can_be_claimed, small_account_abroad, three_children, small_wages, young_student, not_the_first_credit, surviving,
     short_and_long, sales_of_two_kinds, twelve_sales, another_rate, wages_and_dividends, scholar_again, dual_treaty_rate,
-    card_after_the_year, bitcoin_by_a_broker)}
+    card_after_the_year, bitcoin_by_a_broker, supported_by_several, not_every_one_a_dependent, child_released, lower_limits,
+    older_spouse, spouse_abroad_itemizes, real_estate_fund, shares_from_the_employer, nonresident_overtime, gift_from_abroad)}
 
 
 # ── amended returns ──────────────────────────────────────────────────────────
@@ -470,7 +569,8 @@ def head_of_household():
 
 def sales_as_before(read=("sched_d", "f8949"), *more):
     """A gain of 500, right on both returns, and 600 of withholding left out. ``read``: the forms known with their boxes."""
-    given = common.facts(common.w2("68000", "6800"), common.sale(500, reported=False), *more, sales_adjustments=False)
+    given = common.facts(common.w2("68000", "6800"), common.sale(500, reported=False), *more,
+                         sales_adjustments=False, sold_employer_stock=False)
     done = compute_return(given)
     owed = done.forms["f1040"]["24"].amount - 6200
     lines = filed_before.as_computed_lines(done, l25a=6200, l25d=6200, l33=6200, l34=0, l35a=0, l37=owed)
@@ -499,7 +599,8 @@ def adjusted():
 
 def gain_and_wages():
     """10,000 of wages left out, on a return with a long-term gain of 500: another tax, by the gains worksheet."""
-    was, given = (common.facts(common.w2(wages, "9000"), common.sale(500, reported=False), sales_adjustments=False)
+    was, given = (common.facts(common.w2(wages, "9000"), common.sale(500, reported=False),
+                               sales_adjustments=False, sold_employer_stock=False)
                   for wages in ("58000", "68000"))
     done = compute_return(was)
     return given, filed_before.filed(**filed_before.as_computed_lines(done)), history(refund=done.outcome.amount)
@@ -1217,7 +1318,7 @@ SETTLED = {
     "first_year_choice_statement_needed": "first_year_choice", "treaty_statement_for_w2_wages": "treaty_wages",
     "schedule_eic_needed": "schedule_eic",
     "care_provider_needed": "care_providers", "care_statement_needed": "care_persons_statement",
-    "dependents_statement_needed": "dependents_statement", "school_details_needed": "schools",
+    "dependents_statement_needed": "dependents_statement", "form_2120_needed": "form_2120", "school_details_needed": "schools",
     "vehicle_number_needed": "vehicle_number", "dual_status_statement_withholding": "withholding_beside_25d",
     "main_home_not_answered": "main_home_in_us"}
 SETTLED_2026 = {
@@ -1352,9 +1453,10 @@ def test_dependents():
     assert by_hand(given)["dependents_statement"].params == {"count": 1}  # the fifth
     # What a questionnaire offers for all others is no word for the paper.
     goal, facts, done, _ = material("five_children")
-    others = [d.model_copy(update={"relationship": "Other relative"}) for d in facts.dependents]
-    others = build_packet(goal, facts.model_copy(update={"dependents": others}), done, paper=PaperAnswers())
-    assert waits(others, "f1040")["dependent_3.relationship"] == "dependent_3.relationship_word"
+    for choice in ("other_relative", "Other relative", "distant_relative"):
+        others = [d.model_copy(update={"relationship": choice}) for d in facts.dependents]
+        others = build_packet(goal, facts.model_copy(update={"dependents": others}), done, paper=PaperAnswers())
+        assert waits(others, "f1040")["dependent_3.relationship"] == "dependent_3.relationship_word"
     said = {"dependent_1.full_time_student": True, "dependent_2.full_time_student": False,
             "dependent_3.permanently_disabled": True, "dependent_4.relationship_word": "Grandniece"}
     now = packet("five_children", said)
@@ -1409,6 +1511,102 @@ def test_the_spouse_of_somebody_who_files_alone():
     assert waits(front, entry.sheet)[entry.line] == "qualifying_child_name"
 
 
+def test_who_is_no_dependent_has_no_row():
+    """i1040 p. 17: the list is of the dependents. Somebody else can stand between them in the questionnaire."""
+    given = packet("not_every_one_a_dependent", {"dependent_4.full_time_student": True, "dependent_2.permanently_disabled": True})
+    names = {line: field for line, field in details(given, "f1040").items() if line.startswith("dependent_")}
+    assert names == {f"dependent_{row}.{line}": f"dependent_{person}.{part}" for row, person in ((1, 2), (2, 4)) for line, part in (
+        ("first_name", "first"), ("last_name", "last"), ("ssn", "tax_id"))}
+    # Every tick stands in the row of the one it is about.
+    assert ticks(given, "f1040", "dependent_1") == {f"dependent_1.{box}" for box in (
+        "lived_with_you", "child_tax_credit", "full_time_student", "permanently_disabled")}
+    assert "dependent_2.full_time_student" in ticks(given, "f1040") and not {
+        q.key for q in given.questions if q.key.startswith(("dependent_1", "dependent_3"))}
+    assert [note.params["person"] for note in given.notes if note.code == "not_a_dependent"] == ["dependent_1", "dependent_3"]
+    # Five dependents and a friend: the page has room for four, and one is left for the page behind it.
+    five = five_children()
+    five = five.model_copy(update={"dependents": [*five.dependents, friend()], "answers": {
+        **five.answers, "dependent_6.lived_with_you": True, "dependent_6.lived_all_year": False}})
+    six = build_packet("file", five, compute_return(five), paper=PaperAnswers())
+    assert by_hand(six)["dependents_statement"].params == {"count": 1}
+
+
+def test_somebody_whom_several_support():
+    """Pub. 501 (2025), p. 21: "must attach Form 2120"; "Attachment Sequence No. 114" on that form (Rev. December 2025)."""
+    given = packet("supported_by_several")
+    entry = by_hand(given)["form_2120"]
+    assert (entry.params, entry.at, entry.needed) == ({"people": ["dependent_1", "dependent_2"], "sequence": "114"}, [], True)
+    assert "filing_status.single" in ticks(given, "f1040")  # Test 1, i1040 p. 14: such a dependent never opens another one
+    assert {"dependent_1.credit_for_other_dependents", "dependent_2.credit_for_other_dependents"} <= ticks(given, "f1040")
+
+
+def test_the_child_of_a_head_of_household_who_is_no_dependent():
+    """i1040 p. 14: "enter the child's name in the entry space" when the qualifying person is a child and no dependent."""
+    line = "filing_status.hoh_qss_child_name"
+    given = packet("child_released")
+    assert details(given, "f1040")[line] == "dependent_1.full" and "qualifying_child_name" not in by_hand(given)
+    assert not [name for name in (*words(given, "f1040"), *details(given, "f1040")) if name.startswith("dependent_")]
+    assert details(given, "f2441")["qualifying_person_1.first_name"] == "dependent_1.first"  # care counts for this child
+    for name in ("not_every_one_a_dependent", "head_and_married", "supported_by_several"):
+        assert line not in details(packet(name), "f1040") | waits(packet(name), "f1040")
+    assert waits(packet("child_of_the_other_parent"), "f1040")[line] == "qualifying_child_name"  # the list does not say who
+
+
+def test_the_limits_of_a_married_head_of_household():
+    """IRC 1211(b)(1), 164(b)(6)(B), 3101(b)(2)(B) and 1411(b)(2); test_compute_household.py has the figures."""
+    given = packet("lower_limits")
+    assert [amounts(given, sheet)[line] for sheet, line in (
+        ("sched_d", "21"), ("f1040", "7a"), ("sched_a", "5e"), ("f8959", "5"), ("f8960", "14"))] == [
+        1500, -1500, 20000, 125000, 125000]
+    assert {"capital_loss_limit_while_married", "itemized_limits_while_married", "medicare_tax_limit_while_married",
+            "investment_tax_limit_while_married"} <= {note.code for note in given.notes}
+
+
+def test_the_spouse_of_a_head_of_household_in_the_deduction():
+    older = packet("older_spouse")
+    boxes = {"12d.spouse_born_before_jan_2_1961": "spouse.birth_date", "12d.spouse_blind": "spouse.blind"}
+    assert ticks(older, "f1040", "12") == boxes.keys() and amounts(older, "f1040")["12e"] == 26825  # 23,625 + 2 x 1,600
+    for line, question in boxes.items():
+        assert {ref.question for ref in older.sheet("f1040").cells[line].source.inputs} == {
+            question, "taxpayer.spouse_no_income_not_filing"}
+    itemizes = packet("spouse_abroad_itemizes")
+    assert ticks(itemizes, "f1040", "12") == {"12b"} and amounts(itemizes, "f1040")["12e"] == 0
+
+
+def test_dividends_of_real_estate_funds():
+    """20% of 500, on Form 1040, line 13a, from Form 8995. Of that form nothing is about a business."""
+    given = packet("real_estate_fund")
+    assert keys(given) == ["f1040", "f8995"] and given.sheet("f8995").sequence == "55"
+    assert (amounts(given, "f1040")["13a"], amounts(given, "f8995")["15"], amounts(given, "f8995")["6"]) == (100, 100, 500)
+    assert words(given, "f8995") == {} and details(given, "f8995").keys() == {"name", "identifying_number"}
+
+
+def test_the_codes_for_shares_from_the_employer():
+    """i8949 (2025) p. 8: "enter all the codes that apply in alphabetical order", and "-0- in column (g)" where the cost was not
+    reported and stands corrected in column (e)."""
+    given = packet("shares_from_the_employer")
+    row = "short_term.1.row0{}.{}".format
+    first, second = given.sheet("f8949").cells, given.sheet("f8949_2").cells
+    assert [[first[row(n, column)].value for column in "defgh"] for n in (1, 2, 3)] == [
+        [26000, 20000, "B", -5000, 1000], [20300, 20000, "BW", -3900, -3600], [19600, 20000, "W", 100, -300]]
+    assert [second[row(1, column)].value for column in "defgh"] == [23000, 23000, "B", 0, 0]
+    # What each amount rests on, and nothing that is not on the paper of the broker.
+    def rests(cell):
+        return {ref.question or ref.box for ref in cell.source.inputs}
+    assert rests(first[row(1, "e")]) == {"1e"} and rests(first[row(1, "g")]) == {"d1.stock_pay_not_in_cost"} == rests(
+        first[row(1, "f")])
+    assert rests(first[row(2, "g")]) == {"d2.stock_pay_not_in_cost", "1g"} == rests(first[row(2, "f")])
+    assert rests(first[row(3, "g")]) == {"1g"} == rests(first[row(3, "f")])
+    assert rests(second[row(1, "e")]) == {"1e", "d4.stock_pay_not_in_cost"} and rests(second[row(1, "g")]) == {
+        "d4.stock_pay_not_in_cost"}
+
+
+def test_overtime_beside_form_1040nr():
+    given = packet("nonresident_overtime")
+    assert keys(given)[:2] == ["f1040nr", "sched_1a"]
+    assert amounts(given, "f1040nr")["13c"] == amounts(given, "sched_1a")["38"] == 4000
+
+
 def test_a_spouse_who_died():
     given = packet("widowed")
     assert by_hand(given)["signature"].params["people"] == ["taxpayer"]
@@ -1438,7 +1636,7 @@ def test_names_of_payers_and_of_what_was_sold():
     assert given.sheet("f8949").cells["long_term.1.row01.b"].source.inputs[0].box == "1b"
     # A broker need not say what is long-term. Then the dates do, and the box names them.
     bare = common.facts(common.w2("68000", "7000"), common.sale(500, reported=False, **{"2_long_term": False}),
-                        sales_adjustments=False)
+                        sales_adjustments=False, sold_employer_stock=False)
     box = build_packet("file", bare, compute_return(bare), paper=PaperAnswers()).sheet("f8949").cells["long_term.box.e"]
     assert [ref.box for ref in box.source.inputs] == ["1b", "1c"]
     sold = words(packet("rc10_wash_sale"), "f8949")

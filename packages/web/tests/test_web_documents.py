@@ -84,13 +84,13 @@ def test_the_list_of_returns_counts_the_documents(answers):
     assert [r["documents"] for r in answers.client.get("/api/returns").json()] == [1]
 
 
-def test_an_entered_document_opens_its_question(answers):
+def test_an_entered_document_answers_for_itself(answers):
     answers.say("us_status", "citizen")
     assert answers.question("hsa_coverage") is None
     revision = answers.page["revision"]
     post(answers, boxes={**W2["boxes"], "12a": "W 1,200.00"})
     assert answers.read()["revision"] != revision  # an answer given on the old page is refused
-    assert answers.question("hsa_coverage")["needed"]
+    assert answers.question("hsa_coverage") is None  # code W stops the calculation: months and plan would change nothing
 
 
 def test_a_pay_stub_gives_way_to_the_form_of_its_employer(answers):

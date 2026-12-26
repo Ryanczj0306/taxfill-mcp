@@ -33,11 +33,14 @@ export function sayQuestion(t: T, words: Words, q: ReturnQuestion) {
     ...(q.year !== undefined && { from_year: q.year }),
     ...(q.documents[0] !== undefined && { document: words.paper(q.documents[0]) }),
     ...(q.documents[1] !== undefined && { other: words.paper(q.documents[1]) }),
+    ...(q.amount !== undefined && { limit: formatMoney(q.amount) }),
   };
   // Some things are asked otherwise while the year is running, and some rules are others from 2026 on.
   const keyFor = (part: string): MessageKey | undefined => {
     const base = `q.${q.id}.${part}`;
-    const plain = [base + whose, base].flatMap((key) => [...(today() <= `${words.year}-12-31` ? [`${key}.running`] : []), ...(words.year >= 2026 ? [`${key}.from_2026`] : []), key]);
+    const running = today() <= `${words.year}-12-31`;
+    const plain = [...(q.variant ? [`${base}.${q.variant}`] : []), base + whose, base]
+      .flatMap((key) => [...(running ? [`${key}.running`] : []), ...(words.year >= 2026 ? [`${key}.from_2026`] : []), key]);
     const key = plain.map((one) => keyOr(one, "q.other.prompt")).find((one) => one !== "q.other.prompt") ?? "q.other.prompt";
     return key === "q.other.prompt" ? undefined : key;
   };
@@ -247,6 +250,7 @@ function ControlFor({
         <Choices
           inline
           labelledBy={labelledBy}
+          describedBy={about["aria-describedby"]}
           value={draft === null ? null : draft ? "yes" : "no"}
           onPick={(value) => onChange(value === "yes", true)}
           options={[
@@ -259,6 +263,7 @@ function ControlFor({
       return (
         <Choices
           labelledBy={labelledBy}
+          describedBy={about["aria-describedby"]}
           value={(draft as string) || null}
           onPick={(value) => onChange(value, true)}
           options={question.options.map((code) => ({ value: code, text: option(code), hint: hint(code) }))}

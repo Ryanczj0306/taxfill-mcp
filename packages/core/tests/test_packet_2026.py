@@ -137,13 +137,20 @@ def commuter():
     return abroad.commuter("Canada", citizen_or_qualified_alien=False)
 
 
+def nonresident_overtime():
+    """Code TT says it on this Form W-2: Schedule 1-A beside Form 1040-NR."""
+    return abroad.facts("Brazil", abroad.w2(b1="60000", b2="7000", b12a="TT 4000"), other_items=["overtime_pay"],
+                        qualified_overtime=D(4000), ssn_valid_for_work=True)
+
+
 def family_in_mexico():
     """Five on a Form 1040-NR, with the words of ``five_children``."""
     given = commuter()
     children = [given.dependents[0].model_copy(update={"relationship": word}) for word in (
         "Foster Child", None, "Ward", "great-grandniece of my late husband's aunt", None)]
     said = common.of("each", 5, **common.HOME) | {f"dependent_{i}.relation": relation for i, relation in {
-        2: "niece_or_nephew", 3: "other_relative", 4: "other_relative", 5: "child"}.items()}
+        2: "niece_or_nephew", 3: "distant_relative", 4: "distant_relative", 5: "child"}.items()} | {
+        "dependent_1.placed_by_agency": True, **common.of("dependent_3", **before.DISTANT), **common.of("dependent_4", **before.DISTANT)}
     return given.model_copy(update={"dependents": children, "answers": given.answers | said, "residency": Residency(
         status="nonresident", country="Mexico", statuses_in_year=["TN"])})
 
@@ -154,11 +161,12 @@ def two_schedules_a():
 
 
 # What the calculator asks for 2026 and not for 2025.
-MORE_ASKED = {"three_children": {"citizen_or_qualified_alien": True}}
-LATER = {name: moved(make, **MORE_ASKED.get(name, {})) for name, make in before.RETURNS.items()}
+MORE_ASKED = dict.fromkeys(("three_children", "not_every_one_a_dependent"), {"citizen_or_qualified_alien": True})
+# The threshold of Form 8995 for 2026 is not in the knowledge, so that return stops (test_compute_other_facts.py has the reason).
+LATER = {name: moved(make, **MORE_ASKED.get(name, {})) for name, make in before.RETURNS.items() if name != "real_estate_fund"}
 RETURNS = LATER | {make.__name__: make for make in (
     tips_overtime_and_a_car, tips_at_two_jobs, names_of_employers, gifts_of_a_couple, medical_expenses,
-    treaty_of_a_resident, student_from_india, commuter, family_in_mexico, two_schedules_a)}
+    treaty_of_a_resident, student_from_india, commuter, family_in_mexico, two_schedules_a, nonresident_overtime)}
 # r15, a commuter from Canada, is not told in days, so the test of the calculator has its facts: ``commuter``.
 COMPUTED = [*whole.CASES, *(id_ for id_ in refunds.WORKED if refunds.CASES[id_]["facts"]["tax_year"] == YEAR)]
 WAGES = {"form": "W-2", "box_1": 60000, "box_2": 7000, "box_5": 15000, "box_6": 217.5}
@@ -179,9 +187,12 @@ def material(name):
             given = found.facts
         else:
             found, _, ws = refunds.settled(name, Path(folder), ["F-1 from 2023-08-15 on"] if name == "r24" else None)
+            if name == "r24":  # nothing that is recorded answers these
+                said = ws.load_interview()
+                said["return_answers"] |= {refunds.QUESTION: False, "taxpayer.home_country": "other"}
+                ws.save_answers(profile=ws.load_profile(), interview=said, expected_revision=None)
+                found = facts_from_workspace(ws, today=date(2027, 2, 1))
             given = found.facts
-            if name == "r24":
-                given = given.model_copy(update={"answers": given.answers | {refunds.QUESTION: False}})
         return given, compute_return(given), Profile.model_validate(ws.load_profile())
 
 
@@ -227,7 +238,7 @@ def test_every_code_is_used_and_every_form_seen():
         seen["pages"] |= {each.code for each in given.statements}
         seen["notes"] |= {note.code for note in given.notes}
         seen["scope"] |= {cell.source.code for sheet in given.sheets for cell in sheet.cells.values()}
-    assert seen["forms"] == CELL_RULES[YEAR].keys()
+    assert seen["forms"] == CELL_RULES[YEAR].keys() - {"f8995"}  # stops for want of its threshold, see LATER
     assert seen["questions"] == PAPER_QUESTIONS.keys() - ONLY_AMENDED
     # Nothing is signed, and the choice of 2026 waits for the days of 2027 (test_compute_abroad_2026.py).
     assert seen["pen"] == BY_HAND_CODES - ONLY_AMENDED - {"signature", "surviving_spouse"}

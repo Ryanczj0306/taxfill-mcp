@@ -18,7 +18,9 @@ export function steps(page: Page, words: Words, year = 2025) {
     const [name, wording = ""] = id.split(/(?=\.sent$)/);
     const card = (key: string) => page.getByRole("region", { name: t(key as MessageKey, { year, next: year + 1 }) });
     // Until the year is over it is asked about a day still to come.
-    return name === "marital_status" ? card(`q.${name}.prompt`).or(card(`q.${name}.prompt.running`)) : card(`q.${name}.prompt${wording}`);
+    if (name === "marital_status") return card(`q.${name}.prompt`).or(card(`q.${name}.prompt.running`));
+    const both = `q.${name}.prompt.couple`; // what is asked of a couple together
+    return both in words && !wording ? card(`q.${name}.prompt`).or(card(both)) : card(`q.${name}.prompt${wording}`);
   };
   // Not exact: an option's hint is part of its name.
   const pick = (id: string, name: string) => region(id).getByRole("radio", { name }).check();
@@ -118,7 +120,6 @@ export function steps(page: Page, words: Words, year = 2025) {
       await region("name").getByRole("textbox").fill(name);
       await region("birth_date").locator("input").fill(born);
       await pick("marital_status", t("q.marital_status.option.unmarried"));
-      await pick("home_for_relative", t("no"));
       await pick("dependents", t("no"));
       await pick("other_filers", t("no"));
     },
@@ -174,14 +175,14 @@ export function steps(page: Page, words: Words, year = 2025) {
     async answerAll(answers: Record<string, string>, text = "0", every = false) {
       const cards = page.locator("main section[aria-labelledby$='-prompt']");
       const done = t("questions.answered");
-      const said = (key: string) => t(key as MessageKey, { year, next: year + 1 }).split(/\{\w+\}/).sort((a, b) => b.length - a.length)[0]!; // without the names in it
+      const said = (key: string) => t(key as MessageKey, { year, next: year + 1 }).split(/\{\w+\}/); // without the names in it
       await expect(cards.first()).toBeVisible();
       for (let i = 0; i < 40; i++) {
         const open = cards.filter({ hasNotText: done });
         const card = (every ? open : open.filter({ hasNotText: t("questions.can_skip") })).first();
         if ((await card.count()) === 0) return;
         const name = (await card.getByRole("heading", { level: 3 }).textContent())!;
-        const answer = Object.entries(answers).find(([key]) => name.includes(said(key)))?.[1];
+        const answer = Object.entries(answers).find(([key]) => said(key).every((part) => name.includes(part)))?.[1];
         const choice = card.getByRole("radio", { name: answer ?? t("no"), exact: answer === undefined });
         const fields = card.getByRole("textbox");
         const list = card.getByRole("button", { name: t("questions.save_list") });

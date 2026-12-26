@@ -195,7 +195,7 @@ def test_the_earned_income_credit_without_a_child():
 
 
 @pytest.mark.parametrize("change", [
-    {"ssn_valid_for_work": False}, {"main_home_in_us": False}, {"eic_child_of_another": True}])
+    {"ssn_valid_for_work": False}, {"main_home_in_us": False}, {"eic_child_of_another": True, "eic_other_has_to_file": True}])
 def test_line_27c_says_the_credit_is_not_for_them(change):
     done = compute_return(facts(("9000", "100"), **{**EIC, **change}))
     assert "27a" not in amounts(done) and "27c" in done.boxes["f1040"]
@@ -325,9 +325,14 @@ def test_every_question_it_rests_on_is_asked_when_it_is_open(question):
         assert refused(given) == [("question_unknown", {"question": question, "person": "taxpayer"})]
 
 
-@pytest.mark.parametrize("item", OTHER_ITEMS)
+PASSING = {"state_tax_refund", "gift_from_abroad", "roth_ira_contribution"}  # test_compute_other_facts.py
+OWN_REASON = {"property_sale": "property_sale_not_covered", "registered_partner": "community_property_not_covered"}
+
+
+@pytest.mark.parametrize("item", [i for i in OTHER_ITEMS if i not in PASSING])
 def test_every_other_item_refuses(item, only_resident_w2):
-    assert refused(facts(("68000", "6800"), other_items=[item])) == [("item_not_covered", {"item": item})]
+    assert refused(facts(("68000", "6800"), other_items=[item])) == [
+        (OWN_REASON[item], {}) if item in OWN_REASON else ("item_not_covered", {"item": item})]
 
 
 @pytest.mark.parametrize("code", ["H", "K", "Q", "R", "S", "T", "W", "Z", "II", "TA", "TP", "TT", "XX"])

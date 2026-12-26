@@ -13,29 +13,29 @@ treaty that this return uses is no offer any more either: without the answer it 
 from __future__ import annotations
 
 import hashlib
-from collections.abc import Mapping
+from collections.abc import Callable, Mapping, Sequence
 from datetime import date
 from decimal import Decimal
+from difflib import SequenceMatcher
 from typing import Any, Literal, get_args
 
 from pydantic import BaseModel, ConfigDict, Field
 
 from taxfill_core.checkup import CheckupFacts, claims_on, known_facts
-from taxfill_core.compute import residence
-from taxfill_core.compute.facts import allowed_statuses
+from taxfill_core.compute import people, residence
+from taxfill_core.compute.facts import people_on_list
 from taxfill_core.compute.models import FilingStatus, Problem
 from taxfill_core.compute.questions import ABOUT_DOCUMENTS, ABOUT_PAIRS, Question, read_answer
 from taxfill_core.compute.years import RETURN_YEARS
 from taxfill_core.compute_return import all_questions
 from taxfill_core.filed_return import FiledReturnError, as_filed, load_filed_return
-from taxfill_core.intake import _married_for_year  # private in core: who counts as married for the year
 from taxfill_core.knowledge import Citation, list_treaty_countries, load_treaty, normalize_treaty_country
 from taxfill_core.schemas.profile import Profile
 from taxfill_core.workspace import Workspace, WorkspaceConflictError, WorkspaceVersionError
 
 __all__ = [
     "ANSWER_CODES", "FILING_STATUS", "ReturnAnswerError", "ReturnQuestion", "ReturnQuestions", "TreatyOffer",
-    "questions_revision", "return_questions", "save_return_answer", "without_dependents",
+    "follow_dependents", "questions_revision", "return_questions", "save_return_answer",
 ]
 
 ANSWER_CODES = frozenset({
@@ -48,6 +48,14 @@ _CHOICE_SENT = Question(CHOICE, "yes_no")  # for a return that was sent; stored 
 _AS_CHOICE = {True: "make", False: "do_not_make"}
 _ARRIVAL = "student_arrival_in_time"
 _WITH_DEDUCTION = ("blind", "claimed_as_dependent")  # the claim takes these too: asked beside it, not a round later
+# Asked once and for both: "A married couple filing jointly report their combined income and deduct their combined allowable
+# expenses on one return" (Instructions for Form 1040 (2025), p. 13).
+OF_BOTH = frozenset({
+    "other_items", "itemized_amounts", "estimated_tax_paid", "overpayment_applied", "extension_paid", "foreign_account_income",
+    "foreign_accounts_over_10000", "foreign_trust", "capital_loss_carryover_short", "capital_loss_carryover_long",
+    "loan_in_own_name", "sold_employer_stock"})
+# Asked of each spouse, in words that fit a couple: who files a joint return can be claimed only where it is for a refund.
+OF_A_COUPLE = frozenset({"claimed_as_dependent"})
 _TREATY = frozenset({"treaty_exemption", "treaty_standard_deduction", "treaty_investment_rates", _ARRIVAL})
 
 
@@ -82,9 +90,15 @@ class ReturnQuestion(_Model):
                                                       "offers, or something that changes no tax.")
     problem: Literal["facts_contradict", "answer_not_readable"] | None = Field(
         default=None, description="Why an answer that is there has to be looked at again.")
-    note: Literal["joint_return_needs_choice", "joint_return_not_open", "used_on_return"] | None = Field(
+    note: Literal["joint_return_needs_choice", "joint_return_not_open", "head_of_household_not_open", "used_on_return"] | None = Field(
         default=None, description="The first two: what the couple's residency means for the options of the filing status. The "
-                                  "third: the return that was sent uses this treaty claim.")
+                                  "third: it was the status, and the answers about the home no longer fit. The last: the return "
+                                  "that was sent uses this treaty claim.")
+    variant: Literal["until_death", "joint", "own_child", "other_child", "elsewhere", "relative"] | None = Field(
+        default=None, description="Other words: the spouse died in the year, or a joint return counts what both spouses have. "
+                                  "The last four, of a dependent: which rule says who can list the person (people.CLAIMS); "
+                                  "own_child also where the home of a child decides about a surviving spouse.")
+    amount: str | None = Field(default=None, description="The dollars the question names, as '5200.00': the year's income limit.")
     documents: list[str] = Field(default_factory=list, description="The documents it is about.")
     year: int | None = None
     treaty: TreatyOffer | None = None
@@ -107,20 +121,60 @@ def questions_revision(ws: Workspace) -> str:
     return hashlib.sha256("|".join(parts).encode()).hexdigest() if any(parts) else ""
 
 
-def without_dependents(interview: Mapping[str, Any]) -> dict[str, Any]:
-    """The questionnaire file without the answers about ``dependent_1``, ``dependent_2``, ...: the number is a place in the
-    list, so after a change of the list they would be about somebody else. Those that only the paper asks
-    (:mod:`taxfill_core.paper_questions`) go too, and whether the list is that of the filed return."""
-    def stays(key: str) -> bool:
-        return not key.startswith("dependent_") and key != "taxpayer.dependents_changed"
+def _alike(a: str, b: str) -> bool:
+    """One name typed two ways: a letter put right, or a part added or left out. Not "Ana Reed" and "Leo Reed"."""
+    def near(x: str, y: str) -> bool:
+        return SequenceMatcher(None, x, y, autojunk=False).ratio() >= 0.6
+
+    first, second = a.casefold().split(), b.casefold().split()
+    only_a, only_b = [w for w in first if w not in second], [w for w in second if w not in first]
+    if not only_a or not only_b:
+        return bool(set(first) & set(second)) or first == second
+    return near("".join(only_a), "".join(only_b))
+
+
+def _new_places(before: Sequence[tuple[str | None, Any]], after: Sequence[tuple[str | None, Any]]) -> dict[int, int]:
+    """Where each person of the old list, given by name and date of birth, stands in the new one. Whoever is not in it is
+    left out."""
+    same: tuple[Callable[[Any, Any], bool], ...] = (
+        lambda old, new: old == new,
+        lambda old, new: bool(old[0]) and old[0] == new[0],
+        lambda old, new: old[1] == new[1] and _alike(old[0] or "", new[0] or ""),
+    )
+    found: dict[int, int] = {}
+    for test in same:  # whoever did not change is found first, so that nobody else takes the place
+        for i, old in enumerate(before):
+            free = [j for j, new in enumerate(after) if j not in found.values() and test(old, new)]
+            if i not in found and free:
+                found[i] = min(free, key=lambda j: abs(j - i))
+    return found
+
+
+def follow_dependents(interview: Mapping[str, Any], before: Sequence[tuple[str | None, Any]],
+                      after: Sequence[tuple[str | None, Any]]) -> dict[str, Any]:
+    """The questionnaire file after a change of the list of dependents, given by name and date of birth. The answers name
+    a person by the place in the list ("dependent_1"). They move with the person, stay when a name or a date is put right,
+    and go with whoever is no longer on the list. So do those that only the paper asks (:mod:`taxfill_core.paper_questions`).
+    Whether the list is that of the filed return is open again once somebody joined or left it."""
+    places = _new_places(before, after)
+    same_people = len(places) == len(before) == len(after)
+
+    def moved(key: str) -> str | None:
+        person, _, question = key.partition(".")
+        if key == "taxpayer.dependents_changed" and not same_people:
+            return None
+        if not person.startswith("dependent_"):
+            return key
+        place = places.get(int(person.removeprefix("dependent_")) - 1)
+        return None if place is None else f"dependent_{place + 1}.{question}"
 
     out = dict(interview)
     for name in ("return_answers", "paper_answers"):
         if out.get(name):
-            out[name] = {k: v for k, v in out[name].items() if stays(k)}
+            out[name] = {new: v for k, v in out[name].items() if (new := moved(k)) is not None}
     for name in ("unknown", "paper_by_hand"):
         if out.get(name):
-            out[name] = [k for k in out[name] if stays(k)]
+            out[name] = [new for k in out[name] if (new := moved(k)) is not None]
     return out
 
 
@@ -154,13 +208,22 @@ class _Asked:
         self.given: CheckupFacts = known_facts(ws, today=today)
         self.stored: dict[str, Any] = dict(self.interview.get("return_answers") or {})
         joint = residence.joint_return(self.given.residency, self.given.spouse, self.given.first_year_choice)
-        residency = self.given.residency
-        allowed = allowed_statuses(self.profile, self.year, joint, residency is not None and residency.status != "resident")
-        self.statuses = [] if isinstance(allowed, str) else list(allowed)  # what is offered as the filing status
+        self.statuses = list(self.given.open_statuses)  # what is offered as the filing status
         self.claimed = _claims_sent(ws) if sent else frozenset()
         self.joint: Any = {"needs_choice": "joint_return_needs_choice", "not_open": "joint_return_not_open"}.get(joint or "")
+        household = self.profile.household
+        status = household.filing_status if household is not None else None
+        if self.statuses and "head_of_household" not in self.statuses and status is not None and status.value == "head_of_household" and (
+                residence.married_for_year(self.profile, self.year)):
+            self.joint = "head_of_household_not_open"
+        self.widowed_now = bool(
+            household is not None and household.marital_status is not None and household.marital_status.value == "widowed"
+            and household.spouse_death_year is not None and household.spouse_death_year.value == self.year)
+        self.together = household is not None and household.filing_status is not None and (
+            household.filing_status.value == "married_filing_jointly")
         self.unknown: list[str] = list(self.interview.get("unknown") or [])
         self.documents = set(ws.entered_ids())
+        self.listed = people_on_list(self.profile, self.interview, self.year)
         self.found: dict[str, ReturnQuestion] = {}
         self._collect()
 
@@ -170,7 +233,7 @@ class _Asked:
             named = person.split("+")
             return len(named) == (2 if id_ in ABOUT_PAIRS else 1) and set(named) <= self.documents
         household = self.profile.household
-        people = {"taxpayer"} | ({"spouse"} if _married_for_year(self.profile, self.year) else set()) | {
+        people = {"taxpayer"} | ({"spouse"} if residence.married_for_year(self.profile, self.year) else set()) | {
             f"dependent_{i + 1}" for i in range(len(household.dependents) if household is not None else 0)}
         return person in people
 
@@ -201,9 +264,23 @@ class _Asked:
             value=value, needed=needed and state != "unknown", treaty=self.treaty() if question.id in _TREATY else None,
             documents=person.split("+") if question.id in ABOUT_DOCUMENTS else [],
             note=more.pop("note", None) or (
-                self.joint if question is FILING_STATUS and _married_for_year(self.profile, self.year) else None),
+                self.joint if question is FILING_STATUS and residence.married_for_year(self.profile, self.year) else None),
+            variant=self.variant(question.id, person),
+            amount=f"{people.income_limit(self.year)}.00" if question.id == "income_under_limit" else None,
             year=more.pop("year", None) or (self.arrival_year() if question.id == _ARRIVAL else None),
             **{**({} if readable else {"problem": "answer_not_readable"}), **more})
+
+    def variant(self, id_: str, person: str) -> Any:
+        if self.widowed_now and (id_ == "resident_all_year" or (person, id_) == ("spouse", "blind")):
+            return "until_death"
+        if id_ in OF_BOTH | OF_A_COUPLE and self.together:
+            return "joint"
+        found = next((p for p in self.listed if p.key == person), None)
+        if found is not None and id_ == "can_be_claimed":
+            return found.claim or None
+        if found is not None and id_ == "lived_all_year" and found.relation in ("child", "stepchild"):
+            return "own_child"  # asked for the status of a surviving spouse
+        return None
 
     def _collect(self) -> None:
         known, offered = self.known, set(self.given.offered)
@@ -226,6 +303,9 @@ class _Asked:
             offered.add(f"taxpayer.{CHOICE}")
         # Form 1040-NR cannot make the choice, so there is nothing to ask, and an older answer has no effect.
         closed = {f"taxpayer.{CHOICE}"} if self.given.choice_sent == "closed" else set()
+        # The spouse's visa rows settle it: an answer from before they were there has no effect either.
+        if residence.spouse_residency(self.profile, {**self.interview, "return_answers": {}}, self.year) is not None:
+            closed.add("spouse.resident_all_year")
         for key in (*self.given.offered, f"taxpayer.{CHOICE}", *self.stored, *self.unknown):
             person, _, id_ = key.partition(".")
             if id_ in known and key not in closed and (key in offered or key in self.stored or key in self.unknown):
@@ -235,7 +315,7 @@ class _Asked:
                         for more in _WITH_DEDUCTION:
                             self.add(known[more], person, needed=False)
                 self.add(known[id_], person, needed=False, optional=key in offered or id_ == CHOICE)
-        if _married_for_year(self.profile, self.year) and self.value("taxpayer.filing_status", FILING_STATUS)[0]:
+        if residence.married_for_year(self.profile, self.year) and self.value("taxpayer.filing_status", FILING_STATUS)[0]:
             self.add(FILING_STATUS, "taxpayer", needed=False)
 
     def _treaty_file(self) -> Any:

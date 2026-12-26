@@ -30,7 +30,7 @@ const citizenWithW2 = async (page: Page, address: string, more: Record<string, s
   await page.getByRole("button", { name: "Start: 2025 checkup" }).click();
   await expect(h1(page)).toHaveText("2025 checkup");
   for (const [question, value] of Object.entries({
-    us_status: "citizen", name: "Quillon Zyzzyva", birth_date: "1995-03-01", marital_status: "unmarried", dependents: [], home_for_relative: false,
+    us_status: "citizen", name: "Quillon Zyzzyva", birth_date: "1995-03-01", marital_status: "unmarried", dependents: [],
     marketplace_insurance: false, foreign_accounts: false, itemizable_items: "none", estimated_payments: "none", extension: "none",
     prior_year_overpayment_applied: "none", ...more,
   })) {

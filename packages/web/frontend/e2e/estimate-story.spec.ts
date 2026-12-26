@@ -289,7 +289,7 @@ for (const [language, words, locale] of LANGUAGES) {
         await child.getByLabel(t("dependents.relationship")).selectOption("child");
         await child.getByLabel(t("dependents.born")).fill(born);
         await child.getByLabel(t("dependents.has_ssn")).selectOption("yes");
-        await child.getByLabel(t("dependents.us_status")).selectOption("yes");
+        await child.getByLabel(t("dependents.us_status")).selectOption("us");
       }
       await go.pick("child_care", t("no"));
       await go.rest("TX", "1040");

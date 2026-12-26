@@ -73,6 +73,7 @@ export const results = {
     "Social Security tax above the yearly limit, withheld by several employers together",
   "about.additional_medicare_tax": "the extra Medicare tax on high pay (Additional Medicare Tax)",
   "about.net_investment_income_tax": "the extra tax on investment income (Net investment income tax)",
+  "about.business_income_deduction": "the deduction for business income and dividends of real estate funds (Form 8995)",
   "about.additional_child_tax_credit": "the additional child tax credit",
   "about.care_credit": "the credit for child and dependent care",
   "about.earned_income_credit": "the earned income credit (EIC)",
@@ -113,6 +114,8 @@ export const results = {
   "results.first.recomputed": "Worked out again",
   "results.first.without_treaty": "Without the treaty",
   "results.first.with_treaty": "With the treaty",
+  "results.first.status_answer": "The filing status rests on this answer of yours. Please look at it again:",
+  "results.first.status_answers": "The filing status rests on these answers of yours. Please look at them again:",
   "results.first.paid": "paid",
   "results.first.refund": "refund",
   "results.first.owed": "to pay",
@@ -271,7 +274,7 @@ export const results = {
     "Nothing differs so far. Some lines of your return still wait for your look, and a difference could be there.",
   "head.parts_open": "Nothing differs so far, but a part of the return could not be compared.",
   "head.joint_statement_unknown":
-    "Did your joint return have the statement signed by both of you? Without that answer there are no new figures, because it decides which form fits.",
+    "Did this joint return, or one of an earlier year, have the statement signed by both of you? Without that answer there are no new figures, because it decides which form fits.",
   "head.joint_choice_not_covered":
     "You both chose to be treated as tax residents. TaxFill does not work out such a return.",
   "head.other_form": "You sent {filed}. By your answers, {expected} would be expected.",
@@ -325,6 +328,8 @@ export const results = {
   "head.age_or_blindness":
     "The standard deduction seems to count age 65 or blindness differently: {was} on your return, {expected} by your answers.",
   "head.itemized_on_return": "Your return itemizes deductions of {was}. The figures here use {now}.",
+  "head.itemized_over_state_tax_limit":
+    "Your return itemizes {was}. By the limit of {limit} for state and local tax, that comes to {itemized}, and the standard deduction is larger: {now}.",
   "head.standard_deduction_larger": "Your return itemizes {itemized}. The standard deduction is larger: {expected}.",
   "head.itemized_deduction_larger":
     "Your return takes the standard deduction of {standard}. Itemized deductions come to more: {expected}.",

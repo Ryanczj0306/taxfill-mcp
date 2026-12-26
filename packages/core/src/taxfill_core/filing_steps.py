@@ -164,7 +164,7 @@ STEP_CODES: dict[str, tuple[str, ...]] = {
 STEP_VALUES: dict[str, tuple[str, ...]] = {
     "people": ("taxpayer", "spouse"),
     "who": ("spouse", "child"),
-    "leave_out.what": ("correspondence", "first_return", "state_return"),
+    "leave_out.what": ("correspondence", "first_return", "state_return", "form_3520"),
     "keep_copy.what": ("return", "documents", "mailing_receipt", "payment_proof"),
     "ways": ("irs_account", "direct_pay", "card_or_wallet", "cash"),
     "look_up_address.why": ("state", "later_year", "territory"),
@@ -264,6 +264,9 @@ _CITE_FOREIGN_POSTMARK = _irs("Rev. Rul. 2002-23, I.R.B. 2002-18, p. 811: postma
                               "pub/irs-irbs/irb02-18.pdf")
 _CITE_WAIT = _irs('IRS Tax Tip 2023-47: "Taxpayers expecting a refund should not file an amended return before their '
                   'original return has processed"', "newsroom/mistakes-happen-heres-when-to-file-an-amended-return")
+_CITE_3520 = _irs(
+    'Instructions for Form 3520 (Rev. December 2025), When and Where To File, p. 3: to P.O. Box 409101, Ogden, UT 84409, for '
+    'a calendar year by April 15', "pub/irs-pdf/i3520.pdf")
 _CITE_SEPARATE = _irs('IRS Tax Tip 2018-118: "They should mail each tax year\'s Form 1040-X in separate envelopes"',
                       "newsroom/what-taxpayers-should-know-about-amending-a-tax-return")
 _CITE_CENTERS = _irs("IRS, Submission processing center street addresses for private delivery service (updated 2026-10-29)",
@@ -521,8 +524,9 @@ def _assemble(c: _Case) -> Iterator[Step]:
     if c.by_check:
         yield _step("enclose_payment", _CITE_1040V, *([order] if c.amended else []))
     yield _step("no_staples_in_corner", _CITE_CORNER, forms=[s.pack for s in (c.main, c.statement) if s is not None])
-    yield _step("leave_out", order, *([_CITE_AMEND] if c.amended else []),
-                what=["first_return", "state_return", "correspondence"] if c.amended else ["correspondence"])
+    gifts = any(note.code == "form_3520_due" for note in c.packet.notes)
+    yield _step("leave_out", order, *([_CITE_AMEND] if c.amended else []), *([_CITE_3520] if gifts else []),
+                what=[*(["first_return", "state_return"] if c.amended else []), *(["form_3520"] if gifts else []), "correspondence"])
 
 
 def _next_sheet(c: _Case, sequence: str | None) -> str | None:

@@ -155,6 +155,8 @@ export const exporting = {
   "by_hand.not_on_document": "What the form asks for and your document does not show:",
   "by_hand.statement_details": "The open lines on the statement:",
   "by_hand.schedule_eic": "Fill in Schedule EIC for your children and put it in with number {sequence} at its upper right. TaxFill does not have this form.",
+  "by_hand.form_2120":
+    "Fill in Form 2120 for each person whom several of you support: {people}. It names the others who help. Put it in with number {sequence} at its upper right, and keep the statements that they signed. TaxFill does not have this form.",
   "by_hand.care_providers": "Form 2441, Part I: who cared for your child, with address, tax ID and what you paid.",
   "by_hand.care_persons_statement": "Form 2441 has room for three people who were cared for, and you have {count}. Add a page with the others.",
   "by_hand.dependents_statement": "Add a page with the other {count} dependents. The form has room for four.",
@@ -384,6 +386,7 @@ export const exporting = {
   "step_value.leave_out.what.correspondence": "letters and other papers that nobody asked for",
   "step_value.leave_out.what.first_return": "a copy of the return you sent first",
   "step_value.leave_out.what.state_return": "your state return",
+  "step_value.leave_out.what.form_3520": "Form 3520 about the gift or inheritance from abroad, which goes by itself to P.O. Box 409101, Ogden, UT 84409",
   "step_value.keep_copy.what.return": "a copy of the signed return",
   "step_value.keep_copy.what.documents": "your documents, such as Form W-2",
   "step_value.keep_copy.what.mailing_receipt": "the receipt from the post office",

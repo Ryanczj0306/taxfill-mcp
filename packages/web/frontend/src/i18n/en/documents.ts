@@ -163,7 +163,7 @@ export const documents = {
   "box.W-2.14a.hint":
     "Copy each label and amount, with a semicolon between them. In New Jersey, write UI/WF/SWF, DI and FLI here, even if they are printed beside boxes 17 to 20. If a number follows “DI P.P. #” or “FLI P.P. #”, write that label too, without the number.",
   "box.W-2.15_state.hint":
-    "Only one state line fits here. If the paper has two, copy the first and keep the second for later. Do not add another W-2 for it: the wages would count twice.",
+    "Only one state line fits here. If the paper has two, enter the first state, and in box 16 and in box 17 the two amounts added up. Do the same with boxes 18 and 19. Do not add another W-2 for it: the wages would count twice.",
   "box.1042-S.1.hint":
     "Two digits, for example 16 for a scholarship. TaxFill works out a scholarship only if box 3a is 04, exempt by a treaty.",
   "box.1042-S.10.hint": "The tax that counts as already paid for you. It is not the same as box 7a when box 8 or 9 is filled in.",

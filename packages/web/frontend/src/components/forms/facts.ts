@@ -155,6 +155,9 @@ export function makeFacts(words: Words, view: FormsView, documents: TaxDocument[
     }
     if (op === "period_share") return undefined; // less than the sentence on the line says
     const find = (key: string) => keyOr(`about.${key}`, "line.other");
+    // The letters of the adjustments to one sale stand together in one place.
+    if (form === "f8949" && /\.row\d+\.f$/.test(number))
+      return words.sentences([...String(value).toLowerCase()].map((letter) => keyOr(`about.f8949.code.${letter}`, "line.other")).filter((key) => key !== "line.other").map((key) => t(key)));
     const row = /^dependent_\d+(\..+)$/.exec(line)?.[1];
     // Of the two boxes in row 5 of a dependent, one can be left empty.
     const alone = row === ".lived_with_you" && !cellAt(view, { form: sheet, line: `${line}_in_us` });

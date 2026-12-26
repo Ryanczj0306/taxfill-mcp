@@ -505,6 +505,29 @@ test("pay that a treaty exempts is named beside the line it is missing from", ()
   expect(facts("zh", now).called("f1040nr", "1a")).toBe(translate("zh", "line.any.1a.less_treaty"));
 });
 
+test("the letters of one sale each say what they stand for", () => {
+  const now = view("forms_compare");
+  const place = { ...now.cells.f1040![0]!, line: "long_term.1.row01.f", kind: "text" as const, value: "BW" };
+  now.sheets.push({ ...now.sheets[0]!, key: "f8949", form: "f8949" });
+  for (const language of LANGUAGES) {
+    const t = say(language);
+    const about = (value: string) => facts(language, now).about("f8949", { ...place, value });
+    expect(about("B")).toBe(t("about.f8949.code.b"));
+    expect(about("BW")).toContain(t("about.f8949.code.b"));
+    expect(about("BW")).toContain(t("about.f8949.code.w"));
+  }
+});
+
+test("a Form 2120 names the people it is for, and where it goes", () => {
+  const dependents = [{ name: "Wrenna" }, { name: "Odalric" }];
+  for (const language of LANGUAGES) {
+    const words = makeWords(say(language), language, { id: "r_1", year: 2025, documents: [], interview: { questions: [{ id: "dependents", value: dependents }], conclusion: {} } as never });
+    const said = words.say("by_hand", { code: "form_2120", params: { people: ["dependent_1", "dependent_2"], sequence: "114" } });
+    for (const part of ["Wrenna", "Odalric", "114"]) expect(said).toContain(part);
+    expect(said).not.toContain("dependent_");
+  }
+});
+
 test("every empty place for something personal has a name of its own", () => {
   for (const language of LANGUAGES) for (const name of VIEWS) {
     const now = view(name);

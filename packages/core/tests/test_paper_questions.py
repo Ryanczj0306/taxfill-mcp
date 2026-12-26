@@ -15,7 +15,7 @@ from taxfill_core.paper_questions import (
     read_paper_answer,
     save_paper_answer,
 )
-from taxfill_core.return_answers import ReturnAnswerError, questions_revision, save_return_answer, without_dependents
+from taxfill_core.return_answers import ReturnAnswerError, follow_dependents, questions_revision, save_return_answer
 from taxfill_core.workspace import Workspace, WorkspaceConflictError
 
 PLACE = {"name": "Example College", "address": "1 College Road, Springfield, IL 62704-1234", "phone": "+1 (217) 555-0101"}
@@ -184,14 +184,28 @@ def test_nothing_of_it_reaches_the_calculator(ws):
     assert (after.facts, after.problems) == (before.facts, [])
 
 
-def test_another_list_of_dependents_clears_what_was_said_of_them(ws):
+def test_what_was_said_of_a_dependent_goes_where_the_dependent_goes(ws):
     save(ws, "full_time_student", True, person="dependent_1")
     save(ws, "permanently_disabled", state="by_hand", person="dependent_2")
     save(ws, "dependents_changed", True)
     kept = save(ws, "presidential_fund", True)
     assert len(kept.answers) == 3 and len(kept.by_hand) == 1
-    ws.save_answers(interview=without_dependents(ws.load_interview()))
-    assert load_paper(ws) == PaperAnswers(answers={"taxpayer.presidential_fund": True})
+    interview, ann, ben = ws.load_interview(), ("Ann", "2015-05-05"), ("Ben", "2017-07-07")
+
+    def after(*people):
+        ws.save_answers(interview=follow_dependents(interview, [ann, ben], people))
+        return load_paper(ws)
+
+    fund = {"taxpayer.presidential_fund": True}
+    assert after(("Anne", ann[1]), ben) == kept  # a name that is put right
+    same = fund | {"taxpayer.dependents_changed": True}
+    assert after(ben, ann) == PaperAnswers(
+        answers=same | {"dependent_2.full_time_student": True}, by_hand=["dependent_1.permanently_disabled"])
+    # Whoever left takes the answers along, and whether the list is another than on the filed return is open again.
+    assert after(ben) == PaperAnswers(answers=fund, by_hand=["dependent_1.permanently_disabled"])
+    assert after(ann, ben, ("Cem", "2020-02-02")) == PaperAnswers(
+        answers=fund | {"dependent_1.full_time_student": True}, by_hand=["dependent_2.permanently_disabled"])
+    assert after() == PaperAnswers(answers=fund)
 
 
 # ── what is open ─────────────────────────────────────────────────────────────

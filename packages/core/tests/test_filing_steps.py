@@ -288,6 +288,10 @@ def test_an_amended_return_has_only_the_copies_behind_a_change():
 def test_what_stays_out_of_the_envelope():
     assert one(steps(SINGLE), "leave_out").params == {"what": ["correspondence"]}
     assert one(steps(AMENDED), "leave_out").params == {"what": ["first_return", "state_return", "correspondence"]}
+    # Form 3520 has an address of its own: its instructions (Rev. December 2025), p. 3.
+    gift = steps(SINGLE.model_copy(update={"notes": [Note(code="form_3520_due")]}))
+    assert one(gift, "leave_out").params == {"what": ["form_3520", "correspondence"]}
+    assert "P.O. Box 409101, Ogden, UT 84409" in one(gift, "leave_out").citations[-1].source
     # The box "Do not write or staple in this space" is on Forms 1040 and 1040-NR, not on Form 1040-X.
     assert one(steps(ARRIVAL), "no_staples_in_corner").params == {"forms": ["f1040", "f1040nr"]}
     assert one(steps(AMENDED_NR), "no_staples_in_corner").params == {"forms": ["f1040nr"]}
@@ -1065,6 +1069,7 @@ def everything():
     yield steps(estimate("paystub"), Outcome(kind="owed", amount=1000))
     yield steps(with_papers(SINGLE.model_copy(update={"by_hand": [
         *SINGLE.by_hand, ByHand(code="write_words", at=[CellAt(sheet="f1040", line="1a")])]}), birth_date=date(2015, 1, 1)))
+    yield steps(SINGLE.model_copy(update={"notes": [Note(code="form_3520_due")]}))
     yield steps(corrected("1040", AMENDED_NR.sheets))
     yield steps(SINGLE, stamp=["check_failed", "not_checked", "question_open", "by_hand_open"])
     more = [SINGLE.model_copy(update={"goal": goal}) for goal in ("compare", "estimate")]

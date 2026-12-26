@@ -23,14 +23,12 @@ from typing_extensions import TypedDict
 from taxfill_core.entered_documents import _plain, looks_like_tax_id
 from taxfill_core.intake import (
     _mentions_1095a,
-    _mentions_1099div,
     _mentions_dependent_care,
     _mentions_foreign_account,
     _mentions_w2,
 )
 from taxfill_core.presence import presence_years
 from taxfill_core.schemas.profile import Profile
-from taxfill_core.w2_codes import parse_box12
 from taxfill_web.countries import COUNTRIES, code_of
 from taxfill_web.errors import ApiError
 
@@ -463,6 +461,7 @@ def _write_first_day(f: Facts, p: Person, value: Any) -> None:
 
 
 # ── household ────────────────────────────────────────────────────────────────
+US_OF_DEPENDENT = ("us", "canada_mexico", "no")
 RELATIONSHIPS = ("child", "stepchild", "foster_child", "grandchild", "sibling", "parent", "grandparent", "other_relative",
                  "other")
 
@@ -472,12 +471,12 @@ def married(f: Facts) -> bool:
 
 
 def _died_in_year(f: Facts) -> bool:
-    return f.value("household", "marital_status") == "widowed" and f.value("household", "spouse_death_year") == f.year
+    return f.value("household", "marital_status") == "widowed" and (f.value("household", "spouse_death_year") or 0) >= f.year
 
 
 def _spouse_age(f: Facts, p: Person) -> bool:
-    """The spouse's birth date decides something on a joint return, also of the year the spouse died in, and on a separate
-    return when the spouse had no income: the calculator's own question, answered on another page."""
+    """The spouse's birth date decides something on a joint return, also of the year the spouse died in, and on a return
+    without the spouse when the spouse had no income: the calculator's own question, answered on another page."""
     if not (married(f) or _died_in_year(f)):
         return False
     told = (f.extra.model_extra or {}).get("return_answers") or {}
@@ -485,17 +484,18 @@ def _spouse_age(f: Facts, p: Person) -> bool:
             or told.get("taxpayer.spouse_no_income_not_filing") is True or bool(f.value(*at(p, "identity", "dob"))))
 
 
-def _home_for_relative(f: Facts, p: Person) -> bool:
-    """Head of household is open to the unmarried, and with a dependent also to someone widowed before the year."""
-    marital = f.value("household", "marital_status")
-    return marital == "unmarried" or (
-        marital == "widowed" and not _died_in_year(f) and bool(f.get("household", "dependents")))
-
-
 def _shown_dependent(row: Mapping[str, Any]) -> dict[str, Any]:
-    us = row.get("is_us_citizen_national_or_resident")
+    us, only = row.get("is_us_citizen_national_or_resident"), row.get("only_resident_of_canada_or_mexico")
+    # Yes without the second fact is an answer to the question as it was: both in one. It is open again.
     return {"name": row.get("name"), "relationship": row.get("relationship"), "born": row.get("dob"),
-            "has_ssn": row.get("has_ssn"), "us_status": None if us is None else "yes" if us else "no"}
+            "has_ssn": row.get("has_ssn"),
+            "us_status": "no" if us is False else None if us is None or only is None else "canada_mexico" if only else "us"}
+
+
+def dependent_notes(f: Facts) -> list[dict[str, Any]]:
+    """The rows whose yes about citizenship or residency is from when the question held two in one."""
+    return [{"code": "us_status_split", "params": {"row": i}} for i, row in enumerate(f.get("household", "dependents") or [])
+            if row.get("is_us_citizen_national_or_resident") and row.get("only_resident_of_canada_or_mexico") is None]
 
 
 def _read_dependents(f: Facts, p: Person) -> Any:
@@ -513,13 +513,18 @@ def _write_dependents(f: Facts, p: Person, value: Any) -> None:
         relationship, us = row.get("relationship"), row.get("us_status")
         if relationship is not None and relationship not in (*RELATIONSHIPS, *(r.get("relationship") for r in stored)):
             raise invalid(i, "relationship")
-        if us not in (None, "yes", "no"):
+        if us not in (None, *US_OF_DEPENDENT):
             raise invalid(i, "us_status")
+        name = _read_text(row.get("name"), i, "name")
+        # The answer from when both were one question is kept as it is until the question is answered again.
+        before = us is None and any(r.get("name") == name and _shown_dependent(r)["us_status"] is None
+                                    and r.get("is_us_citizen_national_or_resident") for r in stored)
         new.append({
-            "name": _read_text(row.get("name"), i, "name"), "relationship": relationship,
+            "name": name, "relationship": relationship,
             "dob": None if row.get("born") is None else _read_date(row["born"], i, "born", high=f.today),
             "has_ssn": None if row.get("has_ssn") is None else _read_bool(row["has_ssn"], i, "has_ssn"),
-            "is_us_citizen_national_or_resident": None if us is None else us == "yes",
+            "is_us_citizen_national_or_resident": True if before else None if us is None else us != "no",
+            "only_resident_of_canada_or_mexico": None if us in (None, "no") else us == "canada_mexico",
         })
     f.put(("household", "dependents"), _merge_rows(stored, new, ("name",)))
 
@@ -604,7 +609,7 @@ MARKERS: dict[str, tuple[str, Callable[[str], bool]]] = {
     "child_care": ("dependent care provider statement", _mentions_dependent_care),
 }
 PAYMENTS = ("itemizable_items", "estimated_payments", "extension", "prior_year_overpayment_applied", "w2_box14",
-            "hsa_coverage", "ira_basis", "employer_stock_sales", "dividend_boxes")
+            "hsa_coverage")
 
 
 def _marker(name: str) -> tuple[Callable, Callable, Callable]:
@@ -654,20 +659,18 @@ def _on_paper(f: Facts, mentions: Callable[[str], bool]) -> list[dict[str, Any]]
     return [f.papers[r["file"]][1] for r in rows]
 
 
-def reports_hsa(f: Facts) -> bool:
-    """An entered W-2 has code W in box 12."""
-    return any((p := parse_box12(boxes.get(key))) is not None and p[0] == "W"
-               for boxes in _on_paper(f, _mentions_w2) or () for key in ("12a", "12b", "12c", "12d"))
+# Asked once and for both spouses on a joint return: on file, the words name the spouse too.
+OF_BOTH = frozenset({"foreign_accounts", "itemizable_items", "estimated_payments", "extension", "prior_year_overpayment_applied"})
+
+
+def may_file_jointly(f: Facts) -> bool:
+    return f.value("household", "marital_status") == "married" or _died_in_year(f)
 
 
 def _paper_says(f: Facts, name: str) -> bool:
     """Whether the entered documents already answer this question. The form asks for every box as printed, so for these
-    three an empty box is one the paper leaves empty. With code W, the months and the kind of plan are still to ask."""
-    if name == "w2_box14":
-        return _on_paper(f, _mentions_w2) is not None
-    if name == "hsa_coverage":
-        return _on_paper(f, _mentions_w2) is not None and not reports_hsa(f)
-    return name == "dividend_boxes" and _on_paper(f, _mentions_1099div) is not None
+    two an empty box is one the paper leaves empty. Code W stops the calculation, whatever the months and the plan are."""
+    return name in ("w2_box14", "hsa_coverage") and _on_paper(f, _mentions_w2) is not None
 
 
 # ── earlier years ────────────────────────────────────────────────────────────
@@ -879,9 +882,6 @@ def _build() -> tuple[Question, ...]:
         asked_yes,
         Question("spouse_death_year", own, "household", "integer", *_leaf("household", "spouse_death_year", read=_death_year),
                  ("household.spouse_death_year",), _marital("widowed"), limits=lambda f: (f.year - 100, f.today.year)),
-        _yes("home_for_child", "household", "maintained_home_for_dependent_child",
-             "household.maintained_home_for_dependent_child", _marital("widowed")),
-        _yes("home_for_relative", "household", "hoh_qualifying_person", "household.hoh_qualifying_person", _home_for_relative),
         Question("dependents", own, "household", "dependents", _read_dependents, _write_dependents,
                  ("household.dependents", "household.dependents[].dob", "household.dependents[].has_ssn"),
                  _marital(*marital), RELATIONSHIPS,
@@ -926,7 +926,12 @@ LATER: dict[str, tuple[str, str]] = {
 }
 # Shown elsewhere than as a question: the documents page, or the conclusion itself.
 SHOWN_ELSEWHERE: dict[str, str] = {
+    "household.hoh_qualifying_person": "the calculator asks each part of the test, of whom it can concern",
+    "household.maintained_home_for_dependent_child": "the same",
     "income_documents.inventory": "the documents page",
+    "deductions_and_payments.employer_stock_sales": "the calculator asks it where shares were sold, and then for the amount",
+    "deductions_and_payments.dividend_boxes": "the boxes are typed in with the form",
+    "deductions_and_payments.ira_basis": "no return with money from an IRA is worked out",
     "residency.facts_check": "conclusion: reason codes and `missing`",
     "residency.dual_status_handoff": "conclusion: `limits`",
     "residency.dual_status_return": "conclusion: `limits`",

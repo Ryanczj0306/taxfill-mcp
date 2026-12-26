@@ -3031,7 +3031,19 @@ def _capital_gain_line_checks(
     want = min(loss, cap)
     relation = f"{sd_key}.21 == min(-{sd_key}.16, {cap})"
     status_text = "married filing separately" if status == "mfs" else f"filing status '{status}'"
-    if entered_21 == want:
+    if status == "hoh" and entered_21 == _CAPITAL_LOSS_CAP_MFS < want:
+        # IRC 1211(b)(1) halves the cap for "a married individual filing a separate return" and does not refer to section
+        # 7703, so it holds for a head of household who is still married. No box of the return says whether they are.
+        checks.append(CrossFormCheck(
+            form_key=sd_key, relation=relation, status=SKIPPED,
+            detail=(
+                f"{sd_key}: Schedule D line 21 is {entered_21} for a loss of {loss} on line 16, with head of household "
+                f"checked on {f1040.form_key} — that is the amount for somebody who is married and files without the "
+                f"spouse (IRC 1211(b)(1); IRS Pub. 550 (2025), p. 101), and {want} for somebody unmarried; the return does "
+                f"not say which, so confirm that the filer is married"
+            ),
+        ))
+    elif entered_21 == want:
         checks.append(CrossFormCheck(
             form_key=sd_key, relation=relation, status=PASS, lhs=entered_21, rhs=want,
             detail=(

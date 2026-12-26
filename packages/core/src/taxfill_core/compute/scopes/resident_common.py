@@ -16,12 +16,13 @@ from decimal import Decimal
 from typing import Any
 
 from taxfill_core.compute import credits, deductions, household, investments, resident_treaty, shared, w2
-from taxfill_core.compute.common import ANSWERS, QUESTIONS, Work
+from taxfill_core.compute.common import ANSWERS, QUESTIONS, SEPARATE, Work
 from taxfill_core.compute.shared import boxes
 from taxfill_core.compute.engine import ANY_BOX, Check, Scope, money
 from taxfill_core.compute.models import STATUS_OF_BOX, ComputedReturn, OutOfScope, Problem, ReturnFacts
 from taxfill_core.compute.scopes import resident_w2 as base
 from taxfill_core.datadir import knowledge_dir
+from taxfill_core.form_8959 import form_8959
 
 __all__ = ["SCOPE"]
 
@@ -55,7 +56,8 @@ def _start(w: Work, w2s: list[Any]) -> dict[str, Decimal]:
         w.refuse("answer_not_covered", question="marketplace_insurance", person="taxpayer")
     for item in w.need("other_items") or ():
         if item not in _ITEMS:
-            w.refuse("item_not_covered", item=item)
+            shared.refuse_item(w.check, item)
+    shared.check_state_refund(check)
     shared.check_payments(check)
     shared.check_box14_told(check, w2s)
     resident_treaty.check_treaty(check, worked=True)
@@ -101,6 +103,7 @@ def _work(facts: ReturnFacts) -> Work:
     # deductions and tax
     deductions.deduction(w, items, w2s)
     deductions.schedule_1a(w, w2s)
+    deductions.business_income(w, sold)
     deductions.itemized_limit_box(w)
     s.derive(f, "14")
     s.derive(f, "15")
@@ -137,11 +140,24 @@ def _work(facts: ReturnFacts) -> Work:
     return w
 
 
+def _medicare_status(w: Work, w2s: list[Any]) -> str:
+    """Whose threshold Form 8959 takes: $125,000 "in the case of a married taxpayer (as defined in section 7703) filing a
+    separate return", IRC 3101(b)(2)(B), and a return as head of household is a separate return (Pub. 501 (2025), p. 8). The
+    form lists $200,000 for every head of household, so the note has the difference."""
+    if w.status != "head_of_household" or sum(boxes(w2s, "5").values(), Decimal(0)) <= (
+            w.law.tax.additional_medicare_tax.thresholds[SEPARATE]) or not household.still_married(w):
+        return w.status
+    tax, printed = (form_8959(x, w.year, w2s=w2.medicare_rows(w2s)).additional_medicare_tax for x in (SEPARATE, w.status))
+    if tax != printed:
+        w.note("medicare_tax_limit_while_married", amount=tax - printed)
+    return SEPARATE
+
+
 def _other_taxes(w: Work, w2s: list[Any]) -> int:
     """Schedule 2 Part II. Returns Form 8959 line 24, the withholding it moves to Form 1040 line 25c."""
     s, two = w.s, "sched_2"
-    withheld = shared.taxes_on_wages(s, w.facts, w2s)
-    if investments.form_8960(s, w.status, w.year) and s.amount("sched_a", "5a"):
+    withheld = shared.taxes_on_wages(s, w.facts, w2s, _medicare_status(w, w2s))
+    if investments.form_8960(s, w.status, w.year, w) and s.amount("sched_a", "5a"):
         w.note("niit_state_tax_not_deducted")  # Form 8960 line 9b, by a method the person chooses
     if two in s.forms:
         s.derive(two, "21")
@@ -176,6 +192,7 @@ def _finish(w: Work) -> ComputedReturn:
     w.notes += shared.underpayment_notes(s, f, outcome)
     if told := resident_treaty.treaty_note(w.facts):
         w.note(told)
+    w.notes += shared.item_notes(w.facts)
     return ComputedReturn(
         year=w.year, form="1040", filing_status=w.status, scope_id=SCOPE.id, forms=s.forms, boxes=s.boxes, entries=w.entries,
         not_due=s.not_due, notes=w.notes, outcome=outcome)
@@ -213,7 +230,7 @@ SCOPE = Scope(
     id="resident_common", order=20, matches=_matches, check=_check, compute=_compute,
     documents={
         "W-2": w2.BOXES | {"7", "10", "14b"}, "1095-B": ANY_BOX, "1095-C": ANY_BOX, "paystub": ANY_BOX, **investments.DOCUMENTS,
-        "1098-E": frozenset({"lender_name", "1"}), "1098-T": frozenset({"filer_name", "1", "5", "7"}),
+        **shared.INFORMING, "1099-G": frozenset({"payer_name", "2"}), "1098-E": frozenset({"lender_name", "1"}), "1098-T": frozenset({"filer_name", "1", "5", "7"}),
     },
-    answers=base.SCOPE.answers | ANSWERS | {"child_care"}, questions=QUESTIONS,
+    answers=base.SCOPE.answers | ANSWERS | {"child_care", "sold_employer_stock", "stock_pay_not_in_cost", "loan_in_own_name"}, questions=QUESTIONS,
 )

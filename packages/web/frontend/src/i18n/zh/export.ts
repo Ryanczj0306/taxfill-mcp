@@ -152,6 +152,8 @@ export const exporting: Record<keyof typeof english, string> = {
   "by_hand.not_on_document": "表格要求填写，但你的税务文件上没有的内容：",
   "by_hand.statement_details": "声明里空着的几行：",
   "by_hand.schedule_eic": "为孩子填写 Schedule EIC，按它右上角的序号 {sequence} 放进去。TaxFill 没有这张表。",
+  "by_hand.form_2120":
+    "几个人一起供养的每个人，都要填一张 Form 2120：{people}。表上写明一起供养的其他人。按它右上角的序号 {sequence} 放进去，他们签过字的声明自己留着。TaxFill 没有这张表。",
   "by_hand.care_providers": "Form 2441 第一部分：谁照看了孩子，对方的地址、税号，以及你付了多少钱。",
   "by_hand.care_persons_statement": "Form 2441 只够写三个被照看的人，而你有 {count} 个。请附一页，写上其余的人。",
   "by_hand.dependents_statement": "表格只够写四个受抚养人。请附一页，写上另外 {count} 个人。",
@@ -363,6 +365,7 @@ export const exporting: Record<keyof typeof english, string> = {
   "step_value.leave_out.what.correspondence": "没有要求附上的信件和其他材料",
   "step_value.leave_out.what.first_return": "第一次提交的报税表的复印件",
   "step_value.leave_out.what.state_return": "州税报税表",
+  "step_value.leave_out.what.form_3520": "申报境外赠与或遗产的 Form 3520，它要单独寄到 P.O. Box 409101, Ogden, UT 84409",
   "step_value.keep_copy.what.return": "签好名的报税表的复印件",
   "step_value.keep_copy.what.documents": "你的税务文件，比如 Form W-2",
   "step_value.keep_copy.what.mailing_receipt": "邮局的回执",

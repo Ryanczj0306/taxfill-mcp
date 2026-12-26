@@ -8,6 +8,7 @@ export const returnQuestions: Record<keyof typeof english, string> = {
   "q.blind.prompt.running": "到 {year} 年 12 月 31 日那天，你会算失明吗？",
   "q.blind.prompt.spouse": "{year} 年 12 月 31 日那天，你的配偶是否失明？",
   "q.blind.prompt.spouse.running": "到 {year} 年 12 月 31 日那天，你的配偶会算失明吗？",
+  "q.blind.prompt.until_death": "你的配偶去世那天是否失明？",
   "q.blind.help":
     "税法上的失明也包括视力很差的情况：戴眼镜后，较好的那只眼睛不超过 20/200，或者视野不超过 20 度。需要医生的证明。",
   "q.blind.why": "失明的人，标准扣除（Standard deduction）会多一些。标准扣除就是不用交税的那部分收入。",
@@ -15,7 +16,9 @@ export const returnQuestions: Record<keyof typeof english, string> = {
   "q.claimed_as_dependent.prompt": "{year} 年，别人（比如父母）能不能把你报成受抚养人（Dependent）？",
   "q.claimed_as_dependent.prompt.spouse": "{year} 年，别人能不能把你的配偶报成受抚养人（Dependent）？",
   "q.claimed_as_dependent.help":
-    "受抚养人就是靠别人供养的人。这里问的是“能不能”，就算对方没有这么报也算。常见的情况是：父母在美国报税，并且负担了学生一半以上的开销。",
+    "受抚养人就是靠别人供养的人。这里问的是“能不能”，就算对方没有这么报也算。如果你不到 19 岁，或者不到 24 岁而且是全日制学生，和父母同住，自己的钱负担的开销不超过一半，那么在美国报税的父母一般可以申报你。在外地上学的时间也算和父母同住。奖学金不算你自己的钱。不确定就问问他们。",
+  "q.claimed_as_dependent.help.joint":
+    "夫妻合报时，通常选“否”。只有当你们合报只是为了退回预扣的税，而且分开报时谁都不用交税，才可能选“是”，比如两个人都是由父母供养的学生。",
   "q.claimed_as_dependent.why": "能被别人报成受抚养人的人，标准扣除可能更少，有些抵免也不能用。",
   "q.claimed_on_another_return.name": "别人有没有真的这样报",
   "q.claimed_on_another_return.prompt": "有没有人真的在 {year} 年的报税表上把你列为受抚养人？",
@@ -47,7 +50,7 @@ export const returnQuestions: Record<keyof typeof english, string> = {
     "{year} 年里，你的配偶有没有至少五个月（每个月只要有一部分时间就算）是全日制学生？",
   "q.full_time_student.prompt.dependent":
     "{year} 年里，{name}有没有至少五个月（每个月只要有一部分时间就算）是全日制学生？",
-  "q.full_time_student.help": "怎样算全日制由学校规定。这几个月不需要连续。",
+  "q.full_time_student.help": "怎样算全日制由学校规定。这几个月不需要连续。只在网上授课的学校、函授学校和在职培训不算。",
   "q.full_time_student.why": "有些抵免，以及针对年轻人的特别税务规则，要看这一点。",
   "q.main_home_in_us.name": "主要住处",
   "q.main_home_in_us.prompt": "{year} 年有没有一半以上的时间，你的主要住处在美国？",
@@ -73,6 +76,11 @@ export const returnQuestions: Record<keyof typeof english, string> = {
   "q.eic_child_of_another.help":
     "如果你比那个人年轻，{year} 年有一半以上的时间和对方一起住在美国，而且不满 19 岁（全日制学生不满 24 岁），就选“是”。其他情况一般选“否”。",
   "q.eic_child_of_another.why": "算作别人孩子的人，不能用这项抵免。",
+  "q.eic_other_has_to_file.name": "对方要不要报税",
+  "q.eic_other_has_to_file.prompt": "把你算作孩子的那个人，{year} 年必须报税吗？",
+  "q.eic_other_has_to_file.help":
+    "如果对方因为别的原因报了税，也选“是”。如果对方不需要报税，而且没有报，或者只是为了退回预扣或预缴的税才报，就选“否”。",
+  "q.eic_other_has_to_file.why": "如果对方不需要报税，你仍然可以用这项抵免。",
   "q.eic_disallowed_before.name": "以前被拒绝过低收入抵免",
   "q.eic_disallowed_before.prompt": "国税局（IRS）有没有减少或拒绝过你的低收入工作者抵免（EIC）？",
   "q.eic_disallowed_before.help": "如果只是报税表上算错了数，或者后来又重新获准用过这项抵免，就选“否”。",
@@ -100,6 +108,7 @@ export const returnQuestions: Record<keyof typeof english, string> = {
   // The couple
   "q.resident_all_year.name": "配偶的税务居民身份",
   "q.resident_all_year.prompt": "{year} 年全年，你的配偶都是美国公民或美国税务居民吗？",
+  "q.resident_all_year.prompt.until_death": "从 {year} 年初到去世那天，你的配偶一直是美国公民或美国税务居民吗？",
   "q.resident_all_year.help":
     "税务居民就是和公民一样报税的人：有绿卡，或者在美国待的天数够多。如果配偶在这一年里来美国、离开美国或换过身份，答案可能是“否”。",
   "q.resident_all_year.why": "如果配偶这一年有一段时间是非税务居民，合报需要作一项特别的选择。TaxFill 不计算这种情况。",
@@ -110,8 +119,8 @@ export const returnQuestions: Record<keyof typeof english, string> = {
   "q.spouse_itemizes.name": "配偶用哪种扣除",
   "q.spouse_itemizes.prompt": "你的配偶单独报 {year} 年的税时，用的是分项扣除（Itemized deductions）吗？",
   "q.spouse_itemizes.help":
-    "分项扣除就是把州税、捐款等支出一项一项列出来，代替标准扣除。配偶的报税表里如果有 Schedule A，就选“是”。",
-  "q.spouse_itemizes.why": "夫妻分报时，只要一方用分项扣除，另一方就不能用标准扣除。",
+    "分项扣除就是把州税、捐款等支出一项一项列出来，代替标准扣除。配偶的报税表里如果有 Schedule A，就选“是”，Form 1040-NR 也一样。配偶如果不用报美国的税，就选“否”。",
+  "q.spouse_itemizes.why": "夫妻没有合报时，只要一方用分项扣除，另一方就不能用标准扣除。",
   "q.community_property_state.name": "夫妻共同财产州",
   "q.community_property_state.prompt":
     "{year} 年已婚期间，你有没有住在实行夫妻共同财产制的州（Community property state）？",
@@ -120,18 +129,100 @@ export const returnQuestions: Record<keyof typeof english, string> = {
   "q.community_property_state.why": "在这些州，夫妻分报时，双方可能要各自申报对方工资的一半。",
   "q.spouse_no_income_not_filing.name": "没有收入的配偶",
   "q.spouse_no_income_not_filing.prompt": "你的配偶 {year} 年是不是既没有收入，也没有报 {year} 年的税？",
+  "q.spouse_no_income_not_filing.help":
+    "如果你的配偶全年都是非税务居民，只算来自美国的收入。在其他国家工作的工资不算。",
   "q.spouse_no_income_not_filing.why": "如果是这样，配偶的年龄或失明可以让你自己的标准扣除多一些。",
   "q.separated_from_spouse.name": "分开居住",
   "q.separated_from_spouse.prompt":
     "{year} 年的最后六个月，你和配偶是不是一直分开住？或者已经依法分居，而且年底时没有住在一起？",
   "q.separated_from_spouse.why": "夫妻分报时，有些抵免只有分开住的人才能用。",
+  "q.apart_last_six_months.name": "这一年的最后六个月",
+  "q.apart_last_six_months.prompt": "{year} 年的最后六个月，你的配偶是不是一直住在别处，没有和你同住？",
+  "q.apart_last_six_months.help": "如果配偶只是暂时离开，比如出差、上学、看病或旅行，之后还会回来，请选“否”。",
+  "q.apart_last_six_months.why": "配偶不住在家里时，已婚的父母在某些规则下可以算未婚。",
+  "q.paid_home_cost.name": "家里的开支",
+  "q.paid_home_cost.prompt": "{year} 年，你家一半以上的开支是由你承担的吗？",
+  "q.paid_home_cost.prompt.dependent": "{year} 年全年，{name}自己的主要住处一半以上的开支是由你承担的吗？",
+  "q.paid_home_cost.help":
+    "开支包括房租或房贷利息、房产税、保险、维修、水电和在家吃饭的费用。政府补助的钱算别人出的。衣服、上学、看病和度假的费用不算。",
+  "q.paid_home_cost.help.dependent":
+    "住在养老院也可以算。开支包括房租或房贷利息、房产税、保险、维修、水电和在那里吃饭的费用。如果{name}在 {year} 年去世，只算到那时为止。",
+  "q.paid_home_cost.why":
+    "它决定你能不能用“户主”（Head of household）这种报税身份；配偶去世后，还决定能不能用“符合条件的丧偶者”（Qualifying surviving spouse）。如果你和配偶分开住，它还决定你在某些规则下能不能算未婚。",
+  "q.spouse_died_on.name": "配偶去世的日期",
+  "q.spouse_died_on.prompt": "你的配偶是哪一天去世的？",
+  "q.spouse_died_on.help": "你配偶的生日在同一年。只有去世前已经满了某个年龄，才能按那个年龄算。",
+  "q.spouse_died_on.why": "有些扣除和抵免要到一定年龄才有。",
+  "q.joint_return_was_open.name": "配偶去世的那一年",
+  "q.joint_return_was_open.prompt": "配偶去世的那一年，你本来可以和配偶合报吗？",
+  "q.joint_return_was_open.help":
+    "当时有没有真的合报并不重要。如果那一年到去世为止，你们两人一直是美国公民或税务居民，而且你当年没有再婚，通常选“是”。",
+  "q.joint_return_was_open.why": "“符合条件的丧偶者”（Qualifying surviving spouse）这种报税身份要求这一点。",
 
   // People who depend on you
   "q.can_be_claimed.name": "能不能报成受抚养人",
-  "q.can_be_claimed.prompt": "{year} 年，你能不能把{name}报成你的受抚养人（Dependent）？",
+  "q.can_be_claimed.prompt": "{year} 年，是不是可以由你把{name}报成受抚养人（Dependent）？",
   "q.can_be_claimed.help":
-    "主要条件是：{name}一半以上的开销由你负担（和你同住的孩子，只要没有自己负担一半以上就行）；{name}是美国公民或税务居民，或者住在加拿大或墨西哥；而且没有别人把{name}报成受抚养人。全部条件见 Form 1040 填表说明里的“Who Qualifies as Your Dependent”。",
-  "q.can_be_claimed.why": "只有符合条件的人才能带来抵免。",
+    "由谁来报{name}，要看规则，不是谁先报就算谁的。这里不用考虑身份、收入和由谁供养，需要时会另外问。",
+  "q.can_be_claimed.help.own_child":
+    "通常选“是”，因为{name}在 {year} 年有一半以上的时间和你同住。别人已经报了{name}，并不能决定什么。只有下面几种情况才选“否”：你给另一位家长签了 Form 8332；另一位家长优先；或者你把{name}让给同住的亲属来报。只有两个人都报了{name}，而且{name}和对方同住的时间更长，或者时间一样长但对方的收入（AGI）更高，另一位家长才优先。",
+  "q.can_be_claimed.help.other_child":
+    "如果{name}在 {year} 年有一半以上的时间和自己的父亲或母亲同住，而且这位家长报了{name}，就由这位家长优先。如果这样的家长没有报{name}，而你的收入（AGI）比这位家长高，就可以由你来报。如果还有别的亲属也和{name}同住了这么久，你的收入也要比他们高。没有这样的人，就选“是”。",
+  "q.can_be_claimed.help.elsewhere":
+    "如果和{name}同住的那位家长给你签了 Form 8332，请选“是”。如果这一年的大部分时间里，和{name}同住的人都不在美国报税，而且{name}一半以上的开销由你负担，也选“是”。其他情况选“否”。",
+  "q.can_be_claimed.help.relative":
+    "通常选“是”。如果{name}算作别人的孩子，而那个人要报税（不只是为了退回预扣的税），请选“否”：也就是不到 19 岁、不到 24 岁的全日制学生，或者残疾的人，并且和父母、祖父母、兄弟姐妹或叔伯姑舅姨同住。如果{name}和自己的配偶合报，也选“否”。别人已经报了{name}，并不能决定什么。",
+  "q.can_be_claimed.why": "同一个人只能列在一份报税表上。",
+  "q.relation.option.aunt_uncle_or_in_law": "叔伯姑舅姨、继父母或姻亲",
+  "q.relation.option.aunt_uncle_or_in_law.hint": "姻亲指配偶的父母和兄弟姐妹、女婿、儿媳等",
+  "q.relation.option.distant_relative": "堂表亲或其他亲属",
+  "q.lived_all_year.name": "全年和你同住",
+  "q.lived_all_year.prompt": "{year} 年全年，{name}都住在你家吗？",
+  "q.lived_all_year.help": "在外上学、住院或度假的时间，都算住在家里。如果{name}是在 {year} 年出生、被收养或去世的，或者是在 {year} 年作为寄养子女或待收养的孩子安置到你家的，只看从那时起或到那时为止的时间。其他人年中才搬来或搬走的，不算全年。",
+  "q.lived_all_year.why": "不是近亲的人，要全年和你同住，才能算受抚养人。",
+  "q.lived_all_year.why.own_child":
+    "“符合条件的丧偶者”（Qualifying surviving spouse）这种报税身份可以用夫妻合报的税率，但要求孩子全年和你同住。",
+  "q.placed_by_agency.name": "寄养的方式",
+  "q.placed_by_agency.prompt": "{name}是由机构或法院安置到你家的吗？",
+  "q.placed_by_agency.help": "如果只是孩子的父母自己托你照顾，报税时不算寄养子女。",
+  "q.placed_by_agency.why": "只有正式安置到你家的寄养子女，才和亲生子女一样算。",
+  "q.supports_self.name": "孩子靠谁供养",
+  "q.supports_self.prompt": "{year} 年，{name}自己负担了自己一半以上的开销吗？",
+  "q.supports_self.help": "开销包括吃饭、住房、衣服、上学、看病等。奖学金不算孩子自己出的钱。",
+  "q.supports_self.why": "自己负担大部分开销的人，不算“符合条件的孩子”（Qualifying child）。",
+  "q.joint_return.name": "和配偶合报",
+  "q.joint_return.prompt": "{year} 年，{name}有没有和自己的配偶一起合报？",
+  "q.joint_return.help": "没有结婚的，选“否”。如果两个人只是为了退回预扣的税才报，而且分开报时谁都不用交税，也选“否”。",
+  "q.joint_return.why": "和配偶合报的人，通常不能算受抚养人。",
+  "q.income_under_limit.name": "本人收入低于上限",
+  "q.income_under_limit.prompt": "{year} 年，{name}本人的收入低于 {limit} 吗？",
+  "q.income_under_limit.help":
+    "所有不免税的收入都要算，比如工资、利息、房租，以及养老金里要交税的部分。社会安全福利金很多时候不用算。",
+  "q.income_under_limit.why": "除了你自己的“符合条件的孩子”，受抚养人的收入必须低于这个数。",
+  "q.paid_most_support.name": "这个人靠谁供养",
+  "q.paid_most_support.prompt": "{year} 年，{name}一半以上的开销是由你负担的吗？",
+  "q.paid_most_support.help":
+    "开销包括吃饭、住房、衣服、看病等。{name}自己出的钱、别人和政府给的帮助，也都要算进总数。如果几个人一起供养，谁都没有超过一半，就选“否”，接下来会问到这种情况。",
+  "q.paid_most_support.why": "除了你自己的“符合条件的孩子”，受抚养人要主要靠你供养。",
+  "q.multiple_support.name": "和别人一起供养",
+  "q.multiple_support.prompt": "{year} 年，{name}是不是由你们几个人一起供养，而且其他人书面同意由你来报{name}？",
+  "q.multiple_support.help":
+    "下面几点都符合才选“是”：你们加起来负担了一半以上的开销，没有人单独负担超过一半，而且你负担了 10% 以上。其他负担超过 10%、本来也可以报{name}的人，都要签字说明自己不报。报税时要附上 Form 2120。",
+  "q.multiple_support.why": "这样{name}可以算你的受抚养人，但不能让你用“户主”（Head of household）身份。",
+  "q.released_to_other_parent.name": "和另一位家长的约定",
+  "q.released_to_other_parent.prompt": "{year} 年，你是不是用 Form 8332 或类似的签字声明，让另一位家长申报{name}？",
+  "q.released_to_other_parent.help": "适用于已经离婚、分居，或者在这一年最后六个月一直分开住的父母。",
+  "q.released_to_other_parent.why": "这样你就不能用子女税收抵免，但孩子仍然可能算进你的报税身份和其他抵免。",
+  "q.who_comes_first.name": "孩子该由谁优先来报",
+  "q.who_comes_first.prompt": "{year} 年，为什么可以由别人来报{name}？",
+  "q.who_comes_first.help": "你没有签 Form 8332。这样的话，和你同住了半年以上的孩子，只有在下面两种情况下才能由别人来报。",
+  "q.who_comes_first.why": "如果两种情况都不是，{name}仍然算你的受抚养人，就算别人已经报了{name}也一样。",
+  "q.who_comes_first.option.other_parent_first": "另一位家长优先",
+  "q.who_comes_first.option.other_parent_first.hint":
+    "对方也报了{name}，而且{name}和对方同住的时间更长，或者时间一样长但对方的收入（AGI）比你高",
+  "q.who_comes_first.option.relative_first": "我把{name}让给亲属来报",
+  "q.who_comes_first.option.relative_first.hint": "你自己不报{name}。这位亲属和{name}同住了半年以上，收入（AGI）也比你高",
+  "q.who_comes_first.option.neither": "都不是",
   "q.relation.name": "关系",
   "q.relation.prompt": "{name}和你是什么关系？",
   "q.relation.why": "有些抵免只适用于孩子和近亲。",
@@ -144,26 +235,39 @@ export const returnQuestions: Record<keyof typeof english, string> = {
   "q.relation.option.niece_or_nephew": "兄弟姐妹的孩子",
   "q.relation.option.parent": "父母",
   "q.relation.option.grandparent": "祖父母或外祖父母",
-  "q.relation.option.other_relative": "其他亲属",
   "q.relation.option.other": "没有亲属关系",
   "q.lived_with_you.name": "和你同住",
   "q.lived_with_you.prompt": "{year} 年有没有一半以上的时间，{name}和你住在一起？",
-  "q.lived_with_you.help": "在外上学、住院或度假的时间，都算住在家里。{year} 年出生或收养的孩子，从那时开始算。",
+  "q.lived_with_you.help": "在外上学、住院或度假的时间，都算住在家里。如果是在 {year} 年出生、被收养或去世的，或者是在 {year} 年作为寄养子女或待收养的孩子安置到你家的，只看从那时起或到那时为止的时间，超过这段时间的一半就可以。",
   "q.lived_with_you.why": "大多数和孩子有关的抵免都要求这一点。",
   "q.lived_with_you_in_us.name": "在美国和你同住",
   "q.lived_with_you_in_us.prompt": "{year} 年有没有一半以上的时间，{name}是在美国和你住在一起的？",
-  "q.lived_with_you_in_us.help": "只算 50 个州和华盛顿特区。",
+  "q.lived_with_you_in_us.help":
+    "只算 50 个州和华盛顿特区。如果孩子是在 {year} 年出生、被收养或去世的，或者是在 {year} 年作为寄养子女或待收养的孩子安置到你家的，只看从那时起或到那时为止的时间。",
   "q.lived_with_you_in_us.why": "低收入工作者抵免（EIC）只算在美国和你同住的孩子。",
   "q.permanently_disabled.name": "永久残疾",
   "q.permanently_disabled.prompt": "{year} 年，{name}是否属于永久且完全残疾？",
   "q.permanently_disabled.help":
     "意思是无法从事任何有实质意义的工作，并且医生认为这种情况已经或将会持续至少一年，或者可能导致死亡。",
   "q.permanently_disabled.why": "这种情况下，对孩子的年龄限制不适用。",
-  "q.has_itin_or_atin.name": "受抚养人的报税号码",
-  "q.has_itin_or_atin.prompt": "{name}有没有 ITIN 或 ATIN？或者在 {year} 年报税表的截止日期之前申请过？",
+  "q.has_itin_or_atin.name": "美国的报税号码",
+  "q.has_itin_or_atin.prompt": "你有没有任何一种美国的报税号码？或者在 {year} 年报税表的截止日期之前申请过？",
+  "q.has_itin_or_atin.prompt.spouse":
+    "你的配偶有没有任何一种美国的报税号码？或者在 {year} 年报税表的截止日期之前申请过？",
+  "q.has_itin_or_atin.prompt.dependent":
+    "{name}有没有任何一种美国的报税号码？或者在 {year} 年报税表的截止日期之前申请过？",
   "q.has_itin_or_atin.help":
-    "ITIN 是给不能申请社会安全号的人用的报税号码，ATIN 是给正在办理收养的孩子用的。不要在这里填写号码。",
-  "q.has_itin_or_atin.why": "没有号码，就不能为这个人申请抵免。",
+    "社会安全号（SSN）在这里都算，不能用来工作的也算。ITIN 是给不能申请社会安全号的人用的报税号码，也算；正在办理收养的孩子可以用 ATIN。不要在这里填写号码。",
+  "q.has_itin_or_atin.why": "没有号码，有些抵免就不能用。",
+  "q.home_country.name": "你的家在哪个国家",
+  "q.home_country.prompt": "不因为上学或工作来美国的时候，你的家在哪个国家？",
+  "q.home_country.help": "指你来美国之前住的、现在在税务上仍然属于的国家，不是看护照。",
+  "q.home_country.why": "非税务居民只有属于某些国家的居民，才能申报受抚养人。",
+  "q.home_country.option.canada": "加拿大",
+  "q.home_country.option.mexico": "墨西哥",
+  "q.home_country.option.korea": "韩国",
+  "q.home_country.option.india": "印度",
+  "q.home_country.option.other": "其他国家",
   "q.unlisted_child.name": "没有列出来的孩子",
   "q.unlisted_child.prompt": "{year} 年有没有孩子和你同住超过半年，但没有列在你的受抚养人里？",
   "q.unlisted_child.help": "比如由另一位家长申报的孩子。",
@@ -172,9 +276,22 @@ export const returnQuestions: Record<keyof typeof english, string> = {
   // What else happened in the year
   "q.other_items.name": "其他收入、支出和抵免",
   "q.other_items.prompt": "{year} 年有没有发生过下面这些事？",
+  "q.other_items.prompt.joint": "{year} 年，你或你的配偶有没有遇到过下面这些事？",
+  "q.itemized_amounts.prompt.joint": "{year} 年，下面每一项你和配偶一共付了多少？",
+  "q.estimated_tax_paid.prompt.joint": "你和配偶为 {year} 年一共预缴了多少联邦税（Estimated tax）？",
+  "q.overpayment_applied.prompt.joint": "上一年的联邦退税里，你和配偶一共留了多少给 {year} 年用？",
+  "q.extension_paid.prompt.joint": "你或你的配偶申请 {year} 年延期报税时，一共向国税局（IRS）交了多少钱？",
   "q.other_items.help": "只勾选你在这里输入的文件没有反映的情况。已经在输入的税表上的，不用再勾。",
   "q.other_items.none": "都没有",
   "q.other_items.why": "每一项都可能改变报税结果。其中一部分 TaxFill 会计算，算不了的会直接说明。",
+  "q.loan_in_own_name.name": "学生贷款是谁的",
+  "q.loan_in_own_name.prompt": "{document} 上的贷款是在你自己名下、由你负责还的吗？",
+  "q.loan_in_own_name.prompt.joint": "{document} 上的贷款是在你或你配偶名下、由你们负责还的吗？",
+  "q.loan_in_own_name.help": "和别人一起签字借的，也选“是”。如果只是孩子或其他人的贷款，你帮忙还，请选“否”。",
+  "q.loan_in_own_name.why": "只有负责还贷款的人，才能扣除利息。",
+  "q.other_items.option.student_loan_interest.hint":
+    "如果没有收到 Form 1098-E，可以把利息当作一份 1098-E 输入。贷款必须只用于大学的学习费用，借款时至少半日制就读学位项目，而且不是向亲戚或雇主借的。",
+  "q.other_items.option.interest_or_dividends.hint": "少量银行利息即使没有收到税表，也可以当作 Form 1099-INT 输入。",
   "q.other_items.option.self_employment": "自由职业、合同工、零工，或者自己做生意",
   "q.other_items.option.household_work_without_w2": "在别人家里工作拿到的报酬，但没有 W-2",
   "q.other_items.option.unreported_tips": "没有向雇主报告的小费",
@@ -182,6 +299,10 @@ export const returnQuestions: Record<keyof typeof english, string> = {
   "q.other_items.option.investment_sales": "卖过股票、基金等投资，但没有在这里输入税表",
   "q.other_items.option.digital_assets": "卖出、交换、收到或花掉过加密货币等数字资产",
   "q.other_items.option.rental_or_royalty": "租金或版税",
+  "q.other_items.option.property_sale": "卖过房子、土地或其他财产，在美国或国外都算",
+  "q.other_items.option.gift_from_abroad": "从美国以外的人那里收到赠与或遗产，合计超过 10 万美元",
+  "q.other_items.option.registered_partner":
+    "有登记的同居伴侣（Registered domestic partner），并且住在加州、内华达州或华盛顿州",
   "q.other_items.option.partnership_estate_or_trust": "来自合伙企业、S 类公司、遗产或信托的收入（Schedule K-1）",
   "q.other_items.option.unemployment": "失业救济金",
   "q.other_items.option.state_tax_refund": "州所得税的退税",
@@ -194,6 +315,7 @@ export const returnQuestions: Record<keyof typeof english, string> = {
   "q.other_items.option.alimony": "按 2019 年以前的协议付出或收到的配偶赡养费",
   "q.other_items.option.cancelled_debt": "被免除的债务",
   "q.other_items.option.foreign_income": "美国以外的收入",
+  "q.other_items.option.foreign_income.hint": "国外银行的利息也算。",
   "q.other_items.option.inmate_wages": "服刑期间工作的报酬",
   "q.other_items.option.clergy_or_church_wages": "神职人员的报酬，或教会发的工资",
   "q.other_items.option.medicaid_waiver_payments": "居家照护的 Medicaid waiver 补助",
@@ -206,7 +328,8 @@ export const returnQuestions: Record<keyof typeof english, string> = {
   "q.other_items.option.car_loan_interest": "新车贷款的利息",
   "q.other_items.option.student_loan_interest": "学生贷款的利息",
   "q.other_items.option.educator_expenses": "在中小学或幼儿园任教，自己掏钱买的教学用品",
-  "q.other_items.option.ira_contribution": "存进 IRA（自己开的退休账户）的钱",
+  "q.other_items.option.ira_contribution": "存进传统 IRA（Traditional IRA，自己开的退休账户）的钱",
+  "q.other_items.option.roth_ira_contribution": "存进 Roth IRA 的钱",
   "q.other_items.option.hsa_contribution": "自己存进医疗储蓄账户（HSA）的钱",
   "q.other_items.option.military_or_performer_expenses":
     "预备役军人、演艺人员或按次收费的政府人员的工作支出，或军人搬家的费用",
@@ -223,6 +346,15 @@ export const returnQuestions: Record<keyof typeof english, string> = {
   "q.other_items.option.first_home_credit_repayment": "偿还 2008 年的首次购房抵免",
   "q.other_items.option.incentive_stock_options": "行使了激励性股票期权（ISO）",
   "q.other_items.option.other_credit_or_tax": "其他任何抵免或税",
+  "q.itemized_refund_year.name": "州税退税对应的年份",
+  "q.itemized_refund_year.prompt": "这笔州税退税对应的那一年，你的联邦报税表用的是分项扣除吗？",
+  "q.itemized_refund_year.help":
+    "如果那年的报税表附了 Schedule A，就选“是”，报 Form 1040-NR 的人常常是这样。如果用的是标准扣除，选“否”。",
+  "q.itemized_refund_year.why": "只有以前扣除过这笔州税，退回来的钱才算收入。",
+  "q.foreign_pay_for_us_work.name": "在美国工作、国外付的报酬",
+  "q.foreign_pay_for_us_work.prompt": "这些美国以外的收入里，有没有你人在美国时工作的报酬？",
+  "q.foreign_pay_for_us_work.help": "看的是工作时你人在哪里，不看雇主或银行账户在哪里。",
+  "q.foreign_pay_for_us_work.why": "非税务居民的国外收入一般不用在美国交税，但在美国工作的报酬要算。",
 
   // Amounts behind an answer
   "q.estimated_tax_paid.name": "预缴的联邦税",
@@ -240,21 +372,25 @@ export const returnQuestions: Record<keyof typeof english, string> = {
   "q.extension_paid.why": "它算已经交过的税。",
   "q.itemized_amounts.name": "可以分项扣除的支出",
   "q.itemized_amounts.prompt": "{year} 年，下面每一项你付了多少？",
-  "q.itemized_amounts.help": "别人已经报销的钱不要算。W-2 上的州税已经算进去了，不用再填。没有的那一项就空着。",
+  "q.itemized_amounts.help": "别人已经报销给你的费用不要算。W-2 上的州税已经算进去了，不用再填。没有的那一项就空着。",
   "q.itemized_amounts.none": "都没有",
   "q.itemized_amounts.why":
     "这些加起来有可能比标准扣除更多。TaxFill 会比较两者。从 2026 年起，捐出的钱在标准扣除之外也可以扣除一部分。",
   "q.itemized_amounts.option.state_local_tax": "不在这里的 W-2 上的州和地方所得税",
+  "q.itemized_amounts.option.state_local_tax.hint":
+    "比如 {year} 年随上一年的州税表补交的税，以及交给州的预缴税。罚款、利息和消费税不算。收到过州税退税也不用减掉。",
   "q.itemized_amounts.option.real_estate_tax": "美国房产或土地的房产税",
   "q.itemized_amounts.option.personal_property_tax": "按价值每年收的汽车税等财产税",
   "q.itemized_amounts.option.mortgage_interest": "房贷利息",
   "q.itemized_amounts.option.charity": "给美国慈善机构的捐款",
+  "q.itemized_amounts.option.charity.hint":
+    "给某个人的钱（包括网上筹款）、给政党的钱、给国外组织的钱都不算。得到了回报的部分要减掉。一笔满 250 美元的，需要慈善机构的书面证明。",
   "q.itemized_amounts.option.medical": "自己付的医疗和牙科费用",
   "q.itemized_amounts.option.other": "其他可以扣除的支出",
   "q.mortgage_fully_deductible.name": "房贷的用途",
   "q.mortgage_fully_deductible.prompt": "这笔房贷是不是全部用来购买、建造或改善这套房子，而且没有超过限额？",
   "q.mortgage_fully_deductible.help":
-    "限额是贷款总共不超过 75 万美元，夫妻分报时是 37.5 万美元。2017 年 12 月 16 日以前的贷款，限额更高。",
+    "限额是贷款总共不超过 75 万美元，夫妻分报是 37.5 万美元。2017 年 12 月 16 日以前的贷款，限额更高。如果你已婚而用“户主”身份报税，也请按 37.5 万美元回答，因为法律规定，已婚而没有合报的人限额都减半。Schedule A 的说明和国税局第 936 号出版物（Publication 936）只写了夫妻分报减半。单看这句话，你的限额是 75 万美元，在这个数以内的利息都可以算。",
   "q.mortgage_fully_deductible.why": "如果不是，就只有一部分利息可以扣除，而 TaxFill 不计算这一部分。",
   "q.mortgage_insurance_premiums.name": "房贷保险",
   "q.mortgage_insurance_premiums.prompt": "{year} 年你付了多少房贷保险费（Mortgage insurance，PMI 或 MIP）？",
@@ -280,14 +416,15 @@ export const returnQuestions: Record<keyof typeof english, string> = {
     "只算通常会收小费的工作，而且只算 W-2 上写明的小费：第 7 格，从 2026 年起是第 12 格代码 TP。商家自动加在账单上的服务费不算。没有就填 0。",
   "q.qualified_tips.why": "其中一部分可以在 Schedule 1-A 上扣除。",
   "q.qualified_overtime.name": "加班费多出来的部分",
-  "q.qualified_overtime.prompt": "{year} 年加班时，你比正常时薪多拿了多少钱？",
-  "q.qualified_overtime.prompt.spouse": "{year} 年加班时，你的配偶比正常时薪多拿了多少钱？",
+  "q.qualified_overtime.prompt": "{year} 年一周工作超过 40 小时的那部分，你比正常时薪多拿了多少钱？",
+  "q.qualified_overtime.prompt.spouse": "{year} 年一周工作超过 40 小时的那部分，你的配偶比正常时薪多拿了多少钱？",
   "q.qualified_overtime.help":
-    "只算联邦法律要求多付的那“半倍”，不是全部加班费。比如平时每小时 20 美元、加班每小时 30 美元，就只算 10 美元。工资单或雇主的说明上可能有。没有就填 0。",
+    "只算一倍半工资里多付的那“半倍”，不是全部加班费。比如平时每小时 20 美元、加班每小时 30 美元，就只算 10 美元。如果是双倍工资，多出来的部分只算一半。只因为州法律或公司规定才多付的钱不算，比如一天超过 8 小时，或者周末、节假日加班。联邦加班规定是否适用于你，可以问雇主。没有就填 0。",
   "q.qualified_overtime.why": "其中一部分可以在 Schedule 1-A 上扣除。",
   "q.car_loan_interest.name": "车贷利息",
   "q.car_loan_interest.prompt": "{year} 年，你为购买在美国组装的新车付了多少贷款利息？",
-  "q.car_loan_interest.help": "贷款必须是 2024 年以后开始的，车必须是自己用的。租车（Lease）不算。从 2026 年起，利息满 600 美元的，贷款机构会寄 Form 1098-VLI，上面有这个数字。没有就填 0。",
+  "q.car_loan_interest.help":
+    "贷款必须是 2024 年以后开始的，车必须是自己用的。租车（Lease）不算。从 2026 年起，利息满 600 美元的，贷款机构会寄 Form 1098-VLI，上面有这个数字。没有就填 0。贷款要用这辆车作抵押，一般的车贷都是这样。个人信用贷款和信用卡不算。",
   "q.car_loan_interest.why": "其中一部分可以在 Schedule 1-A 上扣除。表上还要填车辆识别号（VIN）。",
   "q.traditional_ira.name": "存进传统 IRA 的钱",
   "q.traditional_ira.prompt": "你为 {year} 年往传统 IRA（Traditional IRA）里存了多少钱？",
@@ -306,13 +443,13 @@ export const returnQuestions: Record<keyof typeof english, string> = {
   "q.interest_adjustments.name": "利息的特殊情况",
   "q.interest_adjustments.prompt": "你的利息里，有没有需要调整的情况？",
   "q.interest_adjustments.help":
-    "比如：其中一部分属于别人；在两次付息之间买了债券；你卖了房子，买方在向你付利息。普通的银行利息选“否”。",
+    "比如：其中一部分属于别人；在两次付息之间买了债券，或者买入价高于债券面值；你卖了房子，买方在向你付利息。普通的银行利息选“否”。",
   "q.interest_adjustments.why": "这些金额有专门的填法，TaxFill 不支持。",
   "q.dividend_adjustments.name": "股息的特殊情况",
   "q.dividend_adjustments.prompt": "你的股息里，有没有需要调整的情况？",
   "q.dividend_adjustments.help":
-    "比如：其中一部分属于别人；或者在分红日前后，股票只持有了大约 60 天或更短。如果只是比较长期地持有股票或基金，选“否”。",
-  "q.dividend_adjustments.why": "这时 Form 1099-DIV 第 1b 格的数字可能偏高，而 TaxFill 看不出高了多少。",
+    "比如：其中一部分属于别人；在分红日前后，股票只持有了大约 60 天或更短；或者 Form 1099-DIV 的第 2b、2c 或 2d 格有金额。如果只是比较长期地持有股票或基金，这几格也是空的，选“否”。",
+  "q.dividend_adjustments.why": "这时股息要交的税可能不同，而 TaxFill 看不出差多少。",
   "q.nondividend_over_basis.name": "超过买入成本的分配",
   "q.nondividend_over_basis.prompt": "Form 1099-DIV 第 3 格的钱，历年加起来有没有超过你买这些股票的成本？",
   "q.nondividend_over_basis.help": "第 3 格相当于退回一部分本金，在成本全部退回之前不用交税。",
@@ -320,10 +457,22 @@ export const returnQuestions: Record<keyof typeof english, string> = {
   "q.sales_adjustments.name": "卖出投资的特殊情况",
   "q.sales_adjustments.prompt": "你卖出的投资，有没有什么特殊情况？",
   "q.sales_adjustments.help":
-    "如果 Form 1099-B 上的成本有错，或者没写、你也不知道当初花了多少钱，或者卖的是雇主给的股票（ESPP、RSU 或期权）、别人赠送或继承的东西、收藏品，请选“是”。做过期货、指数期权或外汇合约交易（Form 1099-B 第 8 到 11 格），也选“是”。自己买的普通股票和基金，选“否”。",
+    "如果 Form 1099-B 上的成本有错，或者没写、你也不知道当初花了多少钱，或者卖的是别人赠送或继承的东西、收藏品，请选“是”。做过期货、指数期权或外汇合约交易（Form 1099-B 第 8 到 11 格），也选“是”。自己买的普通股票和基金，以及公司给的股票，选“否”：公司给的股票会另外问。",
   "q.sales_adjustments.why": "这些情况下，表上的收益常常偏高，或者要按别的规则计税，需要自己另外计算。",
+  "q.sold_employer_stock.name": "公司给的股票",
+  "q.sold_employer_stock.prompt": "你卖出的股票里，有没有公司给的，比如 RSU、ESPP 或股票期权？",
+  "q.sold_employer_stock.prompt.joint": "你和配偶卖出的股票里，有没有公司给的，比如 RSU、ESPP 或股票期权？",
+  "q.sold_employer_stock.why": "这类股票的一部分价值已经当作工资交过税，可以算进成本，而 Form 1099-B 上常常没有写。",
+  "q.stock_pay_not_in_cost.name": "可以算进成本的工资",
+  "q.stock_pay_not_in_cost.prompt":
+    "{document} 上的股票，有多少价值已经在 W-2 上当作工资交了税，却没有算进第 1e 格的成本？",
+  "q.stock_pay_not_in_cost.help":
+    "RSU 是股票归你那天的价值；ESPP 或期权是 W-2 已经包括的折扣。券商的补充说明（Supplemental information）上一般有。如果第 1e 格已经包括了，或者这些股票不是公司给的，就填 0。",
+  "q.stock_pay_not_in_cost.why": "不算进去的话，同一笔钱会被征两次税。",
   "q.capital_loss_carryover_short.name": "以前年度的短期亏损",
   "q.capital_loss_carryover_short.prompt": "上一年有多少卖投资的短期亏损，结转到了 {year} 年？",
+  "q.capital_loss_carryover_short.prompt.joint": "上一年你和配偶一共有多少卖投资的短期亏损，结转到了 {year} 年？",
+  "q.capital_loss_carryover_long.prompt.joint": "上一年你和配偶一共有多少卖投资的长期亏损，结转到了 {year} 年？",
   "q.capital_loss_carryover_short.help":
     "短期指持有不超过一年。这个数字来自 Capital Loss Carryover Worksheet，根据上一年的 Schedule D 算出。填的时候不要加负号，没有就填 0。",
   "q.capital_loss_carryover_short.why": "它可以抵减今年的收益。",
@@ -334,6 +483,12 @@ export const returnQuestions: Record<keyof typeof english, string> = {
   "q.capital_loss_carryover_long.why": "它可以抵减今年的收益。",
   "q.foreign_account_income.name": "国外账户的收入",
   "q.foreign_account_income.prompt": "{year} 年，你在美国以外的账户有没有带来收入，而这笔收入不在你输入的税表上？",
+  "q.foreign_account_income.prompt.joint":
+    "{year} 年，你或你的配偶在美国以外的账户有没有带来收入，而这笔收入不在你输入的税表上？",
+  "q.foreign_accounts_over_10000.prompt.joint":
+    "{year} 年里，把你们两人分开来看，有没有哪一个人在美国以外的所有账户加起来，某一天超过了 1 万美元？",
+  "q.foreign_trust.prompt.joint":
+    "{year} 年，你或你的配偶有没有从美国以外的信托（Trust）拿过钱、设立过信托，或者往里面存过钱？",
   "q.foreign_account_income.help": "很少的银行利息也算。美国税务居民在全世界的收入都要在美国报税。",
   "q.foreign_account_income.why": "国外的银行一般不会寄美国税表，所以这种收入很容易漏掉。",
   "q.foreign_accounts_over_10000.name": "国外账户超过 1 万美元",
@@ -378,13 +533,31 @@ export const returnQuestions: Record<keyof typeof english, string> = {
   "q.parent_alive.why": "只有这样，才适用按父母税率交税的规则。",
 
   // School
-  "q.education_expenses.name": "自己付的学费",
-  "q.education_expenses.prompt": "{year} 年，扣掉奖学金以后，你付了多少学费和学校要求的费用？",
-  "q.education_expenses.prompt.spouse": "{year} 年，扣掉奖学金以后，为你的配偶付了多少学费和学校要求的费用？",
-  "q.education_expenses.prompt.dependent": "{year} 年，扣掉奖学金以后，为{name}付了多少学费和学校要求的费用？",
+  "q.education_expenses.name": "学费",
+  "q.education_expenses.prompt":
+    "{year} 年，扣掉奖学金以后，你的学费和学校规定必交的费用一共付了多少？你自己付的和别人替你付的都算。",
+  "q.education_expenses.prompt.spouse":
+    "{year} 年，扣掉奖学金以后，你配偶的学费和学校规定必交的费用一共付了多少？不管是谁付的都算。",
+  "q.education_expenses.prompt.dependent":
+    "{year} 年，扣掉奖学金以后，{name}的学费和学校规定必交的费用一共付了多少？不管是谁付的都算。",
   "q.education_expenses.help":
-    "用贷款付的学费也算。要减去奖学金和其他免税的资助。不包括住宿、伙食、交通和保险。Form 1098-T 可以参考，但可能和你实际付的不一样。如果减完没有剩，就填 0。",
+    "父母或别人替学生付的、用贷款付的都算。书本和用品只有必须向学校购买的才算在这里。要减去奖学金和其他免税的资助。不包括住宿、伙食、交通和保险。Form 1098-T 可以参考，但可能和实际付的不一样。如果减完没有剩，就填 0。",
   "q.education_expenses.why": "其中一部分可以变成教育抵免（Education credit）。",
+  "q.education_books.name": "书本和用品",
+  "q.education_books.prompt": "{year} 年，为你上课必需的书本和用品，在学校以外的地方一共花了多少钱？",
+  "q.education_books.prompt.spouse": "{year} 年，为你配偶上课必需的书本和用品，在学校以外的地方一共花了多少钱？",
+  "q.education_books.prompt.dependent": "{year} 年，为{name}上课必需的书本和用品，在学校以外的地方一共花了多少钱？",
+  "q.education_books.help": "电脑只有上课必须用时才算。没有就填 0。",
+  "q.education_books.why": "美国机会抵免（American opportunity credit）不管在哪里买的都算。",
+  "q.eligible_school.name": "学校的类型",
+  "q.eligible_school.prompt": "你的学校，是不是学生可以申请美国联邦助学金（Federal student aid）的大学或职业学校？",
+  "q.eligible_school.prompt.spouse":
+    "你配偶的学校，是不是学生可以申请美国联邦助学金（Federal student aid）的大学或职业学校？",
+  "q.eligible_school.prompt.dependent":
+    "{name}的学校，是不是学生可以申请美国联邦助学金（Federal student aid）的大学或职业学校？",
+  "q.eligible_school.help":
+    "看的是学校，不是学生本人能不能申请。美国经过认证的大学几乎都是，国外也有一些学校是。卖课程的公司通常不是。收到学校发的 Form 1098-T，一般就说明是。",
+  "q.eligible_school.why": "只有这类学校的费用才能带来教育抵免。",
   "q.aotc_claimed_four_years.name": "大学抵免用过几年",
   "q.aotc_claimed_four_years.prompt": "以前是不是已经有四年，为你用过美国机会抵免（American opportunity credit）？",
   "q.aotc_claimed_four_years.prompt.spouse":
@@ -395,11 +568,11 @@ export const returnQuestions: Record<keyof typeof english, string> = {
   "q.aotc_claimed_four_years.why": "每个学生最多只能用四年。",
   "q.half_time_toward_degree.name": "攻读学位",
   "q.half_time_toward_degree.prompt":
-    "{year} 年开始的学期里，你有没有至少一个学期是以半日制或以上的课量攻读学位或证书？",
+    "你有没有以半日制或以上的课量攻读学位或证书，至少一个学期？学期要在 {year} 年开始，或者在 {next} 年 3 月底以前开始而且 {year} 年就付了学费。",
   "q.half_time_toward_degree.prompt.spouse":
-    "{year} 年开始的学期里，你的配偶有没有至少一个学期是以半日制或以上的课量攻读学位或证书？",
+    "你的配偶有没有以半日制或以上的课量攻读学位或证书，至少一个学期？学期要在 {year} 年开始，或者在 {next} 年 3 月底以前开始而且 {year} 年就付了学费。",
   "q.half_time_toward_degree.prompt.dependent":
-    "{year} 年开始的学期里，{name}有没有至少一个学期是以半日制或以上的课量攻读学位或证书？",
+    "{name}有没有以半日制或以上的课量攻读学位或证书，至少一个学期？学期要在 {year} 年开始，或者在 {next} 年 3 月底以前开始而且 {year} 年就付了学费。",
   "q.half_time_toward_degree.help": "如果是半日制或以上，Form 1098-T 的第 8 格会打勾。",
   "q.half_time_toward_degree.why": "美国机会抵免要求这一点，另一项终身学习抵免（Lifetime learning credit）不要求。",
   "q.finished_four_years.name": "大学前四年",
@@ -420,6 +593,11 @@ export const returnQuestions: Record<keyof typeof english, string> = {
   "q.care_expenses.help":
     "只算为了让你能工作或找工作而付的费用：托儿所、保姆、课后班、日间夏令营。不包括幼儿园大班（Kindergarten）起的学费、过夜的夏令营，也不包括孩子满 13 岁以后的费用（无法自理的除外）。雇主付的部分不要算。没有就填 0。",
   "q.care_expenses.why": "其中一部分可以在 Form 2441 上变成抵免。",
+  "q.care_paid_to_family.name": "付给家人的照护费",
+  "q.care_paid_to_family.prompt":
+    "为照护{name}付的钱里，有多少付给了你的配偶、孩子的另一位家长、你自己未满 19 岁的孩子，或者你可以报成受抚养人的人？",
+  "q.care_paid_to_family.help": "没有付给这些人，就填 0。祖父母如果不是你的受抚养人，不算在这里。",
+  "q.care_paid_to_family.why": "付给这些人的钱不能算进抵免。",
   "q.unable_to_care_for_self.name": "生活不能自理",
   "q.unable_to_care_for_self.prompt": "{year} 年有没有一段时间，你的生活不能自理？",
   "q.unable_to_care_for_self.prompt.spouse": "{year} 年有没有一段时间，你的配偶生活不能自理？",
@@ -469,12 +647,12 @@ export const returnQuestions: Record<keyof typeof english, string> = {
   "q.treaty_exemption.option.do_not_claim.hint":
     "全部按一般规则交税，不需要证明什么。在规定的期限内，以后仍然可以通过更正申报再提出。",
   "treaty_when.CN.student":
-    "学生或培训人员一般要同时满足：来美国前是中国的税务居民；来美国只为上学或培训；学业或培训还没有结束。每年最多 5000 美元的工作收入免税，政府、学校或其他免税机构给的奖学金也免税。",
+    "学生或培训人员一般要同时满足：来美国前是中国的税务居民；来美国只为上学或培训；学业或培训还没有结束。每年最多 5000 美元的工作收入免税，政府、学校或其他免税机构给的奖学金也免税。这里的中国不包括香港：这份协定不适用于香港。",
   "treaty_when.KR.student":
     "学生或培训人员一般要同时满足：来美国时是韩国的税务居民；来美国主要是为了上学或培训；从入境那一年算起，今年还在前五个纳税年度内。每年最多 2000 美元的工作收入免税，政府、学校或非营利机构给的奖学金也免税。",
   "treaty_when.CA.pay": "一般要同时满足：按协定的定义，你现在仍然是加拿大的税务居民；这一年在美国工作的全部收入不超过 1 万美元。",
   "treaty_when.CN.teacher":
-    "教学或研究人员一般要同时满足：来美国前是中国的税务居民；来美国主要是为了在大学、学校或研究机构教书、讲课或做研究；这样的停留加起来不超过三年。主要为私人利益做的研究不算。",
+    "教学或研究人员一般要同时满足：来美国前是中国的税务居民；来美国主要是为了在大学、学校或研究机构教书、讲课或做研究；这样的停留加起来不超过三年。主要为私人利益做的研究不算。这里的中国不包括香港：这份协定不适用于香港。",
   "treaty_when.IN.teacher":
     "教学或研究人员一般要同时满足：来美国前是印度的税务居民；来美国的时间不超过两年，目的是在大学、学院或其他受认可的学校教书或做研究；两年还没有满。如果停留超过两年，整段时间的免税都会失效。主要为私人利益做的研究不算。",
   "treaty_when.KR.teacher":
@@ -482,7 +660,7 @@ export const returnQuestions: Record<keyof typeof english, string> = {
   "q.treaty_standard_deduction.name": "美印税收协定的标准扣除",
   "q.treaty_standard_deduction.prompt": "你想不想按美印税收协定第 21 条第 2 款申请标准扣除（Standard deduction）？",
   "q.treaty_standard_deduction.help":
-    "非税务居民一般不能用标准扣除。这份协定允许来自印度的学生和商务学徒使用，前提是来美国之前是印度的居民。",
+    "非税务居民一般不能用标准扣除。这份协定允许来自印度的学生和商务学徒使用，前提是来美国之前是印度的居民。毕业后 OPT 期间的工作还算不算，协定和国税局的出版物都没有明确说明。",
   "q.treaty_standard_deduction.why": "标准扣除和分项扣除只能用一种。TaxFill 不替你选。",
   "q.treaty_standard_deduction.option.claim": "申请标准扣除",
   "q.treaty_standard_deduction.option.claim.hint":
@@ -494,7 +672,7 @@ export const returnQuestions: Record<keyof typeof english, string> = {
   "q.treaty_investment_rates.name": "投资收入的协定税率",
   "q.treaty_investment_rates.prompt": "你想不想按你的国家的税收协定税率，为股息、利息或版税交税？",
   "q.treaty_investment_rates.help":
-    "没有协定时，非税务居民的税率是 30%，许多协定规定的税率更低。它适用于协定意义上属于那个国家居民的人。已经搬到美国生活的人，可能不再算那个国家的居民。",
+    "没有协定时，非税务居民的税率是 30%，许多协定规定的税率更低。它适用于协定意义上属于那个国家居民的人。中美协定不适用于香港居民。已经搬到美国生活的人，可能不再算那个国家的居民。",
   "q.treaty_investment_rates.why": "税收协定要由你提出才会适用。TaxFill 不替你选。",
   "q.treaty_investment_rates.option.claim": "申请协定税率",
   "q.treaty_investment_rates.option.claim.hint":

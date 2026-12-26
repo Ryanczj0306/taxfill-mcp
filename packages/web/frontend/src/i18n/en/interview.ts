@@ -152,9 +152,11 @@ export const interview = {
   "q.marital_status.help": "Only that one day counts. If you married on December 31, you were married for the whole tax year.",
   "q.marital_status.why": "It decides which filing statuses you can choose from. That choice comes later and is yours.",
   "q.marital_status.option.married": "Married",
-  "q.marital_status.option.married.hint": "Also when you live apart but are not legally separated or divorced",
+  "q.marital_status.option.married.hint":
+    "Also when you live apart without a divorce or a court decree of separation, and when your spouse died after that day",
   "q.marital_status.option.unmarried": "Not married",
-  "q.marital_status.option.unmarried.hint": "Single, divorced or legally separated",
+  "q.marital_status.option.unmarried.hint":
+    "Single, divorced or legally separated by a court decree. A registered domestic partnership is not a marriage here.",
   "q.marital_status.option.widowed": "Widowed",
   "q.marital_status.spouse_next": "Now your spouse’s visa and days",
   "q.lived_apart.name": "Living apart",
@@ -163,18 +165,10 @@ export const interview = {
   "q.spouse_death_year.name": "Year your spouse died",
   "q.spouse_death_year.prompt": "In which year did your spouse die?",
   "q.spouse_death_year.why": "For that year, and in some cases the two years after it, special filing rules can apply.",
-  "q.home_for_child.name": "Home for a child",
-  "q.home_for_child.prompt": "Did you pay more than half the cost of a home where your dependent child lived all year?",
-  "q.home_for_child.help": "Costs such as rent or mortgage interest, property tax, utilities, repairs and food eaten at home.",
-  "q.home_for_child.why": "It is part of the test for a filing status for recently widowed parents.",
-  "q.home_for_relative.name": "Home for a relative",
-  "q.home_for_relative.prompt":
-    "Did you pay more than half the cost of a home for a child or relative who depends on you?",
-  "q.home_for_relative.help": "A roommate or partner who is not related to you does not count.",
-  "q.home_for_relative.why": "It is part of the test for the filing status Head of household. Nonresidents cannot use that status.",
   "q.dependents.name": "People who depend on you",
-  "q.dependents.prompt": "Does anyone depend on you for most of their support?",
-  "q.dependents.help": "For example a child you raise, or a parent you support. Your spouse is not a dependent.",
+  "q.dependents.prompt": "Did a child live with you, or does anyone else depend on you?",
+  "q.dependents.help":
+    "List a child who lived with you even if the other parent claims the child. Also anyone whom you mostly support, such as a parent, here or abroad. Your spouse does not go on this list.",
   "q.dependents.why": "Dependents can bring credits that lower the tax. Further on you will be asked a few things about each of them.",
   "q.child_care.name": "Child care",
   "q.child_care.prompt": "Did you pay someone to look after them so that you could work or look for work?",
@@ -197,6 +191,16 @@ export const interview = {
     "Marketplace plans come with Form 1095-A. If help with the premiums was paid in advance, the return has to account for it, and a refund can be held up when it does not.",
   "q.foreign_accounts.name": "Accounts outside the US",
   "q.foreign_accounts.prompt": "Did you have any financial account outside the US at any time in {year}?",
+  "q.foreign_accounts.prompt.couple":
+    "Did you, or your spouse if you file together, have any financial account outside the US at any time in {year}?",
+  "q.itemizable_items.prompt.couple":
+    "Did you, or your spouse if you file together, pay any of these in {year}, and how much?",
+  "q.estimated_payments.prompt.couple":
+    "Did you, or your spouse if you file together, send in estimated tax payments for {year}, federal or state?",
+  "q.extension.prompt.couple":
+    "Did you, or your spouse if you file together, ask for more time to file for {year}, and was anything paid with the request?",
+  "q.prior_year_overpayment_applied.prompt.couple":
+    "Did you, or your spouse if you file together, have a refund from the year before applied to {year} instead of paid out?",
   "q.foreign_accounts.help":
     "Bank, brokerage, retirement or similar, including an old account you hardly use or one you can only sign for.",
   "q.foreign_accounts.why":
@@ -227,32 +231,14 @@ export const interview = {
   "q.w2_box14.why": "Some state insurance contributions shown there are deductible taxes.",
   "q.hsa_coverage.name": "Health savings account",
   "q.hsa_coverage.prompt": "Does box 12 of any W-2 show code W?",
-  "q.hsa_coverage.prompt.code_w":
-    "Which months did you have the health plan for your health savings account, and whom did it cover?",
   "q.hsa_coverage.help":
     "Code W is money paid into a health savings account (HSA). If you see it, write which months you had the health plan for it, and whether the plan covered only you or your family.",
-  "q.hsa_coverage.help.code_w":
-    "A W-2 you entered has code W in box 12: money paid into a health savings account (HSA). Write the months, and whether the plan covered only you or your family.",
-  "q.hsa_coverage.none.code_w": "No such plan in {year}",
   "q.hsa_coverage.why": "An HSA needs one more form with the return, Form 8889.",
-  "q.ira_basis.name": "Traditional IRA",
-  "q.ira_basis.prompt": "Did you ever put already-taxed money into a traditional IRA, and what were all your traditional IRAs worth on December 31, {year}?",
-  "q.ira_basis.help": "Include SEP and SIMPLE IRAs. The already-taxed amount is on your last Form 8606, if you have one.",
-  "q.ira_basis.why": "It decides how much of a withdrawal is taxed.",
-  "q.employer_stock_sales.name": "Employer stock sales",
-  "q.employer_stock_sales.prompt": "Was any stock you sold from your employer, such as RSUs, ESPP or options?",
-  "q.employer_stock_sales.help": "Write which sales, and whether you have Form 3921 or 3922 or the vesting records.",
-  "q.employer_stock_sales.why": "Part of that income may already be on your W-2. Without this check it can be taxed twice.",
-  "q.dividend_boxes.name": "Dividend boxes 5 and 7",
-  "q.dividend_boxes.prompt": "What do box 5 and box 7 on each 1099-DIV show?",
-  "q.dividend_boxes.help": "Box 5 is Section 199A dividends, box 7 is foreign tax paid.",
-  "q.dividend_boxes.none": "Nothing in either box",
-  "q.dividend_boxes.why": "Each can lower the tax a little.",
   "q.none.option": "No",
 
   "q.filed_forms.name": "Forms filed before",
   "q.filed_forms.prompt": "Which federal form did you file for each earlier year?",
-  "q.filed_forms.help": "The form’s name is at the top left of the first page. “Form 1040-NR” and “Form 1040” are different forms.",
+  "q.filed_forms.help": "The form’s name is at the top left of the first page. “Form 1040-NR” and “Form 1040” are different forms. A joint Form 1040 with a spouse who was not a US tax resident is the answer with the choice.",
   "q.filed_forms.why": "Being a tax resident last year can change when this year’s residency starts.",
   "q.filed_forms.option.1040": "Form 1040 (resident)",
   "q.filed_forms.option.1040-NR": "Form 1040-NR (nonresident)",
@@ -401,7 +387,15 @@ export const interview = {
   "dependents.relationship": "Relationship to you",
   "dependents.born": "Date of birth",
   "dependents.has_ssn": "Has a Social Security number that allows work?",
-  "dependents.us_status": "US citizen, national or tax resident, or lives in Canada or Mexico?",
+  "dependents.us_status": "Citizenship or tax residency",
+  "dependents.us_status.help":
+    "A child on an H-4 visa is often a tax resident after enough days in the US. A child on an F-2 or J-2 visa is usually not. A child whom you adopted, and who lived with you all year, counts like a citizen if you are a US citizen or national.",
+  "dependents.us_status.chosen": "Chosen: {name}",
+  "dependents.why.us_status": "Whether this person can be a dependent, and which credits that brings, also depends on citizenship or tax residency.",
+  "dependents.why.birth_date": "Some rules and credits depend on this person’s age.",
+  "dependents.us_status.us": "US citizen, US national or US tax resident",
+  "dependents.us_status.canada_mexico": "None of these, but lives in Canada or Mexico",
+  "dependents.us_status.no": "None of these",
   "dependents.not_sure": "Not sure yet",
   "dependents.add": "Add a person",
   "dependents.relationship.child": "Child",

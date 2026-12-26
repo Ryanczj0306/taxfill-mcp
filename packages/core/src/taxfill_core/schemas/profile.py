@@ -341,6 +341,14 @@ class Dependent(BaseModel):
             "credit with a disclosure); None = not asked (counted as before)."
         ),
     )
+    only_resident_of_canada_or_mexico: bool | None = Field(
+        default=None,
+        description=(
+            "Beside is_us_citizen_national_or_resident=True: True when the person meets that gate only "
+            "by living in Canada or Mexico. Such a dependent brings no Child Tax Credit and no $500 "
+            "credit, which are for a U.S. citizen, national or resident alien. None = not asked."
+        ),
+    )
     provenance: Provenance
 
 

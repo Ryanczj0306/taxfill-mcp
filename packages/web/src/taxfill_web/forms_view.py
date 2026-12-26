@@ -98,7 +98,9 @@ def _answers(made: Made) -> dict[str, Any]:
     entry. Countries as codes, amounts as strings."""
     packet, facts = made.packet, made.packet.facts
     people = {} if facts is None else {f"dependent_{n}": person for n, person in enumerate(facts.dependents, 1)}
-    told = {} if facts is None else {**known_besides(facts), **facts.answers, "taxpayer.dependents": len(facts.dependents)}
+    none = {note.params["person"] for note in packet.computed.notes if note.code == "not_a_dependent"} if packet.computed else ()
+    told = {} if facts is None else {
+        **known_besides(facts), **facts.answers, "taxpayer.dependents": len(facts.dependents) - len(none)}
     told |= {q.key: _said_in_codes(q, q.value) for q in packet.questions if q.value is not None}
     sources = [*(cell.source.inputs for sheet in packet.sheets for cell in sheet.cells.values()), *(s.inputs for s in packet.statements)]
     out = {}

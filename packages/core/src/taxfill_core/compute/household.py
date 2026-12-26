@@ -1,31 +1,35 @@
-"""Who is on the return: the filers, the couple's own rules, and what each dependent counts for.
+"""Who is on the return: the filers, the couple's own rules, and what each person on the list counts for. people.py has the
+tests of a dependent; here are the credits.
 
 Read 2026-12-22: Instructions for Form 1040 (2025), Who Qualifies as Your Dependent, Steps 1 to 5, pp. 17-20, and Lines 12b to 12e,
 pp. 33-34; Instructions for Schedule 8812 (2025), pp. 1-2."""
 from __future__ import annotations
 
+from collections.abc import Mapping
 from dataclasses import dataclass
 from datetime import date
+from typing import Any
 
+from taxfill_core.compute import people
 from taxfill_core.compute.common import SEPARATE, Work
 from taxfill_core.compute.models import Dependent
 
 __all__ = ["Member", "can_be_claimed", "check_filers", "claimed_elsewhere", "considered_age", "couple", "dependent_taxpayer", "dependents",
-           "filer_ssn", "tick_dependents"]
+           "filer_ssn", "note_the_law", "reached", "still_married", "tick_dependents",
+           "why_married", "without_spouse"]
 
-# "Son, daughter, stepchild, foster child, brother, sister, stepbrother, stepsister, half brother, half sister, or a
-# descendant of any of them (for example, your grandchild, niece, or nephew)": Step 1, p. 17.
-_CHILD_LINE = frozenset({"child", "stepchild", "foster_child", "grandchild", "sibling", "niece_or_nephew"})
-_YOUNGER = frozenset({"sibling", "niece_or_nephew"})  # the others are younger by nature, or the test says nothing more
-_OTHER_LINE = frozenset({"parent", "grandparent", "other"})
+_CHILDREN = people.OWN_CHILD | {"grandchild", "sibling", "niece_or_nephew"}
 
 
 @dataclass
 class Member:
-    """One dependent. ``qualifying`` is Step 1's qualifying child; ``credit`` is the box in row (7)."""
+    """One person who counts for something. ``qualifying`` is Step 1's qualifying child; ``credit`` is the box in row (7).
+
+    Not every member is a ``dependent``: a child the other parent claims by Form 8332 still counts for the home, the earned
+    income credit and the cost of care (p. 20), and a child who is no citizen or resident can for the first two."""
 
     person: str
-    row: int
+    row: int  # among the dependents, as the form lists them; 0 for a child who is none
     age: int  # on December 31: a birthday on January 1 counts in the new year (Instructions for Schedule 8812, p. 2)
     born: date
     has_ssn: bool
@@ -35,6 +39,8 @@ class Member:
     disabled: bool = False
     credit: str | None = None  # "child_tax_credit" or "credit_for_other_dependents"
     decided_by: str | None = None  # the answer that keeps the person out of the child tax credit
+    dependent: bool = True
+    released: bool = False  # to the other parent, by Form 8332
 
 
 def considered_age(born: date, year: int) -> int:
@@ -77,10 +83,70 @@ def couple(w: Work) -> bool:
     if w.joint:
         return True
     married = w.status == SEPARATE or w.status == "head_of_household" and bool(w.need("married_at_year_end"))
+    if married and w.says("resident_all_year", "spouse") is False and not any(
+            d.kind.startswith("1099") for d in w.facts.documents):
+        # Pay for work belongs to the one who did it where a spouse is a nonresident and no joint return is filed: IRC
+        # 879(a)(1); Pub. 555 (12-2024), Nonresident alien spouse. Interest and the like can still be half the other's.
+        return married
     # In a community property state half of the couple's income belongs on each return (Pub 555).
     if married and w.need("community_property_state"):
         w.refuse("community_property_not_covered")
     return married
+
+
+def still_married(w: Work) -> bool:
+    """Married for the deductions and credits that want a joint return, although no such return is filed. A nonresident
+    spouse makes somebody "unmarried for head of household purposes" alone: Pub. 501 (2025), p. 8. For the others only IRC
+    7703(b) does: apart for the last six months, with an own child in the home (people.own_child_at_home) and more than half of its
+    cost paid. Asked once something hangs on it: who is head of household through a parent was not asked about the own home."""
+    if w.joint:
+        return False
+    if w.status != "head_of_household":
+        return w.status == SEPARATE
+    return bool(w.says("married_at_year_end")) and not (
+        w.home_child and w.need("apart_last_six_months") and w.need("paid_home_cost"))
+
+
+def note_the_law(w: Work) -> None:
+    """After six months apart a child whom several support makes the filer unmarried by IRC 7703(b) with 152(d)(3), and opens no
+    Head of household (2(b)(3)(B)(ii)). No box of the form is for them: "Single" does not name them, and on a separate return the
+    instructions leave out the standard deduction and loan interest by the box alone (Form 1040 (2025), pp. 33 and 98). The figures
+    follow the form. Called where one of these rules takes something away."""
+    if w.status == SEPARATE and w.shared_child and w.need("apart_last_six_months") and w.need("paid_home_cost"):
+        w.note("unmarried_by_law_on_separate_return")
+
+
+def why_married(answers: Mapping[str, Any]) -> list[str]:
+    """The answers behind ``still_married``: the cost of the home where only that is missing."""
+    if answers.get("taxpayer.apart_last_six_months") and answers.get("taxpayer.paid_home_cost") is False:
+        return ["taxpayer.paid_home_cost"]
+    return ["taxpayer.marital_status", "taxpayer.apart_last_six_months"]
+
+
+def without_spouse(w: Work) -> bool:
+    """A married person's return without the spouse, for a rule that does not refer to IRC 7703, so that living apart changes
+    nothing. "A separate return includes a return claiming married filing separately, single, or head of household filing
+    status", and "you may be considered unmarried for the purpose of using head of household status but not for other
+    purposes": Pub. 501 (2025), p. 8."""
+    return w.status == SEPARATE or w.status == "head_of_household" and bool(w.says("married_at_year_end"))
+
+
+def reached(w: Work, person: str, age: int, *, day_before: bool = True) -> bool:
+    """Whether somebody reached an age by the end of the year, or by the day of death: "A person is considered to reach age 65
+    on the day before the person's 65th birthday" (Instructions for Form 1040 (2025), p. 33). The day of a spouse's death is
+    asked only where the birthday was in that year."""
+    born = w.says("birth_date", person)
+    if born is None:
+        return False
+    year = born.year + age
+    birthday = date(year, 3, 1) if (born.month, born.day) == (2, 29) and year % 4 else born.replace(year=year)
+    on = date.fromordinal(birthday.toordinal() - day_before)
+    if person != "spouse" or not w.facts.spouse_died_in_year or on.year != w.year:
+        return on.year <= w.year
+    died = w.need("spouse_died_on")
+    if died is not None and died.year != w.year:
+        w.check.add("missing", "facts_contradict", questions=["spouse_died_on"])
+    return died is not None and on <= died
 
 
 def filer_ssn(w: Work) -> dict[str, bool]:
@@ -89,10 +155,30 @@ def filer_ssn(w: Work) -> dict[str, bool]:
 
 
 def dependents(w: Work) -> list[Member]:
+    """The dependents, in their order, and after them the children who count although they are none."""
     if w.facts.dependents and can_be_claimed(w) and dependent_taxpayer(w):
         w.refuse("dependents_of_a_dependent_not_covered")  # "You can't claim any dependents"
-    out = [m for i, d in enumerate(w.facts.dependents, 1) if (m := _member(w, f"dependent_{i}", i, d)) is not None]
-    if not any(m.age < 17 and m.qualifying and m.has_ssn for m in out) and not any(m.credit for m in out):
+    seen = [_seen(w, i, d) for i, d in enumerate(w.facts.dependents, 1)]
+    out: list[Member] = []
+    for p in seen:
+        if p.row.born is not None and w.year < p.row.born.year:
+            w.check.add("missing", "facts_contradict", questions=["dependents"])
+        elif p.elsewhere and p.dependent:
+            w.refuse("child_elsewhere_not_covered", person=p.key)
+        elif p.dependent:
+            out.append(_member(w, p, sum(m.dependent for m in out) + 1))
+            if p.shared:
+                w.note("form_2120_needed", person=p.key)
+            if p.kept:
+                w.note("claim_stays_with_you", person=p.key)
+        elif p.dependent is False:
+            w.note("not_a_dependent", person=p.key, question=p.why.partition(".")[2])
+    out += [_member(w, p, 0) for p in seen
+            if p.dependent is False and p.qualifying and p.lived and not p.taken and p.row.born and p.row.born.year <= w.year]
+    w.home_child = bool(people.own_child_at_home(seen)) and w.says("paid_home_cost") is not False
+    w.shared_child = not w.facts.spouse_died_in_year and people.keeps_home_for(seen, w.says) is False and any(
+        p.shared and p.dependent and p.lived and p.relation in people.OWN_CHILD for p in seen)
+    if not any(m.credit for m in out) and not any(m.age < 17 and m.qualifying and m.has_ssn and m.dependent for m in out):
         return out
     if w.need("credits_disallowed_before"):
         w.refuse("credit_after_disallowance_not_covered")  # Form 8862
@@ -101,44 +187,51 @@ def dependents(w: Work) -> list[Member]:
         for m in out:
             if m.credit == "child_tax_credit":
                 m.credit, m.decided_by = "credit_for_other_dependents", "taxpayer.ssn_valid_for_work"
+    # "If you, or your spouse if filing jointly, don't have an SSN or ITIN issued on or before the due date of your 2025 return
+    # (including extensions), you can't claim either credit": Step 3, question 1, and Step 5, question 1, pp. 18-19.
+    for p in w.people:  # any number does, so it is asked of nobody with a Social Security number, and not while that is open
+        if w.need("ssn_valid_for_work", p) is False and w.need("has_itin_or_atin", p) is False:
+            for m in out:
+                m.credit, m.decided_by = None, f"{p}.has_itin_or_atin"
+            w.note("credits_need_a_tax_number", person=p)
     return out
 
 
-def _member(w: Work, person: str, row: int, d: Dependent) -> Member | None:
-    for question, value in (("birth_date", d.born), ("has_ssn", d.has_ssn), ("us_status", d.us_status)):
-        if value is None:
-            w.check.add("missing", "question_open", question=question, person=person)
-    if w.need("can_be_claimed", person) is False:
-        w.refuse("dependent_cannot_be_claimed", person=person)
-    lived = w.need("lived_with_you", person)
-    if d.born is None:
-        return None
+def _seen(w: Work, i: int, d: Dependent) -> people.Person:
+    person = f"dependent_{i}"
+    if d.us_status is not False:
+        for question, value in (("birth_date", d.born), ("has_ssn", d.has_ssn), ("us_status", d.us_status)):
+            if value is None:
+                w.check.add("missing", "question_open", question=question, person=person)
+        if d.us_status and d.only_canada_or_mexico is None:  # the row held both answers in one until 2026-12-25
+            w.check.add("missing", "question_open", question="us_status", person=person)
+    filers = [born for p in w.people if (born := w.says("birth_date", p)) is not None]
+    # A child who is no citizen or resident matters where a filing status, or the earned income credit, can hang on it.
+    return people.look(w.year, person, d, filers, w.need, for_home=not w.joint and w.status != SEPARATE,
+                       joint=w.joint)
+
+
+def _member(w: Work, p: people.Person, row: int) -> Member:
+    d, person = p.row, p.key
     age = w.year - d.born.year
-    if age < 0:
-        w.check.add("missing", "facts_contradict", questions=["dependents"])
-        return None
-    relation = (d.relationship or "").strip().casefold().replace(" ", "_")
-    if relation not in _CHILD_LINE | _OTHER_LINE:
-        relation = w.need("relation", person)
-    m = Member(person, row, age, d.born, bool(d.has_ssn), bool(lived), qualifying=False)
-    if relation in _CHILD_LINE:
-        m.student = 19 <= age < 24 and bool(w.need("full_time_student", person))
-        m.disabled = age >= 19 and not m.student and bool(w.need("permanently_disabled", person))
-        filers = [born for p in w.people if (born := w.says("birth_date", p)) is not None]
-        younger = relation not in _YOUNGER or not filers or d.born > min(filers)
-        if m.disabled or (age < 19 or m.student) and younger:
-            m.qualifying = bool(lived)
-            if lived is False:  # a child of parents who live apart has rules of its own (p. 20)
-                w.refuse("child_elsewhere_not_covered", person=person)
-    if d.us_status:  # Step 3, question 2, and Step 5, question 3; without it a dependent brings no credit
+    m = Member(person, row, age, d.born, bool(d.has_ssn), bool(p.lived), qualifying=bool(p.qualifying), student=p.student,
+               disabled=p.disabled, dependent=bool(p.dependent), released=p.released)
+    if not m.dependent:
+        m.decided_by = p.why
+        return m
+    related = d.us_status and not d.only_canada_or_mexico  # Step 3, question 2, and Step 5, question 3: not Canada or Mexico
+    if related:
         if m.qualifying and age < 17 and d.has_ssn:
+            # "a social security number (SSN) valid for employment and issued ... on or before the due date": Step 3, question 3
+            m.has_ssn = w.need("ssn_valid_for_work", person) is not False
+        if m.qualifying and age < 17 and m.has_ssn:
             m.credit = "child_tax_credit"
-        elif d.has_ssn or d.has_ssn is False and w.need("has_itin_or_atin", person):
+        elif d.has_ssn and m.has_ssn or d.has_ssn is not None and w.need("has_itin_or_atin", person):
             m.credit = "credit_for_other_dependents"
     if m.credit != "child_tax_credit":
         m.decided_by = f"{person}." + (
-            "us_status" if not d.us_status else "relation" if relation not in _CHILD_LINE else
-            "birth_date" if age >= 17 or not m.qualifying else "has_ssn")
+            "us_status" if not related else "birth_date" if age >= 17 or p.relation in _CHILDREN and not m.qualifying else
+            "relation" if not m.qualifying else "ssn_valid_for_work" if d.has_ssn else "has_ssn")
     return m
 
 
@@ -146,7 +239,7 @@ def tick_dependents(w: Work, members: list[Member]) -> None:
     """Rows (5) to (7) of the Dependents section. Four people fit; the others go on a statement. "And in the U.S." on row (5)
     decides the earned income credit alone (p. 41), so it is asked for that credit, and ticked whenever it is known. Form
     1040-NR prints neither that box nor row (6)."""
-    f = w.form
+    f, members = w.form, [m for m in members if m.dependent]
     if len(members) > 4:
         w.s.tick(f, "dependents.more_than_four")
         w.note("dependents_statement_needed")

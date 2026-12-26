@@ -39,10 +39,14 @@ ON_1040X = ["withholding", "state_tax_limit", "applied", "adjusted", "gain_and_w
 MORE = ["care_and_more", "three_students", "not_the_first_credit", "high_income", "sales_of_two_kinds", "twelve_sales",
         "wages_and_dividends", "widowed", "spouse_abroad", "child_of_the_other_parent", "accounts_abroad",
         "paid_by_somebody_long", "scholar", "scholar_before", "two_residencies", "green_card", "dual_treaty_rate",
-        "many_visits", "beyond_the_limits"]
+        "many_visits", "beyond_the_limits", "supported_by_several", "not_every_one_a_dependent", "child_released", "lower_limits",
+        "older_spouse", "spouse_abroad_itemizes", "real_estate_fund", "shares_from_the_employer", "nonresident_overtime",
+        "gift_from_abroad"]
 # Schedule 3 is as it was filed and stays out of the amended return (i1040x p. 1), so nothing here can hold line 31 against
 # it. The line is one of the items instead.
 NOT_HELD = dict.fromkeys(("with_an_extension", "extension_and_refund"), [("f1040", "31 == sched_3.15")])
+# Head of household and still married: half of the loss counts, and no box of the forms says who is married.
+NOT_HELD["lower_limits"] = [("sched_d", None)]
 # 100 of the overpayment had gone to the next year, and stays there (i1040x p. 10).
 APPLIED = {"applied": {"35a": 285, "36": 100}}
 # What nobody here has.
@@ -70,6 +74,15 @@ def todo(name, packet, stamp):
         first = {"history": told}
     return outcome, filing_steps(packet, stamp=stamp, outcome=outcome, state="NY", foreign=False, paid_online=False,
                                  deposit=True, today=date(2026, 12, 22) if first else date(2026, 3, 2), **first)
+
+
+def test_form_2120_and_form_3520_in_the_steps():
+    """Attachment Sequence No. 114 comes behind Schedule 8812, 47, and nothing of this return is behind it."""
+    steps = by_code(todo("supported_by_several", answered("supported_by_several")[0], [])[1])
+    assert [(entry["code"], entry["params"], entry["before"]) for entry in steps["stack"]["by_hand"]] == [
+        ("form_2120", {"people": ["dependent_1", "dependent_2"], "sequence": "114"}, None)]
+    steps = by_code(todo("gift_from_abroad", answered("gift_from_abroad")[0], [])[1])
+    assert steps["leave_out"] == {"what": ["form_3520", "correspondence"]}
 
 
 def by_code(steps):

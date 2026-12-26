@@ -106,6 +106,8 @@ export const checkup = {
     "{document_id} has income code {income_code} in box 1. TaxFill does not work out this kind of income.",
   "problem.item_not_covered":
     "You said this happened in the year: {item}. TaxFill does not work that out yet, so it shows no figure rather than one that leaves it out.",
+  "problem.property_sale_not_covered":
+    "You sold a home, land or other property. For a US tax resident a gain counts even when the property is abroad, and a home you lived in can be partly or fully exempt. TaxFill does not work that out yet, so it shows no figure.",
   "problem.year_not_covered": "TaxFill does not work out returns for {year} here.",
   "problem.year_not_over": "{year} is not over yet, so its figures can still change.",
   "problem.residency_not_settled":
@@ -119,17 +121,15 @@ export const checkup = {
   "problem.section_6013_election_not_covered":
     "By what is entered here, you and your spouse chose to have a nonresident spouse treated as a tax resident (section 6013). TaxFill does not work out a return with that choice.",
   "problem.joint_statement_unknown":
-    "It is not known whether your joint return had the signed statement that a couple needs when one spouse was not a tax resident for all of the year. Without the answer there is no figure.",
+    "It is not known whether this joint return, or one of an earlier year, had the signed statement that a couple needs when one spouse was not a tax resident for all of the year. Without the answer there is no figure.",
   "problem.filing_status_not_covered":
     "TaxFill does not work out this return with the filing status “{filing_status}”. For a nonresident it covers only Single and Married filing separately.",
   "problem.dependents_not_covered":
-    "TaxFill does not work out dependents on this kind of return. For a nonresident they matter mainly for people from Canada, Mexico, South Korea and India.",
+    "TaxFill does not work out dependents on this kind of return. For a nonresident they matter mainly for people whose home is in Canada, Mexico, South Korea or India.",
   "problem.dependents_of_a_dependent_not_covered":
     "Someone can claim you as a dependent, so you cannot list dependents yourself. Look at both answers again.",
   "problem.claimed_as_dependent_not_covered":
     "A nonresident who someone else can claim as a dependent has a rule of their own, and TaxFill does not work it out.",
-  "problem.dependent_cannot_be_claimed":
-    "You said that {person} cannot be your dependent. Take this person off the list of dependents, so that the return does not count them.",
   "problem.age_65_not_covered":
     "For someone aged 65 or older, this kind of return has an extra deduction that TaxFill does not work out.",
   "problem.unlisted_child_not_covered":
@@ -139,7 +139,7 @@ export const checkup = {
   "problem.spouse_not_resident_all_year":
     "Your spouse was not a tax resident for all of the year. A joint return then needs a special choice that TaxFill does not work out.",
   "problem.community_property_not_covered":
-    "In a community property state, each spouse can have to report half of the other’s pay. TaxFill does not work that split out.",
+    "In a community property state, each spouse or registered domestic partner can have to report half of the other’s pay. TaxFill does not work that split out.",
   "problem.itemizing_may_be_larger":
     "The costs you entered may come to more than the standard deduction. TaxFill cannot tell yet, so it shows no figure. Fill in the amounts of those costs.",
   "problem.itemized_deductions_not_covered":
@@ -148,6 +148,8 @@ export const checkup = {
     "You entered an amount under “Another deductible cost”. TaxFill cannot tell which rule applies to it. Set it to 0 to see the figures without it.",
   "problem.mortgage_interest_limit_not_covered":
     "Only part of the mortgage interest can be deducted. The worksheet for that is in IRS Publication 936, and TaxFill does not work it out.",
+  "problem.mortgage_interest_limit_while_married":
+    "By your answer, only part of the mortgage interest can be deducted. The worksheet for that is in IRS Publication 936, and TaxFill does not work it out. The limit here is $375,000 of debt, or $500,000 for a loan from before December 16, 2017, because you are married and file without your spouse. Publication 936 and the instructions for Schedule A name these limits only for Married filing separately. Going by those words alone, the limits would be $750,000 and $1,000,000. All of the interest could then count if your debt is below that and the whole loan was used for the home.",
   "problem.gifts_of_property_not_covered":
     "Gifts of things worth more than $500 need Form 8283, which TaxFill does not cover.",
   "problem.gifts_over_limit_not_covered":
@@ -172,6 +174,8 @@ export const checkup = {
     "{amount} of your credits is more than the income tax on this return. The IRS pays that part only if you, or your spouse on a joint return, are a US citizen, a US national or a “qualified alien”, such as a green card holder. TaxFill shows no figure until that is settled.",
   "problem.alternative_minimum_tax_not_covered":
     "Another way of figuring tax, the Alternative minimum tax (Form 6251), may apply. TaxFill does not work it out.",
+  "problem.alternative_minimum_tax_while_married":
+    "Another way of figuring tax, the Alternative minimum tax (Form 6251), may apply. TaxFill does not work it out. For this tax the law still sees you as married and filing without your spouse, although your filing status is Head of household. So the income free of this tax, called the exemption, is at most {exemption}. Form 6251 lists {amount} for Head of household. Going by those words alone, the form may show no tax.",
   "problem.child_unearned_income_tax_not_covered":
     "Because of your age and your interest or dividends, part of the tax may follow your parents’ rate (Form 8615). TaxFill does not work that out.",
   "problem.interest_adjustments_not_covered": "Your interest needs an adjustment that TaxFill does not work out.",
@@ -294,10 +298,50 @@ export const checkup = {
     "From 2026 on, the education credits need a Social Security number that is valid for work. By your answers there is none, so they are 0 here. On a joint return the number of one spouse is enough.",
   "note.student_needs_a_work_number":
     "From 2026 on, the school costs of a dependent bring a credit only when the dependent has a Social Security number that is valid for work. By your answers {person} has none, so these costs are left out.",
+  "note.school_not_eligible":
+    "The school costs of {person} are left out, because by your answer students of that school cannot get US federal student aid.",
+  "note.student_needs_a_number":
+    "The school costs of {person} are left out. An education credit needs a US tax number of the student, and by your answers there is none.",
   "note.education_credits_not_for_a_dependent":
     "Someone claims you as a dependent, so you cannot take the education credits. The person who claims you may be able to.",
   "note.education_credits_not_on_separate_return":
     "Education credits are not allowed on a separate return of a married person.",
+  "note.care_credit_needs_a_joint_return":
+    "The child care credit is only for unmarried people and for couples on a joint return. Your spouse was a nonresident. That can open the filing status Head of household, but not this credit, so it is left out. After six months apart it is open only to someone who paid more than half of the cost of the home in which the person cared for lived.",
+  "note.care_costs_left_out":
+    "What you paid for care brings no credit here. It counts only for a dependent child under 13 or for someone who lived with you and cannot care for themselves, and not when it was paid to your spouse, the child’s other parent, your own child under 19, or somebody who can be your dependent.",
+  "note.education_credits_need_a_joint_return":
+    "The education credits are not open to you, because your spouse was a nonresident and you do not file a joint return.",
+  "note.deductions_need_a_joint_return":
+    "The deductions for tips, overtime and people aged 65 or older are 0 here. A married person gets them only on a joint return, and Head of household does not change that.",
+  "note.student_loan_interest_needs_a_joint_return":
+    "Student loan interest is not deducted here. The law gives this deduction to a married person only on a joint return, and Head of household does not change that. The form’s instructions name only Married filing separately. Going by those words alone, {amount} could be deducted.",
+  "note.unmarried_by_law_on_separate_return":
+    "For some rules the law counts you as unmarried: you lived apart from your spouse for the last six months and paid more than half of the cost of the home in which your child lived. The form has no place for this. Several of you support the child, so Head of household is not open. The instructions go by the box Married filing separately, and so do the figures here. By the law you could have a standard deduction also when your spouse itemizes, and deductions and credits that a separate return leaves out, for example for student loan interest. Ask a tax professional before you claim one of them.",
+  "note.capital_loss_limit_while_married":
+    "You are married and file without your spouse, so a loss from sales lowers your other income by at most $1,500 a year. Schedule D names this limit only for Married filing separately. Going by those words alone, you could use {amount} this year. What is not used goes on to next year.",
+  "note.itemized_limits_while_married":
+    "You are married and file without your spouse, so two limits among the itemized deductions are half as high: the one for state and local taxes and, from 2026 on, the income from which mortgage insurance counts less. The instructions for Schedule A name these limits only for Married filing separately. Going by those words alone, your itemized deductions could be up to {amount}.",
+  "note.standard_deduction_while_married":
+    "There is no standard deduction here, because your spouse itemizes. For this rule the law still sees you as married and filing without your spouse, although your filing status is Head of household. The form names the rule only for Married filing separately. Going by those words alone, the standard deduction would be {amount}.",
+  "note.age_amount_while_married":
+    "The part of the standard deduction for age 65 or blindness is the lower one for married people here, because the law still sees you as married although your filing status is Head of household. The chart in the form’s instructions has the higher part for every Head of household. By that chart the standard deduction would be {amount}.",
+  "note.spouse_age_as_head_of_household":
+    "Your standard deduction is larger because your spouse is 65 or older or blind, had no income and is nobody’s dependent. The law allows this on any return without the spouse, and IRS Publication 501 says so too. The instructions for Form 1040 say not to check the boxes for the spouse as Head of household. Going by those words, the standard deduction would be {amount}. The IRS may ask about these boxes or take the extra amount off.",
+  "note.medicare_tax_limit_while_married":
+    "The Additional Medicare Tax (Form 8959) starts at $125,000 of pay here, because for this tax the law still sees you as married and filing without your spouse. The form itself lists $200,000 for Head of household. With that limit the tax would be {amount} lower.",
+  "note.investment_tax_limit_while_married":
+    "The Net investment income tax (Form 8960) starts at an income of $125,000 here. Its instructions say that somebody married to a nonresident counts as Married filing separately for this tax. With the $200,000 that they list for Head of household, the tax would be {amount} lower.",
+  "note.investment_tax_limit_after_living_apart":
+    "The Net investment income tax (Form 8960) starts at an income of $200,000 here, because the law sees you as unmarried after six months apart with your child at home. The form’s instructions name $125,000 for anybody married to a nonresident and say nothing about living apart. With that limit the tax would be {amount} higher.",
+  "note.credits_need_a_tax_number":
+    "The credits for children and other dependents are left out, because by your answers {person} has no US tax number and did not apply for one in time.",
+  "note.not_a_dependent":
+    "By your answers, {person} is not your dependent this year and is left out of that list. The answer that decides it: {question}.",
+  "note.claim_stays_with_you":
+    "{person} counts for you here, although you answered that you cannot list {person}. {person} lived with you for more than half of the year, and you signed no Form 8332. Nothing you answered puts somebody else first. If someone else listed {person} too, the IRS may ask both of you for proof.",
+  "note.form_2120_needed":
+    "Several of you support {person}, so the return needs Form 2120, which names the others. Keep the statements they signed. TaxFill does not make this form. {person} does not count for the filing status Head of household.",
   "note.fbar_due":
     "Your accounts outside the US came to more than $10,000. Send the FBAR (FinCEN Form 114) online, separately from the return. The return also asks for the country (Schedule B, line 7b).",
   "note.form_8938_not_checked":
@@ -322,6 +366,20 @@ export const checkup = {
     "These figures itemize deductions on a separate return. Your spouse then has to itemize too, and cannot take the standard deduction.",
   "note.student_loan_interest_not_for_a_dependent":
     "Someone claims you as a dependent, so you cannot deduct student loan interest.",
+  "note.student_loan_of_another":
+    "Interest on a student loan that is not in your name is left out here. The person who has to pay the loan back may be able to deduct it, as if they had paid it themselves.",
+  "note.espp_purchase_not_taxed":
+    "Buying shares through an employee stock purchase plan (Form 3922) is not taxed yet. Keep the form. You need it when you sell the shares.",
+  "note.foreign_tax_credit_not_for_nonresident":
+    "Foreign tax on your dividends (box 7) is left out. A nonresident cannot get a credit for it.",
+  "note.roth_ira_changes_nothing":
+    "Money you put into a Roth IRA is not deducted, so the figures stay the same. With a high income, less or nothing may be put in. TaxFill does not check that limit.",
+  "note.form_3520_due":
+    "A gift or inheritance from people outside the US is not taxed here, but above $100,000 in a year it has to be reported on Form 3520. It is sent separately, by the due date of your return. The penalty for leaving it out can reach 25% of the gift.",
+  "note.state_refund_not_taxed":
+    "The refund of state income tax is left out of your income, because you did not itemize deductions for that year.",
+  "note.foreign_income_not_taxed_here":
+    "Your income from outside the US is left out. A nonresident is usually not taxed on it here.",
   "note.student_loan_interest_not_on_separate_return":
     "Student loan interest cannot be deducted on a separate return of a married person.",
   "note.student_loan_interest_not_allowed":
@@ -351,7 +409,7 @@ export const checkup = {
   "note.treaty_statement_for_w2_wages":
     "The treaty exemption takes out pay that your W-2 counts as taxed. A statement with the treaty article and the amount has to go with the return. TaxFill puts it behind the forms.",
   "note.treaty_student_work_is_your_position":
-    "The figures treat work on OPT as a student’s work under the treaty. Neither the treaty nor IRS Publication 901 says so plainly. This is your own position, so keep papers that support it. The IRS may see it differently.",
+    "The figures treat you as a student under the treaty while you work on OPT. Neither the treaty nor the IRS publications say plainly that this counts. This is your own position, so keep papers that support it. The IRS may see it differently.",
   "note.state_tax_on_exempt_wages_left_out":
     "State tax on pay that the treaty makes exempt was left out of the deductions, in proportion to box 16. How to share it out is one reading of the rules, and so your own position.",
   "note.voluntary_plan_not_deducted":
@@ -432,6 +490,7 @@ export const checkup = {
   "op.smaller_of": "The smaller of the amounts",
   "op.larger_of": "The larger of the amounts",
   "op.capital_gain_worksheet": "Worked out with the lower rates for long-term gains and qualified dividends",
+  "op.stock_pay": "The cost on the broker’s form, corrected by the pay you got as shares",
   "op.capital_loss_limit": "A loss, up to what one year allows",
   "op.itemized_deductions": "Your itemized deductions, after their limits",
   "op.mortgage_insurance_phaseout": "Mortgage insurance, less at a higher income",

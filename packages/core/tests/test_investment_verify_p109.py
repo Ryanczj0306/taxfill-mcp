@@ -311,6 +311,16 @@ def test_the_married_filing_separately_cap_is_1500(year):
     assert cap.status == "FAIL" and (cap.lhs, cap.rhs) == (3000, 1500) and "married filing separately" in cap.detail
 
 
+def test_half_of_the_cap_for_a_head_of_household_is_not_called_wrong():
+    """IRC 1211(b)(1): the lower cap is for a married person's separate return, whatever the status is for the rates. The
+    return does not say who is married, so 1,500 is left open; any other amount is still wrong."""
+    relation = "sched_d.21 == min(-sched_d.16, 3000)"
+    for amount, status in ((3000, "PASS"), (1500, "SKIPPED"), (2000, "FAIL")):
+        report = verify_filing(_sched_d_and_1040(2025, {**LOSS, "21": amount}, -amount, status="hoh"))
+        assert _status(report, relation) == status
+    assert _status(verify_filing(_sched_d_and_1040(2025, {**LOSS, "21": 1500}, -1500)), relation) == "FAIL"  # single
+
+
 def test_a_loss_below_the_cap_is_the_whole_loss():
     # A loss of 1,000: 21 = min(1,000, 3,000) = 1,000; a 21 of 3,000 claims more than the loss.
     small = {"1b.d": 1000, "1b.e": 2000, "1b.h": -1000, "7": -1000, "16": -1000, "21": 1000, "22.no": True}

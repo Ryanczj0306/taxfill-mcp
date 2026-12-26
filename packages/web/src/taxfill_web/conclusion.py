@@ -27,7 +27,6 @@ from taxfill_core.intake import (
     _confirmed_status,
     _election_in_effect,
     _election_unavailable,
-    _married_for_year,
     _mentions_foreign_account,
 )
 from taxfill_core.knowledge import Citation
@@ -548,7 +547,7 @@ def _dual_limits(profile: Profile, year: int, result: residency.ClassificationRe
         probes = {
             "tax_year": dual_status.scope_check(year, filing_status="single"),
             "filing_status": dual_status.scope_check(
-                dual_status.YEAR, filing_status=_confirmed_status(profile), married=_married_for_year(profile, year)),
+                dual_status.YEAR, filing_status=_confirmed_status(profile), married=residence.married_for_year(profile, year)),
             "dependents": dual_status.scope_check(
                 dual_status.YEAR, filing_status="single",
                 dependents=len(profile.household.dependents) if profile.household is not None else 0),

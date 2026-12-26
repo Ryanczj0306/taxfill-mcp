@@ -126,7 +126,8 @@ def _check(c: Check) -> None:
             c.refuse("answer_not_covered", question=question, person=ME)
     for item in c.need("other_items") or ():
         if item != nonresident.SCHOOL_COSTS:
-            c.refuse("item_not_covered", item=item)
+            shared.refuse_item(c, item)
+    shared.check_state_refund(c)
     shared.check_payments(c)
     shared.check_box14_told(c, documents)
     shared.check_box14_state(c, documents)
@@ -503,7 +504,7 @@ def _compute(facts: ReturnFacts) -> ComputedReturn:
         notes.append(Note(code="payer_form_fits_now"))  # the year ends as a resident, who gives Form W-9
         if _says(facts, "treaty_investment_rates") == "do_not_claim":
             notes.append(Note(code="treaty_rates_not_claimed"))
-    notes += nonresident.school_notes(facts)
+    notes += [*nonresident.school_notes(facts), *shared.item_notes(facts)]
     if _by_choice(facts):
         notes.append(Note(code="first_year_choice_statement_needed"))
     refund, owed = s.amount(R, "34"), s.amount(R, "37")
@@ -559,7 +560,7 @@ SCOPE = Scope(
     },
     answers=frozenset({
         "any_job", "any_w2", "birth_date", "blind", "claimed_as_dependent", "other_items", "marketplace_insurance", "foreign_accounts",
-        "itemizable_items", "itemized_amounts", *PAYMENTS, *PAYMENTS.values(), "w2_box14", "full_time_student",
+        "itemized_refund_year", "itemizable_items", "itemized_amounts", *PAYMENTS, *PAYMENTS.values(), "w2_box14", "full_time_student",
         "citizen_or_work_authorized", "citizen_or_qualified_alien", "main_home_in_us",
         "treaty_exemption", "treaty_standard_deduction", *_ON_1040, *(q.id for q in QUESTIONS),
         # Left from a treaty claim that was taken back (a claim that stands refuses). They change nothing here: no pay is

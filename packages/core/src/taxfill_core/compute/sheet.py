@@ -45,6 +45,7 @@ OPS = (
     "smaller_of", "larger_of",
     "state_tax_limit_reduced",      # Schedule A line 5e in the worksheet that lowers the year's limit for a high income
     "capital_gain_worksheet",       # tax with qualified dividends or a net capital gain at their own rates
+    "stock_pay",                    # Form 8949, columns (e) and (g): the pay in employer stock counted as its cost
     "capital_loss_limit",
     "itemized_deductions",          # Form 1040 line 12e from Schedule A
     "mortgage_insurance_phaseout",  # Schedule A from 2026 on: the premiums, less what the income takes away

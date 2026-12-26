@@ -222,20 +222,6 @@
    "options": []
   },
   {
-   "id": "home_for_child",
-   "person": "taxpayer",
-   "step": "household",
-   "control": "yes_no",
-   "options": []
-  },
-  {
-   "id": "home_for_relative",
-   "person": "taxpayer",
-   "step": "household",
-   "control": "yes_no",
-   "options": []
-  },
-  {
    "id": "dependents",
    "person": "taxpayer",
    "step": "household",
@@ -392,33 +378,6 @@
   },
   {
    "id": "hsa_coverage",
-   "person": "taxpayer",
-   "step": "documents",
-   "control": "text",
-   "options": [
-    "none"
-   ]
-  },
-  {
-   "id": "ira_basis",
-   "person": "taxpayer",
-   "step": "documents",
-   "control": "text",
-   "options": [
-    "none"
-   ]
-  },
-  {
-   "id": "employer_stock_sales",
-   "person": "taxpayer",
-   "step": "documents",
-   "control": "text",
-   "options": [
-    "none"
-   ]
-  },
-  {
-   "id": "dividend_boxes",
    "person": "taxpayer",
    "step": "documents",
    "control": "text",
@@ -850,6 +809,7 @@
   "trips_not_answered",
   "trips_overlap",
   "unknown_box",
+  "us_status_split",
   "year_not_over",
   "year_not_started"
  ],

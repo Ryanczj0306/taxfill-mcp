@@ -336,9 +336,9 @@ def test_every_fact_has_its_answer_beside_it(root):
     story = Forms(root)
     story.say("us_status", "citizen")
     story.household(dependents=[{"name": "Anika Zyzzyva", "relationship": "child", "born": "2017-03-03", "has_ssn": True,
-                                 "us_status": "yes"}])
+                                 "us_status": "us"}])
     story.document(W2)
-    story.finish(can_be_claimed=True, lived_with_you=True, lived_with_you_in_us=True, credits_disallowed_before=False)
+    story.finish(can_be_claimed=True, lived_with_you=True, lived_with_you_in_us=True, credits_disallowed_before=False, paid_home_cost=False)
     forms(story)
     story.answer_the_paper()
     view = story.forms()

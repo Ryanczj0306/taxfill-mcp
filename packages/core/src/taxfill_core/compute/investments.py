@@ -10,10 +10,11 @@ from decimal import Decimal
 from typing import Any
 
 from taxfill_core import calc
-from taxfill_core.compute.common import Work
+from taxfill_core.compute.common import SEPARATE, Work
 from taxfill_core.compute.engine import money
+from taxfill_core.compute.household import still_married, without_spouse
 from taxfill_core.compute.models import FactDocument
-from taxfill_core.compute.shared import boxes, foreign_accounts, read_day, sale_day
+from taxfill_core.compute.shared import boxes, foreign_accounts, read_day, sale_day, stock_pay
 from taxfill_core.compute.sheet import Sheet, answer, box, line
 from taxfill_core.form_8949 import _term_from_dates, form_8949  # private: one count of "more than 1 year"
 from taxfill_core.schedule_b import schedule_b
@@ -23,8 +24,7 @@ __all__ = ["DOCUMENTS", "Sales", "carryover_note", "form_8960", "interest_and_di
 
 DOCUMENTS = {
     "1099-INT": frozenset({"payer_name", "1", "2", "3", "4", "6", "8"}),
-    # 5 (Form 8995) refuses.
-    "1099-DIV": frozenset({"payer_name", "1a", "1b", "2a", "3", "4", "7", "12"}),
+    "1099-DIV": frozenset({"payer_name", "1a", "1b", "2a", "3", "4", "5", "7", "12"}),
     # 1f, 2_ordinary, 3_collectibles, 3_qof, 7 and 13 each need a rule that is not here.
     "1099-B": frozenset({
         "applicable_8949_checkbox", "1a", "1b", "1c", "1d", "1e", "1g", "2_short_term", "2_long_term", "4", "5",
@@ -172,7 +172,7 @@ def sales(w: Work) -> Sales:
     if given is None:
         return Sales(None, 0)
     given |= {
-        "year": w.year, "filing_status": w.status, "qof_disposed": False, "form_4952_filed": False,
+        "year": w.year, "filing_status": SEPARATE if without_spouse(w) else w.status, "qof_disposed": False, "form_4952_filed": False,
         "has_qualified_dividends": bool(s.amount(f, "3a")),
         "capital_gain_distributions": [{"amount": str(a), "source": d} for (d, _), a in distributed.items()] or None,
         "carryover": {"short_term": str(carried[_CARRYOVER[0]]), "long_term": str(carried[_CARRYOVER[1]]),
@@ -184,6 +184,13 @@ def sales(w: Work) -> Sales:
         w.refuse("sales_not_covered", documents=[d.id for d in sold])
         return Sales(None, 0)
     _schedule_d(w, done, distributed)
+    if given["filing_status"] != w.status:
+        # "$3,000 ($1,500 if you are married and file a separate return)": Pub. 550 (2025), p. 101; IRC 1211(b)(1); 26 CFR
+        # 1.1211-1(b)(7)(i), "a husband or a wife who files a separate return". The face of line 21 says "if married filing
+        # separately", so the note has what its words would allow.
+        printed = schedule_d(**{**given, "filing_status": w.status}).destinations["f1040.capital_gain"]
+        if printed != done.destinations["f1040.capital_gain"]:
+            w.note("capital_loss_limit_while_married", amount=-printed)
     return Sales(done, 0, given)
 
 
@@ -192,6 +199,7 @@ def _transactions(w: Work, sold: list[FactDocument]) -> dict[str, Any] | None:
     if sold and w.need("sales_adjustments"):
         w.refuse("sales_adjustments_not_covered")
     before = len(w.check.problems)
+    pay = stock_pay(w.check, sold)
     rows: list[dict[str, Any]] = []
     totals: dict[str, list[FactDocument]] = {}
     for d in sold:
@@ -204,7 +212,7 @@ def _transactions(w: Work, sold: list[FactDocument]) -> dict[str, Any] | None:
         day_sold = sale_day(w.check, d)
         # A broker's total of many sales: Schedule D lines 1a and 8a take one when the basis was reported and nothing is
         # adjusted (Instructions for Form 8949 (2025), Exception 1). It has no single date.
-        if reported and len(terms) == 1 and not money(d, "1g") and (not d.boxes.get("1c") or day_sold == "VARIOUS"):
+        if reported and len(terms) == 1 and not money(d, "1g") and not pay.get(d.id) and (not d.boxes.get("1c") or day_sold == "VARIOUS"):
             totals.setdefault("1a" if terms == ["short"] else "8a", []).append(d)
             continue
         acquired = read_day(d.boxes.get("1b"))
@@ -217,13 +225,17 @@ def _transactions(w: Work, sold: list[FactDocument]) -> dict[str, Any] | None:
             w.check.need_box(d, "2_long_term")
         if not d.boxes.get("1a"):
             w.check.need_box(d, "1a")
-        wash = money(d, "1g")
+        wash, more = money(d, "1g"), pay.get(d.id) or Decimal(0)
+        # Code B: a basis the IRS did not get is corrected in column (e), "and enter -0- in column (g)"; one it did get stays
+        # there and is adjusted in column (g) (Instructions for Form 8949 (2025), p. 8).
+        cost = (money(d, "1e") or Decimal(0)) + (0 if reported else more)
+        adjusted = [{"code": "B", "amount": str(-more if reported else Decimal(0))}] if more else []
         rows.append({
             "id": d.id, "source": d.id, "description": str(d.boxes.get("1a") or d.id), "date_acquired": acquired,
-            "date_sold": day_sold, "proceeds": str(money(d, "1d")), "cost_basis": str(money(d, "1e")),
+            "date_sold": day_sold, "proceeds": str(money(d, "1d")), "cost_basis": str(cost),
             "reported_on": "1099-B", "basis_reported_to_irs": bool(reported),
             "reported_term": terms[0] if terms else None, "term": terms[0] if terms and acquired == "VARIOUS" else None,
-            "adjustments": [{"code": "W", "amount": str(wash)}] if wash else []})
+            "adjustments": [*adjusted, *([{"code": "W", "amount": str(wash)}] if wash else [])]})
     if len(w.check.problems) > before or any(money(d, b) is None for d in sold for b in ("1d", "1e")):
         return None
     out: dict[str, Any] = {"form_8949_pages": None, "direct": {}}
@@ -299,7 +311,13 @@ def _form_8949(w: Work, done: Any) -> None:
             found = re.fullmatch(r"(short|long)_term\.1\.row([0-9]+)\.([deg])", name)
             if found:
                 document = rows["I" if found[1] == "short" else "II"][int(found[2]) - 1]
-                s.put(form, name, value, "document", "sum_boxes", [box(document, columns[found[3]])], [done.citation])
+                here = next(d for d in w.docs("1099-B") if d.id == document)
+                # The pay in the shares stands in column (g) where the IRS has the cost, else in (e), with a 0 in (g).
+                pay = w.says("stock_pay_not_in_cost", document) and (
+                    found[3] == "g" or found[3] == "e" and not _basis_reported(w, here))
+                paper = [box(document, columns[found[3]])] if found[3] != "g" or money(here, "1g") else []
+                s.put(form, name, value, "document" if paper else "answer", "stock_pay" if pay else "sum_boxes",
+                      [*paper, *([answer(f"{document}.stock_pay_not_in_cost")] if pay else [])], [done.citation])
             elif s.derive(form, name) != value:
                 raise ValueError(f"Form 8949 {name}: form_8949 and the printed arithmetic differ")
     w.pages = {}
@@ -352,15 +370,29 @@ def carryover_note(w: Work, found: Sales) -> None:
 
 
 # ── Form 8960 ────────────────────────────────────────────────────────────────
-def form_8960(s: Sheet, status: str, year: int) -> int:
+def form_8960(s: Sheet, status: str, year: int, couple: Work | None = None) -> int:
     """Net investment income tax, on Schedule 2. Taxable interest, dividends and line 7a are all of the investment
     income these documents hold. "Attach Form 8960 to your return if your modified adjusted gross income (MAGI) is greater
     than the applicable threshold amount" (Instructions for Form 8960 (2025), p. 1, Who Must File): also when no tax comes
-    of it, because there is no such income. The line of Schedule 2 stays blank then."""
+    of it, because there is no such income. The line of Schedule 2 stays blank then. ``couple``: the return of somebody who
+    can be married, whose threshold rests on the spouse too."""
     form, f = "f8960", "f1040"
     rests = [line(f, name) for name in ("2b", "3b", "7a")]
     income = sum(s.amount(f, ref.line) for ref in rests)
     done = calc.niit(income, s.amount(f, "11a"), status, year)
+    if couple is not None and status != SEPARATE and without_spouse(couple):
+        # "In the case of a United States citizen or resident who is married to a nonresident alien individual, the spouses will be
+        # treated as married filing separately for purposes of section 1411": 26 CFR 1.1411-2(a)(2)(iii)(A), and so the
+        # instructions (2025), pp. 2 and 23. Who lived apart with an own child is no "married taxpayer (as defined in section
+        # 7703)", IRC 1411(b)(2), but neither text says that of them, so the note has the other limit.
+        lower = calc.niit(income, s.amount(f, "11a"), SEPARATE, year)
+        more = lower.niit - done.niit
+        if lower.magi_excess and still_married(couple):  # above this limit the form goes along, tax or none
+            done = lower
+            if more:
+                couple.note("investment_tax_limit_while_married", amount=more)
+        elif more and couple.says("resident_all_year", "spouse") is False:
+            couple.note("investment_tax_limit_after_living_apart", amount=more)
     if not done.niit:
         s.blank("sched_2", ["net_investment"], [*rests, line(f, "11a")])
     if not done.magi_excess:

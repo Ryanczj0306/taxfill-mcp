@@ -48,6 +48,9 @@ const SINCE_2026: Record<string, Record<string, string>> = {
   f8959: {
     8: "14", 9: "15", 10: "16", 11: "17", 12: "pay_and_railroad", 13: "8", 14: "9", 15: "10", 16: "11", 17: "12", 18: "13",
   },
+  f8995: {
+    15: "before_minimum", 16: "minimum", 17: "15", 18: "16", 19: "17",
+  },
 };
 // Schedule 1-A from 2026 on lists employers and businesses in rows a to e: "4b.iii" is the second row.
 const ROWS = /^(4|6|16|18)([a-e])\.([ivx]+)$/;

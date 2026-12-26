@@ -16,10 +16,10 @@ from collections.abc import Mapping
 from datetime import date
 from typing import Any, Literal
 
+from taxfill_core.compute import residence
 from taxfill_core.compute.models import ComputedReturn, ReturnFacts
 from taxfill_core.countries import is_countries
 from taxfill_core.entered_documents import _plain, looks_like_tax_id  # _plain: private in core, how typed words are read
-from taxfill_core.intake import _married_for_year  # private in core: who counts as married for the year
 from taxfill_core.packet_models import PaperAnswers, PaperQuestion
 from taxfill_core.return_answers import ReturnAnswerError, questions_revision
 from taxfill_core.schemas.profile import Profile
@@ -228,5 +228,5 @@ def save_paper_answer(
 def _people(ws: Workspace) -> set[str]:
     profile = Profile.model_validate(ws.load_profile() or {})
     dependents = profile.household.dependents if profile.household is not None else []
-    return {"taxpayer", *(["spouse"] if _married_for_year(profile, ws.year) else []),
+    return {"taxpayer", *(["spouse"] if residence.married_for_year(profile, ws.year) else []),
             *(f"dependent_{i}" for i in range(1, len(dependents) + 1))}

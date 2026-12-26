@@ -100,7 +100,7 @@ assert set(READER_ERRORS) == BLOCKING_CODES - TYPED_REASONS
 # The params that are amounts, wherever the engine names them. ``income`` and ``expected`` can be words too.
 _MONEY = frozenset({
     "expected", "amount", "limit", "paid", "refund", "short_term", "long_term", "owed", "before", "after", "old", "full", "income",
-    "threshold", "over", "cut", "lowest", "standard", "itemized", "each", "on_return", "child_amount", "other_amount", "used",
+    "exemption", "threshold", "over", "cut", "lowest", "standard", "itemized", "each", "on_return", "child_amount", "other_amount", "used",
     "bill", "state_tax", "wages", "state_wages"})
 
 
@@ -213,8 +213,8 @@ def preview(read: FiledReturn) -> dict[str, Any]:
 
 # ── the questions ────────────────────────────────────────────────────────────
 def _question(q: ReturnQuestion) -> dict[str, Any]:
-    out = q.model_dump(mode="json", exclude={"treaty", "year", "problem", "note"})
-    for name in ("year", "problem", "note"):
+    out = q.model_dump(mode="json", exclude={"treaty", "year", "problem", "note", "variant", "amount"})
+    for name in ("year", "problem", "note", "variant", "amount"):
         if getattr(q, name) is not None:
             out[name] = getattr(q, name)
     if q.treaty is not None:
@@ -532,7 +532,7 @@ def checkup(result: Checkup, record: FiledRecord, given: FiledReturn, facts: Che
         "form_check": {
             "code": check.code, "filed": check.filed, "expected": check.expected, "residency": check.residency,
             "conditions": check.conditions, "filed_status": check.filed_status, "expected_status": check.expected_status,
-            "statement": check.statement, "test_met_on": _day(check.test_met_on),
+            "status_answers": check.status_answers, "statement": check.statement, "test_met_on": _day(check.test_met_on),
             "choice_closed": None if check.choice_closed is None else _said(check.choice_closed),
             "joint_choice_until": _day(check.joint_choice_until), "education_credit": money(check.education_credit),
             "problems": [problem(p) for p in check.problems], "citations": _cited(check.citations)},

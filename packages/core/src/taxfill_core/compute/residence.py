@@ -248,6 +248,16 @@ def choice_left(said: str | None, sent: FirstYearChoice | None) -> str | None:
 
 
 # ── a couple ─────────────────────────────────────────────────────────────────
+def married_for_year(profile: Profile, year: int) -> bool:
+    """Married for the year's return: on December 31, or until the spouse's death in that year (intake's rule), and also
+    somebody whose spouse died after it. Instructions for Form 1040 (2025), p. 12: "if your spouse died in 2026 before filing a
+    return for 2025, you can file a joint return"."""
+    household = profile.household
+    died = _value(household.spouse_death_year) if household is not None else None
+    return _married_for_year(profile, year) or (
+        household is not None and _value(household.marital_status) == "widowed" and died is not None and died > year)
+
+
 def choice_continues(profile: Profile, interview: Interview, year: int, own: Residency | None) -> bool:
     """A joint return of an earlier year was filed with the choice of section 6013, one of the couple is no resident on
     their own for the whole of ``year``, and nothing recorded says that the choice ended. Instructions for Form 1040 (2025),
@@ -272,7 +282,7 @@ def choice_continues(profile: Profile, interview: Interview, year: int, own: Res
 def spouse_residency(profile: Profile, interview: Interview, year: int) -> Literal["resident", "dual_status", "nonresident"] | None:
     """The spouse's own residency, a citizen's included and any choice left out; None where the facts leave it open.
     "dual_status" also stands for a spouse of whom only is known that they were no resident all year."""
-    if not _married_for_year(profile, year):
+    if not married_for_year(profile, year):
         return None
     spouse = profile.household.spouse if profile.household is not None else None
     us = _value(spouse.us_person) if spouse is not None else None
@@ -294,7 +304,7 @@ def spouse_residency(profile: Profile, interview: Interview, year: int) -> Liter
 
 def spouse_us_person(profile: Profile, interview: Interview, year: int) -> bool | None:
     """The spouse is a citizen, or had a green card by the end of ``year``. None: not married, or not answered."""
-    if not _married_for_year(profile, year):
+    if not married_for_year(profile, year):
         return None
     spouse = profile.household.spouse if profile.household is not None else None
     us = _value(spouse.us_person) if spouse is not None else None

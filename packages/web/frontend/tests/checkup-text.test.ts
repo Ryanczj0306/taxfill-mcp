@@ -31,7 +31,7 @@ const EXTRA: Record<string, RegExp> = {
   // the sentence of one box of one form, and of a box without a number, as on a pay stub
   note: /^pay_days(\.(passed|none))?$/, // the pay days of a pay stub, behind its note
   problem: /^(document_box_missing|box_not_readable)\.[^.]+\.\w+$|\.(named|current|ytd)$/,
-  diff: /^(other|follows\.(unchecked|too)|age_or_blindness\.hint|child_credit_used|state_tax_limit_reduced\.half|seems)$/,
+  diff: /^(other|follows\.(unchecked|too)|age_or_blindness\.hint|child_credit_used|(state_tax_limit_reduced|itemized_over_state_tax_limit)\.half|seems)$/,
 };
 
 test.each(Object.keys(codes))("every code of %s has a text that uses only what is sent with it", (area) => {
@@ -87,7 +87,7 @@ test("every calculation step has a text", () => {
   for (const key of mine.filter((k) => k.startsWith("op."))) expect(known).toContain(key.slice(3));
 });
 
-const ASKED_OF_DEPENDENTS = /^q\.(can_be_claimed|relation|lived_with_you|lived_with_you_in_us|permanently_disabled|has_itin_or_atin|has_ssn|care_expenses)\./;
+const ASKED_OF_DEPENDENTS = /^q\.(can_be_claimed|relation|lived_with_you|lived_with_you_in_us|permanently_disabled|has_itin_or_atin|has_ssn|care_expenses|care_paid_to_family|lived_all_year|placed_by_agency|supports_self|joint_return|income_under_limit|paid_most_support|released_to_other_parent|who_comes_first|multiple_support)\./;
 
 test("every question has its words", () => {
   for (const q of fixture.questions) {
@@ -103,6 +103,43 @@ test("every question has its words", () => {
   for (const key of mine.filter((k) => k.startsWith("q."))) expect(known, key).toContain(key.split(".")[1]);
 });
 
+test("each rule about who can list a person has its own help, and none lets the first return decide", () => {
+  for (const catalog of [texts, chinese])
+    for (const rule of ["own_child", "other_child", "elsewhere", "relative"]) {
+      const help = catalog[`q.can_be_claimed.help.${rule}`]!;
+      expect(help, rule).toMatch(/\{name\}/);
+      expect(help, rule).not.toMatch(/^Answer no if someone else lists|^如果别人把/);
+    }
+});
+
+test("where the law and the words of a form differ for a married head of household, a stop names both", () => {
+  // IRC 55(d)(1) against Form 6251, line 5, and 163(h)(3)(B)(ii) and (F) against Schedule A, line 8, and Pub. 936.
+  for (const [catalog, half, whole] of [[texts, "$375,000", "$750,000"], [chinese, "37.5 万", "75 万"]] as const) {
+    for (const key of ["problem.mortgage_interest_limit_while_married", "q.mortgage_fully_deductible.help"])
+      for (const said of [half, whole, "936", "Schedule A"]) expect(catalog[key], key).toContain(said);
+    for (const said of ["{exemption}", "{amount}", "Form 6251"]) expect(catalog["problem.alternative_minimum_tax_while_married"]).toContain(said);
+  }
+});
+
+test("half of a limit is also for a head of household who is married", () => {
+  // "A separate return includes a return claiming married filing separately, single, or head of household": Pub. 501 (2025), p. 8.
+  for (const code of ["state_tax_limit_reduced", "itemized_over_state_tax_limit"]) {
+    expect(texts[`diff.${code}.half`], code).toMatch(/married.*Head of household/);
+    expect(chinese[`diff.${code}.half`], code).toMatch(/已婚.*户主/);
+  }
+});
+
+test("time at home is counted from a birth or a placement and until a death", () => {
+  // "or if the person was an eligible foster child placed with you during 2025 ... more than half the time since the person was
+  // adopted or placed with you": Instructions for Form 1040 (2025), p. 21, and pp. 15 and 43.
+  for (const id of ["lived_with_you", "lived_with_you_in_us", "lived_all_year"]) {
+    expect(texts[`q.${id}.help`], id).toMatch(/born, adopted or died in \{year\}, or was placed with you in \{year\} as a foster child or for adoption/);
+    expect(chinese[`q.${id}.help`], id).toMatch(/出生、被收养或去世的，或者是在 \{year\} 年作为寄养子女或待收养的孩子安置到你家/);
+  }
+  expect(texts["q.paid_home_cost.help.dependent"]).toMatch(/died/);
+  expect(texts["q.lived_all_year.why.own_child"]).toMatch(/Qualifying surviving spouse/);
+});
+
 const OF_A_PAY_STUB = ["job_goes_on", "job_last_day", "pay_frequency", "usual_gross_pay", "last_pay_day"];
 
 test("a question about a pay stub says which one", () => {
@@ -116,14 +153,27 @@ test("a question names only what the page knows", () => {
   const special: Record<string, string[]> = {
     same_document: ["document", "other"],
     student_wages_on_w2: ["document"],
+    stock_pay_not_in_cost: ["document"],
+    loan_in_own_name: ["document"],
     student_arrival_in_time: ["from_year"],
     same_job: ["document", "other"],
+    income_under_limit: ["limit"],
     ...Object.fromEntries(OF_A_PAY_STUB.map((id) => [id, ["document"]])),
   };
   for (const key of mine.filter((k) => k.startsWith("q."))) {
     const allowed = ["year", "next", ...(special[key.split(".")[1]!] ?? [])];
     if (key.includes(".dependent") || ASKED_OF_DEPENDENTS.test(key)) allowed.push("name");
     for (const name of placeholders(key)) expect(allowed, key).toContain(name);
+  }
+});
+
+test("on a joint return the words name the spouse", () => {
+  const joint = ["other_items", "itemized_amounts", "estimated_tax_paid", "overpayment_applied", "extension_paid", "foreign_account_income",
+    "foreign_accounts_over_10000", "foreign_trust", "capital_loss_carryover_short", "capital_loss_carryover_long"];
+  const couple = ["foreign_accounts", "itemizable_items", "estimated_payments", "extension", "prior_year_overpayment_applied"];
+  for (const key of [...joint.map((id) => `q.${id}.prompt.joint`), ...couple.map((id) => `q.${id}.prompt.couple`)]) {
+    expect(texts[key], key).toMatch(/you.*spouse|either of you/);
+    expect(chinese[key], key).toMatch(/配偶|两人/);
   }
 });
 

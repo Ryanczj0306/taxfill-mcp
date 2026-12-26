@@ -17,11 +17,13 @@ type Place = "filed" | "lines" | "history" | "questions" | "documents" | "identi
 
 const list = (value: unknown): unknown[] => (Array.isArray(value) ? value : [value]);
 const DATES = new Set(["last_day", "counted_from", "test_met_on", "paid_on", "filed_on", "due", "joint_choice_until", "until", "date", "since"]);
-const MONEY = new Set(["amount", "limit", "short_term", "long_term", "expected", "amount_limit", "refund", "paid", "owed",
+const MONEY = new Set(["amount", "limit", "short_term", "long_term", "expected", "amount_limit", "exemption", "refund", "paid", "owed",
   "before", "after", "old", "full", "threshold", "over", "cut", "lowest", "standard", "itemized", "each", "on_return", "child_amount",
   "other_amount", "used", "education_credit", "bill", "state_tax", "wages", "state_wages"]);
 /** Names in a sentence before "and N more". */
 const SHOWN = 5;
+/** What the list of dependents says of each person. */
+const LISTED: ReadonlySet<string> = new Set(["birth_date", "has_ssn", "us_status"]);
 /** So many lines of a schedule still have their numbers in a sentence. */
 const FEW = 3;
 /** Texts whose lines come with their forms, which a sentence names once each. */
@@ -66,30 +68,34 @@ export function makeWords(t: T, locale: string, { id, year, documents, interview
   };
   /** Who sent it, for a sentence about them. */
   const payer = (doc: unknown): string | undefined => documents.find((d) => d.id === doc)?.payer || undefined;
-  /** A box by its number on the paper: "2_long_term" is box 2. Of the forms that a return is worked out from, only the W-2
-   *  has a box with another number in an older year: 14a was 14 before 2026. Where the paper prints no number, as on a pay
-   *  stub, by its name. */
-  const box = (key: unknown) => {
+  /** A box by its number on the paper: "2_long_term" is box 2. Two have another number in one year: 14a of the W-2 was 14 before
+   *  2026, and 11 of the 1099-G is 12 from then on. Where the paper prints no number, as on a pay stub, by its name. */
+  const box = (key: unknown, doc?: unknown) => {
     const text = String(key);
     const [, what = text, when] = /^(\w+)_(current|ytd)$/.exec(text) ?? [];
     const called = keyOr(`paystub.${what}`, "form.other");
     if (called !== "form.other") return when ? t(when === "ytd" ? "paystub.ytd" : "paystub.current", { name: t(called) }) : t(called);
     const number = /^\d+[a-z]?(?=_|$)/.exec(text)?.[0] ?? text.replaceAll("_", " ");
-    return number === "14a" && year < 2026 ? "14" : number;
+    const kind = documents.find((d) => d.id === doc)?.kind ?? "W-2";
+    if (number === "11" && year >= 2026 && kind === "1099-G") return "12";
+    return number === "14a" && year < 2026 && kind === "W-2" ? "14" : number;
   };
   /** The sentence for a box: `.named` for one without a number, `.current` or `.ytd` where that says more about an amount. */
   const boxed = (key: MessageKey, boxes: unknown) => {
     const nameless = list(boxes).map(String).find((one) => !/^\d/.test(one));
     return nameless ? keyOr(`${key}.${/_(current|ytd)$/.exec(nameless)?.[1] ?? "named"}`, keyOr(`${key}.named`, key)) : key;
   };
-  const paperBox = (ref: Ref) => t(boxed("results.box", ref.box), { document: paper(ref.document_id), box: box(ref.box) });
+  const paperBox = (ref: Ref) => t(boxed("results.box", ref.box), { document: paper(ref.document_id), box: box(ref.box, ref.document_id) });
   const split = (key: unknown, who = "taxpayer") => {
     const [, owner = who, name = String(key)] = /^([^.]+)\.(.+)$/.exec(String(key)) ?? [];
     return { id: name, owner };
   };
+  /** A fact of a dependent that stands in the list of dependents, not among the questions. */
+  const inList = (name: string, owner: string) => owner.startsWith("dependent_") && LISTED.has(name);
   const question = (key: unknown, who?: string) => {
     const { id: name, owner } = split(key, who);
-    const text = questionText(t, { id: name, person: owner === "spouse" ? "spouse" : "taxpayer" }, "name", year);
+    // The question of this name is about the visa of the person who files.
+    const text = name === "us_status" && inList(name, owner) ? t("dependents.us_status") : questionText(t, { id: name, person: owner === "spouse" ? "spouse" : "taxpayer" }, "name", year);
     if (owner === "taxpayer" || name === "resident_all_year") return text; // that one is about the spouse by its name
     return owner === "spouse" ? t("conclusion.spouse_fact", { name: text }) : t("answer.pair", { name: person(owner), value: text });
   };
@@ -97,7 +103,7 @@ export function makeWords(t: T, locale: string, { id, year, documents, interview
   /** What the answer decides, in a sentence. */
   const why = (key: unknown, who?: string) => {
     const { id: name, owner } = split(key, who);
-    const own = keyOr(`head.why.${name}`, "q.other.prompt");
+    const own = keyOr(inList(name, owner) ? `dependents.why.${name}` : `head.why.${name}`, "q.other.prompt");
     return own === "q.other.prompt" ? questionText(t, { id: name, person: owner === "spouse" ? "spouse" : "taxpayer" }, "why", year) : t(own);
   };
 
@@ -216,6 +222,8 @@ export function makeWords(t: T, locale: string, { id, year, documents, interview
       case "question":
       case "questions":
         return names((q) => question(q, typeof all.person === "string" ? all.person : undefined));
+      case "people":
+        return names(person);
       case "person":
       case "owner":
         return person(value);
@@ -326,6 +334,7 @@ export function makeWords(t: T, locale: string, { id, year, documents, interview
       ...(from ? [t("results.lines.origin", { source: from })] : []),
       ...(r.code.startsWith("child_credit_") && r.params.used != null ? [fill("diff.child_credit_used", r.params)] : []),
       ...(r.code === "state_tax_limit_reduced" && r.params.half ? [t("diff.state_tax_limit_reduced.half")] : []),
+      ...(r.code === "itemized_over_state_tax_limit" && r.params.half ? [t("diff.itemized_over_state_tax_limit.half")] : []),
       ...(r.code === "state_tax_on_exempt_wages" && r.params.wages != null && r.params.state_wages != null ? [fill("results.lines.state_tax_sum", r.params)] : []),
       ...(r.params.seems ? [t("diff.seems")] : []),
     ]);
@@ -355,7 +364,8 @@ export function makeWords(t: T, locale: string, { id, year, documents, interview
   /** The page with just these lines, or with all of them. */
   const linesLink = (lines: LineRef[]) => link("lines", lines.length > 0 ? from(linesPath(id, lines)) : to.lines);
   const questionLink = (key: unknown, who?: string) => {
-    const { id: name, owner } = split(key, who);
+    const given = split(key, who);
+    const { id: name, owner } = inList(given.id, given.owner) ? { id: "dependents", owner: "taxpayer" } : given;
     const asked = interview?.questions.find((q) => q.id === name && q.person === owner);
     const at = `${owner}.${name}`;
     return { to: from(asked ? identityPath(id, asked.step, at) : questionsPath(id, at)), text: t("questions.place.named", { question: question(at) }) };

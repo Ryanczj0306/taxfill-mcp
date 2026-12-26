@@ -96,7 +96,8 @@ export const conclusion: Record<keyof typeof english, string> = {
   "reason.part_year_exempt": "其中有一年，只有一部分时间是学生或学者身份。只有这段时间以外的日子要计入。",
   "reason.student_limit_reached":
     "作为学生的五个日历年已经用完，之后的日子和别人一样要计入。有一个例外：能向国税局证明不打算长期住在美国，并且一直遵守签证规定的人，仍然可以不计入。TaxFill 不判断这一点。",
-  "reason.scholar_limit_reached": "教师、学者或培训人员可以不计入的年数已经用完，之后的日子要计入。",
+  "reason.scholar_limit_reached":
+    "教师、学者或培训人员可以不计入的年数已经用完，之后的日子要计入。有一个例外：今年和之前不计入的年份里，全部工资都由美国以外的雇主支付。TaxFill 不检查这个例外，如果符合你的情况，请看 Form 8843 的说明。",
   "reason.exempt_year_without_days": "某一年虽然有学生或学者签证，但没有在美国待过，这一年不会占用可以不计入的年数。",
   "reason.exempt_time_after_start": "{year} 年当中签证身份变了，但那时税务居民身份已经开始，不会因此中断。",
 
@@ -176,6 +177,7 @@ export const conclusion: Record<keyof typeof english, string> = {
   "code.stated_differs_from_trips": "{year} 年，按行程算是 {from_trips} 天，你自己填的是 {stated} 天。以你填的为准。",
   "code.stated_counts_future_days": "你填的 {year} 年天数里，包含了还没到的日子。",
   "code.first_day_unknown": "根据这些回答，算不出 {year} 年在美国的第一天。",
+  "code.us_status_split": "这道题现在分得更细了，请重新选一次。",
   "code.recorded_elsewhere": "{year} 年的天数由另一个程序记录，已经保留。想换掉的话，请自己填一个天数。",
   "code.periods_overlap": "第 {period} 段和第 {other} 段重叠了。同一天只能有一种身份。",
   "code.open_period_not_last": "第 {period} 段没有结束日期，但第 {other} 段开始得更晚。",

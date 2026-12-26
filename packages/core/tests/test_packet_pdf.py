@@ -1228,7 +1228,7 @@ def everything(key, year):
 PAGES_2026 = {
     "f1040": 2, "f1040nr": 2, "sched_1": 2, "sched_1a": 3, "sched_2": 2, "sched_3": 1, "sched_3a": 1, "sched_a": 2,
     "sched_a_nr": 1, "sched_nec": 1, "sched_oi": 1, "sched_b": 1, "sched_d": 2, "f8949": 2, "f2441": 2, "sched_8812": 2,
-    "f8863": 2, "f8959": 1, "f8960": 1, "f8843": 2}
+    "f8863": 2, "f8959": 1, "f8995": 1, "f8960": 1, "f8843": 2}
 
 
 def test_every_form_of_an_estimate_is_typed_whole():

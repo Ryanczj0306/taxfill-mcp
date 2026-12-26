@@ -57,10 +57,12 @@ from typing import Any, Literal, NamedTuple
 from taxfill_core import calc, residency
 from taxfill_core.checkup import AmendmentDraft, _Filed, _relation  # private in core: a filed line, and the sum it prints
 from taxfill_core.compute import deductions, nonresident
+from taxfill_core.compute import people as people_rules
 from taxfill_core.compute.common import RELATIONS
 from taxfill_core.compute.engine import money
 from taxfill_core.compute.lines import count_lines, form_of, printed
 from taxfill_core.compute.models import ComputedReturn, FactDocument, Note, Ref, ReturnFacts
+from taxfill_core.compute.questions import ABOUT_DOCUMENTS
 from taxfill_core.compute.scopes import dual_status_wages
 from taxfill_core.compute.shared import read_day
 from taxfill_core.compute.sheet import Sheet as Figures
@@ -102,6 +104,7 @@ BY_HAND_CODES = frozenset({
     "not_on_document",           # {}: words the form wants from a document, which has none there
     "statement_details",         # {}: lines left open on a page of our own, ``at`` its code and the names of the lines
     "schedule_eic",              # {sequence}: Schedule EIC goes along; there is no pack of it
+    "form_2120",                 # {people, sequence}: Form 2120 for each person whom several support; no pack of it either
     "care_providers",            # {}: Form 2441, Part I: who gave the care, with address, tax ID and what was paid
     "care_persons_statement",    # {count}: a page with the persons after the third
     "dependents_statement",      # {count}: a page with the dependents after the fourth
@@ -160,6 +163,7 @@ ON_PAPER = frozenset({
     "schedule_eic_needed", "care_provider_needed", "care_statement_needed", "dependents_statement_needed",
     "school_details_needed", "vehicle_number_needed", "dual_status_statement_withholding", "employer_number_needed",
     "tips_by_employer_needed", "work_authorization_not_answered",
+    "form_2120_needed",
     "main_home_not_answered",  # the packet asks for the box, unless the day of the first entry has the answer
 })
 NEVER_CODES = frozenset({
@@ -252,7 +256,7 @@ _DEPENDENTS_1040 = {
     **_DEPENDENTS, "dependent_*.lived_with_you_in_us": _calc(".lived_with_you_in_us"),
     "dependent_*.full_time_student": _calc(".full_time_student") + _ask("full_time_student"),
     "dependent_*.permanently_disabled": _calc(".permanently_disabled") + _ask("permanently_disabled"),
-    "mfs_hoh_lived_apart": _calc("taxpayer.separated_from_spouse") + _ask("separated_from_spouse"),
+    "mfs_hoh_lived_apart": _calc("taxpayer.apart_last_six_months taxpayer.separated_from_spouse") + _ask("separated_from_spouse"),
 }
 _ON_BOTH = {
     "digital_assets.*": _ask("digital_assets"),
@@ -275,7 +279,8 @@ _IN_BOTH_YEARS: dict[str, dict[str, Rules]] = {
         "fiscal_year.*": _never("calendar_year"),
         **_ME, **_ADDRESS, **_MARKED, **_ON_BOTH, **_DEPENDENTS_1040, **_BANK, **_SIGNER, **_STATUS,
         **_SPOUSE_NUMBER,
-        "special_processing.deceased special_processing.spouse_deceased_*": _ask("spouse_died_on"),
+        "special_processing.deceased special_processing.spouse_deceased_*": _calc("taxpayer.spouse_died_on")
+            + _ask("spouse_died_on"),
         "special_processing.deceased_*": _never("filer_is_alive"),
         "spouse.first_name": _own("spouse.first", "joint"), "spouse.last_name": _own("spouse.last", "joint"),
         "spouse.occupation": _own("spouse.occupation", "signed joint"),
@@ -284,14 +289,17 @@ _IN_BOTH_YEARS: dict[str, dict[str, Rules]] = {
             "dependent_*.lived_with_you_in_us") + _ask("main_home_in_us"),
         "presidential_campaign.*": _ask("presidential_fund"),
         "filing_status.mfs_spouse_name": _own("spouse.full", "separate"),
-        "filing_status.hoh_qss_child_name": _pen("qualifying_child_name"),
+        "filing_status.hoh_qss_child_name": _own(".full") + _pen("qualifying_child_name"),
         "filing_status.nra_spouse_name filing_status.nra_spouse_election": _never("not_covered"),
         "6c 6d 27b": _never("not_covered"), "7b.schedule_d_not_required": _calc("f1040.7a"),
         "12a.you_dependent": _calc("taxpayer.claimed_as_dependent"),
         "12a.spouse_dependent": _calc("spouse.claimed_as_dependent"),
         "12b": _calc("taxpayer.spouse_itemizes"), "12c": _calc(_RESIDENCY),
+        # On a return without the spouse the boxes for the spouse rest on an answer more: i1040 p. 33, and for a head of
+        # household Pub. 501 (2025) p. 23.
         "12d.you_born_before_jan_2_*": _calc("taxpayer.birth_date"), "12d.you_blind": _calc("taxpayer.blind"),
-        "12d.spouse_born_before_jan_2_*": _calc("spouse.birth_date"), "12d.spouse_blind": _calc("spouse.blind"),
+        "12d.spouse_born_before_jan_2_*": _calc("spouse.birth_date taxpayer.spouse_no_income_not_filing"),
+        "12d.spouse_blind": _calc("spouse.blind taxpayer.spouse_no_income_not_filing"),
         "26.former_spouse_ssn": _pen("former_spouse_number"),
         "27c": _calc(_EIC),
     },
@@ -369,9 +377,11 @@ _IN_BOTH_YEARS: dict[str, dict[str, Rules]] = {
         "short_term.box.a short_term.box.b long_term.box.d long_term.box.e": _calc(_BASIS),
         "short_term.box.[cghi] long_term.box.[fjkl]": _never("not_covered"),
         "*_term.1.*.a": _facts("@1a"), "*_term.1.*.b": _facts("@1b"), "*_term.1.*.c": _facts("@1c"),
-        "*_term.1.*.f": _facts("@1g"),
+        "*_term.1.*.f": _facts(".stock_pay_not_in_cost @1g"),
     },
     "f8959": _ID,
+    # of its lines the calculator has those for the dividends of real estate funds: no business, and no trust
+    "f8995": {**_ID, "1.*": _never("not_covered")},
     "f8960": {**_ID, "elections.*": _never("not_covered")},
     S8843: {
         "tax_period.*": _never("calendar_year"), **_ME, "home_country_address mailing_address": _never("goes_with_return"),
@@ -399,7 +409,8 @@ _IN_ONE_YEAR: dict[int, dict[str, dict[str, Rules]]] = {
             "spouse_occupation": _own("spouse.occupation", "signed joint"),
             "spouse_identity_protection_pin": _own("spouse.ip_pin", "signed joint"),
             "presidential_campaign.* 23.estimated_tax_year": _never("not_offered"),
-            "filing_status.spouse_or_qualifying_person_name": _own("spouse.full", "separate") + _pen("qualifying_child_name"),
+            "filing_status.spouse_or_qualifying_person_name": (
+                _own("spouse.full", "separate") + _own(".full") + _pen("qualifying_child_name")),
             "1.nol_carryback 7.gbc_carryback 15.form_8885": _never("not_covered"),
             "6.method": _calc("f1040.16"), "15.schedule_8812": _calc("f1040.28"), "15.form_8863": _calc("f1040.29"),
             # credits that no scope computes: only the return as it was filed can have them
@@ -433,6 +444,7 @@ _IN_ONE_YEAR: dict[int, dict[str, dict[str, Rules]]] = {
                     "19": _never("not_offered")},
         "sched_a_nr": {"8a.winnings_on_sched_c_or_e": _never("not_covered"), "9.*": _calc("f1040nr.11b f1040nr.13a")},
         S8843: {"1a": _LAST_ENTRY + _pen("information_on_1040nr")},
+        "f8995": {"20": _never("not_covered")},
     },
 }
 CELL_RULES: dict[int, dict[str, dict[str, Rules]]] = {
@@ -443,10 +455,11 @@ CELL_RULES: dict[int, dict[str, dict[str, Rules]]] = {
 _NUMBERS = {
     "sched_1": "01", "sched_1a": "1A", "sched_2": "02", "sched_3": "03", "sched_a": "07", "sched_a_nr": "7A", NEC: "7B",
     OI: "7C", "sched_b": "08", "sched_d": "12", "f8949": "12A", "f2441": "21", "sched_8812": "47", "f8863": "50",
-    "f8959": "71", "f8960": "72", S8843: "102",
+    "f8995": "55", "f8959": "71", "f8960": "72", S8843: "102",
 }
 SEQUENCE: dict[int, dict[str, str]] = {2025: _NUMBERS, 2026: {**_NUMBERS, "sched_3a": "3A"}}
 _EIC_SEQUENCE = {2025: "43", 2026: "43"}  # Schedule EIC, which has no pack
+_FORM_2120_SEQUENCE = "114"  # Form 2120 (Rev. December 2025), for every year
 
 # Points of width and lines of text in the cells whose words can be long, as measured on the blanks. All of them print
 # Helvetica Bold, in the size of _SIZE.
@@ -540,6 +553,8 @@ _RESTS_ON = {
 
 _WORDS = {"child": "Child", "stepchild": "Stepchild", "foster_child": "Foster child", "grandchild": "Grandchild",
           "sibling": "Sibling", "niece_or_nephew": "Niece or nephew", "parent": "Parent", "grandparent": "Grandparent"}
+# What the questionnaire offers, and offered once, is a choice and no word of the person.
+_CHOICES = {*RELATIONS, "other_relative"}
 _GREEN_CARD = "lawful permanent resident"
 _SEE_PAGE = "See attached statement"
 _PEN_LINE = "_" * 60
@@ -759,6 +774,9 @@ class _Builder:
             nonresident._schedule_oi(behind, facts, [], words, [])  # no treaty items: a claim to them refuses in such a year
             self.boxes, self.entries = {**self.boxes, **behind.boxes}, {**self.entries, **words}
         self.noted = {note.code: note.params for note in computed.notes}
+        # The list can have people who are no dependents. They have no row, so that row 2 may be the third person of the list.
+        none = {note.params["person"] for note in computed.notes if note.code == "not_a_dependent"}
+        self.dependents_listed = [person for i, _ in enumerate(facts.dependents, 1) if (person := f"dependent_{i}") not in none]
         self.given: dict[str, Any] = (facts.residency.result or {}).get("inputs") or {}
         self.first_day, self.last_day = f"{self.year}-01-01", f"{self.year}-12-31"
         self.short = functools.partial(nonresident._us_date, Figures(self.year))  # a day as item G of Schedule OI has room for
@@ -782,6 +800,8 @@ class _Builder:
         self.pages: list[Statement] = []  # made in the order of the sheets they support, as they are attached (i1040 p. 67)
         self.notes: list[Note] = []
         self.explanation: str | None = None
+        self.widowed = False  # a joint return with a spouse who died, on ``died_on`` once that day is known
+        self.died_on: str | None = None
         self.here: int | None = None  # the days of this year, once Schedule OI or Form 8843 has asked for what is missing
 
     def build(self, explanation: str | None) -> Packet:
@@ -799,7 +819,7 @@ class _Builder:
                 fill(key)
             self.leftover(key)
         lead = next(iter(self.sheets))
-        people = [ME, SPOUSE] if self.status == JOINT and f"{ME}.spouse_died_on" not in self.questions else [ME]
+        people = [ME, SPOUSE] if self.status == JOINT and not self.widowed else [ME]
         self.hand("signature", lead, "signature", people=people, page=federal_pack(lead, self.year).signature.page)
         for page in self.pages:
             if page.signed:
@@ -885,7 +905,7 @@ class _Builder:
         return next(rule.what for rule in rules if rule.how in ("calculator", "facts")).split()
 
     def refs(self, key: str, line: str) -> list[Ref]:
-        """The same as inputs. "taxpayer.x" and ".x": an answer, of the person the row is about; "@x": a box of the documents
+        """The same as inputs. "taxpayer.x" and ".x": an answer, of the person (or the document) the row is about; "@x": a box of the documents
         behind the row; "f1040.7a": a line. Only what there is, because many a box rests on one of several facts. If there is
         nothing, the box says so of a line that is empty."""
         out: list[Ref] = []
@@ -897,6 +917,8 @@ class _Builder:
                         if d.boxes.get(name[1:]) or name == "@payer"]
             elif (form := key if form == self.sheets[key].pack else form) in self.computed.forms:  # its own copy
                 (out if rest in self.computed.forms[form] else empty).append(Ref(form=form, line=rest))
+            elif form == "" and rest in ABOUT_DOCUMENTS:  # an answer about the document behind the row
+                out += [Ref(question=question) for d in self.documents(key, line) if self.says(question := f"{d.id}{name}")]
             elif self.known(question := self.person(key, line) + name if name.startswith(".") else name):
                 out.append(Ref(question=question))
         return out or empty
@@ -923,7 +945,7 @@ class _Builder:
             ("refund", role == "return" and self.goal != "amend" and not self.planning
              and self.computed.outcome.kind == "refund")) if on}
         if pack == R or key == self.main and nonresident._claims_dependents(self.facts):
-            self.about[key] = {f"dependent_{i}": f"dependent_{i}" for i, _ in enumerate(self.facts.dependents[:4], 1)}
+            self.about[key] = {f"dependent_{row}": person for row, person in enumerate(self.dependents_listed[:4], 1)}
         elif found := {"f2441": r"(qualifying_person_\d)\.expenses", "f8863": r"()(?:27|31)"}.get(pack):
             self.about[key] = {match[1]: line.source.inputs[0].question.partition(".")[0]
                                for name, line in lines.items() if (match := re.fullmatch(found, name))}
@@ -1139,8 +1161,27 @@ class _Builder:
             elif has_number is False:
                 self.wait(key, entry, Blank(field=f"{SPOUSE}.full"))
                 self.hand("spouse_without_number", key, entry)
-        elif self.status in (HOUSEHOLD, SURVIVING) and not self.facts.dependents:
-            self.hand("qualifying_child_name", key, child)
+        elif self.status in (HOUSEHOLD, SURVIVING) and (name := self.child_beside()) is not None:
+            if name:
+                self.wait(key, child, Blank(field=f"{name}.full"))
+            else:
+                self.hand("qualifying_child_name", key, child)
+
+    def child_beside(self) -> str | None:
+        """Who gives the status and is no dependent: "enter the child's name if the qualifying person is a child but not your
+        dependent" (the form), as with a child whom the other parent claims by Form 8332. None: a dependent gives it. "": the
+        list does not say who it is."""
+        def said(question: str, person: str) -> Any:
+            return self.says(f"{person}.{question}")
+
+        born = self.says(f"{ME}.birth_date")
+        found = [people_rules.look(self.year, f"dependent_{i}", d, [born] if born else [], said, for_home=True)
+                 for i, d in enumerate(self.facts.dependents, 1)]
+        gives = people_rules.surviving_child if self.status == SURVIVING else people_rules.keeps_home_for
+        found = [p for p in found if gives([p], said)]
+        if any(p.dependent for p in found) or not found and self.dependents_listed:
+            return None
+        return found[0].key if found else ""
 
     def dependents(self, key: str) -> None:
         """Rows (4) to (6), and the box below row (7). i1040 pp. 17-19: "Complete rows (1) through (4), (5)(a), and (6)". Row
@@ -1151,7 +1192,7 @@ class _Builder:
             typed = " ".join((self.facts.dependents[int(person.removeprefix("dependent_")) - 1].relationship or "").split())
             codes = typed.casefold().replace(" ", "_"), self.says(f"{person}.relation")
             word = next((_WORDS[code] for code in codes if code in _WORDS), None)
-            if word is None and codes[0] not in RELATIONS and _fits(self.year, self.sheets[key].pack, line, typed):
+            if word is None and codes[0] not in _CHOICES and _fits(self.year, self.sheets[key].pack, line, typed):
                 word = typed  # a profile that the questionnaire did not make has it in the person's own words
             if word:
                 self.put(key, line, word, self.source(key, line))
@@ -1166,12 +1207,19 @@ class _Builder:
                     self.tick(key, f"{row}.{box}", _told(f"{person}.{box}"))
         if self.sheets[key].pack == R and (
                 self.status == SEPARATE or self.status == HOUSEHOLD and self.says(f"{ME}.married_at_year_end")):
-            if self.learn("separated_from_spouse", key, "mfs_hoh_lived_apart"):
+            # "Lived apart from your spouse for the last 6 months", or legally separated: only then the paper has to ask.
+            if self.says(f"{ME}.apart_last_six_months"):
+                self.tick(key, "mfs_hoh_lived_apart", _told(f"{ME}.apart_last_six_months"))
+            elif self.learn("separated_from_spouse", key, "mfs_hoh_lived_apart"):
                 self.tick(key, "mfs_hoh_lived_apart", _told(f"{ME}.separated_from_spouse"))
 
     def more_dependents(self) -> None:
+        """What goes along with the list. "The one who claims your parent as a dependent must attach Form 2120": Pub. 501
+        (2025), p. 21; "your qualifying relative" on that form is one person, so there is one for each."""
         if "dependents_statement_needed" in self.noted:
-            self.hand("dependents_statement", count=len(self.facts.dependents) - 4)
+            self.hand("dependents_statement", count=len(self.dependents_listed) - 4)
+        if shared := [note.params["person"] for note in self.computed.notes if note.code == "form_2120_needed"]:
+            self.hand("form_2120", people=shared, sequence=_FORM_2120_SEQUENCE)
 
     def main_home(self, key: str, people: list[str]) -> None:
         """"Check here if your main home, and your spouse's if filing a joint return, was in the U.S. for more than half of
@@ -1193,10 +1241,15 @@ class _Builder:
             self.tick(key, line, _told(*(f"{person}.{line}" for person in people)))
 
     def spouse_died(self, key: str, died: int) -> None:
-        """i1040 p. 12: the box and the date, and "Filing as surviving spouse" in the signature area."""
+        """i1040 p. 12: the box and the date, and "Filing as surviving spouse" in the signature area. The calculator asks for the
+        day where an age rests on it."""
+        self.widowed = True
         parts = {"month": "%m", "day": "%d", "year": "%Y"}
         lines = ["special_processing.deceased", *(f"special_processing.spouse_deceased_{part}" for part in parts)]
-        if day := self.ask("spouse_died_on", key, *lines, fits=lambda day: day.startswith(f"{died}-"), died=died):
+        told = str(self.says(f"{ME}.spouse_died_on") or "")
+        self.died_on = told if told.startswith(f"{died}-") else self.ask(
+            "spouse_died_on", key, *lines, fits=lambda day: day.startswith(f"{died}-"), died=died)
+        if day := self.died_on:
             self.tick(key, lines[0], _told(f"{ME}.spouse_died_on"))
             for line, shape in zip(lines[1:], parts.values(), strict=True):
                 self.put(key, line, date.fromisoformat(day).strftime(shape), _told(f"{ME}.spouse_died_on"))
@@ -1255,8 +1308,13 @@ class _Builder:
         for line in [line for line in self.computed.forms[key] if re.search(r"\.row\d+\.[dg]$", line)]:
             for column in "abc" if line.endswith("d") else "":
                 self.from_document(key, line[:-1] + column)
-            if line.endswith("g"):  # i8949 p. 10: code W with the loss of a wash sale. The scope takes no other adjustment
-                self.put(key, line[:-1] + "f", "W", self.source(key, line[:-1] + "f"))
+            if line.endswith("g"):
+                # Code W with the loss of a wash sale, and B with pay in shares that is no part of the basis on the form
+                # (i8949 pp. 8 and 10). Of several "enter all the codes that apply in alphabetical order" (p. 7).
+                source = self.source(key, line[:-1] + "f")
+                codes = ("B" if any(ref.question for ref in source.inputs) else "") + (
+                    "W" if any(ref.box == "1g" for ref in source.inputs) else "")
+                self.put(key, line[:-1] + "f", codes, source)
 
     def f2441(self, key: str) -> None:
         lines, cells = self.computed.forms[key], self.sheets[key].cells
@@ -1275,7 +1333,8 @@ class _Builder:
             self.put(key, "8", f"{rate * 100:02.0f}", CellSource(
                 kind="law", op="care_credit_rate", inputs=[Ref(form=key, line="7")], citations=lines["9a"].source.citations))
         if "qualifying_persons.more_than_three" in self.sheets[key].cells:
-            count = sum(bool(cost) for name, cost in self.facts.answers.items() if name.endswith(".care_expenses"))
+            whose = {ref.question for ref in lines["30" if "30" in lines else "3"].source.inputs if ref.question}
+            count = len(whose)  # without those whose care does not count, whatever was typed for them
             self.hand("care_persons_statement", count=count)
 
     def f8863(self, key: str) -> None:
@@ -1474,13 +1533,15 @@ class _Builder:
             return
         entry = "filing_status.spouse_or_qualifying_person_name"
         self.couple(key, entry, entry)
-        if (died := self.questions.get(f"{ME}.spouse_died_on")) is not None:
+        if self.widowed:
             # "Write or type 'Deceased,' the deceased taxpayer's name, and the date of death across the top of Form 1040-X,
             # page 1" (i1040x p. 5)
-            self.sheets[key].top = f"Deceased: {{{SPOUSE}.full}}, {_spelled(died.value) if died.value else '{}'}"
-            died.at.append(top := CellAt(sheet=key, line="top"))
-            if died.state == "by_hand":
-                self.pen["paper_question"].at.append(top)
+            self.sheets[key].top = f"Deceased: {{{SPOUSE}.full}}, {_spelled(self.died_on) if self.died_on else '{}'}"
+            top = CellAt(sheet=key, line="top")
+            if (died := self.questions.get(f"{ME}.spouse_died_on")) is not None:
+                died.at.append(top)
+                if died.state == "by_hand":
+                    self.pen["paper_question"].at.append(top)
         claimed = any(box.checked for line, box in self.filed.forms[R].boxes.items() if line.startswith("dependent"))
         if (claimed or self.facts.dependents) and self.ask("dependents_changed", key, "25", "27"):
             for line in [*self.sheets[R].cells, *self.sheets[R].blanks]:

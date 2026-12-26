@@ -19,6 +19,7 @@ from test_checkup import (  # noqa: F401 - the fixture works by being imported
     w2,
 )
 from test_compute_facts import TOLD, W2, a, alien, plain
+from test_compute_household import ALONE, APART, SEVERAL, answered, head_beside_a_spouse_abroad, itemizing, person, row, through_a_parent
 
 from hand_cases import TODAY
 from taxfill_core import residency
@@ -39,6 +40,112 @@ def notes(result):
 def money(result):
     t = result.totals
     return t.recomputed.total_tax, t.recomputed.total_payments, t.difference
+
+
+# ── head of household beside a nonresident spouse ────────────────────────────
+def married_head(tmp_path, taxes=0, mortgage=0, **given):
+    given = head_beside_a_spouse_abroad(2025, **given)
+    return answered(tmp_path, itemizing(given, mortgage, taxes) if taxes or mortgage else given)[0].facts
+
+
+def test_state_taxes_over_half_of_the_limit_on_a_return_that_was_sent(tmp_path):
+    # 28,000 of property tax and 10,000 of mortgage interest. The return has line 5e by the words of the instructions, 28,000. By
+    # IRC 164(b)(6) it is 20,000: 30,000 in all, so 90,000 - 30,000 = 60,000 and not 52,000 -> 6,863 instead of 5,903.
+    given = married_head(tmp_path, 28000, 10000, wages=90000, withheld=9000)
+    lines = {f"l{n}": x.amount for n, x in compute_return(given).forms["f1040"].items()}
+    assert (lines["l12e"], lines["l16"], lines["l34"]) == (30000, 6863, 9000 - 4663)
+    lines |= dict(l12e=38000, l14=38000, l15=52000, l16=5903, l18=5903, l22=3703, l24=3703, l34=5297, l35a=5297)
+    whole = {"5b": 28000, "5d": 28000, "5e": 28000, "7": 28000, "8a": 10000, "8e": 10000, "10": 10000, "17": 38000}
+    found = run(filed(status="hoh", schedules={"sched_a": whole}, **lines), given)
+    assert found.totals.difference == 4337 - 5297
+    assert {(d.form, d.line): [(r.code, r.params) for r in d.reasons] for d in found.line_diffs}["sched_a", "5e"] == [
+        ("state_tax_limit", {"limit": 20000})]
+
+
+def test_the_standard_deduction_beside_a_nonresident_spouse_on_a_return_that_was_sent(tmp_path):
+    # The reason is the answer about the spouse, and not a box for age or blindness.
+    for name, says, sent, right, questions in (
+            ("itemizes", {"taxpayer.spouse_itemizes": True}, 23625, 0, ["taxpayer.spouse_itemizes"]),
+            ("blind", {"taxpayer.blind": True}, 25625, 25225, ["taxpayer.marital_status", "taxpayer.apart_last_six_months"]),
+            ("spouse", {"spouse.blind": True, **ALONE}, 23625, 25225, ["taxpayer.spouse_no_income_not_filing"])):
+        given = married_head(tmp_path / name, wages=60000, says=says, spouse_born="1985-03-03")
+        lines = {f"l{n}": x.amount for n, x in compute_return(given).forms["f1040"].items()}
+        assert lines["l12e"] == right
+        found = run(filed(status="hoh", **{**lines, "l12e": sent, "l14": sent, "l15": 60000 - sent}), given)
+        assert [(r.code, r.params) for d in found.line_diffs if d.line == "12e" for r in d.reasons] == [
+            ("answers_differ", {"questions": questions})], name
+    apart = married_head(tmp_path / "apart", wages=60000, says={"taxpayer.blind": True, **APART})
+    assert compute_return(apart).forms["f1040"]["12e"].amount == 25625
+    # Six months apart, and the own home paid for by somebody else: that answer alone leaves the filer married.
+    given = answered(tmp_path / "cost", through_a_parent(2025, row("child", "1995-05-05"), says={
+        **SEVERAL, "taxpayer.spouse_itemizes": False, "taxpayer.blind": True, "taxpayer.paid_home_cost": False}))[0].facts
+    lines = {f"l{n}": x.amount for n, x in compute_return(given).forms["f1040"].items()}
+    assert lines["l12e"] == 25225
+    found = run(filed(status="hoh", **{**lines, "l12e": 25625, "l14": 25625, "l15": 34375}), given)
+    assert [r.params for d in found.line_diffs if d.line == "12e" for r in d.reasons] == [{"questions": ["taxpayer.paid_home_cost"]}]
+
+
+def test_itemized_deductions_below_the_standard_deduction_of_the_return(tmp_path):
+    # "Come to more" is said only of more. A spouse who itemizes leaves no standard deduction (IRC 63(c)(6)(A) and (g)), so 6,000 of
+    # own costs count; by the married amount for blindness (63(f)(3)) 25,225 are less than 25,400, and the chart has 25,625.
+    itemizes, blind = {"taxpayer.spouse_itemizes": True}, {"taxpayer.blind": True}
+    separate = person(wages=60000, marital="married", spouse="abroad", status="married_filing_separately",
+                      says={**itemizes, "taxpayer.spouse_no_income_not_filing": False})
+    alone = common.facts(common.w2("60000", "7000"), itemizable_items="yes", mortgage_fully_deductible=True,
+                         itemized_amounts={"mortgage_interest": D(17000)})
+    own = ["taxpayer.birth_date", "taxpayer.blind"]
+
+    def older(born, folder, says):
+        # 15,750 and 1,600 for a spouse of 65 or older who had no income (IRC 63(f)(1)(B), 151(b); Pub. 501 (2025), p. 23): 17,350.
+        # Here the spouse does not count, and 16,000 of own costs are more than 15,750.
+        given = person(wages=60000, marital="married", spouse="citizen", status="married_filing_separately", spouse_born=f"{born}-03-03", says=says)
+        return answered(tmp_path / folder, itemizing(given, 16000))[0].facts
+
+    for name, given, status, sent, right, code, params in (
+            ("head", married_head(tmp_path / "head", 0, 6000, wages=60000, says=itemizes), "hoh", 23625, 6000,
+             "answers_differ", {"questions": ["taxpayer.spouse_itemizes"]}),
+            ("separate", answered(tmp_path / "separate", itemizing(separate, 6000))[0].facts, "mfs", 15750, 6000,
+             "answers_differ", {"questions": ["taxpayer.spouse_itemizes"]}),
+            ("the spouse's box", older(1955, "income", {"taxpayer.spouse_no_income_not_filing": False}), "mfs", 17350, 16000,
+             "answers_differ", {"questions": [*own, "taxpayer.spouse_no_income_not_filing"]}),
+            ("a young spouse", older(1985, "young", ALONE), "mfs", 17350, 16000,
+             "answers_differ", {"questions": [*own, "taxpayer.spouse_no_income_not_filing", "spouse.birth_date", "spouse.blind"]}),
+            ("somebody's dependent", older(1955, "claimed", {**ALONE, "spouse.claimed_as_dependent": True}), "mfs", 17350, 16000,
+             "answers_differ", {"questions": [*own, "taxpayer.spouse_no_income_not_filing", "spouse.claimed_as_dependent"]}),
+            ("blind", married_head(tmp_path / "blind", 0, 25400, wages=60000, says=blind), "hoh", 25625, 25400,
+             "answers_differ", {"questions": ["taxpayer.marital_status", "taxpayer.apart_last_six_months"]}),
+            ("more", married_head(tmp_path / "more", 0, 25700, wages=60000, says=blind), "hoh", 25625, 25700,
+             "itemized_deduction_larger", {"standard": 25625, "expected": 25700}),
+            ("a box too many", alone, "single", 17750, 17000, "answers_differ", {"questions": ["taxpayer.birth_date", "taxpayer.blind"]}),
+            ("another status", alone, "hoh", 23625, 17000, "filing_status_differs", {"filed": "head_of_household", "expected": "single"})):
+        lines = {f"l{n}": x.amount for n, x in compute_return(given).forms["f1040"].items()}
+        assert lines["l12e"] == right, name
+        found = run(filed(status=status, **{**lines, "l12e": sent, "l14": sent, "l15": 60000 - sent}), given)
+        assert [(r.code, r.params) for d in found.line_diffs if d.line == "12e" for r in d.reasons] == [(code, params)], name
+
+
+def test_the_limit_for_state_taxes_behind_a_standard_deduction(tmp_path):
+    # 28,000 of property tax count up to 20,000 (IRC 164(b)(6)(B)), and 23,625 are more. 66,375 -> 1,700 + 5,742 + 22% x 1,525 =
+    # 7,778 with the row's middle. The return took 28,000: 62,000 -> 1,700 + 12% x 45,025 = 7,103, so 675 less come back.
+    given = married_head(tmp_path / "head", 28000, wages=90000, withheld=9000)
+    lines = {f"l{n}": x.amount for n, x in compute_return(given).forms["f1040"].items()}
+    assert (lines["l12e"], lines["l16"], lines["l34"]) == (23625, 7778, 9000 - 5578)
+    lines |= dict(l12e=28000, l14=28000, l15=62000, l16=7103, l18=7103, l22=4903, l24=4903, l34=4097, l35a=4097)
+    half = {"limit": 20000, "itemized": 20000, "expected": 23625, "half": True}
+    whole = {"5b": 28000, "5d": 28000, "5e": 28000, "7": 28000, "17": 28000}
+    for schedules in ({"sched_a": whole}, None):  # and where Schedule A was not entered
+        found = run(filed(status="hoh", schedules=schedules, **lines), given)
+        assert found.totals.difference == -675
+        assert causes(found)["f1040.12e"] == [("itemized_over_state_tax_limit", half)]
+    # Gifts that nobody entered here leave more than the standard deduction also with the limit: that is not the reason.
+    more = {**whole, "11": 5000, "14": 5000, "17": 33000}
+    found = run(filed(status="hoh", schedules={"sched_a": more}, **{**lines, "l12e": 33000}), given)
+    assert causes(found)["f1040.12e"] == [("itemized_on_return", {})]
+    # Somebody unmarried: 41,000 leave 40,000 with the limit, more than the standard deduction too.
+    alone = common.facts(common.w2("90000", "9000"))
+    found = run(filed(schedules={"sched_a": {**whole, "5b": 41000, "5d": 41000, "5e": 41000, "7": 41000, "17": 41000}},
+                      l1a=90000, l1z=90000, l9=90000, l11a=90000, l11b=90000, l12e=41000), alone)
+    assert causes(found)["f1040.12e"] == [("itemized_on_return", {})]
 
 
 # ── the First-Year Choice of a return that was sent ──────────────────────────
@@ -573,7 +680,7 @@ def test_dividends_taxed_like_wages():
     assert causes(head)["f1040.16"] == [("filing_status_differs", {"filed": "head_of_household", "expected": "single"})]
     # A gain of 5,000 on shares held for years counts the same way: 78,250, middle 78,275: 5,578.50 + 22% x 29,800 = 12,134.50
     # -> 12,135. With 5,000 at 15%: 73,250, middle 73,275: 5,578.50 + 22% x 24,800 = 11,034.50 -> 11,035, and 750: 11,785.
-    given = common.facts(common.w2("89000", "12500"), common.sale(5000), sales_adjustments=False)
+    given = common.facts(common.w2("89000", "12500"), common.sale(5000), sales_adjustments=False, sold_employer_stock=False)
     gain = run(sent_with(given, f1040={"16": 12135}), given)
     assert causes(gain)["f1040.16"] == [("preferential_rates_not_used", {"expected": 11785, "kinds": ["long_term_gain"]})]
 
@@ -628,6 +735,7 @@ def test_a_child_tax_credit_below_what_the_child_gives():
 def test_a_child_tax_credit_for_several():
     # Two children and a parent: 4,400 + 500. The return has 2 x 2,000 + 500.
     given = family(common.child(), common.child(born=date(2017, 2, 2)), common.child(born=date(1955, 1, 9), relationship="parent"))
+    given.answers |= {"dependent_3.income_under_limit": True, "dependent_3.paid_most_support": True}
     assert common.some(compute_return(given), "f1040", "19") == (4900,)
     (code, params), = causes(run(sent_with(given, "sched_8812", status="mfj", f1040={"19": 4500}), given))["f1040.19"]
     assert code == "child_credit_lower" and params["used"] == 2000 and (params["children"], params["others"]) == (2, 1)
@@ -782,14 +890,14 @@ def test_dividends_at_the_rate_of_a_treaty():
     claim, no = (given.model_copy(update={"answers": {**given.answers, "taxpayer.treaty_investment_rates": said}})
                  for said in ("claim", "do_not_claim"))
     lower, usual = sent_with(claim), sent_with(given)
-    for facts, answered in ((given, False), (no, True)):
-        told = [("treaty_rate_not_claimed", {"percent": 10, "usual": 30, "kind": "dividends", "answered": answered})]
+    for facts, refused in ((given, False), (no, True)):
+        told = [("treaty_rate_not_claimed", {"percent": 10, "usual": 30, "kind": "dividends", "answered": refused})]
         found = run(lower, facts)
         assert causes(found)["sched_nec.1a.a"] == told and found.totals.difference == -600
         # Line 15 adds up column (c), which nobody typed. It is the same income, and nothing was left out.
         assert {r for line, reasons in causes(found).items() if line.startswith(("sched_nec", "f1040nr.23")) for r, _ in reasons} == {
             "treaty_rate_not_claimed"}
-        assert ("treaty_claim_left_out" in {n.code for n in found.totals.notes}) != answered
+        assert ("treaty_claim_left_out" in {n.code for n in found.totals.notes}) != refused
         # Only the main form is typed: line 23a alone shows the rate.
         main = filed(form="1040-NR", **{f"l{n}": a for n, a in abroad.amounts(compute_return(claim)).items()})
         assert causes(run(main, facts))["f1040nr.23a"] == told
