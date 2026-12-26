@@ -76,6 +76,11 @@ export async function startMock({ rows = [] as Row[], language = null as string 
       language = body.language;
       return send(200, { language });
     }
+    if (route === "GET /api/notices") return send(200, { text: "## react - 19 (MIT)\n\nMIT License" });
+    if (route === "DELETE /api/data") {
+      rows = [];
+      return send(204);
+    }
     if (route === "GET /api/practice") return send(200, PRACTICE);
     if (route === "GET /api/returns") return send(200, rows);
     if (route === "POST /api/returns") {

@@ -9,7 +9,8 @@ Rules and reasons: [ADR-0003](adr/ADR-0003-local-web.md).
 packages/web/pyproject.toml            taxfill-web; deps: taxfill-core==0.1.0, fastapi, uvicorn, python-multipart
 packages/web/src/taxfill_web/
   app.py        create_app(root: Path, token: str, *, port: int) -> FastAPI   (no globals, no import-time state)
-  launch.py     run(root, *, open_browser=True): random port on 127.0.0.1, token, uvicorn with the access log off
+  launch.py     run(root, *, open_browser=True, stop_with_stdin=False): random port on 127.0.0.1, token, uvicorn with the
+                access log off
   security.py   the middleware: Host, Origin, session cookie and key, X-TaxFill header, response headers, error shape
   store.py      SQLite interface state inside the year folder (web.sqlite3), and the settings file in the root
   work.py       long work, one piece at a time: ends with the page that asked for it, or with the app
@@ -22,13 +23,14 @@ packages/web/src/taxfill_web/
   history.py    what happened with each return, from its files
   *_view.py     what the page gets as JSON: checkup_view the checkup, forms_view the calculation, the forms, the paper
   routes/*.py   one APIRouter per area, thin: parse, call core, shape
+  notices.py    the licenses of the work of others
   practice.py   the practice run's synthetic person, computed through taxfill_core
   static/       the built frontend (git-ignored; a wheel artifact)
 packages/web/hatch_build.py            stops a wheel or sdist build that has no built frontend
 packages/web/frontend/                 Vite + React + TypeScript + Tailwind + shadcn/ui (components vendored)
 packages/web/frontend/e2e/             Playwright, every spec in Chromium and in WebKit (Safari; engines.ts has where
-                                       they differ): app, filed, checkup-results, forms, export and report.spec.ts on a
-                                       mock server (forms and export with a test on the real one too). On `taxfill web`
+                                       they differ): app, filed, checkup-results, forms, export, report and shell.spec.ts on a
+                                       mock server (forms, export and shell with a test on the real one too). On `taxfill web`
                                        itself: real, filed-real (a checkup typed in, a PDF read), checkup-draft-real,
                                        story.spec.ts (a return from the first question on, server killed twice),
                                        checkup-story.spec.ts (two whole checkups in zh and en, one with the server killed
@@ -39,7 +41,7 @@ packages/web/frontend/e2e/             Playwright, every spec in Chromium and in
 packages/web/tests/                    pytest
 ```
 
-`taxfill web [--no-browser]` lives in `taxfill_mcp/cli.py`, imports `taxfill_web` lazily, honours `--root`, and
+`taxfill web [--no-browser] [--stop-with-stdin]` lives in `taxfill_mcp/cli.py`, imports `taxfill_web` lazily, honours `--root`, and
 without the package prints how to install it and exits 2. It has no option for a host. `taxfill-mcp[web]` brings the
 package; a plain `taxfill-mcp` install must not (`scripts/release_smoke.py --web absent`). The wheel carries the built
 page and never the frontend sources (`scripts/release_check.py`).
@@ -73,6 +75,8 @@ page and never the frontend sources (`scripts/release_check.py`).
 | `GET /api/returns` | `[{id, year, return_id, kind, stage, exported, outdated, documents, updated}]`, kind: new, checkup, amend |
 | `POST /api/returns` `{year, kind}` | the new row |
 | `DELETE /api/returns/{id}` | 204; purges that return's files only (`Workspace.purge_return`) |
+| `DELETE /api/data` | 204; every return, then the year notes, the settings and `<root>/.cache/blanks`, and the folder itself when it is empty. A file that is none of these stays. A return that cannot be deleted is the answer's error; the others are gone, the settings stay |
+| `GET /api/notices` | `{text}`: the licenses of the npm packages in the page and of the Python packages (P5) |
 | `GET, PUT /api/settings` | `{language: "zh" or "en" or null}` (null: follow the browser) |
 | `GET /api/practice` | the synthetic person, documents, computed lines and sources; writes nothing |
 
@@ -105,7 +109,8 @@ page and never the frontend sources (`scripts/release_check.py`).
 - Error codes: 400 `bad_request`; 401 `token_invalid` (wrong or already used), `session_required`; 403 `host_forbidden`,
   `origin_forbidden`, `header_required`; 404 `not_found`; 405 `method_not_allowed`; 413 `body_too_large`; 422
   `invalid_request` (`params.fields`), `year_not_supported`, `kind_not_available`; 409 `folder_is_link`; 400
-  `upgrade_refused` for a WebSocket or other upgrade; 500 `internal`, `storage_unavailable`; 503 `workspace_busy`. A
+  `upgrade_refused` for a WebSocket or other upgrade; 500 `internal`, `storage_unavailable`; 503 `workspace_busy`, and
+  `app_moved` in place of any other error once the program's own folder is no longer where it was at the start. A
   client that leaves while it sends is no error, and nothing is printed about it.
 - Ctrl+C ends the app at once, also while a PDF is read or a blank is downloaded: work that nobody waits for is stopped.
 - The page says that TaxFill has stopped only when a second request, `GET /api/settings`, fails too. A request can fail
@@ -1931,6 +1936,97 @@ called "Save the estimate", not "Print and mail" (`useIsEstimate`).
 When the year's knowledge is no longer planning-only, 2026 moves to `RETURN_YEARS`. Before that, `packet.py` needs a look at
 what it left out: the places that only a signed return has, the final instructions in place of the drafts in `_DOCUMENTS`
 and `_PAGES`, the letters of the forms that are drafts now (`_SIZE`, `ROOM`), and Form 1040-X.
+
+## P5: the desktop app
+
+A Mac app that a person without developer tools can open, use and remove. It is the same `taxfill web`: one Python service on
+127.0.0.1 and one window that shows it, on the same workspace. Windows has a build flow that is labelled "not verified". Build, test,
+sizes and what is not signed: [desktop/README.md](../../desktop/README.md). The guide for people:
+[docs/web-app](../web-app/GUIDE.md).
+
+```
+desktop/
+  build.py             the whole build, one command; every download pinned by sha256
+  python.lock          python-build-standalone: the archives and their sha256, for each platform
+  requirements.lock    from uv.lock by `uv export` (hashes); a test fails when it is out of date
+  build-backend.lock   what builds the three wheels (hashes)
+  licences/            the license texts of two projects whose crates carry none
+  guide.html           the frame that build.py fills with docs/web-app/GUIDE.zh-CN.md and GUIDE.md
+  shell/               Tauri 2: Cargo.lock, package-lock.json with the CLI, icons, ui/ (Starting, Stopped); no capability at all
+  tests/               test_locks.py runs with the offline suite; test_bundle.py takes the built app out of the dmg, on a Mac
+```
+
+### The package
+
+- Python: python-build-standalone, the wheels of this checkout and the locked packages in it, without pip, tests, Tcl/Tk and headers,
+  and without `mcp`, which only the MCP server needs. Byte code is written at build time (`unchecked-hash`), because nothing may
+  be written into a signed app: the service runs with `-I -B`. PyInstaller is out: the PDF reader starts `sys.executable -I -B -c`.
+- `.app` by the Tauri CLI, `.dmg` by `hdiutil`, with a link to Applications and the guide. No step opens a window or drives Finder.
+- Signed ad hoc, unless `TAXFILL_SIGNING_IDENTITY` names a certificate (not tried). Not notarized.
+- Apple silicon only, macOS 13.3 or later (the page needs Safari 16.4). Bundle id `org.taxfill.desktop`: ids, paths, metadata and
+  notices name no person. No path of the computer that built it is in the app; the build and a test look for one.
+- Licenses: `npm run build` writes `static/notices-page.txt` (Vite's `build.license`, with Tailwind and shadcn/ui added), and
+  `scripts/release_check.py` fails without it. `build.py` writes `Contents/Resources/THIRD-PARTY-NOTICES.txt` for everything in the
+  app, and stops at a package without a license text. `GET /api/notices`, shown in Settings, gives that file when it is beside the
+  folder of the running Python (`sys.prefix`); else the page's file and the license files of the installed Python packages.
+
+### The service and the shell
+
+1. The shell runs `python3 -I -B -m taxfill_mcp.cli web --no-browser --stop-with-stdin` in the home folder and holds its stdin.
+   The address is alone on the second line of stdout: `^  (http://127\.0\.0\.1:\d+/#t=[A-Za-z0-9_-]{43})$`. The shell takes the first
+   line that is such an address and nothing else. It is never logged, and stderr never has it.
+2. The service ends within one second once its stdin closes, so it ends with the shell however that ends: work in hand is told to
+   stop, and what does not is cut off after 0.7 s. What is read from stdin means nothing. The PDF reader, its only child process,
+   ends by itself when its parent is gone (`_limit_self` in `read_return.py`; not on Windows). On quit the shell closes stdin, waits
+   3 s, then kills.
+3. One instance: a lock, and on a Mac a private socket by which a second start brings the window to the front
+   (`~/Library/Caches/org.taxfill.desktop`).
+4. "正在启动 / Starting" at once. When the service ends by itself, or its page does not begin to load within 60 s: a page in both
+   languages with "Start again" and where the data is. A service that freezes later is not noticed.
+5. The page gets no Tauri command. What it needs goes one way, through addresses that the shell catches and never loads, in their
+   exact text only:
+   - `https:` opens in the default browser, nothing else does;
+   - `taxfill-shell:print` prints the window; the start script points `window.print` at it, and the page calls just that;
+   - `taxfill-shell:show-file` shows the last saved file in Finder;
+   - `taxfill-shell:start` is "Start again", from the shell's own page only.
+   Everything else outside the service's own origin is refused. WebKit refuses such an address without asking about unsaved input;
+   Chromium, and so perhaps a window on Windows, asks first.
+6. Only files that the page itself made are saved, under a safe name that ends in `.pdf`, into Downloads, never over a file that is
+   there ("name 2.pdf"); the folder is made when it is missing. Then the shell sends
+   `new CustomEvent("taxfill:saved", {detail: {name}})` on `window`. When saving fails, `name` is empty and a dialog says so.
+7. The page is in the app when `window.__TAXFILL_SHELL__` is truthy before its script runs (`frontend/src/shell.ts`). It then says that
+   the file is being saved and, after the event, where it is, with "Show in Finder", or that it could not be saved; and it speaks of no terminal and no browser
+   when it has lost the service.
+8. The web store is private: cookies and storage end with the window, so the choice of light or dark does too.
+9. Menus in the language of the system: about, print, hide, quit; undo, redo, cut, copy, paste, select all; reload, actual size,
+   zoom in, zoom out; close, minimize; help, which opens the guide in the app at that language. The two dialogs have both languages.
+   Tauri's own handler of dropped files is off, so that the page gets them.
+10. Closing the window quits the app. Quit (also from the Dock and at logout), closing and reloading ask first when the page has
+    unsaved input.
+11. `--self-test FOLDER`: no window on the screen, no Dock icon. It goes through the session, a page, a picture on a canvas, two
+    downloads into the folder and one that fails, the caught addresses, those that must be refused, zoom, print and help in the
+    menu, the question before each way to leave, and "Start again" after the service is killed. It notes what it would have
+    printed, opened or asked, writes `result.json` and ends with 0 or 1. The script is part of the program; it takes no code from outside.
+
+"Delete all data" in Settings is `DELETE /api/data` (see HTTP).
+
+### Gate
+
+- `desktop/tests`: the app from the dmg runs with an empty environment and a new home, where the repo, the user's home folder,
+  Homebrew, every other Python and the developer tools cannot be read. The self-test passes; the service is gone within 5 s after a
+  normal quit, after `kill -9` of the shell and of the service itself; a second start starts no second service;
+  `codesign --verify --deep --strict` passes, and the app is unchanged after all of it.
+- Removing: after the app is deleted, only the places that the guide names are left, and the caches that macOS keeps by itself
+  (desktop/README.md); "Delete all data" empties the workspace.
+- Each language of the guide fits on one printed page.
+- Not verified, and said so: the visible window, its dialogs and the print sheet; another Mac, an Intel Mac, an older macOS;
+  Gatekeeper on a downloaded copy; Windows.
+
+### Windows (not verified)
+
+`.github/workflows/desktop.yml`, started by hand only: the same shell, the Windows build of python-build-standalone, an NSIS installer.
+The file and the README say "not verified: nobody has run it on Windows", and the README lists what the service does without
+owner-only file modes, `O_NOFOLLOW` and memory limits.
 
 ## Text
 

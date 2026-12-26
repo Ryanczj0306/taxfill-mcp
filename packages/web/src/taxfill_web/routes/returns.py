@@ -34,3 +34,19 @@ def delete_return(row_id: str, request: Request) -> Response:
             request.app.state.packets.forget(row_id)
             request.app.state.history.forget(row_id)
     return Response(status_code=204)
+
+
+@router.delete("/api/data", status_code=204)
+def delete_all(request: Request) -> Response:
+    """Everything that TaxFill keeps in the workspace. What cannot be deleted stays, and the answer says why."""
+    library = request.app.state.library
+    before = [row["id"] for row in library.rows()]
+    try:
+        library.delete_all()
+    finally:
+        left = {row["id"] for row in library.rows()}
+        for row_id in before:
+            if row_id not in left:
+                request.app.state.packets.forget(row_id)
+                request.app.state.history.forget(row_id)
+    return Response(status_code=204)

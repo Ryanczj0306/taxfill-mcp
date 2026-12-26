@@ -1581,8 +1581,9 @@ def _peak_mb() -> float:
     return peak / 2**20 if sys.platform == "darwin" else peak / 2**10
 
 
-def _limit_self(seconds: float, memory_mb: int) -> None:
-    """Caps the operating system holds the worker to, and a watch on its memory (macOS ignores RLIMIT_AS)."""
+def _limit_self(seconds: float, memory_mb: int, parent: int) -> None:
+    """Caps the operating system holds the worker to, and a watch on its memory (macOS ignores RLIMIT_AS) and on the program
+    that waits for it: however that one ended, nobody wants the answer any more."""
     try:
         import resource
     except ImportError:  # Windows: the parent's clock is the only limit
@@ -1595,6 +1596,8 @@ def _limit_self(seconds: float, memory_mb: int) -> None:
     def check() -> None:
         if _peak_mb() > memory_mb:
             os._exit(_OUT_OF_MEMORY)
+        if os.getppid() != parent:
+            os._exit(0)
 
     def watch() -> None:
         while True:
@@ -1611,10 +1614,10 @@ def _limit_self(seconds: float, memory_mb: int) -> None:
             pass
 
 
-def _worker(year: int, seconds: float, memory_mb: int) -> None:
+def _worker(year: int, seconds: float, memory_mb: int, parent: int) -> None:
     """Read one PDF from standard input and write a FiledReturn as JSON to standard output."""
     logging.disable(logging.CRITICAL)
-    _limit_self(seconds, memory_mb)
+    _limit_self(seconds, memory_mb, parent)
     data = sys.stdin.buffer.read(MAX_BYTES + 1)
     result = _refusal(_problem("too_big", limit_mb=MAX_BYTES // 2**20)) if len(data) > MAX_BYTES else \
         read_return_bytes(data, year)
@@ -1664,7 +1667,7 @@ def read_return(pdf: str | Path | bytes, year: int = 2025, *, timeout: float = T
     env = {k: v for k, v in os.environ.items() if k in ("PATH", "LANG", "LC_ALL", "SYSTEMROOT", "TMPDIR", "TEMP")}
     env["TAXFILL_BLANKS_CACHE"] = str(default_cache_dir())
     env["TAXFILL_DATA_DIR"] = str(data_root())
-    arguments = json.dumps([[p for p in sys.path if p], int(year), float(timeout), int(memory_mb)])
+    arguments = json.dumps([[p for p in sys.path if p], int(year), float(timeout), int(memory_mb), os.getpid()])
     with handle as source:
         process = subprocess.Popen(  # noqa: S603 - this interpreter, fixed code
             [sys.executable, "-I", "-B", "-c", _START, arguments], stdin=source, stdout=subprocess.PIPE,

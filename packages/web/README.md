@@ -66,7 +66,8 @@ once, and after a crash at the next start.
 
 The light or dark choice is a cookie in your browser (`taxfill_theme`), because the app's port changes at each start.
 
-Deleting a return overwrites and removes only that return's files. `taxfill purge <year>` removes the whole year. On
+Deleting a return overwrites and removes only that return's files. "Delete all data" in Settings does it for every return, and
+removes the settings and the downloaded blank forms; other files in the folder stay. `taxfill purge <year>` removes the whole year. On
 SSDs and copy-on-write disks overwriting cannot promise the old blocks are gone; use full-disk encryption.
 
 ## Tests

@@ -1,0 +1,77 @@
+name: Desktop app (Mac; Windows not verified)
+
+# Builds the desktop app (desktop/README.md). Started by hand only, from the Actions tab. It publishes nothing: the files are
+# artifacts of the run for seven days, signed ad hoc on the Mac and not at all on Windows, and no release has them.
+#
+#   mac ...... desktop/build.py, then desktop/tests on the finished app.
+#   windows .. NOT VERIFIED: NOBODY HAS RUN IT ON WINDOWS. Neither this job nor the installer it is meant to make has been tried,
+#              and no test runs on it. Do not hand the installer to anybody before a person has used it on Windows.
+#
+# The rules are those of ci.yml and release.yml: a token that can only read, actions pinned by commit SHA with the tag in a
+# comment (.github/dependabot.yml proposes bumps), fixed runner images, and the same uv and Node. Rust is pinned here.
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+env:
+  RUSTUP_TOOLCHAIN: "1.94.1"
+
+jobs:
+  mac:
+    name: Mac (Apple silicon)
+    runs-on: macos-15   # arm64
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09  # v5.1.0
+        with:
+          persist-credentials: false
+      - uses: astral-sh/setup-uv@1c37ad07a6a961277cf70c0d37d6f313000f5884  # v10.3.0
+        with:
+          version: "0.13.0"
+          python-version: "3.11"
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce  # v7.2.0
+        with:
+          node-version: "22.24.0"
+      - name: Rust
+        run: rustup toolchain install "$RUSTUP_TOOLCHAIN" --profile minimal
+      - name: Build the app and the dmg
+        run: uv run --no-project python desktop/build.py
+      - name: Test the finished app
+        run: uv sync && uv run pytest desktop/tests
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9  # v7.0.2
+        with:
+          name: TaxFill-Mac-not-notarized
+          path: desktop/build/dist/*.dmg
+          if-no-files-found: error
+          retention-days: 7
+
+  windows:
+    name: "Windows (not verified: nobody has run it on Windows)"
+    runs-on: windows-2022
+    timeout-minutes: 60
+    steps:
+      - name: Files as they are in git, with their own line ends
+        run: git config --global core.autocrlf false
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09  # v5.1.0
+        with:
+          persist-credentials: false
+      - uses: astral-sh/setup-uv@1c37ad07a6a961277cf70c0d37d6f313000f5884  # v10.3.0
+        with:
+          version: "0.13.0"
+          python-version: "3.11"
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce  # v7.2.0
+        with:
+          node-version: "22.24.0"
+      - name: Rust
+        run: rustup toolchain install $env:RUSTUP_TOOLCHAIN --profile minimal
+      - name: "Build the installer (not verified: nobody has run it on Windows)"
+        run: uv run --no-project python desktop/build.py
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9  # v7.0.2
+        with:
+          name: TaxFill-Windows-NOT-VERIFIED
+          path: desktop/build/dist/*.exe
+          if-no-files-found: error
+          retention-days: 7

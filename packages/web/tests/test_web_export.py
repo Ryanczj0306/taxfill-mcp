@@ -78,6 +78,17 @@ def test_a_file_without_a_stamp_only_when_nothing_is_open(root):
     assert story.export(story.forms(), None).status_code == 200
 
 
+def test_nothing_of_a_file_stays_in_memory_when_all_data_is_deleted(root):
+    """What was typed for the file, such as the SSN, is in no file; the finished forms are in the memory of the service."""
+    story = working(root)
+    assert story.export(ready(story)).status_code == 200
+    state = story.client.app.state
+    assert story.client.get("/api/history").status_code == 200
+    assert {key[0] for key in state.packets._kept} == {key[0] for key in state.history.kept} == {story.id}
+    assert story.client.delete("/api/data", headers=WRITE).status_code == 204
+    assert not state.packets._kept and not state.history.kept
+
+
 def test_an_amended_return_and_a_comparison(root):
     story = filed_wrong(root)
     view = ready(story, "amend")

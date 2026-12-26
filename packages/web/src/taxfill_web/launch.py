@@ -9,6 +9,7 @@ import shutil
 import socket
 import tempfile
 import threading
+import time
 import webbrowser
 from functools import partial
 from pathlib import Path
@@ -19,6 +20,7 @@ from fastapi import FastAPI
 from taxfill_web.app import create_app
 
 HOST = "127.0.0.1"  # not an option: see ADR-0003
+_LAST_SECONDS = 0.7  # for work in hand, once stdin has closed; the program has gone within one second
 
 
 class Server(uvicorn.Server):
@@ -49,8 +51,19 @@ def _redirect_file(url: str) -> Path:
     return path
 
 
-def run(root: Path, *, open_browser: bool = True) -> None:
-    """Serve until Ctrl+C. The address printed works once."""
+def _end_with_stdin(server: Server) -> None:
+    """The system closes the other end of stdin however the program that holds it ends, so this ends with it. Work in hand is
+    told to stop. What does not is cut off, as by a kill, which the files are written to stand; a PDF reader notices by itself."""
+    with contextlib.suppress(OSError):
+        while os.read(0, 4096):
+            pass
+    server.should_exit = True
+    time.sleep(_LAST_SECONDS)
+    os._exit(0)
+
+
+def run(root: Path, *, open_browser: bool = True, stop_with_stdin: bool = False) -> None:
+    """Serve until Ctrl+C, or also until stdin closes. The address printed works once."""
     token = secrets.token_urlsafe(32)
     with socket.socket(socket.AF_INET, socket.SOCK_STREAM) as sock:
         sock.bind((HOST, 0))
@@ -67,5 +80,8 @@ def run(root: Path, *, open_browser: bool = True) -> None:
                 cleanup.callback(remove)
                 app.state.session.on_open = remove  # used, so the file has done its work
                 threading.Thread(target=webbrowser.open, args=(page.as_uri(),), daemon=True).start()
+            server = Server(app)
+            if stop_with_stdin:
+                threading.Thread(target=_end_with_stdin, args=(server,), daemon=True).start()
             with contextlib.suppress(KeyboardInterrupt):
-                Server(app).run(sockets=[sock])
+                server.run(sockets=[sock])

@@ -42,6 +42,17 @@ _NOT_BUILT = """<!DOCTYPE html>
 </body>
 </html>
 """
+_MOVED = """<!DOCTYPE html>
+<html lang="en">
+<head><meta charset="utf-8"><title>TaxFill</title></head>
+<body>
+<h1 lang="zh">TaxFill 打开以后，它的位置变了，或者换成了另一个版本</h1>
+<p lang="zh">请退出 TaxFill，再重新打开。之前已经保存的内容都还在。</p>
+<h1>TaxFill was moved or replaced while it was open</h1>
+<p>Quit TaxFill and open it again. What you had saved is still there.</p>
+</body>
+</html>
+"""
 
 
 def _static_file(static_dir: Path, path: str) -> Path | None:
@@ -66,6 +77,7 @@ def create_app(root: Path, token: str, *, port: int, static_dir: Path = STATIC_D
     app.state.library = Library(root)
     app.state.settings = Settings(root)
     app.state.today = today
+    app.state.static_dir = static_dir
     app.state.reading, app.state.downloading, app.state.printing = LongWork(), LongWork(), LongWork()
     app.state.packets, app.state.history = Packets(), History(app.state.library)
     app.state.library.clear_work()
@@ -90,7 +102,7 @@ def create_app(root: Path, token: str, *, port: int, static_dir: Path = STATIC_D
         if found is None and ("." not in path.rsplit("/", 1)[-1] or path == "index.html"):
             found = _static_file(static_dir, "index.html")
             if found is None:
-                return HTMLResponse(_NOT_BUILT, status_code=503)
+                return HTMLResponse(_MOVED if errors.moved() else _NOT_BUILT, status_code=503)
         if found is None:
             raise ApiError(404, "not_found")
         return Response(found.read_bytes(), headers={

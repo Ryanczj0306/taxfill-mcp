@@ -86,7 +86,7 @@ export const documents = {
   "doc.unsaved": "Not saved yet",
   "doc.discard": "Discard changes",
   "doc.discarded": "The changes were discarded.",
-  "doc.restored": "This is what you typed before. Closing this tab would lose it.",
+  "doc.restored": "This is what you typed before. Closing TaxFill would lose it.",
   "doc.save_failed": "The document was not saved",
   "doc.saved": "The document is saved.",
   "doc.saved.none": "The boxes fit together. Compare them with the paper once more.",

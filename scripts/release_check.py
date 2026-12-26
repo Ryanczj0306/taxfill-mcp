@@ -29,7 +29,7 @@ outside the checkout. The irreversible steps stay the user's (docs/dev/PUBLISHIN
   ``--no-build`` skips both. Checked:
   one wheel and one sdist per package, the core wheel's ``_data`` equal to the checkout's knowledge/ and formpacks/
   byte for byte, no PDF in a wheel, the server and web wheels' files equal to the tracked package source (the web
-  wheel's also hold the built page and every file it names, and no frontend source), both console scripts, the
+  wheel's also hold the built page, every file it names and their licenses, and no frontend source), both console scripts, the
   METADATA pins (taxfill-core==version, the web extra, mcp below 2), License-Expression MIT, Requires-Python, the
   root LICENSE in each wheel's dist-info and each sdist, no repo-only ``bundle/`` or ``frontend/`` and no PDF beyond
   the synthetic test fixtures in an sdist.
@@ -73,6 +73,7 @@ REPO = Path(__file__).resolve().parents[1]
 SCRIPTS = Path(__file__).resolve().parent
 PACKAGES = (("taxfill-core", "taxfill_core", "packages/core"), ("taxfill-mcp", "taxfill_mcp", "packages/mcp-server"),
             ("taxfill-web", "taxfill_web", "packages/web"))
+PAGE_NOTICES = "notices-page.txt"  # taxfill_web.notices reads it
 WEB_STATIC = Path("packages") / "web" / "src" / "taxfill_web" / "static"  # git-ignored; `npm run build` writes it
 WEB_FRONTEND = "packages/web/frontend/"
 BUILD_PAGE = "run `npm ci && npm run build` in packages/web/frontend"
@@ -112,6 +113,7 @@ DANGLING = ("+", ",", ":", "—", "(")
 BINARY_SUFFIXES = {".pdf", ".png", ".jpg", ".jpeg", ".gif", ".heic", ".tif", ".tiff", ".bmp", ".webp", ".zip"}
 BINARY_ALLOWLIST = {
     "docs/samples/w2_2025_synthetic.pdf", "docs/samples/w2_2025_synthetic.png",
+    "desktop/shell/icons/icon.png",  # drawn from icon.svg beside it
     "packages/core/tests/fixtures/pack_path_golden/demo_acroform.pdf",
     "packages/core/tests/fixtures/pack_path_golden/demo_print.pdf",
 }
@@ -438,7 +440,8 @@ def _metadata(text: str) -> dict[str, list[str]]:
 
 
 def check_page(where: str, names: set[str], read: Callable[[str], bytes], static: str) -> list[str]:
-    """Problems with the built page under ``static`` in an archive: index.html, and every file it names."""
+    """Problems with the built page under ``static`` in an archive: index.html, every file it names, and the licenses of
+    the npm packages in them."""
     index = f"{static}index.html"
     if index not in names:
         return [f"{where} has no built page ({index}): {BUILD_PAGE}, then build again"]
@@ -446,6 +449,10 @@ def check_page(where: str, names: set[str], read: Callable[[str], bytes], static
     out = [f"{where}'s page names {name}, which is not in it" for name in named if static + name not in names]
     out += [f"{where}'s page names no {kind} file: it is not a build" for kind in (".js", ".css")
             if not any(name.endswith(kind) for name in named)]
+    listed = read(static + PAGE_NOTICES).decode("utf-8", "replace") if static + PAGE_NOTICES in names else ""
+    missing = [name for name in ("react-dom", "tailwindcss") if f"## {name} - " not in listed]
+    if missing:
+        out.append(f"{where} lacks the licenses of the packages in its page ({static}{PAGE_NOTICES}: no {missing})")
     return out
 
 

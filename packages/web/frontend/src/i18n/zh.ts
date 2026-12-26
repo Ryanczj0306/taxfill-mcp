@@ -68,7 +68,7 @@ export const zh: Messages = {
   "common.cancel": "取消",
   "common.close": "关闭",
   "common.back_home": "返回首页",
-  "common.new_tab": "在新标签页打开",
+  "common.new_tab": "在浏览器的新标签页打开",
   "common.error_code": "代码：{code}",
 
   "start.loading": "正在打开 TaxFill…",
@@ -81,6 +81,8 @@ export const zh: Messages = {
   "start.stopped.title": "TaxFill 已经停止",
   "start.stopped.body": "这个页面连不上你电脑上的 TaxFill 程序了，多半是终端窗口被关掉了。之前已经保存的内容都还在。",
   "start.stopped.again": "想重新启动，请在终端运行你上次用的那条命令，然后使用它打开的页面。如果原来的窗口还在，按键盘的向上箭头就能找到。命令的结尾是：",
+  "start.app.title": "需要重新打开 TaxFill",
+  "start.app.body": "这个窗口连不上 TaxFill 负责计算和保存的部分了。之前已经保存的内容都还在。请退出 TaxFill，再重新打开。",
   "start.failed.title": "TaxFill 没能打开这个页面",
   "start.command": "taxfill web",
 
@@ -92,9 +94,10 @@ export const zh: Messages = {
   "error.kind": "TaxFill 不能检查或更正那个年度的报税表。",
   "error.busy": "另一个 TaxFill 窗口或程序正在使用这些文件。请稍等一下再试。",
   "error.storage": "TaxFill 没能写入它的文件夹。请检查磁盘是否还有空间、是否允许写入。",
+  "error.moved": "TaxFill 打开以后，它的位置变了，或者换成了另一个版本。请退出 TaxFill，再重新打开。之前已经保存的内容都还在。",
   "error.linked":
     "这个年度的文件夹是一个指向别处的链接。TaxFill 在这里不使用链接文件夹，否则删除报税记录时可能会删掉工作区以外的文件。",
-  "error.forbidden": "这个请求不是从 TaxFill 自己的页面发出的，所以被拒绝了。请从终端重新启动。",
+  "error.forbidden": "这个请求不是从 TaxFill 自己的页面发出的，所以被拒绝了。请关掉这个页面，重新启动 TaxFill。",
   "error.too_large": "内容太大，超出了 TaxFill 能接受的范围。",
 
   "home.title": "你想做什么？",
@@ -182,6 +185,11 @@ export const zh: Messages = {
   "delete.keep": "其他报税记录，以及你存放在别处的原件，都不受影响。删除后无法恢复。",
   "delete.confirm": "永久删除",
   "delete.busy": "正在删除…",
+  "delete.all.title": "要删除全部数据吗？",
+  "delete.all.item.returns": "所有报税记录，以及其中的税务文件、回答和草稿，包括 AI 助手或命令行工具放进去的",
+  "delete.all.item.rest": "TaxFill 的设置，以及它下载到自己文件夹里的官方空白表",
+  "delete.all.keep": "你另外保存或下载的 PDF，以及其他属于你自己的文件，都不受影响。删除后无法恢复。",
+  "delete.all.done": "全部数据已删除。",
   "delete.gone_title": "“{title}”已经删除了",
   "delete.gone": "它已经在另一个窗口或被另一个程序删除，这里没有需要再删除的内容。",
 
@@ -209,6 +217,10 @@ export const zh: Messages = {
   "settings.delete": "删除数据",
   "settings.delete.body": "删除一份报税记录，会把它的文件从上面的文件夹里删掉。",
   "settings.delete.empty": "目前没有可以删除的报税记录。",
+  "settings.delete.all": "删除全部数据",
+  "settings.notices": "TaxFill 用到的他人作品",
+  "settings.notices.body": "TaxFill 使用了一些自由软件。这里列出它们的名称和许可证，内容是英文。",
+  "settings.notices.show": "显示许可证",
   "settings.version": "版本 {version}",
 
   "practice.title": "练习",

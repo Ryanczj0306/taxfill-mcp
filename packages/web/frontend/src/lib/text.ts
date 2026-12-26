@@ -36,6 +36,7 @@ export const ERROR_CODES: Record<string, MessageKey> = {
   kind_not_available: "error.kind",
   workspace_busy: "error.busy",
   storage_unavailable: "error.storage",
+  app_moved: "error.moved",
   folder_is_link: "error.linked",
   host_forbidden: "error.forbidden",
   origin_forbidden: "error.forbidden",

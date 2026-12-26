@@ -13,7 +13,7 @@ export const overview: Record<keyof typeof english, string> = {
   "return.next.finish.body": "“{step}”里有一个回答还没有保存。",
   "return.next.finish.action": "去看看",
   "return.next.finish_document.title": "保存一份文件",
-  "return.next.finish_document.body": "你输入的一份文件还没有保存。如果关掉这个标签页，就会丢失。",
+  "return.next.finish_document.body": "你输入的一份文件还没有保存。关掉 TaxFill 就会丢失。",
   "return.next.finish_document.action": "打开税务文件",
   "return.next.documents.title": "输入第一份税务文件",
   "return.next.documents.body": "问题部分暂时答完了。现在把税表上的数字抄进来，先从工资税表（W-2）开始。",

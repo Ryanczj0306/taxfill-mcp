@@ -691,6 +691,12 @@ person checks, signs and files.
   reads the PDF a tax program saved, in memory and without keeping it. It compares them with the documents, works out the
   tax again where its rules cover the facts and otherwise says why there is no figure, gives reasons and IRS sources, and
   drafts what Form 1040-X would say. Federal tax only.
+- **The web app as a Mac app.** `desktop/build.py` puts `taxfill web`, a Python of its own and a small window into `TaxFill.app` and
+  a disk image, for Apple silicon and macOS 13.3 or later. The app is signed ad hoc and not notarized, and no built copy is part of
+  a release. The build flow for Windows is not verified: nobody has run it. A one-page guide in Chinese and English says how to
+  open, use and remove the app. For both ways of using it: Settings can delete all data at once and shows the licenses of the
+  work of others; `taxfill web --stop-with-stdin` ends with the program that started it; and the process that reads a PDF ends with
+  its parent, also after a crash.
 - **Refund and IRA deadlines for two groups are right.** `file_and_pay` and `filing_summary` name June 15 as the start
   of the refund window for a Form 1040-NR without wages subject to withholding, and no longer call it closed two months
   early. For 2019 and 2020 they say that a return filed by April 15 counts from April 15, and that only the reach to

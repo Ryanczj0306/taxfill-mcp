@@ -16,7 +16,7 @@ from collections.abc import Callable
 from starlette.datastructures import MutableHeaders
 from starlette.types import ASGIApp, Message, Receive, Scope, Send
 
-from taxfill_web.errors import error_response, log_internal
+from taxfill_web.errors import error_response, log_internal, moved
 
 MAX_BODY = 1024 * 1024
 MAX_PDF_MB = 20
@@ -91,7 +91,7 @@ class SecurityMiddleware:
             await self.app(scope, receive, send)
             return
 
-        started = False
+        started = instead = False
 
         async def guarded_send(message: Message) -> None:
             nonlocal started
@@ -101,6 +101,14 @@ class SecurityMiddleware:
                 for name, value in RESPONSE_HEADERS.items():
                     headers[name] = value
             await send(message)
+
+        async def true_send(message: Message) -> None:
+            """No false cause ("the disk is full") when the request failed because the app is not there any more."""
+            nonlocal instead
+            if message["type"] == "http.response.start" and message["status"] >= 400 and scope["path"].startswith("/api/"):
+                instead = moved()
+            if not instead:
+                await guarded_send(message)
 
         headers: dict[str, list[str]] = {}
         for name, value in scope["headers"]:
@@ -121,11 +129,14 @@ class SecurityMiddleware:
             await response(scope, receive, guarded_send)
             return
         try:
-            await self.app(scope, replay, guarded_send)
+            await self.app(scope, replay, true_send)
         except Exception as exc:  # noqa: BLE001 - the server would print the traceback, message included
             log_internal(exc)
             if not started:
-                await error_response(500, "internal")(scope, receive, guarded_send)
+                await error_response(*((503, "app_moved") if moved() else (500, "internal")))(scope, receive, guarded_send)
+            return
+        if instead:
+            await error_response(503, "app_moved")(scope, receive, guarded_send)
 
     def _refusal(self, scope: Scope, headers: dict[str, list[str]]) -> tuple[int, str] | None:
         if headers.get("host") != [self.host]:

@@ -1,0 +1,42 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="color-scheme" content="light dark" />
+    <title>TaxFill 使用说明 / TaxFill guide</title>
+    <style>
+      /* build.py puts the two texts of docs/web-app in here, for the menu "Help" of the app and for the disk image. It stands
+         alone: no script, no other file. Each language fits on one printed page. */
+      :root { color-scheme: light dark; }
+      body { margin: 0 auto; max-width: 42rem; padding: 2rem 1.5rem 4rem; font: 1rem/1.65 system-ui, sans-serif; background: light-dark(#f8f8f5, #111514); color: light-dark(#18201e, #e9edea); }
+      h1 { font-size: 1.6rem; margin: 0 0 1rem; }
+      h2 { font-size: 1.15rem; margin: 2rem 0 0.5rem; }
+      p, ul, ol { margin: 0.75rem 0; }
+      li { margin: 0.35rem 0; }
+      a { color: light-dark(#0b5d57, #74cbbd); }
+      a, code { overflow-wrap: anywhere; }
+      code { font-size: 0.92em; }
+      article + article { margin-top: 3rem; padding-top: 2rem; border-top: 1px solid light-dark(#dfe2db, #2d3633); }
+      @page { margin: 10mm 14mm; }
+      @media print {
+        body { max-width: none; padding: 0; font-size: 8.7pt; line-height: 1.35; background: none; color: #000; }
+        nav { display: none; }
+        h1 { font-size: 14pt; margin: 0 0 4pt; }
+        h2 { font-size: 10.5pt; margin: 6pt 0 2pt; break-after: avoid; }
+        p, ul, ol { margin: 3pt 0; }
+        li { margin: 1pt 0; }
+        article + article { break-before: page; margin: 0; padding: 0; border: 0; }
+      }
+    </style>
+  </head>
+  <body>
+    <nav><a href="#en" lang="en">English below</a></nav>
+    <article lang="zh-Hans">
+{GUIDE.zh-CN.md}
+    </article>
+    <article lang="en" id="en">
+{GUIDE.md}
+    </article>
+  </body>
+</html>

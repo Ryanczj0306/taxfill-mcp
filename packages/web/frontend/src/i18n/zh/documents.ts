@@ -86,7 +86,7 @@ export const documents: Record<keyof typeof english, string> = {
   "doc.unsaved": "还没有保存",
   "doc.discard": "放弃改动",
   "doc.discarded": "已放弃改动。",
-  "doc.restored": "这是你之前输入的内容。如果关掉这个标签页，就会丢失。",
+  "doc.restored": "这是你之前输入的内容。关掉 TaxFill 就会丢失。",
   "doc.save_failed": "文件没有保存成功",
   "doc.saved": "文件已保存。",
   "doc.saved.none": "各个格子之间对得上。请再和纸上核对一遍。",

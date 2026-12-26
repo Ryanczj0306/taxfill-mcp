@@ -12,18 +12,21 @@ from taxfill_web import launch
 @pytest.fixture
 def started(monkeypatch):
     calls = []
-    monkeypatch.setattr(launch, "run", lambda root, *, open_browser=True: calls.append((str(root), open_browser)))
+    monkeypatch.setattr(launch, "run", lambda root, *, open_browser, stop_with_stdin: calls.append(
+        (str(root), open_browser, *(["stdin"] if stop_with_stdin else []))))
     return calls
 
 
 def test_web_starts_on_the_typed_root(started, tmp_path, monkeypatch):
     assert main(["--root", str(tmp_path / "ws"), "web"]) == 0
     assert main(["--root", str(tmp_path / "ws"), "web", "--no-browser"]) == 0
+    assert main(["--root", str(tmp_path / "ws"), "web", "--no-browser", "--stop-with-stdin"]) == 0
     monkeypatch.setenv("HOME", str(tmp_path))
     monkeypatch.setenv("USERPROFILE", str(tmp_path))
     assert main(["--root=~/taxes", "web"]) == 0
     assert main(["web"]) == 0
-    assert started == [(str(tmp_path / "ws"), True), (str(tmp_path / "ws"), False), (str(tmp_path / "taxes"), True),
+    assert started == [(str(tmp_path / "ws"), True), (str(tmp_path / "ws"), False),
+                       (str(tmp_path / "ws"), False, "stdin"), (str(tmp_path / "taxes"), True),
                        (DEFAULT_ROOT, True)]
 
 

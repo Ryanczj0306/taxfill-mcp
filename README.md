@@ -6,7 +6,7 @@ English · [简体中文](README.zh-CN.md)
 
 ![Status: pre-release](https://img.shields.io/badge/status-pre--release-orange)
 ![CI](https://github.com/Ryanczj0306/taxfill-mcp/actions/workflows/ci.yml/badge.svg)
-![Tests: 25,696 passing](https://img.shields.io/badge/tests-25%2C696%20passing-brightgreen)
+![Tests: 25,709 passing](https://img.shields.io/badge/tests-25%2C709%20passing-brightgreen)
 ![License: MIT](https://img.shields.io/badge/license-MIT-green)
 
 > [!WARNING]
@@ -107,9 +107,9 @@ Tools not showing up? Run `uv run taxfill doctor` and fix any `[FAIL]` line firs
 and fully restart the client; if Claude Desktop reports `spawn uv ENOENT`, set `"command"` to the full path printed
 by `which uv`. More: [troubleshooting](docs/USER_GUIDE.md#troubleshooting).
 
-## In your browser, without an AI assistant (in development)
+## Without an AI assistant: in your browser, or as a Mac app (in development)
 
-`taxfill web` is a local app in Chinese and English, in this checkout only and not released. So far it
+`taxfill web` is a local app in Chinese and English, not released: it runs from this checkout, or as a Mac app that you build from it. So far it
 asks about your visa, days in the U.S. and household in plain questions, says which federal form that points to and why
 (or which fact is missing), and keeps the figures you copy from a W-2, 1099 and other tax papers. Where its rules cover
 your facts, it fills in the forms of a 2025 federal return and explains every amount beside the page, for you to check one
@@ -119,7 +119,8 @@ filing, and it lists what to wait for and by when. It also checks a 2025
 federal return you have already filed. You type in its main lines, or the app reads the PDF your tax program saved; it
 compares them with your papers, works out the tax again, gives reasons and sources, and fills in an amended return for
 you to check. There is also a practice run on a made-up person. It leaves out state tax and sends nothing. It answers only
-on your own computer (127.0.0.1). How to build and start it: [user guide](docs/USER_GUIDE.md#the-web-app-taxfill-web).
+on your own computer (127.0.0.1). The one-page [guide](docs/web-app/GUIDE.md) says how to use and remove it;
+how to build it: [browser](docs/USER_GUIDE.md#the-web-app-taxfill-web), [Mac app](desktop/README.md).
 
 ## How a session works
 
@@ -163,7 +164,7 @@ Full form-by-year matrix: [docs/COVERAGE.md](docs/COVERAGE.md).
 | Report a security or privacy issue privately | [SECURITY](.github/SECURITY.md) |
 
 **Repo layout:** `packages/core` (pure-Python engine) · `packages/mcp-server` (thin MCP wrapper plus the `taxfill` CLI) ·
-`packages/web` (the local web app) · `formpacks/` (per-form field maps as YAML) ·
+`packages/web` (the local web app) · `desktop` (the Mac app around it) · `formpacks/` (per-form field maps as YAML) ·
 `knowledge/` (per-year tax law as cited YAML) · `skills/` (agent instructions) · `scripts/` (maintainer tooling). Coverage grows by adding data packs, not engine code; blank PDFs are fetched at runtime, never stored here.
 
 ## License

@@ -1,11 +1,14 @@
 import { useId, useState, type ReactNode } from "react";
 import { useApp, useReturns } from "@/app-context";
 import { ErrorNote, LoadingText, PageHeader } from "@/components/common";
+import { DeleteAllDialog } from "@/components/return-dialogs";
 import { ReturnList, ReturnListSkeleton } from "@/components/return-list";
+import { Button } from "@/components/ui/button";
 import { Card, CardTitle } from "@/components/ui/card";
 import { useI18n } from "@/i18n";
-import type { Language } from "@/lib/api";
+import { api, type Language } from "@/lib/api";
 import { readTheme, saveTheme, type Theme } from "@/lib/theme";
+import { inShell } from "@/shell";
 
 function Choices<V extends string>({
   legend,
@@ -53,11 +56,55 @@ function Section({ title, children }: { title: string; children: ReactNode }) {
   );
 }
 
+const focusIt = (node: HTMLElement | null) => node?.focus({ preventScroll: true });
+
+/** Licenses, in the English in which they hold. Asked for only by who wants to read them. */
+function Notices() {
+  const { t } = useI18n();
+  const [text, setText] = useState<string>();
+  const [error, setError] = useState<unknown>();
+  const [busy, setBusy] = useState(false);
+  const load = async () => {
+    setBusy(true);
+    setError(undefined);
+    try {
+      setText(await api.notices());
+    } catch (caught) {
+      setError(caught);
+    } finally {
+      setBusy(false);
+    }
+  };
+  return (
+    <Section title={t("settings.notices")}>
+      <p>{t("settings.notices.body")}</p>
+      {error !== undefined && <ErrorNote error={error} />}
+      {text === undefined ? (
+        <Button variant="outline" aria-disabled={busy} onClick={() => !busy && void load()}>
+          {t("settings.notices.show")}
+        </Button>
+      ) : (
+        <pre
+          lang="en"
+          role="region"
+          aria-label={t("settings.notices")}
+          tabIndex={0}
+          ref={focusIt}
+          className="max-h-96 overflow-y-auto rounded-lg bg-sunken px-4 py-3 font-mono text-fine wrap-anywhere whitespace-pre-wrap"
+        >
+          {text}
+        </pre>
+      )}
+    </Section>
+  );
+}
+
 export function SettingsPage() {
   const { t } = useI18n();
   const { app, choice, setChoice, announce } = useApp();
   const { rows, error, reload } = useReturns();
   const [theme, setTheme] = useState<Theme>(readTheme);
+  const [deletingAll, setDeletingAll] = useState(false);
   const [saveError, setSaveError] = useState<unknown>();
 
   const pickLanguage = async (next: Language | "auto") => {
@@ -84,7 +131,7 @@ export function SettingsPage() {
             value={choice ?? "auto"}
             onPick={(value) => void pickLanguage(value)}
             options={[
-              { value: "auto", text: t("settings.language.auto") },
+              { value: "auto", text: t(inShell() ? "settings.theme.system" : "settings.language.auto") },
               { value: "zh", text: t("lang.zh"), lang: "zh-CN" },
               { value: "en", text: t("lang.en"), lang: "en" },
             ]}
@@ -129,7 +176,12 @@ export function SettingsPage() {
               <ReturnListSkeleton />
             </>
           )}
+          <Button variant="danger-ghost" onClick={() => setDeletingAll(true)}>
+            {t("settings.delete.all")}
+          </Button>
+          <DeleteAllDialog open={deletingAll} onClose={() => setDeletingAll(false)} />
         </Section>
+        <Notices />
         <p className="text-fine text-muted">{t("settings.version", { version: app.version })}</p>
       </div>
     </>

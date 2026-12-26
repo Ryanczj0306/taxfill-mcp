@@ -245,7 +245,7 @@ DATA = {"knowledge/federal/2025.yaml": b"tax_year: 2025\n", "formpacks/federal/2
 MCP_SOURCES = {"taxfill_mcp/__init__.py", "taxfill_mcp/cli.py", "taxfill_mcp/server.py"}
 WEB_SOURCES = {"taxfill_web/__init__.py", "taxfill_web/app.py"}
 PAGE = {"index.html": b'<link href="/assets/a.css"><script src="/assets/a.js"></script>', "assets/a.js": b"1",
-        "assets/a.css": b"b{}"}
+        "assets/a.css": b"b{}", "notices-page.txt": b"## react-dom - 19 (MIT)\n\n## tailwindcss - 4 (MIT)\n"}
 WEB_EXTRA = "taxfill-web==0.1.0; extra == 'web'"
 ENTRY_POINTS = "[console_scripts]\ntaxfill = taxfill_mcp.cli:main\ntaxfill-mcp = taxfill_mcp.server:main\n"
 
@@ -337,6 +337,9 @@ def test_check_dists_names_each_packaging_problem(tmp_path):
                                                                                     "tests/f1040.pdf": b"%PDF"}),
         "whl has no built page": dict(web={k: v for k, v in WEB.items() if "/static/" not in k}),
         "whl's page names assets/a.js, which is not in it": dict(web=_without(WEB, "a.js")),
+        "whl lacks the licenses of the packages in its page": dict(web=_without(WEB, "notices-page.txt")),
+        "notices-page.txt: no ['tailwindcss']": dict(web={**WEB, "taxfill_web/static/notices-page.txt": b"## react-dom - 1"}),
+        "tar.gz lacks the licenses": dict(web_sdist=_without(WEB_SDIST, "notices-page.txt")),
         "whl's page names no .js file": dict(web={**WEB, "taxfill_web/static/index.html": b"<h1>hi</h1>"}),
         "extra ['taxfill_web/frontend/src/app.tsx']": dict(web={**WEB, "taxfill_web/frontend/src/app.tsx": b""}),
         "missing ['taxfill_web/app.py']": dict(web=_without(WEB, "app.py")),

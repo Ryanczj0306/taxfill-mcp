@@ -7,7 +7,7 @@ export const filed = {
   "filed.typed.how":
     "Have your copy of the return beside you. TaxFill asks for the main lines only, and you can stop and save at any time. A paper copy, a scan or a photo is enough.",
   "filed.begun.title": "The lines you entered are not saved yet",
-  "filed.begun.body": "They are kept only while this tab is open.",
+  "filed.begun.body": "They are kept only while TaxFill is open.",
   "filed.begun.action": "Go on with them",
   "filed.import.again": "Read another PDF",
   "filed.import.schedules":
@@ -182,11 +182,11 @@ export const filed = {
   "return.questions.elsewhere": "An answer or a document is still missing on another page.",
   "return.results.open": "See the results",
   "return.next.finish_filed.title": "Save the lines of your return",
-  "return.next.finish_filed.body": "The lines you entered are not saved yet. Closing this tab would lose them.",
+  "return.next.finish_filed.body": "The lines you entered are not saved yet. Closing TaxFill would lose them.",
   "return.next.finish_filed.action": "Go to the lines",
   "return.next.finish_history.title": "Save what happened afterwards",
   "return.next.finish_history.body":
-    "Your answers about payments and refunds are not saved yet. Closing this tab would lose them.",
+    "Your answers about payments and refunds are not saved yet. Closing TaxFill would lose them.",
   "return.next.finish_history.action": "Go to the answers",
   "return.next.filed.title": "Enter the return you filed",
   "return.next.filed.body": "Copy the main lines from your copy, or let TaxFill read the PDF.",

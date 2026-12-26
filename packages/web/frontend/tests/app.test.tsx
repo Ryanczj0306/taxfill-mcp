@@ -5,6 +5,8 @@ import { App } from "../src/app";
 import { en } from "../src/i18n/en";
 import { translate, type MessageKey, type Params } from "../src/i18n";
 import { zh } from "../src/i18n/zh";
+import { draftBox } from "../src/lib/drafts";
+import { interviewStore } from "../src/lib/interview-store";
 import type { ReturnRow } from "../src/lib/api";
 import { openSession } from "../src/lib/session";
 import practice from "./practice.fixture.json";
@@ -373,4 +375,69 @@ test("unknown server codes in the practice run fall back to plain text", async (
   expect(screen.getByText(en["p1.reason.other"])).toBeVisible();
   act(() => go("#/practice/3"));
   expect(await screen.findByText(en["line.other"])).toBeVisible();
+});
+
+test("all data can be deleted at once, and a failure says so", async () => {
+  rows = [row(), row({ id: "r_2", return_id: "checkup-2" })];
+  routes["DELETE /api/data"] = () => {
+    rows = rows.slice(1);
+    return error(409, "folder_is_link");
+  };
+  const typed = draftBox<string>();
+  for (const id of ["r_1", "r_2"]) typed.keep(id, "w2", "Example Systems");
+  const [first, second] = [interviewStore("r_1"), interviewStore("r_2")];
+  await open("#/settings");
+  await userEvent.click(screen.getByRole("button", { name: en["settings.delete.all"] }));
+  const dialog = screen.getByRole("dialog", { name: en["delete.all.title"] });
+  await userEvent.click(within(dialog).getByRole("button", { name: en["delete.confirm"] }));
+  expect(await within(dialog).findByRole("alert")).toBeVisible();
+  // What was typed and answered goes out of the page's memory too, with each return that is gone.
+  expect([typed.get("r_1", "w2"), typed.get("r_2", "w2")]).toEqual([undefined, "Example Systems"]);
+  expect(interviewStore("r_1")).not.toBe(first);
+  expect(interviewStore("r_2")).toBe(second);
+  routes["DELETE /api/data"] = () => {
+    rows = [];
+    return { status: 204 };
+  };
+  await userEvent.click(within(dialog).getByRole("button", { name: en["delete.confirm"] }));
+  await screen.findByText(en["settings.delete.empty"]);
+  expect(screen.queryByRole("dialog")).toBeNull();
+  expect(screen.getByText(en["delete.all.done"])).toBeInTheDocument();
+  expect(typed.get("r_2", "w2")).toBeUndefined();
+  expect(interviewStore("r_2")).not.toBe(second);
+});
+
+test("the licenses are shown to who asks for them", async () => {
+  routes["GET /api/notices"] = () => error(500, "internal");
+  await open("#/settings");
+  const show = screen.getByRole("button", { name: en["settings.notices.show"] });
+  await userEvent.click(show);
+  await screen.findByRole("alert");
+  routes["GET /api/notices"] = () => ({ body: { text: "## react - 19 (MIT)" } });
+  await userEvent.click(show);
+  const text = await screen.findByRole("region", { name: en["settings.notices"] });
+  expect(text).toHaveTextContent("react - 19");
+  expect(text).toHaveFocus();
+});
+
+test("in the app nothing sends a person to a terminal or speaks of a browser", async () => {
+  vi.stubGlobal("__TAXFILL_SHELL__", true);
+  await open("#/settings");
+  expect(screen.queryByText(en["settings.language.auto"])).toBeNull();
+  cleanup();
+  for (const reply of [error(401, "session_required"), "down"] as const) {
+    routes["GET /api/app"] = routes["GET /api/settings"] = () => reply;
+    await open();
+    await heading(en["start.app.title"]);
+    expect(document.body.textContent).not.toMatch(/terminal|taxfill web/);
+    cleanup();
+  }
+});
+
+test("no text calls the window of the app a tab", () => {
+  const naming = (texts: object, word: RegExp) => Object.entries(texts).flatMap(([key, text]) => (word.test(text) ? [key] : []));
+  // A link that opens in the browser, and a page that only a browser shows.
+  const allowed = ["common.new_tab", "start.no_session.body"];
+  expect(naming(en, /\b(this|the|another|new|other) tabs?\b/i)).toEqual(allowed);
+  expect(naming(zh, /标签页/)).toEqual(allowed);
 });

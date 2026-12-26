@@ -31,6 +31,10 @@ that leaks PII take priority over all feature work.
   cached, there is no access log, and errors are codes that never repeat what
   was sent. It does not protect against other programs running under your own
   user account: those can read the workspace files anyway.
+- **The Mac app is the same service in a window of its own** (not released). Its page
+  cannot call the app. It reaches it only through a few exact addresses: print, show the
+  saved file, open an https link in your browser. The window keeps no cookies or storage
+  after it closes. The app is not notarized by Apple.
 - **Your agent is part of the picture.** taxfill is driven by an AI agent over
   MCP or a shell. Anything a tool RETURNS — results, and especially error
   messages — lands in that agent's transcript, which the client may log or
@@ -48,7 +52,7 @@ Everything taxfill writes lives under **one directory you own**:
 | Answers and document figures typed into the web app: `profile.json`, `interview.json` (trips, "I don't know", what only the paper asks), `filed.json` (the amounts and ticked boxes of the return you filed, and what happened since: payments, refund, IRS letters; a PDF you choose is read in memory and not kept), `review.json` (what you confirmed on the forms, with the amounts it rested on, and when a PDF was made) and `documents/entered/` (box amounts and payer names; text shaped like an SSN, TIN or EIN is refused), owner-only | the return's folder in that workspace; purging or deleting the return removes them |
 | Cached **blank** form PDFs (public documents, no PII) | `<repo>/.cache/blanks` from a checkout; `<workspace root>/.cache/blanks` from an installed wheel; override with `TAXFILL_BLANKS_CACHE` |
 | The web app's own state: which kind each return is, and the language. No name, SSN, bank number or amount | `<year>/web.sqlite3` and `.web-settings.json` in the workspace |
-| The SSN or ITIN, address, phone, e-mail and bank account typed into the web app for a PDF | in that PDF, which your browser saves, and nowhere else. While it is made, its pages pass through an owner-only folder of the return, overwritten and removed at once (after a crash, at the next start) |
+| The SSN or ITIN, address, phone, e-mail and bank account typed into the web app for a PDF | in that PDF, which your browser or the Mac app saves, and nowhere else. While it is made, its pages pass through an owner-only folder of the return, overwritten and removed at once (after a crash, at the next start) |
 
 The server, the CLI and `taxfill purge` resolve the workspace through the same
 function, so what one writes the others can always find.
@@ -61,7 +65,9 @@ filesystems (APFS, Btrfs, ZFS) and wear-leveled SSDs the original blocks can
 survive the overwrite — treat purge as best-effort sanitization, and use full-
 disk encryption if the threat you care about is physical access to the drive.
 Deleting a return in the web app does the same to that return's files only;
-the language setting is outside every year, so a purge leaves it.
+the language setting is outside every year, so a purge leaves it. "Delete all
+data" in its Settings deletes every return, the settings and the downloaded blank
+forms; other files in the folder, and the PDFs you saved, stay.
 
 ## PII in error messages
 

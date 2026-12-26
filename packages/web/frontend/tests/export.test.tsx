@@ -1,4 +1,4 @@
-import { fireEvent, render, screen, waitFor, within } from "@testing-library/react";
+import { act, cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import axe from "axe-core";
 import { beforeEach, expect, test, vi } from "vitest";
@@ -442,4 +442,53 @@ test("an empty history says how it begins", async () => {
   show(<HistoryPage />);
   expect(await screen.findByRole("heading", { name: en("past.page.none.title") })).toBeVisible();
   expect(screen.getByRole("link", { name: en("past.page.none.action") })).toHaveAttribute("href", "#/");
+});
+
+// ── in the window of the desktop app ─────────────────────────────────────────
+test.each(LANGUAGES)("in the app the page says where the file is once it is there, in %s", async (language) => {
+  const { inShell, forgetSaved, listenToShell } = await import("../src/shell");
+  const t = say(language);
+  vi.stubGlobal("__TAXFILL_SHELL__", true);
+  forgetSaved();
+  listenToShell();
+  expect(inShell()).toBe(true);
+  const gone: string[] = [];
+  vi.mocked(HTMLAnchorElement.prototype.click).mockImplementation(function (this: HTMLAnchorElement) {
+    gone.push(this.getAttribute("href")!);
+  });
+  const arrived = (detail: unknown) => act(() => void window.dispatchEvent(new CustomEvent("taxfill:saved", { detail })));
+  const { container } = await showExport("forms_new_checked", language);
+  await userEvent.click(screen.getByRole("button", { name: t("export.make.draft") }));
+  await screen.findByText(t("export.done.saving"));
+  expect(container.textContent).not.toMatch(/browser|浏览器/);
+  arrived(null);
+  arrived({ name: 3 });
+  expect(screen.queryByRole("button", { name: t("export.done.show") })).toBeNull();
+  arrived({ name: "" }); // the disk was full, or the folder may not be used
+  expect(screen.getByText(t("export.done.not_saved"))).toHaveAttribute("role", "status");
+  expect(screen.queryByText(t("export.done.saving"))).toBeNull();
+  expect(screen.queryByRole("button", { name: t("export.done.show") })).toBeNull();
+  expect(screen.getByRole("button", { name: t("export.done.again") })).toBeVisible();
+  arrived({ name: "TaxFill-2025-Form-1040 2.pdf" });
+  expect(screen.getByText(t("export.done.saved", { name: "TaxFill-2025-Form-1040 2.pdf" }))).toHaveAttribute("role", "status");
+  await userEvent.click(screen.getByRole("button", { name: t("export.done.show") }));
+  expect(gone).toEqual(["blob:made", "taxfill-shell:show-file"]);
+  await clean(container);
+  // Another download: what was said is about the one before.
+  await userEvent.click(screen.getByRole("button", { name: t("export.done.again") }));
+  await screen.findByText(t("export.done.saving"));
+});
+
+test("in a browser the file is the browser's; printing is the window's own", async () => {
+  const print = vi.fn();
+  vi.stubGlobal("print", print);
+  await showExport("forms_new_checked");
+  await userEvent.click(screen.getByRole("button", { name: en("export.make.draft") }));
+  await screen.findByText(en("export.done.where", { name: "TaxFill-2025-Form-1040.pdf" }));
+  act(() => void window.dispatchEvent(new CustomEvent("taxfill:saved", { detail: { name: "x.pdf" } })));
+  expect(screen.queryByRole("button", { name: en("export.done.show") })).toBeNull();
+  cleanup();
+  show(<ReportPage id="r_1" />);
+  await userEvent.click(await screen.findByRole("button", { name: en("report.print") }));
+  expect(print).toHaveBeenCalledOnce();
 });

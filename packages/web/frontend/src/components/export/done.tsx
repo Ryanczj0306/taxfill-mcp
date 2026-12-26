@@ -4,8 +4,10 @@ import { ArrowText, BulletList } from "@/components/common";
 import type { Words } from "@/components/checkup/words";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
+import { useI18n } from "@/i18n";
 import { isFiling, type ExportedFile, type FormsView } from "@/lib/forms";
 import { Link, stepsPath } from "@/lib/router";
+import { forgetSaved, inShell, showFile, useSaved } from "@/shell";
 import { detailWhose } from "./details";
 import { HandEntry, sheetName, statementName } from "./hand";
 import { firstOpen } from "./open";
@@ -15,10 +17,29 @@ export type Made = ExportedFile & { url: string; view: FormsView; typed: Typed; 
 
 /** Hands the file to the browser, which puts it where its downloads go. */
 export function save({ url, name }: Pick<Made, "url" | "name">) {
+  forgetSaved();
   const link = document.createElement("a");
   link.href = url;
   link.download = name;
   link.click();
+}
+
+/** In the app the file has its place only when the app says so. */
+function InDownloads() {
+  const { t } = useI18n();
+  const name = useSaved();
+  return (
+    <>
+      <p role="status" className="wrap-anywhere">
+        {name === undefined ? t("export.done.saving") : name === "" ? t("export.done.not_saved") : t("export.done.saved", { name })}
+      </p>
+      {name && (
+        <Button variant="outline" onClick={showFile}>
+          {t("export.done.show")}
+        </Button>
+      )}
+    </>
+  );
 }
 
 /** Where the file is, what is in it, and what is left for the pen. */
@@ -43,7 +64,7 @@ export function Done({ words, made, stale, heading }: { words: Words; made: Made
           <FileCheck aria-hidden="true" className="size-6 shrink-0 text-accent" />
           {t(draft ? "export.done.title_draft" : "export.done.title")}
         </h2>
-        <p className="wrap-anywhere">{t("export.done.where", { name: made.name })}</p>
+        {inShell() ? <InDownloads /> : <p className="wrap-anywhere">{t("export.done.where", { name: made.name })}</p>}
         {Object.values(typed).some((value) => value.trim()) && <p>{t("export.done.private")}</p>}
         {stale && <p className="font-medium">{t("export.done.stale")}</p>}
         <Button variant="outline" onClick={() => save(made)}>

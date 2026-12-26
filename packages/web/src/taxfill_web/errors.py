@@ -1,6 +1,7 @@
 """The one error shape: ``{"error": {"code": ..., "params": {...}}}``, with no input value, path or message in it."""
 from __future__ import annotations
 
+import os
 import sqlite3
 import sys
 import traceback
@@ -14,6 +15,25 @@ from starlette.exceptions import HTTPException
 from taxfill_core.workspace import WorkspaceBusyError
 
 _HTTP_CODES = {400: "bad_request", 404: "not_found", 405: "method_not_allowed", 413: "body_too_large"}
+
+_OWN_FOLDER = Path(__file__).resolve().parent
+
+
+def _own_folder() -> tuple[int, int] | None:
+    try:
+        found = os.stat(_OWN_FOLDER)
+    except OSError:
+        return None
+    return found.st_dev, found.st_ino
+
+
+_AT_START = _own_folder()
+
+
+def moved() -> bool:
+    """The app was moved or replaced while it was open: this program goes on, but its own files (the rules, the forms, the
+    page) are not where it looks for them, or are those of another version."""
+    return _own_folder() != _AT_START
 
 
 class ApiError(Exception):

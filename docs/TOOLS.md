@@ -121,7 +121,8 @@ uv run taxfill demo --scenario investor --steps   # print each step as a `taxfil
 ### The local web app
 
 **`taxfill web [--no-browser]`** serves the browser app on 127.0.0.1 until Ctrl+C and prints an address that works once;
-`--root` names its workspace. It needs the `taxfill-web` package (a checkout's `uv sync` installs it; otherwise the
+`--root` names its workspace. With `--stop-with-stdin`, for a program that starts it, it also ends when its standard input
+closes. It needs the `taxfill-web` package (a checkout's `uv sync` installs it; otherwise the
 `taxfill-mcp[web]` extra) and exits 2 with that hint when it is missing. In development and not released: see the
 [user guide](USER_GUIDE.md#the-web-app-taxfill-web) for what it does so far. It adds no MCP tool.
 

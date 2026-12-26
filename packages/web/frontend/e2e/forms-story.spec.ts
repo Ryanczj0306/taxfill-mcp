@@ -63,8 +63,8 @@ const PAPER = {
 };
 const DETAILS = { tax_id: "999-88-4586", occupation: "Beekeeper", street: "77 Quagmire Row", city: "Springfield", zip: "78701", phone: "512-555-0142",
   email: "quillon@example.com", routing: "123456780", account: "0099417722" } as const;
-/** Typed for the file, and in no other place afterwards. */
-const SECRET = /999-?88-?4586|Beekeeper|Quagmire|78701|555-0142|quillon@example|123456780|0099417722/;
+/** Typed for the file, and in no other place afterwards. A checksum in the files can have the digits of the ZIP code in it. */
+const SECRET = /999-?88-?4586|Beekeeper|Quagmire|(?<![0-9a-f])78701(?![0-9a-f])|555-0142|quillon@example|123456780|0099417722/;
 /** On the paper an amount has no comma. */
 const printed = (page: string | undefined, ...texts: string[]) => expect(texts.filter((text) => !page?.includes(text))).toEqual([]);
 /** One width to go through all of it. What `see` looks at, it looks at in both. */

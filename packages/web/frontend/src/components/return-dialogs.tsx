@@ -178,6 +178,61 @@ function CreateForm({ initialKind, onClose }: { initialKind: ReturnKind; onClose
   );
 }
 
+const forgetReturn = (id: string) => {
+  forgetInterviews(id);
+  forgetReturnQuestions(id);
+  forgetPaper(id);
+};
+
+/** The same for every return and for what TaxFill keeps beside them. */
+export function DeleteAllDialog({ open, onClose }: { open: boolean; onClose: () => void }) {
+  const { t } = useI18n();
+  const { announce, reloadReturns, returns } = useApp();
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState<unknown>();
+  useEffect(() => setError(undefined), [open]);
+  const remove = async () => {
+    const ids = (returns.rows ?? []).map((row) => row.id);
+    setBusy(true);
+    setError(undefined);
+    const failed: unknown = await api.deleteAll().then(
+      () => undefined,
+      (caught) => caught,
+    );
+    // Where one could not be deleted, the others are gone, and with them what this page knows of them.
+    const left = failed === undefined ? [] : await api.returns().then((rows) => rows.map((row) => row.id), () => ids);
+    const gone = ids.filter((id) => !left.includes(id));
+    gone.forEach(forgetDrafts);
+    await reloadReturns();
+    gone.forEach(forgetReturn);
+    forgetPictures();
+    forgetTold();
+    setBusy(false);
+    setError(failed);
+    if (failed !== undefined) return;
+    onClose();
+    announce(t("delete.all.done"));
+  };
+  return (
+    <Dialog open={open} onClose={() => !busy && onClose()} title={t("delete.all.title")}>
+      <div className="space-y-4">
+        <p>{t("delete.body")}</p>
+        <BulletList items={[t("delete.all.item.returns"), t("delete.all.item.rest")]} />
+        <p className="text-small text-muted">{t("delete.all.keep")}</p>
+        {error !== undefined && <ErrorNote error={error} />}
+        <div className="flex flex-wrap justify-end gap-3 pt-2">
+          <Button variant="outline" onClick={onClose} disabled={busy}>
+            {t("common.cancel")}
+          </Button>
+          <Button variant="danger" onClick={() => void remove()} disabled={busy}>
+            {busy ? t("delete.busy") : t("delete.confirm")}
+          </Button>
+        </div>
+      </div>
+    </Dialog>
+  );
+}
+
 /** Asks before deleting, and says what goes. `row` undefined means closed. */
 export function DeleteReturnDialog({
   row,
@@ -213,9 +268,7 @@ export function DeleteReturnDialog({
       forgetDrafts(row.id);
       await reloadReturns();
       // Not before: a page of this return that is still open would read its answers once more.
-      forgetInterviews(row.id);
-      forgetReturnQuestions(row.id);
-      forgetPaper(row.id);
+      forgetReturn(row.id);
       forgetPictures();
       forgetTold();
       onClose();

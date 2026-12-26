@@ -12,7 +12,7 @@ export const overview = {
   "return.next.finish.body": "An answer in “{step}” is not saved yet.",
   "return.next.finish.action": "Go to it",
   "return.next.finish_document.title": "Finish a document",
-  "return.next.finish_document.body": "A document you typed is not saved yet. Closing this tab would lose it.",
+  "return.next.finish_document.body": "A document you typed is not saved yet. Closing TaxFill would lose it.",
   "return.next.finish_document.action": "Open documents",
   "return.next.documents.title": "Enter your first document",
   "return.next.documents.body": "The questions are answered as far as they go. Now copy the figures from your tax papers, starting with the W-2.",

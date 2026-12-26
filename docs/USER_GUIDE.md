@@ -168,7 +168,7 @@ scenario.
 ## The web app: `taxfill web`
 
 A local app in your browser, in Chinese and English, for people with no AI assistant. It is in development and not
-released: it runs from a source checkout only. So far it has:
+released. On one page, for people: [guide](web-app/GUIDE.md) · [使用说明](web-app/GUIDE.zh-CN.md). So far it has:
 
 - a start page with a practice run and four cards: a 2026 return (an estimate only), a 2025 checkup, amending an earlier
   return, and a 2025 return;
@@ -220,6 +220,31 @@ sends nothing about you anywhere. Its only downloads are official blank forms fr
 forms and to read a printed PDF, and asks you about first. Deleting a return overwrites and removes only that return's
 files; `taxfill purge <year>` removes the year, the app's own notes about it included. What protects it:
 [SECURITY.md](../.github/SECURITY.md).
+
+### As a Mac app
+
+The same app in a window of its own, for a Mac with Apple silicon and macOS 13.3 or later. It needs no Python and no terminal once it
+is built ([how](../desktop/README.md)); no built copy is published. Apple has not checked it: the [guide](web-app/GUIDE.md) says what macOS
+shows and where to click.
+
+### Without a checkout, from the wheel files
+
+This needs Python 3.11 or newer ([python.org](https://www.python.org/downloads/); a Mac has none of its own) and the three
+files `taxfill_core-….whl`, `taxfill_web-….whl` and `taxfill_mcp-….whl`, which are not published yet. In the terminal, in the folder
+with these files:
+
+```bash
+python3 -m venv ~/taxfill-app                       # a folder of its own
+~/taxfill-app/bin/pip install taxfill_*.whl         # fetches the packages they need from PyPI
+~/taxfill-app/bin/taxfill web                       # each time you want to use it
+```
+
+To remove it: choose Settings, "Delete all data" in the app, press Ctrl+C in the terminal, then delete the folder `taxfill-app`
+in your home folder. After that two things can be left: pip's own cache of downloads (`~/Library/Caches/pip` on a Mac), and
+the PDFs you saved yourself. If you delete only `taxfill-app`, your returns stay in `~/taxfill-workspace`.
+
+Tried on 2026-12-26 on one Mac with Apple silicon and Python 3.12, with nothing else of Python within reach. Not tried: Windows,
+Linux, an Intel Mac.
 
 ## How a session works
 

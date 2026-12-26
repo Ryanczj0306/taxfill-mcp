@@ -23,7 +23,7 @@ export const interview: Record<keyof typeof english, string> = {
   "interview.unfinished": "这个内容还读不懂，所以没有保存。",
   "interview.unfinished_rows": "上面还有没填完的地方，所以这个回答还没有保存。",
   "interview.not_saved.title": "有些回答还没有保存",
-  "interview.not_saved.body": "可以现在填完，也可以先继续、以后再回来。只要不关掉这个标签页，你输入的内容就还在。",
+  "interview.not_saved.body": "可以现在填完，也可以先继续、以后再回来。只要不关掉 TaxFill，你输入的内容就还在。",
   "interview.conflict.title": "这个回答在别处被改过了",
   "interview.conflict.body": "另一个窗口或程序保存了不同的回答。你刚才输入的内容还在这里。",
   "interview.conflict.other": "另一个版本：{value}",

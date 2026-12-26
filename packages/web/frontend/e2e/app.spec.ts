@@ -49,6 +49,38 @@ test("the token leaves the address bar, and a reload keeps the session", async (
   await expect(h1(page)).toHaveText(en["home.title"]);
 });
 
+test("a press just after the page got shorter goes to what the person sees there", async ({ page, mock }) => {
+  await page.goto(mock.launch);
+  await expect(h1(page)).toHaveText(en["home.title"]);
+  // At the end of the page: a button that stays in its place while something above it goes, as after an answer is saved.
+  await page.evaluate(async () => {
+    const main = document.querySelector("main")!;
+    const put = (id: string, tag: string, height: number, where: "prepend" | "append") => {
+      const made = Object.assign(document.createElement(tag), { id, textContent: id });
+      Object.assign(made.style, { display: "block", height: `${height}px` });
+      main[where](made);
+    };
+    put("goes", "div", 200, "prepend");
+    put("tall", "div", 3000, "prepend");
+    put("pressed", "button", 100, "append");
+    window.scrollTo(0, 1e6);
+    await new Promise((done) => requestAnimationFrame(() => setTimeout(done, 50)));
+  });
+  const { x, y, height } = (await page.locator("#pressed").boundingBox())!;
+  await page.mouse.move(x + 20, y + height - 5);
+  const pressed = page.evaluate(() => new Promise((done) => addEventListener("mousedown", ({ target }) => done((target as Element).id), { capture: true, once: true })));
+  await Promise.all([
+    // The press comes while the page is busy with the change, so before the next picture.
+    page.evaluate(() => {
+      for (const end = performance.now() + 100; performance.now() < end; );
+      document.getElementById("goes")!.remove();
+    }),
+    page.mouse.down(),
+  ]);
+  expect(await pressed).toBe("pressed");
+  expect((await page.locator("#pressed").boundingBox())!.y).toBeCloseTo(y, 0);
+});
+
 test.describe("with saved returns", () => {
   test.use({ saved: true });
   for (const width of [360, 768, 1280]) {

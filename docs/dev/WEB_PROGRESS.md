@@ -12,7 +12,7 @@ is invented. A phase starts only after the gate of the phase before it has passe
 | P3b | Checkup: exact recompute, one return type at a time | **passed 2026-12-23** |
 | P3c | Checkup: reasons, sources, amendment drafts | **passed 2026-12-23** |
 | P4 | Form review with highlights, confirmation, export | **passed 2026-12-26** |
-| P5 | Clean install, Mac app | not started |
+| P5 | Clean install, Mac app | built and joined 2026-12-26, before its gate |
 | State | TY2026 VA, NJ, AZ resident returns, planning-only | **passed 2026-12-22**, merged |
 | Federal 2026 | Remaining finals; check at the start of each phase | waiting on the IRS |
 

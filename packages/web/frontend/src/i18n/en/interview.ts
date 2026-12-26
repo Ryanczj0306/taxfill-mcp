@@ -22,7 +22,7 @@ export const interview = {
   "interview.unfinished": "This cannot be read yet, so it is not saved.",
   "interview.unfinished_rows": "Something above is still missing, so this answer is not saved yet.",
   "interview.not_saved.title": "Some answers are not saved yet",
-  "interview.not_saved.body": "Finish them here, or go on and come back later. What you typed stays until you close this tab.",
+  "interview.not_saved.body": "Finish them here, or go on and come back later. What you typed stays until you close TaxFill.",
   "interview.conflict.title": "This answer was changed somewhere else",
   "interview.conflict.body": "Another window or program saved a different answer. What you typed is still here.",
   "interview.conflict.other": "The other version: {value}",

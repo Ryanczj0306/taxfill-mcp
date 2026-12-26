@@ -816,6 +816,7 @@
  "errors": [
   "answered_elsewhere",
   "answers_damaged",
+  "app_moved",
   "bad_request",
   "blank_unavailable",
   "body_too_large",
@@ -824,7 +825,6 @@
   "first_day_does_not_fit",
   "folder_is_link",
   "goal_not_available",
-  "internal",
   "invalid_request",
   "kind_not_available",
   "looks_like_tax_id",

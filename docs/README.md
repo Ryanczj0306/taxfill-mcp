@@ -7,6 +7,7 @@ New here? Start with the [project README](../README.md) ([简体中文](../READM
 | Page | What's in it |
 |---|---|
 | [User guide](USER_GUIDE.md) | Install and connect (with the MCP config for each client), `taxfill doctor`, `taxfill demo`, how a session works, what to prepare, a sample first return, privacy, troubleshooting, FAQ |
+| [Web app guide](web-app/GUIDE.md) · [中文版](web-app/GUIDE.zh-CN.md) | One page for people who use `taxfill web` or the Mac app: open it, use it, delete the data, remove it |
 | [Examples](EXAMPLES.md) | The synthetic `taxfill demo` scenarios: what each shows and the results it must reach, offline |
 | [Intake worksheet](INTAKE_WORKSHEET.md) · [中文版](INTAKE_WORKSHEET.zh-CN.md) | Everything to gather before you start, as a fill-in checklist |
 | [Coverage](COVERAGE.md) | Every supported form by tax year, federal and state — generated from the packs |
@@ -42,6 +43,7 @@ taxfill-mcp/
 │   ├── mcp-server/    # thin MCP wrapper (stdio) + the `taxfill` CLI; bundle/ is the .mcpb recipe
 │   ├── web/           # the local web app, `taxfill web` (in development); frontend/ is its React source
 │   └── conftest.py    # shared pytest fixtures and the freshness-quarantine hook
+├── desktop/           # the Mac app around `taxfill web`: its shell, its build and its tests
 ├── formpacks/         # per-form field maps + verifier relations (federal/<year>/<form>, states/<st>/<year>/<form>)
 ├── knowledge/         # per-year tax law as cited YAML: federal, states, treaties, sources, pitfalls
 ├── skills/            # agent workflow instructions (Claude, Codex, Copilot)

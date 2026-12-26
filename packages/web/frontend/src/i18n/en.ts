@@ -68,7 +68,7 @@ export const en = {
   "common.cancel": "Cancel",
   "common.close": "Close",
   "common.back_home": "Back to Home",
-  "common.new_tab": "opens in a new tab",
+  "common.new_tab": "opens in your browser, in a new tab",
   "common.error_code": "Code: {code}",
 
   "start.loading": "Opening TaxFill…",
@@ -82,6 +82,8 @@ export const en = {
   "start.stopped.body":
     "This page can no longer reach the TaxFill program on your computer. The terminal window was probably closed. Returns you had already saved are still there.",
   "start.stopped.again": "To start it again, run the same command you used before in a terminal, and use the page it opens. If the old window is still there, the up arrow key brings the command back. It ends in:",
+  "start.app.title": "TaxFill needs a restart",
+  "start.app.body": "This window can no longer reach its own part that does the work. What you had saved is still there. Quit TaxFill and open it again.",
   "start.failed.title": "TaxFill could not start this page",
   "start.command": "taxfill web",
 
@@ -93,9 +95,10 @@ export const en = {
   "error.kind": "TaxFill cannot check or amend a return for that year.",
   "error.busy": "Another TaxFill window or program is using these files. Wait a moment and try again.",
   "error.storage": "TaxFill could not write to its folder. Check that the disk has space and is not read-only.",
+  "error.moved": "TaxFill was moved or replaced while it was open. Quit TaxFill and open it again. What you had saved is still there.",
   "error.linked":
     "This year’s folder is a link to another place. TaxFill does not use linked folders here, because deleting a return could then remove files outside your workspace.",
-  "error.forbidden": "TaxFill refused the request because it did not come from its own page. Start again from the terminal.",
+  "error.forbidden": "TaxFill refused the request because it did not come from its own page. Close it and start TaxFill again.",
   "error.too_large": "That is larger than TaxFill accepts.",
 
   "home.title": "What would you like to do?",
@@ -184,6 +187,11 @@ export const en = {
   "delete.keep": "Other returns, and your own originals kept elsewhere, are not touched. This cannot be undone.",
   "delete.confirm": "Delete permanently",
   "delete.busy": "Deleting…",
+  "delete.all.title": "Delete all data?",
+  "delete.all.item.returns": "every return, with its documents, answers and drafts, including any an AI assistant or the command line put there",
+  "delete.all.item.rest": "the settings of TaxFill, and the official blank forms it has downloaded into its folder",
+  "delete.all.keep": "PDFs you saved or downloaded, and any other file of your own, are not touched. This cannot be undone.",
+  "delete.all.done": "All data was deleted.",
   "delete.gone_title": "{title} was already deleted",
   "delete.gone": "It was deleted in another window or by another program. There is nothing left to delete here.",
 
@@ -211,6 +219,10 @@ export const en = {
   "settings.delete": "Delete data",
   "settings.delete.body": "Deleting a return removes its files from the folder above.",
   "settings.delete.empty": "There are no saved returns to delete.",
+  "settings.delete.all": "Delete all data",
+  "settings.notices": "The work of others in TaxFill",
+  "settings.notices.body": "TaxFill is made with free software. These are the names and licenses of its parts, in English.",
+  "settings.notices.show": "Show the licenses",
   "settings.version": "Version {version}",
 
   "practice.title": "Practice run",

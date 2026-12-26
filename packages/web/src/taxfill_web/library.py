@@ -10,6 +10,7 @@ import hashlib
 import json
 import os
 import re
+import shutil
 import threading
 import time
 from collections.abc import Iterator
@@ -18,6 +19,7 @@ from pathlib import Path
 
 from taxfill_core.compute.years import ESTIMATE_YEARS, RETURN_YEARS
 from taxfill_core.datadir import knowledge_dir
+from taxfill_core.fetch import default_cache_dir
 from taxfill_core.knowledge import provisional_marker
 from taxfill_core.packet_pdf import clear_work
 from taxfill_core.return_review import Export, Review, export_grounds
@@ -27,9 +29,10 @@ from taxfill_core.workspace import (
     Workspace,
     WorkspaceBusyError,
     WorkspaceMissingError,
+    scrub_file,
 )
 from taxfill_web.errors import ApiError
-from taxfill_web.store import KINDS, YearStore, make_root
+from taxfill_web.store import KINDS, SETTINGS_NAME, YearStore, make_root
 
 _YEAR = re.compile(r"(19|20)[0-9]{2}|2100")
 WORK_FOLDER = ".work"  # in a return's folder, with the number of this app, for as long as its forms are typeset
@@ -139,6 +142,8 @@ class Library:
         if self._years is None:
             found = sorted((int(p.stem) for p in (knowledge_dir() / "federal").glob("[0-9][0-9][0-9][0-9].yaml")),
                            reverse=True)
+            if not found:  # an empty list would say that no year is supported
+                raise FileNotFoundError("the rules of the years are not there")
             self._years = [{"year": y, "status": "filing" if provisional_marker("federal", y) is None
                             else "planning_only", "checkup": y in RETURN_YEARS,
                             "goal": next(iter(goals("new", y)), None)} for y in found]
@@ -269,6 +274,35 @@ class Library:
             else:  # the core purge skips a folder it cannot remove; do not call that deleted
                 raise OSError("the return could not be removed completely")
             YearStore(ws.year_root).forget(ws.return_id)
+
+    def delete_all(self) -> None:
+        """Every return, then what is left of TaxFill itself: the notes about the years, the settings and the official blank
+        forms. A file that is none of these is the person's own and stays, with the folder it is in. The first return that
+        cannot be deleted is raised at the end; the others are gone by then."""
+        failed: Exception | None = None
+        for row in self.rows():
+            try:
+                self.delete(row["id"])
+            except (ApiError, OSError, WorkspaceBusyError) as exc:
+                failed = failed or exc
+        with self._writing, contextlib.suppress(FileNotFoundError):
+            for folder in [p for p in self.root.iterdir() if _YEAR.fullmatch(p.name) and p.is_dir() and self._in_place(p)]:
+                if all(p.name in (".lock", ".DS_Store") or p.name.startswith(WEB_STATE_NAME) or _empty_returns(p) for p in folder.iterdir()):
+                    Workspace(self.root, int(folder.name)).purge()
+            if failed is None:
+                scrub_file(self.root / SETTINGS_NAME)
+                blanks = self.root / ".cache" / "blanks"
+                if default_cache_dir() == blanks and self._in_place(blanks):  # elsewhere it is not only this workspace's
+                    shutil.rmtree(blanks, ignore_errors=True)
+                for folder in (blanks.parent, self.root):
+                    with contextlib.suppress(OSError):  # not empty: something in it is the person's own
+                        folder.rmdir()
+        if failed is not None:
+            raise failed
+
+
+def _empty_returns(path: Path) -> bool:
+    return path.name == "returns" and path.is_dir() and not path.is_symlink() and not any(path.iterdir())
 
 
 def _left(ws: Workspace) -> bool:

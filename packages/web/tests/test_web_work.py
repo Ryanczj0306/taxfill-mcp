@@ -59,11 +59,11 @@ class Running:
         response, data = _call(self.port, method, path, body, **self.head)
         return response.status, data
 
-    def send(self, path: str, body: bytes, kind: str, *, part: float = 1.0) -> socket.socket:
+    def send(self, path: str, body: bytes, kind: str, *, part: float = 1.0, method: str = "POST") -> socket.socket:
         head = "".join(f"{k}: {v}\r\n" for k, v in {
             **self.head, "Host": f"127.0.0.1:{self.port}", "Content-Type": kind, "Content-Length": len(body)}.items())
         sock = socket.create_connection(("127.0.0.1", self.port), timeout=30)
-        sock.sendall(f"POST {path} HTTP/1.1\r\n{head}\r\n".encode() + body[: int(len(body) * part)])
+        sock.sendall(f"{method} {path} HTTP/1.1\r\n{head}\r\n".encode() + body[: int(len(body) * part)])
         return sock
 
     def upload(self, pdf: bytes, **more) -> socket.socket:
