@@ -1021,7 +1021,9 @@ person checks, signs and files.
     the child can count for them. The earned income credit hangs on it (with $20,000 of wages in 2025: $4,900 back or $572), because
     it does not mind who pays for the child (IRC 32(c)(3)(A)). It does not ask about Form 8332, which has no effect on a child who
     does not get over half of the support from the parents (IRC 152(e)(1)(A)). The same words come for a child who is no US citizen,
-    national or resident: nobody can list this child either.
+    national or resident: nobody can list this child either. Where nobody said whether the child can count for you, it is asked, and
+    the estimate says that it counts the child: with $20,000 of wages and $1,500 withheld $5,400 back in 2025, or $1,072 if the
+    other parent comes first.
   - *Child care after six months apart* brings the credit also where the child at home is a grandchild or another person whose care
     counts, on the return of a head of household beside a nonresident spouse and on a separate one: IRC 21(e)(4) wants the home of
     "a qualifying individual", not of an own child. With $60,000 of wages and $3,000 of care $4,775 back in 2025, before $4,175.

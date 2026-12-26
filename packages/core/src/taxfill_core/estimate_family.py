@@ -229,7 +229,7 @@ def open_questions(profile: Profile, year: int) -> list[list[str]]:
             # The look at a dependent ends with a child who pays most of their own support. The earned income credit does not mind
             # who pays (IRC 32(c)(3)(A)), only whether somebody else comes first: 152(c)(4). Form 8332 has no effect on such a
             # child, who has to get over half of the support from the parents for it (152(e)(1)(A)).
-            if seen.nobodys and d.can_be_claimed is False:
+            if seen.nobodys:
                 more: list[str] = []
                 _look(i, d, year, *_filers(profile, year), more, for_credit=True)
                 asked += [question for question in more if question not in asked]

@@ -175,7 +175,9 @@ def test_a_child_who_pays_their_own_support_and_whom_somebody_else_claims():
     def child(**facts):
         return _filer("single", _child("2008-05-05", **HOME, supports_self=True, **facts))
     first = "who_comes_first"
-    assert _asked(child()) == [] and _asked(child(can_be_claimed=True)) == []
+    assert _asked(child()) == ["joint_return", "can_be_claimed"] and _asked(child(can_be_claimed=True, joint_return=False)) == []
+    asked = _question(child(), "household.dependents[0].can_be_claimed")
+    assert "earned income credit" in asked.why and "head of household" not in asked.why
     # Form 8332 is for a child who gets over half of the support from the parents (IRC 152(e)(1)(A); p. 20, condition 2), so nobody
     # is asked about it, and nobody can "list" this child.
     assert _asked(child(can_be_claimed=False, joint_return=False)) == [first]

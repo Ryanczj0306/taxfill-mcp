@@ -619,6 +619,14 @@ class FilerView:
                 "Somebody else listed your child, but nothing recorded gives them the claim (who_comes_first: neither): without "
                 "Form 8332 the child stays on the return of the parent with whom the child lived longer (IRC 152(c)(4)). This "
                 "estimate counts the child for you. The IRS can write to both of you about it.")
+        filers = [_value(p, "dob") for p in self.people]
+        if any(m.nobodys and m.row.can_be_claimed is None and not m.row.released_to_other_parent and m.row.has_ssn is not False
+               and _qualifies_for_the_eic(m, self.year, filers) for m in self.members):
+            notes.append(
+                "A child who is not your dependent can still count for you: the earned income credit asks neither for U.S. citizenship nor "
+                "who pays for the child (IRC 32(c)(3)(A)). This estimate counts the child for you wherever the income allows that "
+                "credit. If the other parent or a relative comes first (IRC 152(c)(4)), record can_be_claimed false "
+                "(household.dependents): the child then brings you nothing.")
         if any(m.nobodys and m.row.can_be_claimed is False and m.row.who_comes_first == "neither" and not m.taken for m in self.members):
             notes.append(
                 "Somebody else counted your child, but nothing recorded gives them the right to (who_comes_first: neither). The child "
