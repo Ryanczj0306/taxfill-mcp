@@ -570,13 +570,15 @@ def test_p023_a_dual_status_year_and_both_head_of_household_routes():
     assert est.federal_return == "dual_status" and _amount(est, "actc_refundable") == -1_045
     assert _held(est) == 1_045 and _figures(est) == (1_500,) * 3
     # Head of household beside a spouse whose residency is open is priced both ways: apart from the spouse with the EIC of
-    # 6,024, or on the nonresident-spouse route without it. Tax on 5,850 = 588, ACTC 3,400.
+    # 6,024, or on the nonresident-spouse route without it. Tax on 5,850 = 588, ACTC 3,400. The low end is the second one beside
+    # a spouse who itemizes, without a standard deduction (IRC 63(c)(6)(A) and (g)): tax on 30,000 = 3,249, ACTC 4,400 - 3,249 =
+    # 1,151, so 1,500 + 1,151 = 2,651 come back.
     profile = _couple(Spouse(us_person=_ans(False)), "head_of_household")
     profile.household.hoh_qualifying_person = _ans(True)
     est = estimate_refund(profile, 2026, _INCOME)
     assert _held(est) == 9_424 and _figures(est) == (1_500,) * 3
     profile.identity.qualified_alien_status = _ans("lpr")
-    assert _figures(estimate_refund(profile, 2026, _INCOME)) == (4_900, 10_924, 10_924)
+    assert _figures(estimate_refund(profile, 2026, _INCOME)) == (2_651, 10_924, 10_924)
 
 
 @pytest.mark.parametrize("wages,refunded", [
