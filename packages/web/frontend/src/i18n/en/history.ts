@@ -29,6 +29,7 @@ export const history = {
   "past.changed": "Last changed",
   "past.checked": "Items of the forms last checked: {items}",
   "past.exported": "PDF exported: {goal}, {stamp}. In it: {sheets}",
+  "past.outdated": "The return has changed since then, so do not mail this file.",
   "past.sent": "Return sent to the IRS, by your entry",
   "past.paid": "Paid to the IRS: {amount} ({kind})",
   "past.goal.file": "return",

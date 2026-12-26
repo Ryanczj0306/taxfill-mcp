@@ -264,8 +264,8 @@ export const checkup = {
     "There is no W-2 yet, so the figures use {documents}: the pay and tax of the year so far, and the same again for each pay day still to come. Enter the W-2 when it arrives, and it takes the place of the pay stub.",
   "note.newer_paystub_exists":
     "There have been pay days since the pay date on {documents}. With the figures of the latest pay stub, the estimate comes closer.",
-  "note.pay_days": "Pay days still to come: {count} ({dates}).",
-  "note.pay_days.passed": "Pay days since then: {count} ({dates}).",
+  "note.pay_days": "Pay days added: {count} ({dates}).",
+  "note.pay_days.passed": "Of the pay days added here, {count} have passed.",
   "note.pay_days.none": "No pay day is left in the year.",
   "note.drafts_used":
     "The IRS has not finished all forms and instructions for this year. The figures on {forms} use drafts, so they can still change.",
@@ -288,7 +288,7 @@ export const checkup = {
   "note.capital_loss_left_for_next_year":
     "Not all of your loss from sales could be used this year. Left for next year: {short_term} short-term and {long_term} long-term. Keep a note of it.",
   "note.care_provider_needed":
-    "The care credit also needs the name, address and tax number of whoever gave the care (Form 2441, Part I). Without them the IRS can turn it down.",
+    "The care credit also needs the name, address and tax ID of whoever gave the care (Form 2441, Part I). Without them the IRS can turn it down.",
   "note.care_statement_needed": "Form 2441 has room for three people. The others go on a statement you attach.",
   "note.child_credit_income_too_high":
     "Your income is too high for the Child tax credit and the Credit for other dependents, so they are 0 here.",
@@ -301,7 +301,7 @@ export const checkup = {
   "note.school_not_eligible":
     "The school costs of {person} are left out, because by your answer students of that school cannot get US federal student aid.",
   "note.student_needs_a_number":
-    "The school costs of {person} are left out. An education credit needs a US tax number of the student, and by your answers there is none.",
+    "The school costs of {person} are left out. An education credit needs a US tax ID of the student, and by your answers there is none.",
   "note.education_credits_not_for_a_dependent":
     "Someone claims you as a dependent, so you cannot take the education credits. The person who claims you may be able to.",
   "note.education_credits_not_on_separate_return":
@@ -339,7 +339,7 @@ export const checkup = {
   "note.investment_tax_limit_after_living_apart":
     "The Net investment income tax (Form 8960) starts at an income of $200,000 here, because the law sees you as unmarried after six months apart with your child at home. The form’s instructions name $125,000 for anybody married to a nonresident and say nothing about living apart. With that limit the tax would be {amount} higher.",
   "note.credits_need_a_tax_number":
-    "The credits for children and other dependents are left out, because by your answers {person} has no US tax number and did not apply for one in time.",
+    "The credits for children and other dependents are left out, because by your answers {person} has no US tax ID and did not apply for one in time.",
   "note.not_a_dependent":
     "By your answers, {person} is not your dependent this year and is left out of that list. The answer that decides it: {question}.",
   "note.claim_stays_with_you":
@@ -367,7 +367,7 @@ export const checkup = {
   "note.scholarship_more_than_tuition":
     "On {document_id}, the scholarship (box 5) is larger than the tuition (box 1). The part used for living costs can be taxed. Compare it with what you reported.",
   "note.school_details_needed":
-    "The education credit also needs the name, address and tax number (EIN) of the school on Form 8863, line 22. Form 1098-T has them.",
+    "The education credit also needs the name, address and tax ID (EIN) of the school on Form 8863, line 22. Form 1098-T has them.",
   "note.spouse_must_itemize_too":
     "These figures itemize deductions on a separate return. Your spouse then has to itemize too, and cannot take the standard deduction.",
   "note.student_loan_interest_not_for_a_dependent":

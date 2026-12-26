@@ -21,7 +21,7 @@ let sent: { method: string; path: string; body: { state?: string; value?: unknow
 
 beforeEach(() => {
   fake = new FakeReturn();
-  rows = [{ id: "r_1", year: 2025, return_id: "checkup-1", kind: "checkup", stage: "empty", exported: null, documents: 0, updated: null }];
+  rows = [{ id: "r_1", year: 2025, return_id: "checkup-1", kind: "checkup", stage: "empty", exported: null, outdated: false, documents: 0, updated: null }];
   language = "en";
   checkup = false;
   sent = [];

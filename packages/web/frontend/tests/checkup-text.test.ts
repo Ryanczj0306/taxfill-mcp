@@ -7,6 +7,8 @@ import { results as resultsEn } from "../src/i18n/en/results";
 import { returnQuestions as returnQuestionsEn } from "../src/i18n/en/return-questions";
 import { formKey, lineName } from "../src/i18n/lines";
 import { zh } from "../src/i18n/zh";
+import { makeWords } from "../src/components/checkup/words";
+import { translate } from "../src/i18n";
 import fixture from "./checkup.fixture.json";
 
 // checkup.fixture.json is written from the engine by packages/web/tests/test_web_checkup_codes.py --write.
@@ -305,5 +307,15 @@ test("no verdict on the checkup's texts (ADR-0003)", () => {
   for (const key of [...mine, ...Object.keys(resultsEn)]) {
     expect(texts[key], key).not.toMatch(/\b(correct|correctly|right|ready to file)\b|guarantee/i);
     expect(chinese[key], key).not.toMatch(/正确|可以提交|可以(直接)?报税了|保证|没有问题/);
+  }
+});
+
+test("a person who is no dependent is told the rule behind the answer", () => {
+  for (const [language, rule] of [["en", /Canada or Mexico/], ["zh", /加拿大或墨西哥/]] as const) {
+    const words = makeWords((key, params) => translate(language, key, params), language, { id: "r_1", year: 2025, documents: [] });
+    const said = (question: string) => words.packetNote({ code: "not_a_dependent", params: { person: "dependent_1", question } });
+    expect(said("us_status")).toMatch(rule);
+    const all = ["us_status", "supports_self", "joint_return", "lived_all_year", "lived_with_you", "income_under_limit", "paid_most_support", "can_be_claimed"];
+    for (const question of all) expect(said(question), question).toContain(translate(language, `dependents.rule.${question}` as never));
   }
 });

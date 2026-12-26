@@ -151,6 +151,7 @@ export const zh: Messages = {
   "stage.checked": "报税表已经开始核对",
   "stage.exported": "已导出 PDF",
   "stage.exported_on": "{date}导出了 PDF",
+  "stage.exported_before": "{date}导出 PDF 之后又有改动",
   "stage.drafts": "已有草稿",
   "stage.unknown": "已保存",
 

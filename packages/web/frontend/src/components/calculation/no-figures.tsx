@@ -1,7 +1,7 @@
-import { SaidList, Section } from "@/components/checkup/parts";
+import { GoLink, SaidList, Section } from "@/components/checkup/parts";
 import type { Problem } from "@/components/checkup/types";
 import { missingList, problemList, type Words } from "@/components/checkup/words";
-import { ArrowText } from "@/components/common";
+import { ArrowText, Sources } from "@/components/common";
 import { Form8843Note } from "@/components/form-8843";
 import { Button } from "@/components/ui/button";
 import type { CalculationView, Form8843, FormsProblem } from "@/lib/forms";
@@ -19,7 +19,15 @@ export function NoFigures({ words, problems, form8843, due }: { words: Words; pr
   const first = missing.find(({ go }) => go)?.go;
   return (
     <div className="space-y-10">
-      {outside.length > 0 && (
+      {form8843?.no_return && (
+        <Section id="calculation-no-return" title={t("calc.no_return.title")}>
+          <p className="max-w-[42rem]">{t("calc.no_return.body", { year: words.year })}</p>
+          <p className="max-w-[42rem]">{t("calc.no_return.else")}</p>
+          <GoLink go={words.link("documents")} />
+          <Sources citations={form8843.no_return} />
+        </Section>
+      )}
+      {outside.length > 0 && !form8843?.no_return && (
         <Section id="calculation-outside" title={t("results.not_covered.title")}>
           <p>{t("calc.outside.body")}</p>
           <SaidList items={problemList(words, outside)} />

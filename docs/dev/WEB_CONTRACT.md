@@ -70,7 +70,7 @@ page and never the frontend sources (`scripts/release_check.py`).
 |---|---|
 | `POST /api/session` `{token}` | `{"key": "..."}` + cookie |
 | `GET /api/app` | version, supported years, each with `filing` or `planning_only`, workspace shown with `~` |
-| `GET /api/returns` | `[{id, year, return_id, kind, stage, exported, documents, updated}]`, kind: new, checkup, amend |
+| `GET /api/returns` | `[{id, year, return_id, kind, stage, exported, outdated, documents, updated}]`, kind: new, checkup, amend |
 | `POST /api/returns` `{year, kind}` | the new row |
 | `DELETE /api/returns/{id}` | 204; purges that return's files only (`Workspace.purge_return`) |
 | `GET, PUT /api/settings` | `{language: "zh" or "en" or null}` (null: follow the browser) |
@@ -81,7 +81,7 @@ page and never the frontend sources (`scripts/release_check.py`).
   first. `checkup`: a filed return for that year can be entered and worked out again (`RETURN_YEARS`). `goal`: what a new
   return of that year can be for (P4); null, it cannot be worked out.
 - A return row is `{"id": "r_...", "year": 2025, "return_id": "default", "kind": "new", "stage": "empty", "exported":
-  null, "documents": 0, "updated": "2026-12-21T10:00:00-05:00" or null}`. `POST` answers 201. The list is newest first and includes returns
+  null, "outdated": false, "documents": 0, "updated": "2026-12-21T10:00:00-05:00" or null}`. `POST` answers 201. The list is newest first and includes returns
   the CLI or an MCP agent made (kind `new`). A `new` return takes the year's `default` return, the one those programs
   open, when it is free; every other return gets an id such as `checkup-1`. A planning-only year accepts only `new`.
 - A year folder, `returns` folder or return folder that is a link is neither listed nor deleted, and nothing is created
@@ -98,7 +98,8 @@ page and never the frontend sources (`scripts/release_check.py`).
 - `documents` is how many papers are typed in.
 - `stage` says what is on disk, the furthest of: `empty`, `profile`, `documents`, `filed`, `checked` (something on the forms was
   looked at), `exported`, `positions`, `drafts`. None of them means the return is right or ready. `exported` is when the last
-  file without a mark was made, the one a person can sign; a draft does not count.
+  file without a mark was made, the one a person can sign; a draft does not count. `outdated`: something that file was
+  printed from has changed since (see `grounds` under P4), so nobody should mail it.
 - Settings belong to the workspace, not to a year: `<root>/.web-settings.json`, owner-only, written atomically. Purging
   a year leaves them.
 - Error codes: 400 `bad_request`; 401 `token_invalid` (wrong or already used), `session_required`; 403 `host_forbidden`,
@@ -1783,13 +1784,20 @@ pen with an amount go too. A `review.json` that cannot be read or opened is `rev
 - `FormsView`: `{revision, figures, year, goal, goals, outcome, sheets: [{key, form, copy, role, sequence, pages, numbers, people, top}], cells:
   {sheet: [{line, kind, value, page, rects, state, source, statement?, before?, filed?}]}, blanks: {sheet: [{line, page, rects,
   why}]}, questions_open, by_hand, answers, statements, checks, not_checked, progress: {items, checked, changed, failed}, stamp:
-  [reason], explanation?, problems, elsewhere, form_8843, notes}`. Without figures `sheets` is empty and `problems` and `elsewhere`
+  [reason], exported, explanation?, problems, elsewhere, form_8843, notes}`. Without figures `sheets` is empty and `problems` and `elsewhere`
   say why, as in the checkup. `filed` is `{as_filed, difference}` in a checkup. `blanks` are places that stay empty
   until the export or for good: `personal`, `question`, `by_hand`. `rects` and `pages` count the pages that go along, from
   1; a statement comes with its words and its state. A cell that is `changed` has `changes: [{ref, how, before, now}]`, a
   blank `what` waits for it, an entry of `by_hand` `acknowledged`; `explanation` is `{text, own}`. `personal` lists the
   details to ask for, by the names of their inputs (`taxpayer.first`, `address.zip`, `bank.kind`); `documents` and `names`
   are for the words around it. A problem has the `kind` of the checkup's, or `amendment` for what the draft still needs.
+  - `exported`: null, or `{at, outdated}` of the last file that can be signed. `FilingSteps` has it too, and an event
+    `exported` of the history has `outdated` among its `params`. Each entry of `exports` in `review.json` has `grounds`
+    (`export_grounds` in `return_review.py`), a digest of the profile, the questionnaire, the filed return, the entered
+    documents and the explanation at that time. The file is `outdated` when they give another digest now, or when that
+    cannot be told. So a change is seen also after the new figures were looked at, when no item is `changed` any more. The
+    return's page, the lists, the export, the steps and the history then say not to mail it. A new version of TaxFill that
+    works out another amount is not seen this way, only by the items that it opens again.
   - `outcome` `{kind, amount}`: what this packet brings or costs. Of an amended return the refund or payment that there was
     already is counted, so lines 34 to 37 of the corrected return can say something else.
   - `numbers`: for each page that goes along, the page number printed on it: `[2]` for a further copy that is page 2 alone.
@@ -1808,6 +1816,11 @@ pen with an amount go too. A `review.json` that cannot be read or opened is `rev
   visa. It goes with that person's return, or alone to `address` by `alone_by`. `people` has the taxpayer and the spouse;
   of children TaxFill knows no visa, so the page says that it is for them too. TaxFill does not make a Form 8843 alone.
   The residency conclusion has the same, and `nothing_to_export` too, beside `problems` and `elsewhere`.
+  `no_return: [citation]` is added for a new return when the taxpayer is in `people`, there is no document, the answer to
+  "Did you get a Form W-2?" (`any_job` for an estimate) is no, and nothing else is open or refused: such a student, teacher
+  or trainee has no return to file without income taxed in the US (i1040nr p. 7), and the page says that first.
+- `due` is June 15 for a nonresident who said that there was no Form W-2, while no document has pay (W-2, pay stub, or Form
+  1042-S with a code from 17 to 20): the return without wages subject to withholding has that day (IRC 6072(c)).
 - `PaperQuestions`: `{revision, year, goal, questions: [{id, person, control, options, most, optional, state, params, value,
   at, columns, citations}], documents, problems, elsewhere}`. A country is its ISO code both ways, the paper has its name.
   An answer that does not go with the facts is kept and comes back with 200 and the question still `open`; the page says so.

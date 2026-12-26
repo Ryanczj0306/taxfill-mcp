@@ -120,6 +120,18 @@ test("every line and answer of the practice run has its own text", () => {
   for (const finding of practice.findings) expect(en).toHaveProperty([`p4.finding.${finding.code}`]);
 });
 
+test("the number of a person or an employer has one name", () => {
+  for (const key of keys) {
+    expect(en[key], key).not.toMatch(/tax number/i);
+    expect(zh[key], key).not.toMatch(/报税号码|报税识别号|纳税人识别号/);
+  }
+});
+
+test("the ages asked about for a spouse who died are named", () => {
+  expect(en["q.spouse_died_on.help"]).toMatch(/\b65\b.*day before that birthday/);
+  expect(zh["q.spouse_died_on.help"]).toMatch(/65.*前一天/);
+});
+
 // ── no visible text outside the catalogs ───────────────────────────────────
 const TEXT_PROPS = new Set(["aria-label", "aria-description", "title", "alt", "placeholder", "label", "legend", "intro"]);
 const isWord = (text: string) => /\p{L}/u.test(text);

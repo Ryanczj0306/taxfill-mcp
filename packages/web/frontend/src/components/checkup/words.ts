@@ -303,7 +303,10 @@ export function makeWords(t: T, locale: string, { id, year, documents, interview
     // Some boxes of a form have their own sentence.
     const kind = documents.find((d) => d.id === note.params.document_id)?.kind;
     const key = keyOr(`${area}.${note.code}.${kind}.${String(note.params.box)}`, general);
-    return key === other ? t(other, { code: note.code }) : fill(key, { ...beside, ...note.params });
+    if (key === other) return t(other, { code: note.code });
+    const said = fill(key, { ...beside, ...note.params });
+    const rule = note.code === "not_a_dependent" ? keyOr(`dependents.rule.${String(note.params.question)}`, "code.other") : "code.other";
+    return rule === "code.other" ? said : sentences([said, t(rule)]);
   };
   /** A note about the forms: one of the paper's own, or one that came with the figures. A few of those have other words here,
    *  because the usual ones point to parts of the checkup or ask for what the forms have. */

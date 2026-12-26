@@ -20,7 +20,7 @@ from taxfill_core.compute.years import ESTIMATE_YEARS, RETURN_YEARS
 from taxfill_core.datadir import knowledge_dir
 from taxfill_core.knowledge import provisional_marker
 from taxfill_core.packet_pdf import clear_work
-from taxfill_core.return_review import Review
+from taxfill_core.return_review import Export, Review, export_grounds
 from taxfill_core.workspace import (
     DEFAULT_RETURN,
     WEB_STATE_NAME,
@@ -115,9 +115,18 @@ def stage(ws: Workspace, stored: Review) -> str:
     return "profile" if ws.profile_path.is_file() else "empty"
 
 
-def _to_sign(stored: Review) -> str | None:
-    """When the last file was made that a person can sign: no page of it is marked."""
-    return max((made.at for made in stored.exports if not made.reasons), key=lambda at: _when(at) or datetime.min.astimezone(), default=None)
+def outdated(ws: Workspace, stored: Review, made: Export) -> bool:
+    """Whether something it was printed from is another now, so that nobody mails it. True too where that cannot be told."""
+    try:
+        return made.grounds != export_grounds(ws, stored)
+    except (OSError, ValueError):
+        return True
+
+
+def to_sign(ws: Workspace, stored: Review) -> dict | None:
+    """The last file that a person can sign, no page of which is marked: when it was made, and whether it is out of date."""
+    made = max((made for made in stored.exports if not made.reasons), key=lambda made: _when(made.at) or datetime.min.astimezone(), default=None)
+    return None if made is None else {"at": made.at, "outdated": outdated(ws, stored, made)}
 
 
 class Library:
@@ -180,13 +189,15 @@ class Library:
         # `created` is in the id, so an old page cannot delete a later return that took the same place.
         digest = hashlib.sha256(f"{ws.year}\0{ws.return_id}\0{created}".encode("utf-8", "replace")).hexdigest()
         updated, stored = _when(meta.get("updated")), _reviewed(ws)
+        signed = to_sign(ws, stored)
         return {
             "id": f"r_{digest[:24]}",
             "year": ws.year,
             "return_id": ws.return_id,
             "kind": _kind(ws, meta, kinds),
             "stage": stage(ws, stored),
-            "exported": _to_sign(stored),
+            "exported": signed and signed["at"],
+            "outdated": signed is not None and signed["outdated"],
             "documents": len(ws.entered_ids()),
             "updated": updated.isoformat(timespec="seconds") if updated else None,
         }

@@ -18,7 +18,7 @@ from taxfill_core.packet_models import ByHand, PacketError, Personal
 from taxfill_core.packet_pdf import COMPARISON_STAMP, DRAFT_STAMP, PNG_WIDTHS, page_png
 from taxfill_core.paper_questions import save_paper_answer
 from taxfill_core.return_answers import ReturnAnswerError, questions_revision
-from taxfill_core.return_review import Review, acknowledge, delete_review, mark, review, save_explanation
+from taxfill_core.return_review import acknowledge, delete_review, mark, review, save_explanation
 from taxfill_web import forms_view as view
 from taxfill_web import personal as details
 from taxfill_web.errors import ApiError
@@ -262,12 +262,12 @@ async def post_steps(row_id: str, body: StepsIn, request: Request) -> dict:
         raise ApiError(422, "invalid_request", fields=["body.state"])
     found = await run_in_threadpool(_state, request, row_id, body.goal)
     made = await _printed(request, found)
-    return await run_in_threadpool(_steps, body, found.stored, made, request.app.state.today())
+    return await run_in_threadpool(_steps, body, found, made, request.app.state.today())
 
 
-def _steps(body: StepsIn, stored: Review, made: Made, today: Any) -> dict:
-    stamp = view.reviewed(made, stored).stamp
+def _steps(body: StepsIn, state: State, made: Made, today: Any) -> dict:
+    stamp = view.reviewed(made, state.stored).stamp
     found = filing_steps(made.typeset.packet, stamp=stamp, outcome=view.outcome(made), state=body.state, foreign=body.foreign,
                          paid_online=body.paid_online, deposit=body.deposit, facts=made.given,
                          history=None if made.record is None else made.record.history.facts(), today=today)
-    return view.steps(found, stamp, made)
+    return view.steps(found, stamp, made, state.exported)

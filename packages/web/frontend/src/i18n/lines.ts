@@ -1,3 +1,4 @@
+import type { T } from "@/lib/text";
 import { keyOr, type MessageKey, type Params } from "./index";
 
 /** The words for one line of a return: `name`, and for a cell of a table its `column`. `{n}` is the row. */
@@ -67,6 +68,17 @@ export function homeOf(form: string, line: string, year: number): string {
   const moved = year >= 2026 ? SINCE_2026[own] : undefined;
   const number = moved && Object.hasOwn(moved, line) ? moved[line]! : line;
   return /^(f\d|sched_)/.test(number) ? number : `${own}.${number}`;
+}
+
+/** One thing to fill in with the pen: a question for its boxes "yes" and "no", a number for the boxes of its digits. */
+export const penLine = (line: string) => line.replace(/\.(yes|no)$/, ".ask").replace(/^(22[ab]\.ein)\.\d$/, "$1.all");
+/** What such a place is called: "The school sent Form 1098-T for this year: tick Yes or No". */
+export function penName(t: T, form: string, line: string, year: number): string | undefined {
+  const at = penLine(line);
+  const found = at === line ? undefined : lineName(form, at, year);
+  if (!found) return undefined;
+  const name = t(found.name, found.params);
+  return at.endsWith(".ask") ? t("line.tick_one", { name }) : name;
 }
 
 /** The keys of a line, or undefined when it has no name; the page then writes `line.unnamed`. */

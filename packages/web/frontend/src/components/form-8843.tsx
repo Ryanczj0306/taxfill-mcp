@@ -18,7 +18,7 @@ export function Form8843Note({ words, form, packed = false }: { words: Words; fo
           {form.address}
         </address>
       )}
-      {form.alone_by < today() && <p>{t("steps.passed")}</p>}
+      {form.alone_by < today() && <p>{t("f8843.passed")}</p>}
       {url && (
         <p className="text-small">
           <OutsideLink url={url}>{t("f8843.open")}</OutsideLink>

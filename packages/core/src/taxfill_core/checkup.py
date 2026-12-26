@@ -3354,7 +3354,9 @@ def amendment_draft(result: Checkup, filed: FiledReturn, history: FilingHistory 
         return out
     head = 0 if out.op == "form_1040x" else 1  # which return is attached, and why
     points = list(out.result.explanation_points)
-    if head and result.residency.citizen:  # the op calls everybody on Form 1040 a resident alien
+    if head and points[0].startswith("Amending Form 1040-NR:"):  # nothing else on Form 1040-X says which year it is
+        points[0] = points[0].replace("Form 1040-NR:", f"Form 1040-NR for {result.year}:", 1)
+    elif head and result.residency.citizen:  # the op calls everybody on Form 1040 a resident alien
         points[0] = f"Form 1040 attached, in place of the original Form 1040-NR: I was a U.S. citizen or resident for all of {result.year}."
     out.explanation = [*points[:head], *_reasons(result, was, is_, adjusted, out.switch), *points[head:]]
     return out

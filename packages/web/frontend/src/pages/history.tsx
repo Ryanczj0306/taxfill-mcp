@@ -81,9 +81,8 @@ function Row({ row: { return: of, events, amounts, problems } }: { row: HistoryR
           <EstimateBadge year={of.year} />
         </h2>
         <Button asChild variant="outline">
-          <Link to={returnPath(of.id)}>
+          <Link to={returnPath(of.id)} aria-label={t("answer.pair", { name: t("past.page.open"), value: title })}>
             <ArrowText>{t("past.page.open")}</ArrowText>
-            <span className="sr-only">: {title}</span>
           </Link>
         </Button>
       </div>
@@ -138,7 +137,8 @@ function eventText(words: Words, { code, params }: HistoryEvent): string {
     case "exported": {
       const stamp = list(params.stamp);
       const kind = stamp.length === 0 ? "none" : stamp.some((reason) => reason === "comparison" || reason === "estimate") ? "not_for_filing" : "draft";
-      return t(key, { goal: t(keyOr(`past.goal.${String(params.goal)}`, "past.goal.file")), stamp: t(`past.stamp.${kind}`), sheets: join(list(params.sheets).map((sheet) => pageName(words, sheet))) });
+      const made = t(key, { goal: t(keyOr(`past.goal.${String(params.goal)}`, "past.goal.file")), stamp: t(`past.stamp.${kind}`), sheets: join(list(params.sheets).map((sheet) => pageName(words, sheet))) });
+      return params.outdated === true ? words.sentences([made, t("past.outdated")]) : made;
     }
     case "paid": {
       const paid = t(key, { amount: formatMoney(String(params.amount)), kind: t(keyOr(`past.kind.${String(params.kind)}`, "past.kind.after_filing")) });

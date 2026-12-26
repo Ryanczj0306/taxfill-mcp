@@ -2788,7 +2788,7 @@ def test_the_paper_procedure(name, form):
     if not other:
         assert waits(given, "f1040x") == {"explanation": WHY}
         given = packet(name, {WHY: "My Form W-2 was corrected."})
-        assert given.explanation.startswith("My Form W-2 was corrected.\nAmending Form 1040-NR: ")
+        assert given.explanation.startswith("My Form W-2 was corrected.\nAmending Form 1040-NR for 2025: ")
     else:
         assert re.match(r"Form 1040(-NR)? attached, in place of the original Form 1040(-NR)?: I was a (non)?resident alien ",
                         given.explanation)

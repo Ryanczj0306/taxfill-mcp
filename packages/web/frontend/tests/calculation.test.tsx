@@ -1,4 +1,4 @@
-import { act, render, screen, waitFor, within } from "@testing-library/react";
+import { act, cleanup, render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import axe from "axe-core";
 import { beforeEach, expect, test, vi } from "vitest";
@@ -39,7 +39,7 @@ beforeEach(() => {
     const plain: Record<string, unknown> = {
       "/api/app": { version: "0", workspace: "~/w", years: [{ year: 2025, status: "filing", checkup: true, goal }] },
       "/api/settings": { language },
-      "/api/returns": [{ id: "r_1", year: 2025, return_id: "default", kind, stage: "empty", exported, documents: 1, updated: null }],
+      "/api/returns": [{ id: "r_1", year: 2025, return_id: "default", kind, stage: "empty", exported, outdated: false, documents: 1, updated: null }],
     };
     if (path in plain) return new Response(JSON.stringify(plain[path]));
     const reply = fake.handle(init.method!, path.replace("/api/returns/r_1", ""), body) ?? { status: 404, body: { error: { code: "not_found", params: {} } } };
@@ -142,22 +142,64 @@ test("the overview of a new return leads from the figures to the forms to the pa
     rest === "/return-questions" ? { status: 200, body: { revision: "r", year: 2025, questions: [], documents: [], problems: [], elsewhere: [] } } : handle(method, rest, body))(fake.handle.bind(fake));
   for (const q of fake.interview().questions) if (q.state === "open") fake.answers.set(`${q.person}.${q.id}`, { state: "unknown", value: null });
   const { items } = fake.paper.forms.progress;
-  for (const [checked, key, changed, when] of [
+  for (const [checked, key, changed, when, old = false] of [
     [0, "return.next.calculation.title", 0, null], [1, "return.next.forms.title", 0, null], [items, "return.next.export.title", 0, null],
     // Once the file to sign is there the way goes on to signing and mailing, and back when something changed since.
     [items, "return.next.mail.title", 0, "2026-04-01T10:00:00Z"], [items - 2, "return.next.changed.title", 2, "2026-04-01T10:00:00Z"],
+    // The new figures were looked at too, and the file on the desk still has the old ones.
+    [items, "return.next.again.title", 0, "2026-04-01T10:00:00Z", true],
   ] as const) {
     Object.assign(fake.paper.forms.progress, { checked, changed });
     fake.paper.forms.stamp = checked === items ? [] : ["unchecked"] as never;
     exported = when;
+    fake.paper.forms.exported = when && { at: when, outdated: old };
     window.history.replaceState(null, "", "/#/returns/r_1");
     const page = render(<App opening={openSession()} />);
     expect(await screen.findByRole("heading", { level: 2, name: say(key) })).toBeVisible();
     expect(screen.getAllByRole("heading", { level: 3 }).map((h) => h.textContent)).toEqual(
       (["nav.identity", "nav.documents", "checkup.part.questions", "nav.calculation", "nav.forms", "nav.export"] as const).map((name) => say(name)),
     );
+    if (old) {
+      expect(screen.getByText(say("return.next.again.body", { date: "Apr 1, 2026" }))).toBeVisible();
+      expect(screen.getByText(say("return.export.old", { date: "Apr 1, 2026" }))).toBeVisible();
+      expect(screen.queryByText(say("return.export.made", { date: "Apr 1, 2026" }))).toBeNull();
+    }
     page.unmount();
   }
+});
+
+/** A student who said that there was no pay and no paper, as test_a_student_without_income_normally_files_no_return has it. */
+const withoutIncome = () => {
+  fake.paper.figures = structuredClone(PAPER.calculation_without_figures);
+  Object.assign(fake.paper.figures, {
+    elsewhere: [],
+    problems: [{ kind: "out_of_scope", code: "pay_without_w2_not_covered", params: {} }],
+    form_8843: { people: ["taxpayer"], alone_by: "2020-06-15", address: "Austin, TX 73301-0215", form: "https://www.irs.gov/f8843", citations: [],
+      no_return: [{ title: "Instructions for Form 1040-NR (2025), Exceptions, p. 7", url: "https://www.irs.gov/i1040nr" }] },
+  });
+};
+
+test("without any income the page says first that no return may be needed, and what to do with Form 8843 after its day", async () => {
+  withoutIncome();
+  for (const now of LANGUAGES) {
+    language = now;
+    await open("/calculation", "nav.calculation");
+    expect((await screen.findAllByRole("heading", { level: 2 }))[0]).toHaveTextContent(say("calc.no_return.title"));
+    expect(screen.queryByRole("heading", { name: say("results.not_covered.title") })).toBeNull();
+    expect(screen.getByRole("link", { name: /Instructions for Form 1040-NR \(2025\), Exceptions, p\. 7/ })).toBeVisible();
+    expect(screen.getByText(say("f8843.passed"))).toBeVisible();
+    expect(screen.queryByText(say("steps.passed"))).toBeNull();
+    await clean();
+    cleanup();
+  }
+});
+
+test("the overview of a return without any income leads to Form 8843", async () => {
+  for (const q of fake.interview().questions) if (q.state === "open") fake.answers.set(`${q.person}.${q.id}`, { state: "unknown", value: null });
+  withoutIncome();
+  window.history.replaceState(null, "", "/#/returns/r_1");
+  render(<App opening={openSession()} />);
+  expect(await screen.findByRole("heading", { level: 2, name: say("return.next.only_8843.title") })).toBeVisible();
 });
 
 test("what TaxFill does not work out is the first thing the overview says", async () => {
@@ -172,8 +214,13 @@ test("what TaxFill does not work out is the first thing the overview says", asyn
 test("a pay stub says which pay days are added", () => {
   const words = (locale: Language) => makeWords((key, params) => translate(locale, key, params), locale, { id: "r_1", year: 2026, documents: [{ id: "a", kind: "paystub", payer: "Example LLC" } as never], back: "calculation" });
   const note = { code: "projected_from_paystub", params: { documents: ["a"], pay_days: { a: ["2026-12-15", "2026-12-31"] } } };
-  expect(words("en").packetNote(note)).toMatch(/Pay days still to come: 2 \(.*15.*31.*\)\.$/);
-  expect(words("zh").packetNote({ ...note, code: "newer_paystub_exists" })).toMatch(/那以后有 2 个发薪日（.*）。$/);
+  expect(words("en").packetNote(note)).toMatch(/Pay days added: 2 \(.*15.*31.*\)\.$/);
+  expect(words("zh").packetNote(note)).toMatch(/加上了 2 个发薪日（.*）。$/);
+  // The dates stand in the note before; here only how many of them are over.
+  const over = { ...note, code: "newer_paystub_exists" };
+  expect(words("en").packetNote(over)).toMatch(/Of the pay days added here, 2 have passed\.$/);
+  expect(words("zh").packetNote(over)).toMatch(/加上的发薪日里，已经过了 2 个。$/);
+  expect(words("en").packetNote(over)).not.toMatch(/Dec 15/);
 });
 
 test("the income a treaty leaves untaxed has a sentence beside the income, also when all steps are 0", async () => {

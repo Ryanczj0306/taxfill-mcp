@@ -183,7 +183,7 @@ export const returnQuestions = {
   "q.spouse_died_on.name": "The day your spouse died",
   "q.spouse_died_on.prompt": "On which day did your spouse die?",
   "q.spouse_died_on.help":
-    "Your spouse’s birthday was in the same year. An age counts only if it was reached before the death.",
+    "In {year} your spouse would have reached an age that matters for this return, usually 65. It counts only if your spouse was still alive on the day before that birthday.",
   "q.spouse_died_on.why": "Some deductions and credits begin at a certain age.",
   "q.joint_return_was_open.name": "The year your spouse died",
   "q.joint_return_was_open.prompt": "Could you have filed a joint return with your spouse for the year of the death?",
@@ -311,15 +311,15 @@ export const returnQuestions = {
   "q.permanently_disabled.help":
     "It means being unable to do any substantial work, with a doctor’s view that this has lasted or will last at least a year, or can lead to death.",
   "q.permanently_disabled.why": "Age limits for a child do not apply then.",
-  "q.has_itin_or_atin.name": "US tax number",
+  "q.has_itin_or_atin.name": "US tax ID",
   "q.has_itin_or_atin.prompt":
-    "Do you have a US tax number of any kind, or did you apply for one by the due date of the {year} return?",
+    "Do you have a US tax ID of any kind, or did you apply for one by the due date of the {year} return?",
   "q.has_itin_or_atin.prompt.spouse":
-    "Does your spouse have a US tax number of any kind, or was one applied for by the due date of the {year} return?",
+    "Does your spouse have a US tax ID of any kind, or was one applied for by the due date of the {year} return?",
   "q.has_itin_or_atin.prompt.dependent":
-    "Does {name} have a US tax number of any kind, or was one applied for by the due date of the {year} return?",
+    "Does {name} have a US tax ID of any kind, or was one applied for by the due date of the {year} return?",
   "q.has_itin_or_atin.help":
-    "A Social Security number counts here even if it is not valid for work. So does an ITIN, the tax number for people who cannot get a Social Security number, and for a child being adopted an ATIN. Do not enter the number itself.",
+    "A Social Security number counts here even if it is not valid for work. So does an ITIN, the tax ID for people who cannot get a Social Security number, and for a child being adopted an ATIN. Do not enter the number itself.",
   "q.has_itin_or_atin.why": "Without a number, some credits are lost.",
   "q.home_country.name": "Country of your home",
   "q.home_country.prompt": "In which country is your home when you are not in the US for school or work?",

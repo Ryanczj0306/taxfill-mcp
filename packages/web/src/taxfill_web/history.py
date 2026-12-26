@@ -12,12 +12,12 @@ from taxfill_core.workspace import Workspace, WorkspaceMissingError, WorkspaceVe
 from taxfill_web.checkup_view import _return_totals, money
 from taxfill_web.errors import ApiError
 from taxfill_web.interview import readable
-from taxfill_web.library import Library, _meta, _when, goals
+from taxfill_web.library import Library, _meta, _when, goals, outdated
 from taxfill_web.packets import read, work_out
 
 # What an event can be, and its params. Every one has ``at``: a moment, or the day the person gave for it.
 EVENT_CODES: dict[str, tuple[str, ...]] = {
-    "made": (), "changed": (), "checked": ("items",), "exported": ("goal", "stamp", "sheets"),
+    "made": (), "changed": (), "checked": ("items",), "exported": ("goal", "stamp", "sheets", "outdated"),
     "sent": (), "paid": ("amount", "interest", "kind")}
 AMOUNTS = ("as_filed", "irs_adjusted", "recomputed", "paid", "interest", "refund_received", "refund_offset")
 MOST_KEPT = 200
@@ -57,7 +57,7 @@ class History:
             try:
                 with readable(ws):
                     pass
-                events += _of_the_review(load_review(ws))
+                events += _of_the_review(ws, load_review(ws))
                 key = (row["id"], forms_revision(ws, today=today).figures)
             except ReviewError:
                 out["problems"].append("review_damaged")
@@ -103,10 +103,13 @@ def _of_the_folder(meta: dict[str, Any]) -> list[dict[str, Any]]:
     return _event("made", created) + (_event("changed", updated) if updated != created else [])
 
 
-def _of_the_review(stored: Review) -> list[dict[str, Any]]:
+def _of_the_review(ws: Workspace, stored: Review) -> list[dict[str, Any]]:
+    """``outdated``: of a file that could be signed. Nobody mails the others."""
     looked = [cell.at for lines in stored.checked.values() for cell in lines.values() if _when(cell.at)]
     return (_event("checked", max(looked, key=_moment), items=len(looked)) if looked else []) + [
-        event for made in stored.exports for event in _event("exported", made.at, goal=made.goal, stamp=made.reasons, sheets=made.sheets)]
+        event for made in stored.exports for event in _event(
+            "exported", made.at, goal=made.goal, stamp=made.reasons, sheets=made.sheets,
+            outdated=not made.reasons and outdated(ws, stored, made))]
 
 
 def _amounts(kind: str, year: int, given: Any, today: date) -> dict[str, Any]:

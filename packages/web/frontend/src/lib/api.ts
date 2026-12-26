@@ -16,6 +16,8 @@ export type ReturnRow = {
   stage: string;
   /** When the last file that can be signed was made: no page of it is marked. */
   exported: string | null;
+  /** Something it was printed from has changed since, so nobody should mail it. */
+  outdated: boolean;
   /** How many are typed in. */
   documents: number;
   updated: string | null;
@@ -108,7 +110,9 @@ export type Conclusion = {
 /** `form_8843`: whose days are left out because of an F, J, M or Q visa, and when and where to an own Form 8843 goes. */
 export type HouseholdConclusion = Conclusion & {
   spouse: Conclusion | null;
-  form_8843: { people: Person[]; alone_by: string; address: string | null; form: string; citations: Citation[] } | null;
+  form_8843: { people: Person[]; alone_by: string; address: string | null; form: string; citations: Citation[];
+    /** The answers know of no income at all: why there may be no return to send beside this form. */
+    no_return?: Citation[] } | null;
 };
 export type Interview = {
   revision: string;

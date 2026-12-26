@@ -94,7 +94,7 @@ from taxfill_core.textfit import WidgetBox, advance, fit
 
 __all__ = [
     "BY_HAND_CODES", "CELL_RULES", "NEVER_CODES", "ON_PAPER", "PACKET_NOTES", "ROOM", "SCOPE_FACTS", "SEQUENCE",
-    "STATEMENT_CODES", "Rule", "build_packet", "cell_rules", "spouse_died_in",
+    "STATEMENT_CODES", "Rule", "build_packet", "cell_rules", "instructions", "spouse_died_in",
 ]
 
 BY_HAND_CODES = frozenset({
@@ -662,6 +662,11 @@ def build_packet(
         missing = amendment.missing if amendment is not None else []
         raise PacketError("amendment_incomplete", missing=[reason.model_dump(mode="json") for reason in missing])
     return _Builder(goal, facts, computed, paper, amendment, filed, profile).build(explanation)
+
+
+def instructions(document: str, year: int) -> tuple[str, str]:
+    """Title and address of an official document of the year: "i1040nr"."""
+    return _DOCUMENTS[year][document]
 
 
 def _cite(year: int, code: str) -> list[Citation]:

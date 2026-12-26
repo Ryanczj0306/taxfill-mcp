@@ -6,6 +6,11 @@ export const exporting: Record<keyof typeof english, string> = {
   "export.intro.estimate": "在这里把估算结果存成 PDF，方便查看或留底。",
   "export.load_failed": "没能加载报税表",
 
+  "export.old.title": "{date}导出的 PDF 已经过时",
+  "export.old.body": "在那之后，这份报税表又有改动。那份文件请不要签名，也不要寄出。已经打印的也请作废。",
+  "export.old.again": "请重新导出 PDF，用新的那一份。",
+  "export.old.sent": "如果已经寄出，不要直接再寄一份新的。提交过的报税表，要用更正申报（Form 1040-X）来改。",
+
   "export.open.title": "还有没做完的吗？",
   "export.open.none": "每一项你都核对过了，TaxFill 也没有发现对不上的地方。要不要签名寄出，由你决定。",
   "export.open.only_hand": "每一项你都核对过了，TaxFill 也没有发现对不上的地方。剩下的是需要手写的部分，见下文。",
@@ -182,7 +187,8 @@ export const exporting: Record<keyof typeof english, string> = {
   "statement.foreign_accounts": "海外账户所在的国家或地区",
   "statement.explanation": "更正原因的说明",
   "statement.deductions_by_period": "一年里两段时间各自的扣除",
-  "statement_line.foreign_tax_id": "外国税号，没有就不填",
+  "statement_line.foreign_tax_id": "外国税号，没有就不填（第 3 项）",
+  "statement_line.treaty_rates.foreign_tax_id": "外国税号，没有就不填（第 6a 项）",
   "statement_line.status_expires": "身份到期的日期；没有固定日期的写“DS”（第 9b 项）",
   "statement_line.passport_number": "护照号码（第 7b 项）",
   "statement_line.passport_country": "签发护照的国家或地区（第 7a 项）",

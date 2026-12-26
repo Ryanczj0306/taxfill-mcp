@@ -217,6 +217,7 @@ def forms(found: State, made: Made, today: date) -> dict[str, Any]:
     return {"revision": found.revision, "figures": found.figures, "year": made.year, "goal": made.goal,
             "goals": list(goals(made.kind, made.year)), "outcome": _outcome(made), **paper,
             "documents": documents(made.documents), "names": made.names,
+            "exported": found.exported,
             "problems": made.problems, "elsewhere": made.elsewhere, "form_8843": made.form_8843}
 
 
@@ -228,7 +229,8 @@ def calculation(found: State, made: Made, today: date) -> dict[str, Any]:
         due = return_due(made.packet, today)
         if made.goal == "estimate":
             ahead = pay_ahead_by(made.packet, made.computed.outcome, today)
-    usual = date.fromisoformat(law(made.year).deadlines.filing_due_date)
+    deadlines = law(made.year).deadlines  # "June 15", without wages subject to withholding: IRC 6072(c)
+    usual = date.fromisoformat((made.no_wages and getattr(deadlines, "nonwage_1040nr_due_date", None)) or deadlines.filing_due_date)
     return {"revision": found.revision, "year": made.year, "goal": made.goal, "computed": computed,
             # Without figures nobody knows more than the usual day.
             "due": {"date": usual.isoformat(), "passed": today > usual} if due is None else {"date": due.date.isoformat(), "passed": due.passed or due.unsure},
@@ -280,13 +282,13 @@ _DOLLARS = ("amount", "minimum", "high_income")
 PARTS = ("sign", "assemble", "pay", "mail", "keep", "dates")
 
 
-def steps(found: FilingSteps, stamp: list[str], made: Made) -> dict[str, Any]:
+def steps(found: FilingSteps, stamp: list[str], made: Made, exported: dict[str, Any] | None) -> dict[str, Any]:
     def param(name: str, value: Any) -> Any:
         if name == "places":
             return [{**place, "params": _about(place["params"]), "at": [_at(CellAt(**at), made) for at in place["at"]]} for place in value]
         return money(value) if name in _DOLLARS and value is not None else value
 
-    return {"year": made.year, "goal": made.goal, "stamp": stamp, "names": made.names, "outcome": _outcome(made),
+    return {"year": made.year, "goal": made.goal, "stamp": stamp, "exported": exported, "names": made.names, "outcome": _outcome(made),
             "form_8843": made.form_8843, **{part: [
         {"code": s.code, "params": {name: param(name, value) for name, value in s.params.items()},
          "needed": s.needed, "citations": _cited(s.citations)}

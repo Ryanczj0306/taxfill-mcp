@@ -386,6 +386,31 @@ def test_who_files_a_form_8843(root):
     assert other.read()["conclusion"]["form_8843"] is None
 
 
+def without_income(root, **more) -> Forms:
+    story = Forms(root)
+    story.stay("F-1", "2023-08-15", "student", country="BR")
+    story.household()
+    story.finish(any_w2=False, **more)
+    return story
+
+
+def test_a_student_without_income_normally_files_no_return(root):
+    """Instructions for Form 1040-NR (2025), p. 7, Exceptions; and "June 15" for whoever had no wages, IRC 6072(c)."""
+    story = without_income(root)
+    figures = story.get("calculation")
+    assert figures["computed"] is None and [p["code"] for p in figures["problems"]] == ["pay_without_w2_not_covered"]
+    assert figures["due"]["date"] == "2026-06-15" == figures["form_8843"]["alone_by"]
+    [source] = figures["form_8843"]["no_return"]
+    assert source["title"].startswith("Instructions for Form 1040-NR (2025)") and source["title"].endswith("p. 7")
+    assert story.forms()["form_8843"]["no_return"] == [source]
+    paid = story.document({"1": "20", "2": "900"}, "1042-S", payer="Example University")  # pay, though without a Form W-2
+    now = story.get("calculation")
+    assert now["due"]["date"] == "2026-04-15" and "no_return" not in (now["form_8843"] or {}), paid
+    story.document({"1": "24000", "2": "2600"})  # there was pay after all
+    now = story.get("calculation")
+    assert now["due"]["date"] == "2026-04-15" and "no_return" not in (now["form_8843"] or {})
+
+
 # ── between two looks ────────────────────────────────────────────────────────
 def test_a_paper_answer_looks_again_before_it_is_stored(root, monkeypatch):
     """The other window changes the return while the question is looked up: the answer was given to other forms."""

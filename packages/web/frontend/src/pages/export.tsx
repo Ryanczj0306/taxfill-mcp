@@ -9,6 +9,7 @@ import { detailId, Details, detailWhose, inPageOrder } from "@/components/export
 import { Done, save, type Made } from "@/components/export/done";
 import { Hand, handKey } from "@/components/export/hand";
 import { LeaveGuard } from "@/components/export/leave";
+import { OldFile } from "@/components/export/old-file";
 import { openLink } from "@/components/export/open";
 import { tell as tellSteps } from "@/components/export/told";
 import { gaps, toPersonal, whyWrong, type Typed, type Where } from "@/components/export/typed";
@@ -125,7 +126,9 @@ function Make({ words, view, setView }: { words: Words; view: FormsView; setView
       const next = { ...file, url: URL.createObjectURL(file.file), view, typed, where };
       setMade(next);
       tellSteps(id, typed, where, view.personal.includes("bank.account"));
-      setView({ ...view, revision: file.revision, by_hand: view.by_hand.map((entry) => ({ ...entry, acknowledged: said.includes(entry) })) });
+      // The server has noted the time; this one stands here until the page is opened again.
+      const exported = file.stamp.length === 0 ? { at: new Date().toISOString(), outdated: false } : view.exported;
+      setView({ ...view, exported, revision: file.revision, by_hand: view.by_hand.map((entry) => ({ ...entry, acknowledged: said.includes(entry) })) });
       save(next);
       after(() => {
         heading.current?.scrollIntoView({ block: "start" });
@@ -159,6 +162,7 @@ function Make({ words, view, setView }: { words: Words; view: FormsView; setView
   return (
     <>
       <LeaveGuard active={anything && (made === undefined || stale)} />
+      {filing && <OldFile words={words} exported={view.exported} />}
       {filing && (
         <Section id="export-open" title={t("export.open.title")}>
           <Open words={words} view={view} handOpen={handOpen} />

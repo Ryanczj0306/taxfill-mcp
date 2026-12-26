@@ -3,7 +3,7 @@ import type { Words } from "@/components/checkup/words";
 import { Checkbox } from "@/components/fields";
 import { Card } from "@/components/ui/card";
 import { keyOr } from "@/i18n";
-import { formKey } from "@/i18n/lines";
+import { formKey, penName } from "@/i18n/lines";
 import { lineNumber } from "@/lib/filed";
 import type { ByHand, FormsView } from "@/lib/forms";
 import { formatMoney } from "@/lib/format";
@@ -35,9 +35,9 @@ export function handText(words: Words, { code, params, at }: Entry): string {
 const BY_LINE = new Set(["paper_question", "not_printed", "not_on_document", "statement_details"]);
 /** What a person looks for on the paper: "School you attended (line 9)". */
 function lineCalled(words: Words, sheet: string, line: string): string | undefined {
-  const ours = keyOr(`statement_line.${line}`, "code.other");
+  const ours = keyOr(`statement_line.${sheet}.${line}`, keyOr(`statement_line.${line}`, "code.other"));
   if (ours !== "code.other" && keyOr(`statement.${sheet}`, "code.other") !== "code.other") return words.t(ours);
-  const name = words.name({ form: sheet, line });
+  const name = penName(words.t, sheet, line, words.year) ?? words.name({ form: sheet, line });
   const number = lineNumber(line);
   if (!name) return number ? words.t("results.line.number", { line: number }) : undefined;
   return number ? words.t("results.line", { name, line: words.t("results.line.number", { line: number }) }) : name;

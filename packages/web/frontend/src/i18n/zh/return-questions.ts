@@ -40,7 +40,7 @@ export const returnQuestions: Record<keyof typeof english, string> = {
     "{name}有没有在 {year} 年报税表截止日期之前签发的、可以用来工作的社会安全号（SSN）？",
   "q.ssn_valid_for_work.help":
     "卡上写着“Valid for work only with DHS authorization”的，在工作许可有效期间算“有”。写着“Not valid for employment”的不算。如果号码还没有下来，只有能在 {next} 年 4 月的截止日期之前签发时才选“有”；申请延期后，这个日期会推后。不要在这里填写号码。",
-  "q.ssn_valid_for_work.why": "有几项抵免和扣除必须有这样的号码，只有个人报税识别号（ITIN）不行。",
+  "q.ssn_valid_for_work.why": "有几项抵免和扣除必须有这样的号码，只有个人报税号（ITIN）不行。",
   "q.has_ssn.name": "受抚养人的社会安全号",
   "q.has_ssn.prompt": "{name}有没有社会安全号（SSN）？",
   "q.has_ssn.why": "孩子有可以用来工作的社会安全号时，子女抵免会更多。",
@@ -155,7 +155,7 @@ export const returnQuestions: Record<keyof typeof english, string> = {
     "它决定你能不能用“户主”（Head of household）这种报税身份；配偶去世后，还决定能不能用“符合条件的丧偶者”（Qualifying surviving spouse）。如果你和配偶分开住，它还决定你在某些规则下能不能算未婚。",
   "q.spouse_died_on.name": "配偶去世的日期",
   "q.spouse_died_on.prompt": "你的配偶是哪一天去世的？",
-  "q.spouse_died_on.help": "你配偶的生日在同一年。只有去世前已经满了某个年龄，才能按那个年龄算。",
+  "q.spouse_died_on.help": "你的配偶本来会在 {year} 年满一个和这份报税表有关的年龄，通常是 65 岁。只有在那个生日的前一天还在世，才能按这个年龄算。",
   "q.spouse_died_on.why": "有些扣除和抵免要到一定年龄才有。",
   "q.joint_return_was_open.name": "配偶去世的那一年",
   "q.joint_return_was_open.prompt": "配偶去世的那一年，你本来可以和配偶合报吗？",
@@ -268,14 +268,14 @@ export const returnQuestions: Record<keyof typeof english, string> = {
   "q.permanently_disabled.help":
     "意思是无法从事任何有实质意义的工作，并且医生认为这种情况已经或将会持续至少一年，或者可能导致死亡。",
   "q.permanently_disabled.why": "这种情况下，对孩子的年龄限制不适用。",
-  "q.has_itin_or_atin.name": "美国的报税号码",
-  "q.has_itin_or_atin.prompt": "你有没有任何一种美国的报税号码？或者在 {year} 年报税表的截止日期之前申请过？",
+  "q.has_itin_or_atin.name": "美国税号",
+  "q.has_itin_or_atin.prompt": "你有没有任何一种美国税号？或者在 {year} 年报税表的截止日期之前申请过？",
   "q.has_itin_or_atin.prompt.spouse":
-    "你的配偶有没有任何一种美国的报税号码？或者在 {year} 年报税表的截止日期之前申请过？",
+    "你的配偶有没有任何一种美国税号？或者在 {year} 年报税表的截止日期之前申请过？",
   "q.has_itin_or_atin.prompt.dependent":
-    "{name}有没有任何一种美国的报税号码？或者在 {year} 年报税表的截止日期之前申请过？",
+    "{name}有没有任何一种美国税号？或者在 {year} 年报税表的截止日期之前申请过？",
   "q.has_itin_or_atin.help":
-    "社会安全号（SSN）在这里都算，不能用来工作的也算。ITIN 是给不能申请社会安全号的人用的报税号码，也算；正在办理收养的孩子可以用 ATIN。不要在这里填写号码。",
+    "社会安全号（SSN）在这里都算，不能用来工作的也算。ITIN 是给不能申请社会安全号的人用的税号，也算；正在办理收养的孩子可以用 ATIN。不要在这里填写号码。",
   "q.has_itin_or_atin.why": "没有号码，有些抵免就不能用。",
   "q.home_country.name": "你的家在哪个国家",
   "q.home_country.prompt": "不因为上学或工作来美国的时候，你的家在哪个国家？",

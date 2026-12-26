@@ -153,6 +153,7 @@ export const en = {
   "stage.checked": "Has forms that were looked at",
   "stage.exported": "Exported as a PDF",
   "stage.exported_on": "Exported on {date}",
+  "stage.exported_before": "Changed since the PDF of {date}",
   "stage.drafts": "Has drafts",
   "stage.unknown": "Saved",
 

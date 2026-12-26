@@ -134,7 +134,7 @@ test("the types say what the server sends", () => {
 
 // ── the menu ─────────────────────────────────────────────────────────────────
 const open = async (kind: ReturnKind, year: number, path: string) => {
-  const row: ReturnRow = { id: "r_1", year, return_id: "default", kind, stage: "documents", exported: null, documents: 1, updated: null };
+  const row: ReturnRow = { id: "r_1", year, return_id: "default", kind, stage: "documents", exported: null, outdated: false, documents: 1, updated: null };
   const years = [{ year: 2026, status: "planning_only", checkup: false, goal: null }, { year: 2025, status: "filing", checkup: true, goal: "file" }];
   reply = ({ path: to }) =>
     to === "/api/app" ? json({ version: "0.1.0", workspace: "~/w", years })

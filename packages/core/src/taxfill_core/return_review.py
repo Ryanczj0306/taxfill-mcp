@@ -70,7 +70,7 @@ from taxfill_core.workspace import Workspace, WorkspaceConflictError, WorkspaceV
 __all__ = [
     "ARITHMETIC", "EXPLANATION_LETTERS", "EXPLANATION_LINES", "PAGE_TEXT", "REVIEW_CODES", "CellState", "Change",
     "CheckedCell", "Export", "FormsRevision", "Progress", "Review", "ReviewError", "ReviewRef", "Reviewed", "Worked",
-    "acknowledge", "delete_review", "forget_deleted", "forms_revision", "known_besides", "load_review", "mark", "note_export",
+    "acknowledge", "delete_review", "export_grounds", "forget_deleted", "forms_revision", "known_besides", "load_review", "mark", "note_export",
     "review", "save_explanation",
 ]
 
@@ -138,6 +138,7 @@ class Export(_Model):
     sheets: list[_Key]
     stamp: str | None = Field(default=None, pattern=r"^[A-Z][A-Z \u2014-]{0,79}$", description="The words on every page.")
     reasons: list[StampReason] = Field(default_factory=list)
+    grounds: str = Field(default="", pattern=r"^[0-9a-f]{0,64}$", description="What it was made from: :func:`export_grounds`.")
 
 
 class Worked(_Model):
@@ -611,7 +612,7 @@ def acknowledge(ws: Workspace, packet: Packet, said: Collection[ByHand], *, revi
         stored = _opened(ws, revision)
         others = [entry for entry in stored.by_hand if entry.model_dump(mode="json") not in asked]
         return _store(ws, stored, now, by_hand=[*others, *(entry for entry in packet.by_hand if entry in said)],
-                      exports=[*stored.exports, *made])
+                      exports=[*stored.exports, *(_grounded(ws, stored, one) for one in made)])
 
 
 def save_explanation(ws: Workspace, text: str | None, *, revision: str, now: str = "") -> Review:
@@ -645,7 +646,19 @@ def note_export(ws: Workspace, entry: Mapping[str, Any], *, now: str = "") -> Re
     made = _export(ws, entry, now)
     with ws._writing():
         stored = load_review(ws)
-        return _store(ws, stored, now, exports=[*stored.exports, made])
+        return _store(ws, stored, now, exports=[*stored.exports, _grounded(ws, stored, made)])
+
+
+def _grounded(ws: Workspace, stored: Review, made: Export) -> Export:
+    return made.model_copy(update={"grounds": export_grounds(ws, stored)})
+
+
+def export_grounds(ws: Workspace, stored: Review) -> str:
+    """An id of all that a file is printed from, but for the day and the person's details. A file whose ``grounds`` are not
+    these was made before something changed, so it may no longer say what the return says. The order in which something was
+    saved counts for nothing: with the same answers again the file fits again."""
+    parts = [ws.load_profile(), ws.load_interview(), ws.load_filed(), *((i, ws.load_entered(i)) for i in ws.entered_ids())]
+    return _digest([*parts, stored.explanation])
 
 
 def _export(ws: Workspace, entry: Mapping[str, Any], now: str) -> Export:

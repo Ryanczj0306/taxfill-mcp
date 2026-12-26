@@ -105,7 +105,7 @@ export const reading = {
   "aid.x.resident": "Form 1040 attached, in place of the original Form 1040-NR: I was a resident alien for all of {year}.",
   "aid.x.citizen":
     "Form 1040 attached, in place of the original Form 1040-NR: I was a U.S. citizen or resident for all of {year}.",
-  "aid.x.amending": "Amending Form 1040-NR: the corrected Form 1040-NR is attached.",
+  "aid.x.amending": "Amending Form 1040-NR for {year}: the corrected Form 1040-NR is attached.",
   "aid.x.counting_owed": "Counting {what}, I owe {amount} with this amended return.",
   "aid.x.counting_refund": "Counting {what}, I claim a refund of {amount}.",
   "aid.x.counting_even": "Counting {what}, nothing is owed or refunded now.",

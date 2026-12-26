@@ -59,6 +59,9 @@ export const calculation = {
   "calc.outside.help": "A tax professional who knows this kind of return can take it from here.",
   "calc.outside.help.nonresident": "Ask whether they prepare Form 1040-NR. Many schools also help their international students.",
   "calc.outside.kept": "Your answers and documents stay here to look things up.",
+  "calc.no_return.title": "Perhaps no return, only Form 8843",
+  "calc.no_return.body": "By your answers you had no income in {year}. A nonresident student, teacher or trainee on an F, J, M or Q visa without income that is taxed in the US does not have to send Form 1040-NR. Form 8843 still has to go to the IRS.",
+  "calc.no_return.else": "If there was income after all, for example pay or a taxed scholarship, enter its paper. A return is also the way to get back tax that was withheld.",
   "calc.because": "This comes from your answer to: {answers}.",
   "calc.open.also": "What is also open",
   "calc.open.also_body": "Answering these does not change that. Look at the point above first, in case an answer there needs correcting.",
@@ -70,5 +73,6 @@ export const calculation = {
   "f8843.alone": "It goes with that person’s return. Without a return, mail the form alone by {date}, including that day, to:",
   "f8843.alone_no_address":
     "It goes with that person’s return. Without a return, mail the form alone by {date}, including that day. The address is in its instructions.",
+  "f8843.passed": "This day has passed. If the form has not been sent yet, send it now all the same.",
   "f8843.open": "Open the blank Form 8843",
 } as const;

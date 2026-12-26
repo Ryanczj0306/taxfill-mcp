@@ -6,6 +6,11 @@ export const exporting = {
   "export.intro.estimate": "Here you can save the estimate as a PDF, to read or to keep.",
   "export.load_failed": "The forms could not be loaded",
 
+  "export.old.title": "The PDF of {date} is out of date",
+  "export.old.body": "Something in this return has changed since then. Do not sign or mail that file, and throw away what you printed from it.",
+  "export.old.again": "Export the PDF again, and use the new one.",
+  "export.old.sent": "If you have mailed it already, do not simply send the new one after it. What is wrong in a return that was sent is put right with an amended return (Form 1040-X).",
+
   "export.open.title": "Is anything still open?",
   "export.open.none":
     "You have checked every item. TaxFill found nothing that does not fit. Whether to sign and send it is your decision.",
@@ -160,7 +165,7 @@ export const exporting = {
   "by_hand.care_providers": "Form 2441, Part I: who cared for your child, with address, tax ID and what you paid.",
   "by_hand.care_persons_statement": "Form 2441 has room for three people who were cared for, and you have {count}. Add a page with the others.",
   "by_hand.dependents_statement": "Add a page with the other {count} dependents. The form has room for four.",
-  "by_hand.school_ein": "Form 8863, line 22: the school’s tax number (EIN), from Form 1098-T.",
+  "by_hand.school_ein": "Form 8863, line 22: the school’s tax ID (EIN), from Form 1098-T.",
   "by_hand.vehicle_number": "Schedule 1-A, line {line}: the identification number (VIN) of the car.",
   "by_hand.employer_number": "Schedule 1-A, lines 4 and 16, column (ii): the number (EIN) of the employer, from box b of its Form W-2.",
   "by_hand.tips_by_employer":
@@ -188,7 +193,8 @@ export const exporting = {
   "statement.foreign_accounts": "Countries of your accounts abroad",
   "statement.explanation": "Explanation of the changes",
   "statement.deductions_by_period": "Deductions for each part of the year",
-  "statement_line.foreign_tax_id": "Foreign tax ID, if you have one",
+  "statement_line.foreign_tax_id": "Foreign tax ID, if you have one (3)",
+  "statement_line.treaty_rates.foreign_tax_id": "Foreign tax ID, if you have one (6a)",
   "statement_line.status_expires": "Day your status expires, or “DS” if it has no fixed day (9b)",
   "statement_line.passport_number": "Passport number (7b)",
   "statement_line.passport_country": "Country that issued your passport (7a)",

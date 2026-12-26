@@ -239,8 +239,8 @@ export const checkup: Record<keyof typeof english, string> = {
   "note.projected_from_paystub":
     "还没有 W-2，所以这里用的是{documents}：今年到现在的工资和税，再加上剩下每个发薪日同样的数字。收到 W-2 后请输入，它会代替工资单。",
   "note.newer_paystub_exists": "{documents}上的发薪日期之后，又发过工资。改用最新一份工资单的数字，估算会更接近实际。",
-  "note.pay_days": "还要加上 {count} 个发薪日（{dates}）。",
-  "note.pay_days.passed": "那以后有 {count} 个发薪日（{dates}）。",
+  "note.pay_days": "加上了 {count} 个发薪日（{dates}）。",
+  "note.pay_days.passed": "加上的发薪日里，已经过了 {count} 个。",
   "note.pay_days.none": "这一年没有剩下的发薪日了。",
   "note.drafts_used": "国税局这一年的表格和说明还没有全部定稿。{forms} 上的数字用到了草稿，以后还可能变化。",
   "note.work_authorization_not_answered":
@@ -273,7 +273,7 @@ export const checkup: Record<keyof typeof english, string> = {
   "note.student_needs_a_work_number":
     "从 2026 年起，受抚养人本人要有可以用来工作的社会安全号，学费才能带来抵免。按你的回答，{person}没有这样的号码，所以没有算进来。",
   "note.school_not_eligible": "{person}的学费没有算进来，因为按你的回答，那所学校的学生不能申请美国联邦助学金。",
-  "note.student_needs_a_number": "{person}的学费没有算进来。教育抵免要求学生本人有美国的报税号码，而按你的回答没有。",
+  "note.student_needs_a_number": "{person}的学费没有算进来。教育抵免要求学生本人有美国税号，而按你的回答没有。",
   "note.education_credits_not_for_a_dependent":
     "有人把你报成了受抚养人，所以你不能用教育抵免。报你的那个人可能可以用。",
   "note.education_credits_not_on_separate_return": "夫妻分报时不能用教育抵免。",
@@ -309,7 +309,7 @@ export const checkup: Record<keyof typeof english, string> = {
   "note.investment_tax_limit_after_living_apart":
     "净投资收入税（Net investment income tax，Form 8960）在这里从 $200,000 的收入开始算，因为你和配偶分开住了六个月以上，孩子又和你同住，法律把你当作未婚。表格说明给配偶是非税务居民的人写的是 $125,000，没有提到分开住的情况。按那个数，税会多 {amount}。",
   "note.credits_need_a_tax_number":
-    "子女和其他受抚养人的抵免没有算进来，因为按你的回答，{person}没有美国的报税号码，也没有按时申请。",
+    "子女和其他受抚养人的抵免没有算进来，因为按你的回答，{person}没有美国税号，也没有按时申请。",
   "note.not_a_dependent": "按你的回答，{person}这一年不算你的受抚养人，所以没有列进去。决定这一点的回答是：{question}。",
   "note.claim_stays_with_you":
     "你回答说{person}不能算在你这边，但这里仍然算上了{person}：{person}有半年以上和你同住，按你的回答，另一位家长和其他人都不比你优先。如果别人的报税表上也有{person}，国税局（IRS）可能会要求你们双方提供证明。",

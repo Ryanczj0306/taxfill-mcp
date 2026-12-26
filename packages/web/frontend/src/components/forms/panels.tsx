@@ -4,6 +4,7 @@ import { GoLink, LINK } from "@/components/checkup/parts";
 import { handText } from "@/components/export/hand";
 import { Button } from "@/components/ui/button";
 import { keyOr } from "@/i18n";
+import { penLine, penName } from "@/i18n/lines";
 import { isFiling, STATEMENT_LINE, type Blank, type Cell, type CheckState, type Statement } from "@/lib/forms";
 import { exportPath, Link } from "@/lib/router";
 import { cn } from "@/lib/utils";
@@ -130,7 +131,7 @@ export function StatementPages({ f, pages }: { f: Facts; pages: Statement[] }) {
 export function blankName(f: Facts, sheet: string, { why, what, line }: Blank): string {
   if (why === "personal") return f.detail(what);
   if (why === "question") return f.ask(what).name;
-  return f.called(sheet, line);
+  return penName(f.t, f.view.sheets.find(({ key }) => key === sheet)?.form ?? sheet, line, f.view.year) ?? f.called(sheet, line);
 }
 const handOf = (f: Facts, sheet: string, { what, line }: Blank) =>
   f.view.by_hand.find(({ code, at }) => code === what && at.some((place) => place.sheet === sheet && place.line === line)) ?? f.view.by_hand.find(({ code }) => code === what);
@@ -285,8 +286,9 @@ export function SheetList({ f, sheet }: { f: Facts; sheet: string }) {
       </Link>
     </li>
   );
-  // The two boxes of one open question are one thing to do.
-  const others = blanks.filter((blank, i) => blank.why !== "personal" && !(blank.why === "question" && blanks.slice(0, i).some((before) => before.why === "question" && blankName(f, sheet, before) === blankName(f, sheet, blank))));
+  // The two boxes of one open question are one thing to do, and so are the boxes for the digits of one number.
+  const thing = (blank: Blank) => `${blank.why} ${blank.why === "question" ? blankName(f, sheet, blank) : penLine(blank.line)}`;
+  const others = blanks.filter((blank, i) => blank.why !== "personal" && !blanks.slice(0, i).some((before) => thing(before) === thing(blank)));
   const filing = isFiling(view.goal);
   // To or from Form 1040-NR, page 1 of Form 1040-X takes the name and nothing else, and Part I stays empty.
   const byPaper = sheet === PART_II.sheet && !cellAt(view, { form: sheet, line: "amended_year" });

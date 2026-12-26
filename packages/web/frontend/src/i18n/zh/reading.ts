@@ -82,7 +82,7 @@ export const reading: Record<keyof typeof english, string> = {
   "aid.x.nr": "后面附有 Form 1040-NR，代替原来的 Form 1040：{year} 年我是非税务居民。",
   "aid.x.resident": "后面附有 Form 1040，代替原来的 Form 1040-NR：{year} 年全年我是税务居民。",
   "aid.x.citizen": "后面附有 Form 1040，代替原来的 Form 1040-NR：{year} 年全年我是美国公民或税务居民。",
-  "aid.x.amending": "更正 Form 1040-NR：后面附有更正后的 Form 1040-NR。",
+  "aid.x.amending": "更正 {year} 年的 Form 1040-NR：后面附有更正后的 Form 1040-NR。",
   "aid.x.counting_owed": "算上{what}，这次更正还要补交 {amount}。",
   "aid.x.counting_refund": "算上{what}，我申请退回 {amount}。",
   "aid.x.counting_even": "算上{what}，现在不用补交，也没有退税。",

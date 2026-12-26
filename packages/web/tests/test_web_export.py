@@ -92,8 +92,8 @@ def test_an_amended_return_and_a_comparison(root):
     with story.client.app.state.library.opened(story.id) as ws:
         log = load_review(ws).exports
     assert [(entry.goal, entry.stamp) for entry in log] == [("amend", None), ("compare", COMPARISON_STAMP)]
-    assert events == [{"goal": "compare", "stamp": ["comparison"], "sheets": ["f1040"]},
-                      {"goal": "amend", "stamp": [], "sheets": ["f1040x", "f1040"]}]
+    assert events == [{"goal": "compare", "stamp": ["comparison"], "sheets": ["f1040"], "outdated": False},
+                      {"goal": "amend", "stamp": [], "sheets": ["f1040x", "f1040"], "outdated": False}]
 
 
 def test_a_refusal_leaves_the_page_the_version_it_has(root, monkeypatch):
@@ -405,3 +405,42 @@ def test_items_and_details_have_a_cap(root):
     r = story.mark(forms(story), [{"sheet": "f1040", "line": "1a"}] * 40_000)
     assert (r.status_code, code(r)) == (413, "body_too_large")
     assert story.mark(story.forms(), items(story.forms())).status_code == 200
+
+
+# ── after the file ───────────────────────────────────────────────────────────
+def test_a_change_after_the_file_to_sign_is_said_wherever_the_file_is(root):
+    """Also when the new figures were looked at since, so that nothing is open or marked as changed any more."""
+    story = working(root)
+
+    def said() -> set:
+        [row] = [r for r in story.client.get("/api/returns").json() if r["id"] == story.id]
+        [past] = [r for r in story.client.get("/api/history").json() if r["return"]["id"] == story.id]
+        made = [e for e in past["events"] if e["code"] == "exported" and not e["params"]["stamp"]]
+        view, steps = story.forms(), story.steps("file").json()
+        assert view["exported"] == steps["exported"] and view["exported"]["at"] == row["exported"]
+        newest = max(made, key=lambda e: e["at"])
+        return {row["outdated"], view["exported"]["outdated"], newest["params"]["outdated"]}
+
+    assert story.forms()["exported"] is None
+    assert story.export(ready(story)).headers["x-taxfill-stamp"] == "none"
+    assert said() == {False}
+    story.document({"1": "4000"}, "1099-INT", payer="Example Bank")
+    story.finish()
+    assert ready(story)["stamp"] == []  # looked at again
+    assert said() == {True}
+    draft = story.export(story.forms(), acknowledged=[])  # a draft is no file to sign
+    assert draft.headers["x-taxfill-stamp"] != "none" and said() == {True}
+    assert story.export(ready(story)).headers["x-taxfill-stamp"] == "none"
+    assert said() == {False}
+
+
+def test_an_answer_for_the_paper_makes_the_file_out_of_date_and_looking_does_not(root):
+    story = working(root)
+    view = ready(story)
+    story.export(view)
+    story.mark(story.forms(), [{"sheet": "f1040", "line": "1a"}], checked=False)
+    assert story.forms()["exported"]["outdated"] is False
+    assert story.reply("digital_assets", True).status_code == 200
+    assert story.forms()["exported"]["outdated"] is True
+    assert story.reply("digital_assets", False).status_code == 200  # as it was: the file says it again
+    assert story.forms()["exported"]["outdated"] is False

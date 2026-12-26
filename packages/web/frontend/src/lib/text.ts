@@ -23,8 +23,8 @@ export function returnTitle(t: T, row: Pick<ReturnRow, "kind" | "year" | "return
 export const sentences = (all: string[]) => all.reduce((said, next) => said + (/[。：？]$/.test(said) ? "" : " ") + next);
 
 /** How far a return has come. `exported`: when the file to sign was made. */
-export const stageText = (t: T, locale: string, { stage, exported }: Pick<ReturnRow, "stage" | "exported">) =>
-  stage === "exported" && exported ? t("stage.exported_on", { date: formatDate(exported, locale) }) : t(keyOr(`stage.${stage}`, "stage.unknown"));
+export const stageText = (t: T, locale: string, { stage, exported, outdated }: Pick<ReturnRow, "stage" | "exported" | "outdated">) =>
+  stage === "exported" && exported ? t(outdated ? "stage.exported_before" : "stage.exported_on", { date: formatDate(exported, locale) }) : t(keyOr(`stage.${stage}`, "stage.unknown"));
 
 export const ERROR_CODES: Record<string, MessageKey> = {
   not_found: "error.not_found",

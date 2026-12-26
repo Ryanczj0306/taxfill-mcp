@@ -107,7 +107,7 @@ def test_create_takes_the_default_return_only_for_a_new_one(client, root):
         (2025, "checkup-2"): "checkup", (2025, "amend-1"): "amend"}
     assert Workspace(root, 2025).return_ids() == ["default", "amend-1", "checkup-1", "checkup-2", "new-1"]
     row = listed[2025, "default"]
-    assert set(row) == {"id", "year", "return_id", "kind", "stage", "exported", "documents", "updated"} and row["stage"] == "empty"
+    assert set(row) == {"id", "year", "return_id", "kind", "stage", "exported", "outdated", "documents", "updated"} and row["stage"] == "empty"
     assert row["documents"] == 0
     assert datetime.fromisoformat(row["updated"]).tzinfo is not None
     assert row["id"].startswith("r_") and "2025" != row["id"] and len({r["id"] for r in listed.values()}) == 5
@@ -347,6 +347,7 @@ def test_stage_follows_the_disk(client, root):
         ws.save_review({**looked, "exports": exports}, expected_revision=ws.review_revision())
         [row] = client.get("/api/returns").json()
         assert (row["stage"], row["exported"]) == ("exported", last)  # a draft is no file to sign
+        assert row["outdated"] == (last is not None)  # nothing says what this file was made from
     ws.review_path.write_text("{broken", encoding="utf-8")
     assert now() == "documents"
 

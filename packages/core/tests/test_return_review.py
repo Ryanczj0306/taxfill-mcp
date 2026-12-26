@@ -47,6 +47,7 @@ from taxfill_core.return_review import (
     ReviewRef,
     acknowledge,
     delete_review,
+    export_grounds,
     forget_deleted,
     forms_revision,
     load_review,
@@ -1253,8 +1254,9 @@ def test_an_export_is_noted_without_amounts(ws):
     first = {"goal": "file", "sheets": ["f1040", "f8949_2"], "stamp": DRAFT_STAMP, "reasons": ["not_checked"]}
     note_export(ws, first, now=NOW)
     done = note_export(ws, {"goal": "amend", "sheets": ["f1040x"]}, now=NOW)
-    assert [e.model_dump() for e in load_review(ws).exports] == [
+    assert [e.model_dump(exclude={"grounds"}) for e in load_review(ws).exports] == [
         {"at": NOW, **first}, {"at": NOW, "goal": "amend", "sheets": ["f1040x"], "stamp": None, "reasons": []}]
+    assert {e.grounds for e in load_review(ws).exports} == {export_grounds(ws, load_review(ws))}
     assert done.revision == ws.review_revision()
     for stamp in (COMPARISON_STAMP, PLANNING_STAMP):  # whatever ``stamp_of`` can give
         done = note_export(ws, {"goal": "file", "sheets": ["f1040", "sched_2", "explanation"], "stamp": stamp})

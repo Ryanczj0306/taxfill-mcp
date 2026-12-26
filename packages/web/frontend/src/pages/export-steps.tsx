@@ -6,6 +6,7 @@ import { GoLink, Section } from "@/components/checkup/parts";
 import { makeWords, type Words } from "@/components/checkup/words";
 import { BlankForms, blanksIn } from "@/components/export/blanks";
 import { PrintButton, PrintSheet, useMade } from "@/components/export/sheet";
+import { OldFile } from "@/components/export/old-file";
 import { firstOpen } from "@/components/export/open";
 import { estimateGroups, filingGroups, stepText, StepParts, type Waiting } from "@/components/export/steps";
 import { ABROAD, toldFor } from "@/components/export/told";
@@ -136,6 +137,7 @@ function Body({ words, steps, form8843, family = false, answers, onAnswer }: { w
     const say = (step: Step) => <p key={step.code}>{stepText(words, step)}</p>;
     return (
       <div className="space-y-8">
+        {filing && <OldFile words={words} exported={steps.exported} />}
         <Alert>
           <p className="font-semibold">{t(filing ? "steps.draft.title" : "steps.compare.title")}</p>
           {steps.mail.map(say)}
@@ -165,6 +167,9 @@ function Body({ words, steps, form8843, family = false, answers, onAnswer }: { w
   return (
     <div className="space-y-10 print:space-y-5">
       <p className="hidden font-semibold print:block">{t(goal === "amend" ? "kind.amend" : "kind.new", { year: steps.year })}</p>
+      <OldFile words={words} exported={steps.exported}>
+        <GoLink go={{ to: exportPath(id, goal), text: t("return.next.again.title") }} />
+      </OldFile>
       <Ask words={words} answers={answers} onAnswer={onAnswer} owed={owed} refund={refund} />
       <div className="screen-only">
         {Object.values(waiting).some(Boolean) ? <p className="text-small text-muted">{t("steps.print_waits")}</p> : <PrintButton text={t("steps.print")} />}

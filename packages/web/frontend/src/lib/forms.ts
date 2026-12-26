@@ -75,7 +75,11 @@ export type Statement = Note & Checked & { title: string; text: string[]; signed
 export const STATEMENT_LINE = "text";
 export type PaperCheck = { part: string; form: string; lines: string[]; relation?: string; status: "PASS" | "FAIL" | "SKIPPED" };
 
+/** The last file that can be signed. `outdated`: something it was printed from has changed since. */
+export type Exported = { at: string; outdated: boolean };
+
 export type FormsView = Unsettled & {
+  exported: Exported | null;
   /** Sent back with every change and with the export. */
   revision: string;
   /** What the pictures are of. Confirming an item does not change it. */
@@ -213,6 +217,7 @@ export type FilingSteps = Record<(typeof STEP_PARTS)[number], Step[]> & {
   year: number;
   goal: Goal;
   stamp: StampReason[];
+  exported: Exported | null;
   names: Record<string, string>;
   outcome: Outcome | null;
   form_8843: Form8843 | null;

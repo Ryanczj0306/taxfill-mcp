@@ -47,7 +47,7 @@ beforeEach(() => {
   vi.stubGlobal("fetch", async (path: string, init: RequestInit) => {
     calls.push(`${init.method} ${path}`);
     const replies: Record<string, () => Answer | Promise<Answer>> = {
-      "/api/returns": () => ({ status: 200, body: [{ id: "r_1", year: 2025, return_id: "checkup-1", kind: "checkup", stage: "filed", exported: null, documents: 1, updated: null }] }),
+      "/api/returns": () => ({ status: 200, body: [{ id: "r_1", year: 2025, return_id: "checkup-1", kind: "checkup", stage: "filed", exported: null, outdated: false, documents: 1, updated: null }] }),
       "/api/returns/r_1/interview": () => ({ status: 200, body: student.interview() }),
       "/api/returns/r_1/answers": () => onSave(JSON.parse(String(init.body))),
       "/api/returns/r_1/filed": () => {

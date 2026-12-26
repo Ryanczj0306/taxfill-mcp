@@ -19,10 +19,11 @@ from starlette.concurrency import run_in_threadpool
 from taxfill_core import packet_pdf
 from taxfill_core.checkup import AmendmentDraft, Checkup, CheckupFacts, amendment_draft, checkup, checkup_facts
 from taxfill_core.compute.models import ComputedReturn, FactDocument, Problem, ReturnFacts
+from taxfill_core.compute.years import ESTIMATE_YEARS
 from taxfill_core.compute_return import OutOfScope, compute_return, facts_from_workspace
 from taxfill_core.entered_documents import EnteredDocumentError, list_documents
 from taxfill_core.filed_return import FiledRecord, as_filed, load_filed_return
-from taxfill_core.packet import build_packet
+from taxfill_core.packet import build_packet, instructions
 from taxfill_core.packet_models import PACKET_CODES, Packet, PacketError, PaperAnswers, Personal
 from taxfill_core.packet_pdf import Typeset
 from taxfill_core.paper_questions import load_paper
@@ -34,7 +35,7 @@ from taxfill_core.workspace import Workspace, WorkspaceMissingError
 from taxfill_web import checkup_view as view
 from taxfill_web.errors import ApiError
 from taxfill_web.interview import interview, load, readable
-from taxfill_web.library import WORK_FOLDER, goals
+from taxfill_web.library import WORK_FOLDER, goals, to_sign
 from taxfill_web.personal import inputs
 from taxfill_web.routes.filed import opened
 from taxfill_web.store import KINDS
@@ -62,6 +63,7 @@ class Given:
     form_8843: dict[str, Any] | None = None
     record: FiledRecord | None = None  # of a checkup, as is the next
     checkup: CheckupFacts | None = None
+    no_wages: bool = False  # a nonresident who said that there was no Form W-2: due in June
 
 
 @dataclass(repr=False)
@@ -75,7 +77,8 @@ class Made:
     elsewhere: list[dict[str, Any]]
     documents: list[FactDocument]
     names: dict[str, str]
-    form_8843: dict[str, Any] | None = None  # who files one, as the residency result has it
+    form_8843: dict[str, Any] | None = None  # who files one, as the residency result has it; and :func:`_no_return`
+    no_wages: bool = False
     computed: ComputedReturn | None = None
     packet: Packet | None = None
     record: FiledRecord | None = None
@@ -99,6 +102,7 @@ class State:
     stored: Review
     made: Made | None
     given: Given | None
+    exported: dict[str, Any] | None  # the last file that can be signed: {at, outdated}
 
     @property
     def figures(self) -> str:
@@ -182,7 +186,7 @@ def state(request: Request, row_id: str, ws: Workspace, goal: str | None, *, rev
     key = (row_id, now.figures, goal)
     made = request.app.state.packets.get(key)
     return State(key=key, kind=kind, year=ws.year, folder=ws.root / f"{WORK_FOLDER}-{os.getpid()}", revision=now.revision, stored=stored, made=made,
-                 given=None if made else read(ws, kind, today, stored.explanation))
+                 exported=to_sign(ws, stored), given=None if made else read(ws, kind, today, stored.explanation))
 
 
 def read(ws: Workspace, kind: str, today: date, explanation: str | None = None) -> Given:
@@ -202,8 +206,35 @@ def read(ws: Workspace, kind: str, today: date, explanation: str | None = None) 
         documents = [FactDocument(id=d.id, kind=d.kind, owner=d.owner, payer=d.payer, boxes=d.boxes) for d in list_documents(ws)]
     except EnteredDocumentError:  # it is among the problems
         documents = []
+    found = interview(ws, today)["conclusion"]
     return Given(profile=profile, facts=facts, problems=problems, asked=asked, documents=documents, paper=paper,
-                 explanation=explanation, form_8843=interview(ws, today)["conclusion"]["form_8843"], record=record, checkup=checked)
+                 explanation=explanation, form_8843=found["form_8843"], record=record, checkup=checked,
+                 no_wages=found["return_form"] == "1040-NR" and _without_wages(ws, documents))
+
+
+# Pay for work: Form 1042-S (2025), income codes 17 to 20. The others are no wages.
+_PAY_CODES = {"17", "18", "19", "20"}
+
+
+def _without_wages(ws: Workspace, documents: list[FactDocument]) -> bool:
+    """By the answer to whether there was a Form W-2 (a job, before those come), and by the documents."""
+    said = (ws.load_interview() or {}).get("return_answers") or {}
+    asked = "any_job" if ws.year in ESTIMATE_YEARS else "any_w2"
+    return said.get(f"taxpayer.{asked}") is False and not any(
+        d.kind in ("W-2", "paystub") or d.kind == "1042-S" and str(d.boxes.get("1")) in _PAY_CODES for d in documents)
+
+
+def _no_return(made: Made) -> dict[str, Any] | None:
+    """``form_8843``, with ``no_return`` where the answers know of no income at all: "You don't need to file Form 1040-NR if
+    ... You were a nonresident alien student, teacher, or trainee who was temporarily present in the United States under an
+    'F', 'J', 'M', or 'Q' visa, and you have no income that is subject to tax under section 871" (Instructions for Form
+    1040-NR (2025), p. 7). Nothing else is open or in the way, so nothing was said of other income."""
+    form = made.form_8843
+    if not (form and made.no_wages and "taxpayer" in form["people"] and not made.documents
+            and [p["code"] for p in made.problems] == ["pay_without_w2_not_covered"]):
+        return form
+    title, url = instructions("i1040nr", made.year)
+    return {**form, "no_return": [{"title": f"{title}, Exceptions, p. 7" if made.year == 2025 else f"{title}, Exceptions", "url": url}]}
 
 
 # ── working out ──────────────────────────────────────────────────────────────
@@ -217,7 +248,7 @@ def _names(profile: Profile) -> dict[str, str]:
 
 def work_out(kind: str, goal: str, year: int, given: Given, today: date) -> Made:
     made = Made(kind=kind, goal=goal, year=year, problems=[], elsewhere=[], documents=given.documents, names=_names(given.profile),
-                form_8843=given.form_8843, record=given.record, given=given.checkup)
+                form_8843=given.form_8843, no_wages=given.no_wages, record=given.record, given=given.checkup)
     facts, problems, more = given.facts, given.problems, {}
     if kind == "new":
         if facts is not None:
@@ -235,6 +266,8 @@ def work_out(kind: str, goal: str, year: int, given: Given, today: date) -> Made
             more = {"amendment": made.draft, "explanation": given.explanation}
         more["filed"] = made.filed
     made.problems, made.elsewhere = [view.problem(p) for p in problems], view._elsewhere(problems, given.asked)
+    if kind == "new" and made.computed is None:
+        made.form_8843 = _no_return(made)
     if made.computed is None and goal != "amend":
         return made
     try:

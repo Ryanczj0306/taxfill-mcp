@@ -77,7 +77,8 @@ export function makeFacts(words: Words, view: FormsView, documents: TaxDocument[
     if (Array.isArray(held))
       return held.length === 0 ? t("no") : words.several(held.map((row: unknown) => {
         if (typeof row !== "object" || row === null) return inWords(asked, row) ?? "";
-        const { start, end, status } = row as Record<string, string | null>;
+        const { start, end, status, article, months } = row as Record<string, string | null>;
+        if (article && months != null) return t("answer.pair", { name: t("paper.months_for", { which: article }), value: months });
         if (start) return t("answer.pair", { name: words.visa(String(status)), value: words.span({ start, end: end ?? null }) });
         return words.join(Object.entries(row).flatMap(([part, value]) => {
           if (typeof value === "boolean") return [];
@@ -159,8 +160,8 @@ export function makeFacts(words: Words, view: FormsView, documents: TaxDocument[
     if (form === "f8949" && /\.row\d+\.f$/.test(number))
       return words.sentences([...String(value).toLowerCase()].map((letter) => keyOr(`about.f8949.code.${letter}`, "line.other")).filter((key) => key !== "line.other").map((key) => t(key)));
     const row = /^dependent_\d+(\..+)$/.exec(line)?.[1];
-    // Of the two boxes in row 5 of a dependent, one can be left empty.
-    const alone = row === ".lived_with_you" && !cellAt(view, { form: sheet, line: `${line}_in_us` });
+    // Of the two boxes in row 5 of a dependent, one can be left empty. Form 1040-NR prints only the first.
+    const alone = row === ".lived_with_you" && /^f1040x?$/.test(form) && !cellAt(view, { form: sheet, line: `${line}_in_us` });
     // A stay that began before the year is written from its first day on.
     const january = /^g\.visit_\d+\.entered$/.test(line) && String(value).startsWith("01/01/");
     const key =

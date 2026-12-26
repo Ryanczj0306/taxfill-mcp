@@ -72,9 +72,10 @@ test("server codes map to text, and an unknown code is safe", () => {
   expect(errorText(t, new ApiError("brand_new", 500))).toEqual({ text: t("error.unknown"), code: "brand_new" });
   expect(errorText(t, new ApiError("/Users/x <b>", 500)).code).toBeUndefined();
   expect(errorText(t, new ApiError("constructor", 500)).text).toBe(t("error.unknown"));
-  expect(stageText(t, "en", { stage: "drafts", exported: null })).toBe("Has drafts");
-  expect(stageText(t, "en", { stage: "something", exported: null })).toBe("Saved");
-  expect(stageText(t, "en", { stage: "exported", exported: "2026-03-02T10:00:00+00:00" })).toBe("Exported on Mar 2, 2026");
+  expect(stageText(t, "en", { stage: "drafts", exported: null, outdated: false })).toBe("Has drafts");
+  expect(stageText(t, "en", { stage: "something", exported: null, outdated: false })).toBe("Saved");
+  expect(stageText(t, "en", { stage: "exported", exported: "2026-03-02T10:00:00+00:00", outdated: false })).toBe("Exported on Mar 2, 2026");
+  expect(stageText(t, "en", { stage: "exported", exported: "2026-03-02T10:00:00+00:00", outdated: true })).toBe("Changed since the PDF of Mar 2, 2026");
 });
 
 test("the theme is kept in a cookie, because the port changes at every launch", () => {

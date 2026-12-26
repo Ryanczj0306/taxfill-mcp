@@ -3,16 +3,18 @@ import userEvent from "@testing-library/user-event";
 import axe from "axe-core";
 import { beforeEach, expect, test, vi } from "vitest";
 import { AppProvider } from "../src/app-context";
+import { penPlaces } from "../src/components/export/hand";
 import { makeWords } from "../src/components/checkup/words";
 import { Notes } from "../src/components/forms/explain";
 import { makeFacts } from "../src/components/forms/facts";
 import { addressOf, find, leftAt, nextLeft, onPaper, stopsOf, waitsFor, WORDS } from "../src/components/forms/order";
+import { SheetList } from "../src/components/forms/panels";
 import { forgetPictures, Paper } from "../src/components/forms/picture";
 import { readingOf } from "../src/components/forms/reading";
 import { LanguageProvider, translate, type MessageKey, type Params } from "../src/i18n";
 import { en as catalog } from "../src/i18n/en";
 import type { Language } from "../src/lib/api";
-import type { CheckState, FormsView, Item } from "../src/lib/forms";
+import type { Cell, CheckState, FormsView, Item } from "../src/lib/forms";
 import { parseRoute, useHash } from "../src/lib/router";
 import { FormsPage } from "../src/pages/forms";
 import { studentReturn } from "./fake-return";
@@ -554,6 +556,63 @@ test("every empty place for something personal has a name of its own", () => {
     const asked = Object.values(now.blanks).flat().flatMap(({ why, what }) => (why === "personal" && what ? [what] : []));
     const names = [...new Set(asked)].map((what) => f.detail(what));
     expect(new Set(names).size, names.join()).toBe(names.length);
+  }
+});
+
+test("the second box about a dependent’s home is explained only on the forms that print it", () => {
+  const now = view("forms_nonresident");
+  const source = { kind: "answer", op: "as_answered", inputs: [], citations: [] };
+  const cell = { ...now.cells.f1040nr![0]!, line: "dependent_1.lived_with_you", kind: "box", value: true, source } as unknown as Cell;
+  const told = (form: string) => {
+    now.sheets[0]!.form = form;
+    now.sheets[0]!.key = form;
+    now.cells = { [form]: [cell] };
+    return facts("en", now).about(form, cell) ?? "";
+  };
+  expect(told("f1040")).toContain(en("about.dependent.lived_with_you.alone"));
+  expect(told("f1040nr")).not.toContain(en("about.dependent.lived_with_you.alone"));
+});
+
+test("the boxes of one question and the digits of one number are one thing to do", () => {
+  const now = view("forms_new");
+  now.goal = "file";
+  const at = (line: string) => ({ line, why: "by_hand" as const, what: "school_ein" });
+  const digits = Array.from({ length: 9 }, (_, i) => at(`22a.ein.${i + 1}`));
+  now.sheets.push({ ...now.sheets[0]!, key: "f8863", form: "f8863" });
+  now.cells.f8863 = [];
+  now.blanks.f8863 = [...digits, at("22a.q2.yes"), at("22a.q2.no")] as never;
+  for (const language of LANGUAGES) {
+    const { container, unmount } = render(<SheetList f={facts(language, now)} sheet="f8863" />);
+    const rows = [...container.querySelectorAll("li a")].map((a) => a.textContent);
+    expect(rows).toHaveLength(2);
+    expect(rows[0]).toBe(say(language)("line.f8863.22a.ein.all"));
+    expect(rows[1]).toMatch(language === "en" ? /: tick Yes or No$/ : /勾一个$/);
+    unmount();
+  }
+});
+
+test("on the list for the pen a question with two boxes stands once", () => {
+  const words = makeWords(en, "en", { id: "r_1", year: 2025, documents: [] });
+  const at = ["22a.q2.yes", "22a.q2.no"].map((line) => ({ sheet: "f8863", line, page: 2 }));
+  const [place, ...more] = penPlaces(words, { code: "paper_question", params: {}, at });
+  expect(more).toEqual([]);
+  expect(place!.lines).toHaveLength(1);
+  expect(place!.lines[0]).toMatch(/tick Yes or No/);
+  // Each statement has its own number for the same detail: Form 8233, line 3, and Form W-8BEN, line 6a.
+  const own = (sheet: string) => penPlaces(words, { code: "statement_details", params: {}, at: [{ sheet, line: "foreign_tax_id", page: null }] })[0]!.lines[0];
+  expect(own("treaty_wages")).toMatch(/\(3\)/);
+  expect(own("treaty_rates")).toMatch(/\(6a\)/);
+});
+
+test("months claimed under a treaty are read back in words", () => {
+  const now = view("forms_nonresident");
+  const rows = [{ article: "20", months: 0 }, { article: "21", months: 12 }];
+  for (const language of LANGUAGES) {
+    now.answers["taxpayer.treaty_months_claimed"] = rows as never;
+    const read = facts(language, now).fact({ question: "taxpayer.treaty_months_claimed" }, {}).value;
+    expect(read).toContain(say(language)("paper.months_for", { which: "20" }));
+    expect(read).toMatch(/0/);
+    expect(read).toMatch(/12/);
   }
 });
 

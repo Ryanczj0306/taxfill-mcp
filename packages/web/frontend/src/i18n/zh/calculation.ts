@@ -58,6 +58,9 @@ export const calculation: Record<keyof typeof english, string> = {
   "calc.outside.help": "可以找熟悉这类报税的专业报税人士继续。",
   "calc.outside.help.nonresident": "请先问对方会不会填 Form 1040-NR。很多学校也会帮助国际学生报税。",
   "calc.outside.kept": "你的回答和文件都留在这里，随时可以查看。",
+  "calc.no_return.title": "可能不用报税，只要交 Form 8843",
+  "calc.no_return.body": "按你的回答，你 {year} 年没有收入。持 F、J、M 或 Q 签证的非税务居民学生、教师或培训人员，如果没有要在美国交税的收入，不用交 Form 1040-NR。但 Form 8843 还是要寄给国税局。",
+  "calc.no_return.else": "如果其实有收入，比如工资或要交税的奖学金，请输入对应的税务文件。被预扣过税的，也要通过报税才能退回来。",
   "calc.because": "这是因为你对下面问题的回答：{answers}。",
   "calc.open.also": "另外还没填的",
   "calc.open.also_body": "回答这些不会改变上面的情况。请先看看上面那一点，也许是某个回答需要改正。",
@@ -68,5 +71,6 @@ export const calculation: Record<keyof typeof english, string> = {
   "f8843.packed": "你自己的那份已经在这套表里。持 F、J、M 或 Q 签证的配偶和孩子，也要各交一份自己的。",
   "f8843.alone": "本人要报税的，和报税表一起交。不用报税的，最晚在{date}（含当天）把这张表单独寄到：",
   "f8843.alone_no_address": "本人要报税的，和报税表一起交。不用报税的，最晚在{date}（含当天）把这张表单独寄出，地址在表格的说明里。",
+  "f8843.passed": "这一天已经过了。如果还没有寄，现在也要补寄。",
   "f8843.open": "打开空白的 Form 8843",
 };

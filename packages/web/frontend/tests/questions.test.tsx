@@ -30,7 +30,7 @@ beforeEach(() => {
     const plain: Record<string, unknown> = {
       "/api/app": { version: "0", workspace: "~/w", years: [{ year: 2025, status: "filing", checkup: true }] },
       "/api/settings": { language },
-      "/api/returns": [{ id: "r_1", year: 2025, return_id: "checkup-1", kind: "checkup", stage: "empty", exported: null, documents: 1, updated: null }],
+      "/api/returns": [{ id: "r_1", year: 2025, return_id: "checkup-1", kind: "checkup", stage: "empty", exported: null, outdated: false, documents: 1, updated: null }],
     };
     if (path in plain) return new Response(JSON.stringify(plain[path]));
     const reply = fake.handle(init.method!, path.replace("/api/returns/r_1", ""), body) ?? { status: 404, body: { error: { code: "not_found", params: {} } } };

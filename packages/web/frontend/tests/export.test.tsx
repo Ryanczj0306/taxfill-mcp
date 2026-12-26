@@ -21,7 +21,7 @@ const fixture = routes as unknown as Record<string, FormsView & FilingSteps>;
 const LANGUAGES: Language[] = ["en", "zh"];
 const say = (language: Language) => (key: MessageKey, params?: Params) => translate(language, key, params);
 const en = say("en");
-const ROW = { id: "r_1", year: 2025, return_id: "default", kind: "new", stage: "documents", exported: null, documents: 1, updated: null };
+const ROW = { id: "r_1", year: 2025, return_id: "default", kind: "new", stage: "documents", exported: null, outdated: false, documents: 1, updated: null };
 
 type Answer = { status: number; body?: unknown; headers?: Record<string, string> };
 let forms: Answer;
@@ -346,6 +346,41 @@ test("a packet that is stamped has no steps for signing or mailing", async () =>
   expect(await screen.findByText(en("steps.draft.title"))).toBeVisible();
   for (const part of ["sign", "assemble", "mail", "keep"] as const) expect(screen.queryByRole("heading", { name: new RegExp(en(`steps.${part}`)) })).toBeNull();
   expect(screen.getByRole("link", { name: en("nav.export") })).toHaveAttribute("href", "#/returns/r_1/export?goal=file");
+});
+
+// ── after a change ───────────────────────────────────────────────────────────
+const OLD = { at: "2026-03-02T10:00:00+00:00", outdated: true };
+for (const language of LANGUAGES)
+  test(`a file that something changed after is not to be mailed, on both pages, ${language}`, async () => {
+    const t = say(language);
+    const title = t("export.old.title", { date: new Intl.DateTimeFormat(language === "zh" ? "zh-CN" : "en", { dateStyle: "medium" }).format(new Date(OLD.at)) });
+    steps = () => ({ status: 200, body: { ...fixture.steps_refund, exported: OLD } });
+    const first = show(<StepsPage id="r_1" goal="file" />, language);
+    expect(await screen.findByText(title)).toBeVisible();
+    expect(screen.getByText(t("export.old.sent"))).toBeVisible();
+    expect(screen.getByRole("link", { name: new RegExp(t("return.next.again.title")) })).toHaveAttribute("href", expect.stringContaining("/export"));
+    await clean(first.container);
+    first.unmount();
+    steps = () => ({ status: 200, body: { ...fixture.steps_refund, exported: { ...OLD, outdated: false } } });
+    const same = show(<StepsPage id="r_1" goal="file" />, language);
+    await waitFor(() => expect(same.container.querySelector("h2")).not.toBeNull());
+    expect(screen.queryByText(title)).toBeNull();
+    same.unmount();
+    forms = { status: 200, body: { ...fixture.forms_new_checked, exported: OLD } };
+    show(<ExportPage id="r_1" />, language);
+    expect(await screen.findByText(title)).toBeVisible();
+  });
+
+test("the history says of a file that it is out of date", async () => {
+  const one = structuredClone(routes.history[0]!) as { events: unknown[] };
+  const made = { code: "exported", at: OLD.at, params: { goal: "file", stamp: [], sheets: ["f1040"], outdated: true } };
+  one.events = [made, { ...made, at: "2026-03-01T10:00:00+00:00", params: { ...made.params, outdated: false } }];
+  history = [one];
+  const { container } = show(<HistoryPage />);
+  await screen.findByRole("group");
+  expect(container.textContent!.split(en("past.outdated"))).toHaveLength(2);
+  // The name of the link reads as one phrase, not "Open this return: : ...".
+  expect(screen.getByRole("link").getAttribute("aria-label")).toMatch(new RegExp(`^${en("past.page.open")}: \\S`));
 });
 
 // ── the report and the history ───────────────────────────────────────────────
