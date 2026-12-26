@@ -396,6 +396,15 @@ def amend_1040nr(
     for r in rows:
         if r.change:
             points.append(f"{r.label}: {r.original:,} -> {r.corrected:,} ({'+' if r.change > 0 else ''}{r.change:,}).")
+    # The front of the paper form has no amounts and the corrected return shows its own, so nothing else on paper says what
+    # changes hands: "the reason you are filing Form 1040-X" (i1040x p. 2) is that too.
+    before = [text for amount, text in (
+        (o_overpaid, f"the overpayment of {o_overpaid:,} on the original return"),
+        (paid_with + paid_after, f"the {paid_with + paid_after:,} of tax I already paid")) if amount]
+    if before and (corr["lines"].get("34", 0), corr["lines"].get("37", 0)) != (refund_now, owe_now):
+        points.append(f"Counting {' and '.join(before)}, " + (
+            f"I owe {owe_now:,} with this amended return." if owe_now else
+            f"I claim a refund of {refund_now:,}." if refund_now else "nothing is owed or refunded now."))
     text = explanation.strip() if isinstance(explanation, str) and explanation.strip() else " ".join(points)
     if explanation is None:
         confirm.append("Part II's explanation is a DRAFT built from the changes: say WHY each changed (e.g. a "

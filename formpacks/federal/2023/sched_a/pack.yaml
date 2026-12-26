@@ -159,6 +159,7 @@ cross_form: []
 # costs lines 1 to 4 stay empty, and a blank counts as zero, so the rule failed on every such return. No "17 == f1040.12"
 # either, for the reason the 2025 pack gives: the 2023 Form 540 booklet too has a filer who took the federal standard
 # deduction attach a federal Schedule A to the California return. A cross_form rule takes no guard.
+# verify_filing holds line 2 once line 1 or 2 is filled, and gives a note when line 17 is not line 12 (taxfill_core.cross_form).
 identity_fields: [name, identifying_number]
 signature: null                        # attachment-only schedule: no signature block of its own
 mailing: null                          # mailed inside the parent Form 1040 envelope

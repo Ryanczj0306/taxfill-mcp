@@ -68,7 +68,7 @@ def test_the_hand_cases_were_worked_on_the_same_lines():
             if (text := told[title].get(new)) is not None:
                 assert text.startswith("new:") if old is None else re.search(rf"\(2025:[^)]*\b{old}\b", text), (form, name, text)
                 compared += 1
-    assert compared == 20 and told["Schedule 8812"]["1"].startswith("reads Form 1040 line 11b (2025: 11a)")
+    assert compared == 21 and told["Schedule 8812"]["1"].startswith("reads Form 1040 line 11b (2025: 11a)")
     assert told["Schedule 2"]["13a to 13z"].endswith("(2025: 17a to 17z)") and LINES["sched_2"]["nec"] == ("17o", "13o")
     for part, about in (("tips", "tips"), ("overtime", "overtime"), ("car", "car loan interest"), ("seniors", "seniors")):
         old, new = LINES["sched_1a"][f"{part}_left"]

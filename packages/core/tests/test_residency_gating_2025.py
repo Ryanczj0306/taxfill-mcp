@@ -255,8 +255,9 @@ def test_p043_a_green_card_holder_with_f1_history_is_asked_the_card_start_never_
 
 
 def test_p043_an_unknown_residency_is_bracketed_never_routed_to_1040nr():
+    # 2025 is the sixth calendar year as a student, or the fifth after a year without a day (IRC 7701(b)(5)(E)(ii)).
     unknown = Profile(identity=Identity(us_person=_ans(False)),
-                      immigration=Immigration(visa_timeline=[_vp("F-1", date(2024, 8, 20))]),
+                      immigration=Immigration(visa_timeline=[_vp("F-1", date(2020, 8, 20))]),
                       household=Household(marital_status=_ans("unmarried"), filing_status=_ans("single")))
     est = estimate_refund(unknown, 2025, IncomeSnapshot(wages=40_000, federal_withholding=4_000))
     assert est.federal_return == "undetermined" and est.residency_definitive is None

@@ -81,14 +81,11 @@ fields:
     field: "Page1[0].f1_12[0]"
     type: money
 relations:
-  # Form-face arithmetic only. The SALT cap on line 1b IS printed on the form
-  # face ("Enter the smaller of line 1a or $40,000"). CAVEATS: the printed cap
-  # is $20,000 for married filing separately, and the cap phases down when
-  # Form 1040-NR line 11b exceeds $500,000 ($250,000 MFS) — relations cannot
-  # branch on filing status or read other forms, so the unconditional
-  # $40,000 form-face text is encoded (same caveat and treatment as
-  # Schedule A (Form 1040) 2025 line 5e).
-  - "1b == min(1a, 40000)"
+  # Line 1b: "Enter the smaller of line 1a or $40,000 ($20,000 if married filing separately)". The limit
+  # also goes down above $500,000 ($250,000) of income. A relation cannot read the filing status or
+  # another form, so it holds the upper bound, like line 5e of Schedule A (Form 1040); verify_filing holds
+  # the exact limit (taxfill_core/cross_form.py).
+  - "1b == min(1b, 1a, 40000)"
   - "5 == 2 + 3 + 4"                   # "Add lines 2 through 4"
   - "8 == 1b + 5 + 6 + 7"              # "Add the amounts in the far right column for lines 1b through 7"
 cross_form:

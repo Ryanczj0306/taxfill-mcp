@@ -5,6 +5,7 @@ import { useI18n } from "@/i18n";
 import { isLeft } from "@/lib/card-focus";
 import { HALF_TYPED } from "@/lib/days";
 import { printMoney, readMoney } from "@/lib/money";
+import { countries } from "@/lib/places";
 import { cn } from "@/lib/utils";
 
 const control =
@@ -63,6 +64,25 @@ export function Select({ className, ...props }: ComponentProps<"select">) {
       <select className={cn(control, "appearance-none pr-10")} {...props} />
       <ChevronDown aria-hidden="true" className="pointer-events-none absolute inset-y-0 right-3 my-auto size-4 text-muted" />
     </span>
+  );
+}
+
+const LIKELY = ["CN", "IN", "KR", "TW", "JP", "CA", "MX", "BR"];
+/** Every country of the list, those that people here come from most often first. */
+export function CountrySelect({ without = [], ...props }: ComponentProps<"select"> & { without?: string[] }) {
+  const { t, locale } = useI18n();
+  const all = countries(locale).filter(({ code }) => !without.includes(code));
+  const option = ({ code, name }: (typeof all)[number]) => (
+    <option key={code} value={code}>
+      {name}
+    </option>
+  );
+  return (
+    <Select {...props}>
+      <option value="">{t("choose")}</option>
+      <optgroup label={t("country.common")}>{all.filter(({ code }) => LIKELY.includes(code)).map(option)}</optgroup>
+      <optgroup label={t("country.all")}>{all.filter(({ code }) => !LIKELY.includes(code)).map(option)}</optgroup>
+    </Select>
   );
 }
 
@@ -166,17 +186,20 @@ export function Choices({
   options,
   onPick,
   labelledBy,
+  describedBy,
   inline = false,
 }: {
   value: string | null;
   options: { value: string; text: string; hint?: string }[];
   onPick: (value: string) => void;
   labelledBy?: string;
+  /** The help and the problem of the question. */
+  describedBy?: string;
   inline?: boolean;
 }) {
   const name = useId();
   return (
-    <div role="radiogroup" aria-labelledby={labelledBy} className={cn("gap-2", inline ? "flex flex-wrap" : "grid")}>
+    <div role="radiogroup" aria-labelledby={labelledBy} aria-describedby={describedBy} className={cn("gap-2", inline ? "flex flex-wrap" : "grid")}>
       {options.map((option) => (
         <label
           key={option.value}

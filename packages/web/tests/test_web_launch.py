@@ -6,6 +6,7 @@ import json
 import os
 import queue
 import re
+import shutil
 import socket
 import subprocess
 import sys
@@ -15,6 +16,8 @@ from urllib.request import url2pathname
 
 import pytest
 
+import taxfill_core
+from taxfill_core.datadir import data_root
 from taxfill_web import launch
 
 CODE = "import sys; from taxfill_web.launch import run; run(sys.argv[1], open_browser=False)"
@@ -101,6 +104,45 @@ def test_the_real_server(server, tmp_path):
     assert process.wait(timeout=15) is not None
     printed = process.stdout.read() + log.read_text(encoding="utf-8")
     assert token not in printed and "GET" not in printed and "/api/" not in printed  # no access log
+
+
+@pytest.mark.skipif(os.name == "nt", reason="Windows does not let the folder of a running program be moved")
+def test_an_app_that_is_moved_while_it_is_open_says_so(tmp_path):
+    """The service goes on, and finds neither its rules nor its page. It must not blame the disk, or speak to a developer."""
+    app = tmp_path / "Downloads" / "app"
+    for package in (taxfill_core, launch):
+        source = Path(package.__file__).parent
+        shutil.copytree(source, app / source.name, ignore=shutil.ignore_patterns("__pycache__", "_data", "static"))
+    for name in ("knowledge", "formpacks"):
+        shutil.copytree(data_root() / name, app / "taxfill_core/_data" / name)
+    (app / "taxfill_web/static").mkdir()
+    (app / "taxfill_web/static/index.html").write_text("the page", encoding="utf-8")
+    process = subprocess.Popen([sys.executable, "-B", "-c", f"import sys; sys.path.insert(0, {str(app)!r}); {CODE}", str(tmp_path / "ws")],
+                               stdout=subprocess.PIPE, text=True, encoding="utf-8")
+    try:
+        port, token = re.search(r":(\d+)/#t=(\S+)", process.stdout.readline() + process.stdout.readline()).groups()
+        head = {"Origin": f"http://127.0.0.1:{port}", "X-TaxFill": "1"}
+        signed_in, opened = _call(port, "POST", "/api/session", {"token": token}, **head)
+        head |= {"Cookie": signed_in.getheader("Set-Cookie").split(";")[0], "X-TaxFill-Key": json.loads(opened)["key"]}
+        assert _call(port, "GET", "/", **head)[1] == b"the page"
+        assert _call(port, "PUT", "/api/settings", {"language": "zh"}, **head)[0].status == 200
+
+        app.rename(tmp_path / "app")
+        for method, path, body in (("GET", "/api/app", None), ("GET", "/api/practice", None),
+                                   ("POST", "/api/returns", {"year": 2025, "kind": "new"})):
+            answer, data = _call(port, method, path, body, **head)
+            assert (answer.status, json.loads(data)) == (503, {"error": {"code": "app_moved", "params": {}}}), path
+        page, text = _call(port, "GET", "/", **head)
+        assert page.status == 503 and b"Quit TaxFill and open it again" in text and "请退出 TaxFill".encode() in text and b"npm" not in text
+        assert _call(port, "GET", "/api/returns", **head)[0].status == 200  # what it can still do, it does
+        assert _call(port, "DELETE", "/api/data", **head)[0].status == 204 and not (tmp_path / "ws").exists()
+
+        shutil.copytree(tmp_path / "app", app)  # another copy in its place
+        assert json.loads(_call(port, "GET", "/api/nothing", **head)[1])["error"]["code"] == "app_moved"
+    finally:
+        process.kill()
+        process.wait(timeout=15)
+        process.stdout.close()
 
 
 def test_the_browser_gets_a_private_file_and_never_the_token(tmp_path, monkeypatch, capsys):

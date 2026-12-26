@@ -62,7 +62,7 @@ export const lines = {
   // from 2026 on
   "line.f1040.12f": "Gifts of money, without itemizing",
   "line.f1040.24b": "Installment of tax on farmland sold, from Form 1062",
-  "line.f1040.24c": "Total tax with that installment",
+  "line.f1040.24c": "Total tax, lines 24a and 24b together",
   "line.f1040.32b": "Credits that are not paid out, from Schedule 3-A",
   "line.f1040.32c": "Other payments and refundable credits that count",
 
@@ -174,6 +174,7 @@ export const lines = {
   "line.sched_1.12": "Costs of reservists, performers and fee-basis officials",
   "line.sched_1.13": "Deduction for a health savings account (HSA)",
   "line.sched_1.14": "Moving costs of the armed forces",
+  "line.sched_1.moving_costs": "Moving costs of the armed forces and the intelligence community",
   "line.sched_1.15": "Part of self-employment tax",
   "line.sched_1.16": "Retirement plans of the self-employed",
   "line.sched_1.17": "Health insurance of the self-employed",
@@ -313,7 +314,7 @@ export const lines = {
   // from 2026 on
   "line.sched_2.medicare_on_business": "Additional Medicare Tax on self-employment income, from Form 8959",
   "line.sched_2.other_income_taxes": "Total of lines 13a to 13z",
-  "line.sched_2.income_taxes": "Total additional income taxes",
+  "line.sched_2.income_taxes": "Total of lines 4 to 11 and line 14",
   "line.sched_2.medicare_on_wages": "Additional Medicare Tax on pay, from Form 8959",
   "line.sched_2.taxes_on_pay": "Total of lines 17a to 17c",
   "line.sched_2.excess_contributions": "Extra tax on too much money put into or left in IRAs and similar accounts",
@@ -386,6 +387,7 @@ export const lines = {
   "line.sched_a.mortgage_insurance": "Mortgage insurance",
   "line.sched_a.mortgage": "Total mortgage interest and insurance",
   "line.sched_a.gifts_after_floor": "Gifts that count, less 0.5% of your income",
+  "line.sched_a.disaster": "Losses from a disaster declared by the federal or a state government",
   "line.sched_a.17a": "Gambling losses that count",
   "line.sched_a.17b": "Loss from certain large disasters",
   "line.sched_a.17c": "Standard deduction together with such a loss",
@@ -508,10 +510,10 @@ export const lines = {
   "line.sched_8812.27": "Additional child tax credit, the refundable part",
 
   // f8949
-  "line.f8949.short_term.1": "Sale {n}, held one year or less",
-  "line.f8949.short_term.2": "Total for investments held one year or less",
-  "line.f8949.long_term.1": "Sale {n}, held more than one year",
-  "line.f8949.long_term.2": "Total for investments held more than one year",
+  "line.f8949.short_term.1": "Sale {n} on this page, held one year or less",
+  "line.f8949.short_term.2": "Total of this page, held one year or less",
+  "line.f8949.long_term.1": "Sale {n} on this page, held more than one year",
+  "line.f8949.long_term.2": "Total of this page, held more than one year",
 
   // f8959
   "line.f8959.1": "Medicare pay on Forms W-2 (box 5)",
@@ -540,6 +542,31 @@ export const lines = {
   "line.f8959.24": "Total extra Medicare tax withheld",
   // from 2026 on
   "line.f8959.pay_and_railroad": "Total Additional Medicare Tax on pay",
+
+  // f8995
+  "line.f8995.1.i.c": "Business 1: qualified business income or loss",
+  "line.f8995.1.ii.c": "Business 2: qualified business income or loss",
+  "line.f8995.1.iii.c": "Business 3: qualified business income or loss",
+  "line.f8995.1.iv.c": "Business 4: qualified business income or loss",
+  "line.f8995.1.v.c": "Business 5: qualified business income or loss",
+  "line.f8995.2": "Total qualified business income or loss",
+  "line.f8995.3": "Business loss carried from last year",
+  "line.f8995.4": "Business income after last year’s loss",
+  "line.f8995.5": "20% of the business income",
+  "line.f8995.6": "Dividends of real estate funds (Form 1099-DIV, box 5) and income of traded partnerships",
+  "line.f8995.7": "Loss of this kind carried from last year",
+  "line.f8995.8": "Total of these dividends and this income",
+  "line.f8995.9": "20% of that total",
+  "line.f8995.10": "Deduction before the income limit",
+  "line.f8995.11": "Taxable income before this deduction",
+  "line.f8995.12": "Net capital gain and qualified dividends",
+  "line.f8995.13": "Taxable income without them",
+  "line.f8995.14": "Income limit, 20%",
+  "line.f8995.15": "Qualified business income deduction",
+  "line.f8995.16": "Business loss carried to next year",
+  "line.f8995.17": "Loss from line 8 carried to next year",
+  "line.f8995.before_minimum": "Deduction after the income limit",
+  "line.f8995.minimum": "Smallest deduction for an active business",
 
   // f8960
   "line.f8960.1": "Taxable interest",
@@ -664,9 +691,9 @@ export const lines = {
   "line.f1040x.14": "Earned income credit (EIC)",
   "line.f1040x.15": "Other refundable credits",
   "line.f1040x.16": "Paid with the extension, with the return and later",
-  "line.f1040x.17": "All tax paid",
+  "line.f1040x.17": "Total payments, with refundable credits",
   "line.f1040x.18": "Overpaid on the original return, or as changed later",
-  "line.f1040x.19": "Tax the IRS has kept",
+  "line.f1040x.19": "Payments less the earlier overpayment",
   "line.f1040x.20": "Tax to pay",
   "line.f1040x.21": "Overpaid by the new figures",
   "line.f1040x.22": "Refund to claim",

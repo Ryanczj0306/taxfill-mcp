@@ -43,6 +43,8 @@ a missing dependency), run `taxfill doctor` and relay its `[FAIL]` lines and fix
    IRA basis / backdoor Roth / recharacterization: Recipe R). Pass W-2s as printed in `income.w2s` (`box17`)
    plus `other_state_local_taxes`: `itemizing_comparison` says when to compare itemizing, and
    `roadmap.returns_and_forms` lists the likely forms and the state return(s) (figures are federal only).
+   Ask whether somebody can claim the filer, whether each child lived with them, and for age, blindness and
+   tax IDs, and record it in the profile: open facts widen the range, each with its amount in words.
    `intake_checklist({})` returns `example_profile` (the profile's exact shape); `ready_to_fill` waits for the
    deductions-and-payments answers (`ready_to_fill_blockers`).
 5. Review draft only: the user signs and mails paper. No e-file.

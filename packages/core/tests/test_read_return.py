@@ -20,6 +20,7 @@ from reportlab.pdfgen import canvas
 
 import taxfill_core.read_return as rr
 from pdf_fixtures import make_acroform_pdf
+from taxfill_core.compute.lines import count_lines
 from taxfill_core.fetch import cached_blank_path
 from taxfill_core.filler import REHEARSAL_STAMP, fill_form
 from taxfill_core.line_boxes import federal_pack, line_boxes
@@ -698,17 +699,20 @@ def test_parentheses_lines_are_the_boxes_printed_in_parentheses(form_key):
     assert found == set(PARENTHESES_LINES.get(form_key, ()))
 
 
+@pytest.mark.parametrize("year", [2025, 2026])
 @pytest.mark.parametrize("form_key", READABLE_FORMS)
-def test_count_lines_are_the_boxes_whose_words_ask_for_a_number(form_key):
-    texts = [p.get_textpage() for p in pdfium.PdfDocument(str(blank_of(form_key)))]
+def test_count_lines_are_the_boxes_whose_words_ask_for_a_number(form_key, year):
+    texts = [p.get_textpage() for p in pdfium.PdfDocument(str(blank_of(form_key, year)))]
     found = set()
-    for line, box in line_boxes(form_key, 2025, download=False).items():
+    for line, box in line_boxes(form_key, year, download=False).items():
         if box.type == "money":
             x0, y0, _, y1 = box.rects[0].pdf
             beside = texts[box.page - 1].get_text_bounded(0, y0, x0, y1)  # line 6 of Schedule 8812 ends beside its box
             if re.search(r"Number of|whole number|or who do not have the required social security number", beside):
                 found.add(line)
-    assert found == set(COUNT_LINES.get(form_key, ()))
+    assert found == count_lines(form_key, year)
+    if year == 2025:
+        assert found == set(COUNT_LINES.get(form_key, ()))
 
 
 def test_every_code_used_is_published():

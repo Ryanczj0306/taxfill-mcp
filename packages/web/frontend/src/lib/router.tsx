@@ -1,9 +1,14 @@
 import { useSyncExternalStore, type ComponentProps } from "react";
 import type { LineRef } from "@/components/checkup/types";
+import type { Goal } from "@/lib/forms";
 
 /** The page that sent the person here for one thing, and that this page leads back to. */
-const BACKS = ["questions", "results", "draft"] as const;
-export type Back = (typeof BACKS)[number];
+const BACKS = ["questions", "results", "draft", "calculation", "forms", "export"] as const;
+type BackPage = (typeof BACKS)[number];
+/** "forms.amend": the forms and the export of a checkup have two goals, and the way back keeps the one the person was at. */
+export type Back = BackPage | `${"forms" | "export"}.${Goal}`;
+/** The page behind it, for its name. */
+export const backPage = (back: Back) => back.split(".")[0] as BackPage;
 
 // Hash routes: a reload never asks the server for a page it does not have, and a return's id never reaches a log.
 export type Route =
@@ -15,13 +20,23 @@ export type Route =
   /** The return that was filed: how to enter it, its lines, and what happened afterwards. `lines`: only these are asked for. */
   | { page: "filed"; id: string; part?: "lines" | "history"; lines?: LineRef[]; back?: Back }
   /** `question` is "taxpayer.treaty_exemption": the question to go to. */
-  | { page: "questions"; id: string; question?: string }
+  | { page: "questions"; id: string; question?: string; back?: Back }
   /** The results; `line` is "f1040.25a", one difference opened. */
   | { page: "checkup"; id: string; line?: string }
   | { page: "amend"; id: string }
+  /** The figures of a new return. */
+  | { page: "figures"; id: string }
+  /** The filled forms; `cell` is "f1040.25a", one cell opened. Without a goal, that of the kind of return. */
+  | { page: "forms"; id: string; cell?: string; goal?: Goal }
+  /** The paper's own questions; `question` is "taxpayer.digital_assets": the question to go to. */
+  | { page: "paper"; id: string; question?: string; goal?: Goal; back?: Back }
+  | { page: "export" | "steps"; id: string; goal?: Goal }
+  /** The differences of a checkup, for printing. */
+  | { page: "report"; id: string }
   | { page: "practice"; step: number };
 
 export const PRACTICE_STEPS = 4;
+const GOALS: Goal[] = ["file", "amend", "compare", "estimate"];
 const PLAIN = ["returns", "documents", "identity", "calculation", "history", "settings"] as const;
 
 export function parseRoute(hash: string): Route {
@@ -42,7 +57,9 @@ export function parseRoute(hash: string): Route {
 
 /** returns/<id>, returns/<id>/identity/<step>/<question>, returns/<id>/documents/<doc>, …/documents/new/<kind>,
  *  …/filed, …/filed/lines, …/filed/lines?lines=<form>.<line>,<schedule>,…, …/filed/history, …/questions/<question>, …/checkup,
- *  …/checkup/<form>.<line>, …/checkup/amend. Identity, Documents and the filed return take ?back=<page>. */
+ *  …/checkup/<form>.<line>, …/checkup/amend, …/calculation, …/forms/<sheet>.<line>, …/paper/<question>, …/export, …/export/steps,
+ *  …/report. Identity, Documents, the filed return, the questions and those of the paper take ?back=<page>, the pages of the
+ *  forms ?goal=<goal>. */
 function returnRoute(parts: string[], asked: URLSearchParams): Route | undefined {
   let names: string[];
   try {
@@ -51,16 +68,23 @@ function returnRoute(parts: string[], asked: URLSearchParams): Route | undefined
     return undefined;
   }
   const [id = "", area, first, second] = names;
-  const back = BACKS.find((name) => name === asked.get("back"));
+  const back = [...BACKS, ...GOALS.flatMap((name) => [backTo("forms", name), backTo("export", name)])].find((name) => name === asked.get("back"));
+  const goal = GOALS.find((name) => name === asked.get("goal"));
   if (area === undefined) return { page: "return", id };
   if (area === "identity" && names.length <= 4) return { page: "interview", id, step: first, question: second, back };
   if (area === "documents" && first === "new" && names.length <= 4) return { page: "papers", id, doc: "new", kind: second, back };
   if (area === "documents" && names.length <= 3) return { page: "papers", id, doc: first, back };
   if (area === "filed" && names.length <= 3 && (first === undefined || first === "lines" || first === "history"))
     return { page: "filed", id, part: first, lines: first === "lines" ? linesIn(asked.get("lines")) : undefined, back };
-  if (area === "questions" && names.length <= 3) return { page: "questions", id, question: first };
+  if (area === "questions" && names.length <= 3) return { page: "questions", id, question: first, back };
   if (area === "checkup" && first === "amend" && names.length === 3) return { page: "amend", id };
   if (area === "checkup" && names.length <= 3) return { page: "checkup", id, line: first };
+  if (area === "calculation" && names.length === 2) return { page: "figures", id };
+  if (area === "forms" && names.length <= 3) return { page: "forms", id, cell: first, goal };
+  if (area === "paper" && names.length <= 3) return { page: "paper", id, question: first, goal, back };
+  if (area === "export" && names.length === 2) return { page: "export", id, goal };
+  if (area === "export" && first === "steps" && names.length === 3) return { page: "steps", id, goal };
+  if (area === "report" && names.length === 2) return { page: "report", id };
   return undefined;
 }
 
@@ -87,9 +111,27 @@ export const questionsPath = (id: string, question?: string) => path("returns", 
 /** `line` is "f1040.25a". */
 export const checkupPath = (id: string, line?: string) => path("returns", id, "checkup", line);
 export const amendPath = (id: string) => path("returns", id, "checkup", "amend");
-/** The same page, which then leads back to where the person came from. For Identity, Documents and the filed return. */
+const forGoal = (to: string, goal: Goal | undefined) => (goal ? `${to}?goal=${goal}` : to);
+export const figuresPath = (id: string) => path("returns", id, "calculation");
+/** `cell` is "f1040.25a", or "treaty_wages.text" for a page of our own. */
+export const formsPath = (id: string, cell?: string, goal?: Goal) => forGoal(path("returns", id, "forms", cell), goal);
+export const paperPath = (id: string, question?: string, goal?: Goal) => forGoal(path("returns", id, "paper", question), goal);
+export const exportPath = (id: string, goal?: Goal) => forGoal(path("returns", id, "export"), goal);
+export const stepsPath = (id: string, goal?: Goal) => forGoal(path("returns", id, "export", "steps"), goal);
+export const reportPath = (id: string) => path("returns", id, "report");
+/** The same page, which then leads back to where the person came from. For Identity, Documents, the filed return, the
+ *  questions and those of the paper. */
 export const withBack = (to: string, back: Back | undefined) => (back ? `${to}${to.includes("?") ? "&" : "?"}back=${back}` : to);
-export const backPath = (id: string, back: Back) => (back === "questions" ? questionsPath(id) : back === "results" ? checkupPath(id) : amendPath(id));
+const BACK_TO: Record<BackPage, (id: string) => string> = {
+  questions: questionsPath,
+  results: checkupPath,
+  draft: amendPath,
+  calculation: figuresPath,
+  forms: (id) => formsPath(id),
+  export: (id) => exportPath(id),
+};
+export const backTo = (page: "forms" | "export", goal: Goal | undefined): Back => (goal ? `${page}.${goal}` : page);
+export const backPath = (id: string, back: Back) => forGoal(BACK_TO[backPage(back)](id), back.split(".")[1] as Goal | undefined);
 
 let staying = false;
 /** `stay`: a page gives itself another address, and the person stays where they are on it. */

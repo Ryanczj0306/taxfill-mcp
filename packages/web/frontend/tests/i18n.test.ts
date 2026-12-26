@@ -21,7 +21,7 @@ test("both languages use the same placeholders", () => {
 });
 
 test("no text is empty or left in the other language", () => {
-  const same = new Set(["app.name", "lang.en", "start.command", "kind.numbered", "money.sign", "list.separator", "answer.pair", "answer.separator", "line.with_column", "visa.activity.opt",
+  const same = new Set(["app.name", "lang.en", "start.command", "kind.numbered", "money.sign", "list.separator", "answer.pair", "aid.part.amount", "states.option", "answer.separator", "line.with_column", "visa.activity.opt",
     // Only brackets: the sentences around it are written without spaces.
     "results.paper", "results.line",
     // A name and an amount, both filled in.
@@ -73,9 +73,10 @@ test("an official name has one Chinese name everywhere", () => {
   }
 });
 
-test("one thing has one word: what an employer sends to the IRS, and the pages", () => {
+test("one thing has one word: what an employer sends to the IRS, the return that was sent, and the pages", () => {
   for (const key of keys) {
-    expect(en[key], key).not.toMatch(/held back|two totals|identity (page|step)/i);
+    expect(en[key], key).not.toMatch(/held back|two totals|identity (page|step)|tax advis/i);
+    expect(zh[key], key).not.toMatch(/预估|合并申报|报税专业人士|说明页|无法加载|寄出的(那份)?报税表|残障|主要住所|^回到(?!美国)/);
     // A scholarship is taken off what the studies cost, which is something else.
     expect(zh[key], key).not.toMatch(/代扣|(?<!预)扣(了|掉(?!奖学金))|两个总数/);
   }
@@ -117,6 +118,18 @@ test("every line and answer of the practice run has its own text", () => {
   for (const line of practice.lines) expect(en, line.key).toHaveProperty([`line.${line.key}`]);
   for (const code of practice.identity.result.reason_codes) expect(en).toHaveProperty([`p1.reason.${code}`]);
   for (const finding of practice.findings) expect(en).toHaveProperty([`p4.finding.${finding.code}`]);
+});
+
+test("the number of a person or an employer has one name", () => {
+  for (const key of keys) {
+    expect(en[key], key).not.toMatch(/tax number/i);
+    expect(zh[key], key).not.toMatch(/报税号码|报税识别号|纳税人识别号/);
+  }
+});
+
+test("the ages asked about for a spouse who died are named", () => {
+  expect(en["q.spouse_died_on.help"]).toMatch(/\b65\b.*day before that birthday/);
+  expect(zh["q.spouse_died_on.help"]).toMatch(/65.*前一天/);
 });
 
 // ── no visible text outside the catalogs ───────────────────────────────────

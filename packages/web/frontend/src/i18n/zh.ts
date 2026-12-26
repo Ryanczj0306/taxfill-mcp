@@ -1,29 +1,45 @@
 import type { Messages } from "./en";
+import { cells } from "./zh/cells";
 import { checkup } from "./zh/checkup";
 import { conclusion } from "./zh/conclusion";
 import { documents } from "./zh/documents";
 import { filed } from "./zh/filed";
 import { interview } from "./zh/interview";
+import { jointChoice } from "./zh/joint-choice";
 import { lines } from "./zh/lines";
 import { overview } from "./zh/overview";
 import { places } from "./zh/places";
+import { reading } from "./zh/reading";
 import { results } from "./zh/results";
 import { returnCheck } from "./zh/return-check";
 import { returnQuestions } from "./zh/return-questions";
+import { calculation } from "./zh/calculation";
+import { exporting } from "./zh/export";
+import { forms } from "./zh/forms";
+import { history } from "./zh/history";
+import { paper } from "./zh/paper";
 
 // 写给从没报过税的人看：说人话；官方名称第一次出现时用括号附上英文。
 export const zh: Messages = {
+  ...cells,
   ...checkup,
   ...conclusion,
   ...documents,
   ...filed,
   ...interview,
+  ...jointChoice,
   ...lines,
   ...overview,
   ...places,
   ...returnCheck,
   ...results,
   ...returnQuestions,
+  ...calculation,
+  ...exporting,
+  ...forms,
+  ...reading,
+  ...history,
+  ...paper,
 
   "app.name": "TaxFill",
   "app.skip": "跳到正文",
@@ -37,10 +53,12 @@ export const zh: Messages = {
   "nav.returns": "我的报税",
   "nav.documents": "税务文件",
   "nav.identity": "税务居民身份",
-  "nav.calculation": "计算",
+  "nav.calculation": "税款计算",
+  "nav.forms": "报税表",
+  "nav.export": "打印和寄出",
+  "nav.export.estimate": "保存估算",
   "nav.history": "历史记录",
   "nav.settings": "设置",
-  "nav.soon": "还没做好",
 
   "lang.label": "语言",
   "lang.zh": "中文",
@@ -51,8 +69,8 @@ export const zh: Messages = {
   "common.retry": "再试一次",
   "common.cancel": "取消",
   "common.close": "关闭",
-  "common.back_home": "回到首页",
-  "common.new_tab": "在新标签页打开",
+  "common.back_home": "返回首页",
+  "common.new_tab": "在浏览器的新标签页打开",
   "common.error_code": "代码：{code}",
 
   "start.loading": "正在打开 TaxFill…",
@@ -65,6 +83,8 @@ export const zh: Messages = {
   "start.stopped.title": "TaxFill 已经停止",
   "start.stopped.body": "这个页面连不上你电脑上的 TaxFill 程序了，多半是终端窗口被关掉了。之前已经保存的内容都还在。",
   "start.stopped.again": "想重新启动，请在终端运行你上次用的那条命令，然后使用它打开的页面。如果原来的窗口还在，按键盘的向上箭头就能找到。命令的结尾是：",
+  "start.app.title": "需要重新打开 TaxFill",
+  "start.app.body": "这个窗口连不上 TaxFill 负责计算和保存的部分了。之前已经保存的内容都还在。请退出 TaxFill，再重新打开。",
   "start.failed.title": "TaxFill 没能打开这个页面",
   "start.command": "taxfill web",
 
@@ -73,29 +93,33 @@ export const zh: Messages = {
   "error.not_found": "找不到这份报税记录，可能已经在另一个窗口里删除了。",
   "error.invalid": "TaxFill 没有接受这个请求。请刷新页面后再试。",
   "error.unsupported_year": "这个版本不支持这个税务年度。",
-  "error.kind": "这个年度目前只能估算，所以没有已经提交的报税表可以检查或更正。",
+  "error.kind": "TaxFill 不能检查或更正那个年度的报税表。",
   "error.busy": "另一个 TaxFill 窗口或程序正在使用这些文件。请稍等一下再试。",
   "error.storage": "TaxFill 没能写入它的文件夹。请检查磁盘是否还有空间、是否允许写入。",
+  "error.moved": "TaxFill 打开以后，它的位置变了，或者换成了另一个版本。请退出 TaxFill，再重新打开。之前已经保存的内容都还在。",
   "error.linked":
     "这个年度的文件夹是一个指向别处的链接。TaxFill 在这里不使用链接文件夹，否则删除报税记录时可能会删掉工作区以外的文件。",
-  "error.forbidden": "这个请求不是从 TaxFill 自己的页面发出的，所以被拒绝了。请从终端重新启动。",
+  "error.forbidden": "这个请求不是从 TaxFill 自己的页面发出的，所以被拒绝了。请关掉这个页面，重新启动 TaxFill。",
   "error.too_large": "内容太大，超出了 TaxFill 能接受的范围。",
 
   "home.title": "你想做什么？",
   "home.intro": "选一项开始。如果你从没见过美国的报税表，建议先看看练习。",
+  "home.go_on": "接着做：{title}",
   "home.practice.title": "练习一遍",
   "home.practice.body":
     "跟着虚构人物 Alex 完整检查一次：一份工资税表（W-2）、一份已经提交的报税表，还有一个对不上的数字。大约五分钟，不会保存任何内容。",
   "home.practice.action": "开始练习",
-  "home.new.title": "2026 年报税",
-  "home.new.body": "这是 2027 年初要提交的那一份。2026 年的表格和数字还没有全部定稿，所以目前只能估算。",
-  "home.checkup.title": "2025 年报税检查",
-  "home.checkup.body": "检查 2025 年已经报过的税。表用对了吗？多交了还是少交了？",
+  "home.new.body": "报 {year} 年收入的税。TaxFill 会根据你的文件和回答计算，说明每一笔金额，并填好表格。",
+  "home.new.body_ahead": "报 {year} 年收入的税，要在 {next} 年初提交。",
+  "home.new.estimate":
+    "TaxFill 会算出大概的结果，填在官方表格上给你看。{year} 年的表格和数字还没有全部定稿，所以目前只能估算。准备好：最近一份工资单和已经收到的税表。如果你不是美国公民，还要有签证和出入境日期。",
+  "home.new.ready": "准备好：W-2 和其他税表。如果你不是美国公民，还要有签证和出入境日期。可以随时停下来，以后接着填。",
+  "home.new.no_figures": "TaxFill 现在还算不出 {year} 年的金额。不过可以先看看自己算不算税务居民，并把文件准备好。",
+  "home.amend.ready": "准备好：提交过的那份报税表、那一年的税表、国税局来信（如果有）。",
+  "home.checkup.body": "检查 {year} 年已经报过的税。表用对了吗？多交了还是少交了？",
   "home.checkup.ready": "准备好：W-2、提交过的报税表、出入境日期、国税局来信（如果有）。可以随时停下来，以后接着填。",
   "home.amend.title": "更正以前的报税",
-  "home.amend.body": "发现已经提交的报税表有错？先准备好更正申报（Form 1040-X）需要的信息和文件。",
-  "home.amend.use_checkup": "要更正 {year} 年的报税，请用“{year} 年报税检查”。它会做出 Form 1040-X 的草稿。",
-  "home.not_built": "现在可以回答税务居民身份的问题、输入税务文件。计算数字的功能还没做好。",
+  "home.amend.body": "提交过的报税表有地方填错或漏填了？看看会改变什么，并拿到 Form 1040-X 和后面的表格，核对后打印寄出。",
   "home.start": "开始",
   "home.start_label": "开始：{title}",
   "home.continue": "继续",
@@ -106,7 +130,6 @@ export const zh: Messages = {
   "home.recent_empty": "这里还是空的。你新建的报税记录会显示在这里。",
 
   "badge.estimate": "仅供估算",
-  "badge.coming": "还没做好",
 
   "returns.title": "我的报税",
   "returns.intro": "每一份报税记录在这台电脑上都有自己的文件夹。",
@@ -122,7 +145,7 @@ export const zh: Messages = {
 
   "kind.new": "{year} 年报税",
   "kind.checkup": "{year} 年报税检查",
-  "kind.amend": "{year} 年报税更正",
+  "kind.amend": "{year} 年更正申报",
   "kind.numbered": "{title}（{name}）",
 
   "stage.empty": "还没有填写内容",
@@ -130,6 +153,10 @@ export const zh: Messages = {
   "stage.profile": "已有税务居民身份的回答",
   "stage.filed": "已有交过的报税表",
   "stage.positions": "已有报税选择",
+  "stage.checked": "报税表已经开始核对",
+  "stage.exported": "已导出 PDF",
+  "stage.exported_on": "{date}导出了 PDF",
+  "stage.exported_before": "{date}导出 PDF 之后又有改动",
   "stage.drafts": "已有草稿",
   "stage.unknown": "已保存",
 
@@ -140,12 +167,17 @@ export const zh: Messages = {
   "create.kind.checkup": "检查已经报过的税",
   "create.kind.checkup_hint": "已经提交了，想和手上的文件核对一下",
   "create.kind.amend": "更正已经报过的税",
-  "create.kind.amend_hint": "已经知道其中有地方填错了",
+  "create.kind.amend_hint": "提交过的报税表有地方填错或漏填了",
   "create.year": "税务年度",
   "create.year_hint": "指赚到这笔钱的那一年，不是提交报税表的那一年。",
   "create.year_estimate": "{year}（仅供估算）",
+  "create.amend_ready": "需要这些：提交过的那份报税表、那一年的税表，以及哪里填错或漏填了。如果不确定有没有错，请先选“检查”。",
+  "create.years_only": "目前只能处理这些年度：{years}。",
+  "create.there": "你已经有这一份了：{title}。",
+  "create.there_checkup": "你已经有“{title}”了。里面有你提交的报税表，也能做出更正申报表，不用再输入一遍。",
+  "create.open": "打开“{title}”",
+  "create.another": "再建一份",
   "create.submit": "新建",
-  "create.open_checkup": "前往“{year} 年报税检查”",
   "create.busy": "正在新建…",
 
   "delete.title": "要删除“{title}”吗？",
@@ -155,6 +187,11 @@ export const zh: Messages = {
   "delete.keep": "其他报税记录，以及你存放在别处的原件，都不受影响。删除后无法恢复。",
   "delete.confirm": "永久删除",
   "delete.busy": "正在删除…",
+  "delete.all.title": "要删除全部数据吗？",
+  "delete.all.item.returns": "所有报税记录，以及其中的税务文件、回答和草稿，包括 AI 助手或命令行工具放进去的",
+  "delete.all.item.rest": "TaxFill 的设置，以及它下载到自己文件夹里的官方空白表",
+  "delete.all.keep": "你另外保存或下载的 PDF，以及其他属于你自己的文件，都不受影响。删除后无法恢复。",
+  "delete.all.done": "全部数据已删除。",
   "delete.gone_title": "“{title}”已经删除了",
   "delete.gone": "它已经在另一个窗口或被另一个程序删除，这里没有需要再删除的内容。",
 
@@ -163,22 +200,9 @@ export const zh: Messages = {
   "return.missing.body": "它可能已经被删除，也可能是网址不对。",
   "return.status": "状态",
   "return.updated": "上次修改",
-  "return.later": "还没做好的部分",
-  "return.later.new": "根据你的回答和文件算出估算结果。",
-  "return.later.checkup": "输入你已经提交的报税表，和你的文件逐行对比，找出对不上的金额。",
-  "return.later.amend": "填写哪里错了、查看对退税的影响，以及生成更正申报表（Form 1040-X）的草稿。",
-  "return.estimate": "2026 年仅供估算。官方的 2026 年表格和数字还没有全部定稿，在那之前，TaxFill 不会生成任何可以提交的 2026 年表格。",
+  "return.estimate": "这里只是估算。官方的 {year} 年表格和数字还没有全部定稿，所以 TaxFill 不会做出任何可以提交的 {year} 年报税表。",
   "return.already_filed": "{year} 年的税已经报过，想检查一下？",
   "return.none_yet": "这个页面没有检查过你的任何数字，所以不能说明这份报税有没有问题。",
-
-  "soon.coming": "以后这里会有",
-  "soon.meanwhile": "现在可以看什么",
-  "soon.history.intro": "以后你可以在这里回看每一份报税记录的经过。",
-  "soon.history.1": "你填写和确认过什么，以及时间",
-  "soon.history.2": "你生成过的草稿，按日期排列",
-  "soon.history.3": "当时提交的金额、美国国税局（IRS）改过的金额、已经付过或退过的金额，分开记录",
-  "soon.history.practice": "练习的最后一步，讲了在现实中接下来该怎么做。",
-  "soon.history.step": "看看练习的结果",
 
   "settings.title": "设置",
   "settings.saved": "已保存。",
@@ -195,6 +219,10 @@ export const zh: Messages = {
   "settings.delete": "删除数据",
   "settings.delete.body": "删除一份报税记录，会把它的文件从上面的文件夹里删掉。",
   "settings.delete.empty": "目前没有可以删除的报税记录。",
+  "settings.delete.all": "删除全部数据",
+  "settings.notices": "TaxFill 用到的他人作品",
+  "settings.notices.body": "TaxFill 使用了一些自由软件。这里列出它们的名称和许可证，内容是英文。",
+  "settings.notices.show": "显示许可证",
   "settings.version": "版本 {version}",
 
   "practice.title": "练习",

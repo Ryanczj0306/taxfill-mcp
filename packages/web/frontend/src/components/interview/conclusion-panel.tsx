@@ -1,14 +1,16 @@
 import { ArrowRight, CircleAlert, CircleCheck, CircleDashed, Split } from "lucide-react";
 import { useEffect, useState, type ReactNode } from "react";
+import { GoLink } from "@/components/checkup/parts";
 import { BulletList, Sources } from "@/components/common";
-import { useIsCheckup } from "@/components/only-checkup";
+import { useIsCheckup, useIsPrepared } from "@/components/only-checkup";
+import { JointText, jointTitle } from "@/components/joint-choice";
 import { keyOr, useI18n } from "@/i18n";
 import { api, type Conclusion, type FiledRecord, type Interview, type Question } from "@/lib/api";
 import { CHOICES, outcomeOf, type Outcome } from "@/lib/conclusion";
 import { formatDate } from "@/lib/format";
 import { keyOf } from "@/lib/interview-store";
 import { unsettling } from "@/lib/interview";
-import { identityPath, Link } from "@/lib/router";
+import { checkupPath, figuresPath, identityPath, Link } from "@/lib/router";
 import { noteText, questionText, type T } from "@/lib/text";
 
 const ICON = {
@@ -125,8 +127,9 @@ export function ConclusionBody({
   short?: boolean;
 }) {
   const { t } = useI18n();
-  // There, a split year is worked out and compared, and no form is filled.
+  // With figures, a split year is worked out here.
   const checkup = useIsCheckup(id);
+  const prepared = useIsPrepared(id);
   const { conclusion, year } = interview;
   const outcome = outcomeOf(conclusion);
   const reasons = conclusion.reason_codes.filter((code) => !(code in CHOICES));
@@ -163,16 +166,27 @@ export function ConclusionBody({
       {!short && <DayCount conclusion={conclusion} year={year} soFar={isCounting(interview)} />}
       {!short &&
         outcome === "dual_status" &&
-        (checkup ? (
+        (checkup || prepared ? (
           <div>
             <p className="mb-1.5 font-semibold">{t("limits.checkup.title")}</p>
-            <p>{t("limits.checkup.body")}</p>
+            <p>{t(checkup ? "limits.checkup.body" : "limits.new.body")}</p>
           </div>
         ) : (
           conclusion.limits && <Limits limits={conclusion.limits} />
         ))}
       {!short && conclusion.spouse && <SpouseConclusion conclusion={conclusion.spouse} year={year} />}
       {!short && <PossibleChoices id={id} interview={interview} />}
+      {!short && conclusion.joint && (
+        <div className="rounded-xl border border-field bg-surface p-4 sm:p-5">
+          <p className="mb-2 font-semibold">{jointTitle(t, conclusion.joint)}</p>
+          <div className="text-small">
+            <JointText joint={conclusion.joint} year={year} />
+          </div>
+          {conclusion.joint.state === "open" && (checkup || prepared) && (
+            <GoLink go={{ to: prepared ? figuresPath(id) : checkupPath(id), text: t("joint.figures") }} />
+          )}
+        </div>
+      )}
       {(outcome === "resident" || outcome === "nonresident") && (
         <p className="text-fine text-muted">{t("conclusion.tax_only")}</p>
       )}

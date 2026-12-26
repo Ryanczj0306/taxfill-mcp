@@ -106,6 +106,14 @@ expected:
     '19': 2978
     '20': 205400
     '21': 2978
+  form_8960:
+    '8': 0
+    '12': 0
+    '13': 205400
+    '14': 200000
+    '15': 5400
+    '16': 0
+    '17': 0
   refund: 57
   cells_by_pack_key:
     f1040:
@@ -117,6 +125,10 @@ expected:
       16a.i: Pine Street Labs
       16b.i: Quarry Road Foods
 working:
+- 'Form 8960 goes along although its tax is 0: "Attach Form 8960 to your return if your modified adjusted gross income
+  (MAGI) is greater than the applicable threshold amount" (draft Instructions for Form 8960 (2026), p. 1, Who Must File). No
+  investment income: lines 8, 12, 16 and 17 are 0; line 15 is 205,400 - 200,000 = 5,400; Schedule 2 line 6 stays blank.
+  Left out of this key until 2026-12-24.'
 - 'Schedule 1-A: 9,000; 205,400 - 150,000 = 55,400, 55 x 100 = 5,500; 3,500'
 - 'Line 16: 185,800 x 24% = 44,592 less 7,402 = 37,190'
 - 'Schedule 3 line 11: 7,440 + 5,294.80 - 11,439 = 1,295.80 -> 1,296'
@@ -136,3 +148,4 @@ basis:
     (irs-prior/p1040--2026.pdf)'
   draft:
   - Instructions for Form 1040 (2026), DRAFT of Nov 24, 2026 (irs-dft/i1040gi--dft.pdf) pp. 109-110 and 120
+  - Instructions for Form 8960 (2026), DRAFT of Dec 14, 2026 (irs-dft/i8960--dft.pdf) p. 1

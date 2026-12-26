@@ -234,7 +234,11 @@ relations:
   - "26 == 24 + 25"
   - "32 == 30 + 31"
   - "37 == 35 + 36"
-  - "41 == 26 + 32 + 37 + 39 + 40"
+  # 41 "Total income or (loss). Combine lines 26, 32, 37, 39, and 40". Line 26: "If Parts II, III, and IV, and line 40 on
+  # page 3 do not apply to you, also enter this amount on Schedule 1 (Form 1040), line 5. Otherwise, include this amount in
+  # the total on line 41". So line 41 stays blank with rentals alone: the last factor is 0 when line 41 and lines 32, 37,
+  # 39 and 40 are all blank, and 1 as soon as one of them has an amount.
+  - "41 == (26 + 32 + 37 + 39 + 40) * min(1.0, max(41, -41, 32, -32, 37, -37, 39, -39, 40, -40))"
 cross_form:
   - "41 == sched_1.5"
 identity_fields:

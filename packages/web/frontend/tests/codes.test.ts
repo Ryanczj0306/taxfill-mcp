@@ -12,7 +12,8 @@ import backend from "./backend.fixture.json";
 
 // backend.fixture.json is every code the server can send; packages/web/tests/test_web_text_codes.py keeps it so. A
 // code without words here would reach a person as a general sentence.
-const kinds = backend.document_kinds as DocumentKind[];
+// With the names that the page shows: the days of a pay stub have a control of their own.
+const kinds = (backend.document_kinds as DocumentKind[]).map((k) => (k.kind === "paystub" ? kindForYear(k, 2026, new Set(k.boxes.map((b) => b.key))) : k));
 const without = (keys: string[]) => keys.filter((key) => !(key in en) || !(key in zh));
 
 test("every step and question has a name, a prompt and a reason for asking", () => {
@@ -82,9 +83,8 @@ test("a sentence calls a pay stub's box as the page of the document does", () =>
     const [, what = key, when] = /^(\w+)_(current|ytd)$/.exec(key) ?? [];
     const called = (words: Record<string, string>) =>
       when ? words[`paystub.${when}`]!.replace("{name}", words[`paystub.${what}`]!) : words[`paystub.${what}`];
-    const plain = (text?: string) => text?.replace(/ ?[(（][^()（）]*(MM|如)[^()（）]*[)）]$/, "");
-    expect(called(texts!), key).toBe(plain(label));
-    expect(called(chinese!), key).toBe(plain(printedName(label)));
+    expect(called(texts!), key).toBe(label);
+    expect(called(chinese!), key).toBe(printedName(label));
   }
 });
 

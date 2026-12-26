@@ -168,10 +168,10 @@ scenario.
 ## The web app: `taxfill web`
 
 A local app in your browser, in Chinese and English, for people with no AI assistant. It is in development and not
-released: it runs from a source checkout only. So far it has:
+released. On one page, for people: [guide](web-app/GUIDE.md) · [使用说明](web-app/GUIDE.zh-CN.md). So far it has:
 
-- a start page with four cards: a 2026 return and amending an earlier return (questions and documents only, no figures
-  yet), a 2025 checkup, and a practice run;
+- a start page with a practice run and four cards: a 2026 return (an estimate only), a 2025 checkup, amending an earlier
+  return, and a 2025 return;
 - creating and deleting returns, in the same workspace the CLI and your agent use;
 - questions about your status, visa history, days in the U.S., household, states and earlier returns. Answers save as you
   go, "I don't know" is an answer, and you can stop at any time and go on later;
@@ -184,11 +184,30 @@ released: it runs from a source checkout only. So far it has:
   tax program saved (not a scan or a photo). It compares them with your papers, works out the tax again where its rules
   cover your facts and otherwise says why there is no figure, gives reasons and IRS sources, and drafts what an amended
   return (Form 1040-X) would say;
+- the forms of a 2025 return, new or amended, where those rules cover your facts: each page as it will be printed, and
+  beside it what every amount is and where it comes from. You confirm the amounts one by one, and when something behind one
+  changes, it asks again for exactly the places that rest on it;
+- a PDF of these forms to sign and mail. Your SSN or ITIN, address and bank account are typed for this file and stored
+  nowhere. While something is not looked at or not answered, each page says "DRAFT - NOT CHECKED - DO NOT FILE". A list
+  of steps goes with it: sign, put together, pay, where to mail it and by when. If you have to send Form 8843, the app
+  says so even when it can give no figures;
+- the joint return by choice (IRC 6013(g) and (h)) for a couple of whom at least one was not a tax resident all year: whether
+  it is open to them and why not, what it means, and the figures with it and without it beside each other. Both are asked, and
+  nothing is picked for them. If they choose it, the app fills in the joint return with the statement that both sign. If the
+  return has to wait for a First-Year Choice, it says until when, and what Form 4868 takes. It gives no figure where another
+  country taxes pay for work abroad, where one of them claims to live in another country under a tax treaty, or for a choice
+  that is made or still in force once a spouse has died;
+- the 2026 estimate, where those rules cover your facts: what will probably come out, on the official forms. Until the
+  W-2 comes, your latest pay stub stands in for it, with the pay days still to come in the year. The app says what the
+  estimate counts on, which forms still rest on an IRS draft, and which credits the IRS may not pay out to you. If you
+  will owe $1,000 or more, it says until when a payment ahead can still lower a penalty. You can save a PDF to keep. It
+  asks for no SSN, address or bank account, and every page of the PDF is stamped as not for filing. A list says which
+  papers to wait for and by when;
 - the practice run: a made-up person whose filed return is compared, line by line, with their W-2, each line opening to
   its source. It saves nothing.
 
-It does **not** prepare a return or make a form to send yet, and it leaves out state tax. Every result is a draft for you
-to check.
+It leaves out state tax and sends nothing. Where its rules do not cover your situation, it says so and gives no figure.
+Every result is a draft for you to check.
 
 Your agent and the CLI see the answers and the list of documents of a year's own return ("Prepare a return"), and the
 app shows what they saved. A checkup or an amendment is seen by the app only. The box figures you type stay in files
@@ -203,9 +222,35 @@ uv run taxfill web                 # --no-browser only prints the address
 
 The command opens an address that works once; run it again for a new one, and press Ctrl+C to stop. `--root` chooses
 another workspace, as for the other commands. The app answers only on 127.0.0.1, with no option to change that, and
-sends nothing about you anywhere. Its only download is an official blank from irs.gov, which it needs to read a printed
-PDF and asks you about first. Deleting a return overwrites and removes only that return's files; `taxfill purge <year>`
-removes the year, the app's own notes about it included. What protects it: [SECURITY.md](../.github/SECURITY.md).
+sends nothing about you anywhere. Its only downloads are official blank forms from irs.gov, which it needs to fill in the
+forms and to read a printed PDF, and asks you about first. Deleting a return overwrites and removes only that return's
+files; `taxfill purge <year>` removes the year, the app's own notes about it included. What protects it:
+[SECURITY.md](../.github/SECURITY.md).
+
+### As a Mac app
+
+The same app in a window of its own, for a Mac with Apple silicon and macOS 13.3 or later. It needs no Python and no terminal once it
+is built ([how](../desktop/README.md)); no built copy is published. Apple has not checked it: the [guide](web-app/GUIDE.md) says what macOS
+shows and where to click.
+
+### Without a checkout, from the wheel files
+
+This needs Python 3.11 or newer ([python.org](https://www.python.org/downloads/); a Mac has none of its own) and the three
+files `taxfill_core-….whl`, `taxfill_web-….whl` and `taxfill_mcp-….whl`, which are not published yet. In the terminal, in the folder
+with these files:
+
+```bash
+python3 -m venv ~/taxfill-app                       # a folder of its own
+~/taxfill-app/bin/pip install taxfill_*.whl         # fetches the packages they need from PyPI
+~/taxfill-app/bin/taxfill web                       # each time you want to use it
+```
+
+To remove it: choose Settings, "Delete all data" in the app, press Ctrl+C in the terminal, then delete the folder `taxfill-app`
+in your home folder. After that two things can be left: pip's own cache of downloads (`~/Library/Caches/pip` on a Mac), and
+the PDFs you saved yourself. If you delete only `taxfill-app`, your returns stay in `~/taxfill-workspace`.
+
+Tried on 2026-12-26 on one Mac with Apple silicon and Python 3.12, with nothing else of Python within reach. Not tried: Windows,
+Linux, an Intel Mac.
 
 ## How a session works
 

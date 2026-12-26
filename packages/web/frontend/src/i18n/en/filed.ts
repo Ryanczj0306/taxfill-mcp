@@ -7,7 +7,7 @@ export const filed = {
   "filed.typed.how":
     "Have your copy of the return beside you. TaxFill asks for the main lines only, and you can stop and save at any time. A paper copy, a scan or a photo is enough.",
   "filed.begun.title": "The lines you entered are not saved yet",
-  "filed.begun.body": "They are kept only while this tab is open.",
+  "filed.begun.body": "They are kept only while TaxFill is open.",
   "filed.begun.action": "Go on with them",
   "filed.import.again": "Read another PDF",
   "filed.import.schedules":
@@ -119,7 +119,7 @@ export const filed = {
     "Copy them from the letter from the IRS or from your Form 1040-X. The comparison uses total tax and total payments. Leave empty what you do not find.",
   "history.spouse_filed_help": "A return your spouse sent alone counts, and so does one you sent together.",
   "history.spouse_filed_short": "Your spouse sent a return",
-  "history.joint_statement_short": "The signed statement was with the joint return",
+  "history.joint_statement_short": "The signed statement was with this joint return or an earlier one",
   "history.fica": "Social Security and Medicare tax on {document}",
   "history.fica_help":
     "These two taxes (FICA) are withheld from pay. Students on F-1 are often exempt from them, so it matters how much was withheld and how much the employer has already returned.",
@@ -128,6 +128,7 @@ export const filed = {
   "history.problem.signed": "Enter an amount, like 1,250.00 or -1,250.00.",
   "history.problem.date": "Enter the whole date, or none.",
   "history.problem.impossible_date": "The date has to be after December 31, {year}, and not in the future.",
+  "history.problem.notice_date": "The date has to be between April 16, {next} and December 31, {after}.",
   "history.problem.kind": "Choose one of the two.",
   "history.problem.both": "Enter both amounts, or neither.",
   "history.problem.interest": "This is more than the payment itself. Enter only the part that was interest and penalties.",
@@ -154,22 +155,24 @@ export const filed = {
   "questions.note.used_on_return":
     "Your return uses this. Without your answer, TaxFill cannot compare the return with it.",
   "questions.note.joint_return_not_open":
-    "“Married filing jointly” is not on this list. By your answers, neither of you was a US citizen or a tax resident at the end of the year, and such a couple generally cannot file together.",
+    "“Married filing jointly” is not on this list, because the choice that it takes is not open to you, or one of you did not choose it.",
   "questions.note.joint_return_needs_choice":
-    "One of you was not a tax resident for all of the year. Filing together then needs a choice that both sign (section 6013), and the income of both from the whole world counts. TaxFill does not work out such a return.",
+    "At least one of you was not a tax resident for all of the year. A joint return then takes a choice that both of you make. If you pick “Married filing jointly”, both are asked for it.",
+  "questions.note.head_of_household_not_open":
+    "“Head of household” is not on this list. It needs someone who counts as unmarried, who paid more than half the cost of a home, and a child or close relative who counts for it. By your answers, one of these is missing.",
   "questions.none_help": "A question can appear later, when you change an answer or a document.",
   "questions.with_unknown": "You answered “I don’t know” to a question the calculation needs",
-  "questions.unknown_help":
-    "Where you answered “I don’t know”, the calculation has no answer to use, so there are no new figures yet. The other checks still work, and you can come back once you have found out.",
+  "questions.unknown_help": "Where you answered “I don’t know”, the calculation has no answer to use, so there are no figures yet. You can come back once you have found out.",
   "questions.new": "New questions have been added below.",
   "questions.elsewhere_help": "The calculation needs these too. Each link leads to the place.",
   "questions.place.named": "Go to “{question}”",
   "questions.place.document": "Go to this document",
-  "questions.not_covered":
-    "This version does not cover something in your situation, so there will be no new calculation. The other checks still work.",
+  "questions.not_covered": "Your situation has something this version does not work out, so there will be no figures. The next page says what you can still do.",
   "questions.all_answered": "All questions here are answered",
   "questions.open": "{count} questions are open",
   "questions.open_one": "1 question is open",
+  "questions.added": "{count} new questions after your change",
+  "questions.added_one": "1 new question after your change",
   "questions.before": "{count} questions answered before",
   "questions.before_one": "1 question answered before",
   "return.filed.start": "Enter the return",
@@ -179,11 +182,11 @@ export const filed = {
   "return.questions.elsewhere": "An answer or a document is still missing on another page.",
   "return.results.open": "See the results",
   "return.next.finish_filed.title": "Save the lines of your return",
-  "return.next.finish_filed.body": "The lines you entered are not saved yet. Closing this tab would lose them.",
+  "return.next.finish_filed.body": "The lines you entered are not saved yet. Closing TaxFill would lose them.",
   "return.next.finish_filed.action": "Go to the lines",
   "return.next.finish_history.title": "Save what happened afterwards",
   "return.next.finish_history.body":
-    "Your answers about payments and refunds are not saved yet. Closing this tab would lose them.",
+    "Your answers about payments and refunds are not saved yet. Closing TaxFill would lose them.",
   "return.next.finish_history.action": "Go to the answers",
   "return.next.filed.title": "Enter the return you filed",
   "return.next.filed.body": "Copy the main lines from your copy, or let TaxFill read the PDF.",
@@ -202,8 +205,10 @@ export const filed = {
     "What differs between the return, your documents and your answers, and what could not be checked.",
   "return.next.results.action": "See the results",
   "pick.calculation.title": "Calculation: which return?",
-  "pick.calculation.intro": "The figures are worked out for a 2025 checkup. Other returns are not covered yet.",
-  "pick.calculation.none.title": "Start a 2025 checkup first",
-  "pick.calculation.none.body":
-    "The figures are worked out for a 2025 checkup only: your filed return beside what your documents give.",
+  "pick.calculation.intro": "The figures are worked out for some years only. The returns of other years are not in this list.",
+  "pick.calculation.none.title": "Create a return first",
+  "pick.calculation.none.body": "The figures come from the answers and documents of one return. None of your returns is of a year that TaxFill can work out.",
+  "figures.not_here.body": "TaxFill does not work out the figures of this year.",
+  "figures.not_here.new": "This page belongs to a return that you are preparing. A checkup has its figures under Results.",
+  "questions.note.for_the_comparison": "Only the figures of the comparison need this. Your return does not wait for it.",
 } as const;

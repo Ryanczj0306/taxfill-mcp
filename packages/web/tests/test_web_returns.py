@@ -19,7 +19,7 @@ from web_client import WRITE, client_for, code
 
 from taxfill_core.compute.years import RETURN_YEARS
 from taxfill_core.workspace import Workspace
-from taxfill_web import __version__
+from taxfill_web import __version__, notices
 from taxfill_web.store import YearStore
 
 posix_only = pytest.mark.skipif(os.name == "nt", reason="POSIX modes")
@@ -69,7 +69,7 @@ def test_app_info(client, root, monkeypatch, tmp_path):
 
 
 def test_the_provisional_year_is_planning_only(client, planning_year):
-    assert {"year": planning_year, "status": "planning_only", "checkup": False} in client.get("/api/app").json()["years"]
+    assert {"year": planning_year, "status": "planning_only", "checkup": False, "goal": "estimate"} in client.get("/api/app").json()["years"]
     for kind in ("checkup", "amend"):
         response = client.post("/api/returns", json={"year": planning_year, "kind": kind}, headers=WRITE)
         assert response.status_code == 422 and code(response) == "kind_not_available"
@@ -100,14 +100,14 @@ def test_create_takes_the_default_return_only_for_a_new_one(client, root):
     assert create(client)["return_id"] == "default"
     assert create(client)["return_id"] == "new-1"
     assert create(client, kind="checkup")["return_id"] == "checkup-2"
-    assert create(client, 2023, "amend")["return_id"] == "amend-1"
+    assert create(client, 2025, "amend")["return_id"] == "amend-1"
     listed = rows(client)
     assert {k: r["kind"] for k, r in listed.items()} == {
         (2025, "checkup-1"): "checkup", (2025, "default"): "new", (2025, "new-1"): "new",
-        (2025, "checkup-2"): "checkup", (2023, "amend-1"): "amend"}
-    assert Workspace(root, 2025).return_ids() == ["default", "checkup-1", "checkup-2", "new-1"]
+        (2025, "checkup-2"): "checkup", (2025, "amend-1"): "amend"}
+    assert Workspace(root, 2025).return_ids() == ["default", "amend-1", "checkup-1", "checkup-2", "new-1"]
     row = listed[2025, "default"]
-    assert set(row) == {"id", "year", "return_id", "kind", "stage", "documents", "updated"} and row["stage"] == "empty"
+    assert set(row) == {"id", "year", "return_id", "kind", "stage", "exported", "outdated", "documents", "updated"} and row["stage"] == "empty"
     assert row["documents"] == 0
     assert datetime.fromisoformat(row["updated"]).tzinfo is not None
     assert row["id"].startswith("r_") and "2025" != row["id"] and len({r["id"] for r in listed.values()}) == 5
@@ -327,17 +327,29 @@ def test_stage_follows_the_disk(client, root):
     assert now() == "empty"
     (ws.documents_dir / ".DS_Store").write_text("", encoding="utf-8")
     assert now() == "empty"
-    (ws.documents_dir / "w2.pdf").write_text("x", encoding="utf-8")
-    assert now() == "documents"
     ws.save_profile({})
     assert now() == "profile"
+    (ws.documents_dir / "w2.pdf").write_text("x", encoding="utf-8")
+    assert now() == "documents"
     ws.record_position({"topic": "t", "value": "1"})
     assert now() == "positions"
     (ws.drafts_dir / "f1040.pdf").write_text("x", encoding="utf-8")
     assert now() == "drafts"
     (ws.drafts_dir / "f1040.pdf").unlink()
     ws.positions_path.write_text("{broken", encoding="utf-8")
-    assert now() == "profile"
+    assert now() == "documents"
+    looked = {"checked": {"f1040": {"1a": {"value": 1}}}}
+    ws.save_review(looked, expected_revision="")
+    assert now() == "checked"
+    drafted = {"at": "2026-03-01T10:00:00+00:00", "goal": "file", "sheets": ["f1040"], "stamp": "DRAFT", "reasons": ["not_checked"]}
+    ready = {"at": "2026-03-02T10:00:00+00:00", "goal": "file", "sheets": ["f1040"]}
+    for exports, last in ([drafted], None), ([ready, drafted], ready["at"]):
+        ws.save_review({**looked, "exports": exports}, expected_revision=ws.review_revision())
+        [row] = client.get("/api/returns").json()
+        assert (row["stage"], row["exported"]) == ("exported", last)  # a draft is no file to sign
+        assert row["outdated"] == (last is not None)  # nothing says what this file was made from
+    ws.review_path.write_text("{broken", encoding="utf-8")
+    assert now() == "documents"
 
 
 def test_concurrent_creates_are_all_kept(client, root):
@@ -392,6 +404,70 @@ def test_deleting_the_only_return_removes_the_year(client, root):
     assert client.delete(f"/api/returns/{row['id']}", headers=WRITE).status_code == 204
     assert not (root / "2025").exists() and root.is_dir()
     assert client.get("/api/returns").json() == []
+
+
+@pytest.fixture
+def full(client, root, monkeypatch):
+    """Two years, three returns, the settings, and blank forms where an installation without a checkout keeps them."""
+    monkeypatch.setenv("TAXFILL_BLANKS_CACHE", str(root / ".cache" / "blanks"))
+    for year, kind in ((2025, "new"), (2025, "checkup"), (2026, "new")):
+        create(client, year, kind)
+    assert client.put("/api/settings", json={"language": "zh"}, headers=WRITE).status_code == 200
+    (root / ".cache" / "blanks").mkdir(parents=True)
+    (root / ".cache" / "blanks" / "f1040.pdf").write_bytes(b"%PDF")
+    return client
+
+
+def test_deleting_all_data_leaves_nothing(full, root):
+    lone = create(full, 2025, "amend")  # after the year's own return is gone, its notes would stay behind
+    assert full.delete("/api/data", headers=WRITE).status_code == 204
+    assert not root.exists() and full.get("/api/returns").json() == []
+    assert full.delete("/api/data", headers=WRITE).status_code == 204  # nothing there, no error
+    assert create(full)["id"] != lone["id"]  # and one can begin again
+
+
+def test_a_lone_checkup_leaves_no_notes_either(client, root):
+    create(client, 2025, "checkup")
+    assert client.delete("/api/data", headers=WRITE).status_code == 204 and not root.exists()
+
+
+def test_deleting_all_data_keeps_what_is_not_of_taxfill(full, root, tmp_path, monkeypatch):
+    monkeypatch.setenv("TAXFILL_BLANKS_CACHE", str(root))  # whatever this says, only the usual place is emptied
+    (root / "mine.txt").write_text("mine", encoding="utf-8")
+    (root / "2019").mkdir()
+    (root / "2019" / "scan.pdf").write_text("mine", encoding="utf-8")
+    other = tmp_path / "other"
+    other.mkdir()
+    (other / "far.txt").write_text("mine", encoding="utf-8")
+    (root / "2018").symlink_to(other)
+    far = Workspace(tmp_path / "far", 2017)  # a year of somebody else's, with nothing in it but what TaxFill writes itself
+    far.year_root.mkdir(parents=True)
+    (far.year_root / ".lock").touch()
+    (root / "2017").symlink_to(far.year_root)
+    assert full.delete("/api/data", headers=WRITE).status_code == 204
+    assert set(files(root)) == {"mine.txt", "2019/scan.pdf", ".cache/blanks/f1040.pdf"}
+    assert files(other) == {"far.txt": b"mine"} and (far.year_root / ".lock").is_file()
+
+
+@pytest.mark.parametrize("linked", [".cache", ".cache/blanks"])
+def test_deleting_all_data_follows_no_link_to_the_blank_forms(full, root, tmp_path, linked):
+    (root / linked).rename(tmp_path / "elsewhere")
+    (root / linked).symlink_to(tmp_path / "elsewhere")
+    assert full.delete("/api/data", headers=WRITE).status_code == 204
+    assert list(files(tmp_path / "elsewhere").values()) == [b"%PDF"]
+
+
+def test_a_return_that_cannot_be_deleted_is_named_and_the_others_go(full, root, tmp_path):
+    kept = root / "2025" / "returns" / "checkup-1"
+    meta = json.loads((kept / "meta.json").read_text(encoding="utf-8"))
+    (kept / "meta.json").write_text(json.dumps({**meta, "updated": "2099-01-01T00:00:00"}), encoding="utf-8")
+    assert next(iter(rows(full))) == (2025, "checkup-1")  # its turn comes before the others
+    (tmp_path / "far.json").write_text("{}", encoding="utf-8")
+    (kept / "filed.json").symlink_to(tmp_path / "far.json")
+    response = full.delete("/api/data", headers=WRITE)
+    assert response.status_code == 409 and code(response) == "folder_is_link"
+    assert set(rows(full)) == {(2025, "checkup-1")}
+    assert (root / ".web-settings.json").is_file() and (tmp_path / "far.json").is_file()
 
 
 def test_an_old_id_does_not_delete_the_return_made_since(client):
@@ -479,6 +555,19 @@ def test_a_linked_folder_is_neither_listed_nor_deleted(client, root, tmp_path, l
 
 
 @posix_only
+def test_a_delete_waits_for_what_is_still_in_use(client, root, monkeypatch):
+    """Something that was being written while the files went is there once more, and is gone at the next look."""
+    made = client.post("/api/returns", json={"year": 2025, "kind": "new"}, headers=WRITE).json()
+    left = [True, False]
+    monkeypatch.setattr("taxfill_web.library._left", lambda ws: left.pop(0))
+    assert client.delete(f"/api/returns/{made['id']}", headers=WRITE).status_code == 204 and left == []
+    made = client.post("/api/returns", json={"year": 2025, "kind": "new"}, headers=WRITE).json()
+    monkeypatch.setattr("taxfill_web.library._left", lambda ws: True)
+    monkeypatch.setattr("taxfill_web.library.time.sleep", lambda seconds: None)
+    r = client.delete(f"/api/returns/{made['id']}", headers=WRITE)
+    assert (r.status_code, code(r)) == (500, "storage_unavailable")
+
+
 def test_a_delete_that_fails_says_so(client, root):
     create(client)
     row = create(client, kind="checkup")
@@ -546,6 +635,20 @@ def test_the_page_and_its_routes(root, tmp_path):
     for path in ("/assets/none.js", "/favicon.ico", "/returns/a.b"):
         response = client.get(path)
         assert response.status_code == 404 and code(response) == "not_found"
+
+
+def test_the_licenses(root, tmp_path, monkeypatch):
+    static = tmp_path / "static"
+    static.mkdir()
+    client = client_for(root, static_dir=static)
+    text = client.get("/api/notices").json()["text"]
+    assert "## fastapi - " in text and "Permission is hereby granted" in text and "## taxfill" not in text
+    (static / notices.PAGE_NOTICES).write_text("## react - 19 (MIT)", encoding="utf-8")
+    assert client.get("/api/notices").json()["text"].startswith("## react - 19 (MIT)\n\n# Python packages")
+    # The desktop app has one file for all of it, beside its Python.
+    (tmp_path / notices.APP_NOTICES).write_text("all of it", encoding="utf-8")
+    monkeypatch.setattr(notices.sys, "prefix", str(tmp_path / "python"))
+    assert client.get("/api/notices").json() == {"text": "all of it"}
 
 
 def test_the_page_says_when_it_is_not_built(root, tmp_path):

@@ -37,5 +37,8 @@ export const hasStudent = ({ questions, year }: Interview) =>
         ({ status = "", start = "", end }) => /^[FJMQ]-1$/.test(status) && start <= `${year}-12-31` && (end ?? "9") >= `${year}-01-01`,
       ),
   );
+/** Nobody on the return worked in the US that year, by the answer about the states. */
+export const isWithoutWork = (interview: Interview) =>
+  !isMarried(interview) && interview.questions.some((q) => q.id === "state_periods" && (q.value as { no_us_work?: boolean } | null)?.no_us_work === true);
 export const isMarried = (interview: Interview) =>
   interview.questions.some((q) => q.person === "spouse" || (q.id === "marital_status" && q.value === "married"));

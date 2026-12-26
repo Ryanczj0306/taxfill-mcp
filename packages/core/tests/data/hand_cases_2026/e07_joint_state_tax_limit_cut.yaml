@@ -123,6 +123,14 @@ expected:
     '21': 8120
     '22': 1440
     '24': 1440
+  form_8960:
+    '8': 0
+    '12': 0
+    '13': 560000
+    '14': 250000
+    '15': 310000
+    '16': 0
+    '17': 0
   amount_owed: 227
   cells_by_pack_key:
     f1040:
@@ -134,6 +142,10 @@ expected:
     sched_a:
       18.may_be_limited: true
 working:
+- 'Form 8960 goes along although its tax is 0: "Attach Form 8960 to your return if your modified adjusted gross income
+  (MAGI) is greater than the applicable threshold amount" (draft Instructions for Form 8960 (2026), p. 1, Who Must File). No
+  investment income: lines 8, 12, 16 and 17 are 0; line 15 is 560,000 - 250,000 = 310,000; Schedule 2 line 6 stays blank.
+  Left out of this key until 2026-12-24.'
 - 'Line 1a/1z/9/11a/11b: 330,000 + 230,000 = 560,000'
 - 'Schedule A line 5a: 19,000 + 12,000 = 31,000; line 5b = 14,000; line 5d = 45,000'
 - 'State and Local Tax Deduction Worksheet (draft Instructions for Schedule A p. 8; IRC 164(b)(7)(B)): 560,000 - 505,000
@@ -186,3 +198,4 @@ basis:
   draft:
   - Schedule A (Form 1040) (2026), DRAFT created 12/9/26 (irs-dft/f1040sa--dft.pdf)
   - Instructions for Schedule A (Form 1040) (2026), DRAFT of Dec 8, 2026 (irs-dft/i1040sca--dft.pdf) pp. 7-8 and 14
+  - Instructions for Form 8960 (2026), DRAFT of Dec 14, 2026 (irs-dft/i8960--dft.pdf) p. 1

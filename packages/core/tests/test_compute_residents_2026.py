@@ -95,7 +95,8 @@ def test_the_gifts_are_asked_about_only_while_the_line_can_change():
 def test_gifts_above_60_percent_of_the_income():
     # IRC 170(b)(1)(G)(i): 60% x 1,500 = 900. The standard deduction of a dependent without earned income is 1,350.
     done = computed(form("1099-INT", b1="1500"), **paid(charity=1000), **ALL_MONEY, interest_adjustments=False,
-                    claimed_as_dependent=True, claimed_on_another_return=True)
+                    claimed_as_dependent=True, claimed_on_another_return=True, claimant_has_to_file=True, **NUMBER,
+                    main_home_in_us=True, eic_child_of_another=False)
     assert some(done, "f1040", "11b", "12e", "12f", "14", "15") == (1500, 1350, 900, 2250, 0)
 
 
@@ -379,13 +380,13 @@ def test_the_child_credits_write_a_form_1040nr_too(year, income):
 def test_the_care_credit():
     # 50% less a point for each 2,000 begun over 15,000, not below 35%; then for a couple a point for each 4,000 begun over
     # 150,000: 10,000 over is three, 32%. Two children, at most 6,000: 1,920. Single from 75,000 by 2,000: 80,000 is 32% too.
-    kid = {"kids": [child(), child()], "child_care": True, **common.NUMBERS, **of("each", 2, **HOME, care_expenses=D(4000))}
+    kid = {"kids": [child(), child()], "child_care": True, **common.NUMBERS, **of("each", 2, **HOME, care_expenses=D(4000), care_paid_to_family=D(0))}
     done = computed(w2("90000", "9000"), w2("70000", "7000", "spouse"), status=JOINT, **kid)
     assert some(done, "f2441", "6", "7", "9a", "11") == (6000, 160000, 1920, 1920)
     done = computed(w2("80000", "9000"), status=WIDOW, **kid, citizen_or_qualified_alien=True)
     assert amounts(done, "f2441")["9a"] == 1920
     # Paid by the employer: 7,500 are free of tax.
-    one = {**kid, "kids": [child()], "dependent_1.care_expenses": D(9000), **common.NO_HELP}
+    one = {**kid, "kids": [child()], "dependent_1.care_expenses": D(9000), "dependent_1.care_paid_to_family": D(0), **common.NO_HELP}
     one = {k: v for k, v in one.items() if not k.startswith("dependent_2")}
     done = computed(w2("90000", "9000", b10="7500"), w2("70000", "7000", "spouse"), status=JOINT, **one)
     assert some(done, "f2441", "12", "25", "26", "11") == (7500, 7500, 0, None) and "1e" not in amounts(done)

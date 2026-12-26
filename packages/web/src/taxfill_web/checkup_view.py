@@ -18,6 +18,7 @@ from taxfill_core.checkup import (
     AmendmentDraft,
     Checkup,
     CheckupFacts,
+    DueDays,
     LineDiff,
     Period,
     Reason,
@@ -25,18 +26,23 @@ from taxfill_core.checkup import (
     Totals,
     Unable,
 )
+from taxfill_core.compute.codes import REFUSED_FOR
+from taxfill_core.compute.joint_choice import COUNTRY
+from taxfill_core.compute.lines import count_lines as counted
 from taxfill_core.compute.models import STATUS_OF_BOX, ComputedReturn, Note, Problem, Ref, Source
+from taxfill_core.compute.questions import ITEMIZED
 from taxfill_core.compute.years import RETURN_YEARS
 from taxfill_core.filed_return import ADJUSTED_LINES, FiledRecord, SavedReturn, from_reading, to_confirm
 from taxfill_core.form_1040x import Form1040XResult
 from taxfill_core.form_1040x_nr import AmendNRResult
 from taxfill_core.knowledge import Citation
 from taxfill_core.line_boxes import federal_pack
+from taxfill_core.packet import ON_PAPER, spouse_died_in
 from taxfill_core.read_return import BLOCKING_CODES, COUNT_LINES, KEY_LINES, MAIN_FORMS, FiledReturn
 from taxfill_core.return_answers import FILING_STATUS, ReturnQuestion, ReturnQuestions
 from taxfill_core.schemas.profile import Profile
 from taxfill_core.statescope import state_scope
-from taxfill_web.countries import code_of
+from taxfill_web.countries import COUNTRIES, code_of
 from taxfill_web.errors import ApiError
 from taxfill_web.questions import BY_KEY
 
@@ -95,8 +101,11 @@ assert set(READER_ERRORS) == BLOCKING_CODES - TYPED_REASONS
 # The params that are amounts, wherever the engine names them. ``income`` and ``expected`` can be words too.
 _MONEY = frozenset({
     "expected", "amount", "limit", "paid", "refund", "short_term", "long_term", "owed", "before", "after", "old", "full", "income",
-    "threshold", "over", "cut", "lowest", "standard", "itemized", "each", "on_return", "child_amount", "other_amount", "used",
+    "exemption", "threshold", "over", "cut", "lowest", "standard", "itemized", "each", "on_return", "child_amount", "other_amount", "used",
     "bill", "state_tax", "wages", "state_wages"})
+
+
+_OF_THE_LIST = frozenset({"birth_date", "has_ssn", "us_status", "relationship"})  # what the list of dependents asks itself
 
 
 # ── small pieces ─────────────────────────────────────────────────────────────
@@ -117,7 +126,29 @@ def _said(found: Note | Problem | Reason | Unable | Any) -> dict[str, Any]:
 
 
 def problem(found: Problem) -> dict[str, Any]:
-    return {**_said(found), "kind": found.kind}
+    because = _because(found) if found.kind == "out_of_scope" else []
+    return {**_said(found), "kind": found.kind, **({"because": because} if because else {})}
+
+
+def _because(found: Problem) -> list[dict[str, Any]]:
+    """The answers and the documents that TaxFill has no rule for, with where to look at them again."""
+    params, person = found.params, found.params.get("person", "taxpayer")
+    asked = [f"{person}.{q}" for q in params.get("questions") or ([params["question"]] if "question" in params else [])]
+    if not asked and (key := REFUSED_FOR.get(found.code)):
+        if params.get("item") in ITEMIZED:  # of the deductions, and not of the list of other things
+            key = "taxpayer.itemized_amounts"
+        asked = [key if "." in key else f"{person}.{key}"]
+    return [_place(*key.split(".")) for key in asked] + (
+        [{"place": "documents", "document_id": params["document_id"]}] if "document_id" in params else [])
+
+
+def _place(person: str, question: str) -> dict[str, Any]:
+    """Where a question is asked: in the questionnaire, or on the page with the calculator's own."""
+    if person.startswith("dependent_") and question in _OF_THE_LIST:
+        question, person = "dependents", "taxpayer"
+    found = BY_KEY.get(f"{person}.{question}")
+    return {"place": "questions" if found is None else "questionnaire", "question": question, "person": person,
+            **({} if found is None else {"step": found.step})}
 
 
 def _cited(citations: Iterable[Citation]) -> list[dict[str, str]]:
@@ -145,9 +176,9 @@ def key_lines(likely: Container[tuple[str, str]] = ()) -> dict[str, list[dict[st
             **{form: _key_line(form, likely) for form, rows in KEY_LINES.items() if form not in MAIN_FORMS and rows}}
 
 
-def count_lines() -> dict[str, list[str]]:
+def count_lines(year: int) -> dict[str, list[str]]:
     """The boxes among the money lines that hold a number of children or steps, shown without a dollar sign."""
-    return {form: sorted(lines) for form, lines in COUNT_LINES.items()}
+    return {form: sorted(counted(form, year)) for form in COUNT_LINES}
 
 
 @functools.lru_cache(maxsize=1)
@@ -162,10 +193,13 @@ def _lines(saved: SavedReturn) -> dict[str, Any]:
     return {**saved.model_dump(mode="json"), "to_confirm": [{"form": f, "line": n} for f, n in to_confirm(saved)]}
 
 
-def filed(record: FiledRecord, likely: Container[tuple[str, str]] = ()) -> dict[str, Any]:
+def filed(record: FiledRecord, year: int, days: DueDays, likely: Container[tuple[str, str]] = ()) -> dict[str, Any]:
+    """``due`` to ``due_extended``: which questions about more time the day of sending raises."""
     return {"revision": record.revision, "filed": None if record.filed is None else _lines(record.filed),
-            "history": record.history.model_dump(mode="json"), "key_lines": key_lines(likely), "count_lines": count_lines(),
-            "adjusted_lines": list(ADJUSTED_LINES), "filing_statuses": filing_statuses()}
+            "history": record.history.model_dump(mode="json"), "key_lines": key_lines(likely), "count_lines": count_lines(year),
+            "adjusted_lines": list(ADJUSTED_LINES), "filing_statuses": filing_statuses(),
+            "due": _day(days.due), "due_abroad": _day(days.abroad), "due_abroad_sure": days.abroad_sure,
+            "due_extended": _day(days.extended)}
 
 
 def preview(read: FiledReturn) -> dict[str, Any]:
@@ -179,11 +213,23 @@ def preview(read: FiledReturn) -> dict[str, Any]:
 
 
 # ── the questions ────────────────────────────────────────────────────────────
+def control_of(id_: str, control: str) -> str:
+    """Core takes the name of a country in words. The page has a list, and sends and gets its code."""
+    return "country" if id_ == COUNTRY else control
+
+
+def from_code(id_: str, value: Any) -> Any:
+    """The way back, for core. What is no code goes through as it is."""
+    return COUNTRIES.get(value, value) if id_ == COUNTRY and isinstance(value, str) else value
+
+
 def _question(q: ReturnQuestion) -> dict[str, Any]:
-    out = q.model_dump(mode="json", exclude={"treaty", "year", "problem", "note"})
-    for name in ("year", "problem", "note"):
+    out = q.model_dump(mode="json", exclude={"treaty", "year", "problem", "note", "variant", "amount"})
+    for name in ("year", "problem", "note", "variant", "amount"):
         if getattr(q, name) is not None:
             out[name] = getattr(q, name)
+    if q.id == COUNTRY:
+        out |= {"control": control_of(q.id, q.control), "value": code_of(q.value) if q.value else None}
     if q.treaty is not None:
         out["treaty"] = {"country": code_of(q.treaty.country), "citations": _cited([q.treaty.citation])}
     return out
@@ -261,7 +307,7 @@ def _computed(done: ComputedReturn | None) -> dict[str, Any] | None:
         "outcome": {"kind": done.outcome.kind, "amount": money(done.outcome.amount)},
         "forms": {form: [{"line": name, "amount": money(line.amount), "source": _source(line.source)}
                          for name, line in lines.items()] for form, lines in done.forms.items()},
-        "notes": [_said(n) for n in done.notes]}
+        "notes": [_said(n) for n in done.notes if n.code not in ON_PAPER]}  # which the forms have
 
 
 def _diff(d: LineDiff) -> dict[str, Any]:
@@ -361,7 +407,8 @@ def _summary(result: Checkup, checked: list[dict[str, Any]], waiting: bool) -> s
 _LINES_OPEN = frozenset({"totals_not_read", "filing_status_unknown", "due_date_depends_on_wages"})
 _LINES_BESIDE = frozenset({"form_not_given", "document_line_not_read"})  # these change no amount here, and hold nothing back
 _HISTORY_OPEN = frozenset({
-    "filed_date_unknown", "filed_date_impossible", "extension_unknown", "payment_with_return_unknown", "refund_received_unknown",
+    "filed_date_unknown", "filed_date_impossible", "extension_unknown", "abroad_unknown", "disaster_unknown",
+    "first_year_choice_may_be_late", "payment_with_return_unknown", "refund_received_unknown",
     "refund_difference_unexplained", "refund_offset_unclear", "payment_date_impossible", "adjusted_figures_missing",
     "later_changes_unknown", "spouse_return_unknown"})
 _INTEREST_OPEN = frozenset({"payment_may_hold_interest", "interest_not_answered"})
@@ -498,9 +545,10 @@ def checkup(result: Checkup, record: FiledRecord, given: FiledReturn, facts: Che
         "form_check": {
             "code": check.code, "filed": check.filed, "expected": check.expected, "residency": check.residency,
             "conditions": check.conditions, "filed_status": check.filed_status, "expected_status": check.expected_status,
-            "statement": check.statement, "test_met_on": _day(check.test_met_on),
+            "status_answers": check.status_answers, "statement": check.statement, "test_met_on": _day(check.test_met_on),
             "choice_closed": None if check.choice_closed is None else _said(check.choice_closed),
-            "joint_choice_until": _day(check.joint_choice_until), "education_credit": money(check.education_credit),
+            "joint_choice_until": _day(check.joint_choice_until), "joint_reasons": check.joint_reasons,
+            "by_choice": check.by_choice, "education_credit": money(check.education_credit),
             "problems": [problem(p) for p in check.problems], "citations": _cited(check.citations)},
         "document_checks": [{
             "check": c.check, "code": c.code, "params": _params(c.params), "lines": _refs(c.lines), "boxes": _refs(c.boxes),
@@ -514,17 +562,18 @@ def checkup(result: Checkup, record: FiledRecord, given: FiledReturn, facts: Che
         "arithmetic": [{"form": a.form, "line": a.line, "as_filed": money(a.as_filed), "expected": money(a.expected),
                         "relation": a.relation, "confirm": a.confirm} for a in result.arithmetic],
         "fica": _fica(result),
-        "deadlines": [{"code": d.code, "date": _day(d.date), "passed": d.passed, "params": _params(d.params),
+        "deadlines": [{"code": d.code, "date": _day(d.date), "passed": d.passed, "unsure": d.unsure,
+                       "later": [{"why": x.why, "until": _day(x.until)} for x in d.later], "params": _params(d.params),
                        "amount_limit": money(d.amount_limit), "citations": _cited(d.citations)} for d in result.deadlines],
         "unable": [_said(u) for u in result.unable],
         "problems": [problem(p) for p in result.problems],
         "computed": _computed(result.computed),
-        "count_lines": count_lines(),
+        "count_lines": count_lines(result.year),
     }
 
 
 # ── an amendment draft ───────────────────────────────────────────────────────
-_DRAFT_NOTES = frozenset({"claim_time_passed", "claim_limited", "refund_not_arrived", "extension_payment_added",
+_DRAFT_NOTES = frozenset({"claim_time_passed", "claim_limited", "claim_may_be_late", "refund_not_arrived", "extension_payment_added",
                           "extension_payment_counted_once"})
 # What is still open about the figures that the draft is made from.
 _DRAFT_OPEN = ("first_year_choice_not_recorded", "first_year_choice_day_unknown")
@@ -607,15 +656,18 @@ def amendment(draft: AmendmentDraft, checked: Checkup, saved: SavedReturn | None
         }
     if result is not None:
         result |= {"bottom_line": money(found.bottom_line), "explanation": draft.explanation, "citations": _cited(found.citations)}
-    return {"op": draft.op, "form": draft.form, "switch": draft.switch, "filed_status": draft.filed_status,
+    joint = checked.computed is not None and checked.computed.filing_status == "married_filing_jointly"
+    alone = not joint or spouse_died_in(profile, checked.year) is not None
+    return {"op": draft.op, "form": draft.form, "signers": ["taxpayer"] if alone else ["taxpayer", "spouse"], "switch": draft.switch, "filed_status": draft.filed_status,
             "expected_status": draft.expected_status, "further": draft.further, "missing": [_said(m) for m in draft.missing],
             "open_lines": _open_lines(draft, saved), "blank_fits": draft.blank_fits, "direction": totals.direction,
             "notes": [_said(n) for n in totals.notes if n.code in _DRAFT_NOTES], "totals": _totals(totals),
             "open": [{"code": code, "params": {}} for code in _DRAFT_OPEN if code in checked.form_check.conditions] + (
                 [{"code": "treaty_not_claimed", "params": {"questions": asked}}] if (asked := _treaty_open(checked)) else []),
             **_goes_with(draft, checked, saved, facts), "states": _state_returns(profile, checked.year),
-            "count_lines": count_lines(),
-            "interest_from": None if interest is None else {"date": _day(interest.date), "passed": interest.passed}, "result": result}
+            "count_lines": count_lines(checked.year),
+            "interest_from": None if interest is None else {
+                "date": _day(interest.date), "passed": interest.passed, "unsure": interest.unsure}, "result": result}
 
 
 __all__ = ["CHECKED_CODES", "FICA_SUMMARY_CODES", "FILING_STATUS", "MOST_STEPS", "NEXT_CODES", "PLACES", "READER_ERRORS",

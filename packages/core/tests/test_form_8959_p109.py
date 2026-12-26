@@ -189,8 +189,8 @@ def test_p040_the_roles_are_read_off_each_face(year, se_line):
     assert form_line(year, "f8959.withholding_total") == "24" and form_line(year, "f8959.medicare_wages") == "1"
 
 
-def test_p040_years_without_the_part_v_rate_are_refused():
-    with pytest.raises(ValueError, match=r"REFUSED: the 2022 federal knowledge pack carries no Form 8959 Part V rate"):
+def test_p040_years_without_the_form_s_lines_are_refused():
+    with pytest.raises(ValueError, match=r"REFUSED: the 2022 federal knowledge pack carries no Form 8959 lines .*TY2023-2026"):
         form_8959("single", 2022, w2s=TWO_W2S)
     with pytest.raises(ValueError, match=r"REFUSED: no federal knowledge pack for 2018"):
         form_8959("single", 2018, w2s=TWO_W2S)

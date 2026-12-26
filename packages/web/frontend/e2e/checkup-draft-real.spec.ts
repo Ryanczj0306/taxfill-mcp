@@ -39,7 +39,7 @@ test("whoever typed the main lines gets to a finished draft", async ({ page, app
   await page.goto(app.address);
   await page.getByRole("button", { name: "Start: 2025 checkup" }).click();
   await expect(h1(page)).toHaveText("2025 checkup");
-  const said = { us_status: "citizen", birth_date: "1995-03-01", marital_status: "unmarried", dependents: [], home_for_relative: false,
+  const said = { us_status: "citizen", birth_date: "1995-03-01", marital_status: "unmarried", dependents: [],
     marketplace_insurance: false, foreign_accounts: false, itemizable_items: "none", estimated_payments: "none", extension: "none",
     prior_year_overpayment_applied: "none" };
   for (const [question, value] of Object.entries(said)) await answer(page, "/interview", "/answers", question, "taxpayer", value);
@@ -62,9 +62,7 @@ test("whoever typed the main lines gets to a finished draft", async ({ page, app
   const askForDraft = async () => {
     await menu(t("checkup.part.results")).click();
     await page.getByRole("link", { name: t("results.next.draft") }).click();
-    await expect(page.locator("#amendment-draft")).toHaveCount(0); // never by itself
-    await page.getByRole("button", { name: t("amendment.action") }).click();
-    await expect(page.locator("#amendment-draft")).toBeFocused();
+    await expect(page.locator("#amendment-draft")).toBeVisible();
   };
   await askForDraft();
   const missing = page.locator("[aria-labelledby=amendment-draft]");

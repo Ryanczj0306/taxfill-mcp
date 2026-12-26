@@ -1,12 +1,16 @@
 // Document entry. A box's name is what the paper prints; its Chinese is in zh/printed.ts.
 export const documents = {
   "doc.intro": "Copy the figures from your tax papers. Nothing is uploaded, and nothing is sent anywhere.",
+  "doc.intro.estimate":
+    "Copy the figures from your latest pay stub, and from tax papers that are already there. Nothing is uploaded, and nothing is sent anywhere.",
   "doc.load_failed": "Your documents could not be loaded",
   "doc.back_to_list": "All documents",
   "doc.add": "Add a document",
   "doc.add_another": "Add another document",
   "doc.empty.title": "No documents yet",
   "doc.empty.body": "Start with the W-2.",
+  "doc.empty.idle": "Start with the tax papers that you got, for example Form 1042-S or 1099-INT.",
+  "doc.empty.stub": "If you had a job in {year}, start with your latest pay stub. The W-2 comes by {date}. You enter it then, and it takes the place of the pay stub.",
   "doc.entered": "What you entered",
   "doc.title": "{kind} from {payer}",
   "doc.main_amount": "Box {box}: {amount}",
@@ -29,16 +33,19 @@ export const documents = {
   "doc.checklist.intro": "This list comes from your answers and grows with them. Your own papers may include others.",
   "doc.need.have": "Entered",
   "doc.need.enter": "Not entered yet. Skip it if you did not get one.",
-  "doc.need.w2": "If you had a job in {year}, your employer sent it in January {next}.",
-  "doc.need.w2_coming": "If you had a job in {year}, your employer sends it by the end of January {next}. Until then, your latest pay stub can stand in for it.",
-  "doc.need.1042s": "Comes as well if a scholarship paid for more than tuition, or if a tax treaty freed pay from tax.",
+  "doc.need.w2": "If you had a job in {year}, your employer had to send it by {date}.",
+  "doc.need.w2_coming": "If you had a job in {year}, your employer sends it by {date}. Until then, your latest pay stub can stand in for it.",
+  "doc.need.w2_stub": "Your employer sends it by {date}. Until you enter it, your pay stub stands in for it.",
+  "doc.need.1042s": "Comes if a scholarship paid for more than tuition, or if a tax treaty freed pay from tax.",
   "doc.need.at_hand": "Good to have at hand. There is nothing to enter here.",
   "doc.enter": "Enter",
   "doc.enter_label": "Enter {kind}",
+  "doc.enter_stub": "Enter a pay stub",
 
   "doc.pick.title": "Which paper do you have?",
   "doc.pick.intro": "The name is printed on the form, often in a corner or at the bottom.",
   "doc.pick.others": "Less common",
+  "doc.pick.not_covered": "TaxFill cannot work out a return with it",
   "doc.pick.not_listed": "Not in the list? TaxFill cannot take it yet. Keep the paper with your tax records.",
 
   "doc.new_title": "New {kind}",
@@ -47,6 +54,9 @@ export const documents = {
   "doc.copy_help": "How to copy a form",
   "doc.copy_help.body":
     "Copy each box exactly as printed, cents included. Leave a box empty if it is empty on the paper, and enter 0 only if 0 is printed. One paper is one document: with two W-2s, add two.",
+  "doc.copy_help.paystub": "How to copy a pay stub",
+  "doc.copy_help.paystub.body":
+    "Take the latest pay stub of each job. It has two columns: this pay period (“Current”) and the year so far (“YTD”). Copy both, cents included. Leave a box empty if your pay stub has nothing like it.",
   "doc.owner": "Whose document is it?",
   "doc.owner.taxpayer": "Mine",
   "doc.owner.spouse": "My spouse’s",
@@ -67,6 +77,8 @@ export const documents = {
   "doc.not_entered": "not entered",
   "doc.bad_money": "This is not clear as an amount. Type it like 68,000.00.",
   "doc.bad_code_amount": "Type the letters in the small field and the amount beside them.",
+  "doc.bad_day": "This is not clear as a date. Choose the day.",
+  "doc.other_year": "This day is not in the year of the return. Pay counts for the year in which it was paid.",
   "doc.box_missing": "Not entered. The calculation will need this box.",
   "doc.fix.title": "Please look at these before saving",
   "doc.save": "Save document",
@@ -74,10 +86,13 @@ export const documents = {
   "doc.unsaved": "Not saved yet",
   "doc.discard": "Discard changes",
   "doc.discarded": "The changes were discarded.",
-  "doc.restored": "This is what you typed before. Closing this tab would lose it.",
+  "doc.restored": "This is what you typed before. Closing TaxFill would lose it.",
   "doc.save_failed": "The document was not saved",
   "doc.saved": "The document is saved.",
   "doc.saved.none": "The boxes fit together. Compare them with the paper once more.",
+  "doc.replaced": "Does not count any more. The Form W-2 has taken its place.",
+  "doc.not_covered": "TaxFill only keeps this one. It cannot work out a return with it.",
+  "doc.saved.paystub": "Compare the amounts with the pay stub once more. When you get a newer one, open this one and type the new amounts over it.",
   "doc.saved.look": "Something above deserves a second look. It is marked there.",
   "doc.empty_rule": "Empty means “not entered”. It is never treated as zero.",
   "doc.more_boxes":
@@ -136,6 +151,7 @@ export const documents = {
   "kindname.1095-C": "Health insurance offered by a large employer",
   "kindname.5498": "Money put into an IRA",
   "kindname.paystub": "Pay stub",
+  "kindname.paystub.who": "If you have a job and no W-2 for this year yet",
   "kindname.IRA custodian statement": "Statement from the bank or broker that holds an IRA",
   "kindname.K-1 (1120-S)": "Share of an S corporation’s income",
   "kindname.K-1 (1041)": "Income from an estate or trust",
@@ -147,8 +163,9 @@ export const documents = {
   "box.W-2.14a.hint":
     "Copy each label and amount, with a semicolon between them. In New Jersey, write UI/WF/SWF, DI and FLI here, even if they are printed beside boxes 17 to 20. If a number follows “DI P.P. #” or “FLI P.P. #”, write that label too, without the number.",
   "box.W-2.15_state.hint":
-    "Only one state line fits here. If the paper has two, copy the first and keep the second for later. Do not add another W-2 for it: the wages would count twice.",
-  "box.1042-S.1.hint": "Two digits, for example 16 for a scholarship.",
+    "Only one state line fits here. If the paper has two, enter the first state, and in box 16 and in box 17 the two amounts added up. Do the same with boxes 18 and 19. Do not add another W-2 for it: the wages would count twice.",
+  "box.1042-S.1.hint":
+    "Two digits, for example 16 for a scholarship. TaxFill works out a scholarship only if box 3a is 04, exempt by a treaty.",
   "box.1042-S.10.hint": "The tax that counts as already paid for you. It is not the same as box 7a when box 8 or 9 is filled in.",
   "box.1099-DIV.1b.hint": "Part of box 1a.",
   "box.1099-B.applicable_8949_checkbox.hint":
@@ -161,6 +178,10 @@ export const documents = {
   "box.1099-MISC.14.hint": "Part of box 3.",
   "box.1099-K.1c.hint": "Part of box 1a.",
   "box.K-1.14.hint": "Only the amount beside the letter A, without the letter. Leave out the amounts beside B and C.",
+  "box.paystub.pay_date.hint": "The day you were paid, not the last day you worked.",
+  "box.paystub.gross_ytd.hint": "All your pay since January 1, before anything is taken off. Often marked “YTD”.",
+  "box.paystub.social_security_ytd.hint": "Enter 0 if none was taken. That is usual for students on F-1 or J-1. It can be called OASDI.",
+  "box.paystub.medicare_ytd.hint": "Enter 0 if none was taken. That is usual for students on F-1 or J-1.",
   "box.SSA-1099.6.hint":
     "Only from Form SSA-1099. On Form SSA-1042S, which nonresidents get, box 6 is a tax rate. Do not enter it here.",
   "box.1095-A.void.hint":

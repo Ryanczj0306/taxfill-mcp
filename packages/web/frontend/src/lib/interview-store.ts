@@ -57,6 +57,8 @@ export class AnswerStore<Q extends Asked, S extends { revision: string; question
   private waiting = new Map<string, Op>();
   private timers = new Map<string, ReturnType<typeof setTimeout>>();
   private running: Promise<void> | undefined;
+  /** The questions are on their way from the server. */
+  private loading: Promise<void> | undefined;
   private stale = 0;
   /** The question in whose field the person is typing. */
   private typing: string | undefined;
@@ -83,14 +85,20 @@ export class AnswerStore<Q extends Asked, S extends { revision: string; question
     return this.state.sheet?.questions.find((q) => keyOf(q) === key);
   }
 
+  /** Never beside a save or another load: what was asked for before a save and comes after it would put the old answers back
+   *  on the page. */
   load = async () => {
-    await this.running;
+    while (this.running || this.loading) await (this.running ?? this.loading);
+    this.loading = this.fetch().finally(() => (this.loading = undefined));
+    await this.loading;
+  };
+  private async fetch() {
     try {
       this.set({ sheet: await this.source.load(this.id), loadError: undefined });
     } catch (loadError) {
       this.set({ loadError });
     }
-  };
+  }
 
   draftOf(question: Q): unknown {
     const entry = this.state.entries[keyOf(question)];
@@ -219,12 +227,18 @@ export class AnswerStore<Q extends Asked, S extends { revision: string; question
 
   private async drain() {
     this.set({ saving: true, saveError: undefined });
+    await this.loading;
     for (let next = this.next(); next; next = this.next()) {
       const [key, op] = next;
       this.waiting.delete(key);
       const question = this.question(key);
       if (!question || !this.state.sheet) continue;
-      const sent = this.state.entries[key]?.draft;
+      const { draft: sent, base } = this.state.entries[key] ?? {};
+      // A load has brought another answer than the one this began with: the person decides, as after a refusal.
+      if (base !== undefined && base !== answerOf(question)) {
+        this.setEntry(key, { conflict: true });
+        continue;
+      }
       try {
         const sheet = await this.source.save(this.id, {
           question: question.id,

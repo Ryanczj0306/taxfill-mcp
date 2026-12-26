@@ -814,8 +814,9 @@ pitfalls:
       disclosures that each name an amount (the fourth, the spouse-taxed note,
       is rule (e)'s): the dollars EXCLUDED with the
       871(i)(1)/(2)(A)/(3), Pub 519 ch. 3 and 1040-NR line 2b Exception 3
-      pinpoints; the dollars entered WITHOUT deposit character and taxed as
-      effectively connected income, with the way to move them (except on the
+      pinpoints; the dollars entered WITHOUT deposit character, taxed at the flat
+      rate of Schedule NEC and left out at the high end since 2026-12-23 (until
+      then as effectively connected income), with the way to move them (except on the
       election posture, a confirmed married_filing_jointly status: there that
       note says instead that the character no longer matters, because telling
       the filer "871(i)(2)(A) excludes it — rerun" would contradict rule (c).
@@ -849,7 +850,8 @@ pitfalls:
       amount or payer name — deposit + not effectively connected; interest that
       IS effectively connected stays taxed under 871(b), and bond, brokerage
       and Treasury interest (1099-INT box 3) are not deposits and fall under
-      the separate 871(h) portfolio-interest rules, which are NOT modeled. So
+      the separate 871(h) portfolio-interest rules, which only the person can
+      settle: the estimate leaves that tax out at its high end. So
       no surface may tell a nonresident that non-deposit interest simply IS
       taxed; the intake question's `why` did until J0.4 added the 871(h)
       caveat; (b)
@@ -877,7 +879,7 @@ pitfalls:
       spouse's separate return, with its disclosure, and intake asks
       interest_character about a 1099-INT whose OWNER classifies nonresident;
       the spouse's MFS return runs on the spouse's own classification for
-      every rule, so the FDAP note covers exactly the returns computed under
+      every rule, so the investment notes cover exactly the returns computed under
       the nonresident rules; and the election is a residency fact
       (residency_facts.section_6013_election), so the exclusion is off under it
       on a separate status too, and an election scenario on a profile that
@@ -1804,7 +1806,8 @@ pitfalls:
       applies the $1,000 / $2,000 cap and, for an itemizer, the 0.5% floor, and
       names the better path. It refuses a year before 2026. The estimator takes
       the capped charitable_cash_nonitemizer only when the standard deduction
-      wins (slot nonitemizer_charitable_deduction). Tests: test_p022_* in
+      wins, or when a nonresident or a split-year filer does not itemize (slot
+      nonitemizer_charitable_deduction). Tests: test_p022_* in
       packages/core/tests/test_charitable_deduction.py.
   - id: P-023
     incident: >-
@@ -1814,8 +1817,7 @@ pitfalls:
       AOTC and the refundable adoption credit off the refund (Form 1040 line
       32b) unless the answer to "Are you or your spouse a U.S. citizen, U.S.
       national, or qualified alien?" is Yes. The rule behind it is final: T.D.
-      10064 (FR Doc. 2026-26208, filed Dec. 21, 2026, scheduled for publication
-      Dec. 23, 2026), Treas. Reg. 1.23-2, 1.24-3, 1.25A-7 and 1.32-4. The
+      10064 (91 FR 85190, Dec. 23, 2026), Treas. Reg. 1.23-2, 1.24-3, 1.25A-7 and 1.32-4. The
       refunded portion "is a Federal public benefit", a qualified alien is all
       of 8 U.S.C. 1641, status is judged "on the date the taxpayer files the
       taxpayer's return" that first claims the credit, and on a joint return "if

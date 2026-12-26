@@ -195,14 +195,14 @@ def test_the_earned_income_credit_without_a_child():
 
 
 @pytest.mark.parametrize("change", [
-    {"ssn_valid_for_work": False}, {"main_home_in_us": False}, {"eic_child_of_another": True}])
+    {"ssn_valid_for_work": False}, {"main_home_in_us": False}, {"eic_child_of_another": True, "eic_other_has_to_file": True}])
 def test_line_27c_says_the_credit_is_not_for_them(change):
     done = compute_return(facts(("9000", "100"), **{**EIC, **change}))
     assert "27a" not in amounts(done) and "27c" in done.boxes["f1040"]
 
 
 @pytest.mark.parametrize("wages,born,open_", [
-    ("19103", date(1995, 3, 1), True), ("19104", date(1995, 3, 1), False), ("0", date(1995, 3, 1), False),
+    ("19103", date(1995, 3, 1), True), ("19104", date(1995, 3, 1), False),
     ("9000", date(1961, 1, 1), True), ("9000", date(1960, 12, 31), False),
     ("9000", date(2001, 1, 1), True), ("9000", date(2001, 1, 2), False),
 ])
@@ -211,10 +211,19 @@ def test_the_credit_is_asked_about_only_when_it_is_in_reach(wages, born, open_):
     given = facts((wages, "0"), birth_date=born)
     if open_:
         assert set(EIC) <= asked(given)
-    elif born < date(1961, 1, 2):
-        assert asked(given) == {"ssn_valid_for_work"}  # for the deduction at 65
-    else:
-        assert "27a" not in amounts(compute_return(given))
+        return
+    if wages == "9000":  # below the limit the number comes before the age: Step 1, question 2 (p. 40)
+        assert asked(given) == {"ssn_valid_for_work"}
+        given = facts((wages, "0"), birth_date=born, ssn_valid_for_work=True)
+    done = compute_return(given)
+    assert "27a" not in amounts(done) and "27c" not in done.boxes["f1040"]
+
+
+def test_a_form_without_wages_has_the_box_on_line_27c():
+    # Worksheet A, line 2 (p. 46): the table gives nothing for no earned income, and "Check the box on ... line 27c."
+    assert asked(facts(("0", "0"))) == set(EIC) - {"eic_disallowed_before"}  # no credit, so Form 8862 is no matter
+    done = compute_return(facts(("0", "0"), **EIC))
+    assert "27a" not in amounts(done) and "27c" in done.boxes["f1040"]
 
 
 def test_other_payments():
@@ -231,6 +240,12 @@ def test_other_payments():
 def test_a_large_balance_says_the_penalty_is_not_figured():
     assert noted(compute_return(facts(("68000", "5415"), main_home_in_us=True))) == [("underpayment_penalty_not_figured", {})]
     assert compute_return(facts(("68000", "5416"), main_home_in_us=True)).notes == []  # owed 999
+    # Tax on 104,250 (120,000 less 15,750): 24% less 7,153, so 17,867, and 90% of it is 16,080.30. Form 2210 (2025), lines 5, 6 and
+    # 9: no penalty when that much was withheld, though more than $1,000 is owed. Estimated tax is not withholding.
+    for withheld, estimated, told in (("16080", 0, True), ("16081", 0, False), ("15000", 1100, True)):
+        done = compute_return(facts(("120000", withheld), main_home_in_us=True, estimated_payments="yes", estimated_tax_paid=estimated))
+        assert done.outcome.amount == 17867 - int(withheld) - estimated > 1000
+        assert (noted(done) == [("underpayment_penalty_not_figured", {})]) is told and (told or done.notes == [])
 
 
 def test_the_minimum_tax_never_reaches_wages_with_the_standard_deduction():
@@ -310,9 +325,14 @@ def test_every_question_it_rests_on_is_asked_when_it_is_open(question):
         assert refused(given) == [("question_unknown", {"question": question, "person": "taxpayer"})]
 
 
-@pytest.mark.parametrize("item", OTHER_ITEMS)
+PASSING = {"state_tax_refund", "gift_from_abroad", "roth_ira_contribution"}  # test_compute_other_facts.py
+OWN_REASON = {"property_sale": "property_sale_not_covered", "registered_partner": "community_property_not_covered"}
+
+
+@pytest.mark.parametrize("item", [i for i in OTHER_ITEMS if i not in PASSING])
 def test_every_other_item_refuses(item, only_resident_w2):
-    assert refused(facts(("68000", "6800"), other_items=[item])) == [("item_not_covered", {"item": item})]
+    assert refused(facts(("68000", "6800"), other_items=[item])) == [
+        (OWN_REASON[item], {}) if item in OWN_REASON else ("item_not_covered", {"item": item})]
 
 
 @pytest.mark.parametrize("code", ["H", "K", "Q", "R", "S", "T", "W", "Z", "II", "TA", "TP", "TT", "XX"])

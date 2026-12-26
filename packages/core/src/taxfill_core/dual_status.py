@@ -94,6 +94,12 @@ RESTRICTIONS = [
 _P519_CITATION = Citation(
     source="IRS Pub. 519 (2025), ch. 6 Dual-Status Tax Year: Income Subject to Tax, Restrictions, How To "
            "Figure Your Tax, Credits, Payments, Forms To File (pp. 45-48)", url=_P519_URL)
+# For a single line of the two returns, with the page. There is no Pub. 519 (2026) yet.
+_P519_2025 = "https://www.irs.gov/pub/irs-prior/p519--2025.pdf"
+BY_PERIOD = Citation(source="IRS Pub. 519 (2025), ch. 6, Income Subject to Tax, pp. 45-46", url=_P519_2025)
+NO_STANDARD_DEDUCTION = Citation(
+    source='IRS Pub. 519 (2025), ch. 6, Restrictions for Dual-Status Taxpayers, p. 46: "You cannot use the standard deduction"',
+    url=_P519_2025)
 # By year, as far as the year's instructions were read. There is no Pub. 519 (2026) yet.
 _CITATIONS = {
     2025: [

@@ -1,12 +1,15 @@
 import { ArrowLeft, Check, ChevronDown } from "lucide-react";
 import { Fragment, useEffect, useRef, useState, type ReactNode } from "react";
-import { useApp, useReturns } from "@/app-context";
+import { useApp, useIsEstimate, useReturns } from "@/app-context";
 import {
   ArrowText, ErrorNote, LoadingText, PageHeader, UpLink, useAfterDraw, useGoTo, useWay, WayText,
 } from "@/components/common";
+import { makeWords } from "@/components/checkup/words";
 import { ConclusionBody, OutcomeTitle } from "@/components/interview/conclusion-panel";
 import { questionAnchor, QuestionCard } from "@/components/interview/question-card";
+import { Form8843Note } from "@/components/form-8843";
 import { useIsCheckup } from "@/components/only-checkup";
+import { OutsideNote } from "@/components/outside";
 import { Alert } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
 import { Card, CardTitle } from "@/components/ui/card";
@@ -18,6 +21,9 @@ import { keyOf, useInterview, type InterviewState, type InterviewStore } from "@
 import { documentsPath, identityPath, Link, navigate, returnPath, withBack, type Back } from "@/lib/router";
 import { questionText, returnTitle } from "@/lib/text";
 import { cn } from "@/lib/utils";
+
+/** What an estimate leaves out for good: nobody has to type it later. */
+const NOT_FOR_ESTIMATE = new Set(["tax_id", "address", "bank_account", "retirement_savings", "last_year_figures"]);
 
 export function BackToReturn({ id, back }: { id: string; back?: Back }) {
   const { t } = useI18n();
@@ -109,6 +115,9 @@ function Step({
     before.current = outcome;
     announce(t("conclusion.changed", { title: t(`conclusion.${outcome}.title`, { year: interview.year }) }));
   }, [outcome, announce, t, interview.year]);
+
+  // What was said belongs to this page and goes with it.
+  useEffect(() => () => announce(""), [announce, step]);
 
   const next = names[at + 1] ?? RESULT;
   const coming = interview.questions.filter((q) => q.step === next && q.needed && q.state === "open");
@@ -270,7 +279,7 @@ function Path({ id, step, steps: asked, back }: { id: string; step: string; step
       </ol>
       <details className="group/steps rounded-xl border border-line bg-surface sm:hidden">
         <summary className="flex list-none items-center justify-between gap-3 px-4 py-3 text-small [&::-webkit-details-marker]:hidden">
-          {t("interview.step_of", { step: at + 1, total: steps.length, title: name(step) })}
+          {step === RESULT ? name(step) : t("interview.step_of", { step: at + 1, total: asked.length, title: name(step) })}
           <ChevronDown aria-hidden="true" className="size-4 shrink-0 text-accent transition-transform group-open/steps:rotate-180" />
         </summary>
         <ol className="border-t border-line py-1">
@@ -311,8 +320,10 @@ export function SaveState({
 }
 
 function Result({ id, interview, stuck }: { id: string; interview: Interview; stuck: Question[] }) {
-  const { t } = useI18n();
+  const { t, locale } = useI18n();
   const checkup = useIsCheckup(id);
+  const estimate = useIsEstimate(id);
+  const later = interview.handled_later.filter((code) => !(estimate && NOT_FOR_ESTIMATE.has(code)));
   const outcome = outcomeNow(interview, stuck);
   const unfinished = stepsNow(interview, stuck).filter((s) => s.state !== "done");
   return (
@@ -325,6 +336,13 @@ function Result({ id, interview, stuck }: { id: string; interview: Interview; st
           <ConclusionBody id={id} interview={interview} stuck={stuck} />
         </div>
       </section>
+      <OutsideNote id={id} />
+      {interview.conclusion.form_8843 && outcome !== "undetermined" && (
+        <Card className="space-y-3">
+          <CardTitle>{t("f8843.title")}</CardTitle>
+          <Form8843Note words={makeWords(t, locale, { id, year: interview.year, documents: [], interview })} form={interview.conclusion.form_8843} />
+        </Card>
+      )}
       {unfinished.length > 0 && (
         <Card className="space-y-2">
           <CardTitle>{t("interview.unfinished_steps")}</CardTitle>
@@ -344,23 +362,28 @@ function Result({ id, interview, stuck }: { id: string; interview: Interview; st
       )}
       <Card className="space-y-4">
         <CardTitle>{t("interview.after.title")}</CardTitle>
-        <p>{t("interview.after.body")}</p>
+        <p>{t(estimate ? "interview.after.body.estimate" : "interview.after.body")}</p>
         <Button asChild>
           <Link to={documentsPath(id)}>
             <ArrowText>{t("return.documents.open")}</ArrowText>
           </Link>
         </Button>
       </Card>
-      {/* No form is filled in a checkup, and what the calculator still needs has its own page there. */}
+      {/* A checkup needs no personal details, and what the calculator still asks has its own page there. */}
       {!checkup && interview.handled_later.length > 0 && (
         <Card className="space-y-3 bg-transparent">
           <CardTitle>{t("later.title")}</CardTitle>
-          <p className="text-small text-muted">{t("later.intro")}</p>
-          <ul className="space-y-2 text-small">
-            {interview.handled_later.map((code) => (
-              <li key={code}>{t(keyOr(`later.${code}`, "later.other"))}</li>
-            ))}
-          </ul>
+          {later.length > 0 && (
+            <>
+              <p className="text-small text-muted">{t("later.intro")}</p>
+              <ul className="space-y-2 text-small">
+                {later.map((code) => (
+                  <li key={code}>{t(keyOr(`later.${code}`, "later.other"))}</li>
+                ))}
+              </ul>
+            </>
+          )}
+          {estimate && <p className="text-small">{t("later.estimate")}</p>}
         </Card>
       )}
       <Alert>{t("conclusion.check_yourself")}</Alert>

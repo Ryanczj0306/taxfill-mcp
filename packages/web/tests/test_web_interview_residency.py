@@ -300,7 +300,9 @@ def test_resident_married_to_a_nonresident(client):
     assert (shown["spouse"]["status"], shown["spouse"]["definitive"]) == ("nonresident", True)
     assert "never_in_us" in shown["spouse"]["reason_codes"]
     # The IRC 6013(g) choice is described as possible and nothing is recorded.
-    assert "election_6013g_possible" in shown["reason_codes"]
+    assert shown["joint"] == {"state": "open", "reasons": [], "earlier": False, "made": False, "statement_open": False,
+                              "extend_by": None, "family_alone": [], "options": [
+        {"section": "g", "first_year_choices": [], "names": ["spouse"], "met": True, "day": None}]}
     stored = json.loads((client.app.state.library.root / "2025" / "profile.json").read_text(encoding="utf-8"))
     assert stored["residency_facts"]["days_in_us"] and "section_6013_election" not in stored["residency_facts"]
 
@@ -319,7 +321,7 @@ def test_a_choice_of_an_earlier_year_goes_on(client):
     assert (shown["status"], shown["return_form"], shown["definitive"]) == ("undetermined", "undetermined", False)
     assert shown["reason_codes"][0] == "section_6013_election_continues"
     assert "student_days_exempt" in shown["reason_codes"]                       # what the days alone say is still told
-    assert not {"election_6013g_possible", "election_6013h_possible"} & set(shown["reason_codes"])
+    assert (shown["joint"]["state"], shown["joint"]["earlier"]) == ("not_settled", True)  # which choice, and whether it ended
     assert any("remains in effect" in c["title"] for c in shown["citations"])
     assert (shown["missing"], shown["limits"]) == ([], None)
     # A plain Form 1040-NR in between leaves nothing that could go on, and neither does a divorce.
@@ -338,7 +340,8 @@ def test_a_spouse_with_a_visa_is_classified_on_their_own_facts(client):
     shown = stay(answers, [period("F-1", "2023-08-20", activity="student")], "2023-08-20", person="spouse")
     engine = by_hand(2025, [("F-1", "2023-08-20", None)], "2023-08-20", {2023: 134, 2024: 366, 2025: 365}, "2025-01-01")
     agree(shown, engine, status="nonresident", form="1040-NR")
-    assert answers.conclusion["reason_codes"] == ["us_citizen", "election_6013g_possible"]
+    assert answers.conclusion["reason_codes"] == ["us_citizen"]
+    assert [o["section"] for o in answers.conclusion["joint"]["options"]] == ["g"]
 
 
 def test_nothing_is_lost_when_the_app_restarts_between_answers(tmp_path):

@@ -1,29 +1,30 @@
 import { useEffect, useMemo, useState, type ReactNode } from "react";
-import { BulletList, ErrorNote, LoadingText, PageHeader, Sources, UpLink } from "@/components/common";
-import { openNow } from "@/components/checkup/headline";
+import { ArrowText, BulletList, ErrorNote, LoadingText, PageHeader, Sources, UpLink } from "@/components/common";
+import { openNow, payBy } from "@/components/checkup/headline";
 import { Amounts, GoLink, goTo, SaidList, Section, Steps } from "@/components/checkup/parts";
 import type { AmendmentView, Draft1040NR, Draft1040X } from "@/components/checkup/types";
 import { decision, makeWords, missingList, rulesOut, type Words } from "@/components/checkup/words";
 import { Alert } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
+import { Skeleton } from "@/components/ui/skeleton";
 import { keyOr, type MessageKey, useI18n } from "@/i18n";
 import { api, type Note } from "@/lib/api";
 import { lineNumber, saveBlank } from "@/lib/filed";
 import { isZero } from "@/lib/format";
 import { afterSaving } from "@/lib/return-questions";
-import { checkupPath, Link } from "@/lib/router";
+import { checkupPath, formsPath, Link } from "@/lib/router";
 import { cn } from "@/lib/utils";
 
 const DRAFT = "amendment-draft";
 const loadDraft = afterSaving(api.amendment);
 
-/** A draft to read. It is worked out only when the person asks for it, and kept nowhere. */
+/** A draft to read. It is worked out when the page opens, and kept nowhere. */
 export function AmendmentPage({ id }: { id: string }) {
   const { t, locale } = useI18n();
   const [draft, setDraft] = useState<AmendmentView>();
   const [error, setError] = useState<unknown>();
-  const [busy, setBusy] = useState(false);
+  const [busy, setBusy] = useState(true);
   // No code of a draft names a document or a year.
   const counts = draft?.count_lines;
   const words = useMemo(() => makeWords(t, locale, { id, year: 0, documents: [], counts, back: "draft" }), [locale, id, counts]);
@@ -38,14 +39,12 @@ export function AmendmentPage({ id }: { id: string }) {
       setBusy(false);
     }
   };
-  useEffect(() => {
-    if (draft) goTo(DRAFT);
-  }, [draft]);
+  useEffect(() => void ask(), [id]);
 
   return (
     <>
       <UpLink id={id} to={checkupPath(id)}>
-        {t("amendment.back")}
+        {t("checkup.part.results")}
       </UpLink>
       <PageHeader title={t("amendment.title")} intro={t("amendment.intro")} />
       <div className="space-y-10">
@@ -56,15 +55,15 @@ export function AmendmentPage({ id }: { id: string }) {
             <p>{t("checkup.federal_only")}</p>
             <p className="mt-1">{t("amendment.fica")}</p>
           </Alert>
-          {!draft && (
-            <Button onClick={() => void ask()} disabled={busy}>
-              {t(busy ? "amendment.busy" : "amendment.action")}
-            </Button>
+          {busy && !draft && (
+            <>
+              <LoadingText />
+              <Skeleton className="h-40 rounded-2xl" />
+            </>
           )}
-          {busy && <LoadingText />}
-          {error !== undefined && <ErrorNote error={error} title={t("amendment.failed")} />}
+          {error !== undefined && <ErrorNote error={error} title={t("amendment.failed")} onRetry={() => void ask()} />}
         </div>
-        {draft && <Draft words={words} draft={draft} again={ask} busy={busy} />}
+        {draft && <Draft words={words} draft={draft} again={() => ask().then(() => goTo(DRAFT))} busy={busy} />}
       </div>
     </>
   );
@@ -120,6 +119,7 @@ function Draft({ words, draft, again, busy }: DraftProps & { again: () => Promis
           <>
             <p className="max-w-[42rem]">{t(decision(draft.direction))}</p>
             <p className="text-small text-muted">{t("results.money.no_interest")}</p>
+            <ToForms words={words} />
           </>
         )}
       </Section>
@@ -141,11 +141,20 @@ function Draft({ words, draft, again, busy }: DraftProps & { again: () => Promis
             </div>
           </Section>
           <Sources citations={result.citations} />
+          <ToForms words={words} />
         </>
       )}
     </div>
   );
 }
+
+const ToForms = ({ words: { t, id } }: { words: Words }) => (
+  <Button asChild>
+    <Link to={formsPath(id, undefined, "amend")}>
+      <ArrowText>{t("amendment.to_forms")}</ArrowText>
+    </Link>
+  </Button>
+);
 
 /** What was paid and refunded, what the new figures make of it, and what neither of them knows. */
 function Connection({ words, draft }: DraftProps) {
@@ -211,24 +220,25 @@ function OpenLines({ words, draft, again, busy }: DraftProps & { again: () => Pr
 }
 
 function steps({ t, form, size, day, join, sentences }: Words, draft: AmendmentView): string[] {
-  const { result, form: main, totals, notes, interest_from, expected_status, attach, papers, states } = draft;
+  const { result, form: main, totals, notes, interest_from, attach, papers, states } = draft;
   const name = form(main);
   const threeColumns = result !== null && "columns" in result;
   const these = [...attach.map((a) => form(a.form)), ...papers.map((kind) => t("amendment.paper", { kind }))];
   const owed = totals.still_open?.startsWith("-") ? size(totals.still_open) : undefined;
   // Once no claim can bring the money back, there is nothing to wait for.
   const waits = !owed && !notes.some(({ code }) => code === "claim_time_passed");
+  const by = payBy(interest_from);
   return [
     t("amendment.step.check"),
     sentences([
       threeColumns ? t("amendment.step.fill") : t("amendment.step.fill_new", { form: name }),
-      ...(expected_status === "married_filing_jointly" ? [t("amendment.step.both_sign")] : []),
+      ...(draft.signers.length > 1 ? [t("amendment.step.both_sign")] : []),
     ]),
     sentences([
       threeColumns ? t("amendment.step.attach", { form: name }) : t("amendment.step.attach_new"),
       ...(these.length > 0 ? [t("amendment.step.these", { forms: join(these) })] : []),
     ]),
-    ...(owed ? [interest_from?.passed === false ? t("amendment.step.pay_by", { amount: owed, date: day(interest_from.date) }) : t("amendment.step.pay", { amount: owed })] : []),
+    ...(owed ? [by ? t("amendment.step.pay_by", { amount: owed, date: day(by) }) : t("amendment.step.pay", { amount: owed })] : []),
     ...(waits ? [t("amendment.step.wait")] : []),
     // Some states tax no pay, and there is no state return then.
     ...(states === null
@@ -247,6 +257,7 @@ function bottomLine({ t, size }: Words, amount: string, { notes, further, totals
     : further ? "amendment.refund.further" : "amendment.refund";
   // The refund that has not come is larger than what the form asks for: nothing is to be paid yet.
   const later = notes.some(({ code }) => code === "refund_not_arrived") && !totals.still_open?.startsWith("-");
+  // "Plus interest" is said only where it runs for certain.
   const owed = later ? "amendment.owed.later" : interest_from?.passed === false ? "amendment.owed.ahead" : "amendment.owed";
   return t(amount.startsWith("-") ? owed : refund, { amount: size(amount) });
 }
@@ -325,9 +336,10 @@ function NewReturn({ words, result }: { words: Words; result: Draft1040NR }) {
 /** The lines of a form with their new amounts, to copy from: the number on the paper, then the name. An entry of a list has
  *  no number there, and one of several sales says which it is. */
 function LineAmounts({ words, form, lines }: { words: Words; form: string; lines: { line: string; amount: string }[] }) {
+  const exempt = lines.some(({ line, amount }) => line === "1k" && !isZero(amount));
   const label = (line: string) => {
     const [number, row] = [lineNumber(line), /\.row0*(\d+)\./.exec(line)?.[1]];
-    const value = words.name({ form, line }) ?? words.t("line.other");
+    const value = line === "1a" && exempt ? words.t("line.any.1a.less_treaty") : (words.name({ form, line }) ?? words.t("line.other"));
     return number === "" ? value : words.t("answer.pair", { name: row ? words.t("results.steps.row", { line: number, row }) : number, value });
   };
   return (

@@ -151,10 +151,10 @@ def test_an_older_child_who_could_count_is_named():
 
 
 def test_a_range_with_the_separate_return_says_that_it_has_no_earned_income_credit():
-    # IRC 32(d): a joint return only, or the separated spouses of (2)(B). This note hung on the same dead label.
+    # IRC 32(d): a joint return only, or the separated spouses of (2)(B).
     profile = _filer("married_filing_jointly", _child("2015-02-02"), spouse=Spouse(us_person=_ans(True)))
     income = IncomeSnapshot(wages=24_000, federal_withholding=900)
-    named = "The earned income credit is never counted on the married-filing-separately return here"
+    named = "The earned income credit is not counted on the married-filing-separately return here"
     assert not _says(estimate_refund(profile, 2026, income), named)
     profile.household.filing_status = None
     assert _says(estimate_refund(profile, 2026, income), named)

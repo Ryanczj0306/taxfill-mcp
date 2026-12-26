@@ -1,0 +1,68 @@
+/* The steps and the report on paper (components/export/sheet.tsx): black on white whatever the theme, without what belongs
+   to the screen, and nothing cut in two. */
+@media print {
+  @page {
+    size: letter;
+    margin: 16mm 15mm;
+  }
+  :root:has(.print-sheet) {
+    color-scheme: light;
+    --bg: #fff;
+    --surface: #fff;
+    --sunken: #fff;
+    --accent-soft: #fff;
+    --ink: #000;
+    --muted: #333;
+    --line: #999;
+    --field: #666;
+    --accent: #000;
+    --accent-hover: #000;
+    --danger: #000;
+    font-size: 11.5px;
+  }
+  body:has(.print-sheet) :is(aside, header, footer):not(.print-sheet *),
+  body:has(.print-sheet) :is(button, dialog, svg, .sr-only),
+  body:has(.print-sheet) .screen-only {
+    display: none !important;
+  }
+  body:has(.print-sheet) :is(#root, #root > *, main) {
+    display: block;
+    max-width: none;
+    min-height: 0;
+    padding: 0;
+  }
+  .print-sheet {
+    print-color-adjust: exact; /* the dots of a list are backgrounds */
+  }
+  .print-sheet :is(p, li, div):not(dl *) {
+    max-width: none;
+  }
+  /* A frame around several entries would be cut open at the end of a page. */
+  .print-sheet ul.border {
+    border: 0;
+  }
+  .print-sheet ul.border > li {
+    padding-inline: 0;
+  }
+  .print-sheet a {
+    display: inline;
+    padding-block: 0;
+    color: inherit;
+    text-decoration: none;
+  }
+  /* A link to an official page is of no use on paper without its address. */
+  .print-sheet a[href^="https://"]::after {
+    content: " " attr(href);
+    overflow-wrap: anywhere;
+  }
+  /* A way to another page of the app: its text is the name of that page. */
+  .print-sheet a[href^="#"]:has(> svg) {
+    display: none;
+  }
+  .print-sheet :is(li, article, dl) {
+    break-inside: avoid;
+  }
+  .print-sheet :is(h2, h3, h4) {
+    break-after: avoid;
+  }
+}

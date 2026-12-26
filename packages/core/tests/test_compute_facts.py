@@ -91,7 +91,14 @@ def test_a_whole_return_from_a_workspace(save):
 def test_an_empty_workspace_asks_and_never_assumes(save):
     result = save({}, {})
     assert {p.kind for p in result.problems} == {"missing"}
-    assert {"us_status", "marital_status", "dependents"} <= open_questions(result)
+    assert {"us_status", "marital_status"} <= open_questions(result)
+    assert "dependents" not in open_questions(result)  # the questionnaire has the list once the marital status is known
+
+
+def test_the_list_of_dependents_is_open_once_the_marital_status_is_known(save):
+    profile, interview = plain()
+    del interview["no_dependents"]
+    assert "dependents" in open_questions(save(profile, interview, W2))
 
 
 def test_everything_open_is_listed_at_once(save):
@@ -204,8 +211,16 @@ def on_the_filing_day(save, profile, interview, today=date(2027, 2, 1)):
     return given.facts.answers.get(WORK), given.facts.answers.get(BENEFIT), WORK in given.offered
 
 
+def test_an_extension_is_a_question_once_the_year_is_over(save):
+    profile, interview = plain_2026()
+    del profile["deductions_and_payments"]["2026"]["extension"]
+    asked = [{p.params.get("question") for p in save(profile, interview, W2, year=2026, today=day).problems if p.code == "question_open"}
+             for day in (date(2026, 12, 31), date(2027, 1, 1))]
+    assert "extension" not in asked[0] and "extension" in asked[1]
+
+
 def test_a_citizen_is_asked_neither(save):
-    assert on_the_filing_day(save, *plain_2026()) == (True, True, True)
+    assert on_the_filing_day(save, *plain_2026()) == (True, True, False)
     # 2025 has no such questions, and nothing is settled there that no form asks.
     given = save(*plain(), W2)
     assert not {WORK, BENEFIT} & set(given.facts.answers) and WORK not in given.offered
@@ -224,21 +239,27 @@ def test_a_green_card_counts_from_its_first_day(save):
     alien(profile, interview, [("H-1B", None, "2020-01-10", None)])
     profile["identity"] |= {"us_person": a(True), "lpr_start": a("2026-06-01")}
     interview["us_status"] = {"taxpayer": "green_card"}
-    assert on_the_filing_day(save, profile, interview) == (True, True, True)
+    assert on_the_filing_day(save, profile, interview) == (True, True, False)
+
+
+ROW = {"name": "K", "relationship": "child", "dob": "2015-05-05", "has_ssn": True, "provenance": TOLD,
+       "is_us_citizen_national_or_resident": True, "only_resident_of_canada_or_mexico": False}
 
 
 # ── filing status ────────────────────────────────────────────────────────────
 @pytest.mark.parametrize("household,status,open_", [
-    ({"marital_status": a("unmarried")}, None, "home_for_relative"),
-    ({"marital_status": a("unmarried"), "hoh_qualifying_person": a(True)}, "head_of_household", None),
+    ({"marital_status": a("unmarried")}, "single", None),  # nobody on the list: nothing to ask
+    # The questionnaire's yes from before 2026-12-25 was to a part of the test. With nobody on the list it opens nothing.
+    ({"marital_status": a("unmarried"), "hoh_qualifying_person": a(True)}, "single", None),
     ({"marital_status": a("unmarried"), "hoh_qualifying_person": a(True), "filing_status": a("single")}, "single", None),
     ({"marital_status": a("married")}, None, "filing_status"),
     ({"marital_status": a("married"), "filing_status": a("married_filing_separately")}, "married_filing_separately", None),
     ({"marital_status": a("widowed")}, None, "spouse_death_year"),
     ({"marital_status": a("widowed"), "spouse_death_year": a(2025)}, None, "filing_status"),  # married for the whole year
-    ({"marital_status": a("widowed"), "spouse_death_year": a(2023)}, None, "home_for_child"),
+    ({"marital_status": a("widowed"), "spouse_death_year": a(2026)}, None, "filing_status"),  # i1040 (2025), p. 12
+    ({"marital_status": a("widowed"), "spouse_death_year": a(2023)}, "single", None),
     ({"marital_status": a("widowed"), "spouse_death_year": a(2023), "maintained_home_for_dependent_child": a(True)},
-     "qualifying_surviving_spouse", None),
+     "single", None),
     ({"marital_status": a("widowed"), "spouse_death_year": a(2022)}, "single", None),  # the two years are over
     ({"marital_status": a("unmarried"), "hoh_qualifying_person": a(False), "filing_status": a("married_filing_jointly")},
      None, None),
@@ -259,10 +280,11 @@ def test_filing_status(save, household, status, open_, only_resident_w2):
 
 @pytest.mark.parametrize("household, joint, resident, abroad", [
     # Pub. 519 (2025) p. 37: "You cannot file as head of household if you are a nonresident alien at any time during the tax year."
-    ({"marital_status": a("unmarried")}, None, "home_for_relative", ("single",)),
+    ({"marital_status": a("unmarried")}, None, ("single",), ("single",)),
     ({"marital_status": a("unmarried"), "hoh_qualifying_person": a(True)}, None, ("head_of_household",), ("single",)),
-    ({"marital_status": a("married")}, "not_open", ("married_filing_separately", "head_of_household"), ("married_filing_separately",)),
-    ({"marital_status": a("married")}, "needs_choice", ("married_filing_jointly", "married_filing_separately", "head_of_household"),
+    ({"marital_status": a("married")}, "not_open", ("married_filing_separately",), ("married_filing_separately",)),
+    ({"marital_status": a("married"), "dependents": [ROW]}, "needs_choice",
+     ("married_filing_jointly", "married_filing_separately", "head_of_household"),
      ("married_filing_jointly", "married_filing_separately")),
     # Form 1040-NR has a box for a qualifying surviving spouse.
     ({"marital_status": a("widowed"), "spouse_death_year": a(2023), "maintained_home_for_dependent_child": a(True)}, None,
@@ -274,6 +296,20 @@ def test_nobody_who_was_a_nonresident_is_head_of_household(household, joint, res
     assert allowed_statuses(profile, 2025, joint) == resident and allowed_statuses(profile, 2025, joint, True) == abroad
 
 
+@pytest.mark.parametrize("relationship,status", [
+    ("child", "qualifying_surviving_spouse"), ("stepchild", "qualifying_surviving_spouse"), ("Daughter", "qualifying_surviving_spouse"),
+    ("foster_child", "head_of_household"), ("grandchild", "head_of_household"),
+])
+def test_a_yes_about_the_home_of_a_foster_child_makes_no_surviving_spouse(relationship, status):
+    # "A child or stepchild (not a foster child)": Pub. 501 (2025), p. 11; IRC 2(a)(1)(B)(i). Another program wrote this profile.
+    profile = Profile.model_validate({**plain()[0], "household": {
+        "marital_status": a("widowed"), "spouse_death_year": a(2024), "maintained_home_for_dependent_child": a(True),
+        "dependents": [{**ROW, "relationship": relationship, "dob": "2016-05-05"}]}})
+    said = {"dependent_1.lived_with_you": True, "dependent_1.placed_by_agency": True, "dependent_1.can_be_claimed": True,
+            "taxpayer.paid_home_cost": True}
+    assert allowed_statuses(profile, 2025, answers=said) == (status,)
+
+
 def test_a_nonresidents_status_needs_no_answer_about_a_home(save):
     profile, interview = plain()
     alien(profile, interview, [("F-1", "student", "2022-08-15", None)], entry="2022-08-15")
@@ -281,7 +317,7 @@ def test_a_nonresidents_status_needs_no_answer_about_a_home(save):
             "marital_status": a("unmarried"), "hoh_qualifying_person": a(True), "filing_status": a("head_of_household")}):
         profile["household"] = household
         result = save(profile, interview, W2)
-        assert not {"home_for_relative", "filing_status"} & open_questions(result)
+        assert not {"paid_home_cost", "filing_status"} & open_questions(result)
         assert "facts_contradict" not in {p.code for p in result.problems}
 
 
@@ -321,10 +357,38 @@ def test_on_what_terms_a_couple_can_file_jointly(save, mine, theirs, terms):
     own, problems, _ = residence.settle(model, interview, 2025, TODAY)
     assert problems == []
     assert residence.joint_return(own, residence.spouse_residency(model, interview, 2025), None) == terms
-    # What is not open is not offered, and a joint status that was already chosen has to be looked at again.
+    # What is not open is not offered. Where one status is left the return has it, and says why it is not the joint one.
     profile["household"]["filing_status"] = a("married_filing_jointly")
-    found = [(c, p.get("questions")) for _, c, p in said(save(profile, interview, W2)) if c == "facts_contradict"]
-    assert found == ([("facts_contradict", ["filing_status", "marital_status"])] if terms == "not_open" else [])
+    result = save(profile, interview, W2)
+    assert not any(p.code == "facts_contradict" for p in result.problems)
+    if terms == "not_open":
+        assert result.statuses == ["married_filing_separately"] and result.facts.filing_status == "married_filing_separately"
+        assert [n.params for n in result.facts.notes if n.code == "joint_return_not_open"] == [{"reasons": ["nobody_a_resident"]}]
+    elif terms == "needs_choice":
+        assert {("joint_choice", "taxpayer"), ("joint_choice", "spouse")} <= {
+            (p.params.get("question"), p.params.get("person")) for p in result.problems}
+
+
+@pytest.mark.parametrize("theirs, status, before, known", [
+    ("never here", "married_filing_separately", None, False),
+    (WORKER, "married_filing_separately", None, True), ("citizen", "married_filing_separately", None, True),
+    ("never here", "married_filing_separately", {"2024": "1040_with_6013_election"}, True),     # still treated as a resident
+])
+def test_a_separate_return_knows_of_a_spouse_who_was_no_resident(save, theirs, status, before, known):
+    profile, interview = couple("citizen", theirs, before)
+    if theirs == "citizen":
+        interview["us_status"]["spouse"] = "citizen"
+    profile["household"]["filing_status"] = a(status)
+    interview["return_answers"] |= {"taxpayer.spouse_itemizes": False, "taxpayer.community_property_state": False,
+                                    "taxpayer.spouse_no_income_not_filing": False, "taxpayer.treaty_residence_abroad": False,
+                                    **{f"{p}.{q}": said for p in ("taxpayer", "spouse") for q, said in (
+                                        ("foreign_pay", 0), ("other_foreign_income", False))}}
+    result = save(profile, interview, W2)
+    if before:  # another program recorded the choice; whether it still holds is for the couple to say
+        assert [p.params["question"] for p in result.problems] == ["earlier_joint_choice"]
+        interview["return_answers"]["taxpayer.earlier_joint_choice"] = "g_in_force"
+        result = save(profile, interview)
+    assert result.problems == [] and result.facts.answers.get("spouse.resident_all_year") is known
 
 
 def test_the_first_year_choice_can_open_a_joint_return():
@@ -356,12 +420,13 @@ def test_the_choice_to_be_treated_as_residents_goes_on(mine, theirs, before, goe
     assert residence.choice_continues(model, interview, 2025, own) is goes_on
     # The person's own residency stays known: it decides about Social Security and Medicare tax (IRC 3121(b)(19)).
     assert own.status == ("nonresident" if mine == STUDENT else "resident")
-    assert [p.code for p in problems] == (["section_6013_election_not_covered"] if goes_on and mine == STUDENT else [])
+    assert problems == []
 
 
-def test_no_return_is_computed_under_a_choice_that_goes_on(save):
-    assert "section_6013_election_not_covered" in {c for _, c, _ in said(save(*couple(STUDENT, "citizen", {"2024": CHOICE}), W2))}
-    assert "section_6013_election_not_covered" not in {c for _, c, _ in said(save(*couple(STUDENT, "citizen"), W2))}
+def test_a_recorded_choice_is_asked_about_and_never_taken_for_granted(save):
+    def asked(before):
+        return "earlier_joint_choice" in {p.params.get("question") for p in save(*couple(STUDENT, "citizen", before), W2).problems}
+    assert asked({"2024": CHOICE}) and not asked(None)
 
 
 def test_the_day_the_next_years_test_was_met():
@@ -532,3 +597,12 @@ def test_nothing_is_written_and_no_answer_is_repeated(save, tmp_path):
     assert facts_from_workspace(ws, today=TODAY) == result
     assert before == {p: p.read_bytes() for p in tmp_path.rglob("*") if p.is_file()}
     assert "PRIVATE" not in json.dumps(result.model_dump(mode="json"))
+
+
+@pytest.mark.parametrize(("words", "sold"), [("none", False), ("RSUs sold in May", True)])
+def test_employer_stock_told_in_words_answers_the_question(save, words, sold):
+    # Another program keeps it in words: which sales, or "none".
+    profile, interview = plain()
+    profile["deductions_and_payments"]["2025"]["employer_stock_sales"] = a(words)
+    result = save(profile, interview, W2)
+    assert result.problems == [] and result.facts.answers["taxpayer.sold_employer_stock"] is sold

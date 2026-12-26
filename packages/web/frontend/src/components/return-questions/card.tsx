@@ -2,7 +2,7 @@ import { CircleAlert, CircleCheck } from "lucide-react";
 import { useId, type ReactNode } from "react";
 import type { Words } from "@/components/checkup/words";
 import { Sources } from "@/components/common";
-import { Choices, DateInput, Field, MoneyInput, More, Problem } from "@/components/fields";
+import { Choices, CountrySelect, DateInput, Field, MoneyInput, More, Problem } from "@/components/fields";
 import { ConflictNote, questionAnchor, UnknownNote } from "@/components/interview/question-card";
 import { ItemList } from "@/components/return-questions/item-list";
 import { Badge } from "@/components/ui/badge";
@@ -10,10 +10,11 @@ import { Button } from "@/components/ui/button";
 import { keyOr, useI18n, type MessageKey, type Params } from "@/i18n";
 import type { ApiError, ReturnQuestion, ReturnQuestions } from "@/lib/api";
 import { useCardFocus } from "@/lib/card-focus";
+import { today } from "@/lib/days";
 import { formatDate, formatMoney } from "@/lib/format";
 import { keyOf, type AnswerStore } from "@/lib/interview-store";
-import { countries } from "@/lib/places";
-import { amountProblem, isElection, isReadable, type AmountsDraft, type ItemsDraft } from "@/lib/return-questions";
+import { countries, countryName } from "@/lib/places";
+import { amountProblem, canSkip, isElection, isReadable, type AmountsDraft, type ItemsDraft } from "@/lib/return-questions";
 import { noteText, type T } from "@/lib/text";
 
 type Store = AnswerStore<ReturnQuestion, ReturnQuestions>;
@@ -32,9 +33,15 @@ export function sayQuestion(t: T, words: Words, q: ReturnQuestion) {
     ...(q.year !== undefined && { from_year: q.year }),
     ...(q.documents[0] !== undefined && { document: words.paper(q.documents[0]) }),
     ...(q.documents[1] !== undefined && { other: words.paper(q.documents[1]) }),
+    ...(q.amount !== undefined && { limit: formatMoney(q.amount) }),
   };
+  // Some things are asked otherwise while the year is running, and some rules are others from 2026 on.
   const keyFor = (part: string): MessageKey | undefined => {
-    const key = keyOr(`q.${q.id}.${part}${whose}`, keyOr(`q.${q.id}.${part}`, "q.other.prompt"));
+    const base = `q.${q.id}.${part}`;
+    const running = today() <= `${words.year}-12-31`;
+    const plain = [...(q.variant ? [`${base}.${q.variant}${whose}`, `${base}.${q.variant}`] : []), base + whose, base]
+      .flatMap((key) => [...(running ? [`${key}.running`] : []), ...(words.year >= 2026 ? [`${key}.from_2026`] : []), key]);
+    const key = plain.map((one) => keyOr(one, "q.other.prompt")).find((one) => one !== "q.other.prompt") ?? "q.other.prompt";
     return key === "q.other.prompt" ? undefined : key;
   };
   const say = (part: string): string | undefined => {
@@ -100,9 +107,9 @@ export function ReturnQuestionCard({
     >
       <div className="flex items-start justify-between gap-3">
         <h3 id={`${id}-prompt`} className="text-lead font-semibold">
-          {["money", "date"].includes(question.control) && question.state !== "unknown" ? <label htmlFor={`${id}-control`}>{prompt}</label> : prompt}
+          {["money", "date", "country"].includes(question.control) && question.state !== "unknown" ? <label htmlFor={`${id}-control`}>{prompt}</label> : prompt}
         </h3>
-        {question.optional && question.state === "open" && !editing && <Badge className="mt-1">{t("questions.can_skip")}</Badge>}
+        {canSkip(question) && question.state === "open" && !editing && <Badge className="mt-1">{t("questions.can_skip")}</Badge>}
         {question.state === "answered" && !editing && (
           <Badge className="mt-1 gap-1">
             <CircleCheck aria-hidden="true" className="size-3.5 text-accent" />
@@ -146,7 +153,7 @@ export function ReturnQuestionCard({
 
       <div className="mt-4">
         {question.state === "unknown" && !editing ? (
-          <UnknownNote onAnswer={() => store.mark(question, "clear")} />
+          <UnknownNote onAnswer={() => store.mark(question, "clear")}>{say("unknown")}</UnknownNote>
         ) : (
           <ControlFor
             question={question}
@@ -202,6 +209,8 @@ export function describe(t: T, locale: string, { control, state, value }: Return
       return formatMoney(String(value));
     case "date":
       return formatDate(String(value), locale);
+    case "country":
+      return countryName(locale, value);
     case "items":
       return (value as string[]).length === 0 ? t("questions.none_of_these") : (value as string[]).map(option).join(t("answer.separator"));
     case "amounts": {
@@ -243,6 +252,7 @@ function ControlFor({
         <Choices
           inline
           labelledBy={labelledBy}
+          describedBy={about["aria-describedby"]}
           value={draft === null ? null : draft ? "yes" : "no"}
           onPick={(value) => onChange(value === "yes", true)}
           options={[
@@ -255,6 +265,7 @@ function ControlFor({
       return (
         <Choices
           labelledBy={labelledBy}
+          describedBy={about["aria-describedby"]}
           value={(draft as string) || null}
           onPick={(value) => onChange(value, true)}
           options={question.options.map((code) => ({ value: code, text: option(code), hint: hint(code) }))}
@@ -272,6 +283,8 @@ function ControlFor({
           <DateInput id={inputId} value={draft as string} onValue={(typed) => onChange(typed)} {...about} />
         </span>
       );
+    case "country":
+      return <CountrySelect id={inputId} value={draft as string} onChange={(event) => onChange(event.target.value, true)} className="max-w-96" {...about} />;
     case "items": {
       const items = draft as ItemsDraft;
       return (

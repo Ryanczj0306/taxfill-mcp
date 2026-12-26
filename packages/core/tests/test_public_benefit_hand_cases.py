@@ -106,9 +106,12 @@ def _income(case: dict) -> IncomeSnapshot:
     me, *spouse = own
     if "itemized_deductions" in answers:       # "state income tax 500 (Schedule A (Form 1040-NR))"
         me["itemized_deductions"] = int(re.search(r"\d+", answers["itemized_deductions"])[0])
+    if case["facts"]["filing_status"] == "married filing separately" and answers["spouse_itemizes_separately"] is False:
+        spouse = [{"wages": 1}]                # the other spouse files a return too, with the standard deduction
     valid = [not p["ssn"].startswith("none") for p in _filers(case)]
+    me["treaty_exempt_income"] = 0             # no file has pay that a treaty leaves untaxed
     return IncomeSnapshot(**me, estimated_payments=answers["estimated_tax_paid"], education_ssn_taxpayer=valid[0],
-                          education_ssn_spouse=valid[1] if spouse else None, spouse=spouse[0] if spouse else None)
+                          education_ssn_spouse=valid[1] if valid[1:] else None, spouse=IncomeSnapshot(**spouse[0]) if spouse else None)
 
 
 def _person(facts: dict, fact: Fact | None, year: int) -> dict[str, Any]:
@@ -140,7 +143,8 @@ def _profile(case: dict, *facts: Fact | None) -> Profile:
         household=Household(
             marital_status=_ans("married" if status.startswith("married") else "unmarried"), filing_status=_ans(status),
             hoh_qualifying_person=_ans(True) if status == "head_of_household" else None,
-            dependents=[Dependent(name=p["name"], relationship="child", dob=p["born"], has_ssn=True, provenance=US)
+            dependents=[Dependent(name=p["name"], relationship="child", dob=p["born"], has_ssn=True, provenance=US,
+                                  lived_with_you=True, full_time_student="full-time" in p["relationship"])
                         for p in case["facts"]["people"] if "relationship" in p],
             spouse=Spouse(**filers[1]) if len(filers) > 1 else None),
         identity=Identity(**filers[0], citizenship_country=_ans(country[1] if country else "Honduras") if facts[0] else None),
@@ -184,9 +188,7 @@ def _amounts(name: str) -> tuple[int, int]:
     sure, full = (_money(by_status["not_recorded"][k]) for k in ("count_on", "at_most"))
     assert (sure, full) == tuple(
         _money(by_status[k]) for k in ("all_recorded_as_not_qualified", "citizen_national_or_qualified_alien"))
-    # r23: Anil, 19 and a student, is a second child for the earned income credit: 5,182 for two, 2,807 for one. The
-    # estimate counts children under 19 only, and says so.
-    return sure, full - (5_182 - 2_807 if name == "r23" else 0)
+    return sure, full
 
 
 @pytest.mark.parametrize("name", RETURNS)
@@ -213,7 +215,6 @@ def test_a_hand_case_pays_what_each_status_allows(name):
         if got != figures[answer] or len(named) != (sure != full and answer not in ("yes", "no")):
             wrong[facts] = (got, figures[answer], named)
     assert not wrong, f"{len(wrong)} of {len(everyone)}: {list(wrong.items())[:6]}"
-    assert name != "r23" or any("this estimate counts children under 19 only" in a for a in est.assumptions)
 
 
 # The filers' own status where it is not H-1B, from each file's status_when_filing.

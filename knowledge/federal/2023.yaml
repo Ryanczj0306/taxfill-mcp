@@ -645,6 +645,23 @@ credits:
       phaseout_from: unrounded_maximum
       verified: "10080 cells, Instructions for Form 1040 (2023), 2026-09-27"
       source_url: "https://www.irs.gov/pub/irs-prior/i1040gi--2023.pdf"
+  # The tax on a young person's investment income and the standard deduction of someone another person can claim (read
+  # 2026-12-23).
+  child_unearned_income:
+    citation:
+      source: "Instructions for Form 1040 (2023), Line 16, Form 8615, p. 33: 'You had more than $2,500 of unearned income'"
+      url: "https://www.irs.gov/pub/irs-prior/i1040gi--2023.pdf"
+    over: 2500
+  dependent_standard_deduction:
+    citation:
+      source: >-
+        Rev. Proc. 2022-38, sec. 3.15(2), p. 13: "the greater of (1) $1,250, or (2) the sum of $400 and the
+        individual's earned income"; Instructions for Form 1040 (2023), Standard Deduction Worksheet for Dependents,
+        Line 12, p. 34 ("Is your earned income more than $850?"), and not more than the amount for the filing
+        status
+      url: "https://www.irs.gov/pub/irs-drop/rp-22-38.pdf"
+    least: 1250
+    added_to_earned_income: 400
 
 # Enacted-law deltas relevant to TY2023 with final IRS guidance. None require a
 # lookup-path placeholder for 2023 (figures above are final and cited); the

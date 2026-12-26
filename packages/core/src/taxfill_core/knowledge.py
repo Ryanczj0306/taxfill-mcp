@@ -19,6 +19,7 @@ every failure tells the pack author exactly what to fix.
 
 from __future__ import annotations
 
+import pickle
 import re
 from collections.abc import Mapping
 from datetime import date
@@ -2748,6 +2749,13 @@ class KnowledgePack(BaseModel):
         return self
 
 
+@lru_cache(maxsize=16)
+def _parsed(path: Path, mtime_ns: int, size: int) -> bytes:
+    """One version of a pack's file, parsed. An estimate loads the same pack for every reading of its range, and the parsing is
+    nearly all of the time. As bytes, so that every caller gets a pack of its own."""
+    return pickle.dumps(read_yaml(path))
+
+
 def load_knowledge(
     jurisdiction: str,
     year: int,
@@ -2788,7 +2796,8 @@ def load_knowledge(
             f"knowledge/sources.yaml (irs.gov only) and cite each block — never fill a line whose authority "
             f"you cannot cite."
         )
-    raw = read_yaml(path)
+    stat = path.stat()
+    raw = pickle.loads(_parsed(path, stat.st_mtime_ns, stat.st_size))
     if not isinstance(raw, dict):
         raise ValueError(
             f"{display_path(path, base)}: a knowledge pack must be a YAML mapping (key: value pairs), got "
@@ -2822,23 +2831,22 @@ def provisional_marker(
     FEDERAL year's marker (JS7a, 2026-12-22). A TY2026 state pack is read off the state's own final documents and is
     still not ready to file while the federal 2026 pack is planning-only.
     """
-    if jurisdiction != "federal":
-        base = Path(base_dir) if base_dir is not None else _repo_knowledge_dir()
-        try:
-            stat = (base / "federal" / f"{year}.yaml").stat()
-        except OSError:
-            return None
-        return _federal_marker(str(base), year, stat.st_mtime_ns, stat.st_size)
+    base = Path(base_dir) if base_dir is not None else _repo_knowledge_dir()
     try:
-        return load_knowledge(jurisdiction, year, base_dir=base_dir).provisional
-    except (FileNotFoundError, ValueError):
+        stat = (base / "federal" / f"{year}.yaml").stat()
+    except OSError:
         return None
+    return _federal_marker(str(base), year, stat.st_mtime_ns, stat.st_size)
 
 
 @lru_cache(maxsize=32)
 def _federal_marker(base: str, year: int, mtime_ns: int, size: int) -> Provisional | None:
-    """The federal year's marker, cached per file version: state_tax asks for it on every call."""
-    return provisional_marker("federal", year, base_dir=base)
+    """The federal year's marker, cached per file version: state_tax asks for it on every call, and to fill and verify a
+    form asks three times."""
+    try:
+        return load_knowledge("federal", year, base_dir=base).provisional
+    except (FileNotFoundError, ValueError):
+        return None
 
 
 def state_planning_note(year: int, base_dir: str | Path | None = None) -> str | None:

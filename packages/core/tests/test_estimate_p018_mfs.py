@@ -63,7 +63,7 @@ def _f1_timeline() -> Immigration:
 
 
 def _citizen_spouse() -> Spouse:
-    return Spouse(us_person=_ans(True))
+    return Spouse(us_person=_ans(True), dob=_ans(date(1990, 6, 1)))
 
 
 def _h1b_resident_spouse() -> Spouse:
@@ -87,7 +87,7 @@ def _nra_taxpayer(status: str | None, *, election: bool | None, spouse: Spouse |
         household=Household(
             marital_status=_ans("married"), filing_status=_ans(status) if status else None, spouse=spouse,
         ),
-        identity=Identity(us_person=_ans(False)),
+        identity=Identity(us_person=_ans(False), dob=_ans(date(1990, 6, 1))),
         immigration=_f1_timeline(),
         residency_facts=_f1_student_facts(**extra),
     )
@@ -130,7 +130,8 @@ def test_p018_a_recorded_6013g_election_on_a_confirmed_mfs_status_taxes_the_depo
     assert state.election and not state.implied and state.kind == "g"   # a nonresident all year + a citizen
     assert state.own_classification == "nonresident"                    # the facts, without the election
     est = estimate_refund(profile, YEAR, IncomeSnapshot(**_TP_INCOME))
-    assert est.low == est.high == est.point                             # one confirmed status
+    assert est.high == est.point                                        # one confirmed status
+    assert est.low == _nonresident_return(40_000, 900, 3_000, MFS)      # no standard deduction if the spouse itemizes
     assert _deposit_line(est) is None
     labels = _labels(est)
     assert labels["Total income"] == 40_900                             # the $900 is IN income

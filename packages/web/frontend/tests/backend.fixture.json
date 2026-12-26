@@ -222,20 +222,6 @@
    "options": []
   },
   {
-   "id": "home_for_child",
-   "person": "taxpayer",
-   "step": "household",
-   "control": "yes_no",
-   "options": []
-  },
-  {
-   "id": "home_for_relative",
-   "person": "taxpayer",
-   "step": "household",
-   "control": "yes_no",
-   "options": []
-  },
-  {
    "id": "dependents",
    "person": "taxpayer",
    "step": "household",
@@ -392,33 +378,6 @@
   },
   {
    "id": "hsa_coverage",
-   "person": "taxpayer",
-   "step": "documents",
-   "control": "text",
-   "options": [
-    "none"
-   ]
-  },
-  {
-   "id": "ira_basis",
-   "person": "taxpayer",
-   "step": "documents",
-   "control": "text",
-   "options": [
-    "none"
-   ]
-  },
-  {
-   "id": "employer_stock_sales",
-   "person": "taxpayer",
-   "step": "documents",
-   "control": "text",
-   "options": [
-    "none"
-   ]
-  },
-  {
-   "id": "dividend_boxes",
    "person": "taxpayer",
    "step": "documents",
    "control": "text",
@@ -782,9 +741,6 @@
   "first_year_choice_possible",
   "first_year_choice_waits",
   "first_year_choice_not_open",
-  "election_6013g_possible",
-  "election_6013h_possible",
-  "election_6013_possible",
   "section_6013_election_recorded",
   "section_6013_election_continues",
   "other_rule_applies",
@@ -850,12 +806,14 @@
   "trips_not_answered",
   "trips_overlap",
   "unknown_box",
+  "us_status_split",
   "year_not_over",
   "year_not_started"
  ],
  "errors": [
   "answered_elsewhere",
   "answers_damaged",
+  "app_moved",
   "bad_request",
   "blank_unavailable",
   "body_too_large",
@@ -863,17 +821,20 @@
   "filed_damaged",
   "first_day_does_not_fit",
   "folder_is_link",
-  "internal",
+  "goal_not_available",
   "invalid_request",
   "kind_not_available",
   "looks_like_tax_id",
   "method_not_allowed",
   "newer_schema",
   "not_found",
+  "nothing_to_export",
   "open_period_not_last",
   "pdf_too_large",
   "periods_overlap",
   "question_not_available",
+  "review_damaged",
+  "sheet_not_found",
   "storage_unavailable",
   "token_invalid",
   "too_busy",

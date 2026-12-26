@@ -1,12 +1,12 @@
-import { act, render, screen, waitFor, within } from "@testing-library/react";
+import { act, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { beforeEach, expect, test, vi } from "vitest";
 import { App } from "../src/app";
 import { en } from "../src/i18n/en";
 import { EXCEPTIONS } from "../src/components/interview/presence-editor";
 import { zh } from "../src/i18n/zh";
-import type { DocumentList, ReturnRow } from "../src/lib/api";
-import { checklist } from "../src/lib/paper";
+import type { DocumentList, JointChoice, ReturnRow } from "../src/lib/api";
+import { checklist, type Expected } from "../src/lib/paper";
 import { openSession } from "../src/lib/session";
 import backend from "./backend.fixture.json";
 import { ROUTES } from "./fake-filed";
@@ -21,7 +21,7 @@ let sent: { method: string; path: string; body: { state?: string; value?: unknow
 
 beforeEach(() => {
   fake = new FakeReturn();
-  rows = [{ id: "r_1", year: 2025, return_id: "checkup-1", kind: "checkup", stage: "empty", documents: 0, updated: null }];
+  rows = [{ id: "r_1", year: 2025, return_id: "checkup-1", kind: "checkup", stage: "empty", exported: null, outdated: false, documents: 0, updated: null }];
   language = "en";
   checkup = false;
   sent = [];
@@ -54,7 +54,7 @@ test("the overview names one next step, which moves on with the work", async () 
   const action = async (name: string) => expect((await screen.findAllByRole("link", { name }))[0]).toBeVisible();
   await action(en["return.next.identity.action"]);
   expect(screen.getByText(en["return.identity.todo"])).toBeVisible();
-  expect(screen.getByText(en["return.calculation.body"])).toBeVisible();
+  expect(screen.getByText("TaxFill has no figures for 2025 in this version. No amount on this page is a result.")).toBeVisible();
 
   fake.write("taxpayer.us_status", "citizen");
   go("/returns");
@@ -115,6 +115,17 @@ test("I don't know is kept, and can be taken back", async () => {
   await within(question).findByRole("radio", { name: /Neither/ });
   await waitFor(() => expect(question).toHaveFocus());
   expect(sent.at(-1)!.body.state).toBe("clear");
+});
+
+test("choosing that there were trips leaves the focus on the choice", async () => {
+  fake = studentReturn();
+  fake.write("taxpayer.presence", { trips: [], no_trips: true, day_counts: {} });
+  await open("/returns/r_1/identity/presence");
+  const days = within(await card(en["q.presence.prompt"].replace("{year}", "2025")));
+  const left = days.getByRole("radio", { name: new RegExp(`^${en["presence.left"]}`) });
+  await userEvent.click(left);
+  expect(await days.findByLabelText(en["presence.left_on"])).toBeVisible();
+  expect(left).toHaveFocus();
 });
 
 test("removing a row leaves the focus where its editor puts it", async () => {
@@ -201,20 +212,28 @@ test("once married is said, the way to the spouse's visa stands right there", as
 
 test("the W-2 is the first paper to look for, whoever it is", () => {
   const list = (required: DocumentList["required"], kinds: string[] = []) =>
-    checklist({ documents: kinds.map((kind) => ({ ...studentReturn().documents[0]!, kind })), required }).map((r) => `${r.kind} ${r.status}`);
+    checklist({ documents: kinds.map((kind) => ({ ...studentReturn().documents[0]!, kind })), required, replaced: [], not_covered: [] }).map((r) => `${r.kind} ${r.status}`);
   const student = (["passport_id_page", "I-94", "W-2", "1098-T"] as const).map((kind) => ({ kind, status: "missing" as const }));
   expect(list(student)).toEqual(["W-2 missing", "passport_id_page missing", "I-94 missing", "1098-T missing"]);
   expect(list([])).toEqual(["W-2 missing"]);
   // A school reports a scholarship, and pay that a treaty exempts, on a form of its own.
-  expect(checklist({ documents: [], required: student }, true).map((r) => r.kind)).toEqual(["W-2", "1042-S", "passport_id_page", "I-94", "1098-T"]);
+  const papers = (expected: Expected) => checklist({ documents: [], required: student, replaced: [], not_covered: [] }, expected).map((r) => r.kind);
+  expect(papers({ student: true })).toEqual(["W-2", "1042-S", "passport_id_page", "I-94", "1098-T"]);
+  expect(papers({ student: true, idle: true })).toEqual(["1042-S", "passport_id_page", "I-94", "1098-T"]);
   expect(list([{ kind: "1095-A", status: "not_applicable" }], ["W-2"])).toEqual(["W-2 have"]);
 });
 
+/** Two residents at the end of the year, one of them only since July. */
+const joint: JointChoice = {
+  state: "open", reasons: [], earlier: false, made: false, statement_open: false, extend_by: "2026-04-15", family_alone: [],
+  options: [{ section: "h", first_year_choices: [], names: ["taxpayer"], met: true, day: null }],
+};
 const dual = {
   status: "dual_status", return_form: "dual_status", definitive: true, supported: false,
-  reason_codes: ["dual_status_year", "first_year_choice_waits", "election_6013h_possible", "a_new_reason"],
+  reason_codes: ["dual_status_year", "first_year_choice_waits", "a_new_reason"],
   facts: { year: 2025, residency_starting_date: "2025-07-01" },
   limits: { tax_year: 2025, within: false, outside: ["documents", "a_new_limit"], inputs_open: 0 },
+  joint,
 };
 
 test("a split year, its limits and the choices are explained, and nothing is chosen", async () => {
@@ -225,7 +244,7 @@ test("a split year, its limits and the choices are explained, and nothing is cho
   await heading(en["step.result"]);
   for (const text of [
     "2025 splits into two parts", "Tax residency would start on Jul 1, 2025", en["limits.documents"], en["limits.other"],
-    en["choice.section_6013.title"], en["choice.first_year_choice.title"], en["choice.yours"], "depends on the days in 2026",
+    en["joint.title"], en["joint.means.liable"], en["joint.means.h"].replace("{year}", "2025"), en["choice.first_year_choice.title"], en["choice.yours"], "depends on the days in 2026",
     "Code: a_new_reason",
   ]) expect(main).toHaveTextContent(text);
   expect(within(main).queryAllByRole("radio")).toEqual([]);
@@ -268,6 +287,33 @@ test("a new W-2: whose it is, unclear amounts and refused text are said before a
   await heading("Edit W-2");
   expect(sent.at(-1)!.body).toMatchObject({ kind: "W-2", owner: "spouse", boxes: { "1": "68000.00" } });
   expect(await screen.findByText(en["doc.box_missing"])).toBeVisible(); // box 2
+});
+
+test("the days of a pay stub are picked as days, and one of another year is pointed out", async () => {
+  fake.handle("POST", "/documents", { kind: "paystub", owner: "taxpayer", payer: "Example LLC", boxes: { pay_date: "2024-12-27" } });
+  fake.documents[0]!.checks = [{ code: "year_unusual", boxes: ["pay_date"], params: {} } as never];
+  await open(`/returns/r_1/documents/${fake.documents[0]!.id}`);
+  const day = await screen.findByLabelText(new RegExp(`^${en["paystub.pay_date"]}`));
+  expect(day).toHaveAttribute("type", "date");
+  expect(day).toHaveValue("2024-12-27");
+  expect(screen.getByText(en["doc.other_year"])).toBeVisible();
+  fireEvent.change(day, { target: { value: "2025-12-27" } });
+  expect(screen.queryByText(en["doc.other_year"])).toBeNull();
+});
+
+test("a pay stub that the W-2 has taken the place of says so in the list", async () => {
+  fake.handle("POST", "/documents", { kind: "paystub", owner: "taxpayer", payer: "Example LLC", boxes: { pay_date: "2025-11-28" } });
+  const handle = fake.handle.bind(fake);
+  fake.handle = (method, rest, body) => {
+    const reply = handle(method, rest, body);
+    if (method === "GET" && rest === "/documents") {
+      const list = reply!.body as { documents: { id: string }[]; replaced: string[] };
+      return { status: 200, body: { ...list, replaced: list.documents.slice(0, 1).map((d) => d.id) } };
+    }
+    return reply;
+  };
+  await open("/returns/r_1/documents");
+  expect(await screen.findByText(en["doc.replaced"])).toBeVisible();
 });
 
 test("a check stands beside its box until the box changes; a conflict keeps what is typed", async () => {
@@ -375,7 +421,7 @@ test("a checkup whose Form 1040-NR was sent does not offer the First-Year Choice
   expect(screen.queryByText(en["choice.first_year_choice.title"])).toBeNull();
   expect(screen.queryByRole("link", { name: "See or enter the days in 2026" })).toBeNull();
   // What the two could choose together is another matter.
-  expect(main()).toHaveTextContent(en["choice.section_6013.title"]);
+  expect(main()).toHaveTextContent(en["joint.title"]);
 });
 
 test("a page done for oneself is left for what it asks about the spouse, further down", async () => {
@@ -608,17 +654,31 @@ test("the longest name of an earlier form is also written out below its list", a
   expect(list).not.toHaveAccessibleDescription();
 });
 
-test("a question can come in other words: code W on an entered W-2, a year that is still running", async () => {
-  const asked = { step: "documents", control: "text", state: "open", value: null, needed: true, options: ["none"], person: "taxpayer" };
+test("an old answer about a dependent that was split in two is asked again, and the choice is written out below its list", async () => {
+  fake.write("taxpayer.dependents", [{ name: "Ana Example", us_status: null }, { name: "Leo Example", us_status: null }]);
+  const real = fake.interview.bind(fake);
+  fake.interview = () => {
+    const now = real();
+    now.questions.find((q) => q.id === "dependents")!.notes = [{ code: "us_status_split", params: { row: 1 } }];
+    return now;
+  };
+  await open("/returns/r_1/identity/household");
+  const [ana, leo] = await screen.findAllByLabelText(en["dependents.us_status"]);
+  expect(ana).not.toHaveAccessibleDescription(new RegExp(en["code.us_status_split"]));
+  expect(leo).toHaveAccessibleDescription(new RegExp(en["code.us_status_split"]));
+  const name = en["dependents.us_status.us"];
+  await userEvent.selectOptions(leo!, name);
+  expect(leo).toHaveAccessibleDescription(new RegExp(`^Chosen: ${name}`));
+  expect(leo).not.toHaveAccessibleDescription(new RegExp(en["code.us_status_split"]));
+});
+
+test("a question can come in other words, in a year that is still running", async () => {
   const real = fake.interview.bind(fake);
   fake.interview = () => {
     const now = real();
     now.conclusion.facts.year_running = true;
-    return { ...now, questions: [...now.questions, { ...asked, id: "hsa_coverage", variant: "code_w" } as (typeof now.questions)[number]] };
+    return now;
   };
-  await open("/returns/r_1/identity/documents");
-  const hsa = await card(en["q.hsa_coverage.prompt.code_w"]);
-  expect(within(hsa).getByRole("checkbox", { name: "No such plan in 2025" })).toBeVisible();
-  go("/returns/r_1/identity/household");
+  await open("/returns/r_1/identity/household");
   expect(await card("What do you expect your marital status to be on December 31, 2025?")).toBeVisible();
 });

@@ -81,10 +81,13 @@ fields:
     group: line9_limited
   - { line: "9", field: "Page1[0].f1_23[0]", type: money }    # total -> Form 1040-NR line 12a
 relations:
-  # Form-face arithmetic only. The line-1b cap is the unconditional printed $40,400 (the MFS $20,200 and the
-  # $505,000 phase-down cannot branch here — the 2025 pack's caveat). Line 9 is NOT encoded: it is the far-right
-  # sum only when the IRC 68 answer is "No"; on "Yes" it comes from the (unposted) worksheet.
-  - "1b == min(1a, 40400)"
+  # Line 1b: "Enter the smaller of line 1a or $40,400 ($20,200 if married filing separately)". The limit
+  # also goes down above $505,000 ($252,500) of income. A relation cannot read the filing status or
+  # another form, so it holds the upper bound, like line 5e of Schedule A (Form 1040); verify_filing holds
+  # the exact limit (taxfill_core/cross_form.py).
+  # Line 9 is NOT encoded: it is the far-right sum only when the IRC 68 answer is "No"; on "Yes" it comes
+  # from the (unposted) worksheet.
+  - "1b == min(1b, 1a, 40400)"
   - "6 == 4 + 5"                       # "Add lines 4 and 5"
   - "8z == sum(8a..8k)"                # "Add lines 8a through 8k"
 cross_form:

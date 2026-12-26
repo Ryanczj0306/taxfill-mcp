@@ -293,10 +293,7 @@ def test_an_entered_w2_is_not_asked_about_again(client):
     assert answers.question("w2_box14") is None and answers.question("hsa_coverage") is None
     enter(**{"12a": "W 1,200.00"})
     assert answers.question("w2_box14") is None
-    hsa = answers.question("hsa_coverage")
-    assert hsa["needed"] and hsa["variant"] == "code_w"
-    answers.say("hsa_coverage", "January to December, self-only")
-    assert not answers.question("hsa_coverage")["needed"]
+    assert answers.question("hsa_coverage") is None
 
 
 # ── damaged files ────────────────────────────────────────────────────────────

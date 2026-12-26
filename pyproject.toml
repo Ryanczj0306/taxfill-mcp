@@ -19,7 +19,7 @@ dev = [
 ]
 
 [tool.pytest.ini_options]
-testpaths = ["packages/core/tests", "packages/mcp-server/tests", "packages/web/tests"]
+testpaths = ["packages/core/tests", "packages/mcp-server/tests", "packages/web/tests", "desktop/tests/test_locks.py"]
 addopts = "-q"
 markers = [
     "network: needs internet access to download official blank PDFs from .gov URLs (skips gracefully when offline; deselect with -m 'not network')",

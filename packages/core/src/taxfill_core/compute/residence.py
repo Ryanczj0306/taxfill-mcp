@@ -4,30 +4,31 @@
 definitive is no answer, and neither is one that rests on a fact only the questionnaire knows is open: citizen or green
 card, since when, the tax year's own days, a stay that ended before December 31.
 
-A couple can choose to be treated as residents whatever their own residency is (IRC 6013(g) and (h)). The calculator does
-not work on such a return. :func:`joint_return` and :func:`choice_continues` say when a joint return is open and on what
-terms; nobody's choice is ever made here."""
+A couple can choose to be treated as residents whatever their own residency is (IRC 6013(g) and (h)): joint_choice.py.
+:func:`joint_return` and :func:`choice_continues` say it as far as only one of the two is settled; nobody's choice is ever
+made here."""
 from __future__ import annotations
 
+import bisect
 import re
 from collections.abc import Callable, Mapping
-from datetime import date
+from datetime import date, timedelta
 from types import SimpleNamespace
 from typing import Any, Literal
 
 from taxfill_core import first_year_choice, residency, residency_profile
 from taxfill_core.calc import presence_days_by_year
-from taxfill_core.compute.models import Note, Problem, Residency
+from taxfill_core.compute.models import FirstYear, Note, Person, Problem, Residency
 # Private in core: one rule for when an election is in effect, or open to the couple, and for the spouse's own residency.
 from taxfill_core.intake import _classification_from_facts, _election_in_effect, _election_unavailable, _married_for_year
 from taxfill_core.presence import PresenceError, count_presence, presence_years, stays_onward
 from taxfill_core.schemas.profile import Profile, ResidencyFacts
 
 __all__ = ["FirstYearChoice", "JointReturn", "choice_closed_by", "choice_continues", "choice_left", "choice_sent",
-           "joint_return", "settle", "spouse_residency"]
+           "death_year", "first_year", "joint_return", "resident_last_year", "settle", "spouse_residency", "spouse_us_person"]
 
 Interview = Mapping[str, Any]
-JointReturn = Literal["open", "needs_choice", "not_open"]
+JointReturn = Literal["open", "needs_choice", "chosen", "not_open"]
 FirstYearChoice = Literal["made", "closed", "too_early", "not_open", "not_recorded", "not_made"]
 # The engine's open questions, as the questionnaire names them.
 _ASKED = {
@@ -40,15 +41,15 @@ _ASKED = {
 
 
 class _Open:
-    def __init__(self, unknown: list[str]):
-        self.unknown = unknown
+    def __init__(self, unknown: list[str], who: Person):
+        self.unknown, self.who = unknown, who
         self.problems: list[Problem] = []
 
     def ask(self, question: str, year: int | None = None) -> None:
-        known = f"taxpayer.{question}" not in self.unknown
+        known = f"{self.who}.{question}" not in self.unknown
         found = Problem(
             code="question_open" if known else "question_unknown", kind="missing" if known else "unknown",
-            params={"question": question, "person": "taxpayer", **({} if year is None else {"year": year})})
+            params={"question": question, "person": self.who, **({} if year is None else {"year": year})})
         if found not in self.problems:
             self.problems.append(found)
 
@@ -65,19 +66,32 @@ def _practical_training(period: Any) -> bool:
     return period.sub_status in ("opt", "stem_opt", "cap_gap") or re.search(r"\bOPT\b", period.status.upper()) is not None
 
 
+def _facts_of(profile: Profile, interview: Interview, who: Person) -> tuple[Any, Any, ResidencyFacts | None]:
+    """Who the person is, the visas and the recorded days. The green card date and the citizenship of a spouse are in the
+    questionnaire's answers, not in the profile."""
+    if who == "taxpayer":
+        return profile.identity, profile.immigration, profile.residency_facts
+    spouse = profile.household.spouse if profile.household is not None else None
+    if spouse is None:
+        return None, None, None
+    since = (interview.get("green_card_since") or {}).get("spouse") if _value(spouse.us_person) else None
+    country = (interview.get("return_answers") or {}).get("spouse.country_of_citizenship")
+    return SimpleNamespace(us_person=spouse.us_person, citizenship_country=SimpleNamespace(value=country) if country else None, lpr_start=SimpleNamespace(
+        value=date.fromisoformat(since)) if since else None), spouse.immigration, spouse.residency_facts
+
+
 def settle(
-    profile: Profile, interview: Interview, year: int, today: date,
+    profile: Profile, interview: Interview, year: int, today: date, who: Person = "taxpayer",
 ) -> tuple[Residency | None, list[Problem], list[Note]]:
-    """The taxpayer's residency for ``year``, or the problems that keep it open. One problem comes beside a residency:
-    the section 6013 choice of an earlier year. The return then does not follow the person's own residency, which still
-    decides about Social Security and Medicare tax."""
-    out = _Open(interview.get("unknown") or [])
-    person, imm = profile.identity, profile.immigration
+    """The person's own residency for ``year``, or the problems that keep it open. What a couple chose is not in it
+    (joint_choice.py), but for a choice that another program recorded: which of the two it was, that record does not say."""
+    out = _Open(interview.get("unknown") or [], who)
+    person, imm, recorded = _facts_of(profile, interview, who)
     periods = sorted(imm.visa_timeline, key=lambda p: p.start) if imm is not None else []
     in_year = [p for p in periods if p.start.year <= year and (p.end is None or p.end.year >= year)]
     since = _value(person.lpr_start) if person is not None else None
     us = _value(person.us_person) if person is not None else None
-    chosen = (interview.get("us_status") or {}).get("taxpayer")
+    chosen = (interview.get("us_status") or {}).get(who)
     if _election_in_effect(profile, year):
         out.say("section_6013_election_not_covered")
         return None, out.problems, []
@@ -103,16 +117,13 @@ def settle(
             not residency_profile.green_card_in_year(person, year)):
         return settled(status="resident", citizen=False), [], []
 
-    facts, stays, so_far, onward = _presence(profile, interview, year, today, out)
+    if who == "spouse" and not us and not periods and (interview.get("ever_in_us") or {}).get(who) is False:
+        never = residency.classify([], residency_profile.days_by_year(recorded), year)
+        return settled(status="nonresident", result=never.model_dump(mode="json"), next_year="nonresident"), [], []
+    facts, stays, so_far, onward = _presence(imm, recorded, interview, year, today, out)
     if out.problems:
         return None, out.problems, []
-
-    def classified(following_year_days: int | None = None) -> residency.ClassificationResult | None:
-        return residency_profile.classify_person(
-            imm, facts, year, person=person, stays=stays or None, following_year_days=following_year_days,
-            prior_year_resident=residency_profile.prior_year_resident(profile, year),
-            prior_year_return_form=residency_profile.prior_year_form(profile, year))
-
+    classified = _classifier(profile, who, person, imm, facts, stays, year)
     result, met_on = classified(), None
     if so_far is not None and result is not None and result.classification == "nonresident":
         # The First-Year Choice needs the next year's test. Days still to come cannot undo it once it is met.
@@ -120,7 +131,7 @@ def settle(
         if _choice_open(met):
             result, met_on = met, _met_on(lambda days: _choice_open(classified(days)), stays, year + 1, so_far)
     if result is None:
-        _not_computed(out, profile, interview, facts, year)
+        _not_computed(out, imm, interview, facts, year)
         return None, out.problems, []
     if year not in residency_profile.days_by_year(facts) and not result.is_lawful_permanent_resident:
         out.ask("presence", year)
@@ -149,9 +160,83 @@ def settle(
     found = settled(status=status, starting_date=date.fromisoformat(start) if start and status == "dual_status" else None,
                     result=result.model_dump(mode="json"), next_year_test_met_on=met_on,
                     next_year={"nonresident": _next_year(result, stays, so_far), "dual_status": "resident"}.get(status))
-    if status != "resident" and choice_continues(profile, interview, year, found):
-        out.say("section_6013_election_not_covered")
     return found, out.problems, notes
+
+
+def _classifier(
+    profile: Profile, who: Person, person: Any, imm: Any, facts: ResidencyFacts | None, stays: list[tuple[date, date]], year: int,
+) -> Callable[..., residency.ClassificationResult | None]:
+    """The engine's answer on the person's facts, for so many days in the year after. Only the taxpayer's earlier returns are
+    on record; for a spouse the days of the year before say whether they were a resident then."""
+    before = residency_profile.prior_year_resident(profile, year) if who == "taxpayer" else None
+    form = residency_profile.prior_year_form(profile, year) if who == "taxpayer" else None
+
+    def classified(following_year_days: int | None = None) -> residency.ClassificationResult | None:
+        return residency_profile.classify_person(
+            imm, facts, year, person=person, stays=stays or None, following_year_days=following_year_days,
+            prior_year_resident=before, prior_year_return_form=form)
+
+    if who == "spouse" and (found := classified()) is not None:
+        before = resident_last_year(found.inputs, year)
+    return classified
+
+
+def resident_last_year(given: Mapping[str, Any], year: int) -> bool | None:
+    """Whether either residency test was met for the year before ``year``: recorded, or settled by that year's own days."""
+    before = year - 1
+    if given.get("prior_year_resident") is not None:
+        return given["prior_year_resident"]
+    days = {int(y): n for y, n in given["days_by_year"].items() if int(y) <= before}
+    if given.get("lpr_start") or before not in days:
+        return None
+    if not days[before]:  # the substantial presence test needs 31 days in the year itself
+        return False
+    if not {before - 1, before - 2} <= set(days):
+        return None
+    try:
+        found = residency.classify(given["visa_periods"], days, before, first_us_entry=given.get("first_us_entry"))
+    except ValueError:
+        return None
+    return found.classification != "nonresident" if found.definitive else None
+
+
+def first_year(profile: Profile, interview: Interview, year: int, today: date, own: Residency, who: Person) -> FirstYear | None:
+    """The First-Year Choice of somebody who was a nonresident all year, by the days alone: Pub. 519 (2025) ch. 1, pp. 10-11. None:
+    it is not open, whatever days are still to come. Whether the choice was made for the year before is asked elsewhere.
+
+    "You cannot file Form 1040 or 1040-SR or the statement until you meet the substantial presence test for 2026": the day is
+    counted from the stays on record, and from the day after ``today`` on as if every day were spent here."""
+    if own.status != "nonresident":
+        return None
+    out = _Open([], who)
+    person, imm, recorded = _facts_of(profile, interview, who)
+    facts, stays, so_far, _ = _presence(imm, recorded, interview, year, today, out)
+    if out.problems or not stays or imm is None or not imm.visa_timeline:
+        return None
+    classified = _classifier(profile, who, person, imm, facts, stays, year)
+    most = (date(year + 1, 12, 31) - date(year, 12, 31)).days
+    if not _choice_open(result := classified(most)):
+        return None
+    recorded_days = residency_profile.days_by_year(facts)
+    if so_far is None and year + 1 not in recorded_days and today < date(year + 1, 1, 1):
+        so_far = 0  # that year has not begun
+    counted = recorded_days.get(year + 1, so_far) or 0
+    needed = bisect.bisect_left(range(1, most + 1), True, key=lambda days: _choice_open(classified(days))) + 1
+    met, day = counted >= needed, None
+    if not met and counted + max(0, (date(year + 1, 12, 31) - today).days) < needed:
+        return None  # not with every day that is left of that year either
+    if met:
+        day = _nth_day(stays, year + 1, needed) if so_far is not None else None  # a total alone names no day
+    elif so_far is not None and max(b for _, b in stays) >= today:
+        day = today + timedelta(days=needed - counted)
+    here, last = first_year_choice._presence_ordinals([{"arrive": a, "depart": b} for a, b in stays], year), date(year, 12, 31)
+    exempt = residency._exempt_ordinals(residency._normalize_periods(result.inputs["visa_periods"]), year, result.exempt_years)
+    period, *_ = first_year_choice._windows(here, here - exempt, year)
+    if period is None:
+        return None
+    return FirstYear(start=period.start, end_of_31_days=period.end_of_31_days, present_until=period.continuous_presence_end,
+                     absences_counted=period.absence_days_treated_as_presence, met=met, day=day, days_needed=needed,
+                     days_next_year=counted, counted_to=today if today > last else None)
 
 
 def _next_year(result: residency.ClassificationResult, stays: list[tuple[date, date]], so_far: int | None,
@@ -178,13 +263,13 @@ def _choice_open(result: residency.ClassificationResult | None) -> bool:
 
 def _met_on(open_after: Callable[[int], bool], stays: list[tuple[date, date]], year: int, days: int) -> date | None:
     """The day on which the days in ``year`` were first enough. More days never undo it, so it is found by halves."""
-    first, last = 1, days
-    while first < last:
-        middle = (first + last) // 2
-        first, last = (first, middle) if open_after(middle) else (middle + 1, last)
+    return _nth_day(stays, year, bisect.bisect_left(range(1, days), True, key=open_after) + 1)
+
+
+def _nth_day(stays: list[tuple[date, date]], year: int, n: int) -> date | None:
     jan1, dec31 = date(year, 1, 1), date(year, 12, 31)
     here = sorted({day for a, b in stays for day in range(max(a, jan1).toordinal(), min(b, dec31).toordinal() + 1)})
-    return date.fromordinal(here[first - 1]) if first <= len(here) else None
+    return date.fromordinal(here[n - 1]) if n <= len(here) else None
 
 
 # ── a return that was sent ───────────────────────────────────────────────────
@@ -248,6 +333,20 @@ def choice_left(said: str | None, sent: FirstYearChoice | None) -> str | None:
 
 
 # ── a couple ─────────────────────────────────────────────────────────────────
+def married_for_year(profile: Profile, year: int) -> bool:
+    """Married for the year's return: on December 31, or until the spouse's death in that year (intake's rule), and also
+    somebody whose spouse died after it. Instructions for Form 1040 (2025), p. 12: "if your spouse died in 2026 before filing a
+    return for 2025, you can file a joint return"."""
+    died = death_year(profile)
+    return _married_for_year(profile, year) or died is not None and died > year
+
+
+def death_year(profile: Profile) -> int | None:
+    """The year in which the spouse of somebody who is widowed died."""
+    household = profile.household
+    return _value(household.spouse_death_year) if household is not None and _value(household.marital_status) == "widowed" else None
+
+
 def choice_continues(profile: Profile, interview: Interview, year: int, own: Residency | None) -> bool:
     """A joint return of an earlier year was filed with the choice of section 6013, one of the couple is no resident on
     their own for the whole of ``year``, and nothing recorded says that the choice ended. Instructions for Form 1040 (2025),
@@ -272,7 +371,7 @@ def choice_continues(profile: Profile, interview: Interview, year: int, own: Res
 def spouse_residency(profile: Profile, interview: Interview, year: int) -> Literal["resident", "dual_status", "nonresident"] | None:
     """The spouse's own residency, a citizen's included and any choice left out; None where the facts leave it open.
     "dual_status" also stands for a spouse of whom only is known that they were no resident all year."""
-    if not _married_for_year(profile, year):
+    if not married_for_year(profile, year):
         return None
     spouse = profile.household.spouse if profile.household is not None else None
     us = _value(spouse.us_person) if spouse is not None else None
@@ -292,10 +391,21 @@ def spouse_residency(profile: Profile, interview: Interview, year: int) -> Liter
     return None if said is None else "resident" if said else "dual_status"
 
 
+def spouse_us_person(profile: Profile, interview: Interview, year: int) -> bool | None:
+    """The spouse is a citizen, or had a green card by the end of ``year``. None: not married, or not answered."""
+    if not married_for_year(profile, year):
+        return None
+    spouse = profile.household.spouse if profile.household is not None else None
+    us = _value(spouse.us_person) if spouse is not None else None
+    since = (interview.get("green_card_since") or {}).get("spouse")
+    return us and (since is None or since <= f"{year}-12-31")
+
+
 def joint_return(own: Residency | None, spouse: str | None, first_year_choice: str | None) -> JointReturn | None:
     """On what terms a joint return is open to a couple: IRC 6013(a)(1), (g) and (h); Pub. 519 (2025) ch. 1. "open": to two
     residents. "needs_choice": one of them was no resident for the whole year, so both have to choose to be treated as
-    residents. "not_open": neither was a citizen or resident, and that choice asks for one who is at the end of the year.
+    residents. "chosen": they did, which facts.py knows. "not_open": neither was a citizen or resident, and that choice asks for
+    one who is at the end of the year.
     None: not known. ``spouse`` is :func:`spouse_residency`'s answer. The First-Year Choice, where it is open and not turned
     down, can make the end of the year a resident's."""
     status = own.status if own is not None else None
@@ -310,14 +420,13 @@ def joint_return(own: Residency | None, spouse: str | None, first_year_choice: s
 
 
 def _presence(
-    profile: Profile, interview: Interview, year: int, today: date, out: _Open,
+    imm: Any, facts: ResidencyFacts | None, interview: Interview, year: int, today: date, out: _Open,
 ) -> tuple[ResidencyFacts | None, list[tuple[date, date]], int | None, list[tuple[date, date]]]:
-    """The day counts, the stays behind them, the next year's days so far when the record has no total for it, and the stays
-    as they go on to the end of the next year, for :func:`last_day_here`. The questionnaire wrote its counts to the profile on the
-    day they were typed; the trips are counted again here, so a year that was still running then is whole now. What another
-    program recorded stays."""
-    facts, imm = profile.residency_facts, profile.immigration
-    typed = (interview.get("presence") or {}).get("taxpayer")
+    """The day counts, the stays behind them, the next year's days by those stays, so far or the whole of it (None: not known, or
+    the record has another total, whose days nobody can name), and the stays as they go on to the end of the next year, for
+    :func:`last_day_here`. The questionnaire wrote its counts to the profile on the day they were typed; the trips are counted
+    again here, so a year that was still running then is whole now. What another program recorded stays."""
+    typed = (interview.get("presence") or {}).get(out.who)
     if not typed:
         return facts, [], None, []
     periods = imm.visa_timeline if imm is not None else []
@@ -349,14 +458,16 @@ def _presence(
         first[str(year)] = {"value": typed["first_day"], "provenance": {"kind": "user_stated"}}
     kept = {y: a for y, a in (recorded.get("days_in_us") or {}).items() if int(y) not in years}
     counted = {**kept, **record["days_in_us"], **days}
+    # A year that is over is in the record like any other. Its days keep their dates as long as the total is that of the stays.
+    total, by_trips = counted.get(str(year + 1)), seen.years[year + 1].from_trips
     return ResidencyFacts.model_validate({**recorded, "days_in_us": counted, "first_day_present": first}), seen.stays, (
-        None if str(year + 1) in counted else seen.years[year + 1].days), onward
+        by_trips if total is None or total["value"] == by_trips else None), onward
 
 
-def _not_computed(out: _Open, profile: Profile, interview: Interview, facts: ResidencyFacts | None, year: int) -> None:
-    imm, days = profile.immigration, residency_profile.days_by_year(facts)
+def _not_computed(out: _Open, imm: Any, interview: Interview, facts: ResidencyFacts | None, year: int) -> None:
+    days = residency_profile.days_by_year(facts)
     periods = imm.visa_timeline if imm is not None else []
-    typed = (interview.get("presence") or {}).get("taxpayer") or {}
+    typed = (interview.get("presence") or {}).get(out.who) or {}
     if not periods:
         out.ask("visa_periods")
     # The trips are told, and no day can be counted from them without the first entry: that is the answer to ask for.

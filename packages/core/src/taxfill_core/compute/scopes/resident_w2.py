@@ -22,7 +22,7 @@ from decimal import Decimal
 from typing import Any
 
 from taxfill_core import calc
-from taxfill_core.compute import resident_treaty, shared, w2
+from taxfill_core.compute import investments, resident_treaty, shared, w2
 from taxfill_core.compute.engine import ANY_BOX, Check, Scope, law, money, source
 from taxfill_core.compute.models import ComputedReturn, FactDocument, Note, Problem, ReturnFacts
 from taxfill_core.compute.sheet import Sheet, answer, line
@@ -58,9 +58,9 @@ def _standard(facts: ReturnFacts, born: date) -> tuple[int, list[Citation]]:
         claimed=bool(_says(facts, "claimed_as_dependent")), earned=_wages(facts))
 
 
-def _eic_in_reach(facts: ReturnFacts, born: date) -> bool:
-    """Wages and age leave a credit possible: Instructions, Step 4 question 2 (p. 41) and Step 5 question 3 (p. 42)."""
-    return shared.eic_in_reach(facts.year, _wages(facts), _wages(facts), 0) and shared.eic_age(facts.year, born)
+def _eic_income(facts: ReturnFacts) -> bool:
+    """Step 1, question 1 (p. 40). Wages are the whole income here, so question 3 of Step 5 is the same one."""
+    return shared.eic_income_below_limit(facts.year, _wages(facts), 0)
 
 
 # ── what keeps the return out ────────────────────────────────────────────────
@@ -92,7 +92,8 @@ def _check(check: Check) -> None:
         if said:
             check.refuse("answer_not_covered", question=question, person=ME)
     for item in check.need("other_items") or ():
-        check.refuse("item_not_covered", item=item)
+        shared.refuse_item(check, item)
+    shared.check_state_refund(check)
     shared.check_payments(check)
     shared.check_box14_told(check, documents)
     resident_treaty.check_treaty(check, worked=False)
@@ -106,7 +107,7 @@ def _check(check: Check) -> None:
         return  # nothing below can be judged without these
     _check_itemizing(check, documents, born, items)
     _check_credits(check, documents, born)
-    if not check.problems and s.prints("f1040", "credits_held_back") and _eic_in_reach(facts, born):
+    if not check.problems and s.prints("f1040", "credits_held_back") and _eic_income(facts) and shared.eic_age(facts.year, born):
         _work(facts, check)  # only the finished lines tell whether a part of the credit is paid out: Schedule 3-A
 
 
@@ -125,15 +126,15 @@ def _check_itemizing(check: Check, documents: list[FactDocument], born: date, it
 
 def _check_credits(check: Check, documents: list[FactDocument], born: date) -> None:
     facts, wages = check.facts, _wages(check.facts)
-    eic = _eic_in_reach(facts, born)
+    eic = _eic_income(facts)
     if eic or _born_65(facts, born):
         valid = check.need("ssn_valid_for_work")
-        if eic and valid is not False:
-            home, child = check.need("main_home_in_us"), check.need("eic_child_of_another")
+        if eic and valid is not False and shared.eic_age(facts.year, born):
+            home, child = check.need("main_home_in_us"), shared.child_of_another(check)
             if home is not False and child is not True:
                 # Step 4, question 6 (p. 42): household.dependent_taxpayer has the rule and its exception.
                 claimed = _says(facts, "claimed_as_dependent") and check.need("claimant_has_to_file") is not False
-                if not claimed and check.need("eic_disallowed_before"):
+                if not claimed and wages and check.need("eic_disallowed_before"):
                     check.refuse("eic_after_disallowance_not_covered")  # Form 8862, p. 43
     if _standard(facts, born)[0] < wages:
         shared.check_savers_credit(check, documents, ME, wages)
@@ -178,6 +179,7 @@ def _work(facts: ReturnFacts, check: Check) -> tuple[Sheet, list[Note]]:
     s.put(f, "16", tax.tax, "law", "tax_table" if tax.method == "tax_table" else "tax_schedule", [line(f, "15")],
           [tax.citation])
     withheld_medicare = shared.taxes_on_wages(s, facts, documents)
+    investments.form_8960(s, STATUS, facts.year)  # no tax: a form to attach above a threshold
     if "sched_2" in s.forms:
         s.derive("sched_2", "21")
         s.copy(f, "23", "sched_2", "21")
@@ -200,10 +202,10 @@ def _compute(facts: ReturnFacts) -> ComputedReturn:
     s, notes = _work(facts, Check(facts))
     outcome = shared.refund_or_owed(s, "f1040")
     s.finish()
-    if outcome.kind == "owed" and outcome.amount >= law(facts.year).tax.estimated_tax_safe_harbor.underpayment_de_minimis:
-        notes.append(Note(code="underpayment_penalty_not_figured"))  # line 38
+    notes += shared.underpayment_notes(s, "f1040", outcome)
     if told := resident_treaty.treaty_note(facts):
         notes.append(Note(code=told))
+    notes += shared.item_notes(facts)
     return ComputedReturn(
         year=facts.year, form="1040", filing_status=STATUS, scope_id=SCOPE.id, forms=s.forms, boxes=s.boxes,
         not_due=s.not_due, notes=notes, outcome=outcome)
@@ -218,7 +220,7 @@ def _senior(s: Sheet) -> None:
         return s.blank(a, ["*"], [line("f1040", "11b")])
     s.copy(a, "1", "f1040", "11b")
     s.derive(a, "3")
-    shared.senior_deduction(s, s.year, (ME,), next(p for p in done.parts if p.part == "V"), done.citation)
+    shared.senior_deduction(s, s.year, (ME,), next(p for p in done.parts if p.part == "V"))
     s.derive(a, "total")
     s.copy("f1040", "schedule_1a", a, "total")
     return None
@@ -226,16 +228,21 @@ def _senior(s: Sheet) -> None:
 
 def _credits(s: Sheet, facts: ReturnFacts, documents: list[FactDocument], notes: list[Note], born: date) -> None:
     f = "f1040"
-    # Earned income credit, no qualifying child
-    income = [line(f, "1z"), line(f, "11b")]
-    s.blank(f, ["27a"], income if shared.eic_age(facts.year, born) else [*income, answer(f"{ME}.birth_date")])
-    if _eic_in_reach(facts, born):
+    # Earned income credit, no qualifying child: the income, the number (Step 1), then the age (Step 4), as the instructions ask
+    income, aged = [line(f, "1z"), line(f, "11b")], shared.eic_age(facts.year, born)
+    s.blank(f, ["27a"], income if aged else [*income, answer(f"{ME}.birth_date")])
+    if _eic_income(facts) and not _says(facts, "ssn_valid_for_work"):
+        s.tick(f, "27c")
+        s.blank(f, ["27a"], [*income, answer(f"{ME}.ssn_valid_for_work")])
+    elif _eic_income(facts) and aged:
         keys = ("ssn_valid_for_work", "main_home_in_us", "eic_child_of_another")
-        valid, home, child = (_says(facts, k) for k in keys)
+        home, child = _says(facts, "main_home_in_us"), _says(facts, "eic_child_of_another")
+        if child:
+            child, keys = _says(facts, "eic_other_has_to_file"), (*keys, "eic_other_has_to_file")
         claimed = _says(facts, "claimed_as_dependent") and _says(facts, "claimant_has_to_file")
-        if valid and home and not child and claimed:
+        if home and not child and claimed:
             s.blank(f, ["27a"], [*income, *(answer(f"{ME}.{k}") for k in ("claimed_as_dependent", "claimant_has_to_file"))])
-        elif valid and home and not child:
+        elif home and not child:
             earned = s.amount(f, "1z")
             done = calc.eitc(earned, s.amount(f, "11b"), 0, STATUS, facts.year)
             if done.eitc:
@@ -261,8 +268,8 @@ SCOPE = Scope(
     answers=frozenset({
         "any_job", "any_w2", "birth_date", "blind", "claimed_as_dependent", "claimed_on_another_return", "claimant_has_to_file", "other_items",
         "marketplace_insurance", "foreign_accounts",
-        "itemizable_items", "itemized_amounts", *shared.PAYMENTS, *shared.PAYMENTS.values(), "w2_box14", "ssn_valid_for_work",
-        "main_home_in_us", "eic_child_of_another", "eic_disallowed_before", "full_time_student", "citizen_or_work_authorized",
+        "itemized_refund_year", "itemizable_items", "itemized_amounts", *shared.PAYMENTS, *shared.PAYMENTS.values(), "w2_box14", "ssn_valid_for_work",
+        "main_home_in_us", "eic_child_of_another", "eic_other_has_to_file", "eic_disallowed_before", "full_time_student", "citizen_or_work_authorized",
         "citizen_or_qualified_alien", *resident_treaty.ANSWERS,
     }),
     questions=resident_treaty.QUESTIONS,

@@ -126,7 +126,7 @@ def test_p043_mcp_the_residency_tool_intake_and_estimate_agree_for_a_green_card_
     assert (est["federal_return"], est["residency_definitive"]) == ("dual_status", False)
     after = {"identity": _identity(True, "2026-02-01"),
              "immigration": {"visa_timeline": [
-                 {"status": "F-1", "start": "2021-08-15", "provenance": {"kind": "user_stated"}}]},
+                 {"status": "F-1", "start": "2020-08-15", "provenance": {"kind": "user_stated"}}]},
              "residency_facts": {"days_in_us": {"2025": {"value": 365, "provenance": {"kind": "user_stated"}}}}}
     cl = _call("intake_checklist", {"profile": after, "tax_year": 2025})
     assert cl["ready_to_fill_blockers"][0] == "residency.undetermined"

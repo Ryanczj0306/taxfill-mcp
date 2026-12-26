@@ -92,40 +92,41 @@ export const checkup: Record<keyof typeof english, string> = {
     "这份报税表需要 W-2 第 {box} 格的内容，而工资单上没有（{document_id}）。输入 W-2 以后，TaxFill 就可以继续。",
   "problem.pay_schedule_not_covered":
     "发薪日固定时，TaxFill 才能算出还没有发的工资（{document_id}）。输入 W-2 以后就可以继续。",
+  "problem.taxable_scholarship_not_covered":
+    "TaxFill 目前还不能计算有应税奖学金的报税表。你的 Form 1042-S 第 1 格是 16（奖学金），而第 3a 格没有写明税收协定免税（代码 04）。",
   "problem.income_code_not_covered":
     "{document_id}第 1 格的收入代码（Income code）是 {income_code}，TaxFill 不计算这种收入。",
   "problem.item_not_covered": "你说这一年有这种情况：{item}。TaxFill 目前还不计算它，所以不显示数字，以免漏掉这一项。",
+  "problem.property_sale_not_covered":
+    "你卖过房子、土地或其他财产。对美国税务居民来说，国外的房产赚了钱也要算；自己住过的房子，赚的钱可能部分或全部免税。TaxFill 目前还不计算这一项，所以不显示数字。",
   "problem.year_not_covered": "TaxFill 在这里不计算 {year} 年的报税表。",
   "problem.year_not_over": "{year} 年还没有结束，数字还可能变化。",
   "problem.residency_not_settled":
     "还没有确定你是税务居民还是非税务居民，而这决定了用哪种表。“税务居民身份”页面会说明还缺什么。",
   "problem.residency_not_covered": "你这一年的税务身份是：{residency}。这个计算不支持这种情况。",
-  "problem.pay_without_w2_not_covered": "没有雇主发的、写在 W-2 上的工资时（比如所有收入都在 Form 1042-S 上），TaxFill 无法计算这份报税表。",
+  "problem.pay_without_w2_not_covered": "没有雇主发的、写在 W-2 上的工资时，TaxFill 无法计算这份报税表。",
   "problem.pay_paper_missing":
     "你在 {year} 年有工作，但这里还没有工资的数字。请输入 W-2 表；如果还没收到，就输入最新一份工资单。",
   "problem.left_before_year_end":
     "你在美国的时间似乎到{last_day}就结束了。税务居民身份也可能在那时结束，这一年就要分成两段。TaxFill 不计算这种情况，可以请专业报税人士帮忙。",
-  "problem.section_6013_election_not_covered": "按这里填的内容，你们夫妻选择了把非税务居民的一方当作税务居民（税法第 6013 条）。TaxFill 不计算作了这个选择的报税表。",
-  "problem.joint_statement_unknown": "还不知道你们合报时有没有附上签名的声明。夫妻中有一位不是全年都是税务居民时，合报需要这份声明。缺少这个回答，就算不出数字。",
+  "problem.section_6013_election_not_covered": "另一个程序在这里记录了你们夫妻选择按税务居民处理（税法第 6013 条）。记录没有写明是哪一种选择，所以 TaxFill 没法用它计算。",
+  "problem.joint_statement_unknown": "还不知道你们这次或以前合报时有没有附上签名的声明。夫妻中至少有一位不是全年都是税务居民时，合报需要这份声明。缺少这个回答，就算不出数字。",
   "problem.filing_status_not_covered":
     "报税身份是“{filing_status}”时，TaxFill 不计算这份报税表。非税务居民只支持单身（Single）和夫妻分报（Married filing separately）。",
   "problem.dependents_not_covered":
-    "TaxFill 在这种报税表上不计算受抚养人（Dependent）。对非税务居民来说，主要是来自加拿大、墨西哥、韩国和印度的人才会用到。",
+    "TaxFill 在这种报税表上不计算受抚养人（Dependent）。对非税务居民来说，主要是家在加拿大、墨西哥、韩国或印度的人才会用到。",
   "problem.dependents_of_a_dependent_not_covered":
     "别人可以把你报成受抚养人，所以你自己不能再列受抚养人。请再看一下这两个回答。",
   "problem.claimed_as_dependent_not_covered":
     "非税务居民如果能被别人报成受抚养人，会有专门的规则，TaxFill 不计算这种情况。",
-  "problem.dependent_cannot_be_claimed":
-    "你说{person}不能算你的受抚养人。请把这个人从名单里删除，报税表就不会把他算进去。",
   "problem.age_65_not_covered": "65 岁或以上的人，在这种报税表上有一项额外的扣除，TaxFill 不计算它。",
   "problem.unlisted_child_not_covered":
     "有孩子和你同住，但没有列在名单里。这可能影响你的报税身份，TaxFill 不计算这种情况。",
   "problem.child_elsewhere_not_covered":
     "这一年{person}和你同住的时间没有超过一半。可能适用父母分开居住的规则，TaxFill 不计算这种情况。",
-  "problem.spouse_not_resident_all_year":
-    "你的配偶不是全年都是税务居民。这种情况下合报需要作一项特别的选择，TaxFill 不计算。",
+  "problem.spouse_not_resident_all_year": "你的配偶不是全年都是税务居民。这种情况下，要两个人都作一项选择才能合报，而按这里填的内容，没有这项选择。",
   "problem.community_property_not_covered":
-    "在夫妻共同财产州（Community property state），双方可能要各自申报对方工资的一半。TaxFill 不计算这种拆分。",
+    "在夫妻共同财产州（Community property state），夫妻或登记的同居伴侣可能要各自申报对方工资的一半。TaxFill 不计算这种拆分。",
   "problem.itemizing_may_be_larger":
     "你填的支出加起来可能比标准扣除更多。TaxFill 还不能确定，所以不显示数字。请填写这些支出的金额。",
   "problem.itemized_deductions_not_covered": "按这些金额，TaxFill 算不出分项扣除（Itemized deductions，Schedule A）。",
@@ -133,6 +134,8 @@ export const checkup: Record<keyof typeof english, string> = {
     "你在“其他可以扣除的支出”里填了金额，TaxFill 不知道该用哪条规则。改成 0，就可以看到不含这一项的数字。",
   "problem.mortgage_interest_limit_not_covered":
     "房贷利息只有一部分可以扣除。计算用的工作表在国税局第 936 号出版物（Publication 936）里，TaxFill 不计算。",
+  "problem.mortgage_interest_limit_while_married":
+    "按你的回答，房贷利息只有一部分可以扣除。计算用的工作表在国税局第 936 号出版物（Publication 936）里，TaxFill 不计算。你已婚，又没有和配偶合报，所以这里的贷款限额是 37.5 万美元，2017 年 12 月 16 日以前的贷款是 50 万美元。第 936 号出版物和 Schedule A 的说明只写了夫妻分报适用这些限额，单看这句话，限额是 75 万美元和 100 万美元。如果你的贷款没有超过这个数，又全部用在房子上，利息就可以全部扣除。",
   "problem.gifts_of_property_not_covered": "捐出的物品超过 500 美元，需要填 Form 8283，TaxFill 不支持这张表。",
   "problem.gifts_over_limit_not_covered": "你的捐款相对收入来说比较多，可能有上限，TaxFill 不计算这种情况。",
   "problem.charity_limit_not_covered": "你的捐款超过了收入的 20%，可能有上限。对非税务居民，TaxFill 不计算这种情况。",
@@ -154,6 +157,8 @@ export const checkup: Record<keyof typeof english, string> = {
     "你的抵免中有 {amount} 超过了这份报税表上的所得税。只有你（合报时你的配偶也可以）是美国公民、美国国民或“合格外国人”（Qualified alien，例如绿卡持有人），国税局才会付这部分。先确定这一点，TaxFill 才显示数字。",
   "problem.alternative_minimum_tax_not_covered":
     "可能还要按另一种方法算税，叫替代性最低税（Alternative minimum tax，Form 6251）。TaxFill 不计算它。",
+  "problem.alternative_minimum_tax_while_married":
+    "可能还要按另一种方法算税，叫替代性最低税（Alternative minimum tax，Form 6251）。TaxFill 不计算它。你的报税身份是“户主”，但对这项税来说，法律仍把你当作已婚而没有合报的人，所以免税额（Exemption）最多是 {exemption}。Form 6251 上给“户主”写的是 {amount}，单看这个数，表上可能算不出税。",
   "problem.child_unearned_income_tax_not_covered":
     "因为你的年龄，以及利息或股息的金额，一部分税可能要按父母的税率计算（Form 8615）。TaxFill 不计算这种情况。",
   "problem.interest_adjustments_not_covered": "你的利息需要调整，TaxFill 不计算这种调整。",
@@ -216,6 +221,14 @@ export const checkup: Record<keyof typeof english, string> = {
   "problem.first_year_choice_made":
     "你作了“首年选择”（First-Year Choice），这一年分成了两段，所以不适用全年非税务居民的计算。",
   "problem.first_year_choice_not_available": "按你的在美天数，这份报税表不能作“首年选择”（First-Year Choice）。请再看一下填写的天数，以及关于这个选择的回答。",
+  "problem.first_year_choice_waits":
+    "作了“首年选择”（First-Year Choice）的报税表，现在还不能交。最早要到{day}才能寄出，前提是到那时为止一直待在美国。在那之前，按时提交 Form 4868 可以延期。表上算出的税要随它一起付清，这个选择算不算数可能要看这笔税有没有付。",
+  "problem.first_year_choice_waits.open":
+    "作了“首年选择”（First-Year Choice）的报税表，现在还不能交。要等第二年的天数达到要求以后才能寄出，具体哪天还不知道。在那之前，按时提交 Form 4868 可以延期。表上算出的税要随它一起付清，这个选择算不算数可能要看这笔税有没有付。",
+  "problem.first_year_choice_waits.late": "作了“首年选择”（First-Year Choice）的报税表，现在还不能交。最早要到{day}才能寄出，前提是到那时为止一直待在美国。",
+  "problem.first_year_choice_waits.open_late": "作了“首年选择”（First-Year Choice）的报税表，现在还不能交。要等第二年的天数达到要求以后才能寄出，具体哪天还不知道。",
+  "problem.first_year_choice_year_not_covered":
+    "你自己单独报税并作“首年选择”（First-Year Choice）时，TaxFill 还不能计算 {year} 年的报税表。这不等于你不能作这个选择。",
   "problem.dual_status_not_covered":
     "按这些金额，TaxFill 算不出这个分成两段的年度，比如需要交额外的投资收入税。可以请专业报税人士帮忙。",
   "problem.internal_check_failed":
@@ -225,22 +238,24 @@ export const checkup: Record<keyof typeof english, string> = {
   // Notes beside the figures
   "note.other": "关于这些数字还有一条说明。代码：{code}",
   "note.underpayment_penalty_not_figured":
-    "你需要补交 1000 美元或以上，可能还有平时交税太少的罚款（第 38 行，Form 2210）。TaxFill 不计算它。国税局可以自己算出来，再寄账单给你。",
+    "按这些数字，你需要补交 1,000 美元或以上，可能还有平时交税太少的罚款（第 38 行，Form 2210）。TaxFill 没有计算这笔罚款。国税局可以自己算出来，再寄账单给你。",
   "note.one_employer_withheld_too_much_social_security":
     "有一个雇主预扣的社会安全税超过了全年上限（{document_id}）。这笔钱不能通过报税表拿回来，请向雇主要。",
   "note.year_not_over_yet":
     "这一年到 {until} 才结束，所以这里的数字是估算。估算时假设你填的情况不再变化。如果你今天在美国，就假设你会一直待到年底，你填写的行程除外。",
   "note.projected_from_paystub":
     "还没有 W-2，所以这里用的是{documents}：今年到现在的工资和税，再加上剩下每个发薪日同样的数字。收到 W-2 后请输入，它会代替工资单。",
-  "note.newer_paystub_exists":
-    "{documents}上的发薪日期之后，又有过发薪日。改用最新一份工资单的数字，估算会更接近实际。",
+  "note.newer_paystub_exists": "{documents}上的发薪日期之后，又发过工资。改用最新一份工资单的数字，估算会更接近实际。",
+  "note.pay_days": "加上了 {count} 个发薪日（{dates}）。",
+  "note.pay_days.passed": "加上的发薪日里，已经过了 {count} 个。",
+  "note.pay_days.none": "这一年没有剩下的发薪日了。",
   "note.drafts_used": "国税局这一年的表格和说明还没有全部定稿。{forms} 上的数字用到了草稿，以后还可能变化。",
   "note.work_authorization_not_answered":
     "报税表第 1 页问你是不是美国公民、美国国民，或者可以在美国合法工作。这里还没有回答，所以 TaxFill 没有勾选那一格。它不影响金额。",
   "note.main_home_not_answered":
     "报税表第 1 页有一格：如果这一年一半以上的时间，你的主要住处（合报时还有你配偶的）在美国，就要勾选。这里还没有回答，所以 TaxFill 没有勾选。它不影响这里的金额。",
   "note.federal_public_benefit_not_paid":
-    "抵免中有 {amount} 没有算进来（Schedule 3-A）。它超过了你的所得税，只有你（合报时你的配偶也可以）是美国公民、美国国民或“合格外国人”（Qualified alien，例如绿卡持有人），国税局才会付这部分。以你第一次申请这些抵免的那天为准。之后身份再改变，这一年的这笔钱也补不回来。",
+    "抵免中有 {amount} 没有算进来（Schedule 3-A）。它超过了你的所得税，只有你（合报时你的配偶也可以）是美国公民、美国国民或“合格外国人”（Qualified alien，例如绿卡持有人），国税局才会付这部分。以你第一次申请这些抵免的那天为准。之后身份再改变，这一年的这笔钱也补不回来。如果你预计身份会改变，也可以先不申请这些抵免，等身份改变以后，在规定的期限内用更正申报表（Form 1040-X）再申请。这样做的话，整项抵免都要先不申请，包括现在就能减税的那部分。哪一种对你更好，建议咨询专业人士。",
   "note.treaty_exemption_not_claimed":
     "你的国家和美国有税收协定，可能适用于你的部分收入。这里的数字没有用到它。要不要申请，由你决定。",
   "note.treaty_not_checked":
@@ -264,9 +279,49 @@ export const checkup: Record<keyof typeof english, string> = {
     "从 2026 年起，要有可以用来工作的社会安全号（Social Security number）才能用教育抵免。按你的回答没有这样的号码，所以这里是 0。夫妻合报时，有一位有就够了。",
   "note.student_needs_a_work_number":
     "从 2026 年起，受抚养人本人要有可以用来工作的社会安全号，学费才能带来抵免。按你的回答，{person}没有这样的号码，所以没有算进来。",
+  "note.school_not_eligible": "{person}的学费没有算进来，因为按你的回答，那所学校的学生不能申请美国联邦助学金。",
+  "note.student_needs_a_number": "{person}的学费没有算进来。教育抵免要求学生本人有美国税号，而按你的回答没有。",
   "note.education_credits_not_for_a_dependent":
     "有人把你报成了受抚养人，所以你不能用教育抵免。报你的那个人可能可以用。",
   "note.education_credits_not_on_separate_return": "夫妻分报时不能用教育抵免。",
+  "note.care_credit_needs_a_joint_return":
+    "照护抵免（Child and dependent care credit）只给未婚的人和合报的夫妻。你的配偶是非税务居民，这可能让你可以用“户主”身份，但不能让你用这项抵免，所以没有算进来。如果最后六个月分开住，只有承担了被照护的人所住的家一半以上开支的人才能用。",
+  "note.care_costs_left_out":
+    "你付的照护费在这里没有带来抵免。只有照护未满 13 岁的受抚养子女，或者和你同住、生活不能自理的人才算，而且不能是付给你的配偶、孩子的另一位家长、你自己未满 19 岁的孩子，或者你可以报成受抚养人的人的钱。",
+  "note.education_credits_need_a_joint_return": "你的配偶是非税务居民，你们又没有合报，所以你不能用教育抵免。",
+  "note.deductions_need_a_joint_return":
+    "小费、加班费和 65 岁以上的扣除在这里是 0。已婚的人只有合报才能用，用“户主”身份也不行。",
+  "note.student_loan_interest_needs_a_joint_return":
+    "学生贷款利息在这里没有扣除。法律规定，已婚的人只有合报才能扣除，用“户主”身份也不行。表格说明只提到夫妻分报不能扣除，单看这句话，可以扣除 {amount}。",
+  "note.unmarried_by_law_on_separate_return":
+    "在某些规则下，法律把你当作未婚：最后六个月你和配偶分开住，而且孩子住的家一半以上的开支由你承担。但报税表上没有对应的选项。这个孩子由你们几个人一起供养，所以你不能用“户主”（Head of household）身份。表格说明只看你勾选的“夫妻分报”（Married filing separately），这里的数字也照这样算。按法律，即使配偶用分项扣除，你也可以有标准扣除，还可以用夫妻分报时不能用的一些扣除和抵免，比如学生贷款利息。想用其中任何一项，请先问专业报税人员。",
+  "note.capital_loss_limit_while_married":
+    "你已婚，又没有和配偶合报，所以卖出投资的亏损，每年最多只能抵减 $1,500 的其他收入。Schedule D 上只写了夫妻分报适用这个上限，单看这句话，你今年可以用 {amount}。没用完的部分留到下一年。",
+  "note.itemized_limits_while_married":
+    "你已婚，又没有和配偶合报，所以分项扣除里有两个限额只有一半：一个是州税和地方税的上限，另一个从 2026 年起适用，是房贷保险费开始减少扣除的收入线。Schedule A 的说明只写了夫妻分报适用这些限额，单看这句话，你的分项扣除最多可以到 {amount}。",
+  "note.standard_deduction_while_married":
+    "这里没有标准扣除，因为你的配偶用的是分项扣除。你的报税身份是“户主”，但在这条规则上，法律仍把你当作已婚而没有合报的人。表上只写了夫妻分报适用这条规则，单看这句话，标准扣除是 {amount}。",
+  "note.age_amount_while_married":
+    "标准扣除里因年满 65 岁或失明而增加的部分，这里用的是已婚者的较低金额，因为你的报税身份虽然是“户主”，法律在这一点上仍把你当作已婚。表格说明里的对照表给所有“户主”都用较高的金额。按那张表，标准扣除是 {amount}。",
+  "note.spouse_age_as_head_of_household":
+    "你的标准扣除多了一些，因为你的配偶年满 65 岁或失明，没有收入，也不是任何人的受抚养人。只要没有和配偶合报，法律就允许这样算，国税局第 501 号出版物（Publication 501）也这样写。但 Form 1040 的说明写着，用“户主”身份的人不要勾选配偶的方框。单看这句话，标准扣除是 {amount}。国税局可能会就这些方框来信询问，或去掉多出的部分。",
+  "note.medicare_tax_limit_while_married":
+    "附加医疗保险税（Additional Medicare Tax，Form 8959）在这里从 $125,000 的工资开始算，因为对这项税来说，法律仍把你当作已婚而没有合报的人。表上给“户主”写的是 $200,000。按那个数，税会少 {amount}。",
+  "note.medicare_tax_limit_while_married_same_tax":
+    "附加医疗保险税（Additional Medicare Tax，Form 8959）在这里从 $125,000 的工资开始算，因为对这项税来说，法律仍把你当作已婚而没有合报的人。表上给“户主”写的是 $200,000。按哪个数算，税都一样，所以表上不用改。",
+  "note.investment_tax_limit_while_married":
+    "净投资收入税（Net investment income tax，Form 8960）在这里从 $125,000 的收入开始算。表格说明写明，配偶是非税务居民的人，在这项税上按夫妻分报算。如果按说明里“户主”的 $200,000，税会少 {amount}。",
+  "note.investment_tax_limit_while_married_same_tax":
+    "净投资收入税（Net investment income tax，Form 8960）在这里从 $125,000 的收入开始算。表格说明写明，配偶是非税务居民的人，在这项税上按夫妻分报算。说明里给“户主”列的是 $200,000。按哪个数算，税都一样，所以表上不用改。",
+  "note.investment_tax_limit_after_living_apart":
+    "净投资收入税（Net investment income tax，Form 8960）在这里从 $200,000 的收入开始算，因为你和配偶分开住了六个月以上，孩子又和你同住，法律把你当作未婚。表格说明给配偶是非税务居民的人写的是 $125,000，没有提到分开住的情况。按那个数，税会多 {amount}。",
+  "note.credits_need_a_tax_number":
+    "子女和其他受抚养人的抵免没有算进来，因为按你的回答，{person}没有美国税号，也没有按时申请。",
+  "note.not_a_dependent": "按你的回答，{person}这一年不算你的受抚养人，所以没有列进去。决定这一点的回答是：{question}。",
+  "note.claim_stays_with_you":
+    "你回答说{person}不能算在你这边，但这里仍然算上了{person}：{person}有半年以上和你同住，按你的回答，另一位家长和其他人都不比你优先。如果别人的报税表上也有{person}，国税局（IRS）可能会要求你们双方提供证明。",
+  "note.form_2120_needed":
+    "{person}由你们几个人一起供养，所以报税时要附上 Form 2120，写明其他几个人是谁。他们签过字的声明要自己留好。TaxFill 不生成这张表。{person}不能让你用“户主”（Head of household）身份。",
   "note.fbar_due":
     "你在美国以外的账户合计超过了 1 万美元。需要另外在网上提交海外账户报告 FBAR（FinCEN Form 114）。报税表上也要写是哪个国家（Schedule B 第 7b 行）。",
   "note.form_8938_not_checked":
@@ -278,6 +333,10 @@ export const checkup: Record<keyof typeof english, string> = {
     "净投资收入税（Net investment income tax，Form 8960）的第 9b 行可以写上一部分州税，税会稍少一点。怎样分摊由你选择，所以 TaxFill 填的是 0。",
   "note.sales_tax_not_considered":
     "州销售税可以代替州所得税来扣除。TaxFill 没有比较这两者。如果你住在没有所得税的州，可能会有差别。",
+  "note.eic_spouse_was_nonresident":
+    "这份报税表里有低收入工作者抵免（EIC），而你的配偶这一年至少有一段时间是非税务居民。税法和国税局 Publication 596 只看你自己的居民身份，所以 TaxFill 算上了这项抵免。但 Form 1040 说明里的步骤也问到配偶，照那样就不能用这项抵免，还要勾选第 27c 行的方框。国税局可能会问起这一点。想稳妥的话，申请之前先问专业报税人士。",
+  "note.eic_child_not_listed":
+    "{person}不是你的受抚养人，但仍然算进低收入工作者抵免（EIC）。这项抵免不看孩子靠谁供养，也不看孩子是不是美国公民或税务居民。{person}要填在 Schedule EIC 上，不填进受抚养人名单。",
   "note.schedule_eic_needed": "有孩子的低收入工作者抵免（EIC）还需要 Schedule EIC。TaxFill 目前还不生成这一页。",
   "note.scholarship_more_than_tuition":
     "{document_id}上，奖学金（第 5 格）比学费（第 1 格）多。用作生活费的部分可能要交税。请和你申报的内容对比。",
@@ -285,6 +344,17 @@ export const checkup: Record<keyof typeof english, string> = {
     "教育抵免还需要在 Form 8863 第 22 行填写学校的名称、地址和税号（EIN），Form 1098-T 上都有。",
   "note.spouse_must_itemize_too": "这里的数字用的是夫妻分报加分项扣除。这样你的配偶也必须用分项扣除，不能用标准扣除。",
   "note.student_loan_interest_not_for_a_dependent": "有人把你报成了受抚养人，所以你不能扣除学生贷款利息。",
+  "note.student_loan_of_another":
+    "不在你名下的学生贷款，利息没有算进来。负责还贷款的那个人也许可以扣除，就像是自己付的一样。",
+  "note.espp_purchase_not_taxed":
+    "通过员工购股计划（ESPP）买股票，买的时候还不用交税。请保存 Form 3922，以后卖出时会用到。",
+  "note.foreign_tax_credit_not_for_nonresident": "股息在国外已交的税（第 7 格）没有算进来。非税务居民不能用这项抵免。",
+  "note.roth_ira_changes_nothing":
+    "存进 Roth IRA 的钱不能扣除，所以数字不变。收入高的人能存的数额会减少，甚至不能存。TaxFill 不检查这个上限。",
+  "note.form_3520_due":
+    "从美国以外的人那里收到的赠与或遗产在这里不用交税，但一年超过 10 万美元时，要用 Form 3520 申报。这份表要单独寄出，截止日期和报税表相同。不申报的罚款最高可达金额的 25%。",
+  "note.state_refund_not_taxed": "州所得税的退税没有算进收入，因为那一年你没有用分项扣除。",
+  "note.foreign_income_not_taxed_here": "你在美国以外的收入没有算进来。非税务居民的这类收入一般不用在美国交税。",
   "note.student_loan_interest_not_on_separate_return": "夫妻分报时不能扣除学生贷款利息。",
   "note.student_loan_interest_not_allowed":
     "你税表上的学生贷款利息在这里没有扣除，因为这份报税表不允许。非税务居民要有美国的工资才能扣除，已婚的人则不能扣除。",
@@ -304,13 +374,11 @@ export const checkup: Record<keyof typeof english, string> = {
   "note.employer_number_needed":
     "{form} 还要写每个雇主的名称和税号（EIN），W-2 上都有。这几处 TaxFill 没有填：{lines}。请自己补上。",
   "note.vehicle_number_needed": "扣除车贷利息，还需要在 Schedule 1-A 的 Part IV 填写车辆识别号（VIN）。",
-  "note.schedule_oi_open":
-    "Schedule OI（Other Information，其他信息）和 Form 1040-NR 一起交，问的是你个人的情况。这几项 TaxFill 没有替你填：{items}。请自己回答，空着并不等于“否”。",
+  "note.schedule_oi_open": "Schedule OI（Other Information，其他信息）和 Form 1040-NR 一起交，问的是你个人的情况。这几项不改变金额，在“报税表上的几个问题”里回答：{items}。空着并不等于“否”。",
   "note.form_8843_goes_with_it": "这份报税表要附上 Form 8843，说明在美国的哪些天不计入。它不影响税额。",
-  "note.treaty_statement_for_w2_wages":
-    "协定免税的这部分工资，在 W-2 上仍然算作要交税。请附一份说明，写明协定条款和金额。",
+  "note.treaty_statement_for_w2_wages": "协定免税的这部分工资，在 W-2 上仍然算作要交税。报税表后面要附一份说明，写明协定条款和金额。TaxFill 会把它放在报税表后面。",
   "note.treaty_student_work_is_your_position":
-    "这里的数字把 OPT 期间的工作当作税收协定里的学生工作。协定和国税局第 901 号出版物（Publication 901）都没有明确这样说。这是你自己的立场，请保存能支持它的材料，国税局可能有不同看法。",
+    "这里的数字把 OPT 期间的你当作税收协定里的学生。协定和国税局的出版物都没有明确说可以这样算。这是你自己的立场，请保存能支持它的材料，国税局可能有不同看法。",
   "note.state_tax_on_exempt_wages_left_out":
     "协定免税的那部分工资所交的州税，没有算进扣除，按 W-2 第 16 格的比例分摊。怎样分摊只是对规则的一种理解，所以这是你自己的立场。",
   "note.voluntary_plan_not_deducted":
@@ -346,7 +414,7 @@ export const checkup: Record<keyof typeof english, string> = {
   "note.first_year_choice_available":
     "你可能可以作“首年选择”（First-Year Choice），把这一年的最后一段时间按税务居民处理。这里的数字没有用这个选择，由你决定。",
   "note.first_year_choice_statement_needed":
-    "“首年选择”（First-Year Choice）需要在报税表后附一份签名的声明。TaxFill 目前还不生成它，国税局第 519 号出版物（Publication 519）列出了要写的内容。",
+    "“首年选择”（First-Year Choice）需要在报税表后附一份签名的声明。国税局第 519 号出版物（Publication 519）列出了要写的内容。",
   "note.dual_status_paper_only":
     "分成两段的年度只能寄纸质报税表：Form 1040 顶部写上“Dual-Status Return”，后面附上写有“Dual-Status Statement”的 Form 1040-NR。",
   "note.dual_status_statement_withholding":
@@ -382,11 +450,13 @@ export const checkup: Record<keyof typeof english, string> = {
   "op.state_tax_on_taxed_wages": "州税，只算要交税的那部分工资",
   "op.times_rate": "乘以税率",
   "op.period_share": "分成两段的年度中，其中一段的份额",
+  "op.no_standard_deduction": "0，因为分成两段的年度没有标准扣除额",
   "op.count": "人数或件数，不是金额",
   "op.smaller_of": "取较小的数",
   "op.larger_of": "取较大的数",
   "op.capital_gain_worksheet":
     "按长期收益和合格股息的较低税率算出（Qualified Dividends and Capital Gain Tax Worksheet）",
+  "op.stock_pay": "用当作工资给你的股票的那部分工资，更正券商表上的成本",
   "op.capital_loss_limit": "亏损，最多到一年允许的数额",
   "op.itemized_deductions": "分项扣除，已经考虑上限",
   "op.mortgage_insurance_phaseout": "房贷保险费，收入越高能扣的越少",
@@ -401,4 +471,45 @@ export const checkup: Record<keyof typeof english, string> = {
   "op.other": "其他步骤",
   "op.as_filed": "照抄你提交的报税表",
   "op.state_tax_limit_reduced": "州税和地方税的扣除上限，因为收入高而降低",
+  "problem.cannot_be_divided": "“{question}”是两个人一起回答的。不合报的数字需要分开的金额，而 TaxFill 不会替你们拆分。",
+  "problem.foreign_tax_on_pay_not_covered":
+    "在国外工作的工资被别的国家收了税（{person}）。这要用 Form 1116 或 Form 2555 来减免，TaxFill 不计算，所以这份报税表没有数字。税收协定对这笔工资有没有帮助，TaxFill 也不检查。",
+  "problem.other_foreign_income_not_covered": "有来自美国以外的收入，TaxFill 在这份报税表上不计算（{person}）。",
+  "problem.treaty_residence_abroad_not_covered": "你们当中有人按税收协定主张自己是别国居民。选了合报，两个人都不能这样主张，两者不能同时成立。协定的其他条款还能不能用，TaxFill 不检查。",
+  "problem.joint_choice_after_death_not_covered":
+    "你的配偶已经去世，而这里需要选择合报。如果以前作的选择当时仍然有效，去世的那一年还照样有效。代表配偶处理事务的人要替配偶签字。这两种情况 TaxFill 都不计算，请咨询专业报税人士。",
+  "problem.investment_tax_of_each_not_covered":
+    "在这份报税表上，净投资收入税（Net investment income tax）要两个人各算各的。按你们的金额需要交这项税（{people}），而 TaxFill 不计算这种情况。",
+  "problem.neither_way_covered": "无论选不选合报，TaxFill 在这里都算不出完整的报税表，两种情况的原因不同。这不等于你们不能报税，可以请专业报税人士帮忙。",
+  "problem.investment_tax_apart_not_covered":
+    "按你的回答，净投资收入税（Net investment income tax）上的第二项选择仍然有效。这样，即使各报各的，这项税也把你当作美国税务居民。TaxFill 不计算这种情况。",
+  "note.joint_return_not_before": "作了“首年选择”（First-Year Choice）的报税表，最早要到{day}才能寄出，前提是到那时为止一直待在美国。",
+  "note.joint_return_not_before.open": "作了“首年选择”（First-Year Choice）的报税表，要等第二年的天数达到要求以后才能寄出。具体哪天还不知道。",
+  "note.joint_return_not_open": "这里不能合报。{reasons}",
+  "note.joint_return_not_open.declined": "你们当中至少有一个人不选择合报，所以这里的数字是分开报税的结果。",
+  "note.joint_choice_name_not_settled":
+    "Form 1040 上那个方框旁边，这里写的名字是：{names}。如果一位仍是非税务居民，另一位在这一年里成了税务居民，Form 1040 的填表说明和国税局第 519 号出版物对写谁的名字讲得不一样。写哪一个都不影响税额。",
+  "note.foreign_pay_exclusion_not_checked": "在国外工作的工资，这里全部算进来。在国外住得够久、又在那里工作的人，有时可以用 Form 2555 免掉一部分。TaxFill 不检查这一点。",
+  "note.spouse_treaty_not_checked": "你的配偶这一年有学生或交流访问的身份。合报时，税收协定也可能免掉其中一部分工资的税。TaxFill 只计算你自己的协定待遇，不计算配偶的。",
+  "note.fbar_without_accounts_of": "填报 FBAR（FinCEN Form 114）时，只属于{person}的国外账户在这里不算。这份报告适用于美国公民，以及按一般标准算税务居民的人，而这项选择不会让人在这方面成为居民。",
+  "note.investment_tax_each_alone": "合报的选择管不到净投资收入税（Net investment income tax，Form 8960）。这项税两个人各算各的，这里的表格是给其中一位的：{person}。",
+  "note.investment_tax_form_of_each": "不用交净投资收入税（Net investment income tax）。但按收入，报税表仍要附上 Form 8960（{people}），而 TaxFill 不填这种情况的表。",
+  "note.investment_tax_election_made": "在净投资收入税（Net investment income tax）上，你们也选择了两个人合在一起、都按税务居民处理。这项选择写在 Form 8960 上。",
+  "note.investment_tax_election_goes_on": "在净投资收入税（Net investment income tax）上，你们也选择了两个人合在一起、都按税务居民处理。这项选择写在 Form 8960 上，以后的年度继续有效。",
+  "note.investment_tax_election_too_late":
+    "这里没有提供第二项选择，也就是在净投资收入税（Net investment income tax）上两个人合在一起算。按规定，它只能在是美国公民或税务居民的那一位第一次需要交这项税的年度作，而按你的回答，那是更早的一年。",
+  "note.earlier_choice_not_answered": "只有以前没有作过会妨碍这次的同类选择，这些数字才成立。你们当中有没有人作过，这里还不知道。",
+  "note.joint_accounts_halved": "文件上写着两个人名字的，每笔金额一人一半。",
+  "note.dependents_with_the_taxpayer": "你们的受抚养人，这里都算在你的报税表上，不在配偶那份上。",
+  "note.foreign_pay_taken_as_before_the_move": "在国外工作的工资，这里当作成为税务居民之前的收入，所以没有算进来（{person}）。",
+  "note.extension_payment_left_out": "申请延期时付的 {amount}，这里没有算进来，因为没有写明是替谁付的。",
+  "note.choice_can_be_ended_until": "你们任何一个人都可以在{date}之前（含当天）结束今年的这项选择。这个日期来自国税局第 519 号出版物；法规写的是延期之后的截止日期，也就是{extended}。结束以后，两个人都不能再作。",
+  "note.first_year_choice_after_the_time":
+    "“首年选择”（First-Year Choice）一般只有随报税表按时寄出才有效，算上延期，最晚是{date}。按你们的天数和今天的日期，已经赶不上了。用这一栏之前，请先咨询专业报税人士。",
+  "note.joint_return_can_be_changed_until":
+    "你们已经选择了合报。一般来说，只有在截止日期{date}之前（含当天）才能改成分开报税。如果当时有更多时间（申请过延期，或者住在国外），期限是{extended}。要按这个较晚的日期来办，请先咨询专业报税人士。",
+  "note.joint_return_can_be_changed_until.date": "你们已经选择了合报。一般来说，只有在截止日期{date}之前（含当天）才能改成分开报税。",
+  "note.foreign_accounts_left_out": "关于国外账户的问题，这里没有写（{person}）。这不影响税额。",
+  "note.foreign_accounts_not_divided": "关于国外账户，你是替两个人一起回答的，这里两份报税表都用同一个回答。这不影响税额。",
+  "op.own_share": "属于其中一位的部分",
 };

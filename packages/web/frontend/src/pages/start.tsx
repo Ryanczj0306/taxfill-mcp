@@ -5,6 +5,7 @@ import { Button } from "@/components/ui/button";
 import { useI18n } from "@/i18n";
 import type { Language } from "@/lib/api";
 import type { Boot } from "@/lib/session";
+import { inShell } from "@/shell";
 
 function Frame({ onLanguage, children }: { onLanguage?: (language: Language) => void; children: ReactNode }) {
   return (
@@ -45,6 +46,16 @@ export function LostScreen({
   onLanguage: (language: Language) => void;
 }) {
   const { t } = useI18n();
+  // Whoever opened an app has no terminal.
+  if (inShell() && boot.state !== "failed")
+    return (
+      <Frame onLanguage={onLanguage}>
+        <PageHeader title={t("start.app.title")} intro={t("start.app.body")} />
+        <Button variant="outline" onClick={onRetry}>
+          {t("common.retry")}
+        </Button>
+      </Frame>
+    );
   if (boot.state === "no-session")
     return (
       <Frame onLanguage={onLanguage}>

@@ -3,6 +3,7 @@ import { isDay } from "@/lib/days";
 import { isMarried } from "@/lib/interview";
 import { AnswerStore, interviewStore, keyOf } from "@/lib/interview-store";
 import { printMoney, readMoney } from "@/lib/money";
+import { paperSettled } from "@/lib/paper-questions";
 
 /** A list to tick, or amounts beside a list: it is one answer, so it is sent as a whole and not tick by tick. `done`: with
  *  its button, or with the one that leads on. */
@@ -17,6 +18,7 @@ export function toDraft({ control, value }: ReturnQuestion): unknown {
     case "yes_no":
       return typeof value === "boolean" ? value : null;
     case "choice":
+    case "country":
     case "date":
       return typeof value === "string" ? value : "";
     case "money":
@@ -46,6 +48,7 @@ export function toValue({ control }: ReturnQuestion, draft: unknown): unknown {
     case "yes_no":
       return draft;
     case "choice":
+    case "country":
       return draft || null;
     case "date":
       return draft === "" ? null : isDay(draft as string) ? draft : undefined;
@@ -93,10 +96,10 @@ async function afterInterview(id: string): Promise<ReturnQuestions> {
   await interviewStore(id).settled();
   return api.returnQuestions(id);
 }
-/** The same for whatever is worked out from both. */
+/** The same for whatever is worked out from them, or shows what the paper was told. */
 export function afterSaving<T>(load: (id: string) => Promise<T>) {
   return async (id: string): Promise<T> => {
-    await Promise.all([interviewStore(id).settled(), returnQuestionStore(id).settled()]);
+    await Promise.all([interviewStore(id).settled(), returnQuestionStore(id).settled(), paperSettled(id)]);
     return load(id);
   };
 }
@@ -111,6 +114,22 @@ export const aboutHowMany = (interview: Interview | undefined): number => {
 /** What still waits for an answer: a choice the law only offers does not, unless the return that was sent made it. */
 export const openQuestions = (sheet: ReturnQuestions) =>
   sheet.questions.filter((q) => ((q.needed || q.note === "used_on_return") && q.state === "open") || q.problem !== undefined);
+/** The return does not wait for it: a choice the law offers, or something that only the comparison of two ways needs. */
+export const canSkip = (q: ReturnQuestion) => q.optional || q.note === "for_the_comparison";
+/** The couple's choice of a joint return is open, and nobody has turned it down or decided it with the other. */
+export const isUndecided = (sheet: ReturnQuestions) => {
+  const cards = sheet.questions.filter((q) => q.id === "joint_choice");
+  return cards.some((q) => q.state !== "answered") && !cards.some((q) => q.value === "do_not_choose");
+};
+export const bothChoose = (sheet: ReturnQuestions) => {
+  const cards = sheet.questions.filter((q) => q.id === "joint_choice");
+  return cards.length > 0 && cards.every((q) => q.value === "choose");
+};
+/** The person said that no Form W-2 came, or that there was no job. */
+export const saysNoPay = (sheet: ReturnQuestions | undefined): boolean => {
+  const said = (id: string) => sheet?.questions.find((q) => q.id === id)?.value;
+  return said("any_w2") === false || (said("any_job") === false && said("any_w2") !== true);
+};
 /** "I don't know" where the calculation cannot do without the answer. */
 export const unknownAnswers = (sheet: ReturnQuestions) =>
   sheet.questions.filter((q) =>

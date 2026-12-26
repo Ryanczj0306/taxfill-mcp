@@ -64,7 +64,7 @@ export const lines: Record<keyof typeof english, string> = {
   // from 2026 on
   "line.f1040.12f": "不用分项扣除也能扣的捐款",
   "line.f1040.24b": "卖出农地的分期税款，来自 Form 1062",
-  "line.f1040.24c": "全年应交税款，加上这笔分期税款",
+  "line.f1040.24c": "全年应交税款合计（第 24a 行加第 24b 行）",
   "line.f1040.32b": "不能付给你的抵免，来自 Schedule 3-A",
   "line.f1040.32c": "可以算进来的其他已交税款和可退还抵免",
 
@@ -175,6 +175,7 @@ export const lines: Record<keyof typeof english, string> = {
   "line.sched_1.12": "预备役军人、演艺人员和按次收费官员的支出",
   "line.sched_1.13": "医疗储蓄账户（HSA）扣除",
   "line.sched_1.14": "军人搬家费用",
+  "line.sched_1.moving_costs": "军人和情报机构人员的搬家费用",
   "line.sched_1.15": "自雇税中可以扣除的部分",
   "line.sched_1.16": "自雇人士的退休计划",
   "line.sched_1.17": "自雇人士的医疗保险",
@@ -314,7 +315,7 @@ export const lines: Record<keyof typeof english, string> = {
   // from 2026 on
   "line.sched_2.medicare_on_business": "自雇收入的额外医疗保险税（Additional Medicare Tax），来自 Form 8959",
   "line.sched_2.other_income_taxes": "第 13a 到 13z 行合计",
-  "line.sched_2.income_taxes": "附加的所得税合计",
+  "line.sched_2.income_taxes": "第 4 到 11 行加第 14 行的合计",
   "line.sched_2.medicare_on_wages": "工资的额外医疗保险税（Additional Medicare Tax），来自 Form 8959",
   "line.sched_2.taxes_on_pay": "第 17a 到 17c 行合计",
   "line.sched_2.excess_contributions": "IRA 等账户存入过多或留存过多的附加税",
@@ -387,6 +388,7 @@ export const lines: Record<keyof typeof english, string> = {
   "line.sched_a.mortgage_insurance": "房贷保险费",
   "line.sched_a.mortgage": "房贷利息和保险费合计",
   "line.sched_a.gifts_after_floor": "可以扣除的捐赠，先减去收入的 0.5%",
+  "line.sched_a.disaster": "联邦或州政府认定的灾害造成的损失",
   "line.sched_a.17a": "可以扣除的赌博亏损",
   "line.sched_a.17b": "某些重大灾害的净损失",
   "line.sched_a.17c": "和这种损失一起使用的标准扣除",
@@ -470,7 +472,7 @@ export const lines: Record<keyof typeof english, string> = {
   "line.sched_nec.18": "减去亏损后的收益",
 
   // sched_oi
-  "line.sched_oi.treaty": "按税收协定免税的收入，第 {n} 条（L 项）",
+  "line.sched_oi.treaty": "第 {n} 行，按税收协定免税的收入（L 项）",
   "line.sched_oi.1e": "按税收协定免税的收入合计（L 项）",
 
   // sched_8812
@@ -509,10 +511,10 @@ export const lines: Record<keyof typeof english, string> = {
   "line.sched_8812.27": "可退还的子女抵免（Additional child tax credit）",
 
   // f8949
-  "line.f8949.short_term.1": "第 {n} 笔卖出，持有不超过一年",
-  "line.f8949.short_term.2": "持有不超过一年的投资合计",
-  "line.f8949.long_term.1": "第 {n} 笔卖出，持有超过一年",
-  "line.f8949.long_term.2": "持有超过一年的投资合计",
+  "line.f8949.short_term.1": "这一页第 {n} 笔卖出，持有不超过一年",
+  "line.f8949.short_term.2": "这一页的合计，持有不超过一年",
+  "line.f8949.long_term.1": "这一页第 {n} 笔卖出，持有超过一年",
+  "line.f8949.long_term.2": "这一页的合计，持有超过一年",
 
   // f8959
   "line.f8959.1": "W-2 上计入医疗保险税的工资（第 5 格）",
@@ -541,6 +543,31 @@ export const lines: Record<keyof typeof english, string> = {
   "line.f8959.24": "预扣的额外医疗保险税合计",
   // from 2026 on
   "line.f8959.pay_and_railroad": "工资的额外医疗保险税合计",
+
+  // f8995
+  "line.f8995.1.i.c": "第 1 项经营：合格经营收入或亏损",
+  "line.f8995.1.ii.c": "第 2 项经营：合格经营收入或亏损",
+  "line.f8995.1.iii.c": "第 3 项经营：合格经营收入或亏损",
+  "line.f8995.1.iv.c": "第 4 项经营：合格经营收入或亏损",
+  "line.f8995.1.v.c": "第 5 项经营：合格经营收入或亏损",
+  "line.f8995.2": "合格经营收入或亏损合计",
+  "line.f8995.3": "上一年结转的经营亏损",
+  "line.f8995.4": "减去结转亏损后的经营收入",
+  "line.f8995.5": "经营收入的 20%",
+  "line.f8995.6": "房地产基金的股息（Form 1099-DIV 第 5 格）和上市合伙企业的收入",
+  "line.f8995.7": "上一年结转的这类亏损",
+  "line.f8995.8": "这类股息和收入合计",
+  "line.f8995.9": "合计的 20%",
+  "line.f8995.10": "收入限额之前的扣除额",
+  "line.f8995.11": "这项扣除之前的应税收入",
+  "line.f8995.12": "净资本利得和合格股息",
+  "line.f8995.13": "减去它们之后的应税收入",
+  "line.f8995.14": "收入限额（20%）",
+  "line.f8995.15": "合格经营收入扣除（Qualified business income deduction）",
+  "line.f8995.16": "结转到下一年的经营亏损",
+  "line.f8995.17": "第 8 行结转到下一年的亏损",
+  "line.f8995.before_minimum": "按收入限额计算的扣除额",
+  "line.f8995.minimum": "积极经营的最低扣除额",
 
   // f8960
   "line.f8960.1": "要交税的利息",
@@ -665,9 +692,9 @@ export const lines: Record<keyof typeof english, string> = {
   "line.f1040x.14": "低收入工作者抵免（EIC）",
   "line.f1040x.15": "其他可以退还的抵免",
   "line.f1040x.16": "申请延期时、报税时和之后付的税",
-  "line.f1040x.17": "全部已交的税",
+  "line.f1040x.17": "已交税款和可以退还的抵免合计",
   "line.f1040x.18": "最初或后来更改过的多交金额",
-  "line.f1040x.19": "国税局留下的税",
+  "line.f1040x.19": "付款合计减去之前多交的金额",
   "line.f1040x.20": "需要补交的税",
   "line.f1040x.21": "按新的数字多交的金额",
   "line.f1040x.22": "申请退回的金额",

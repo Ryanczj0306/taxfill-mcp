@@ -141,13 +141,10 @@
 # is "This is your taxable income", so 1 == f1040.15. Line 34 prints
 # "Federal Adjusted Gross Income from your federal income tax form: 1040,
 # 1040 SR, or 1040 SP line 11a", and the 2025 Form 1040 prints AGI on line
-# 11a, so 34 == f1040.11a (2023 declared no leg). Trade-off: the face says
-# "Lines 34 through 37 are only used to calculate your TABOR amount and do
-# not affect your Colorado tax liability", and a blank side reads as 0, so a
-# return that leaves the TABOR block empty fails this leg; the 2025 Book 104
-# prints no such exception ("Enter your adjusted gross income from your
-# federal income tax form1040, 1040 SR, or 1040 SP line 11a"), so the leg
-# flags that omission rather than hiding a mis-keyed AGI.
+# 11a, so 34 == f1040.11a (2023 declared no leg). The face says "Lines 34
+# through 37 are only used to calculate your TABOR amount and do not affect
+# your Colorado tax liability", so the block may be blank when line 38 is
+# blank too; the table in taxfill_core/cross_form.py reports that as SKIPPED.
 #
 # Layout. Flat AcroForm (acroform_root empty); `field` is the raw field name.
 # Checkboxes that are single /Btn fields with one /Yes state (the deceased

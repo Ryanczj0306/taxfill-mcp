@@ -5,6 +5,8 @@ import { statusName } from "@/lib/describe";
 import { formatCount, formatDate, formatMoney } from "@/lib/format";
 import { isMain, lineNumber } from "@/lib/filed";
 import { type Back, checkupPath, documentsPath, filedPath, identityPath, linesPath, questionsPath, withBack } from "@/lib/router";
+import { countryName } from "@/lib/places";
+import type { Because } from "@/lib/forms";
 import { questionText, sentences, type T } from "@/lib/text";
 import type { CheckupView, Direction, LineRef, Problem, Reason, Ref } from "./types";
 
@@ -14,12 +16,14 @@ type Known = { id: string; year: number; documents: CheckupView["documents"]; in
 type Place = "filed" | "lines" | "history" | "questions" | "documents" | "identity" | "results";
 
 const list = (value: unknown): unknown[] => (Array.isArray(value) ? value : [value]);
-const DATES = new Set(["last_day", "counted_from", "test_met_on", "paid_on", "filed_on", "due", "joint_choice_until", "until", "date"]);
-const MONEY = new Set(["amount", "limit", "short_term", "long_term", "expected", "amount_limit", "refund", "paid", "owed",
+const DATES = new Set(["last_day", "counted_from", "test_met_on", "paid_on", "filed_on", "due", "joint_choice_until", "until", "extended", "date", "since", "day"]);
+const MONEY = new Set(["amount", "limit", "short_term", "long_term", "expected", "amount_limit", "exemption", "refund", "paid", "owed",
   "before", "after", "old", "full", "threshold", "over", "cut", "lowest", "standard", "itemized", "each", "on_return", "child_amount",
   "other_amount", "used", "education_credit", "bill", "state_tax", "wages", "state_wages"]);
 /** Names in a sentence before "and N more". */
 const SHOWN = 5;
+/** What the list of dependents says of each person. */
+const LISTED: ReadonlySet<string> = new Set(["birth_date", "has_ssn", "us_status"]);
 /** So many lines of a schedule still have their numbers in a sentence. */
 const FEW = 3;
 /** Texts whose lines come with their forms, which a sentence names once each. */
@@ -64,30 +68,34 @@ export function makeWords(t: T, locale: string, { id, year, documents, interview
   };
   /** Who sent it, for a sentence about them. */
   const payer = (doc: unknown): string | undefined => documents.find((d) => d.id === doc)?.payer || undefined;
-  /** A box by its number on the paper: "2_long_term" is box 2. Of the forms that a return is worked out from, only the W-2
-   *  has a box with another number in an older year: 14a was 14 before 2026. Where the paper prints no number, as on a pay
-   *  stub, by its name. */
-  const box = (key: unknown) => {
+  /** A box by its number on the paper: "2_long_term" is box 2. Two have another number in one year: 14a of the W-2 was 14 before
+   *  2026, and 11 of the 1099-G is 12 from then on. Where the paper prints no number, as on a pay stub, by its name. */
+  const box = (key: unknown, doc?: unknown) => {
     const text = String(key);
     const [, what = text, when] = /^(\w+)_(current|ytd)$/.exec(text) ?? [];
     const called = keyOr(`paystub.${what}`, "form.other");
     if (called !== "form.other") return when ? t(when === "ytd" ? "paystub.ytd" : "paystub.current", { name: t(called) }) : t(called);
     const number = /^\d+[a-z]?(?=_|$)/.exec(text)?.[0] ?? text.replaceAll("_", " ");
-    return number === "14a" && year < 2026 ? "14" : number;
+    const kind = documents.find((d) => d.id === doc)?.kind ?? "W-2";
+    if (number === "11" && year >= 2026 && kind === "1099-G") return "12";
+    return number === "14a" && year < 2026 && kind === "W-2" ? "14" : number;
   };
   /** The sentence for a box: `.named` for one without a number, `.current` or `.ytd` where that says more about an amount. */
   const boxed = (key: MessageKey, boxes: unknown) => {
     const nameless = list(boxes).map(String).find((one) => !/^\d/.test(one));
     return nameless ? keyOr(`${key}.${/_(current|ytd)$/.exec(nameless)?.[1] ?? "named"}`, keyOr(`${key}.named`, key)) : key;
   };
-  const paperBox = (ref: Ref) => t(boxed("results.box", ref.box), { document: paper(ref.document_id), box: box(ref.box) });
+  const paperBox = (ref: Ref) => t(boxed("results.box", ref.box), { document: paper(ref.document_id), box: box(ref.box, ref.document_id) });
   const split = (key: unknown, who = "taxpayer") => {
     const [, owner = who, name = String(key)] = /^([^.]+)\.(.+)$/.exec(String(key)) ?? [];
     return { id: name, owner };
   };
+  /** A fact of a dependent that stands in the list of dependents, not among the questions. */
+  const inList = (name: string, owner: string) => owner.startsWith("dependent_") && LISTED.has(name);
   const question = (key: unknown, who?: string) => {
     const { id: name, owner } = split(key, who);
-    const text = questionText(t, { id: name, person: owner === "spouse" ? "spouse" : "taxpayer" }, "name", year);
+    // The question of this name is about the visa of the person who files.
+    const text = name === "us_status" && inList(name, owner) ? t("dependents.us_status") : questionText(t, { id: name, person: owner === "spouse" ? "spouse" : "taxpayer" }, "name", year);
     if (owner === "taxpayer" || name === "resident_all_year") return text; // that one is about the spouse by its name
     return owner === "spouse" ? t("conclusion.spouse_fact", { name: text }) : t("answer.pair", { name: person(owner), value: text });
   };
@@ -95,7 +103,7 @@ export function makeWords(t: T, locale: string, { id, year, documents, interview
   /** What the answer decides, in a sentence. */
   const why = (key: unknown, who?: string) => {
     const { id: name, owner } = split(key, who);
-    const own = keyOr(`head.why.${name}`, "q.other.prompt");
+    const own = keyOr(inList(name, owner) ? `dependents.why.${name}` : `head.why.${name}`, "q.other.prompt");
     return own === "q.other.prompt" ? questionText(t, { id: name, person: owner === "spouse" ? "spouse" : "taxpayer" }, "why", year) : t(own);
   };
 
@@ -183,9 +191,14 @@ export function makeWords(t: T, locale: string, { id, year, documents, interview
       .replace(/min\(([^()]+)\)/g, (_, among: string) => t("results.steps.smaller", { of: among }));
     const floor = /^max\(0, (.+)\)$/.exec(sum)?.[1];
     if (floor) sum = t("results.steps.floor", { sum: floor });
-    return `${left} = ${sum}`.replaceAll(" - ", " \u2212 ").replaceAll(" * ", " \u00d7 ");
+    const said = `${left} = ${sum}`.replaceAll(" - ", " \u2212 ").replaceAll(" * ", " \u00d7 ");
+    // Form 1040-X has three columns, and a line without one is the third.
+    if (!/\.(original|net_change)\b/.test(said)) return said;
+    return said.replace(/\b([1-9]\d?[ab]?)(\.original|\.net_change)?(?![\w.%]|,\d)/g, (_, line: string, side?: string) => `${line}(${side === ".original" ? "A" : side ? "B" : "C"})`);
   };
 
+  /** The question whose list has this item: what else there was in the year, or the amounts to itemize. */
+  const listOf = (item: unknown) => (keyOr(`q.other_items.option.${String(item)}`, "form.other") === "form.other" ? "itemized_amounts" : "other_items");
   /** "treaty_1.months_claimed" and "k.alt_method" are items inside one that has a letter on the form. */
   const openItem = (item: unknown) => {
     const [first, ...rest] = String(item).split(".");
@@ -209,6 +222,12 @@ export function makeWords(t: T, locale: string, { id, year, documents, interview
       case "question":
       case "questions":
         return names((q) => question(q, typeof all.person === "string" ? all.person : undefined));
+      case "people":
+      case "names":
+        return names(person);
+      case "reasons":
+      case "joint_reasons":
+        return sentences(["", ...list(value).map((why) => t(keyOr(`joint.reason.${String(why)}`, "code.other"), { code: String(why), year, next: year + 1 }))]).trim();
       case "person":
       case "owner":
         return person(value);
@@ -253,7 +272,7 @@ export function makeWords(t: T, locale: string, { id, year, documents, interview
         if (/^-?\d/.test(String(value))) return money(String(value));
         return names((kind) => t(keyOr(`treaty_income.${String(kind)}`, "form.other")));
       case "item":
-        return t(keyOr(`q.other_items.option.${String(value)}`, keyOr(`q.itemized_amounts.option.${String(value)}`, "doccheck.name.other")));
+        return t(keyOr(`q.${listOf(value)}.option.${String(value)}`, "doccheck.name.other"));
       case "items":
         return several(list(value).map(openItem));
       case "periods":
@@ -262,6 +281,9 @@ export function makeWords(t: T, locale: string, { id, year, documents, interview
         return relation(value, all.form);
       case "difference":
         return size(String(value));
+      case "treaty":
+      case "residence":
+        return countryName(locale, value);
     }
     if (DATES.has(param)) return day(value);
     if (MONEY.has(param)) return money(String(value));
@@ -282,11 +304,38 @@ export function makeWords(t: T, locale: string, { id, year, documents, interview
   const say = (area: string, note: Note, beside: Record<string, unknown> = {}): string => {
     const other = keyOr(`${area}.other`, "code.other");
     const general = keyOr(`${area}.${note.code}`, area === "problem" ? keyOr(`code.${note.code}`, other) : other);
+    // What is not known yet, or has no reason but the couple's own answer, has words of its own.
+    const bare = note.code === "joint_return_not_before" && note.params.day === null ? "open"
+      : note.code === "joint_return_can_be_changed_until" && note.params.extended === null ? "date"
+      : note.code === "first_year_choice_waits" && note.params.day === null ? (note.params.by === null ? "open_late" : "open")
+      : note.code === "first_year_choice_waits" && note.params.by === null ? "late"
+      : note.code === "joint_return_not_open" && list(note.params.reasons).length === 0 ? "declined" : undefined;
+    if (bare) return fill(keyOr(`${area}.${note.code}.${bare}`, general), note.params);
     // Some boxes of a form have their own sentence.
     const kind = documents.find((d) => d.id === note.params.document_id)?.kind;
     const key = keyOr(`${area}.${note.code}.${kind}.${String(note.params.box)}`, general);
-    return key === other ? t(other, { code: note.code }) : fill(key, { ...beside, ...note.params });
+    if (key === other) return t(other, { code: note.code });
+    const said = fill(key, { ...beside, ...note.params });
+    const rule = note.code === "not_a_dependent" ? keyOr(`dependents.rule.${String(note.params.question)}`, "code.other") : "code.other";
+    return rule === "code.other" ? said : sentences([said, t(rule)]);
   };
+  /** A note about the forms: one of the paper's own, or one that came with the figures. A few of those have other words here,
+   *  because the usual ones point to parts of the checkup or ask for what the forms have. */
+  const packetNote = (note: Note) => {
+    const { pay_days: ahead, ...params } = note.params;
+    if (note.code === "first_year_choice_late" && params.extended) return fill("steps.late_choice_unless_extended", params);
+    const text = say(keyOr(`packet_note.${note.code}`, "code.other") === "code.other" ? "note" : "packet_note", { code: note.code, params }, { year });
+    if (!ahead) return text;
+    const stubs = Object.entries(ahead as Record<string, string[]>).map(([stub, days]) => ({ name: paper(stub), value: payDays(note.code, days) }));
+    return sentences([text, ...stubs.map((stub) => (stubs.length > 1 ? t("answer.pair", stub) : stub.value))]);
+  };
+  /** How many pay days a pay stub is carried on for, and which. */
+  const payDays = (code: string, days: string[]) =>
+    days.length === 0
+      ? t("note.pay_days.none")
+      : t(code === "newer_paystub_exists" ? "note.pay_days.passed" : "note.pay_days", {
+          count: days.length, dates: days.length <= 6 ? join(days.map(day)) : t("steps.range", { from: day(days[0]), to: day(days.at(-1)) }),
+        });
   /** Why the line `at` differs. `alone`: there is no other reason beside it. */
   const reason = (r: Reason, at: LineRef, alone = true): string => {
     if (r.code === "follows") return t(r.params.checked === false ? "diff.follows.unchecked" : alone ? "diff.follows" : "diff.follows.too");
@@ -300,6 +349,7 @@ export function makeWords(t: T, locale: string, { id, year, documents, interview
       ...(from ? [t("results.lines.origin", { source: from })] : []),
       ...(r.code.startsWith("child_credit_") && r.params.used != null ? [fill("diff.child_credit_used", r.params)] : []),
       ...(r.code === "state_tax_limit_reduced" && r.params.half ? [t("diff.state_tax_limit_reduced.half")] : []),
+      ...(r.code === "itemized_over_state_tax_limit" && r.params.half ? [t("diff.itemized_over_state_tax_limit.half")] : []),
       ...(r.code === "state_tax_on_exempt_wages" && r.params.wages != null && r.params.state_wages != null ? [fill("results.lines.state_tax_sum", r.params)] : []),
       ...(r.params.seems ? [t("diff.seems")] : []),
     ]);
@@ -311,7 +361,7 @@ export function makeWords(t: T, locale: string, { id, year, documents, interview
     filed: from(filedPath(id)),
     lines: from(filedPath(id, "lines")),
     history: from(filedPath(id, "history")),
-    questions: questionsPath(id),
+    questions: from(questionsPath(id)),
     documents: from(documentsPath(id)),
     identity: from(identityPath(id)),
     results: checkupPath(id),
@@ -329,15 +379,21 @@ export function makeWords(t: T, locale: string, { id, year, documents, interview
   /** The page with just these lines, or with all of them. */
   const linesLink = (lines: LineRef[]) => link("lines", lines.length > 0 ? from(linesPath(id, lines)) : to.lines);
   const questionLink = (key: unknown, who?: string) => {
-    const { id: name, owner } = split(key, who);
+    const given = split(key, who);
+    const { id: name, owner } = inList(given.id, given.owner) ? { id: "dependents", owner: "taxpayer" } : given;
     const asked = interview?.questions.find((q) => q.id === name && q.person === owner);
     const at = `${owner}.${name}`;
-    return { to: asked ? from(identityPath(id, asked.step, at)) : questionsPath(id, at), text: t("questions.place.named", { question: question(at) }) };
+    return { to: from(asked ? identityPath(id, asked.step, at) : questionsPath(id, at)), text: t("questions.place.named", { question: question(at) }) };
   };
   /** Where the person can settle a problem of the calculator. */
   const problemLink = ({ code, params }: Pick<Problem, "code" | "params">) => {
     if (code.startsWith("residency")) return link("identity");
     if (code === "joint_statement_unknown") return link("history");
+    if (code === "item_not_covered") {
+      // It may have been ticked by mistake. The question goes by its own words here: its name says little about a list.
+      const at = listOf(params.item);
+      return { to: questionLink(at).to, text: t("questions.place.named", { question: questionText(t, { id: at, person: "taxpayer" }, "prompt", year) }) };
+    }
     if (params.question !== undefined || params.questions !== undefined)
       return questionLink(list(params.question ?? params.questions)[0], typeof params.person === "string" ? params.person : undefined);
     if (typeof params.document_id === "string") return link("documents", from(documentsPath(id, params.document_id)));
@@ -346,8 +402,8 @@ export function makeWords(t: T, locale: string, { id, year, documents, interview
   };
 
   return {
-    t, id, locale, year, join, several, money, amount, size, day, span, status, person, paper, paperBox, payer, question, why, form, place, spot, short, name, number, some, places,
-    relation, sentences, fill, say, reason, link, linesLink, questionLink, problemLink, paperPath: (doc: string) => from(documentsPath(id, doc)),
+    t, id, locale, year, nonresident: interview?.conclusion.return_form === "1040-NR", join, several, money, amount, size, day, span, status, person, paper, paperBox, payer, question, why, form, place, spot, short, name, number, some, places,
+    relation, sentences, fill, say, packetNote, reason, link, linesLink, questionLink, problemLink, paperPath: (doc: string) => from(documentsPath(id, doc)),
     step: (op: string) => keyOr(`op.${op}`, "op.other"),
     visa: (value: string) => statusName(t, value),
     checkName: (check: string) => t(keyOr(`doccheck.name.${check}`, "doccheck.name.other")),
@@ -361,10 +417,12 @@ const PLACES: Record<Place, readonly string[]> = {
   filed: ["filed_return_not_read", "main_form_missing", "year_differs"],
   lines: ["form_not_given", "totals_not_read", "filing_status_unknown", "due_date_depends_on_wages", "document_line_not_read",
     "line_not_given", "line_not_confirmed", "original_arithmetic"],
-  history: ["filed_date_unknown", "filed_date_impossible", "extension_unknown", "payment_with_return_unknown",
+  history: ["filed_date_unknown", "filed_date_impossible", "extension_unknown", "abroad_unknown", "abroad_not_counted",
+    "disaster_unknown", "payment_with_return_unknown",
     "refund_received_unknown", "refund_difference_unexplained", "refund_offset_unclear", "adjusted_figures_missing",
     "later_changes_unknown", "amended_before_unknown", "irs_change_unknown", "adjusted_columns_missing", "spouse_return_unknown",
-    "filed_just_after_due", "payment_date_impossible", "payment_interest_unknown", "first_year_choice_late"],
+    "filed_just_after_due", "payment_date_impossible", "payment_interest_unknown", "first_year_choice_late",
+    "first_year_choice_may_be_late"],
   documents: ["documents_incomplete", "scholarship_above_tuition"],
   identity: ["fica_not_settled"],
   questions: [],
@@ -434,9 +492,18 @@ export const missingList = (words: Words, notes: Note[]): Said[] =>
     return { text: words.say("amend", note), go: place && words.link(place) };
   });
 
+/** The answer or the document that TaxFill has no rule for, by name and with the way to it. */
+function behind(words: Words, because: Because[] = []): { text?: string; go?: GoTo } {
+  const [first] = because;
+  if (!first) return {};
+  if (first.place === "documents") return { go: words.link("documents", words.paperPath(first.document_id)) };
+  const names = because.flatMap((one) => (one.place === "documents" ? [] : [words.question(one.question, one.person)]));
+  return { text: words.t("calc.because", { answers: words.join(names) }), go: words.questionLink(first.question, first.person) };
+}
+
 /** Problems once each. A question that is open for several years is one problem with its years. */
-export function problemList(words: Words, problems: Problem[]): Said[] {
-  const found = new Map<string, { problem: Problem; years: number[] }>();
+export function problemList(words: Words, problems: (Problem & { because?: Because[] })[]): Said[] {
+  const found = new Map<string, { problem: (typeof problems)[number]; years: number[] }>();
   for (const problem of problems) {
     const { year, ...params } = problem.params;
     const asked = "question" in params;
@@ -458,6 +525,7 @@ export function problemList(words: Words, problems: Problem[]): Said[] {
             question: words.t("conclusion.missing_year", { name: words.question(params.question, who), years: words.join(years.map(String)) }),
           })
         : words.say("problem", problem);
-    return { text: words.sentences([text, ...why]), go: words.problemLink(problem) };
+    const from = behind(words, problem.because);
+    return { text: words.sentences([text, ...why, ...(from.text ? [from.text] : [])]), go: from.go ?? words.problemLink(problem) };
   });
 }

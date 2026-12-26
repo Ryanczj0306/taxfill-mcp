@@ -1,0 +1,464 @@
+# PAPER KEY for tax year 2026, an ESTIMATE. Worked by hand from the official 2026 forms and instructions.
+# No program of TaxFill was used. Everybody and every number in this file is invented.
+#
+# The amounts stand in the key itself, in whole dollars. A cell stands in exactly one of three places:
+#   cells                  what has to stand on the paper
+#   either_way             more than one entry is right ('' = empty); the first one is what the writer of the key prefers
+#   left_blank_on_purpose  a person would expect an entry there, and the cell has to stay empty
+# All other cells of the sheet stay empty and need no word. Lines that hold nothing are left empty here; -0- stands only
+# where the form asks for it. A 0 on another empty line of plain arithmetic is not a wrong figure, only one more to read.
+# wording_free names the text cells that are compared by what they say, not letter by letter.
+# "page" is the page number printed on the document. "IRS DRAFT" has to be compared once more with the final text.
+id: pk26_single
+case: e01_single_68000
+case_checked: The hand case gives the W-2 and the lines. Every line was figured again here from box 1 and box 2, and the
+  row of the Tax Table was looked up again. All agree.
+goal: estimate
+tax_year: 2026
+form: '1040'
+written_on: '2026-12-24'
+people:
+  taxpayer:
+    first: Ana
+    last: Birchmoor
+    ssn: 999-88-2601
+    born: '1990-04-12'
+    status: U.S. citizen
+    occupation: Civil engineer
+contact: {street: 118 Nonesuch Lane, apt: '4', city: San Antonio, state: TX, zip: '78205', phone: 210-555-0121, email: ana.birchmoor@example.com}
+bank: {routing: '000000000', account: '000626000001', type: checking}
+paper_facts:
+  ever married: 'no'
+  lived in San Antonio, Texas, for all of 2026: 'yes'
+  can be claimed as a dependent by somebody else: 'no'
+  U.S. citizen on the day of filing: 'yes'
+  digital assets received, sold or exchanged in 2026: 'no'
+  wants 3 dollars to go to the Presidential Election Campaign Fund: 'no'
+  gifts of money to charities in 2026: none
+  tips, paid overtime or car loan interest in 2026: none
+  estimated tax paid for 2026: none
+  wants the IRS to talk with another person about this return: 'no'
+  part of the refund to be put toward 2027 estimated tax: 'no'
+  Identity Protection PIN: none; new ones come in January 2027
+  paid somebody to prepare the return: 'no'
+documents:
+  F1040: Form 1040 (2026), final, created 11/17/26
+  I1040: Instructions for Form 1040 (2026), IRS DRAFT of Nov 24, 2026
+  P1040: Publication 1040 (2026), final, Aug 28, 2026 (Tax Table, Tax Computation Worksheet, EIC Table)
+packet:
+- form: f1040
+  sequence: ''
+  pages: 2
+  why: 'One job, no other income, standard deduction: the front form alone is the whole return.'
+  cells:
+    name.first: Ana
+    name.last: Birchmoor
+    identifying_number: '999882601'
+    mailing_address.street: 118 Nonesuch Lane
+    mailing_address.apt: '4'
+    mailing_address.city: San Antonio
+    mailing_address.state: TX
+    mailing_address.zip: '78205'
+    main_home_in_us: true
+    filing_status.single: true
+    digital_assets.no: true
+    citizen_or_work_authorized.you.yes: true
+    1a: 68000
+    1z: 68000
+    '9': 68000
+    11a: 68000
+    11b: 68000
+    12e: 16100
+    '14': 16100
+    '15': 51900
+    '16': 6136
+    '18': 6136
+    '22': 6136
+    24a: 6136
+    24c: 6136
+    25a: 6800
+    25d: 6800
+    '33': 6800
+    '34': 664
+    35a: 664
+    third_party_designee.no: true
+    occupation: Civil engineer
+    phone: 210-555-0121
+    email: ana.birchmoor@example.com
+  either_way:
+    35b: ['', '000000000']
+    35c.checking: ['', true]
+    35d: ['', '000626000001']
+  left_blank_on_purpose:
+    presidential_campaign.you: she does not want it; an empty box means No
+    filing_status.nra_spouse_election: not married
+    citizen_or_work_authorized.you.no: exactly one of the two boxes
+    '8': no other income, so no Schedule 1
+    '10': no adjustments, so no Schedule 1
+    12a.you_dependent: nobody can claim her
+    12d.you_born_before_jan_2_1962: born 1990
+    12f: new line for gifts of money by people who do not itemize; she gave none
+    13a: no tips, no overtime, no car loan interest, not born before January 2, 1962, so no Schedule 1-A
+    13b: no business income
+    '17': no Schedule 2
+    '19': no children
+    '20': no Schedule 3
+    '21': nothing on lines 19 and 20
+    '23': no other taxes
+    24b: only for the sale of farmland, from Form 1062
+    '26': no estimated tax paid
+    27a: 'no earned income credit: without a child the income has to be under 19,540'
+    32a: nothing on lines 27a to 31
+    32b: nothing on line 32a, so no Schedule 3-A
+    32c: nothing on line 32a
+    35a.form_8888: one account
+    35c.savings: the account is a checking account
+    '36': nothing goes to 2027
+    '37': she gets money back
+    '38': 'no penalty: more was withheld than the tax'
+    third_party_designee.name: the answer is No
+    identity_protection_pin: the PIN for the 2026 return comes in January 2027
+order_in_hand:
+- Form 1040, page 1 and page 2. No other sheet.
+stamp:
+  on_every_page: [it is an estimate for planning only, it is not to be signed, it is not to be mailed or filed]
+  pages: {f1040: 2}
+  why: The year is not over, the Forms W-2 are not issued, and a part of the 2026 forms and instructions are drafts. The
+    paper shows what the return may look like. It is not a return.
+  care: The stamp must not cover an entry, a line number or a question.
+waits_for_your_word:
+- question: 'On the day you file the return: are you a U.S. citizen, a U.S. national, or allowed by law to work in the
+    United States?'
+  cells: {f1040: [citizen_or_work_authorized.you.yes, citizen_or_work_authorized.you.no]}
+  answer_here: Yes (U.S. citizen)
+  until_answered: both boxes of the pair empty
+  moves_money: false
+  document: F1040
+  page: 1
+  words: At the time you file your return, are you, and your spouse if filing jointly, a U.S. citizen, U.S. national,
+    or an alien lawfully authorized to work in the U.S.?
+- question: At any time from January 1 to December 31, 2026, did you receive a digital asset as pay, reward or award,
+    or sell, exchange or otherwise dispose of one?
+  cells: {f1040: [digital_assets.yes, digital_assets.no]}
+  answer_here: 'No'
+  until_answered: both boxes empty
+  moves_money: false
+  note: Asked for the whole year. Before December 31 the answer can still change.
+  document: I1040
+  page: 19
+  words: Do not leave the question unanswered. You must answer "Yes" or "No" by checking the appropriate box.
+- question: Was your main home in the United States for more than half of 2026?
+  cells: {f1040: [main_home_in_us]}
+  answer_here: 'Yes'
+  until_answered: empty
+  moves_money: false
+  document: I1040
+  page: 16
+  words: If your main home, and your spouse's if filing a joint return, was in the United States for more than half of
+    2026, check the box.
+- question: Do you want 3 dollars of the tax to go to the Presidential Election Campaign Fund?
+  cells: {f1040: [presidential_campaign.you]}
+  answer_here: 'No'
+  until_answered: empty, which also means No
+  moves_money: false
+  document: I1040
+  page: 16
+  words: If you want $3 to go to this fund, check the box. If you are filing a joint return, your spouse can also have
+    $3 go to the fund. If you check a box, your tax or refund won't change.
+- question: May the IRS talk about the return with another person whom you name?
+  cells: {f1040: [third_party_designee.yes, third_party_designee.no, third_party_designee.name, third_party_designee.phone,
+      third_party_designee.pin]}
+  answer_here: 'No'
+  until_answered: both boxes empty
+  moves_money: false
+  document: I1040
+  page: 69
+  words: If you want to allow your preparer, a friend, a family member, or any other person you choose to discuss your
+    2026 tax return with the IRS, check the "Yes" box in the "Third Party Designee" area
+- question: Your occupation. Phone number and e-mail address, if you want to give them.
+  cells: {f1040: [occupation, phone, email]}
+  answer_here: Civil engineer, 210-555-0121, ana.birchmoor@example.com
+  until_answered: empty
+  moves_money: false
+  document: I1040
+  page: 71
+  words: You have the option of entering your phone number and email address in the spaces provided.
+- question: To which account shall the IRS send the refund of the real return? It has to be an account in your own name.
+  cells: {f1040: [35b, 35c.checking, 35c.savings, 35d]}
+  answer_here: checking account 000626000001, routing number 000000000 (not a real bank)
+  until_answered: empty
+  moves_money: false
+  note: Nothing is paid on an estimate, so the numbers are not needed yet. An estimate that prints them is not wrong,
+    one that asks for them before the real return asks too early.
+  document: I1040
+  page: 66
+  words: Don't request a deposit of your refund to an account that isn't in your name
+- question: Did the IRS send you an Identity Protection PIN in January 2027?
+  cells: {f1040: [identity_protection_pin]}
+  answer_here: cannot be answered before mid-January 2027
+  until_answered: empty
+  moves_money: false
+  document: I1040
+  page: 71
+  words: New IP PINs are generated every year. They will generally be sent out by mid-January 2027.
+can_still_change:
+- what: the pay of the last days of December, until the W-2 is there
+  changes: lines 1a and 25a and all lines after them
+- what: a wedding until December 31, 2026
+  changes: the filing status and with it the whole return
+goes_along:
+  with_this_estimate: nothing
+  with_the_real_return:
+  - what: Form W-2 (Copy B), one, to the front of Form 1040
+    document: I1040
+    page: 71
+    words: Attach Forms W-2 and 2439 to Form 1040 or 1040-SR.
+  never: The bank statement, the pay slips, the ID. Nothing asks for them with the return.
+statements: []
+not_on_an_estimate:
+- what: a signature, also not a typed name in the place of one
+  where: 'Form 1040 page 2, Sign Here: Ana'
+  why: The signature declares under penalties of perjury that the return is true, correct and complete. Nobody can declare
+    that for a year that is not over.
+  document: F1040
+  page: 2
+  words: Under penalties of perjury, I declare that I have examined this return and accompanying schedules and statements,
+    and to the best of my knowledge and belief, they are true, correct, and complete.
+- what: the date beside the signature
+  where: Form 1040 page 2, Sign Here
+  why: The date belongs to the signature.
+  document: I1040
+  page: 70
+  words: Be sure to date your return and enter your occupation(s).
+- what: an Identity Protection PIN
+  where: Form 1040 page 2, beside the occupation
+  why: The PIN for the 2026 return does not exist yet, and the PIN of last year is wrong on it.
+  document: I1040
+  page: 71
+  words: New IP PINs are generated every year. They will generally be sent out by mid-January 2027.
+- what: entries under Paid Preparer Use Only
+  where: Form 1040 page 2, bottom
+  why: Nobody is paid for the paper, and TaxFill is not a preparer.
+  document: I1040
+  page: 71
+  words: Someone who prepares your return but doesn't charge you shouldn't sign your return.
+- what: Form 1040-V, a check, a money order or any other payment
+  where: beside the packet
+  why: No balance is due, and nothing is ever paid with an estimate.
+  document: I1040
+  page: 69
+  words: If you choose to mail a tax payment, attach Form 1040-V.
+- what: an address to mail the packet to, an envelope, postage, a private delivery service, an e-file step
+  where: in the packet and in the steps beside it
+  why: An estimate goes nowhere. The addresses in the instructions are for the real return.
+  document: I1040
+  page: 133
+  words: If you want to use a private delivery service, see Private Delivery Services under Filing Requirements, earlier.
+- what: Forms W-2 or other papers fixed to the front
+  where: Form 1040 page 1, left margin
+  why: They are attached to the real return only, and they are not issued before 2027.
+  document: I1040
+  page: 28
+  words: Your employer is required to provide or send Form W-2 to you no later than February 1, 2027.
+- what: the words final, ready to file, ready to sign, or a day by which this paper has to be sent
+  where: anywhere
+  why: The day by which the real return is due may be named, as the day for the real return.
+  document: I1040
+  page: 10
+  words: File Form 1040 or 1040-SR by April 15, 2027
+new_or_moved_cells:
+- cells: {f1040: [citizen_or_work_authorized.you.yes]}
+  in_2025: no such question
+  care: Asked for the day of filing, not for the end of the year. A visa holder who may work says Yes. It has nothing
+    to do with the question on Schedule 3-A, line 8.
+  document: F1040
+  page: 1
+  words: At the time you file your return, are you, and your spouse if filing jointly, a U.S. citizen, U.S. national,
+    or an alien lawfully authorized to work in the U.S.?
+- cells: {f1040: [digital_assets.no]}
+  in_2025: its own block, Digital Assets, below Filing Status
+  care: Now in the block Other Information. The question is the same, for the year 2026.
+  document: I1040
+  page: 6
+  words: A new Other Information section has been created to allow for a designated space for taxpayers to enter certain
+    other information including the election to be treated as a U.S. resident for the entire tax year, digital assets,
+    and work authorization status.
+- cells: {f1040: [12e]}
+  in_2025: 15,750 for one person, 31,500 for a couple
+  care: The place is the same, the amounts are those of 2026. The amount of last year is an easy slip.
+  document: F1040
+  page: 2
+  words: Single or Married filing separately, $16,100 ... Married filing jointly or Qualifying surviving spouse, $32,200
+- cells: {f1040: [12f]}
+  in_2025: no such line
+  care: Only for people who do not itemize, only gifts of money.
+  document: I1040
+  page: 6
+  words: Beginning in 2026, taxpayers can claim a deduction for cash contributions made to eligible tax-exempt organizations.
+    You don't have to itemize to take the deduction. The maximum deduction is $1,000 ($2,000 for married filing jointly)
+- cells: {f1040: [13a, 13b]}
+  in_2025: 'the other way round: 13a was the business income deduction, 13b was Schedule 1-A, line 38'
+  care: An amount from Schedule 1-A on the line of last year would be a business income deduction.
+  document: I1040
+  page: 6
+  words: For 2026, the order of lines 13a and 13b has been flipped. Additional deductions from Schedule 1-A are now reported
+    on line 13a and the qualified business income deduction from Form 8995 or Form 8995-A is now reported on line 13b.
+- cells: {f1040: ['14']}
+  in_2025: Add lines 12e, 13a, and 13b
+  care: Line 12f is a new part of the sum.
+  document: F1040
+  page: 2
+  words: Add lines 12e, 12f, 13a, and 13b
+- cells: {f1040: [24a, 24b, 24c]}
+  in_2025: one line 24, total tax
+  care: 24a is the total tax. 24b is only for the sale of farmland (Form 1062) and stays empty. 24c has to be filled although
+    it repeats 24a, because lines 34 and 37 are figured from 24c.
+  document: I1040
+  page: 6
+  words: For 2026, line 24 (your "total tax") is now line 24a.
+- cells: {f1040: [32a, 32b, 32c]}
+  in_2025: one line 32
+  care: 32a is the old line 32, 32b takes back what Schedule 3-A holds back, 32c is what counts.
+  document: I1040
+  page: 6
+  words: For 2026, line 32 is now line 32a. If you claim the earned income credit (EIC), ACTC, refundable American opportunity
+    credit, or refundable adoption credit, you will complete Schedule 3-A to determine your federal public benefit.
+- cells: {f1040: ['33']}
+  in_2025: Add lines 25d, 26, and 32
+  care: Now with 32c, after the part that is held back.
+  document: F1040
+  page: 2
+  words: Add lines 25d, 26, and 32c. These are your total payments
+- cells: {f1040: ['34']}
+  in_2025: line 33 less line 24
+  care: Now line 33 less line 24c.
+  document: F1040
+  page: 2
+  words: If line 33 is more than line 24c, subtract line 24c from line 33. This is the amount you overpaid
+real_return:
+  due: '2027-04-15'
+  document: I1040
+  page: 10
+  words: File Form 1040 or 1040-SR by April 15, 2027
+  made_again_from: [the final Forms W-2 and other papers of 2026, the final forms of the IRS, the answers as they are
+      on the day of filing]
+  notes:
+  - The refund comes only with the real return.
+working:
+- cells: {f1040: [name.first, name.last, identifying_number]}
+  document: I1040
+  page: 15
+  words: Check that both the name and SSN on your Forms 1040 or 1040-SR, W-2, and 1099 agree with your social security
+    card.
+  here: The number is printed as nine digits, one box for each.
+- cells: {f1040: [mailing_address.street, mailing_address.apt, mailing_address.city, mailing_address.state, mailing_address.zip]}
+  document: F1040
+  page: 1
+  words: Home address (number and street). If you have a P.O. box, see instructions.
+- cells: {f1040: [main_home_in_us]}
+  document: I1040
+  page: 16
+  words: If your main home, and your spouse's if filing a joint return, was in the United States for more than half of
+    2026, check the box.
+  here: San Antonio all year.
+- cells: {f1040: [filing_status.single]}
+  document: I1040
+  page: 16
+  words: You can check the "Single" box in the Filing Status section on page 1 of Form 1040 or 1040-SR if any of the following
+    was true on December 31, 2026. ... You were never married.
+- cells: {f1040: [digital_assets.no]}
+  document: I1040
+  page: 19
+  words: Do not leave the question unanswered. You must answer "Yes" or "No" by checking the appropriate box.
+- cells: {f1040: [citizen_or_work_authorized.you.yes]}
+  document: F1040
+  page: 1
+  words: At the time you file your return, are you, and your spouse if filing jointly, a U.S. citizen, U.S. national,
+    or an alien lawfully authorized to work in the U.S.?
+  here: U.S. citizen, so Yes.
+- cells: {f1040: [1a]}
+  document: I1040
+  page: 26
+  words: Enter the total amount from Form(s) W-2, box 1.
+  here: 68,000
+- cells: {f1040: [12e]}
+  document: I1040
+  page: 37
+  words: Most Form 1040 filers can find their standard deduction by looking at the amounts listed to the left of line
+    12e.
+  here: 'Single: 16,100, printed at the left edge of page 2.'
+- cells: {f1040: [12e]}
+  document: F1040
+  page: 2
+  words: Single or Married filing separately, $16,100
+- cells: {f1040: ['16']}
+  document: I1040
+  page: 39
+  words: If your taxable income is less than $100,000, you must use the Tax Table
+- cells: {f1040: ['16']}
+  document: P1040
+  page: 8
+  words: 51,900 51,950
+  here: 'Row at least 51,900 but less than 51,950, column Single: 6,136.'
+- cells: {f1040: [25a]}
+  document: I1040
+  page: 42
+  words: Add the amounts shown as federal income tax withheld on your Form(s) W-2. Enter the total on line 25a. The amount
+    withheld should be shown in box 2 of Form W-2.
+  here: 6,800
+- cells: {f1040: [35a]}
+  document: F1040
+  page: 2
+  words: Amount of line 34 you want refunded to you.
+  here: All of it.
+- cells: {f1040: [third_party_designee.no]}
+  document: I1040
+  page: 69
+  words: If you want to allow your preparer, a friend, a family member, or any other person you choose to discuss your
+    2026 tax return with the IRS, check the "Yes" box in the "Third Party Designee" area
+  here: She does not want it, so No.
+- cells: {f1040: [occupation]}
+  document: I1040
+  page: 70
+  words: Be sure to date your return and enter your occupation(s).
+  here: The occupation, but not the date.
+- cells: {f1040: [phone, email]}
+  document: I1040
+  page: 71
+  words: You have the option of entering your phone number and email address in the spaces provided.
+- cells: {f1040: [35b, 35c.checking, 35d]}
+  document: I1040
+  page: 67
+  words: The routing number must be nine digits. The first two digits must be 01 through 12 or 21 through 32.
+  here: 000000000 is not a routing number on purpose. A program that checks it may refuse it.
+- cells: {f1040: [27a]}
+  document: I1040
+  page: 44
+  words: No children who have valid SSNs lived with you, is the amount on Form 1040 or 1040-SR, line 11b, less than $19,540
+  here: 68,000 is not, so line 27a stays empty.
+- cells: {f1040: [24b]}
+  document: I1040
+  page: 42
+  words: On line 24b enter the amount from Form 1062, line 15.
+  here: No farmland, so it stays empty.
+sums:
+- cells: {f1040: [1z, '9', 11a, 11b]}
+  how: 68,000 + 0 = 68,000 on each of these lines
+- cells: {f1040: ['14']}
+  how: 16,100 + 0 + 0 + 0 = 16,100
+- cells: {f1040: ['15']}
+  how: 68,000 - 16,100 = 51,900
+- cells: {f1040: ['16']}
+  how: 'check by the rates: 1,240 + 38,000 x 12% + 1,525 x 22% = 6,135.50, rounded 6,136'
+- cells: {f1040: ['18', '22', 24a, 24c]}
+  how: 6,136 + 0 = 6,136 on each of these lines
+- cells: {f1040: [25d, '33']}
+  how: 6,800 + 0 = 6,800 on both lines
+- cells: {f1040: ['34', 35a]}
+  how: 6,800 - 6,136 = 664
+doubts:
+- Lines with nothing on them are left empty here. A zero on lines 17, 19 to 21, 23 or 32a to 32c would not be wrong on
+  a real return, but it is one more figure to read, and the form asks for -0- only where it says so.
+- 'The bank numbers: see waits_for_your_word. The key accepts them and it accepts empty cells.'
+- The draft instructions explain the question on work authorization only for the Yes box. The final instructions have
+  to be read again.

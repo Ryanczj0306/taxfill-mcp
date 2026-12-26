@@ -1,29 +1,45 @@
+import { cells } from "./en/cells";
 import { checkup } from "./en/checkup";
 import { conclusion } from "./en/conclusion";
 import { documents } from "./en/documents";
 import { filed } from "./en/filed";
 import { interview } from "./en/interview";
+import { jointChoice } from "./en/joint-choice";
 import { lines } from "./en/lines";
 import { overview } from "./en/overview";
 import { places } from "./en/places";
+import { reading } from "./en/reading";
 import { results } from "./en/results";
 import { returnCheck } from "./en/return-check";
 import { returnQuestions } from "./en/return-questions";
+import { calculation } from "./en/calculation";
+import { exporting } from "./en/export";
+import { forms } from "./en/forms";
+import { history } from "./en/history";
+import { paper } from "./en/paper";
 
 // Every visible string, the larger areas in en/. zh.ts must have the same keys (its type is taken from here) and the
 // same {placeholders}.
 export const en = {
+  ...cells,
   ...checkup,
   ...conclusion,
   ...documents,
   ...filed,
   ...interview,
+  ...jointChoice,
   ...lines,
   ...overview,
   ...places,
   ...returnCheck,
   ...results,
   ...returnQuestions,
+  ...calculation,
+  ...exporting,
+  ...forms,
+  ...reading,
+  ...history,
+  ...paper,
 
   "app.name": "TaxFill",
   "app.skip": "Skip to content",
@@ -38,9 +54,11 @@ export const en = {
   "nav.documents": "Documents",
   "nav.identity": "Tax residency",
   "nav.calculation": "Calculation",
+  "nav.forms": "The forms",
+  "nav.export": "Print and mail",
+  "nav.export.estimate": "Save the estimate",
   "nav.history": "History",
   "nav.settings": "Settings",
-  "nav.soon": "not built yet",
 
   "lang.label": "Language",
   "lang.zh": "中文",
@@ -52,7 +70,7 @@ export const en = {
   "common.cancel": "Cancel",
   "common.close": "Close",
   "common.back_home": "Back to Home",
-  "common.new_tab": "opens in a new tab",
+  "common.new_tab": "opens in your browser, in a new tab",
   "common.error_code": "Code: {code}",
 
   "start.loading": "Opening TaxFill…",
@@ -66,6 +84,8 @@ export const en = {
   "start.stopped.body":
     "This page can no longer reach the TaxFill program on your computer. The terminal window was probably closed. Returns you had already saved are still there.",
   "start.stopped.again": "To start it again, run the same command you used before in a terminal, and use the page it opens. If the old window is still there, the up arrow key brings the command back. It ends in:",
+  "start.app.title": "TaxFill needs a restart",
+  "start.app.body": "This window can no longer reach its own part that does the work. What you had saved is still there. Quit TaxFill and open it again.",
   "start.failed.title": "TaxFill could not start this page",
   "start.command": "taxfill web",
 
@@ -74,30 +94,34 @@ export const en = {
   "error.not_found": "This return is no longer here. It may have been deleted in another window.",
   "error.invalid": "TaxFill did not accept that request. Reload the page and try again.",
   "error.unsupported_year": "This version does not support that tax year.",
-  "error.kind": "Only an estimate is possible for that year, so there is no filed return to check or amend.",
+  "error.kind": "TaxFill cannot check or amend a return for that year.",
   "error.busy": "Another TaxFill window or program is using these files. Wait a moment and try again.",
   "error.storage": "TaxFill could not write to its folder. Check that the disk has space and is not read-only.",
+  "error.moved": "TaxFill was moved or replaced while it was open. Quit TaxFill and open it again. What you had saved is still there.",
   "error.linked":
     "This year’s folder is a link to another place. TaxFill does not use linked folders here, because deleting a return could then remove files outside your workspace.",
-  "error.forbidden": "TaxFill refused the request because it did not come from its own page. Start again from the terminal.",
+  "error.forbidden": "TaxFill refused the request because it did not come from its own page. Close it and start TaxFill again.",
   "error.too_large": "That is larger than TaxFill accepts.",
 
   "home.title": "What would you like to do?",
   "home.intro": "Pick one to begin. If you have never seen a US tax return, the practice run is a good first stop.",
+  "home.go_on": "Go on with: {title}",
   "home.practice.title": "Practice run",
   "home.practice.body":
     "Follow a fictional person, Alex, through a finished check: one W-2, one filed return, and one number that does not match. About five minutes, and nothing is saved.",
   "home.practice.action": "Start the practice run",
-  "home.new.title": "2026 return",
-  "home.new.body": "The return you file in early 2027. Not every 2026 form and figure is final, so this is an estimate only.",
-  "home.checkup.title": "2025 checkup",
-  "home.checkup.body": "Check the 2025 return you already filed. Did you use the form that fits you? Did you pay too much or too little?",
+  "home.new.body": "The return for the money you earned in {year}. TaxFill works it out from your documents and answers, explains every amount and fills in the forms.",
+  "home.new.body_ahead": "The return for the money you earned in {year}. You file it in early {next}.",
+  "home.new.estimate":
+    "TaxFill shows what will probably come out, on the official forms. It is an estimate only, because some forms and figures for {year} are not final. Have ready: your latest pay stub, any tax papers and, if you are not a US citizen, your visa and travel dates.",
+  "home.new.ready": "Have ready: your W-2 and other tax papers and, if you are not a US citizen, your visa and travel dates. You can stop at any time and go on later.",
+  "home.new.no_figures": "TaxFill cannot work out an amount for {year} yet. You can already see whether you count as a tax resident, and gather your documents.",
+  "home.amend.ready": "Have ready: a copy of the return you sent, your tax papers for that year, and any letter from the IRS.",
+  "home.checkup.body": "Check the {year} return you already filed. Did you use the form that fits you? Did you pay too much or too little?",
   "home.checkup.ready":
     "Have ready: your W-2, the return, your travel dates, and any letter from the IRS. You can stop at any time and go on later.",
   "home.amend.title": "Amend an earlier return",
-  "home.amend.body": "Found a mistake in a return you filed? Gather your answers and documents for a correction with Form 1040-X.",
-  "home.amend.use_checkup": "To amend {year}, use the {year} checkup. It makes a draft of Form 1040-X.",
-  "home.not_built": "You can answer the questions about your tax residency and enter your documents. Working out the figures is not built yet.",
+  "home.amend.body": "Was something wrong or missing on a return you sent? See what changes, and get Form 1040-X with the forms behind it to check, print and mail.",
   "home.start": "Start",
   "home.start_label": "Start: {title}",
   "home.continue": "Continue",
@@ -108,7 +132,6 @@ export const en = {
   "home.recent_empty": "Nothing here yet. A return you start will appear here.",
 
   "badge.estimate": "Estimate only",
-  "badge.coming": "Not built yet",
 
   "returns.title": "My returns",
   "returns.intro": "Each return has its own folder on this computer.",
@@ -124,7 +147,7 @@ export const en = {
 
   "kind.new": "{year} return",
   "kind.checkup": "{year} checkup",
-  "kind.amend": "{year} amendment",
+  "kind.amend": "{year} amended return",
   "kind.numbered": "{title} ({name})",
 
   "stage.empty": "Nothing entered yet",
@@ -132,6 +155,10 @@ export const en = {
   "stage.profile": "Has answers on tax residency",
   "stage.filed": "Has the return you filed",
   "stage.positions": "Has filing choices",
+  "stage.checked": "Has forms that were looked at",
+  "stage.exported": "Exported as a PDF",
+  "stage.exported_on": "Exported on {date}",
+  "stage.exported_before": "Changed since the PDF of {date}",
   "stage.drafts": "Has drafts",
   "stage.unknown": "Saved",
 
@@ -142,12 +169,17 @@ export const en = {
   "create.kind.checkup": "Check a filed return",
   "create.kind.checkup_hint": "You filed it and want to compare it with your documents",
   "create.kind.amend": "Amend a filed return",
-  "create.kind.amend_hint": "You know something on it was wrong",
+  "create.kind.amend_hint": "Something on the return you sent was wrong or missing",
   "create.year": "Tax year",
   "create.year_hint": "The year you earned the money, not the year you file.",
   "create.year_estimate": "{year} (estimate only)",
+  "create.amend_ready": "You need a copy of the return you sent, your tax papers for that year, and what was wrong or missing. If you are not sure that anything is wrong, choose the check first.",
+  "create.years_only": "So far, TaxFill can do this only for {years}.",
+  "create.there": "You already have this one: {title}.",
+  "create.there_checkup": "You already have “{title}”. It holds the return you sent and can make the amended return too, so you need not type anything again.",
+  "create.open": "Open “{title}”",
+  "create.another": "Create another",
   "create.submit": "Create",
-  "create.open_checkup": "Go to the {year} checkup",
   "create.busy": "Creating…",
 
   "delete.title": "Delete {title}?",
@@ -157,6 +189,11 @@ export const en = {
   "delete.keep": "Other returns, and your own originals kept elsewhere, are not touched. This cannot be undone.",
   "delete.confirm": "Delete permanently",
   "delete.busy": "Deleting…",
+  "delete.all.title": "Delete all data?",
+  "delete.all.item.returns": "every return, with its documents, answers and drafts, including any an AI assistant or the command line put there",
+  "delete.all.item.rest": "the settings of TaxFill, and the official blank forms it has downloaded into its folder",
+  "delete.all.keep": "PDFs you saved or downloaded, and any other file of your own, are not touched. This cannot be undone.",
+  "delete.all.done": "All data was deleted.",
   "delete.gone_title": "{title} was already deleted",
   "delete.gone": "It was deleted in another window or by another program. There is nothing left to delete here.",
 
@@ -165,23 +202,9 @@ export const en = {
   "return.missing.body": "It may have been deleted, or the address may be wrong.",
   "return.status": "Status",
   "return.updated": "Last changed",
-  "return.later": "Not built yet",
-  "return.later.new": "Working out an estimate from your answers and documents.",
-  "return.later.checkup": "Entering the return you filed, comparing it line by line with your documents, and seeing which filed amounts do not match.",
-  "return.later.amend": "Entering what was wrong, seeing the effect on your refund, and drafting Form 1040-X.",
-  "return.estimate":
-    "2026 is an estimate only. Some official 2026 forms and figures are not final, so TaxFill will not produce anything you can file for 2026 until they are.",
+  "return.estimate": "This is an estimate only. Some official forms and figures for {year} are not final, so TaxFill makes nothing for {year} that you can file.",
   "return.already_filed": "Already filed for {year} and want it checked?",
   "return.none_yet": "This page has not checked any of your numbers, so it says nothing about whether the return is right.",
-
-  "soon.coming": "What will be here",
-  "soon.meanwhile": "What you can see today",
-  "soon.history.intro": "This is where you will look back at what happened on each return.",
-  "soon.history.1": "What you entered and confirmed, and when",
-  "soon.history.2": "Drafts you made, by date",
-  "soon.history.3": "What was filed, what the IRS changed, and what was paid or refunded, kept as separate amounts",
-  "soon.history.practice": "The practice run ends with the steps a real person would take next.",
-  "soon.history.step": "See the practice result",
 
   "settings.title": "Settings",
   "settings.saved": "Saved.",
@@ -198,6 +221,10 @@ export const en = {
   "settings.delete": "Delete data",
   "settings.delete.body": "Deleting a return removes its files from the folder above.",
   "settings.delete.empty": "There are no saved returns to delete.",
+  "settings.delete.all": "Delete all data",
+  "settings.notices": "The work of others in TaxFill",
+  "settings.notices.body": "TaxFill is made with free software. These are the names and licenses of its parts, in English.",
+  "settings.notices.show": "Show the licenses",
   "settings.version": "Version {version}",
 
   "practice.title": "Practice run",

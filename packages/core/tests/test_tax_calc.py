@@ -1799,8 +1799,8 @@ def test_eitc_mfs_gate_notes_the_narrow_post_2021_exception():
     r = eitc(15_000, 15_000, 1, "married_filing_separately", knowledge_dir=KNOWLEDGE_DIR)
     assert r.eitc == 0 and r.phase is None
     assert "married filing separately" in r.disqualified_reason
-    # The work trail spells out the ARPA section 9622 separated-spouse exception.
-    assert "exception" in r.work and "9622" in r.work and "last 6 months" in r.work
+    # Pub. L. 117-2, sec. 9623 ("Credit allowed in case of certain separated spouses"); sec. 9622 is the credit without a child.
+    assert "exception" in r.work and "ARPA section 9623" in r.work and "last 6 months" in r.work
 
 
 def test_eitc_requires_positive_earned_income():

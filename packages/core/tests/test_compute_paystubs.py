@@ -82,7 +82,7 @@ def about(id_="s1", **answers):
 
 def stand_in(*documents, answers=None, today=NOW, profile=None, unknown=()):
     out, problems, notes = paystubs.stand_in(profile or Profile(), list(documents), answers or {}, unknown, 2026, today)
-    return out, [(p.code, p.params) for p in problems], {n.code: n.params["documents"] for n in notes}
+    return out, [(p.code, p.params) for p in problems], {n.code: n.params["pay_days"] for n in notes}
 
 
 def numbered(d):
@@ -254,7 +254,7 @@ def test_a_plan_takes_no_more_than_the_limit(born, plan):
 # ── several papers ───────────────────────────────────────────────────────────
 def ids(*documents, **more):
     out, problems, notes = stand_in(*documents, **more)
-    return [d.id for d in out], problems, notes.get("projected_from_paystub", [])
+    return [d.id for d in out], problems, [*notes.get("projected_from_paystub", [])]
 
 
 def test_two_jobs():
@@ -292,6 +292,14 @@ def test_one_job_under_two_names_is_never_counted_twice():
     assert ids(earlier, stub(), answers={**about(**GOES_ON), "s0+s1.same_job": True}) == (["s1"], [], ["s1"])
 
 
+def test_which_pay_stubs_no_longer_count():
+    legal = form(payer="Example Holdings LLC")
+    assert paystubs.replaced([stub(), form(payer="EXAMPLE CO.")], {}) == ["s1"]
+    assert [paystubs.replaced([stub(), legal], {"s1+w1.same_job": said}) for said in (None, False, True)] == [[], [], ["s1"]]
+    assert paystubs.replaced([stub("s0", pay_date="2026-06-30"), stub()], {}) == []
+    assert paystubs.replaced([stub(), form(payer="EXAMPLE CO.").model_copy(update={"owner": "spouse"})], {}) == []
+
+
 def test_a_paper_without_a_name():
     assert ids(stub(payer=""), answers=about(**GOES_ON)) == (["s1"], [], ["s1"])  # one job, whatever its name
     assert ids(stub(payer="", employer_name="Example Co"), form()) == (["w1"], [], [])
@@ -302,9 +310,11 @@ def test_a_paper_without_a_name():
 def test_a_pay_day_that_has_passed():
     answers = about(**GOES_ON)
     assert "newer_paystub_exists" not in stand_in(stub(), answers=answers)[2]
-    assert stand_in(stub(), answers=answers, today=date(2026, 12, 31))[2]["newer_paystub_exists"] == ["s1"]
+    assert stand_in(stub(), answers=answers, today=date(2026, 12, 31))[2]["newer_paystub_exists"] == {"s1": ["2026-12-31"]}
     june = stub(pay_date="2026-06-15", gross_ytd="44000.00", federal_withholding_ytd="6050.00")
-    assert stand_in(june, answers=answers)[2]["newer_paystub_exists"] == ["s1"]
+    assert stand_in(june, answers=answers)[2]["newer_paystub_exists"] == {"s1": [
+        "2026-06-30", *(f"2026-{month:02}-{day}" for month in range(7, 12) for day in (15, 31 if month in (7, 8, 10) else 30)),
+        "2026-12-15"]}
 
 
 # ── every pay day of the year ────────────────────────────────────────────────
@@ -411,7 +421,8 @@ def test_the_figures_say_where_they_come_from(workspace):
     assert {r.document_id for r in wages.inputs if r.box} == {id_} and all(r.box in paper.boxes for r in wages.inputs if r.box)
     assert all(r.question in facts.answers for r in wages.inputs if r.question)
     assert [(n.code, n.params) for n in done.notes[:2]] == [
-        ("year_not_over_yet", {"until": "2026-12-31"}), ("projected_from_paystub", {"documents": [id_]})]
+        ("year_not_over_yet", {"until": "2026-12-31"}), ("projected_from_paystub", {
+            "documents": [id_], "pay_days": {id_: ["2026-12-31"]}})]
 
 
 def test_the_form_changes_only_where_the_wages_come_from(workspace):

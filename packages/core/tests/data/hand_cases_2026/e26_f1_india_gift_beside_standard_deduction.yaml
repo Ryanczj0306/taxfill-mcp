@@ -95,6 +95,8 @@ expected:
       4a.2025: 365
       4a.2024: 144
       4b: 365
+      '11.2024': F
+      '11.2025': F
       12.no: true
       13.no: true
 working:

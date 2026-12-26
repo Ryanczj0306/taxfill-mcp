@@ -445,6 +445,9 @@ def test_widowed_filer_gets_filing_status_confirmation():
     fs = next(q for q in intake_checklist(profile, tax_year=2023).next_questions
               if q.id == "household.filing_status")
     assert "surviving spouse" in fs.prompt
+    # From the third year on that home makes a head of household (IRC 2(b)(1)(A); Instructions for Form 1040, Head of Household).
+    later = next(q for q in intake_checklist(profile, tax_year=2025).next_questions if q.id == "household.filing_status")
+    assert "you likely file as head of household" in later.prompt
 
 
 def test_interview_terminates_for_single_paper_check_filer():

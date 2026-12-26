@@ -15,10 +15,7 @@ export function outcomeOf(c: Conclusion): Outcome {
 }
 
 /** Reason codes that name something the person may choose. They are explained apart, and never chosen here. */
-export const CHOICES: Record<string, "first_year_choice" | "section_6013"> = {
+export const CHOICES: Record<string, "first_year_choice"> = {
   first_year_choice_possible: "first_year_choice",
   first_year_choice_waits: "first_year_choice",
-  election_6013g_possible: "section_6013",
-  election_6013h_possible: "section_6013",
-  election_6013_possible: "section_6013",
 };

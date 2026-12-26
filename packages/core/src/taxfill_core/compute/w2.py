@@ -310,6 +310,8 @@ def _check_medicare(check: Check, documents: list[FactDocument]) -> None:
     Medicare tax over 1.45% of the wages in box 5 as withheld too much, so any of that tax needs its wages."""
     rule = law(check.facts.year).tax.additional_medicare_tax
     status = check.facts.filing_status
+    if status == "head_of_household" and check.facts.answers.get("taxpayer.married_at_year_end"):
+        status = "married_filing_separately"  # it can be the lower one: resident_common._medicare_status
     # On a joint return this is one spouse of two, so half the threshold is already near.
     near = rule.thresholds[status] / (2 if status == "married_filing_jointly" else 1)
     wages = [max(money(d, "5") or Decimal(0), (money(d, "1") or Decimal(0)) + sum(

@@ -67,12 +67,14 @@ _FIRST_FOUR_YEARS = {"american_opportunity_credit_claimed_before": "aotc_claimed
 ORDINARY = {
     "eic_child_of_another": False, "eic_disallowed_before": False, "ssn_valid_for_work": True, "worked_outside_us": False,
     "community_property_state": False, "spouse_no_income_not_filing": False, "credits_disallowed_before": False,
-    "interest_adjustments": False, "dividend_adjustments": False, "sales_adjustments": False, "foreign_trust": False,
+    "interest_adjustments": False, "dividend_adjustments": False, "sales_adjustments": False, "sold_employer_stock": False, "foreign_trust": False,
+    "loan_in_own_name": True, "stock_pay_not_in_cost": 0,
     "married_at_year_end": False, "charity_not_cash": 0, "charity_not_public": 0, "mortgage_insurance_premiums": 0,
-    "child_care": False, "claimed_as_dependent": False,
+    "child_care": False, "care_paid_to_family": 0, "eic_other_has_to_file": True, "claimed_as_dependent": False, "education_books": 0, "eligible_school": True,
     "interest_from_bank_deposits": True, "main_home_in_us": True, "spouse_itemizes": False, "treaty_exemption": "do_not_claim",
     "first_year_choice_last_year": False, "earned_over_half_support": True, "full_time_student": False,
     "foreign_tax_credit": "claim", "foreign_tax_creditable": True, "claimed_on_another_return": True,
+    "paid_home_cost": True, "lived_all_year": True, "joint_return_was_open": True, "supports_self": False, "joint_return": False,
     "claimant_has_to_file": True, "nonresident_period_wages": 0, "nonresident_period_withholding": 0, "nonresident_period_state_tax": 0,
 }
 _PERSON = re.compile(r"name|born|status|ssn|blind|citizen_and_resident_of|visa_timeline|days_in_us|relationship|income|"
@@ -347,7 +349,7 @@ class _Case:
             out |= {f"dependent_{i}.{q}": True for q in ("can_be_claimed", "lived_with_you", "lived_with_you_in_us")}
             if "full-time college student" in words:
                 out[f"dependent_{i}.full_time_student"] = True
-        if self.status == "married_filing_jointly":
+        if self.status in ("married_filing_jointly", "married_filing_separately"):
             out["spouse.resident_all_year"] = True
         out |= self.shown
         if self.dollars:
@@ -382,7 +384,7 @@ class _Case:
         if self.children:
             household["dependents"] = [
                 {"name": c["name"], "relationship": "child", "dob": c["born"], "has_ssn": True,
-                 "is_us_citizen_national_or_resident": True, "provenance": TOLD} for c in self.children]
+                 "is_us_citizen_national_or_resident": True, "only_resident_of_canada_or_mexico": False, "provenance": TOLD} for c in self.children]
         kinds = {kind for kind, _, _ in self.documents}
         rows = [{"kind": name, "status": "not_applicable", "provenance": TOLD}
                 for name in ("1095-A", "foreign account statement", "dependent care statement") if name not in kinds]

@@ -27,7 +27,7 @@ from taxfill_core.compute.sheet import answer, box
 from taxfill_core.paystub import STUB_YTD, last_day, pay_days, year_boxes
 from taxfill_core.schemas.profile import Profile
 
-__all__ = ["on_the_paystub", "stand_in"]
+__all__ = ["on_the_paystub", "replaced", "stand_in"]
 
 # paystub.py's name of each deduction, and the pay stub's boxes for it without their "_ytd" and "_current".
 _DEDUCTIONS = {key: name.removesuffix("_ytd") for key, name in STUB_YTD.items()}
@@ -52,16 +52,31 @@ def stand_in(
     """The documents with a Form W-2 for each job that has only pay stubs so far, what is open about them, and the notes."""
     check = Check(SimpleNamespace(answers=answers, unknown=unknown))  # the facts are still being put together
     latest = {d.id for d in _latest(check, documents, year)}
-    out, old = [], []
+    out, to_come, passed = [], {}, {}
     for d in documents:
         if d.id in latest:
             d, later = _as_w2(check, d, _is_exempt(profile, d.owner, year), answers.get(f"{d.owner}.birth_date"), year)
-            if any(day <= today for day in later):
-                old.append(d.id)
+            to_come[d.id] = [day.isoformat() for day in later]
+            if gone := [day.isoformat() for day in later if day <= today]:
+                passed[d.id] = gone
         if d.kind != "paystub":
             out.append(d)
-    notes = [("projected_from_paystub", [d.id for d in out if d.projected]), ("newer_paystub_exists", old)]
-    return out, check.problems, [Note(code=code, params={"documents": ids}) for code, ids in notes if ids]
+    notes = [("projected_from_paystub", to_come), ("newer_paystub_exists", passed)]  # the pay days that are counted on
+    return out, check.problems, [
+        Note(code=code, params={"documents": [*days], "pay_days": days}) for code, days in notes if days]
+
+
+def replaced(documents: list[FactDocument], answers: Mapping[str, Any]) -> list[str]:
+    """The pay stubs that no longer count, because the Form W-2 of that job is there."""
+    forms = [d for d in documents if d.kind == "W-2"]
+    return [d.id for d in documents if d.kind == "paystub" and any(
+        form.owner == d.owner and _one_job(d, form, answers) for form in forms)]
+
+
+def _one_job(stub: FactDocument, other: FactDocument, answers: Mapping[str, Any]) -> bool | None:
+    """None: not known yet."""
+    one, two = w2.same_name(_employer(stub)), w2.same_name(_employer(other))
+    return one == two or answers.get(f"{_pair(stub, other)}.{SAME_JOB}") if one and two else None
 
 
 def _latest(check: Check, documents: list[FactDocument], year: int) -> list[FactDocument]:
@@ -72,20 +87,17 @@ def _latest(check: Check, documents: list[FactDocument], year: int) -> list[Fact
         day = read_day(d.boxes.get("pay_date")) or ""
         return day.startswith(str(year)), day, money(d, "gross_ytd") or Decimal(0)
 
-    def one_job(stub: FactDocument, other: FactDocument) -> bool | None:
-        one, two = w2.same_name(_employer(stub)), w2.same_name(_employer(other))
-        return one == two or check.facts.answers.get(f"{_pair(stub, other)}.{SAME_JOB}") if one and two else None
-
+    answers = check.facts.answers
     found = []
     for owner in dict.fromkeys(d.owner for d in documents if d.kind == "paystub"):
         kept = [d for d in documents if d.owner == owner and d.kind == "W-2"]
         for stub in sorted((d for d in documents if d.owner == owner and d.kind == "paystub"), key=paid, reverse=True):
-            same = [other for other in kept if one_job(stub, other)]
+            same = [other for other in kept if _one_job(stub, other, answers)]
             if same:
                 if same[0].kind == "paystub" and paid(stub)[2] > paid(same[0])[2]:  # another payroll service began anew
                     check.add("missing", "facts_contradict", document_id=same[0].id, boxes=["gross_ytd"])
                 continue
-            open_ = [other for other in kept if one_job(stub, other) is None]
+            open_ = [other for other in kept if _one_job(stub, other, answers) is None]
             for other in open_:
                 nameless = [d for d in (stub, other) if not w2.same_name(_employer(d))]
                 for d in nameless:

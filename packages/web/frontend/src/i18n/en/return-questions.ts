@@ -4,7 +4,10 @@ export const returnQuestions = {
   // About you
   "q.blind.name": "Blindness",
   "q.blind.prompt": "Were you blind on December 31, {year}?",
+  "q.blind.prompt.running": "Will you be blind on December 31, {year}?",
   "q.blind.prompt.spouse": "Was your spouse blind on December 31, {year}?",
+  "q.blind.prompt.spouse.running": "Will your spouse be blind on December 31, {year}?",
+  "q.blind.prompt.until_death": "Was your spouse blind on the day of death?",
   "q.blind.help":
     "For taxes this also covers very poor sight: 20/200 or less in the better eye with glasses, or a field of view of 20 degrees or less. A doctor’s statement is needed.",
   "q.blind.why":
@@ -13,7 +16,9 @@ export const returnQuestions = {
   "q.claimed_as_dependent.prompt": "Can someone else, such as a parent, claim you as a dependent for {year}?",
   "q.claimed_as_dependent.prompt.spouse": "Can someone else claim your spouse as a dependent for {year}?",
   "q.claimed_as_dependent.help":
-    "A dependent is someone another person supports. It matters whether they can, even if they did not do it. Often this is a parent who files a US return and pays more than half of a student’s costs.",
+    "A dependent is someone another person supports. It matters whether they can, even if they did not do it. If you were under 19, or under 24 and a full-time student, a parent who files a US return can usually claim you when your home is with them and your own money paid no more than half of your costs. Time away at school counts as living with them. A scholarship does not count as your own money. Ask them if you are not sure.",
+  "q.claimed_as_dependent.help.joint":
+    "For a couple on a joint return this is usually no. It can be yes only if you two file just to get withheld tax back and neither of you would owe tax on a separate return, for example two students whom a parent supports.",
   "q.claimed_as_dependent.why":
     "The standard deduction can be smaller for someone who can be claimed, and some credits are not allowed.",
   "q.claimed_on_another_return.name": "Whether someone did claim you",
@@ -50,7 +55,8 @@ export const returnQuestions = {
     "Was your spouse a full-time student during some part of at least five months of {year}?",
   "q.full_time_student.prompt.dependent":
     "Was {name} a full-time student during some part of at least five months of {year}?",
-  "q.full_time_student.help": "The school decides what full time means. The months do not have to be in a row.",
+  "q.full_time_student.help":
+    "The school decides what full time means. The months do not have to be in a row. A school that teaches only online, a correspondence school and on-the-job training do not count.",
   "q.full_time_student.why": "Some credits and special tax rules for young people depend on it.",
   "q.main_home_in_us.name": "Main home",
   "q.main_home_in_us.prompt": "Was your main home in the US for more than half of {year}?",
@@ -65,7 +71,7 @@ export const returnQuestions = {
   "q.citizen_or_work_authorized.prompt.spouse":
     "On the day you file, will your spouse be a US citizen, a US national, or someone who is allowed to work in the US?",
   "q.citizen_or_work_authorized.help":
-    "Allowed to work means having a Social Security number that is valid for work, or being able to get one, for example with a green card or a work visa. If you file after the due date, answer for the due date.",
+    "Allowed to work means having a Social Security number that is valid for work, or being able to get one, for example with a green card or a work visa. If the card says “valid for work only with DHS authorization”, it counts for as long as the permission runs, on OPT for example. If you file after the due date, answer for the due date.",
   "q.citizen_or_work_authorized.why": "Page 1 of the return asks this. The answer changes no amount here.",
   "q.citizen_or_qualified_alien.name": "Citizen, green card or protected status",
   "q.citizen_or_qualified_alien.prompt":
@@ -80,6 +86,11 @@ export const returnQuestions = {
   "q.eic_child_of_another.help":
     "It is yes if you are younger than that person, lived with them in the US for more than half of {year}, and were under 19, or under 24 and a full-time student. Otherwise it is usually no.",
   "q.eic_child_of_another.why": "Someone who counts as another person’s child cannot take this credit.",
+  "q.eic_other_has_to_file.name": "Whether that person files",
+  "q.eic_other_has_to_file.prompt": "Does the person whose child you count as have to file a {year} tax return?",
+  "q.eic_other_has_to_file.help":
+    "Also answer yes if they file for another reason. Answer no if they need not file, and either do not file or file only to get back tax that was withheld or paid in advance.",
+  "q.eic_other_has_to_file.why": "If that person need not file, you can still take the credit.",
   "q.eic_disallowed_before.name": "Earned income credit turned down before",
   "q.eic_disallowed_before.prompt": "Has the IRS ever reduced or turned down your earned income credit (EIC)?",
   "q.eic_disallowed_before.help":
@@ -114,21 +125,28 @@ export const returnQuestions = {
   // The couple
   "q.resident_all_year.name": "Your spouse’s tax residency",
   "q.resident_all_year.prompt": "Was your spouse a US citizen or a US tax resident for all of {year}?",
+  "q.resident_all_year.prompt.until_death":
+    "Was your spouse a US citizen or a US tax resident from the start of {year} until the day of death?",
   "q.resident_all_year.help":
     "A tax resident is someone who files like a citizen: a green-card holder, or someone with enough days in the US. If your spouse came, left or changed status during the year, the answer may be no.",
   "q.resident_all_year.why":
-    "A joint return with a spouse who was a nonresident for some of the year needs a special choice. TaxFill does not work that out.",
+    "A joint return with a spouse who was a nonresident for some of the year takes a choice that both of you make.",
   "q.married_at_year_end.name": "Married on December 31",
   "q.married_at_year_end.prompt": "Were you married on December 31, {year}?",
   "q.married_at_year_end.help":
     "Answer yes if you were married but lived apart, without a divorce or legal separation.",
   "q.married_at_year_end.why":
     "A married person can file as Head of household only in some cases, and other rules then apply.",
+  "q.married_at_year_end.prompt.dependent": "Was {name} married on December 31, {year}?",
+  "q.married_at_year_end.help.dependent":
+    "Also answer yes if {name}’s husband or wife died in {year} and {name} files a joint return for that year.",
+  "q.married_at_year_end.why.dependent":
+    "A married child who cannot be your dependent does not count for the earned income credit (EIC) or for your filing status.",
   "q.spouse_itemizes.name": "How your spouse deducts",
   "q.spouse_itemizes.prompt": "Does your spouse itemize deductions on a separate {year} return?",
   "q.spouse_itemizes.help":
-    "To itemize is to list costs one by one, such as state tax and gifts, in place of the standard deduction. Schedule A with your spouse’s return means yes.",
-  "q.spouse_itemizes.why": "On separate returns, if one spouse itemizes, the other cannot take the standard deduction.",
+    "To itemize is to list costs one by one, such as state tax and gifts, in place of the standard deduction. Schedule A with your spouse’s return means yes, also with Form 1040-NR. A spouse who files no US return does not itemize.",
+  "q.spouse_itemizes.why": "If a couple does not file jointly and one spouse itemizes, the other cannot take the standard deduction.",
   "q.community_property_state.name": "Community property state",
   "q.community_property_state.prompt": "While married in {year}, did you live in a community property state?",
   "q.community_property_state.help":
@@ -137,19 +155,134 @@ export const returnQuestions = {
     "In these states, each spouse can have to report half of the other’s pay on a separate return.",
   "q.spouse_no_income_not_filing.name": "A spouse without income",
   "q.spouse_no_income_not_filing.prompt": "Did your spouse have no income in {year}, and not file a {year} return?",
+  "q.spouse_no_income_not_filing.help":
+    "If your spouse was a nonresident all year, count only income from the United States. Pay for work in another country does not count.",
   "q.spouse_no_income_not_filing.why":
     "Your spouse’s age or blindness can then make your own standard deduction larger.",
   "q.separated_from_spouse.name": "Living apart",
   "q.separated_from_spouse.prompt":
     "Did you live apart from your spouse for all of the last six months of {year}, or were you legally separated and apart at the end of the year?",
   "q.separated_from_spouse.why": "Someone who files separately can take some credits only when living apart.",
+  "q.apart_last_six_months.name": "The last six months of the year",
+  "q.apart_last_six_months.prompt":
+    "Was your spouse’s home somewhere else than yours for all of the last six months of {year}?",
+  "q.apart_last_six_months.help":
+    "Answer no if your spouse was only away for a time, for example for work, school, illness or a trip, and was going to come back.",
+  "q.apart_last_six_months.why":
+    "A married parent can count as unmarried for some rules when the spouse did not live in the home.",
+  "q.paid_home_cost.name": "Cost of the home",
+  "q.paid_home_cost.prompt": "Did you pay more than half the cost of keeping up your home in {year}?",
+  "q.paid_home_cost.prompt.dependent":
+    "Did you pay more than half the cost of {name}’s own main home for all of {year}?",
+  "q.paid_home_cost.help":
+    "Count rent or mortgage interest, property tax, insurance, repairs, utilities and food eaten at home. Money from public aid counts as paid by others. Clothing, school, medical care and vacations do not count.",
+  "q.paid_home_cost.help.dependent":
+    "This can also be a home for the elderly. Count rent or mortgage interest, property tax, insurance, repairs, utilities and food eaten there. If {name} died in {year}, count only the time until then.",
+  "q.paid_home_cost.why":
+    "It decides whether you can use the filing status Head of household or, after the death of a spouse, Qualifying surviving spouse. For somebody who lived apart from their spouse it also decides whether some rules count them as unmarried.",
+  "q.spouse_died_on.name": "The day your spouse died",
+  "q.spouse_died_on.prompt": "On which day did your spouse die?",
+  "q.spouse_died_on.help":
+    "In {year} your spouse would have reached an age that matters for this return, usually 65. It counts only if your spouse was still alive on the day before that birthday.",
+  "q.spouse_died_on.why": "Some deductions and credits begin at a certain age.",
+  "q.joint_return_was_open.name": "The year your spouse died",
+  "q.joint_return_was_open.prompt": "Could you have filed a joint return with your spouse for the year of the death?",
+  "q.joint_return_was_open.help":
+    "It does not matter whether you did. The answer is usually yes if you were both US citizens or tax residents for all of that year up to the death, and you did not marry again in it.",
+  "q.joint_return_was_open.why": "The filing status Qualifying surviving spouse needs it.",
 
   // People who depend on you
-  "q.can_be_claimed.name": "Whether you can claim someone",
-  "q.can_be_claimed.prompt": "Can you list {name} as your dependent for {year}?",
+  "q.can_be_claimed.name": "Whether the person can be your dependent",
+  "q.can_be_claimed.prompt": "Can you be the one who lists {name} as a dependent for {year}?",
   "q.can_be_claimed.help":
-    "The main tests: you paid more than half of what {name} costs (for a child who lived with you, it is enough that the child did not pay more than half); {name} is a US citizen or resident, or lives in Canada or Mexico; and nobody else lists {name}. “Who Qualifies as Your Dependent” in the instructions for Form 1040 has all of them.",
-  "q.can_be_claimed.why": "Only a person who meets the tests can bring a credit.",
+    "Rules decide this, not who lists {name} first. Citizenship, income and support do not matter here: where they count, they are asked separately.",
+  "q.can_be_claimed.help.own_child":
+    "Usually yes, because {name} lived with you for more than half of {year}. It does not decide anything that someone else listed {name}. Answer no only if you signed Form 8332 for the other parent, if the other parent comes first, or if you leave {name} to a relative in your home. The other parent comes first only when both of you list {name}, and {name} lived longer with them, or the same time and their income (AGI) is higher.",
+  "q.can_be_claimed.help.other_child":
+    "A parent comes first if {name} lived with that parent for more than half of {year} and the parent lists {name}. If no such parent lists {name}, you can, when your income (AGI) is higher than that parent’s. It also has to be higher than that of any other relative with whom {name} lived for so long. If there is nobody else like that, answer yes.",
+  "q.can_be_claimed.help.elsewhere":
+    "Answer yes if the parent with whom {name} lived signed Form 8332 for you. Also answer yes if {name} lived for most of the year with nobody who files a US return, and you paid for more than half of {name}’s support. Otherwise answer no.",
+  "q.can_be_claimed.help.relative":
+    "Usually yes. Answer no if {name} counts as the child of someone else who files a return, and not only to get withheld tax back. That is someone under 19, a full-time student under 24, or a disabled person, who lives with a parent, a grandparent, a brother or sister, or an aunt or uncle. Also answer no if {name} files a joint return with a spouse. It does not decide anything that someone else listed {name}.",
+  "q.can_be_claimed.why": "Only one return can list the same person.",
+  "q.can_be_claimed.prompt.own_child_unlisted": "Can you be the one for whom {name} counts as a child for {year}?",
+  "q.can_be_claimed.prompt.other_child_unlisted": "Can you be the one for whom {name} counts as a child for {year}?",
+  "q.can_be_claimed.help.own_child_unlisted":
+    "Nobody can list {name} as a dependent, but {name} can still count for the earned income credit (EIC) and, in some cases, for your filing status. Usually yes, because {name} lived with you for more than half of {year}. It does not decide anything that someone else already counted {name}. Answer no only if the other parent comes first, or if you leave {name} to a relative in your home. The other parent comes first only when both of you count {name}, and {name} lived longer with them, or the same time and their income (AGI) is higher.",
+  "q.can_be_claimed.help.other_child_unlisted":
+    "Nobody can list {name} as a dependent, but {name} can still count for the earned income credit (EIC) and, in some cases, for your filing status. A parent comes first if {name} lived with that parent for more than half of {year} and the parent counts {name}. If no such parent counts {name}, you can, when your income (AGI) is higher than that parent’s. It also has to be higher than that of any other relative with whom {name} lived for so long. If there is nobody else like that, answer yes.",
+  "q.can_be_claimed.why.own_child_unlisted": "The same child can count for only one person, or for one couple with a joint return.",
+  "q.can_be_claimed.why.other_child_unlisted": "The same child can count for only one person, or for one couple with a joint return.",
+  "q.relation.option.aunt_uncle_or_in_law": "Aunt, uncle, stepparent or in-law",
+  "q.relation.option.aunt_uncle_or_in_law.hint": "In-laws are parents, children, brothers and sisters by marriage",
+  "q.relation.option.distant_relative": "Cousin or another relative",
+  "q.lived_all_year.name": "Living with you all year",
+  "q.lived_all_year.prompt": "Did {name} live in your home for all of {year}?",
+  "q.lived_all_year.help":
+    "Time away at school, in hospital or on vacation counts as time at home. If {name} was born, adopted or died in {year}, or was placed with you in {year} as a foster child or for adoption, count only the time from then or until then. Anybody else who moved in or out during the year did not live there all year.",
+  "q.lived_all_year.why":
+    "A person who is not a close relative can be a dependent only after living with you for the whole year.",
+  "q.lived_all_year.why.own_child":
+    "The filing status Qualifying surviving spouse, with the tax rates of a couple, needs a child who lived with you all year.",
+  "q.placed_by_agency.name": "How the foster child came to you",
+  "q.placed_by_agency.prompt": "Was {name} placed with you by an agency or by a court?",
+  "q.placed_by_agency.help":
+    "A child whom the parents left in your care on their own does not count as a foster child for taxes.",
+  "q.placed_by_agency.why": "Only a foster child who was placed with you counts like your own child.",
+  "q.supports_self.name": "Who pays for the child",
+  "q.supports_self.prompt": "Did {name} pay for more than half of their own support in {year}?",
+  "q.supports_self.help":
+    "Support is food, housing, clothing, school, medical care and the like. A scholarship does not count as money the child paid.",
+  "q.supports_self.why": "Someone who pays most of their own way cannot be your dependent. They can still count for the earned income credit (EIC).",
+  "q.joint_return.name": "A joint return with a spouse",
+  "q.joint_return.prompt": "Does {name} file a joint return with a husband or wife for {year}?",
+  "q.joint_return.help":
+    "Answer no for someone who is not married. Also answer no if the couple files only to get withheld tax back, and neither of them would owe tax on a separate return.",
+  "q.joint_return.why": "Someone who files a joint return is usually not a dependent.",
+  "q.income_under_limit.name": "Own income under the limit",
+  "q.income_under_limit.prompt": "Was {name}’s own income in {year} less than {limit}?",
+  "q.income_under_limit.help":
+    "Count all income that is not free of tax, such as pay, interest, rent and the taxable part of a pension. Social Security benefits often do not count.",
+  "q.income_under_limit.why": "Apart from your own qualifying child, a dependent must have less income than this.",
+  "q.paid_most_support.name": "Who pays for the person",
+  "q.paid_most_support.prompt": "Did you pay for more than half of {name}’s support in {year}?",
+  "q.paid_most_support.help":
+    "Support is food, housing, clothing, medical care and the like. What {name} paid counts too, and so does help from others and from the state. If several of you share the support and nobody pays more than half, answer no: that is asked next.",
+  "q.paid_most_support.why": "Apart from your own qualifying child, a dependent is someone whom you mostly support.",
+  "q.multiple_support.name": "Support shared with others",
+  "q.multiple_support.prompt": "Did several of you share {name}’s support in {year}, and do the others agree in writing that you list {name}?",
+  "q.multiple_support.help":
+    "Answer yes only if all of this is true: together you paid for more than half of the support, nobody paid for more than half alone, and you paid for more than 10%. Everybody else who paid for more than 10% and could list {name} too has to sign that they will not. This goes with the return on Form 2120.",
+  "q.multiple_support.why":
+    "{name} can then be your dependent, but cannot give you the filing status Head of household.",
+  "q.released_to_other_parent.name": "Agreement with the other parent",
+  "q.released_to_other_parent.prompt":
+    "Do you let the other parent list {name} for {year}, with Form 8332 or a similar signed statement?",
+  "q.released_to_other_parent.help":
+    "This is for parents who are divorced or separated, or who lived apart for the last six months of the year.",
+  "q.released_to_other_parent.why":
+    "You then lose the child tax credit, but the child can still count for your filing status and for other credits.",
+  "q.who_comes_first.name": "Who comes first for the child",
+  "q.who_comes_first.prompt": "Why can someone else list {name} for {year}?",
+  "q.who_comes_first.help":
+    "You did not sign Form 8332. Then a child who lived with you for more than half of the year can go to someone else only in these two cases.",
+  "q.who_comes_first.why": "If neither case fits, {name} still counts for you, even if someone else listed {name}.",
+  "q.who_comes_first.prompt.own_child_unlisted": "Why can {name} count for someone else for {year}?",
+  "q.who_comes_first.help.own_child_unlisted":
+    "A child who lived with you for more than half of the year can count for someone else only in these two cases.",
+  "q.who_comes_first.why.own_child_unlisted":
+    "If neither case fits, {name} still counts for you, even if someone else already counted {name}.",
+  "q.who_comes_first.option.other_parent_first.hint.own_child_unlisted":
+    "The other parent counts {name} too. {name} lived longer with them, or the same time and their income (AGI) is higher than yours",
+  "q.who_comes_first.option.relative_first.hint.own_child_unlisted":
+    "You do not count {name}. The relative lived with {name} for more than half of the year, and their income (AGI) is higher than yours",
+  "q.who_comes_first.option.other_parent_first": "The other parent comes first",
+  "q.who_comes_first.option.other_parent_first.hint":
+    "The other parent lists {name} too. {name} lived longer with them, or the same time and their income (AGI) is higher than yours",
+  "q.who_comes_first.option.relative_first": "I leave {name} to a relative",
+  "q.who_comes_first.option.relative_first.hint":
+    "You do not list {name}. The relative lived with {name} for more than half of the year, and their income (AGI) is higher than yours",
+  "q.who_comes_first.option.neither": "Neither of these",
   "q.relation.name": "Relationship",
   "q.relation.prompt": "How is {name} related to you?",
   "q.relation.why": "Some credits are only for children and close relatives.",
@@ -162,28 +295,44 @@ export const returnQuestions = {
   "q.relation.option.niece_or_nephew": "Child of a brother or sister",
   "q.relation.option.parent": "Parent",
   "q.relation.option.grandparent": "Grandparent",
-  "q.relation.option.other_relative": "Another relative",
   "q.relation.option.other": "Not related",
   "q.lived_with_you.name": "Living with you",
   "q.lived_with_you.prompt": "Did {name} live with you for more than half of {year}?",
   "q.lived_with_you.help":
-    "Time away at school, in hospital or on vacation counts as time at home. For a child born or adopted in {year}, count the time since then.",
+    "Time away at school, in hospital or on vacation counts as time at home. For someone who was born, adopted or died in {year}, or was placed with you in {year} as a foster child or for adoption, count only the time from then or until then: more than half of that time is enough.",
   "q.lived_with_you.why": "Most credits for a child need it.",
   "q.lived_with_you_in_us.name": "Living with you in the US",
   "q.lived_with_you_in_us.prompt": "Was the home where {name} lived with you in the US for more than half of {year}?",
-  "q.lived_with_you_in_us.help": "Count the 50 states and the District of Columbia.",
+  "q.lived_with_you_in_us.help":
+    "Count the 50 states and the District of Columbia. For a child who was born, adopted or died in {year}, or was placed with you in {year} as a foster child or for adoption, count only the time from then or until then.",
   "q.lived_with_you_in_us.why": "The earned income credit (EIC) counts only children who lived with you in the US.",
   "q.permanently_disabled.name": "Permanent disability",
   "q.permanently_disabled.prompt": "Was {name} permanently and totally disabled in {year}?",
   "q.permanently_disabled.help":
     "It means being unable to do any substantial work, with a doctor’s view that this has lasted or will last at least a year, or can lead to death.",
   "q.permanently_disabled.why": "Age limits for a child do not apply then.",
-  "q.has_itin_or_atin.name": "Tax number of a dependent",
+  "q.has_itin_or_atin.name": "US tax ID",
   "q.has_itin_or_atin.prompt":
-    "Does {name} have an ITIN or ATIN, or was one applied for by the due date of the {year} return?",
+    "Do you have a US tax ID of any kind, or did you apply for one by the due date of the {year} return?",
+  "q.has_itin_or_atin.prompt.spouse":
+    "Does your spouse have a US tax ID of any kind, or was one applied for by the due date of the {year} return?",
+  "q.has_itin_or_atin.prompt.dependent":
+    "Does {name} have a US tax ID of any kind, or was one applied for by the due date of the {year} return?",
   "q.has_itin_or_atin.help":
-    "An ITIN is a tax number for people who cannot get a Social Security number. An ATIN is for a child being adopted. Do not enter the number itself.",
-  "q.has_itin_or_atin.why": "Without a number there is no credit for the person.",
+    "A Social Security number counts here even if it is not valid for work. So does an ITIN, the tax ID for people who cannot get a Social Security number, and for a child being adopted an ATIN. Do not enter the number itself.",
+  "q.has_itin_or_atin.help.with_form_w7":
+    "A Social Security number counts here even if it is not valid for work, and so does an ITIN, the tax ID for people who cannot get a Social Security number. If your spouse has no number, Form W-7 can go in with the joint return. Sent by the due date of the return, including an extension, that counts as applied for in time. Do not enter the number itself.",
+  "q.has_itin_or_atin.why": "Without a number, some credits are lost.",
+  "q.home_country.name": "Country of your home",
+  "q.home_country.prompt": "In which country is your home when you are not in the US for school or work?",
+  "q.home_country.help":
+    "It is the country where you lived before you came and that you still belong to for taxes, not the one of your passport.",
+  "q.home_country.why": "A nonresident can list dependents only as a resident of some countries.",
+  "q.home_country.option.canada": "Canada",
+  "q.home_country.option.mexico": "Mexico",
+  "q.home_country.option.korea": "South Korea",
+  "q.home_country.option.india": "India",
+  "q.home_country.option.other": "Another country",
   "q.unlisted_child.name": "A child who is not on your list",
   "q.unlisted_child.prompt":
     "Did a child live with you for more than half of {year} who is not on your list of dependents?",
@@ -194,11 +343,29 @@ export const returnQuestions = {
   // What else happened in the year
   "q.other_items.name": "Other income, costs and credits",
   "q.other_items.prompt": "Did any of these happen in {year}?",
+  "q.other_items.prompt.joint": "Did any of these happen to you or your spouse in {year}?",
+  "q.itemized_amounts.prompt.joint": "How much did you and your spouse together pay for each of these in {year}?",
+  "q.estimated_tax_paid.prompt.joint": "How much federal estimated tax did you and your spouse together pay for {year}?",
+  "q.overpayment_applied.prompt.joint":
+    "How much of last year’s federal refunds did you and your spouse leave with the IRS for {year}?",
+  "q.extension_paid.prompt.joint":
+    "How much did you and your spouse pay the IRS when either of you asked for more time to file for {year}?",
   "q.other_items.help":
     "Tick only what your documents here do not already show. Leave it out when it is on a form you typed in.",
   "q.other_items.none": "None of these",
   "q.other_items.why":
     "Each of these can change a return. TaxFill works out some of them, and says so plainly when it cannot.",
+  "q.loan_in_own_name.name": "Whose student loan it is",
+  "q.loan_in_own_name.prompt": "Is the loan on {document} in your own name, so that you have to pay it back?",
+  "q.loan_in_own_name.prompt.joint":
+    "Is the loan on {document} in your or your spouse’s name, so that one of you has to pay it back?",
+  "q.loan_in_own_name.help":
+    "Answer yes too if you signed for it together with someone. Answer no if it is only the loan of your child or another person and you help to pay.",
+  "q.loan_in_own_name.why": "Only someone who has to pay the loan back can deduct the interest.",
+  "q.other_items.option.student_loan_interest.hint":
+    "If no Form 1098-E came, enter the interest as one. The loan must be only for study costs at a college, taken out while in a degree program at least half-time, and not come from a relative or an employer.",
+  "q.other_items.option.interest_or_dividends.hint":
+    "You can also enter small bank interest as a Form 1099-INT when no form came.",
   "q.other_items.option.self_employment": "Freelance, contract or gig work, or your own business",
   "q.other_items.option.household_work_without_w2": "Pay for work in someone’s home, without a W-2",
   "q.other_items.option.unreported_tips": "Tips you did not report to your employer",
@@ -206,6 +373,11 @@ export const returnQuestions = {
   "q.other_items.option.investment_sales": "Sold stocks, funds or other investments, without a form here",
   "q.other_items.option.digital_assets": "Sold, traded, received or spent crypto or other digital assets",
   "q.other_items.option.rental_or_royalty": "Rent or royalties",
+  "q.other_items.option.property_sale": "Sold a home, land or other property, in the US or abroad",
+  "q.other_items.option.gift_from_abroad":
+    "Gifts or an inheritance of more than $100,000 in all from people outside the US",
+  "q.other_items.option.registered_partner":
+    "You had a registered domestic partner and lived in California, Nevada or Washington",
   "q.other_items.option.partnership_estate_or_trust":
     "Income from a partnership, S corporation, estate or trust (Schedule K-1)",
   "q.other_items.option.unemployment": "Unemployment benefits",
@@ -219,6 +391,7 @@ export const returnQuestions = {
   "q.other_items.option.alimony": "Alimony paid or received under an agreement from before 2019",
   "q.other_items.option.cancelled_debt": "A debt that was forgiven",
   "q.other_items.option.foreign_income": "Income from outside the US",
+  "q.other_items.option.foreign_income.hint": "Also interest from a bank abroad.",
   "q.other_items.option.inmate_wages": "Pay for work while in prison",
   "q.other_items.option.clergy_or_church_wages": "Pay as clergy or from a church",
   "q.other_items.option.medicaid_waiver_payments": "Medicaid waiver payments for care at home",
@@ -232,7 +405,8 @@ export const returnQuestions = {
   "q.other_items.option.car_loan_interest": "Interest on a loan for a new car",
   "q.other_items.option.student_loan_interest": "Interest on a student loan",
   "q.other_items.option.educator_expenses": "Classroom costs you paid yourself as a teacher in a K-12 school",
-  "q.other_items.option.ira_contribution": "Money put into an IRA (a retirement account you open yourself)",
+  "q.other_items.option.ira_contribution": "Money put into a traditional IRA (a retirement account you open yourself)",
+  "q.other_items.option.roth_ira_contribution": "Money put into a Roth IRA",
   "q.other_items.option.hsa_contribution": "Money you put into a health savings account (HSA) yourself",
   "q.other_items.option.military_or_performer_expenses":
     "Work costs as a reservist, performing artist or fee-basis official, or a military move",
@@ -250,6 +424,18 @@ export const returnQuestions = {
   "q.other_items.option.first_home_credit_repayment": "Repaying the 2008 first-time homebuyer credit",
   "q.other_items.option.incentive_stock_options": "Exercised incentive stock options (ISO)",
   "q.other_items.option.other_credit_or_tax": "Any other credit or tax",
+  "q.itemized_refund_year.name": "The year of the state refund",
+  "q.itemized_refund_year.prompt": "Did your federal return for the year of that state tax refund itemize deductions?",
+  "q.itemized_refund_year.help":
+    "The answer is yes if Schedule A was with that return. That is common on Form 1040-NR. If you took the standard deduction, the answer is no.",
+  "q.itemized_refund_year.why": "A state tax refund counts as income only if you deducted that tax before.",
+  "q.foreign_pay_for_us_work.name": "Pay from abroad for work in the US",
+  "q.foreign_pay_for_us_work.prompt":
+    "Was any of the income from outside the US pay for work you did while you were in the US?",
+  "q.foreign_pay_for_us_work.help":
+    "It counts where you were when you worked, not where the employer or the bank account is.",
+  "q.foreign_pay_for_us_work.why":
+    "A nonresident is usually not taxed here on income from abroad, but pay for work done in the US counts.",
 
   // Amounts behind an answer
   "q.estimated_tax_paid.name": "Federal tax you prepaid",
@@ -268,22 +454,26 @@ export const returnQuestions = {
   "q.itemized_amounts.name": "Costs you could itemize",
   "q.itemized_amounts.prompt": "How much did you pay for each of these in {year}?",
   "q.itemized_amounts.help":
-    "Leave out amounts someone paid back to you. State tax on your W-2 is already counted. Leave a line empty if there was none.",
+    "Leave out costs that someone paid back to you. State tax on your W-2 is already counted. Leave a line empty if there was none.",
   "q.itemized_amounts.none": "None of these",
   "q.itemized_amounts.why":
     "Together they can come to more than the standard deduction. TaxFill compares the two. From 2026 on, gifts of money can also count on top of the standard deduction.",
   "q.itemized_amounts.option.state_local_tax": "State and local income tax not on a W-2 here",
+  "q.itemized_amounts.option.state_local_tax.hint":
+    "For example what you paid in {year} with last year’s state return, and state estimated payments. Leave out penalties, interest and sales tax. Do not take off a state tax refund.",
   "q.itemized_amounts.option.real_estate_tax": "Property tax on a home or land in the US",
   "q.itemized_amounts.option.personal_property_tax": "Yearly tax on the value of a car or other property",
   "q.itemized_amounts.option.mortgage_interest": "Interest on a home mortgage",
   "q.itemized_amounts.option.charity": "Gifts to US charities",
+  "q.itemized_amounts.option.charity.hint":
+    "Leave out money for one person, also through an online collection, for a political party, or for an organization abroad. Take off what you got in return. From $250 on, you need a letter from the charity.",
   "q.itemized_amounts.option.medical": "Medical and dental costs you paid yourself",
   "q.itemized_amounts.option.other": "Another deductible cost",
   "q.mortgage_fully_deductible.name": "What the mortgage was for",
   "q.mortgage_fully_deductible.prompt":
     "Was the whole mortgage used to buy, build or improve the home, and within the limit?",
   "q.mortgage_fully_deductible.help":
-    "The limit is $750,000 of debt in total, or $375,000 on a separate return. For a loan from before December 16, 2017 it is higher.",
+    "The limit is $750,000 of debt in total, or $375,000 if you are married and file separately. For a loan from before December 16, 2017 it is higher. If you are married and file as Head of household, use $375,000 as well, because the law gives half to every married person without a joint return. The instructions for Schedule A and IRS Publication 936 name the half only for Married filing separately. Going by those words alone, your limit would be $750,000, and all of the interest could count up to there.",
   "q.mortgage_fully_deductible.why":
     "If not, only part of the interest counts, and TaxFill does not work out that part.",
   "q.mortgage_insurance_premiums.name": "Mortgage insurance",
@@ -311,17 +501,18 @@ export const returnQuestions = {
     "Count only tips in a job that usually gets tips, and only what the W-2 shows as tips: box 7, and from 2026 on box 12 with code TP. Leave out a service charge the business adds to the bill. Enter 0 if there were none.",
   "q.qualified_tips.why": "Part of these tips can be deducted on Schedule 1-A.",
   "q.qualified_overtime.name": "The extra part of overtime pay",
-  "q.qualified_overtime.prompt": "How much extra did you get for overtime in {year}, above your normal hourly rate?",
+  "q.qualified_overtime.prompt":
+    "How much extra did you get for the hours above 40 in a week in {year}, on top of your normal hourly rate?",
   "q.qualified_overtime.prompt.spouse":
-    "How much extra did your spouse get for overtime in {year}, above the normal hourly rate?",
+    "How much extra did your spouse get for the hours above 40 in a week in {year}, on top of the normal hourly rate?",
   "q.qualified_overtime.help":
-    "Count only the extra half of time-and-a-half that federal law requires, not the whole overtime pay. If you got $30 an hour in place of $20, count $10. A pay stub or a note from the employer can show it. Enter 0 if there was none.",
+    "Count only the extra half of time-and-a-half, not the whole overtime pay: if you got $30 an hour in place of $20, count $10. With double time, count half of the extra part. Leave out extra pay that only state law or company rules give, such as for more than 8 hours in a day, or for weekends and holidays. Your employer can tell you whether the federal overtime rule covers you. Enter 0 if there was none.",
   "q.qualified_overtime.why": "Part of it can be deducted on Schedule 1-A.",
   "q.car_loan_interest.name": "Interest on a car loan",
   "q.car_loan_interest.prompt":
     "How much interest did you pay in {year} on a loan for a new car that was assembled in the US?",
   "q.car_loan_interest.help":
-    "The loan must have started after 2024, and the car must be for personal use. A lease does not count. From 2026 on, the lender sends Form 1098-VLI with the interest if it was $600 or more. Enter 0 if there was none.",
+    "The loan must have started after 2024, and the car must be for personal use. A lease does not count. From 2026 on, the lender sends Form 1098-VLI with the interest if it was $600 or more. Enter 0 if there was none. The car itself must secure the loan, as with a usual car loan. A personal loan or a credit card does not count.",
   "q.car_loan_interest.why":
     "Part of it can be deducted on Schedule 1-A. The form also asks for the vehicle number (VIN).",
   "q.traditional_ira.name": "Money put into a traditional IRA",
@@ -342,13 +533,13 @@ export const returnQuestions = {
   "q.interest_adjustments.name": "Special cases of interest",
   "q.interest_adjustments.prompt": "Does any of your interest need an adjustment?",
   "q.interest_adjustments.help":
-    "For example: some of it belongs to someone else, you bought a bond between interest dates, or a buyer pays you interest on a home you sold. For ordinary bank interest the answer is no.",
+    "For example: some of it belongs to someone else, you bought a bond between interest dates or for more than its face value, or a buyer pays you interest on a home you sold. For ordinary bank interest the answer is no.",
   "q.interest_adjustments.why": "These amounts are entered in a special way that TaxFill does not cover.",
   "q.dividend_adjustments.name": "Special cases of dividends",
   "q.dividend_adjustments.prompt": "Does any of your dividends need an adjustment?",
   "q.dividend_adjustments.help":
-    "For example: some of it belongs to someone else, or you held shares for about 60 days or less around the dividend. If you simply held shares or funds for longer, the answer is no.",
-  "q.dividend_adjustments.why": "Box 1b of Form 1099-DIV can then be too high, and TaxFill cannot tell by how much.",
+    "For example: some of it belongs to someone else, you held shares for about 60 days or less around the dividend, or box 2b, 2c or 2d of Form 1099-DIV has an amount. If you simply held shares or funds for longer and those boxes are empty, the answer is no.",
+  "q.dividend_adjustments.why": "The tax on the dividends can then be different, and TaxFill cannot tell by how much.",
   "q.nondividend_over_basis.name": "Payments above what the shares cost",
   "q.nondividend_over_basis.prompt":
     "Have the payments in box 3 of Form 1099-DIV, over the years, come to more than the shares cost you?",
@@ -358,12 +549,29 @@ export const returnQuestions = {
   "q.sales_adjustments.name": "Special cases of sales",
   "q.sales_adjustments.prompt": "Is there anything special about the investments you sold?",
   "q.sales_adjustments.help":
-    "Answer yes if the cost on Form 1099-B is wrong, if it is missing and you do not know what you paid, or if you sold employer stock (ESPP, RSU or options), something you were given or inherited, or collectibles. Answer yes too if you traded futures, options on an index or foreign currency contracts (boxes 8 to 11 of Form 1099-B). For ordinary shares and funds you bought yourself, the answer is no.",
+    "Answer yes if the cost on Form 1099-B is wrong, or if it is missing and you do not know what you paid. Also if you sold something you were given or inherited, or collectibles, or if you traded futures, options on an index or foreign currency contracts (boxes 8 to 11 of Form 1099-B). For ordinary shares and funds you bought yourself, and for employer stock, the answer is no: employer stock has a question of its own.",
   "q.sales_adjustments.why":
     "In these cases the gain on the form is often too high or is taxed by other rules, and it has to be worked out by hand.",
+  "q.sold_employer_stock.name": "Shares from the employer",
+  "q.sold_employer_stock.prompt":
+    "Were any of the shares you sold from an employer, such as RSUs, an ESPP or stock options?",
+  "q.sold_employer_stock.prompt.joint":
+    "Were any of the shares you or your spouse sold from an employer, such as RSUs, an ESPP or stock options?",
+  "q.sold_employer_stock.why":
+    "A part of their value was already taxed as pay. It counts as a cost, and Form 1099-B often leaves it out.",
+  "q.stock_pay_not_in_cost.name": "Pay that counts as cost",
+  "q.stock_pay_not_in_cost.prompt":
+    "How much of the value of the shares on {document} was taxed as pay on a W-2 and is not in the cost in box 1e?",
+  "q.stock_pay_not_in_cost.help":
+    "For RSUs it is the value of the shares on the day they became yours. For an ESPP or options it is the discount that the W-2 includes. The broker’s extra statement (supplemental information) usually shows it. Enter 0 if box 1e already has it, or if these shares were not from an employer.",
+  "q.stock_pay_not_in_cost.why": "Without it, the same money would be taxed twice.",
   "q.capital_loss_carryover_short.name": "Short-term loss from earlier years",
   "q.capital_loss_carryover_short.prompt":
     "How much short-term loss from selling investments did you carry from last year to {year}?",
+  "q.capital_loss_carryover_short.prompt.joint":
+    "How much short-term loss from selling investments did you and your spouse together carry from last year to {year}?",
+  "q.capital_loss_carryover_long.prompt.joint":
+    "How much long-term loss from selling investments did you and your spouse together carry from last year to {year}?",
   "q.capital_loss_carryover_short.help":
     "Short-term means held for one year or less. The amount comes from the Capital Loss Carryover Worksheet, worked out from last year’s Schedule D. Enter it without a minus sign, or 0.",
   "q.capital_loss_carryover_short.why": "It lowers this year’s gains.",
@@ -376,14 +584,28 @@ export const returnQuestions = {
   "q.foreign_account_income.name": "Income from accounts abroad",
   "q.foreign_account_income.prompt":
     "Did an account outside the US bring you income in {year} that is not on a form you entered?",
+  "q.foreign_account_income.prompt.joint":
+    "Did an account outside the US bring you or your spouse income in {year} that is not on a form you entered?",
+  "q.foreign_accounts_over_10000.prompt.joint":
+    "Did either of you, taken alone, ever hold more than $10,000 in all accounts outside the US together during {year}?",
+  "q.foreign_trust.prompt.joint":
+    "In {year}, did you or your spouse get money from a trust outside the US, set one up, or put money into one?",
   "q.foreign_account_income.help":
     "Even small bank interest counts. A US tax resident is taxed on income from the whole world.",
   "q.foreign_account_income.why": "Banks abroad usually send no US form, so this income is easy to miss.",
   "q.foreign_accounts_over_10000.name": "More than $10,000 abroad",
   "q.foreign_accounts_over_10000.prompt":
     "Did all your accounts outside the US together ever hold more than $10,000 during {year}?",
+  "q.foreign_accounts_over_10000.prompt.only_taxpayer":
+    "Did your own accounts outside the US, with those you share, ever hold more than $10,000 together during {year}?",
+  "q.foreign_accounts_over_10000.prompt.only_spouse":
+    "Did the accounts of your spouse outside the US, with those you share, ever hold more than $10,000 together during {year}?",
   "q.foreign_accounts_over_10000.help":
-    "Add the highest balance of each account in the year, changed into US dollars. Include accounts you can only sign for.",
+    "Add the highest balance of each account in the year, changed into US dollars. Include accounts you can only sign for. If you are a tax resident only by the First-Year Choice, count only accounts held in the part of the year that the choice covers.",
+  "q.foreign_accounts_over_10000.help.only_taxpayer":
+    "Add the highest balance of each account in the year, changed into US dollars. Include accounts you can only sign for. Leave out accounts that belong to your spouse alone: your spouse would be a resident only by the joint return by choice, and that does not count for this report. If you are a tax resident only by the First-Year Choice, count only accounts held in the part of the year that the choice covers.",
+  "q.foreign_accounts_over_10000.help.only_spouse":
+    "Add the highest balance of each account in the year, changed into US dollars. Include accounts your spouse can only sign for. Leave out accounts that belong to you alone: you would be a resident only by the joint return by choice, and that does not count for this report. If your spouse is a tax resident only by the First-Year Choice, count only accounts held in the part of the year that the choice covers.",
   "q.foreign_accounts_over_10000.why":
     "If so, a separate report called FBAR (FinCEN Form 114) is due. It is not a tax and does not go to the IRS with the return.",
   "q.foreign_trust.name": "Foreign trust",
@@ -429,16 +651,35 @@ export const returnQuestions = {
   "q.parent_alive.why": "The rule about the parents’ tax rate applies only then.",
 
   // School
-  "q.education_expenses.name": "What you paid for school",
+  "q.education_expenses.name": "Tuition and fees",
   "q.education_expenses.prompt":
-    "How much did you pay for tuition and required school costs in {year}, after scholarships?",
+    "How much was paid to the school for your tuition and required fees in {year}, by you or by anyone else, after scholarships?",
   "q.education_expenses.prompt.spouse":
-    "How much was paid for your spouse’s tuition and required school costs in {year}, after scholarships?",
+    "How much was paid to the school for your spouse’s tuition and required fees in {year}, by anyone, after scholarships?",
   "q.education_expenses.prompt.dependent":
-    "How much was paid for {name}’s tuition and required school costs in {year}, after scholarships?",
+    "How much was paid to the school for {name}’s tuition and required fees in {year}, by anyone, after scholarships?",
   "q.education_expenses.help":
-    "Include tuition paid with a loan. Take off scholarships and other tax-free help. Leave out room, food, travel and insurance. Form 1098-T is a start, but it can differ from what you paid. Enter 0 if nothing is left.",
+    "Count what parents or others paid for the student, and what was paid with a loan. Count books and materials only if they had to be bought from the school. Take off scholarships and other tax-free help. Leave out room, food, travel and insurance. Form 1098-T is a start, but it can differ from what was paid. Enter 0 if nothing is left.",
   "q.education_expenses.why": "Part of it can come back as an education credit.",
+  "q.education_books.name": "Books and materials",
+  "q.education_books.prompt":
+    "How much was paid in {year} for books and materials that your courses needed, bought elsewhere than from the school?",
+  "q.education_books.prompt.spouse":
+    "How much was paid in {year} for books and materials that your spouse’s courses needed, bought elsewhere than from the school?",
+  "q.education_books.prompt.dependent":
+    "How much was paid in {year} for books and materials that {name}’s courses needed, bought elsewhere than from the school?",
+  "q.education_books.help": "A computer counts only if the courses needed it. Enter 0 if there was nothing.",
+  "q.education_books.why": "The American opportunity credit counts them wherever they were bought.",
+  "q.eligible_school.name": "Kind of school",
+  "q.eligible_school.prompt":
+    "Is your school a college, university or vocational school whose students can get US federal student aid?",
+  "q.eligible_school.prompt.spouse":
+    "Is your spouse’s school a college, university or vocational school whose students can get US federal student aid?",
+  "q.eligible_school.prompt.dependent":
+    "Is {name}’s school a college, university or vocational school whose students can get US federal student aid?",
+  "q.eligible_school.help":
+    "What counts is the school, not whether the student may get the aid. Nearly every accredited US college is one, and some schools abroad. Companies that sell courses usually are not. A Form 1098-T from the school is a good sign.",
+  "q.eligible_school.why": "Only the costs of such a school bring an education credit.",
   "q.aotc_claimed_four_years.name": "Years the college credit was used",
   "q.aotc_claimed_four_years.prompt":
     "Has the American opportunity credit already been used for you in four earlier years?",
@@ -451,11 +692,11 @@ export const returnQuestions = {
   "q.aotc_claimed_four_years.why": "This credit is for four years at most for each student.",
   "q.half_time_toward_degree.name": "Studying for a degree",
   "q.half_time_toward_degree.prompt":
-    "Were you studying for a degree or certificate at least half-time, for at least one term that began in {year}?",
+    "Were you studying for a degree or certificate at least half-time, for at least one term that began in {year}, or that begins by March {next} and was paid for in {year}?",
   "q.half_time_toward_degree.prompt.spouse":
-    "Was your spouse studying for a degree or certificate at least half-time, for at least one term that began in {year}?",
+    "Was your spouse studying for a degree or certificate at least half-time, for at least one term that began in {year}, or that begins by March {next} and was paid for in {year}?",
   "q.half_time_toward_degree.prompt.dependent":
-    "Was {name} studying for a degree or certificate at least half-time, for at least one term that began in {year}?",
+    "Was {name} studying for a degree or certificate at least half-time, for at least one term that began in {year}, or that begins by March {next} and was paid for in {year}?",
   "q.half_time_toward_degree.help": "Box 8 of Form 1098-T is ticked for at least half-time.",
   "q.half_time_toward_degree.why":
     "The American opportunity credit needs it. The other credit, the Lifetime learning credit, does not.",
@@ -483,6 +724,12 @@ export const returnQuestions = {
   "q.care_expenses.help":
     "Count care that let you work or look for work: day care, a nanny, after-school care, day camp. Leave out school from kindergarten on, overnight camps, and time after a child turned 13 unless the child cannot care for themselves. Leave out what your employer paid. Enter 0 if there was none.",
   "q.care_expenses.why": "Part of it can come back as a credit on Form 2441.",
+  "q.care_paid_to_family.name": "Care by family",
+  "q.care_paid_to_family.prompt":
+    "How much of what you paid for the care of {name} went to your spouse, the child’s other parent, your own child under 19, or someone you can list as a dependent?",
+  "q.care_paid_to_family.help":
+    "Enter 0 if you paid none of these people. A grandparent who is not your dependent does not belong here.",
+  "q.care_paid_to_family.why": "Money paid to these people does not count toward the credit.",
   "q.unable_to_care_for_self.name": "Unable to care for themselves",
   "q.unable_to_care_for_self.prompt": "Were you unable to care for yourself for some of {year}?",
   "q.unable_to_care_for_self.prompt.spouse": "Was your spouse unable to care for themselves for some of {year}?",
@@ -539,13 +786,13 @@ export const returnQuestions = {
   // treaty. Korea: Art. 20 and 21(1), as Pub. 901 (Rev. September 2024) has them, pp. 26 and 35. India: Art. 22, and
   // Pub. 901, p. 26. Canada: Art. XV(2)(a), and Pub. 901, p. 6.
   "treaty_when.CN.student":
-    "For a student or trainee, usually all of these: you were a tax resident of China just before you came; you are here only to study or train; your studies or training are not finished. It covers up to $5,000 of pay a year, and scholarships from a government, a school or another tax-exempt organization.",
+    "For a student or trainee, usually all of these: you were a tax resident of China just before you came; you are here only to study or train; your studies or training are not finished. It covers up to $5,000 of pay a year, and scholarships from a government, a school or another tax-exempt organization. Hong Kong does not count as China here: the treaty does not cover it.",
   "treaty_when.KR.student":
     "For a student or trainee, usually all of these: you were a tax resident of South Korea when you arrived; you are here mainly to study or train; this is one of your first five tax years here, counting the one you arrived in. It covers up to $2,000 of pay a year, and scholarships from a government, a school or a nonprofit organization.",
   "treaty_when.CA.pay":
     "Usually both of these: you are still a tax resident of Canada, as the treaty means the word; all your pay for work in the US came to no more than $10,000 in the year.",
   "treaty_when.CN.teacher":
-    "For teaching or research, usually all of these: you were a tax resident of China just before you came; you are here mainly to teach, lecture or do research at a university, a school or a research institute; all such stays together are no longer than three years. Research mainly for someone’s private benefit does not count.",
+    "For teaching or research, usually all of these: you were a tax resident of China just before you came; you are here mainly to teach, lecture or do research at a university, a school or a research institute; all such stays together are no longer than three years. Research mainly for someone’s private benefit does not count. Hong Kong does not count as China here: the treaty does not cover it.",
   "treaty_when.IN.teacher":
     "For teaching or research, usually all of these: you were a tax resident of India just before you came; you came for no more than two years, to teach or do research at a university, college or other recognized school; the two years are not over. If the stay becomes longer than two years, the exemption is lost for all of it. Research mainly for someone’s private benefit does not count.",
   "treaty_when.KR.teacher":
@@ -554,12 +801,14 @@ export const returnQuestions = {
   "q.treaty_standard_deduction.prompt":
     "Do you want to claim the standard deduction under Article 21(2) of the India treaty?",
   "q.treaty_standard_deduction.help":
-    "Nonresidents usually cannot take the standard deduction. This treaty lets students and business apprentices from India take it. You need to have been a resident of India just before you came.",
+    "Nonresidents usually cannot take the standard deduction. This treaty lets students and business apprentices from India take it. You need to have been a resident of India just before you came. Whether work on OPT after graduation still counts is not settled by the treaty or by the IRS publications.",
   "q.treaty_standard_deduction.why":
     "You can have this or itemized deductions, not both. TaxFill does not choose for you.",
   "q.treaty_standard_deduction.option.claim": "Claim the standard deduction",
   "q.treaty_standard_deduction.option.claim.hint":
     "A fixed amount of income is not taxed. State tax and gifts cannot be deducted as well. You state that you meet the conditions of the treaty.",
+  "q.treaty_standard_deduction.option.claim.hint.from_2026":
+    "A fixed amount of income is not taxed. State tax cannot be deducted as well. Gifts of money can, up to $1,000. You state that you meet the conditions of the treaty.",
   "q.treaty_standard_deduction.option.do_not_claim": "Do not claim it",
   "q.treaty_standard_deduction.option.do_not_claim.hint":
     "You deduct what a nonresident can list, such as state income tax and gifts to US charities.",
@@ -567,7 +816,7 @@ export const returnQuestions = {
   "q.treaty_investment_rates.prompt":
     "Do you want to claim your country’s treaty rate on dividends, interest or royalties?",
   "q.treaty_investment_rates.help":
-    "Without a treaty the rate for a nonresident is 30%. Many treaties have a lower one. It is for residents of that country, as the treaty means the word.",
+    "Without a treaty the rate for a nonresident is 30%. Many treaties have a lower one. It is for residents of that country, as the treaty means the word. The treaty with China does not cover residents of Hong Kong. Someone who has moved to the US may no longer be one.",
   "q.treaty_investment_rates.why": "A treaty is used only when you claim it. TaxFill does not choose for you.",
   "q.treaty_investment_rates.option.claim": "Claim the treaty rate",
   "q.treaty_investment_rates.option.claim.hint":
@@ -631,14 +880,14 @@ export const returnQuestions = {
   "q.any_job.name": "A job in {year}",
   "q.any_job.prompt": "Did you have a job with an employer in {year}?",
   "q.any_job.help":
-    "Count every job with a paycheck, also one that has ended. The Form W-2 for {year} comes in January {next}. Until then the latest pay stub is enough.",
-  "q.any_job.why": "No Form W-2 or pay stub is entered here, and the pay from a job is where most returns start.",
+    "Count every job with a paycheck, also one that has ended, and one whose Form W-2 never came. Work for yourself is no job here.",
+  "q.any_job.help.from_2026": "Count every job with a paycheck, also one that has ended. The Form W-2 for {year} comes early in {next}. Until then the latest pay stub is enough.",
+  "q.any_job.why": "No pay is entered here. Most returns start from the pay of a job, and for a nonresident the last day to file depends on it too.",
   "q.any_w2.name": "Form W-2 for {year}",
   "q.any_w2.prompt": "Did you get a Form W-2 for {year}?",
   "q.any_w2.help":
     "An employer sends it in January for the pay of the year before. Pay that a tax treaty makes exempt, and many scholarships, come on Form 1042-S instead.",
-  "q.any_w2.why":
-    "TaxFill works out a nonresident’s return from the pay on Forms W-2. Without one it can still do the other checks.",
+  "q.any_w2.why": "TaxFill works out a return from the pay on Forms W-2. Without one there are no figures.",
 
   // The year split in two
   "q.nonresident_period_wages.name": "Pay before you became a tax resident",
@@ -731,4 +980,113 @@ export const returnQuestions = {
   "q.last_pay_day.help":
     "One of your pay days falls close to New Year. If the pay comes on December 31 or before, enter that day. If it comes in January, enter the pay day before it. Your employer’s payroll calendar shows the days.",
   "q.last_pay_day.why": "Pay counts for the year in which you get it, not for the year in which you worked for it.",
+
+  // The joint return by choice (section 6013)
+  "q.joint_choice.name": "The joint return by choice",
+  "q.joint_choice.prompt": "Do you choose one joint return with your spouse, with both of you as tax residents for all of {year}?",
+  "q.joint_choice.prompt.spouse":
+    "Does your spouse choose the same: one joint return, with both of you as tax residents for all of {year}?",
+  "q.joint_choice.help": "Each of you decides alone. The choice exists only if both make it and both sign.",
+  "q.joint_choice.help.spouse":
+    "This is your spouse’s own decision. Ask before you answer. The choice exists only if both make it and both sign.",
+  "q.joint_choice.why": "It decides whether there is one joint return, or whether each of you files alone.",
+  "q.joint_choice.option.choose": "Choose it",
+  "q.joint_choice.option.choose.hint":
+    "One return for the whole year: the income of both from all countries counts, both answer for all of the tax, and the rules of a joint return apply.",
+  "q.joint_choice.option.do_not_choose": "Do not choose it",
+  "q.joint_choice.option.do_not_choose.hint":
+    "No joint return: each of you files alone where a return is due, answers only for the tax on it, and is taxed by your own residency.",
+  "q.joint_choice.unknown":
+    "Saved as “I don’t know”. Nothing is chosen, and everything stays as it is. The choice needs a yes from both of you.",
+  "q.earlier_joint_choice.name": "An earlier choice of this kind",
+  "q.earlier_joint_choice.prompt": "Has either of you ever filed a joint return with the choice to be treated as a US tax resident?",
+  "q.earlier_joint_choice.help":
+    "That return had a statement signed by both spouses (section 6013). A joint return with an earlier husband or wife counts too. If neither of you ever heard of it, the answer is probably no.",
+  "q.earlier_joint_choice.why":
+    "One kind of this choice goes on until it ends. By the rules of the IRS, neither kind can be made a second time.",
+  "q.earlier_joint_choice.option.none": "No, neither of us",
+  "q.earlier_joint_choice.option.g_in_force": "Yes, and it still holds",
+  "q.earlier_joint_choice.option.g_in_force.hint":
+    "One of you was a nonresident at the end of that year, and nobody has ended the choice since",
+  "q.earlier_joint_choice.option.g_ended": "Yes, but it has ended",
+  "q.earlier_joint_choice.option.g_ended.hint":
+    "One spouse was a nonresident at the end of that year, and the choice was revoked, or ended by a death, a legal separation or the IRS",
+  "q.earlier_joint_choice.option.h_used": "Yes, for the year in which both had become residents",
+  "q.earlier_joint_choice.option.h_used.hint":
+    "Both spouses were US citizens or tax residents at the end of that year. The choice was for that one year",
+  "q.earlier_joint_choice.option.g_ended_and_h_used": "Both of the last two",
+  "q.treaty_residence_abroad.name": "Residence in another country under a treaty",
+  "q.treaty_residence_abroad.prompt":
+    "Does one of you claim under a tax treaty to be a resident of another country for {year}, and not of the US?",
+  "q.treaty_residence_abroad.help":
+    "That claim is made on Form 8833. A treaty rule for one kind of income, such as a student’s pay, is something else.",
+  "q.treaty_residence_abroad.why": "With the choice of a joint return, neither of you can make that claim.",
+  "q.foreign_pay.name": "Pay for work abroad",
+  "q.foreign_pay.prompt": "How much were you paid in {year} for work outside the US that is on no Form W-2?",
+  "q.foreign_pay.prompt.spouse": "How much was your spouse paid in {year} for work outside the US that is on no Form W-2?",
+  "q.foreign_pay.help":
+    "All of it from January 1 to December 31, also from before a move to the US, before tax and in US dollars. Enter 0 if there was none.",
+  "q.foreign_pay.why": "On a joint return by choice, the pay of both of you from all countries counts for the whole year.",
+  "q.foreign_pay_taxed.name": "Tax abroad on that pay",
+  "q.foreign_pay_taxed.prompt": "Did another country tax your pay for work outside the US, or will it?",
+  "q.foreign_pay_taxed.prompt.spouse": "Did another country tax your spouse’s pay for work outside the US, or will it?",
+  "q.foreign_pay_taxed.help": "Tax that the employer there withheld counts too.",
+  "q.foreign_pay_taxed.why": "Relief for tax paid abroad takes Form 1116 or Form 2555, and TaxFill does not work those out.",
+  "q.other_foreign_income.name": "Other income from abroad",
+  "q.other_foreign_income.prompt": "Did you have other income from outside the US in {year} that is on no document here?",
+  "q.other_foreign_income.prompt.spouse": "Did your spouse have other income from outside the US in {year} that is on no document here?",
+  "q.other_foreign_income.help":
+    "For example interest, rent, a sale of shares or a home, a pension or a business, at any time from January 1 to December 31.",
+  "q.other_foreign_income.why": "On a joint return by choice, the income of both of you from all countries counts for the whole year.",
+  "q.investment_tax_together.name": "The second choice, for investment income",
+  "q.investment_tax_together.prompt": "Do you both also choose to be taken together as residents for the Net investment income tax?",
+  "q.investment_tax_together.help":
+    "The joint return by choice does not reach this tax. A second choice on Form 8960 does. With it, the investment income of both counts together, with a limit of $250,000. Without it, each of you is counted alone, with $125,000, and nobody is counted for a time as a nonresident. If the choice of the joint return goes on in later years, so does this one.",
+  "q.investment_tax_together.why": "By your amounts it changes the tax. It is your choice, and TaxFill does not make it for you.",
+  "q.investment_tax_together_before.name": "The second choice in an earlier year",
+  "q.investment_tax_together_before.prompt":
+    "When you chose the joint return in an earlier year, did you both also choose to be taken together as residents for the Net investment income tax?",
+  "q.investment_tax_together_before.help":
+    "Look at Form 8960 of the earlier returns. With this choice, the box “Section 6013(g) election” at the top is checked. If there was no Form 8960, the answer is no.",
+  "q.investment_tax_together_before.why":
+    "That choice goes on as long as the first one holds, and it changes the tax.",
+  "q.investment_tax_owed_before.name": "This tax in an earlier year",
+  "q.investment_tax_owed_before.prompt":
+    "Before {year}, did the one of you who is a US citizen or tax resident already come under the Net investment income tax in any year?",
+  "q.investment_tax_owed_before.help":
+    "Count that person alone, from 2014 on. Look at Schedule 2 and Form 8960 of the earlier returns. The tax applies to someone with investment income and a high total income: over $200,000 when single, over $125,000 when married and counted alone.",
+  "q.investment_tax_owed_before.why":
+    "There is a second choice, to be taken together for this tax. By the rules it can be made only for the first year in which that person comes under it.",
+  "q.country_of_citizenship.name": "Country of citizenship",
+  "q.country_of_citizenship.prompt": "Which country is your spouse a citizen of?",
+  "q.country_of_citizenship.why": "The figures for a return of your spouse alone can depend on it.",
+  "q.mortgage_within_separate_limit.name": "The mortgage on a separate return",
+  "q.mortgage_within_separate_limit.prompt": "Would all of the mortgage interest still count if the limit were only half as high?",
+  "q.mortgage_within_separate_limit.help":
+    "A married person who files alone has half of the limit: $375,000 of debt instead of $750,000. For a loan from before December 16, 2017 the limits are higher.",
+  "q.mortgage_within_separate_limit.why": "The figures without a joint return depend on it.",
+  "q.first_year_choice.prompt.spouse": "Does your spouse want to make the First-Year Choice for {year}?",
+  "q.first_year_choice.help.spouse":
+    "Someone who becomes a tax resident in {next} can sometimes choose to count as one from a day in {year} on. That needs 31 days in a row in the US in {year}, and at least 75% of the days from then to December 31. The {year} return may be sent only after the day test for {next} is met. If that is after the due date, an extension (Form 4868) is needed in time.",
+  "q.first_year_choice.why.spouse":
+    "It decides which joint return is open to the two of you. It is your spouse’s choice, and it is hard to undo.",
+  "q.first_year_choice.option.make.hint.spouse":
+    "Your spouse counts as a tax resident at the end of {year}, signs a statement of their own, and the return has to wait for the day test for {next}.",
+  "q.first_year_choice.option.do_not_make.hint.spouse":
+    "Your spouse stays a nonresident at the end of {year}, and signs no statement about a first year. A joint return then rests on you being a resident.",
+  "q.first_year_choice.help.joint_choice":
+    "You both choose the joint return. It needs at least one of you to count as a tax resident at the end of {year}, and the First-Year Choice does that. It needs 31 days in a row in the US in {year}, and at least 75% of the days from then to December 31. The {year} return may be sent only after the day test for {next} is met. If that is after the due date, an extension (Form 4868) is needed in time.",
+  "q.first_year_choice.why.joint_choice":
+    "It decides which joint return is open to the two of you. It is a choice of its own, and it is hard to undo.",
+  "q.first_year_choice.option.make.hint.joint_choice":
+    "You count as a tax resident at the end of {year} and sign a statement of your own. The year is not split: on the joint return both of you are residents all year. The return has to wait for the day test for {next}.",
+  "q.first_year_choice.option.do_not_make.hint.joint_choice":
+    "You stay a nonresident at the end of {year} and sign no statement about a first year. A joint return then rests on your spouse being a resident. Without one, each of you files alone.",
+  "q.first_year_choice.option.make.hint.joint_choice.spouse":
+    "Your spouse counts as a tax resident at the end of {year} and signs a statement of their own. The year is not split: on the joint return both of you are residents all year. The return has to wait for the day test for {next}.",
+  "q.first_year_choice.option.do_not_make.hint.joint_choice.spouse":
+    "Your spouse stays a nonresident at the end of {year} and signs no statement about a first year. A joint return then rests on you being a resident. Without one, each of you files alone.",
+  "q.first_year_choice_last_year.prompt.spouse":
+    "On last year’s return, did your spouse choose to be treated as a tax resident for the last part of that year?",
+  "q.first_year_choice_last_year.why.spouse": "If so, your spouse was already a tax resident on January 1, {year}.",
 } as const;

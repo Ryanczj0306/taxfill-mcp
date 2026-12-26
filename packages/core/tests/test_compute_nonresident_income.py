@@ -1,4 +1,6 @@
 """nonresident_income: Schedule NEC, treaty rates, the 183-day rule. Figures are worked by hand. All data is invented."""
+from decimal import Decimal
+
 import pytest
 from test_compute_nonresident import (  # noqa: F401 - the fixture works by being imported
     _read_the_law_once,
@@ -148,6 +150,19 @@ def test_gains_of_a_student_here_all_year():
         "16.row2.d": 1000, "16.row2.e": 1500, "16.row2.f": 500, "17f": 500, "17g": 2500, "18": 2000}
     assert done.entries["sched_nec"] == {"16.row1.a": "100 sh EXMP", "16.row1.b": "01/05/2024", "16.row1.c": "03/04/2025",
                                          "16.row2.c": "06/02/2025"}
+
+
+def test_shares_that_vested_as_pay():
+    # Sold for 20,000 on the day they vested; box 1e prints 0. The 20,000 are pay on the Form W-2 already: no gain, and not
+    # 30% of 20,000 = 6,000.
+    rsu = doc("1099-B", "s", b1a="100 sh EXMP", b1b="05/05/2025", b1c="05/05/2025", b1d="20000", b1e="0")
+    given = facts("Brazil", rsu, sold_employer_stock=True, tax_home_in_us=True)
+    assert codes(given) == {"stock_pay_not_in_cost"}
+    given.answers["s.stock_pay_not_in_cost"] = Decimal(20000)
+    done = compute_return(given)
+    assert done.outcome.amount == 0 and "no_net_gain" in noted(done)
+    given.answers["s.stock_pay_not_in_cost"] = Decimal(15000)
+    assert compute_return(given).outcome.amount == 1500
 
 
 def test_the_183_day_rule():

@@ -315,7 +315,7 @@ def test_a_schedule_behind_a_schedule(monkeypatch):
     assert asked_for(run(filed(**as_computed(given, l12e=15750)), given)) == set()
     assert asked_for(run(filed(**as_computed(given, l12e=22000)), given)) == {"sched_a"}
     # A sale that was forgotten. Line 16 is not blank, but only its rates come from Schedule D.
-    given = common.facts(common.w2("50000", "5000"), common.sale(5000), sales_adjustments=False)
+    given = common.facts(common.w2("50000", "5000"), common.sale(5000), sales_adjustments=False, sold_employer_stock=False)
     done = compute_return(given)
     assert {"sched_d"} == {r.form for r in done.forms["f1040"]["16"].source.inputs} - {"f1040"}
     assert asked_for(run(filed(**as_computed_lines(done, l7a=0)), given)) == set()
@@ -407,7 +407,7 @@ def test_no_consequence_is_called_unexplained():
     seen = set()
     for documents, said in (
             ([lone, common.w2("40000", "2000", "spouse")], couple), ([common.w2("45000", "2000"), common.w2("600000", "90000", "spouse")], couple),
-            ([common.w2("50000"), common.sale(-5000), common.sale(9000)], {"sales_adjustments": False})):
+            ([common.w2("50000"), common.sale(-5000), common.sale(9000)], {"sales_adjustments": False, "sold_employer_stock": False})):
         given = common.facts(*documents, **said)
         done = compute_return(given.model_copy(update={"documents": given.documents[:-1]}))
         main, *_ = parts = {form: amounts for form in done.forms if form in READABLE_FORMS
@@ -869,9 +869,10 @@ def test_additional_medicare_tax_is_not_for_form_843():
     assert (unknown.findings[0].code, unknown.findings[0].params, unknown.amount) == ("document_box_missing", {"box": "6"}, None)
 
 
-# ── deadlines ────────────────────────────────────────────────────────────────
-def dates(history, form="1040", **lines):
-    result = run(filed(form=form, **(lines or {"l1a": 100})), CheckupFacts(year=2025), history)
+# ── deadlines: which of them are named. The days themselves are in test_checkup_dates ────────────────────────────────
+def dates(history):
+    citizen = CheckupFacts(year=2025, residency=Residency(status="resident", citizen=True))
+    result = run(filed(l1a=100), citizen, history)
     return {d.code: d.date for d in result.deadlines}, result
 
 
@@ -902,15 +903,17 @@ def test_a_late_return():
     assert "extension_unknown" in unable(dates(FilingHistory(filed_on=date(2026, 8, 3)))[1])
 
 
-@pytest.mark.parametrize("filed_on, extended, said", [
-    (date(2026, 4, 15), False, False), (date(2026, 4, 16), False, True), (date(2026, 4, 20), None, True),
-    (date(2026, 4, 21), False, False), (date(2026, 4, 16), True, False),
+@pytest.mark.parametrize("filed_on, extended, last", [
+    (date(2026, 4, 15), False, None), (date(2026, 4, 16), False, "2026-04-15"), (date(2026, 4, 20), None, "2026-04-15"),
+    (date(2026, 4, 21), False, None), (date(2026, 4, 16), True, None), (date(2026, 10, 15), True, None),
+    # With Form 4868 the last day is October 15, and it can be that while nobody has said whether there was one.
+    (date(2026, 10, 17), True, "2026-10-15"), (date(2026, 10, 17), None, "2026-10-15"), (date(2026, 10, 17), False, None),
 ])
-def test_a_filing_date_that_may_be_the_day_of_acceptance(filed_on, extended, said):
+def test_a_filing_date_that_may_be_the_day_of_acceptance(filed_on, extended, last):
     # Sent on April 15, accepted on April 16: on time (Pub. 17 (2025) ch. 1), and the last day is April 17, 2029, not April 16.
     _, result = dates(FilingHistory(filed_on=filed_on, extended=extended))
     assert [u.params for u in result.unable if u.code == "filed_just_after_due"] == (
-        [{"filed_on": filed_on.isoformat(), "due": "2026-04-15"}] if said else [])
+        [{"filed_on": filed_on.isoformat(), "due": last}] if last else [])
 
 
 def test_interest_runs_on_tax_that_is_still_to_be_paid():
@@ -937,38 +940,6 @@ def test_a_payment_opens_its_own_two_years():
     late = [d for d in result.deadlines if d.code == "refund_claim_payment"]
     assert [(d.date, d.amount_limit, d.passed) for d in late] == [(date(2030, 6, 3), 200, False)]  # June 1, 2030: Saturday
     assert next(d for d in result.deadlines if d.code == "refund_claim").passed
-
-
-@pytest.mark.parametrize("year, form, filed_on, extended, due, longer, claim, prepaid", [
-    # June 15, 2025 was a Sunday. "If your regular due date is June 16, 2025, this will extend the due date to December 15,
-    # 2025" (Pub. 519 (2024), ch. 7). A return before June 15 counts as filed on June 15 (IRC 6513(a)), one on June 16 as of then.
-    (2024, "1040-NR", date(2025, 6, 2), False, date(2025, 6, 16), date(2025, 12, 15), date(2028, 6, 15), None),
-    (2024, "1040-NR", date(2025, 6, 16), False, date(2025, 6, 16), date(2025, 12, 15), date(2028, 6, 16), None),
-    # June 15, 2024 was a Saturday, December 15, 2024 a Sunday.
-    (2023, "1040-NR", date(2024, 6, 1), False, date(2024, 6, 17), date(2024, 12, 16), date(2027, 6, 15), None),
-    # April 15, 2023 was a Saturday and April 17 Emancipation Day; October 15, 2023 a Sunday. Rev. Rul. 2003-41: situation 1,
-    # a return before the weekend counts as of April 15; situation 3, one on the next working day as of that day (April 18,
-    # 2026 is a Saturday); situation 2, tax withheld is out of reach three years after April 15, and with an extension after
-    # October 15.
-    (2022, "1040", date(2023, 4, 1), False, date(2023, 4, 18), date(2023, 10, 16), date(2026, 4, 15), None),
-    (2022, "1040", date(2023, 4, 18), False, date(2023, 4, 18), date(2023, 10, 16), date(2026, 4, 20), None),
-    (2022, "1040", date(2023, 8, 1), False, date(2023, 4, 18), date(2023, 10, 16), date(2026, 8, 3), date(2026, 4, 15)),
-    (2022, "1040", date(2023, 11, 1), True, date(2023, 4, 18), date(2023, 10, 16), date(2026, 11, 2), date(2026, 10, 15)),
-])
-def test_a_weekend_moves_the_last_day_and_not_what_is_counted_from_it(year, form, filed_on, extended, due, longer, claim, prepaid):
-    lines = module._Filed(filed(form=form, l24=30, **({"l1a": 100} if form == "1040" else {})), year)
-    found = {d.code: d.date for d in module._deadlines(
-        lines, form, FilingHistory(filed_on=filed_on, extended=extended), module.FicaCheck(), year, date(2026, 12, 23),
-        module._Unables())}
-    assert (found["return_due"], found["extended_due"], found["refund_claim"], found.get("refund_claim_prepaid")) == (
-        due, longer, claim, prepaid)
-
-
-def test_a_nonresident_without_wages_is_due_in_june():
-    found, _ = dates(FilingHistory(filed_on=date(2026, 5, 1)), form="1040-NR", l24=30)
-    assert found == {"filed_on_time": date(2026, 6, 15), "refund_claim": date(2029, 6, 15)}
-    assert dates(FilingHistory(extended=True), form="1040-NR", l24=30)[0] == {
-        "return_due": date(2026, 6, 15), "extended_due": date(2026, 12, 15)}
 
 
 # ── the amounts ──────────────────────────────────────────────────────────────
@@ -1195,7 +1166,8 @@ def test_what_the_return_used_of_its_overpayment_itself():
 def test_a_claim_that_comes_too_late(filed_on, payments, today, told):
     given = facts()
     lines = as_computed(given, l25a=6200, l25d=6200, l33=6200, l34=0, l35a=0, l37=215)
-    result = run(filed(**lines), given, FilingHistory(**PLAIN, filed_on=filed_on, extended=False, payments=payments), today)
+    history = FilingHistory(**PLAIN, filed_on=filed_on, extended=False, abroad=False, disaster=False, payments=payments)
+    result = run(filed(**lines), given, history, today)
     assert result.totals.difference == 600 and notes(result) == told
 
 
@@ -1370,4 +1342,20 @@ def test_only_declared_codes_come_out(monkeypatch):
     seen = run(filed(**as_computed(facts(), l9=1, l16=2, l36=5)), facts(), FilingHistory(filed_on=date(2026, 9, 1)))
     assert unable(seen) <= module.UNABLE_CODES and {d.code for d in seen.deadlines} <= module.DEADLINE_CODES
     assert seen.totals.code is None or seen.totals.code in module.TOTAL_CODES
-    assert seen.model_validate_json(seen.model_dump_json()) == seen
+    assert seen.model_validate_json(seen.model_dump_json()) == seen.model_copy(update={"facts": None})
+
+
+def test_the_facts_behind_the_new_figures_come_along_and_are_in_no_dump():
+    given = facts()
+    found = run(filed(l1a=68000), given)
+    assert found.facts == given and "facts" not in found.model_dump() and "1995" not in found.model_dump_json() + repr(found)
+    assert run(filed(l1a=1), CheckupFacts(year=2025, residency=Residency(status="resident"))).facts is None
+    # A choice that the return that was sent did not make: its forms are put together from what the figures say.
+    who = split.person("Brazil", [{"status": "H-1B", "start": "2025-08-01", "end": None}], (0, 0, 153), (("2025-08-01", "2025-12-31"),),
+                       following_year_days=300, prior_year_resident=False)
+    chosen = split.facts(split.w2(b1="60000", b2="6000"), who=who, first_year_choice="make", first_year_choice_last_year=False,
+                         **{**split.ORDINARY, **split.part(wages=0, withholding=0)})
+    assert run(filed(l1a=60000), chosen, FilingHistory(filed_on=date(2026, 7, 1))).facts == chosen
+    late = run(filed("single", "1040-NR", l1a=60000), chosen, FilingHistory(filed_on=date(2026, 3, 20)))
+    assert late.computed is None or late.facts != chosen and compute_return(late.facts).forms.keys() == late.computed.forms.keys()
+    assert late.computed is not None and late.computed.form == "1040-NR"

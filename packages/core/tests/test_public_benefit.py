@@ -46,6 +46,10 @@ def _ans(v):
     return Answer(value=v, provenance=US)
 
 
+# Without a date of birth the range also holds the figure of a person of 65.
+_BORN = _ans(date(1990, 6, 1))
+
+
 def _kids():
     return [Dependent(name=f"Child {i}", relationship="child", dob=date(2018 + i, 3, 1), has_ssn=True, provenance=US)
             for i in (1, 2)]
@@ -70,7 +74,7 @@ def _single_parent(*, us_person=False, status: str = "H-1B", answer: str | None 
     imm, rf = _resident_visa(status)
     return Profile(
         household=Household(marital_status=_ans("unmarried"), filing_status=_ans("single"), dependents=_kids()),
-        identity=Identity(us_person=_ans(us_person),
+        identity=Identity(us_person=_ans(us_person), dob=_BORN,
                           qualified_alien_status=_ans(answer) if answer is not None else None),
         immigration=None if us_person else imm,
         residency_facts=None if us_person else rf,
@@ -83,12 +87,12 @@ def _couple(spouse: Spouse | None, status: str | None = "married_filing_jointly"
     return Profile(
         household=Household(marital_status=_ans("married"), filing_status=_ans(status) if status else None,
                             dependents=_kids(), spouse=spouse),
-        identity=Identity(**{"us_person": _ans(False), **identity}), immigration=imm, residency_facts=rf)
+        identity=Identity(**{"us_person": _ans(False), "dob": _BORN, **identity}), immigration=imm, residency_facts=rf)
 
 
 def _visa_spouse() -> Spouse:
     imm, rf = _resident_visa()
-    return Spouse(us_person=_ans(False), immigration=imm, residency_facts=rf)
+    return Spouse(us_person=_ans(False), dob=_BORN, immigration=imm, residency_facts=rf)
 
 
 _INCOME = IncomeSnapshot(wages=30_000, federal_withholding=1_500)
@@ -130,13 +134,14 @@ def test_p023_the_2026_block_reads_its_sources():
     # Was: rule_status 'proposed', the proposal's applicability and a definition that cited 1641(b) only.
     block = load_knowledge("federal", 2026).federal_public_benefit
     assert block is not None and block.rule_status == "final"
-    assert '"applies to taxable years ending on or after"' in block.applicability
+    assert '"applies to taxable years ending on or after December 23, 2026"' in block.applicability
     assert "calendar year 2026" in block.applicability
     assert block.affected_credits == ["eitc", "actc_refundable", "aotc_refundable", "adoption_refundable"]
     assert "subtitle A of the Code" in block.refunded_portion
     assert "one spouse" in block.joint_return_rule and "on the date the taxpayer files" in block.status_date_rule
     assert "8 U.S.C. 1641" in block.qualified_alien_definition and "1641(b)" not in block.qualified_alien_definition
-    assert "federalregister.gov/2026-26208" in block.citation.url and "T.D. 10064" in block.citation.source
+    assert block.citation.url.endswith("/FR-2026-12-23/pdf/2026-26208.pdf") and "T.D. 10064" in block.citation.source
+    assert "91 FR 85190" in block.citation.source
     # The profile's answers are the block's categories, plus the three that are not 1641 categories.
     categories = {c.id for c in (*block.qualified_categories, *block.statute_also_includes)}
     assert categories | {"us_citizen", "us_national", "none_of_these"} == set(typing.get_args(QualifiedAlienStatus))
@@ -312,8 +317,10 @@ def test_p023_every_status_in_the_range_follows_its_own_answer():
 
 
 def _nothing_recorded(status: str | None = None) -> Profile:
-    return Profile(household=Household(marital_status=_ans("married"), filing_status=_ans(status) if status else None,
-                                       dependents=_kids(), spouse=Spouse()))
+    return Profile(
+        identity=Identity(dob=_BORN),
+        household=Household(marital_status=_ans("married"), filing_status=_ans(status) if status else None,
+                            dependents=_kids(), spouse=Spouse(dob=_BORN)))
 
 
 def test_p023_an_open_answer_lowers_every_figure_of_the_range():
@@ -524,7 +531,7 @@ def test_p023_the_liability_leaves_out_the_section_b_wage_tax():
     addmed = _amount(est, "additional_medicare_tax")
     assert addmed == 270                                   # 0.9% x (230,000 - 200,000)
     assert _held(est) == _benefit(est, section_b=addmed) == _SINGLE_REFUNDED
-    assert _figures(est) == (1_500 - 270,) * 3
+    assert _figures(est) == (1_500 - 270, 1_500 - 270, 1_500)   # 1,500 if the employer withheld the 270 (box 6, not given)
     # Nothing of the credits pays a tax here, and the answer says why there still is one.
     note = _schedule_3a_note(est)
     assert "pays your own tax" not in note and "cannot pay the Additional Medicare Tax on wages" in note
@@ -563,13 +570,15 @@ def test_p023_a_dual_status_year_and_both_head_of_household_routes():
     assert est.federal_return == "dual_status" and _amount(est, "actc_refundable") == -1_045
     assert _held(est) == 1_045 and _figures(est) == (1_500,) * 3
     # Head of household beside a spouse whose residency is open is priced both ways: apart from the spouse with the EIC of
-    # 6,024, or on the nonresident-spouse route without it. Tax on 5,850 = 588, ACTC 3,400.
+    # 6,024, or on the nonresident-spouse route without it. Tax on 5,850 = 588, ACTC 3,400. The low end is the second one beside
+    # a spouse who itemizes, without a standard deduction (IRC 63(c)(6)(A) and (g)): tax on 30,000 = 3,249, ACTC 4,400 - 3,249 =
+    # 1,151, so 1,500 + 1,151 = 2,651 come back.
     profile = _couple(Spouse(us_person=_ans(False)), "head_of_household")
     profile.household.hoh_qualifying_person = _ans(True)
     est = estimate_refund(profile, 2026, _INCOME)
     assert _held(est) == 9_424 and _figures(est) == (1_500,) * 3
     profile.identity.qualified_alien_status = _ans("lpr")
-    assert _figures(estimate_refund(profile, 2026, _INCOME)) == (4_900, 10_924, 10_924)
+    assert _figures(estimate_refund(profile, 2026, _INCOME)) == (2_651, 10_924, 10_924)
 
 
 @pytest.mark.parametrize("wages,refunded", [
@@ -651,7 +660,7 @@ def test_p023_before_2026_nothing_changes(year):
     def dump(answer: str | None) -> str:
         profile = Profile(
             household=Household(marital_status=_ans("unmarried"), filing_status=_ans("single"), dependents=_kids()),
-            identity=Identity(us_person=_ans(False), qualified_alien_status=_ans(answer) if answer else None),
+            identity=Identity(us_person=_ans(False), dob=_BORN, qualified_alien_status=_ans(answer) if answer else None),
             immigration=imm, residency_facts=rf)
         est = estimate_refund(profile, year, _INCOME)
         assert _amount(est, "eitc") < 0 and est.low == est.point == est.high

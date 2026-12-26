@@ -100,35 +100,36 @@ export const checkup = {
     "This return needs box {box} of the W-2, and a pay stub does not have it ({document_id}). TaxFill can go on when the W-2 is entered.",
   "problem.pay_schedule_not_covered":
     "TaxFill can work out the pay still to come only with regular pay days ({document_id}). It can go on when the W-2 is entered.",
+  "problem.taxable_scholarship_not_covered":
+    "TaxFill cannot work out a return with a taxable scholarship yet. On your Form 1042-S, box 1 is 16 (scholarship), and box 3a does not say that a treaty exempts it (code 04).",
   "problem.income_code_not_covered":
     "{document_id} has income code {income_code} in box 1. TaxFill does not work out this kind of income.",
   "problem.item_not_covered":
     "You said this happened in the year: {item}. TaxFill does not work that out yet, so it shows no figure rather than one that leaves it out.",
+  "problem.property_sale_not_covered":
+    "You sold a home, land or other property. For a US tax resident a gain counts even when the property is abroad, and a home you lived in can be partly or fully exempt. TaxFill does not work that out yet, so it shows no figure.",
   "problem.year_not_covered": "TaxFill does not work out returns for {year} here.",
   "problem.year_not_over": "{year} is not over yet, so its figures can still change.",
   "problem.residency_not_settled":
     "It is not settled yet whether you were a tax resident or a nonresident. That decides the form. The page “Tax residency” shows what is still open.",
   "problem.residency_not_covered": "Your tax status for the year is: {residency}. This calculation does not cover it.",
-  "problem.pay_without_w2_not_covered":
-    "TaxFill cannot work out this return without pay from an employer that is on a Form W-2, for example when all pay is on Form 1042-S.",
+  "problem.pay_without_w2_not_covered": "TaxFill cannot work out this return without pay from an employer that is on a Form W-2.",
   "problem.pay_paper_missing":
     "You had a job in {year}, but its pay is not here yet. Enter the Form W-2. If it has not come, enter your latest pay stub.",
   "problem.left_before_year_end":
     "Your time in the US seems to end on {last_day}. Your tax residency may have ended then too, which splits the year. TaxFill does not work that out. A tax professional can help.",
   "problem.section_6013_election_not_covered":
-    "By what is entered here, you and your spouse chose to have a nonresident spouse treated as a tax resident (section 6013). TaxFill does not work out a return with that choice.",
+    "Another program recorded here that you and your spouse chose to be treated as tax residents (section 6013). The record does not say which kind of choice it was, so TaxFill cannot work with it.",
   "problem.joint_statement_unknown":
-    "It is not known whether your joint return had the signed statement that a couple needs when one spouse was not a tax resident for all of the year. Without the answer there is no figure.",
+    "It is not known whether this joint return, or one of an earlier year, had the signed statement that a couple needs when one spouse was not a tax resident for all of the year. Without the answer there is no figure.",
   "problem.filing_status_not_covered":
     "TaxFill does not work out this return with the filing status “{filing_status}”. For a nonresident it covers only Single and Married filing separately.",
   "problem.dependents_not_covered":
-    "TaxFill does not work out dependents on this kind of return. For a nonresident they matter mainly for people from Canada, Mexico, South Korea and India.",
+    "TaxFill does not work out dependents on this kind of return. For a nonresident they matter mainly for people whose home is in Canada, Mexico, South Korea or India.",
   "problem.dependents_of_a_dependent_not_covered":
     "Someone can claim you as a dependent, so you cannot list dependents yourself. Look at both answers again.",
   "problem.claimed_as_dependent_not_covered":
     "A nonresident who someone else can claim as a dependent has a rule of their own, and TaxFill does not work it out.",
-  "problem.dependent_cannot_be_claimed":
-    "You said that {person} cannot be your dependent. Take this person off the list of dependents, so that the return does not count them.",
   "problem.age_65_not_covered":
     "For someone aged 65 or older, this kind of return has an extra deduction that TaxFill does not work out.",
   "problem.unlisted_child_not_covered":
@@ -136,9 +137,9 @@ export const checkup = {
   "problem.child_elsewhere_not_covered":
     "{person} did not live with you for more than half of the year. Rules for parents who live apart may apply, and TaxFill does not work them out.",
   "problem.spouse_not_resident_all_year":
-    "Your spouse was not a tax resident for all of the year. A joint return then needs a special choice that TaxFill does not work out.",
+    "Your spouse was not a tax resident for all of the year. A joint return then takes a choice that both of you make, and by what is entered here there is none.",
   "problem.community_property_not_covered":
-    "In a community property state, each spouse can have to report half of the other’s pay. TaxFill does not work that split out.",
+    "In a community property state, each spouse or registered domestic partner can have to report half of the other’s pay. TaxFill does not work that split out.",
   "problem.itemizing_may_be_larger":
     "The costs you entered may come to more than the standard deduction. TaxFill cannot tell yet, so it shows no figure. Fill in the amounts of those costs.",
   "problem.itemized_deductions_not_covered":
@@ -147,6 +148,8 @@ export const checkup = {
     "You entered an amount under “Another deductible cost”. TaxFill cannot tell which rule applies to it. Set it to 0 to see the figures without it.",
   "problem.mortgage_interest_limit_not_covered":
     "Only part of the mortgage interest can be deducted. The worksheet for that is in IRS Publication 936, and TaxFill does not work it out.",
+  "problem.mortgage_interest_limit_while_married":
+    "By your answer, only part of the mortgage interest can be deducted. The worksheet for that is in IRS Publication 936, and TaxFill does not work it out. The limit here is $375,000 of debt, or $500,000 for a loan from before December 16, 2017, because you are married and file without your spouse. Publication 936 and the instructions for Schedule A name these limits only for Married filing separately. Going by those words alone, the limits would be $750,000 and $1,000,000. All of the interest could then count if your debt is below that and the whole loan was used for the home.",
   "problem.gifts_of_property_not_covered":
     "Gifts of things worth more than $500 need Form 8283, which TaxFill does not cover.",
   "problem.gifts_over_limit_not_covered":
@@ -171,6 +174,8 @@ export const checkup = {
     "{amount} of your credits is more than the income tax on this return. The IRS pays that part only if you, or your spouse on a joint return, are a US citizen, a US national or a “qualified alien”, such as a green card holder. TaxFill shows no figure until that is settled.",
   "problem.alternative_minimum_tax_not_covered":
     "Another way of figuring tax, the Alternative minimum tax (Form 6251), may apply. TaxFill does not work it out.",
+  "problem.alternative_minimum_tax_while_married":
+    "Another way of figuring tax, the Alternative minimum tax (Form 6251), may apply. TaxFill does not work it out. For this tax the law still sees you as married and filing without your spouse, although your filing status is Head of household. So the income free of this tax, called the exemption, is at most {exemption}. Form 6251 lists {amount} for Head of household. Going by those words alone, the form may show no tax.",
   "problem.child_unearned_income_tax_not_covered":
     "Because of your age and your interest or dividends, part of the tax may follow your parents’ rate (Form 8615). TaxFill does not work that out.",
   "problem.interest_adjustments_not_covered": "Your interest needs an adjustment that TaxFill does not work out.",
@@ -240,6 +245,16 @@ export const checkup = {
     "You made the First-Year Choice, so the year is split in two and this calculation for a full nonresident year does not fit.",
   "problem.first_year_choice_not_available":
     "By your days in the US, this return could not make the First-Year Choice. Look at the days again, and at your answer about that choice.",
+  "problem.first_year_choice_waits":
+    "It is too early for a return with the First-Year Choice. It can be sent on {day} at the earliest, if the stay in the US goes on without a break up to that day. Until then, Form 4868 keeps the time if it is sent by the due date. Pay the tax that it shows with it: the choice can depend on that payment.",
+  "problem.first_year_choice_waits.open":
+    "It is too early for a return with the First-Year Choice. It can be sent only after the day test for the following year is met, and that day is not known yet. Until then, Form 4868 keeps the time if it is sent by the due date. Pay the tax that it shows with it: the choice can depend on that payment.",
+  "problem.first_year_choice_waits.late":
+    "It is too early for a return with the First-Year Choice. It can be sent on {day} at the earliest, if the stay in the US goes on without a break up to that day.",
+  "problem.first_year_choice_waits.open_late":
+    "It is too early for a return with the First-Year Choice. It can be sent only after the day test for the following year is met, and that day is not known yet.",
+  "problem.first_year_choice_year_not_covered":
+    "TaxFill does not work out a return of your own with the First-Year Choice for {year} yet. That does not mean that the choice is closed to you.",
   "problem.dual_status_not_covered":
     "TaxFill cannot work out this split year with these amounts, for example because an extra tax on investment income applies. A tax professional can help.",
   "problem.internal_check_failed":
@@ -250,7 +265,7 @@ export const checkup = {
   // Notes beside the figures
   "note.other": "There is one more note about these figures. Code: {code}",
   "note.underpayment_penalty_not_figured":
-    "You owe $1,000 or more. A penalty for paying too little during the year (line 38, Form 2210) may be added. TaxFill does not work it out. The IRS can work it out and send a bill.",
+    "By these figures you owe $1,000 or more. A penalty for paying too little during the year (line 38, Form 2210) may be added. TaxFill does not work it out. The IRS can work it out and send a bill.",
   "note.one_employer_withheld_too_much_social_security":
     "One employer withheld more Social Security tax than the yearly limit ({document_id}). That does not come back through the return. Ask the employer for it.",
   "note.year_not_over_yet":
@@ -258,7 +273,10 @@ export const checkup = {
   "note.projected_from_paystub":
     "There is no W-2 yet, so the figures use {documents}: the pay and tax of the year so far, and the same again for each pay day still to come. Enter the W-2 when it arrives, and it takes the place of the pay stub.",
   "note.newer_paystub_exists":
-    "Since the pay date on {documents} there has been another pay day. With the figures of the latest pay stub, the estimate comes closer.",
+    "There have been pay days since the pay date on {documents}. With the figures of the latest pay stub, the estimate comes closer.",
+  "note.pay_days": "Pay days added: {count} ({dates}).",
+  "note.pay_days.passed": "Of the pay days added here, {count} have passed.",
+  "note.pay_days.none": "No pay day is left in the year.",
   "note.drafts_used":
     "The IRS has not finished all forms and instructions for this year. The figures on {forms} use drafts, so they can still change.",
   "note.work_authorization_not_answered":
@@ -266,7 +284,7 @@ export const checkup = {
   "note.main_home_not_answered":
     "Page 1 of the return has a box to check if your main home, and your spouse’s on a joint return, was in the US for more than half of the year. That is not answered here, so TaxFill left the box empty. It changes no amount here.",
   "note.federal_public_benefit_not_paid":
-    "{amount} of your credits is left out (Schedule 3-A). It is more than your income tax, and the IRS pays that part only if you, or your spouse on a joint return, are a US citizen, a US national or a “qualified alien”, such as a green card holder. What counts is the day you first claim these credits. A change of status after that day does not bring the amount back for this year.",
+    "{amount} of your credits is left out (Schedule 3-A). It is more than your income tax, and the IRS pays that part only if you, or your spouse on a joint return, are a US citizen, a US national or a “qualified alien”, such as a green card holder. What counts is the day you first claim these credits. A change of status after that day does not bring the amount back for this year. If you expect such a change, you can also leave these credits off at first and claim them later on an amended return (Form 1040-X), within the time allowed for it. Then the whole credit is left off at first, also the part that lowers your tax now. A tax professional can say what is better for you.",
   "note.treaty_exemption_not_claimed":
     "Your country has a tax treaty that may cover some of your income. The figures do not use it. Whether to claim it is your decision.",
   "note.treaty_not_checked":
@@ -280,7 +298,7 @@ export const checkup = {
   "note.capital_loss_left_for_next_year":
     "Not all of your loss from sales could be used this year. Left for next year: {short_term} short-term and {long_term} long-term. Keep a note of it.",
   "note.care_provider_needed":
-    "The care credit also needs the name, address and tax number of whoever gave the care (Form 2441, Part I). Without them the IRS can turn it down.",
+    "The care credit also needs the name, address and tax ID of whoever gave the care (Form 2441, Part I). Without them the IRS can turn it down.",
   "note.care_statement_needed": "Form 2441 has room for three people. The others go on a statement you attach.",
   "note.child_credit_income_too_high":
     "Your income is too high for the Child tax credit and the Credit for other dependents, so they are 0 here.",
@@ -290,10 +308,54 @@ export const checkup = {
     "From 2026 on, the education credits need a Social Security number that is valid for work. By your answers there is none, so they are 0 here. On a joint return the number of one spouse is enough.",
   "note.student_needs_a_work_number":
     "From 2026 on, the school costs of a dependent bring a credit only when the dependent has a Social Security number that is valid for work. By your answers {person} has none, so these costs are left out.",
+  "note.school_not_eligible":
+    "The school costs of {person} are left out, because by your answer students of that school cannot get US federal student aid.",
+  "note.student_needs_a_number":
+    "The school costs of {person} are left out. An education credit needs a US tax ID of the student, and by your answers there is none.",
   "note.education_credits_not_for_a_dependent":
     "Someone claims you as a dependent, so you cannot take the education credits. The person who claims you may be able to.",
   "note.education_credits_not_on_separate_return":
     "Education credits are not allowed on a separate return of a married person.",
+  "note.care_credit_needs_a_joint_return":
+    "The child care credit is only for unmarried people and for couples on a joint return. Your spouse was a nonresident. That can open the filing status Head of household, but not this credit, so it is left out. After six months apart it is open only to someone who paid more than half of the cost of the home in which the person cared for lived.",
+  "note.care_costs_left_out":
+    "What you paid for care brings no credit here. It counts only for a dependent child under 13 or for someone who lived with you and cannot care for themselves, and not when it was paid to your spouse, the child’s other parent, your own child under 19, or somebody who can be your dependent.",
+  "note.education_credits_need_a_joint_return":
+    "The education credits are not open to you, because your spouse was a nonresident and you do not file a joint return.",
+  "note.deductions_need_a_joint_return":
+    "The deductions for tips, overtime and people aged 65 or older are 0 here. A married person gets them only on a joint return, and Head of household does not change that.",
+  "note.student_loan_interest_needs_a_joint_return":
+    "Student loan interest is not deducted here. The law gives this deduction to a married person only on a joint return, and Head of household does not change that. The form’s instructions name only Married filing separately. Going by those words alone, {amount} could be deducted.",
+  "note.unmarried_by_law_on_separate_return":
+    "For some rules the law counts you as unmarried: you lived apart from your spouse for the last six months and paid more than half of the cost of the home in which your child lived. The form has no place for this. Several of you support the child, so Head of household is not open. The instructions go by the box Married filing separately, and so do the figures here. By the law you could have a standard deduction also when your spouse itemizes, and deductions and credits that a separate return leaves out, for example for student loan interest. Ask a tax professional before you claim one of them.",
+  "note.capital_loss_limit_while_married":
+    "You are married and file without your spouse, so a loss from sales lowers your other income by at most $1,500 a year. Schedule D names this limit only for Married filing separately. Going by those words alone, you could use {amount} this year. What is not used goes on to next year.",
+  "note.itemized_limits_while_married":
+    "You are married and file without your spouse, so two limits among the itemized deductions are half as high: the one for state and local taxes and, from 2026 on, the income from which mortgage insurance counts less. The instructions for Schedule A name these limits only for Married filing separately. Going by those words alone, your itemized deductions could be up to {amount}.",
+  "note.standard_deduction_while_married":
+    "There is no standard deduction here, because your spouse itemizes. For this rule the law still sees you as married and filing without your spouse, although your filing status is Head of household. The form names the rule only for Married filing separately. Going by those words alone, the standard deduction would be {amount}.",
+  "note.age_amount_while_married":
+    "The part of the standard deduction for age 65 or blindness is the lower one for married people here, because the law still sees you as married although your filing status is Head of household. The chart in the form’s instructions has the higher part for every Head of household. By that chart the standard deduction would be {amount}.",
+  "note.spouse_age_as_head_of_household":
+    "Your standard deduction is larger because your spouse is 65 or older or blind, had no income and is nobody’s dependent. The law allows this on any return without the spouse, and IRS Publication 501 says so too. The instructions for Form 1040 say not to check the boxes for the spouse as Head of household. Going by those words, the standard deduction would be {amount}. The IRS may ask about these boxes or take the extra amount off.",
+  "note.medicare_tax_limit_while_married":
+    "The Additional Medicare Tax (Form 8959) starts at $125,000 of pay here, because for this tax the law still sees you as married and filing without your spouse. The form itself lists $200,000 for Head of household. With that limit the tax would be {amount} lower.",
+  "note.medicare_tax_limit_while_married_same_tax":
+    "The Additional Medicare Tax (Form 8959) starts at $125,000 of pay here, because for this tax the law still sees you as married and filing without your spouse. The form itself lists $200,000 for Head of household. The tax is the same with either limit, so nothing needs to be changed on the form.",
+  "note.investment_tax_limit_while_married":
+    "The Net investment income tax (Form 8960) starts at an income of $125,000 here. Its instructions say that somebody married to a nonresident counts as Married filing separately for this tax. With the $200,000 that they list for Head of household, the tax would be {amount} lower.",
+  "note.investment_tax_limit_while_married_same_tax":
+    "The Net investment income tax (Form 8960) starts at an income of $125,000 here. Its instructions say that somebody married to a nonresident counts as Married filing separately for this tax. For Head of household they list $200,000. The tax is the same with either limit, so nothing needs to be changed on the form.",
+  "note.investment_tax_limit_after_living_apart":
+    "The Net investment income tax (Form 8960) starts at an income of $200,000 here, because the law sees you as unmarried after six months apart with your child at home. The form’s instructions name $125,000 for anybody married to a nonresident and say nothing about living apart. With that limit the tax would be {amount} higher.",
+  "note.credits_need_a_tax_number":
+    "The credits for children and other dependents are left out, because by your answers {person} has no US tax ID and did not apply for one in time.",
+  "note.not_a_dependent":
+    "By your answers, {person} is not your dependent this year and is left out of that list. The answer that decides it: {question}.",
+  "note.claim_stays_with_you":
+    "{person} counts for you here, although you answered that it cannot be you. {person} lived with you for more than half of the year. Nothing you answered gives {person} to the other parent or puts somebody else first. If {person} is on someone else’s return too, the IRS may ask both of you for proof.",
+  "note.form_2120_needed":
+    "Several of you support {person}, so the return needs Form 2120, which names the others. Keep the statements they signed. TaxFill does not make this form. {person} does not count for the filing status Head of household.",
   "note.fbar_due":
     "Your accounts outside the US came to more than $10,000. Send the FBAR (FinCEN Form 114) online, separately from the return. The return also asks for the country (Schedule B, line 7b).",
   "note.form_8938_not_checked":
@@ -302,20 +364,38 @@ export const checkup = {
     "Your forms show foreign tax, and the figures do not use a credit for it, as you chose.",
   "note.foreign_tax_over_the_tax_is_lost":
     "{amount} of the foreign tax is above the US tax, so it brings nothing back. In the short way without Form 1116 it cannot be kept for another year.",
+  "note.eic_spouse_was_nonresident":
+    "Your return has the earned income credit, and your spouse was a nonresident for tax for at least part of the year. The law and IRS Publication 596 ask only about your own residency, so TaxFill counts the credit. But the steps in the Form 1040 instructions also ask about your spouse, and by them you would not get the credit and would check the box on line 27c. The IRS may ask about it. If you want to be sure, ask a tax professional before you claim it.",
   "note.niit_state_tax_not_deducted":
     "The Net investment income tax (Form 8960) could be a little lower with part of your state tax on line 9b. How to split that tax is your choice, so TaxFill left it at 0.",
   "note.sales_tax_not_considered":
     "You can deduct state sales tax in place of state income tax. TaxFill did not compare the two. It can matter if you live in a state without income tax.",
+  "note.eic_child_not_listed":
+    "{person} counts for the earned income credit without being your dependent. This credit does not ask who paid for a child’s support, or whether the child is a US citizen or resident. {person} goes on Schedule EIC, not into the list of dependents.",
   "note.schedule_eic_needed":
     "The earned income credit with a child also needs Schedule EIC. TaxFill does not make that page yet.",
   "note.scholarship_more_than_tuition":
     "On {document_id}, the scholarship (box 5) is larger than the tuition (box 1). The part used for living costs can be taxed. Compare it with what you reported.",
   "note.school_details_needed":
-    "The education credit also needs the name, address and tax number (EIN) of the school on Form 8863, line 22. Form 1098-T has them.",
+    "The education credit also needs the name, address and tax ID (EIN) of the school on Form 8863, line 22. Form 1098-T has them.",
   "note.spouse_must_itemize_too":
     "These figures itemize deductions on a separate return. Your spouse then has to itemize too, and cannot take the standard deduction.",
   "note.student_loan_interest_not_for_a_dependent":
     "Someone claims you as a dependent, so you cannot deduct student loan interest.",
+  "note.student_loan_of_another":
+    "Interest on a student loan that is not in your name is left out here. The person who has to pay the loan back may be able to deduct it, as if they had paid it themselves.",
+  "note.espp_purchase_not_taxed":
+    "Buying shares through an employee stock purchase plan (Form 3922) is not taxed yet. Keep the form. You need it when you sell the shares.",
+  "note.foreign_tax_credit_not_for_nonresident":
+    "Foreign tax on your dividends (box 7) is left out. A nonresident cannot get a credit for it.",
+  "note.roth_ira_changes_nothing":
+    "Money you put into a Roth IRA is not deducted, so the figures stay the same. With a high income, less or nothing may be put in. TaxFill does not check that limit.",
+  "note.form_3520_due":
+    "A gift or inheritance from people outside the US is not taxed here, but above $100,000 in a year it has to be reported on Form 3520. It is sent separately, by the due date of your return. The penalty for leaving it out can reach 25% of the gift.",
+  "note.state_refund_not_taxed":
+    "The refund of state income tax is left out of your income, because you did not itemize deductions for that year.",
+  "note.foreign_income_not_taxed_here":
+    "Your income from outside the US is left out. A nonresident is usually not taxed on it here.",
   "note.student_loan_interest_not_on_separate_return":
     "Student loan interest cannot be deducted on a separate return of a married person.",
   "note.student_loan_interest_not_allowed":
@@ -339,13 +419,13 @@ export const checkup = {
   "note.vehicle_number_needed":
     "The deduction for car loan interest also needs the vehicle number (VIN) on Schedule 1-A, Part IV.",
   "note.schedule_oi_open":
-    "Schedule OI (Other Information) goes with Form 1040-NR and asks about you. TaxFill leaves these items open: {items}. Answer them yourself. An empty box does not mean “No”.",
+    "Schedule OI (Other Information) goes with Form 1040-NR and asks about you. These items change no amount, and you answer them under “Questions for the forms”: {items}. An empty box does not mean “No”.",
   "note.form_8843_goes_with_it":
     "Form 8843 goes with this return. It explains which of your days in the US do not count. It has no effect on the tax.",
   "note.treaty_statement_for_w2_wages":
-    "The treaty exemption takes out pay that your W-2 counts as taxed. Attach a statement that names the treaty article and the amount.",
+    "The treaty exemption takes out pay that your W-2 counts as taxed. A statement with the treaty article and the amount has to go with the return. TaxFill puts it behind the forms.",
   "note.treaty_student_work_is_your_position":
-    "The figures treat work on OPT as a student’s work under the treaty. Neither the treaty nor IRS Publication 901 says so plainly. This is your own position, so keep papers that support it. The IRS may see it differently.",
+    "The figures treat you as a student under the treaty while you work on OPT. Neither the treaty nor the IRS publications say plainly that this counts. This is your own position, so keep papers that support it. The IRS may see it differently.",
   "note.state_tax_on_exempt_wages_left_out":
     "State tax on pay that the treaty makes exempt was left out of the deductions, in proportion to box 16. How to share it out is one reading of the rules, and so your own position.",
   "note.voluntary_plan_not_deducted":
@@ -383,7 +463,7 @@ export const checkup = {
   "note.first_year_choice_available":
     "You may be able to make the First-Year Choice, to be treated as a tax resident for the last part of the year. The figures do not use it. It is your decision.",
   "note.first_year_choice_statement_needed":
-    "The First-Year Choice needs a signed statement attached to the return. TaxFill does not write it yet. IRS Publication 519 lists what it has to say.",
+    "The First-Year Choice needs a signed statement attached to the return. IRS Publication 519 lists what it has to say.",
   "note.dual_status_paper_only":
     "A return for a split year goes by paper: Form 1040 with “Dual-Status Return” written across the top, and Form 1040-NR marked “Dual-Status Statement” behind it.",
   "note.dual_status_statement_withholding":
@@ -421,10 +501,12 @@ export const checkup = {
   "op.state_tax_on_taxed_wages": "State tax, only for the pay that is taxed",
   "op.times_rate": "Multiplied by the tax rate",
   "op.period_share": "The share for one part of a split year",
+  "op.no_standard_deduction": "0, because there is no standard deduction in a split year",
   "op.count": "A number of people or things, not an amount of money",
   "op.smaller_of": "The smaller of the amounts",
   "op.larger_of": "The larger of the amounts",
   "op.capital_gain_worksheet": "Worked out with the lower rates for long-term gains and qualified dividends",
+  "op.stock_pay": "The cost on the broker’s form, corrected by the pay you got as shares",
   "op.capital_loss_limit": "A loss, up to what one year allows",
   "op.itemized_deductions": "Your itemized deductions, after their limits",
   "op.mortgage_insurance_phaseout": "Mortgage insurance, less at a higher income",
@@ -439,4 +521,65 @@ export const checkup = {
   "op.other": "Another step",
   "op.as_filed": "Taken over from the return you sent",
   "op.state_tax_limit_reduced": "The limit for state and local tax, lowered because of a high income",
+  "problem.cannot_be_divided":
+    "“{question}” was answered for both of you together. The figures without the joint return need it for each of you alone, and TaxFill does not divide it.",
+  "problem.foreign_tax_on_pay_not_covered":
+    "Another country taxes pay for work abroad ({person}). Relief for that takes Form 1116 or Form 2555, which TaxFill does not work out, so there is no figure for this return. TaxFill does not check either whether a treaty helps with this pay.",
+  "problem.other_foreign_income_not_covered":
+    "There is income from outside the US that TaxFill does not work out on this return ({person}).",
+  "problem.treaty_residence_abroad_not_covered":
+    "One of you claims under a tax treaty to be a resident of another country. With the choice of a joint return, neither of you can do that. The two do not go together. TaxFill does not check whether another article of a treaty would still help.",
+  "problem.joint_choice_after_death_not_covered":
+    "Your spouse has died, and a joint return by choice would be needed. If a choice of an earlier year was in force, it still holds for the year of the death. Whoever acts for your spouse signs in your spouse’s place. TaxFill does not work out either case. Ask a tax professional.",
+  "problem.investment_tax_of_each_not_covered":
+    "The Net investment income tax counts each of you alone on this return. By your amounts it is due ({people}), and TaxFill does not work it out for this case.",
+  "problem.neither_way_covered":
+    "TaxFill cannot work out a finished return here either way, neither with the joint return by choice nor without it. The reasons are different for each. That does not mean that you cannot file. A tax professional can help.",
+  "problem.investment_tax_apart_not_covered":
+    "By your answers, the second choice for the Net investment income tax holds. Then that tax counts you as a US resident on a separate return too. TaxFill does not work that out.",
+  "note.joint_return_not_before":
+    "A return with a First-Year Choice can be sent on {day} at the earliest, if the stay in the US goes on without a break until then.",
+  "note.joint_return_not_before.open":
+    "A return with a First-Year Choice can be sent only after the day test for the following year is met. That day is not known yet.",
+  "note.joint_return_not_open": "A joint return is not open here. {reasons}",
+  "note.joint_return_not_open.declined":
+    "At least one of you does not choose the joint return, so these figures are for a separate return.",
+  "note.joint_choice_name_not_settled":
+    "The name beside the box on Form 1040 here: {names}. The instructions for Form 1040 and Publication 519 differ about whose name goes there when one of you is still a nonresident and the other became a resident during the year. The tax is the same either way.",
+  "note.foreign_pay_exclusion_not_checked":
+    "The pay for work abroad counts in full here. Someone who lived and worked abroad long enough can sometimes leave out part of it, with Form 2555. TaxFill does not check that.",
+  "note.spouse_treaty_not_checked":
+    "Your spouse was in the US with a student or exchange status. A tax treaty could exempt some of that pay on a joint return too. TaxFill works out a treaty only for you, not for your spouse.",
+  "note.fbar_without_accounts_of":
+    "For the FBAR (FinCEN Form 114), the accounts abroad that belong to {person} alone do not count here. That report is for US citizens and for residents by the usual tests, and this choice makes nobody a resident for it.",
+  "note.investment_tax_each_alone":
+    "The choice of a joint return does not reach the Net investment income tax (Form 8960). Each of you is counted alone, and the form here is for one of you: {person}.",
+  "note.investment_tax_form_of_each":
+    "No Net investment income tax is due. But by the income, Form 8960 still goes with the return ({people}), and TaxFill does not fill it in for this case.",
+  "note.investment_tax_election_made":
+    "You both also chose to be taken together as residents for the Net investment income tax. That choice is made on Form 8960.",
+  "note.investment_tax_election_goes_on":
+    "You both also chose to be taken together as residents for the Net investment income tax. That choice is made on Form 8960 and goes on in later years.",
+  "note.investment_tax_election_too_late":
+    "The second choice, to be taken together for the Net investment income tax, is not offered here. By the rules it can be made only for the first year in which the spouse who is a US citizen or resident comes under that tax, and by your answers that was an earlier year.",
+  "note.earlier_choice_not_answered":
+    "These figures hold only if no choice of this kind from an earlier year stands in the way. Whether one of you has made one is not known here.",
+  "note.joint_accounts_halved": "Each amount on a document in both names is split in half between the two of you.",
+  "note.dependents_with_the_taxpayer": "Your dependents are on your own return here, not on your spouse’s.",
+  "note.foreign_pay_taken_as_before_the_move":
+    "The pay for work abroad is taken to be from before becoming a tax resident, so it is left out here ({person}).",
+  "note.extension_payment_left_out":
+    "The {amount} paid with the extension is left out here, because nothing says which of you it belongs to.",
+  "note.choice_can_be_ended_until":
+    "Either of you can end the choice for this year until {date}, including that day. IRS Publication 519 names this day. The regulation speaks of the due date with an extension, which would be {extended}. Once it has ended, neither of you can make it again.",
+  "note.first_year_choice_after_the_time":
+    "In general, the First-Year Choice counts only on a return sent in time, with an extension until {date} at the latest. By your days and today’s date, that is no longer possible. Ask a tax professional before you use this column.",
+  "note.joint_return_can_be_changed_until":
+    "You have chosen the joint return. In general, it can be changed into separate returns only until the due date, {date}. If you had more time to file, that time ran until {extended}. Ask a tax professional before you count on that later day.",
+  "note.joint_return_can_be_changed_until.date":
+    "You have chosen the joint return. In general, it can be changed into separate returns only until the due date, {date}, including that day.",
+  "note.foreign_accounts_left_out": "The questions about accounts abroad are left out here ({person}). No tax depends on them.",
+  "note.foreign_accounts_not_divided":
+    "Your answer about accounts abroad is for both of you, and it stands on each return here. No tax depends on it.",
+  "op.own_share": "The part that belongs to one of you",
 } as const;

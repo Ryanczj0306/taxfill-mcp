@@ -1,10 +1,11 @@
-import type { AmendmentView, CheckupView, LineRef, Problem } from "@/components/checkup/types";
+import type { AmendmentView, CheckupView, ComputedReturn, LineRef, Problem } from "@/components/checkup/types";
 
 // The shapes in docs/dev/WEB_CONTRACT.md. The client sends ids and codes only, never a path.
 export type ReturnKind = "new" | "checkup" | "amend";
 export type Language = "zh" | "en";
-/** `checkup`: a return filed for this year can be worked out again and compared. */
-export type YearInfo = { year: number; status: "filing" | "planning_only"; checkup?: boolean };
+/** `checkup`: a return filed for this year can be worked out again and compared. `goal`: what the forms of a new return of
+ *  this year are for. Null: its figures are not worked out. */
+export type YearInfo = { year: number; status: "filing" | "planning_only"; checkup?: boolean; goal?: "file" | "estimate" | null };
 export type AppInfo = { version: string; years: YearInfo[]; workspace: string };
 export type ReturnRow = {
   id: string;
@@ -13,6 +14,10 @@ export type ReturnRow = {
   kind: ReturnKind;
   /** What is on disk: empty, documents, profile, filed, positions or drafts. */
   stage: string;
+  /** When the last file that can be signed was made: no page of it is marked. */
+  exported: string | null;
+  /** Something it was printed from has changed since, so nobody should mail it. */
+  outdated: boolean;
   /** How many are typed in. */
   documents: number;
   updated: string | null;
@@ -85,7 +90,7 @@ export type Question = {
   optional_years?: number[];
   computed?: Record<string, YearCount>;
   notes?: Note[];
-  /** Other words for the same question: `code_w` when an entered W-2 shows code W. */
+  /** Other words for the same question: `couple` where two people can file together. */
   variant?: string;
   /** Recorded by another program in a way this page cannot change. */
   fixed?: boolean;
@@ -102,7 +107,32 @@ export type Conclusion = {
   /** For a dual-status year: what of it this engine can prepare. */
   limits: { tax_year: number; within: boolean; outside: string[]; inputs_open: number } | null;
 };
-export type HouseholdConclusion = Conclusion & { spouse: Conclusion | null };
+/** The joint return of a couple who are not both residents all year (section 6013(g) and (h)), and whether they can choose it.
+ *  `earlier`: whether a choice of an earlier year still holds is asked first. */
+export type JointChoice = {
+  state: "open" | "in_force" | "not_open" | "not_settled";
+  options: JointOption[];
+  reasons: string[];
+  earlier: boolean;
+  /** They made it with the return that was sent: the statement that both signed went with it. */
+  made: boolean;
+  /** Whether the joint return that was sent had that statement is not known: it is asked before anything else is said. */
+  statement_open: boolean;
+  /** The last day for Form 4868. Null once it is over. */
+  extend_by: string | null;
+  /** Whose days are left out as those of a student's or visitor's family, while the other one was none: that is in doubt. */
+  family_alone: Person[];
+};
+/** `first_year_choices`: who makes that choice first. `met`: the day test of the next year is met; else `day` is the first day it can be. */
+export type JointOption = { section: "g" | "h"; first_year_choices: Person[]; names: Person[]; met: boolean; day: string | null };
+/** `form_8843`: whose days are left out because of an F, J, M or Q visa, and when and where to an own Form 8843 goes. */
+export type HouseholdConclusion = Conclusion & {
+  spouse: Conclusion | null;
+  joint: JointChoice | null;
+  form_8843: { people: Person[]; alone_by: string; address: string | null; form: string; citations: Citation[];
+    /** The answers know of no income at all: why there may be no return to send beside this form. */
+    no_return?: Citation[] } | null;
+};
 export type Interview = {
   revision: string;
   year: number;
@@ -127,6 +157,8 @@ export type DocumentKind = {
   title: string;
   source_url: string;
   owners: Owner[];
+  /** False: TaxFill keeps one, and works out no return with it. */
+  covered: boolean;
   more_boxes: boolean;
   boxes: BoxSpec[];
 };
@@ -143,7 +175,9 @@ export type TaxDocument = {
   checks: DocumentCheck[];
 };
 export type RequiredDocument = { kind: string; status: string };
-export type DocumentList = { documents: TaxDocument[]; required: RequiredDocument[] };
+/** `replaced`: the pay stubs that no longer count, because the Form W-2 of that employer is there. `not_covered`: the
+ *  papers that TaxFill works out no return with. */
+export type DocumentList = { documents: TaxDocument[]; required: RequiredDocument[]; replaced: string[]; not_covered: string[] };
 export type DocumentInput = { owner: Owner; payer: string; boxes: BoxValues };
 
 // ── a checkup: the return that was filed ───────────────────────────────────
@@ -184,6 +218,11 @@ export type Adjusted = {
 export type FilingHistory = {
   filed_on: string | null;
   extended: boolean | null;
+  /** Lived and worked outside the United States on the due date: two more months for a citizen or tax resident. */
+  abroad: boolean | null;
+  /** The IRS gave the place more time because of a disaster, and the day it gave. */
+  disaster: boolean | null;
+  disaster_until: string | null;
   payments: Payment[] | null;
   refund_received: string | null;
   refund_difference: "treasury_offset" | "not_yet_issued" | null;
@@ -199,6 +238,13 @@ export type FilingHistory = {
 export type FiledRecord = {
   revision: string;
   filed: Filed | null;
+  /** The last day to send the return, as far as it is certain for this person: without having asked for more time, for
+   *  somebody who lived abroad (null: the two more months are not for this person), and with Form 4868. */
+  due: string;
+  due_abroad: string | null;
+  /** Whether a yes to living abroad settles that day. For a resident by days, or an open residency, it stays only possible. */
+  due_abroad_sure: boolean;
+  due_extended: string;
   history: FilingHistory;
   /** What to ask for when a return is typed: by main form, and by form key for each schedule. */
   key_lines: Record<string, KeyLine[]>;
@@ -215,7 +261,7 @@ export type ReturnQuestion = {
   id: string;
   /** Sent back as it is: a person, `dependent_2`, a document's id, or two ids joined by "+". */
   person: string;
-  control: "yes_no" | "money" | "choice" | "items" | "amounts" | "date";
+  control: "yes_no" | "money" | "choice" | "items" | "amounts" | "date" | "country";
   options: string[];
   state: "open" | "answered" | "unknown";
   value: unknown;
@@ -228,6 +274,34 @@ export type ReturnQuestion = {
   problem?: "facts_contradict" | "answer_not_readable";
   /** Why a choice that people look for is not among the options. */
   note?: string;
+  /** Another wording of the same question: `prompt.<variant>`. */
+  variant?: string;
+  /** The amount that the question compares with. */
+  amount?: string;
+};
+/** The returns with the choice and without it. `amounts` are those of all returns of the way together, null with `problems`. */
+export type JointWay = {
+  way: "joint_by_choice" | "separate_by_choice" | "without_choice";
+  amounts: Record<"income" | "adjusted" | "deductions" | "taxable" | "total_tax" | "payments", string> | null;
+  /** Refunds less what is owed: below zero is to pay. */
+  back: string | null;
+  /** What is left of it after the refund that came for the return that was sent, and what was paid on it. Null: not known, or none was sent. */
+  still: string | null;
+  returns: { person: Person | "both"; why: "no_income" | null; computed: ComputedReturn | null }[];
+  problems: Problem[];
+  notes: Note[];
+};
+export type JointChoiceView = {
+  revision: string;
+  year: number;
+  joint: JointChoice | null;
+  answers: Record<Person, "choose" | "do_not_choose" | "unknown" | null>;
+  /** Where the couple decides now, as "spouse.joint_choice". */
+  question: string | null;
+  option: JointOption | null;
+  ways: JointWay[];
+  /** Form 4868 of a couple who wait for a First-Year Choice, until it is due. */
+  extension: { tax: string; paid: string; to_pay: string } | null;
 };
 export type Elsewhere =
   | { place: "questionnaire"; code: string; step: StepId; question: string; person: Person; year?: number }
@@ -294,7 +368,8 @@ const answers = (headers: Record<string, string>) =>
     () => false,
   );
 
-async function request<T>(method: string, path: string, body?: unknown, signal?: AbortSignal): Promise<T> {
+/** The answer as it comes, for a picture or a file. Every refusal is an ApiError. */
+export async function send(method: string, path: string, body?: unknown, signal?: AbortSignal): Promise<Response> {
   const key = readKey();
   const session: Record<string, string> = key === null ? {} : { "X-TaxFill-Key": key };
   const headers = { ...session };
@@ -327,6 +402,11 @@ async function request<T>(method: string, path: string, body?: unknown, signal?:
     const code = typeof error?.code === "string" ? error.code : "unknown";
     throw new ApiError(code, response.status, error?.params ?? {});
   }
+  return response;
+}
+
+export async function request<T>(method: string, path: string, body?: unknown, signal?: AbortSignal): Promise<T> {
+  const response = await send(method, path, body, signal);
   if (response.status === 204) return undefined as T;
   try {
     return (await response.json()) as T;
@@ -335,13 +415,15 @@ async function request<T>(method: string, path: string, body?: unknown, signal?:
   }
 }
 
-const at = (id: string) => `/api/returns/${encodeURIComponent(id)}`;
+export const at = (id: string) => `/api/returns/${encodeURIComponent(id)}`;
 
 export const api = {
   session: async (token: string) => saveKey((await request<{ key: string }>("POST", "/api/session", { token })).key),
   app: () => request<AppInfo>("GET", "/api/app"),
   returns: () => request<ReturnRow[]>("GET", "/api/returns"),
   createReturn: (year: number, kind: ReturnKind) => request<ReturnRow>("POST", "/api/returns", { year, kind }),
+  deleteAll: () => request<void>("DELETE", "/api/data"),
+  notices: async () => (await request<{ text: string }>("GET", "/api/notices")).text,
   deleteReturn: (id: string) => request<void>("DELETE", at(id)),
   interview: (id: string) => request<Interview>("GET", `${at(id)}/interview`),
   saveAnswer: (id: string, change: AnswerChange) => request<Interview>("PUT", `${at(id)}/answers`, change),
@@ -370,6 +452,7 @@ export const api = {
   returnQuestions: (id: string) => request<ReturnQuestions>("GET", `${at(id)}/return-questions`),
   saveReturnAnswer: (id: string, change: ReturnAnswerChange) =>
     request<ReturnQuestions>("PUT", `${at(id)}/return-answers`, change),
+  jointChoice: (id: string) => request<JointChoiceView>("GET", `${at(id)}/joint-choice`),
   checkup: (id: string) => request<CheckupView>("GET", `${at(id)}/checkup`),
   amendment: (id: string) => request<AmendmentView>("POST", `${at(id)}/checkup/amendment`),
   settings: () => request<Settings>("GET", "/api/settings"),

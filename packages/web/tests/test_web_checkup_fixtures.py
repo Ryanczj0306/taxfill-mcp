@@ -19,11 +19,13 @@ from checkup_client import (
     ABROAD,
     BILL,
     BILL_PAID,
+    FROM_OCTOBER,
     GATE,
     SENT,
     TWO_NONRESIDENTS,
     W2,
     Checkup,
+    a_couple,
     begin,
     filled_pdf,
     gate,
@@ -155,6 +157,46 @@ def questions_filing_status(root: Path) -> dict:
     return begin(root, ABROAD).get("return-questions")
 
 
+def questions_joint_choice(root: Path) -> dict:
+    """A new return of the same couple, with everything answered but the choice."""
+    return a_couple(root, ABROAD).get("return-questions")
+
+
+def joint_choice_open(root: Path) -> dict:
+    return a_couple(root, ABROAD).get("joint-choice")
+
+
+def joint_choice_waits(root: Path) -> dict:
+    """F-1 and F-2 until September 2025, looked at on March 1, 2026: every way begins with a First-Year Choice."""
+    return a_couple(root, FROM_OCTOBER).get("joint-choice")
+
+
+def joint_choice_sent(root: Path) -> dict:
+    """The joint return of ABROAD went without the statement, and its refund of 385 came."""
+    story = a_couple(root, ABROAD, kind="checkup")
+    story.file({**GATE, **dict.fromkeys(("25a", "25d", "33"), "6,800"), "34": "385", "35a": "385", "37": "0"}, status="married_filing_jointly")
+    story.history(**SENT, joint_statement=False, refund_received="385", spouse_filed=False)
+    return story.get("joint-choice")
+
+
+def joint_choice_not_open(root: Path) -> dict:
+    return a_couple(root, TWO_NONRESIDENTS, citizenship="CN").get("joint-choice")
+
+
+def questions_family(root: Path) -> dict:
+    """A son of ten, a grown son and a mother: whose child or relative each one is, and the income a relative stays under."""
+    story = Checkup(root)
+    story.say("us_status", "citizen")
+    here = {"has_ssn": True, "us_status": "us"}
+    story.household(birth_date="1975-03-01", child_care=False, dependents=[
+        {**here, "name": "Leo", "relationship": "child", "born": "2015-05-05"},
+        {**here, "name": "Marco", "relationship": "child", "born": "2003-05-05"},
+        {**here, "name": "Rosa", "relationship": "parent", "born": "1950-01-02"}])
+    story.document(W2)
+    return story.settle(lived_with_you=True, full_time_student=False, permanently_disabled=False, paid_home_cost=True,
+                        can_be_claimed=None, income_under_limit=None, credits_disallowed_before=False, unlisted_child=False)
+
+
 def questions_without_w2(root: Path) -> dict:
     """No document says what the person was paid. Is a Form W-2 missing, or was there none?"""
     story = Checkup(root)
@@ -204,6 +246,14 @@ def amendment_claim_over(root: Path) -> dict:
     return _in_june_2029(root).ok("POST", "checkup/amendment")
 
 
+def checkup_claim_may_be_late(root: Path) -> dict:
+    return _sent_in_august(root).get("checkup")
+
+
+def amendment_claim_may_be_late(root: Path) -> dict:
+    return _sent_in_august(root).ok("POST", "checkup/amendment")
+
+
 def checkup_split_year(root: Path) -> dict:
     """On F-1 until March 31, on H-1B from April 1, and the standard deduction taken all the same."""
     story = Checkup(root)
@@ -240,7 +290,7 @@ def checkup_children(root: Path) -> dict:
     """Two children on Schedule 8812, one of them without a Social Security number, and a Form 1098-E nobody used.
     118,000 - 31,500 = 86,500, tax 9,906, less 2 x 2,200."""
     story = Checkup(root)
-    child = {"relationship": "child", "us_status": "yes"}
+    child = {"relationship": "child", "us_status": "us"}
     story.say("us_status", "citizen")
     story.say("marital_status", "married")
     story.say("dependents", [{**child, "name": "Tara Example", "born": "2021-03-03", "has_ssn": True},
@@ -454,6 +504,16 @@ def _in_june_2029(root: Path) -> Checkup:
     return story
 
 
+def _sent_in_august(root: Path) -> Checkup:
+    """The gate story, sent on August 20, 2026, and nobody has said whether there was more time. On June 1, 2029 the 6,200 withheld
+    are out of reach since April 15, but with Form 4868 not before October 15."""
+    story = gate(root)
+    story.history(**{**FILED_LATE, "filed_on": "2026-08-20", "extended": None,
+                     "payments": [{"kind": "with_return", "amount": "215", "paid_on": "2026-08-20"}]})
+    story.client = client_for(root, today=lambda: date(2029, 6, 1))
+    return story
+
+
 def _arrived(root: Path) -> Checkup:
     story = Checkup(root)
     story.household()
@@ -466,9 +526,10 @@ STORIES = (
     filed_empty, filed, import_preview, lines_refused, questions_round, questions_elsewhere, questions_first_year_choice,
     questions_answered, checkup_differences, checkup_none, checkup_residency_open, checkup_to_confirm, checkup_wrong_form,
     checkup_fica_found, checkup_first_year_choice, amendment, amendment_missing, amendment_other_form, amendment_back_to_1040,
-    questions_filing_status, questions_without_w2, checkup_statement_unknown, checkup_two_nonresidents,
+    questions_filing_status, questions_joint_choice, joint_choice_open, joint_choice_waits, joint_choice_sent, joint_choice_not_open, questions_family, questions_without_w2, checkup_statement_unknown, checkup_two_nonresidents,
     amendment_two_nonresidents, checkup_owed, amendment_owed, checkup_changed_by_irs, amendment_already_changed, checkup_claim_over,
-    amendment_claim_over, checkup_split_year, checkup_nonresident_investments, checkup_children, checkup_fica_repaid,
+    amendment_claim_over, checkup_claim_may_be_late, amendment_claim_may_be_late, checkup_split_year,
+    checkup_nonresident_investments, checkup_children, checkup_fica_repaid,
     checkup_nothing_entered, checkup_unpaid, checkup_interest_untold, checkup_kept_for_next_year, checkup_extension_added,
     checkup_treaty_undecided, amendment_treaty_undecided, checkup_refund_too_large, amendment_refund_too_large,
     checkup_other_status, amendment_other_status, amendment_open_lines, checkup_spouse_sent_one_too, amendment_spouse_sent_one_too)
@@ -495,12 +556,13 @@ STEPS = {
     # China: a treaty claim is still open, and the visa and the days alone decide the form.
     "wrong_form": "settle_treaty check_residency add_history check_entries",
     "fica_found": "settle_treaty check_residency add_history check_entries",    # the employer comes after these four
-    "two_nonresidents": "settle_treaty check_residency check_entries ask_professional",
+    "two_nonresidents": "settle_treaty check_residency check_entries pay_balance",
     "first_year_choice": "enter_trips",                                         # 183 days in 2026, and nobody knows which
     "statement_unknown": "answer_questions add_history",
     "owed": "check_entries read_draft pay_balance",
     "changed_by_irs": "keep_papers",
     "claim_over": "check_entries ask_professional",
+    "claim_may_be_late": "add_history check_entries read_draft",
     "split_year": "add_history check_entries pay_balance ask_professional",     # the share of Social Security tax until March
     "nonresident_investments": "settle_treaty add_history check_entries",       # line 23a is blank, so there was no Schedule NEC
     "children": "add_history check_entries",                                    # nor a Schedule 1, by line 10
@@ -537,6 +599,7 @@ def test_the_fixtures_show_what_their_names_say():
     assert saved["checkup_residency_open"]["form_check"]["code"] == "residency_not_settled"
     assert saved["checkup_wrong_form"]["form_check"]["code"] == "other_form"
     assert saved["checkup_fica_found"]["fica"]["amount"] == "5202.00"
+    assert [q["amount"] for q in saved["questions_family"]["questions"] if q["id"] == "income_under_limit"] == ["5200.00", "5200.00"]
     assert saved["amendment"]["result"] and saved["amendment_missing"]["missing"]
     # Both directions of a changed form go through amend_1040nr. Back on Form 1040: 6,800 + 2,640 paid - 6,415 tax = 3,025.
     there, back = saved["amendment_other_form"], saved["amendment_back_to_1040"]
@@ -548,7 +611,7 @@ def test_the_fixtures_show_what_their_names_say():
     assert [(a["form"], a["lines"]) for a in there["attach"]] == [("sched_oi", []), ("f8843", [])] and there["papers"] == ["W-2"]
     reasons = {name: {d["line"]: [r["code"] for r in d["reasons"]] for d in view["line_diffs"]}
                for name, view in saved.items() if name.startswith("checkup_")}
-    assert {q["id"]: q["note"] for q in saved["questions_filing_status"]["questions"]}["filing_status"] == "joint_return_needs_choice"
+    assert {q["id"]: q.get("note") for q in saved["questions_filing_status"]["questions"]}["filing_status"] == "joint_return_needs_choice"
     assert "any_w2" in {q["id"] for q in saved["questions_without_w2"]["questions"]}
     assert saved["checkup_statement_unknown"]["form_check"]["code"] == "joint_statement_unknown"
     assert "joint_return_of_two_nonresidents" in saved["checkup_two_nonresidents"]["form_check"]["conditions"]
@@ -558,6 +621,14 @@ def test_the_fixtures_show_what_their_names_say():
     assert [m["code"] for m in saved["amendment_already_changed"]["missing"]] == ["already_changed"]
     assert {n["code"] for v in ("checkup_claim_over", "amendment_claim_over") for n in saved[v].get("notes", saved[v].get("totals", {}).get(
         "notes", []))} == {"claim_time_passed"}
+    # 600 too much. The 215 paid with the return can come back until August 20, 2029, the rest only with more time.
+    late = {d["code"]: (d["date"], d["passed"], d["unsure"], [x["why"] for x in d["later"]]) for d in saved["checkup_claim_may_be_late"]["deadlines"]}
+    assert late == {"return_due": ("2026-04-15", False, True, ["abroad", "extension", "form_2350", "disaster"]),
+                    "refund_claim": ("2029-08-20", False, False, []),
+                    "refund_claim_prepaid": ("2029-04-15", False, True, ["weekend", "abroad", "extension", "form_2350", "disaster"])}
+    assert [[n["code"] for n in notes] for notes in (
+        saved["checkup_claim_may_be_late"]["totals"]["notes"], saved["amendment_claim_may_be_late"]["notes"])] == [["claim_may_be_late"]] * 2
+    assert saved["amendment_claim_may_be_late"]["result"]["bottom_line"] == "600.00"
     assert reasons["checkup_split_year"]["12e"] == ["no_standard_deduction_split_year"]
     assert saved["checkup_split_year"]["fica"]["findings"][0]["params"]["periods"] == [{"start": "2025-01-01", "end": "2025-03-31"}]
     # What the calculator does not compare does not keep the checkup of a split year open for good.

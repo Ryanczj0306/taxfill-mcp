@@ -39,11 +39,13 @@ OPS = (
     "state_tax_on_taxed_wages",     # state tax without the share that belongs to treaty-exempt wages
     "times_rate",                   # a treaty rate the form has no column for
     "period_share",                 # one period's part of a dual-status year
+    "no_standard_deduction",        # 0 deductions in a dual-status year, which has none without items
     # resident_common
     "count",                        # people, or a whole number of steps of $1,000
     "smaller_of", "larger_of",
     "state_tax_limit_reduced",      # Schedule A line 5e in the worksheet that lowers the year's limit for a high income
     "capital_gain_worksheet",       # tax with qualified dividends or a net capital gain at their own rates
+    "stock_pay",                    # Form 8949, columns (e) and (g): the pay in employer stock counted as its cost
     "capital_loss_limit",
     "itemized_deductions",          # Form 1040 line 12e from Schedule A
     "mortgage_insurance_phaseout",  # Schedule A from 2026 on: the premiums, less what the income takes away
@@ -53,14 +55,15 @@ OPS = (
     "care_credit_rate",             # Form 2441 line 9a
     "credit_limit",                 # the tax left for a nonrefundable credit
     "federal_public_benefit",       # Schedule 3-A line 8: whether the refunded part of the credits is paid
+    "own_share",                    # joint_choice.py: one spouse's own boxes, and half of those of both
     "not_due",                      # worked, and comes to nothing: ComputedReturn.not_due
     "not_taxed",                    # also in not_due: income on a document that does not belong on this line
 )
 
 
-# A line of a part that may stay blank: Form 2441 Part II (line 3 first) when only the employer's benefits are figured, and
-# the medical expenses of Schedule A.
-_PART = {("f2441", "7"): "3", ("sched_a", "2"): "1"}
+# A line of a part that may stay blank, and the first line of that part: Form 2441 Part II, when only the employer's benefits
+# are figured.
+_PART = {("f2441", "7"): "3"}
 
 
 def line(form: str, name: str) -> Ref:
@@ -132,6 +135,12 @@ class Sheet:
         if (number := printed(form, name, self.year)) is None:
             raise ValueError(f"{form} {self.year} has no line for {name!r}: ask Sheet.prints first")
         return number
+
+    def face(self, form: str, name: str) -> Citation:
+        """The line as the form itself prints it."""
+        pack = self.pack(form)
+        title = pack.form if pack.form.startswith("Schedule") else f"Form {pack.form}"
+        return Citation(source=f"{title} {self.year}, line {self.number(form, name)}", url=pack.source_url)
 
     def _refs(self, inputs: Iterable[Ref]) -> list[Ref]:
         return [r if r.form is None or (number := self.number(r.form, r.line)) == r.line else line(r.form, number) for r in inputs]
@@ -229,9 +238,9 @@ class Sheet:
             if form_of(form) != form or form == statement:
                 continue
             for relation in self.pack(form).cross_form:
-                self._carried(form, relation, statement)
+                self._carried(form, relation)
 
-    def _carried(self, form: str, relation: str, statement: str | None) -> None:
+    def _carried(self, form: str, relation: str) -> None:
         found = re.fullmatch(r"(\S+) == (\w+)\.(\S+)", relation)
         if found is None:
             raise ValueError(f"{form}: cannot read the cross-form relation {relation!r}")
@@ -241,8 +250,5 @@ class Sheet:
             return
         if (first := _PART.get((form, mine))) and first not in self.forms.get(form, {}):
             return
-        amount = self.amount(form, mine)
-        if statement and (other, theirs) == ("f1040", "12e"):
-            amount += self.amount(statement, "deduction")  # the return of a dual-status year deducts both parts' schedules
-        if amount != self.amount(other, theirs):
+        if self.amount(form, mine) != self.amount(other, theirs):
             raise _failed(form, relation)

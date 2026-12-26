@@ -1,0 +1,72 @@
+# TaxFill guide
+
+## What it is, and what it is not
+
+TaxFill helps you prepare a U.S. federal tax return, or check one that you have already sent. It runs on your own computer, in
+Chinese and English, without an account. It goes on the internet only to download official blank forms, and it asks you first.
+
+TaxFill is not a tax adviser, and nothing in it is tax advice. It never sends (e-files) or signs a return: you check it, sign
+it and mail it. It is still in development and has not been released.
+
+## Open it
+
+**There is no public download yet.** Use only a file that you got directly from the person who built it; a TaxFill offered on a
+website is not from us.
+
+**On a Mac.** Open the `.dmg` file, drag TaxFill into Applications, and open it from there. Then eject the TaxFill disk
+image and delete the `.dmg` file. When you close the window, TaxFill quits.
+
+**The first time, macOS stops it.** Apple has not checked (notarized) this app, and macOS says so. Apple advises against opening
+such an app. Go on only if you trust the person who gave you the file. Do not move it to the Trash.
+
+- **macOS 15 or later:** try to open TaxFill once, and close the message. Choose Apple menu > System Settings, click Privacy &
+  Security, scroll down to Security, and click Open Anyway. The button is there for about an hour. Confirm, and enter the
+  password of your Mac if you are asked.
+- **macOS 14 or earlier:** in Finder, open Applications, hold down Control and click TaxFill. Choose Open, then click Open.
+
+These steps come from Apple: <https://support.apple.com/102445> and <https://support.apple.com/guide/mac-help/mh40616/mac>. We
+have not yet tried them with a downloaded copy.
+
+**In a terminal instead.** You need Python 3.11 or newer and the three TaxFill `.whl` files, from the person who built them. In the folder with these files, run
+`python3 -m venv ~/taxfill-app` and `~/taxfill-app/bin/pip install taxfill_*.whl` once. After that, `~/taxfill-app/bin/taxfill web`
+opens TaxFill in your browser each time. Press Ctrl+C in the terminal to stop it.
+
+## The four things on the home page
+
+1. **2026 return:** for now an estimate only, from your latest pay stub.
+2. **2025 checkup:** compares the return you sent with your tax papers.
+3. **Amend an earlier return:** shows what changes and fills in Form 1040-X. For now 2025 only.
+4. **2025 return:** from your papers and answers to forms that you print, sign and mail.
+
+New to this? Begin with the practice run above them. The person in it is made up, and nothing is saved.
+
+## Your data
+
+- **Where it is:** in the folder `taxfill-workspace` in your home folder (in Finder: Go > Home). It holds your tax information and is
+  not encrypted. The PDFs that you save go to Downloads.
+- **Make a copy:** quit TaxFill, then copy the whole folder to a safe place. To go back to it, put it in the same place again.
+- **Delete everything:** in TaxFill, open Settings and click Delete all data. Your saved PDFs and your own copies stay.
+
+## Remove TaxFill
+
+Delete your data first if you do not want to keep it. Quit TaxFill and drag it from Applications to the Trash; if you used the
+terminal, delete the folder `taxfill-app` in your home folder. What is left: `taxfill-workspace` if you kept your data, your PDFs,
+and small items named `org.taxfill.desktop` in the folder `~/Library` (in `Caches`, `WebKit`, `Preferences`, perhaps also
+`HTTPStorages` and `Saved Application State`). They hold none of your tax information, and you can delete them. To get
+there: in Finder, hold down Option, open the Go menu and choose Library. macOS also keeps small caches of its own for the app, without
+your tax information; you need not do anything about them. The terminal way can leave downloads of pip in
+`~/Library/Caches/pip`.
+
+## Supported
+
+- Federal returns for 2025, and estimates for 2026
+- Tax residents, nonresidents, and years with both
+- Common pay, interest, dividends, sales of shares, scholarships
+- A Mac with an Apple chip (M series) and macOS 13.3 or later
+
+## Not supported
+
+- State returns
+- Freelance work or a business, rent, crypto, the sale of a home, and other less common cases. TaxFill says so and gives no figure
+- Scans and photos of papers: you type in the figures
+- Macs with an Intel chip. Nobody has tried it on Windows

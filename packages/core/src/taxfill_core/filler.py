@@ -1358,6 +1358,13 @@ def _and(names: Sequence[str]) -> str:
 REHEARSAL_STAMP = "REHEARSAL — DRAFT FORM — NOT FOR FILING"
 # The same rehearsal on a form that is already final: what is not ready is the year's knowledge, not the form.
 PLANNING_STAMP = "REHEARSAL — PLANNING ONLY — NOT FOR FILING"
+
+
+def rehearsal_stamp(pack: FormPack) -> str:
+    """The words on every page of a rehearsal fill of ``pack``."""
+    return REHEARSAL_STAMP if pack.source_status == "draft" else PLANNING_STAMP
+
+
 # KG5 (Phase K JK16, 2026-10-25): every page of every PDF the pack-less fallback writes carries this stamp, drawn into
 # the content stream (taxfill_core.stamp); no parameter turns it off.
 UNMAPPED_STAMP = "UNMAPPED DRAFT \u2014 NOT FILING-GRADE"
@@ -1675,12 +1682,11 @@ def fill_form(
         # pass, so a viewer guard hidden there does not count as covering it.
         from taxfill_core.stamp import draw_stamp  # noqa: PLC0415
 
-        draft = pack.source_status == "draft"
-        stamp = REHEARSAL_STAMP if draft else PLANNING_STAMP
+        stamp = rehearsal_stamp(pack)
         draw_stamp(writer, blank_pdf, stamp, what=f"{pack.form} {pack.tax_year}")
         warnings.append(
             f"{stamp}: drafts-first rehearsal of {pack.form} {pack.tax_year} (draft Created {pack.draft_created})."
-            if draft else
+            if pack.source_status == "draft" else
             f"{stamp}: rehearsal of {pack.form} {pack.tax_year}. The form is the IRS's final one, but {pack.tax_year} is "
             f"open for planning only: its figures are not filing-grade yet.")
 

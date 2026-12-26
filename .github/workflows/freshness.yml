@@ -84,6 +84,9 @@ jobs:
         # .cache/blanks, so the offline CI job never exercises it; after the step above every pinned blank
         # is cached (Phase J JEa).
         run: uv run pytest packages/core/tests/test_verify_readonly_sweep.py
+      - name: Run the tests of the printed forms on that cache
+        # They fill the official blanks and read them back, and skip without them, as in the offline CI job.
+        run: uv run pytest packages/core/tests/test_packet_pdf.py packages/core/tests/test_packet_path.py
       - name: Save the blank-PDF cache
         # `always()`: the blanks that DID download are worth keeping even when a test went red.
         if: always()

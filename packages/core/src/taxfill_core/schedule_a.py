@@ -425,6 +425,7 @@ def work_schedule_a(
     mortgage_insurance_premiums: Any = 0,
     schedule_1a_deduction: Any = None,
     qbi_deduction: Any = None,
+    married_without_spouse: bool = False,
     knowledge_dir: str | Path | None = None,
 ) -> ScheduleADeductionsResult:
     """The working behind :func:`schedule_a_deductions`, for the year of ``pack`` (its federal knowledge), 2026 included.
@@ -432,7 +433,9 @@ def work_schedule_a(
     For 2026 only ``taxfill_core/compute`` may call it: the calc op refuses that year (see the module docstring). The
     arguments are those of the calc op, and for 2026 three more: ``mortgage_insurance_premiums`` is line 8d before its AGI
     limit; ``schedule_1a_deduction`` and ``qbi_deduction`` are Form 1040 lines 13a and 13b, which line 18's worksheet takes
-    off AGI.
+    off AGI. ``married_without_spouse``: a married person's own return under another status than married filing separately,
+    as head of household. The limits "in the case of a married individual filing a separate return" are theirs too (IRC
+    163(h)(3) and 164(b)(6) and (7)); the bracket behind line 18 stays that of the status.
     """
     _check_filer(filing_status, nonresident_alien, spouse_itemizes)
     year, rules, salt_block = pack.tax_year, _year_rules(pack), pack.tax.salt_cap
@@ -500,7 +503,7 @@ def work_schedule_a(
     added = sum(_money_in(additions.get(k), f"salt_magi_additions.{k}") for k in _MAGI_ADDITIONS)
     phase = salt_block.get("phase_down")
     magi = agi_amt + added if phase else None
-    limit, reduced, steps = salt_limit(salt_block, magi if magi is not None else agi_amt, filing_status)
+    limit, reduced, steps = salt_limit(salt_block, magi if magi is not None else agi_amt, _MFS if married_without_spouse else filing_status)
     v["salt_deduction"] = min(v["salt_total"], limit)
     taxes = _typed_items(other_taxes, "other_taxes")
     v["other_taxes"] = sum(a for _, a in taxes)
@@ -511,7 +514,7 @@ def work_schedule_a(
     v["mortgage_not_1098"] = _money_in(mortgage_interest_not_1098, "mortgage_interest_not_1098")
     v["points_not_1098"] = _money_in(points_not_1098, "points_not_1098")
     mortgage = v["mortgage_1098"] + v["mortgage_not_1098"] + v["points_not_1098"]
-    mfs = filing_status == _MFS
+    mfs = married_without_spouse or filing_status == _MFS
     premiums = _money_in(mortgage_insurance_premiums, "mortgage_insurance_premiums")
     if premiums and premium_rule is None:
         raise _refuse(f"mortgage insurance premiums are not deductible on the {year} Schedule A.")

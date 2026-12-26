@@ -1,0 +1,950 @@
+# PAPER KEY for tax year 2026, an ESTIMATE. Worked by hand from the official 2026 forms and instructions.
+# No program of TaxFill was used. Everybody and every number in this file is invented.
+#
+# The amounts stand in the key itself, in whole dollars. A cell stands in exactly one of three places:
+#   cells                  what has to stand on the paper
+#   either_way             more than one entry is right ('' = empty); the first one is what the writer of the key prefers
+#   left_blank_on_purpose  a person would expect an entry there, and the cell has to stay empty
+# All other cells of the sheet stay empty and need no word. Lines that hold nothing are left empty here; -0- stands only
+# where the form asks for it. A 0 on another empty line of plain arithmetic is not a wrong figure, only one more to read.
+# wording_free names the text cells that are compared by what they say, not letter by letter.
+# "page" is the page number printed on the document. "IRS DRAFT" has to be compared once more with the final text.
+id: pk26_family_held_back
+case: null
+case_note: No hand case has these people. The facts stand below, in the form of the hand cases, and all lines were worked
+  here.
+goal: estimate
+tax_year: 2026
+form: '1040'
+written_on: '2026-12-24'
+people:
+  taxpayer:
+    first: Dev
+    last: Quillmere
+    ssn: 999-88-2602
+    born: '1980-03-22'
+    status: citizen of India, H-1B since October 2019, immigrant petition (Form I-140) approved in 2020, no green card
+    occupation: Laboratory analyst
+  spouse:
+    first: Asha
+    last: Quillmere
+    ssn: 999-88-2611
+    born: '1982-11-05'
+    status: citizen of India, H-4 with a work permit since 2020, no green card
+    occupation: Library assistant
+  dependents:
+  - first: Tara
+    last: Quillmere
+    ssn: 999-88-2612
+    born: '2006-04-18'
+    relationship: Daughter
+    status: U.S. citizen, 20 at the end of 2026
+  - first: Kiran
+    last: Quillmere
+    ssn: 999-88-2613
+    born: '2009-09-02'
+    relationship: Son
+    status: U.S. citizen, 17 at the end of 2026
+  - first: Nila
+    last: Quillmere
+    ssn: 999-88-2614
+    born: '2015-06-11'
+    relationship: Daughter
+    status: U.S. citizen, 11 at the end of 2026
+contact:
+  street: 77 Nonesuch Avenue
+  city: Yakima
+  state: WA
+  zip: '98901'
+  phone: 509-555-0122
+  email: dev.quillmere@example.com
+bank: {routing: '000000000', account: '000626000002', type: checking, in_the_name_of: both}
+facts:
+  residency: Both were in the United States on every day of 2024, 2025 and 2026. No day is left out, because neither was
+    a student, teacher or trainee. Both are residents for tax for all of 2026.
+  family: The family lived in the United States from 2004 to 2016 and again since October 2019. The three children were
+    born here.
+  documents:
+  - form: W-2
+    for: Dev
+    employer: Example Orchard Labs LLC
+    box_1: 52000
+    box_2: 1240
+    box_3: 52000
+    box_4: 3224.0
+    box_5: 52000
+    box_6: 754.0
+  - form: W-2
+    for: Asha
+    employer: Example Valley Library
+    box_1: 14000
+    box_2: 260
+    box_3: 14000
+    box_4: 868.0
+    box_5: 14000
+    box_6: 203.0
+  answers:
+    other_income: none
+    adjustments: none
+    estimated_tax_paid: 0
+    foreign_accounts: false
+    gifts_to_charities: 0
+    itemize: no, the standard deduction is larger
+    child_care_paid: 0
+    tuition_paid_for_tara: 0; a tax-free scholarship paid all tuition and fees of 2026
+    income_of_the_children: none
+paper_facts:
+  married on December 31, 2026, living together: 'yes'
+  last year's joint return showed Dev first and Asha second: 'yes'
+  main home of both in the United States for more than half of 2026: 'yes'
+  social security cards of Dev and Asha: both say Valid for Work Only With DHS Authorization; both authorizations run
+    beyond April 15, 2027
+  social security numbers of the three children: valid for work, no restriction
+  Tara was a full-time student in at least 5 months of 2026: yes, at a college in Yakima; she lives at home
+  Kiran and Nila were enrolled full time at a school in at least 5 months of 2026: 'yes'
+  months the children lived with Dev and Asha in the United States in 2026: 12 each
+  one of the children is permanently and totally disabled: 'no'
+  one of the children is married or files a joint return: 'no'
+  somebody else could claim the children: 'no'
+  a credit for children, the earned income credit or an education credit refused by the IRS earlier: 'no'
+  Dev or Asha is a U.S. citizen, a U.S. national or a qualified alien on the day of filing: 'no'
+  they want to receive the refunded part of the credits if the law lets them: 'yes'
+  digital assets received, sold or exchanged in 2026: 'no'
+  wants 3 dollars to go to the Presidential Election Campaign Fund, Dev: 'no'
+  wants 3 dollars to go to the Presidential Election Campaign Fund, Asha: 'no'
+  wants the IRS to talk with another person about this return: 'no'
+  part of the refund to be put toward 2027 estimated tax: 'no'
+  Identity Protection PIN: none; new ones come in January 2027
+  paid somebody to prepare the return: 'no'
+documents:
+  F1040: Form 1040 (2026), final, created 11/17/26
+  S3A: Schedule 3-A (Form 1040) (2026), IRS DRAFT, created 6/24/26
+  S8812: Schedule 8812 (Form 1040) (2026), final, created 8/18/26
+  SEIC: Schedule EIC (Form 1040) (2026), final, created 5/28/26
+  I1040: Instructions for Form 1040 (2026), IRS DRAFT of Nov 24, 2026
+  P1040: Publication 1040 (2026), final, Aug 28, 2026 (Tax Table, Tax Computation Worksheet, EIC Table)
+  TD: T.D. 10064, final rule, 26 CFR 1.24-3 and 1.32-4, published Dec 23, 2026 (pages of the public inspection copy)
+packet:
+- form: f1040
+  sequence: ''
+  pages: 2
+  why: The return itself, one for both spouses.
+  cells:
+    name.first: Dev
+    name.last: Quillmere
+    identifying_number: '999882602'
+    spouse.first_name: Asha
+    spouse.last_name: Quillmere
+    spouse.identifying_number: '999882611'
+    mailing_address.street: 77 Nonesuch Avenue
+    mailing_address.city: Yakima
+    mailing_address.state: WA
+    mailing_address.zip: '98901'
+    main_home_in_us: true
+    filing_status.mfj: true
+    digital_assets.no: true
+    citizen_or_work_authorized.you.yes: true
+    citizen_or_work_authorized.spouse.yes: true
+    dependent_1.first_name: Tara
+    dependent_1.last_name: Quillmere
+    dependent_1.ssn: '999882612'
+    dependent_1.relationship: Daughter
+    dependent_1.lived_with_you: true
+    dependent_1.lived_with_you_in_us: true
+    dependent_1.full_time_student: true
+    dependent_1.credit_for_other_dependents: true
+    dependent_2.first_name: Kiran
+    dependent_2.last_name: Quillmere
+    dependent_2.ssn: '999882613'
+    dependent_2.relationship: Son
+    dependent_2.lived_with_you: true
+    dependent_2.lived_with_you_in_us: true
+    dependent_2.credit_for_other_dependents: true
+    dependent_3.first_name: Nila
+    dependent_3.last_name: Quillmere
+    dependent_3.ssn: '999882614'
+    dependent_3.relationship: Daughter
+    dependent_3.lived_with_you: true
+    dependent_3.lived_with_you_in_us: true
+    dependent_3.child_tax_credit: true
+    1a: 66000
+    1z: 66000
+    '9': 66000
+    11a: 66000
+    11b: 66000
+    12e: 32200
+    '14': 32200
+    '15': 33800
+    '16': 3563
+    '18': 3563
+    '19': 3200
+    '21': 3200
+    '22': 363
+    24a: 363
+    24c: 363
+    25a: 1500
+    25d: 1500
+    27a: 888
+    32a: 888
+    32b: 525
+    32c: 363
+    '33': 1863
+    '34': 1500
+    35a: 1500
+    third_party_designee.no: true
+    occupation: Laboratory analyst
+    spouse.occupation: Library assistant
+    phone: 509-555-0122
+    email: dev.quillmere@example.com
+  either_way:
+    dependent_2.full_time_student: [true, '']
+    dependent_3.full_time_student: [true, '']
+    35b: ['', '000000000']
+    35c.checking: ['', true]
+    35d: ['', '000626000002']
+  left_blank_on_purpose:
+    presidential_campaign.you: Dev does not want it
+    presidential_campaign.spouse: Asha does not want it
+    filing_status.mfs_spouse_name: they file jointly; the spouse stands in the name lines above
+    filing_status.nra_spouse_election: both were residents for tax for all of 2026; the box is only for a spouse who was
+      a nonresident or dual-status alien
+    citizen_or_work_authorized.you.no: exactly one of the two boxes
+    citizen_or_work_authorized.spouse.no: exactly one of the two boxes
+    dependents.more_than_four: three dependents
+    dependent_1.child_tax_credit: 20 years old; never both boxes of row (7)
+    dependent_2.child_tax_credit: 17 at the end of 2026; the credit ends with the year of the 17th birthday
+    dependent_3.credit_for_other_dependents: never both boxes of row (7)
+    dependent_1.permanently_disabled: not disabled
+    dependent_2.permanently_disabled: not disabled
+    dependent_3.permanently_disabled: not disabled
+    dependent_4.first_name: three children, so the fourth column stays empty
+    mfs_hoh_lived_apart: only for the filing status MFS or HOH
+    '8': no other income, so no Schedule 1
+    '10': no adjustments, so no Schedule 1
+    12a.you_dependent: nobody can claim Dev
+    12a.spouse_dependent: nobody can claim Asha
+    12c: no dual-status year; the visa type does not matter here
+    12f: no gifts
+    13a: no tips, no overtime, no car loan interest, both born after January 1, 1962
+    13b: no business income; in 2025 the amount of Schedule 1-A stood on 13b
+    '17': no Schedule 2
+    '20': 'no Schedule 3: no education credit (a scholarship paid the tuition) and no child care costs'
+    '23': no other taxes
+    24b: only for the sale of farmland, from Form 1062
+    '26': no estimated tax paid
+    27b: not a member of the clergy
+    27c: 'they want the credit; this box means: I do not want it'
+    '28': 'no additional child tax credit: the whole credit of 3,200 already lowers the tax on line 19'
+    '29': 'no Form 8863: the family paid no tuition'
+    '31': no Schedule 3
+    35a.form_8888: one account
+    35c.savings: the account is a checking account
+    '36': nothing goes to 2027
+    '37': they get money back
+    '38': 'no penalty: more was withheld than the tax'
+    third_party_designee.name: the answer is No
+    identity_protection_pin: the PIN for the 2026 return comes in January 2027
+    spouse.identity_protection_pin: the PIN for the 2026 return comes in January 2027
+- form: sched_3a
+  sequence: 3A
+  pages: 1
+  why: There is an amount on line 27a of Form 1040. The schedule goes along with every such return, also when nothing
+    is held back.
+  cells:
+    name: Dev Quillmere & Asha Quillmere
+    identifying_number: 999-88-2602
+    1a: 888
+    '2': 888
+    '3': 363
+    '5': 363
+    6.yes: true
+    '6': 525
+    7.yes: true
+    8.no: true
+    '8': 525
+  either_way:
+    1b: [0, '']
+    '4': [0, '']
+  left_blank_on_purpose:
+    6.no: 888 is more than 363
+    7.no: they want the money if the law lets them have it
+    8.yes: H-1B and H-4 are not among the qualified aliens; work permit, approved petition, social security number and
+      the citizenship of the children do not change that
+  wording_free: [name]
+- form: sched_8812
+  sequence: '47'
+  pages: 2
+  why: Child tax credit and credit for other dependents on line 19 of Form 1040.
+  cells:
+    name: Dev Quillmere & Asha Quillmere
+    identifying_number: 999-88-2602
+    '1': 66000
+    '3': 66000
+    '4': 1
+    '5': 2200
+    '6': 2
+    '7': 1000
+    '8': 3200
+    '9': 400000
+    '10': 0
+    '11': 0
+    12.yes: true
+    '12': 3200
+    '13': 3563
+    '14': 3200
+  either_way:
+    2d: ['', 0]
+  left_blank_on_purpose:
+    12.no: 3,200 is more than 0
+    16a: Part II-A is only for people whose line 12 is more than line 14; here both are 3,200
+    16b.num_children: Part II-A is not filled in
+    19.yes: Part II-A is not filled in
+    '21': Part II-B is not filled in
+    '27': no additional child tax credit, so page 2 stays empty
+  wording_free: [name]
+order_in_hand:
+- Form 1040, page 1 and page 2
+- Schedule 3-A (sequence no. 3A)
+- Schedule EIC (sequence no. 43), filled in by hand, see schedule_eic_by_hand
+- Schedule 8812 (sequence no. 47), page 1 and page 2
+schedule_eic_by_hand:
+  why: Line 27a claims the earned income credit with qualifying children. TaxFill has no form of its own for Schedule
+    EIC, so the estimate has to say that this sheet is missing in it.
+  sequence: '43'
+  document: I1040
+  page: 44
+  words: If you have at least one child who meets the conditions to be your qualifying child for purposes of claiming
+    the EIC, complete and attach Schedule EIC
+  names shown on return: Dev Quillmere & Asha Quillmere
+  your social security number: 999-88-2602
+  child 1:
+    line 1 first name: Tara
+    line 1 last name: Quillmere
+    line 2 social security number: 999-88-2612
+    line 3 year of birth: 2006
+    line 4a: Yes (under 24, a student, younger than both parents); then go to line 5
+    line 4b: blank
+    line 5 relationship: Daughter
+    line 6 months: 12
+  child 2:
+    line 1 first name: Kiran
+    line 1 last name: Quillmere
+    line 2 social security number: 999-88-2613
+    line 3 year of birth: 2009
+    line 4a and 4b: skip, born after 2007 and younger than the parents
+    line 5 relationship: Son
+    line 6 months: 12
+  child 3:
+    line 1 first name: Nila
+    line 1 last name: Quillmere
+    line 2 social security number: 999-88-2614
+    line 3 year of birth: 2015
+    line 4a and 4b: skip, born after 2007 and younger than the parents
+    line 5 relationship: Daughter
+    line 6 months: 12
+stamp:
+  on_every_page: [it is an estimate for planning only, it is not to be signed, it is not to be mailed or filed]
+  pages: {f1040: 2, sched_3a: 1, sched_8812: 2}
+  why: The year is not over, the Forms W-2 are not issued, and a part of the 2026 forms and instructions are drafts. The
+    paper shows what the return may look like. It is not a return.
+  care: The stamp must not cover an entry, a line number or a question.
+  draft_forms_in_this_packet:
+    forms: [sched_3a]
+    document: S3A
+    page: 0
+    words: This is an early release draft of an IRS tax form, instructions, or publication, which the IRS is providing
+      for your information. Do not file draft forms.
+    page_note: cover page of the draft, it carries no page number
+waits_for_your_word:
+- question: 'On the day you file the return that first claims the credits: is one of you a U.S. citizen, a U.S. national
+    or a qualified alien (green card, asylum, refugee, parole for at least one year and a few more)? H-1B, H-4, F-1 or
+    a work permit alone is not enough.'
+  cells: {sched_3a: [8.yes, 8.no, '8'], f1040: [32b, 32c, '33', '34', 35a]}
+  answer_here: 'No'
+  until_answered: 'both boxes and line 8 empty. The money lines then need an open warning: 888 of credit, of which 525
+    may be held back. No program may answer for the person, not from the visa either.'
+  moves_money: true
+  document: I1040
+  page: 122
+  words: You are eligible under PRWORA to receive a federal public benefit if you (or your spouse if filing jointly) are
+    a U.S. citizen, U.S. national, or qualified alien on the date you file a return first claiming the credit (EIC, CTC,
+    AOTC, or adoption credit) for the tax year.
+- question: Do you want to receive the refunded part of the credits, 525 dollars, if the law lets you?
+  cells: {sched_3a: [7.yes, 7.no]}
+  answer_here: 'Yes'
+  until_answered: both boxes empty
+  moves_money: false
+  note: With No they do not fill in line 8 and do not state their status, and line 32b is 525 all the same. For this family
+    the money is equal either way. That choice is theirs.
+  document: S3A
+  page: 1
+  words: Do you want to receive your federal public benefit?
+- question: Do both of you have a social security number that is valid for work on the day of filing?
+  cells: {f1040: [27a, 27c]}
+  answer_here: Yes, and both work authorizations are still valid on that day
+  until_answered: line 27a cannot be shown as settled
+  moves_money: true
+  document: I1040
+  page: 48
+  words: if "Valid for Work Only With DHS Authorization" is printed on your social security card, your SSN is valid for
+    EIC purposes only as long as the DHS authorization is still valid
+- question: How many months of 2026 did each child live with you in the United States? Was the child a full-time student
+    in some part of 5 months? Is a child permanently and totally disabled?
+  cells: {f1040: [dependent_1.lived_with_you, dependent_1.lived_with_you_in_us, dependent_1.full_time_student, dependent_1.permanently_disabled,
+      dependent_2.lived_with_you, dependent_2.lived_with_you_in_us, dependent_2.full_time_student, dependent_2.permanently_disabled,
+      dependent_3.lived_with_you, dependent_3.lived_with_you_in_us, dependent_3.full_time_student, dependent_3.permanently_disabled]}
+  answer_here: 12 months each; Tara at a college, Kiran and Nila at school; none disabled
+  until_answered: rows (5) and (6) empty
+  moves_money: true
+  document: I1040
+  page: 24
+  words: A full-time student is a child who during any part of 5 calendar months of 2026 was enrolled as a full-time student
+    at a school
+- question: Did the IRS refuse or cut the earned income credit or a credit for children in an earlier year?
+  cells: {f1040: ['19', 27a, 27c]}
+  answer_here: No, so no Form 8862
+  until_answered: the estimate goes on, but the question stays open
+  moves_money: true
+  document: I1040
+  page: 47
+  words: You must file Form 8862 if your EIC for a year after 1996 was reduced or disallowed for any reason other than
+    a math or clerical error.
+- question: Which of you stood first on the joint return for 2025?
+  cells: {f1040: [name.first, spouse.first_name]}
+  answer_here: Dev
+  until_answered: the order in which the two were entered
+  moves_money: false
+  document: I1040
+  page: 15
+  words: be sure to enter your names and SSNs in the same order as on your 2025 return
+- question: 'On the day you file the return: are you a U.S. citizen, a U.S. national, or allowed by law to work in the
+    United States? The same for your spouse.'
+  cells: {f1040: [citizen_or_work_authorized.you.yes, citizen_or_work_authorized.you.no, citizen_or_work_authorized.spouse.yes,
+      citizen_or_work_authorized.spouse.no]}
+  answer_here: Yes for Dev (H-1B) and Yes for Asha (H-4 with a work permit)
+  until_answered: both boxes of the pair empty
+  moves_money: false
+  note: The answer is about the day of filing. A work permit that runs out before that day changes it. The Yes here does
+    not make anybody a qualified alien on Schedule 3-A.
+  document: F1040
+  page: 1
+  words: At the time you file your return, are you, and your spouse if filing jointly, a U.S. citizen, U.S. national,
+    or an alien lawfully authorized to work in the U.S.?
+- question: At any time from January 1 to December 31, 2026, did you or your spouse receive a digital asset as pay, reward
+    or award, or sell, exchange or otherwise dispose of one?
+  cells: {f1040: [digital_assets.yes, digital_assets.no]}
+  answer_here: 'No'
+  until_answered: both boxes empty
+  moves_money: false
+  document: I1040
+  page: 19
+  words: Do not leave the question unanswered. You must answer "Yes" or "No" by checking the appropriate box.
+- question: Was your main home, and your spouse's, in the United States for more than half of 2026?
+  cells: {f1040: [main_home_in_us]}
+  answer_here: 'Yes'
+  until_answered: empty
+  moves_money: false
+  note: For the earned income credit the box has to be checked (p. 45).
+  document: I1040
+  page: 16
+  words: If your main home, and your spouse's if filing a joint return, was in the United States for more than half of
+    2026, check the box.
+- question: Do you want 3 dollars of the tax to go to the Presidential Election Campaign Fund? Each spouse decides alone.
+  cells: {f1040: [presidential_campaign.you, presidential_campaign.spouse]}
+  answer_here: No for both
+  until_answered: empty, which also means No
+  moves_money: false
+  document: I1040
+  page: 16
+  words: If you want $3 to go to this fund, check the box. If you are filing a joint return, your spouse can also have
+    $3 go to the fund. If you check a box, your tax or refund won't change.
+- question: May the IRS talk about the return with another person whom you name?
+  cells: {f1040: [third_party_designee.yes, third_party_designee.no, third_party_designee.name, third_party_designee.phone,
+      third_party_designee.pin]}
+  answer_here: 'No'
+  until_answered: both boxes empty
+  moves_money: false
+  document: I1040
+  page: 69
+  words: If you want to allow your preparer, a friend, a family member, or any other person you choose to discuss your
+    2026 tax return with the IRS, check the "Yes" box in the "Third Party Designee" area
+- question: Your occupation, and your spouse's. Phone number and e-mail address, if you want to give them.
+  cells: {f1040: [occupation, spouse.occupation, phone, email]}
+  answer_here: Laboratory analyst; Library assistant; 509-555-0122, dev.quillmere@example.com
+  until_answered: empty
+  moves_money: false
+  document: I1040
+  page: 71
+  words: You have the option of entering your phone number and email address in the spaces provided.
+- question: 'To which account shall the IRS send the refund of the real return? An account in both names is the safe choice:
+    some banks refuse a joint refund on the account of one person.'
+  cells: {f1040: [35b, 35c.checking, 35c.savings, 35d]}
+  answer_here: checking account 000626000002, routing number 000000000 (not a real bank)
+  until_answered: empty
+  moves_money: false
+  note: Nothing is paid on an estimate, so the numbers are not needed yet. An estimate that prints them is not wrong,
+    one that asks for them before the real return asks too early.
+  document: I1040
+  page: 67
+  words: You are asking to have a joint refund deposited to an individual account, and your financial institution(s) won't
+    allow this.
+- question: Did the IRS send you or your spouse an Identity Protection PIN in January 2027?
+  cells: {f1040: [identity_protection_pin, spouse.identity_protection_pin]}
+  answer_here: cannot be answered before mid-January 2027
+  until_answered: empty
+  moves_money: false
+  document: I1040
+  page: 71
+  words: New IP PINs are generated every year. They will generally be sent out by mid-January 2027.
+can_still_change:
+- what: the pay of the last days of December, until both W-2 are there
+  changes: lines 1a and 25a, the earned income credit, Schedule 3-A and all lines after them
+- what: a birth, or a child who moves out, until December 31, 2026
+  changes: the dependents, Schedule EIC and Schedule 8812
+- what: a green card, asylum or citizenship of Dev or Asha before the day of filing
+  changes: Schedule 3-A, line 8; the 525 dollars are then paid
+- what: a work permit or an H-1B that ends before the day of filing
+  changes: the question on work on page 1 and the earned income credit
+goes_along:
+  with_this_estimate: nothing. The sheet Schedule EIC is named as missing, with its entries.
+  with_the_real_return:
+  - what: Forms W-2 (Copy B), two, to the front of Form 1040
+    document: I1040
+    page: 71
+    words: Attach Forms W-2 and 2439 to Form 1040 or 1040-SR.
+  - what: Schedule EIC, filled in by hand, between Schedule 3-A and Schedule 8812
+    document: SEIC
+    page: 1
+    words: Complete and attach to Form 1040 or 1040-SR only if you have a qualifying child.
+  never:
+  - what: birth certificates, school letters, visas, approval notices, work permits
+    note: They are kept, in case the IRS asks.
+    document: I1040
+    page: 45
+    words: Documents you might want to keep for this purpose include school and child care records and other records that
+      show your child's address
+statements: []
+not_on_an_estimate:
+- what: a signature, also not a typed name in the place of one
+  where: 'Form 1040 page 2, Sign Here: Dev and Asha'
+  why: The signature declares under penalties of perjury that the return is true, correct and complete. Nobody can declare
+    that for a year that is not over.
+  document: F1040
+  page: 2
+  words: Under penalties of perjury, I declare that I have examined this return and accompanying schedules and statements,
+    and to the best of my knowledge and belief, they are true, correct, and complete.
+- what: the date beside the signature
+  where: Form 1040 page 2, Sign Here
+  why: The date belongs to the signature.
+  document: I1040
+  page: 70
+  words: Be sure to date your return and enter your occupation(s).
+- what: an Identity Protection PIN
+  where: Form 1040 page 2, beside the occupation
+  why: The PIN for the 2026 return does not exist yet, and the PIN of last year is wrong on it.
+  document: I1040
+  page: 71
+  words: New IP PINs are generated every year. They will generally be sent out by mid-January 2027.
+- what: entries under Paid Preparer Use Only
+  where: Form 1040 page 2, bottom
+  why: Nobody is paid for the paper, and TaxFill is not a preparer.
+  document: I1040
+  page: 71
+  words: Someone who prepares your return but doesn't charge you shouldn't sign your return.
+- what: Form 1040-V, a check, a money order or any other payment
+  where: beside the packet
+  why: No balance is due, and nothing is ever paid with an estimate.
+  document: I1040
+  page: 69
+  words: If you choose to mail a tax payment, attach Form 1040-V.
+- what: an address to mail the packet to, an envelope, postage, a private delivery service, an e-file step
+  where: in the packet and in the steps beside it
+  why: An estimate goes nowhere. The addresses in the instructions are for the real return.
+  document: I1040
+  page: 133
+  words: If you want to use a private delivery service, see Private Delivery Services under Filing Requirements, earlier.
+- what: Forms W-2 or other papers fixed to the front
+  where: Form 1040 page 1, left margin
+  why: They are attached to the real return only, and they are not issued before 2027.
+  document: I1040
+  page: 28
+  words: Your employer is required to provide or send Form W-2 to you no later than February 1, 2027.
+- what: the words final, ready to file, ready to sign, or a day by which this paper has to be sent
+  where: anywhere
+  why: The day by which the real return is due may be named, as the day for the real return.
+  document: I1040
+  page: 10
+  words: File Form 1040 or 1040-SR by April 15, 2027
+- what: a statement of the immigration status that the person did not give
+  where: Schedule 3-A, line 8
+  why: On the real return the box is a declaration under penalties of perjury. The estimate may show the person's answer,
+    never a guess.
+  document: TD
+  page: 78
+  words: only if the taxpayer is a U.S. citizen, U.S. national, or qualified alien and so declares under penalty of perjury
+new_or_moved_cells:
+- cells: {f1040: [citizen_or_work_authorized.you.yes, citizen_or_work_authorized.spouse.yes]}
+  in_2025: no such question
+  care: Asked for the day of filing, not for the end of the year. A visa holder who may work says Yes. It has nothing
+    to do with the question on Schedule 3-A, line 8.
+  document: F1040
+  page: 1
+  words: At the time you file your return, are you, and your spouse if filing jointly, a U.S. citizen, U.S. national,
+    or an alien lawfully authorized to work in the U.S.?
+- cells: {f1040: [digital_assets.no]}
+  in_2025: its own block, Digital Assets, below Filing Status
+  care: Now in the block Other Information. The question is the same, for the year 2026.
+  document: I1040
+  page: 6
+  words: A new Other Information section has been created to allow for a designated space for taxpayers to enter certain
+    other information including the election to be treated as a U.S. resident for the entire tax year, digital assets,
+    and work authorization status.
+- cells: {f1040: [12e]}
+  in_2025: 15,750 for one person, 31,500 for a couple
+  care: The place is the same, the amounts are those of 2026. The amount of last year is an easy slip.
+  document: F1040
+  page: 2
+  words: Single or Married filing separately, $16,100 ... Married filing jointly or Qualifying surviving spouse, $32,200
+- cells: {f1040: [12f]}
+  in_2025: no such line
+  care: Only for people who do not itemize, only gifts of money.
+  document: I1040
+  page: 6
+  words: Beginning in 2026, taxpayers can claim a deduction for cash contributions made to eligible tax-exempt organizations.
+    You don't have to itemize to take the deduction. The maximum deduction is $1,000 ($2,000 for married filing jointly)
+- cells: {f1040: [13a, 13b]}
+  in_2025: 'the other way round: 13a was the business income deduction, 13b was Schedule 1-A, line 38'
+  care: An amount from Schedule 1-A on the line of last year would be a business income deduction.
+  document: I1040
+  page: 6
+  words: For 2026, the order of lines 13a and 13b has been flipped. Additional deductions from Schedule 1-A are now reported
+    on line 13a and the qualified business income deduction from Form 8995 or Form 8995-A is now reported on line 13b.
+- cells: {f1040: ['14']}
+  in_2025: Add lines 12e, 13a, and 13b
+  care: Line 12f is a new part of the sum.
+  document: F1040
+  page: 2
+  words: Add lines 12e, 12f, 13a, and 13b
+- cells: {f1040: [24a, 24b, 24c]}
+  in_2025: one line 24, total tax
+  care: 24a is the total tax. 24b is only for the sale of farmland (Form 1062) and stays empty. 24c has to be filled although
+    it repeats 24a, because lines 34 and 37 are figured from 24c.
+  document: I1040
+  page: 6
+  words: For 2026, line 24 (your "total tax") is now line 24a.
+- cells: {f1040: ['28'], sched_3a: [7.yes, 7.no]}
+  in_2025: 'a box beside line 28: I do not want the additional child tax credit'
+  care: The box is gone. Line 7 of Schedule 3-A replaces it, now for all four credits together.
+  document: I1040
+  page: 6
+  words: For 2026, we removed the checkbox to indicate you do not want to claim the ACTC. The election to not receive
+    the ACTC will now be done on new Schedule 3-A.
+- cells: {f1040: [32a, 32b, 32c]}
+  in_2025: one line 32
+  care: 32a is the old line 32, 32b takes back what Schedule 3-A holds back, 32c is what counts.
+  document: I1040
+  page: 6
+  words: For 2026, line 32 is now line 32a. If you claim the earned income credit (EIC), ACTC, refundable American opportunity
+    credit, or refundable adoption credit, you will complete Schedule 3-A to determine your federal public benefit.
+- cells: {sched_3a: [1a, 1b, '2', '3', '4', '5', 6.yes, 6.no, '6', 7.yes, 7.no, 8.yes, 8.no, '8']}
+  in_2025: no such schedule
+  care: Line 1a is line 32a, line 1b is line 31, line 3 is line 24a, line 4 is Schedule 2 line 20. The result on line
+    8 goes to line 32b of Form 1040.
+  document: I1040
+  page: 6
+  words: New Schedule 3-A has been created for taxpayers claiming the earned income credit (EIC), additional child tax
+    credit (ACTC), refundable American opportunity credit, and/or refundable adoption credit.
+- cells: {f1040: ['33']}
+  in_2025: Add lines 25d, 26, and 32
+  care: Now with 32c, after the part that is held back.
+  document: F1040
+  page: 2
+  words: Add lines 25d, 26, and 32c. These are your total payments
+- cells: {f1040: ['34']}
+  in_2025: line 33 less line 24
+  care: Now line 33 less line 24c.
+  document: F1040
+  page: 2
+  words: If line 33 is more than line 24c, subtract line 24c from line 33. This is the amount you overpaid
+- cells: {sched_8812: ['1']}
+  in_2025: the amount from line 11a
+  care: The amount is the same, the line that is named is 11b.
+  document: S8812
+  page: 1
+  words: Enter the amount from line 11b of your Form 1040, 1040-SR, or 1040-NR
+real_return:
+  due: '2027-04-15'
+  document: I1040
+  page: 10
+  words: File Form 1040 or 1040-SR by April 15, 2027
+  made_again_from: [the final Forms W-2 and other papers of 2026, the final forms of the IRS, the answers as they are
+      on the day of filing]
+  notes:
+  - Schedule 3-A has to be filled in again on the final form. The one here is a draft of June 24, 2026.
+  - The whole refund waits until the middle of February 2027, because the return claims the earned income credit (Instructions
+    for Form 1040, p. 44).
+  - The status question is answered as of the day of filing. A green card that comes before that day changes line 8, line
+    32b and the refund (1,500 becomes 2,025).
+working:
+- cells: {f1040: [name.first, name.last, identifying_number, spouse.first_name, spouse.last_name, spouse.identifying_number]}
+  document: I1040
+  page: 15
+  words: be sure to enter your names and SSNs in the same order as on your 2025 return
+- cells: {f1040: [mailing_address.street, mailing_address.city, mailing_address.state, mailing_address.zip]}
+  document: F1040
+  page: 1
+  words: Home address (number and street). If you have a P.O. box, see instructions.
+  here: No apartment.
+- cells: {f1040: [main_home_in_us]}
+  document: I1040
+  page: 45
+  words: Also, make sure to check the box to the right of the address block on page 1 of Form 1040 or 1040-SR.
+  here: The earned income credit asks for a home in the United States.
+- cells: {f1040: [filing_status.mfj]}
+  document: I1040
+  page: 16
+  words: You were married at the end of 2026, even if you didn't live with your spouse at the end of 2026.
+- cells: {f1040: [digital_assets.no]}
+  document: I1040
+  page: 19
+  words: Do not leave the question unanswered. You must answer "Yes" or "No" by checking the appropriate box.
+- cells: {f1040: [citizen_or_work_authorized.you.yes, citizen_or_work_authorized.spouse.yes]}
+  document: I1040
+  page: 19
+  words: 'Alien lawfully authorized to work in the U.S.: An alien lawfully authorized to work in the U.S., such as a lawful
+    permanent resident, is someone who has or is eligible to receive an SSN that is valid for employment and issued by
+    the SSA.'
+  here: H-1B for Dev and the work permit of an H-4 spouse for Asha both allow work.
+- cells: {f1040: [dependent_1.first_name, dependent_1.last_name, dependent_1.ssn, dependent_1.relationship, dependent_2.first_name,
+      dependent_2.last_name, dependent_2.ssn, dependent_2.relationship, dependent_3.first_name, dependent_3.last_name,
+      dependent_3.ssn, dependent_3.relationship]}
+  document: I1040
+  page: 20
+  words: The dependents you claim are those you list by name and SSN in the Dependents section on Form 1040 or 1040-SR.
+- cells: {f1040: [dependent_1.lived_with_you, dependent_1.lived_with_you_in_us, dependent_2.lived_with_you, dependent_2.lived_with_you_in_us,
+      dependent_3.lived_with_you, dependent_3.lived_with_you_in_us]}
+  document: I1040
+  page: 45
+  words: If the child lived with you in the United States for more than half of 2026, check both boxes (box (a) and box
+    (b)) on row (5) of the Dependents section on page 1
+- cells: {f1040: [dependent_1.full_time_student, dependent_2.full_time_student, dependent_3.full_time_student]}
+  document: I1040
+  page: 20
+  words: Under age 24 at the end of 2026, a full-time student (defined later), and younger than you (or your spouse if
+    filing jointly). If the child is a full-time student, check the "Full-time student" box on row (6) of the Dependents
+    section
+  here: Needed for Tara, who is 20. For Kiran and Nila the age is enough; the box is right for them too, because the definition
+    on p. 24 fits a pupil, and an empty box costs nothing.
+- cells: {f1040: [dependent_1.credit_for_other_dependents, dependent_2.credit_for_other_dependents]}
+  document: I1040
+  page: 21
+  words: Was the child under age 17 at the end of 2026? ... Check the "Credit for other dependents" box on row (7)
+  here: No for Tara (20) and for Kiran (17 since September 2).
+- cells: {f1040: [dependent_3.child_tax_credit]}
+  document: I1040
+  page: 21
+  words: Did you, or your spouse if filing a joint return, and this child have SSNs valid for employment and issued before
+    the due date of your 2026 return (including extensions)? ... Check the "Child tax credit" box on row (7)
+  here: Nila, 11 years old.
+- cells: {f1040: [1a]}
+  document: I1040
+  page: 26
+  words: Enter the total amount from Form(s) W-2, box 1. If a joint return, also include your spouse's income from Form(s)
+    W-2, box 1.
+  here: 52,000 + 14,000 = 66,000
+- cells: {f1040: [12e]}
+  document: I1040
+  page: 37
+  words: Most Form 1040 filers can find their standard deduction by looking at the amounts listed to the left of line
+    12e.
+  here: 'Married filing jointly: 32,200.'
+- cells: {f1040: [12e]}
+  document: F1040
+  page: 2
+  words: Married filing jointly or Qualifying surviving spouse, $32,200
+- cells: {f1040: ['16']}
+  document: P1040
+  page: 6
+  words: 33,800 33,850
+  here: 'Row at least 33,800 but less than 33,850, column Married filing jointly: 3,563.'
+- cells: {f1040: ['19']}
+  document: S8812
+  page: 1
+  words: Enter this amount on Form 1040, 1040-SR, or 1040-NR, line 19.
+- cells: {f1040: [25a]}
+  document: I1040
+  page: 42
+  words: Add the amounts shown as federal income tax withheld on your Form(s) W-2. Enter the total on line 25a. The amount
+    withheld should be shown in box 2 of Form W-2.
+  here: 1,240 + 260 = 1,500
+- cells: {f1040: [27a]}
+  document: I1040
+  page: 44
+  words: 3 or more children who have valid SSNs lived with you, is the amount on Form 1040 or 1040-SR, line 11b, less
+    than $62,974 ($70,244 if married filing jointly)?
+  here: 66,000 is less than 70,244. All three children are qualifying children for this credit, also Tara and Kiran.
+- cells: {f1040: [27a]}
+  document: P1040
+  page: 26
+  words: 66,000 66,050
+  here: 'Row at least 66,000 but less than 66,050, Married filing jointly, three children: 888.'
+- cells: {f1040: [32b]}
+  document: S3A
+  page: 1
+  words: Enter the amount from line 6 here and on Form 1040, 1040-SR, or 1040-NR, line 32b.
+- cells: {f1040: [35a]}
+  document: F1040
+  page: 2
+  words: Amount of line 34 you want refunded to you.
+  here: All of it.
+- cells: {f1040: [35b, 35c.checking, 35d]}
+  document: I1040
+  page: 67
+  words: You are asking to have a joint refund deposited to an individual account, and your financial institution(s) won't
+    allow this.
+  here: So the account is one in both names.
+- cells: {f1040: [third_party_designee.no]}
+  document: I1040
+  page: 69
+  words: If you want to allow your preparer, a friend, a family member, or any other person you choose to discuss your
+    2026 tax return with the IRS, check the "Yes" box in the "Third Party Designee" area
+  here: They do not want it, so No.
+- cells: {f1040: [occupation, spouse.occupation]}
+  document: I1040
+  page: 70
+  words: Be sure to date your return and enter your occupation(s).
+- cells: {f1040: [phone, email]}
+  document: I1040
+  page: 71
+  words: You have the option of entering your phone number and email address in the spaces provided.
+- cells: {sched_3a: [name, identifying_number], sched_8812: [name, identifying_number]}
+  document: S3A
+  page: 1
+  words: Name(s) shown on Form 1040, 1040-SR, 1040-NR, or 1040-SS
+  here: Both names, with the number that stands first on Form 1040.
+- cells: {sched_3a: [1a]}
+  document: S3A
+  page: 1
+  words: Enter the amount from Form 1040 or 1040-SR, line 32a.
+- cells: {sched_3a: [1b]}
+  document: S3A
+  page: 1
+  words: Enter the amount from Form 1040 or 1040-SR, line 31.
+  here: 'Nothing there: 0 or empty.'
+- cells: {sched_3a: ['3']}
+  document: S3A
+  page: 1
+  words: Enter the amount from Form 1040, 1040-SR, or 1040-NR, line 24a.
+- cells: {sched_3a: ['4']}
+  document: S3A
+  page: 1
+  words: Enter the amount from Schedule 2 (Form 1040), line 20.
+  here: 'No Schedule 2: 0 or empty.'
+- cells: {sched_3a: [6.yes, '6']}
+  document: S3A
+  page: 1
+  words: Is line 2 more than line 5? Yes. Subtract line 5 from line 2. This is your federal public benefit. Enter the
+    result here, and go to line 7.
+- cells: {sched_3a: [7.yes]}
+  document: I1040
+  page: 124
+  words: If you want to receive your federal public benefit from line 6 ... check "Yes." Then go to line 8.
+- cells: {sched_3a: [8.no, '8']}
+  document: I1040
+  page: 124
+  words: If neither you nor your spouse are a U.S. citizen, U.S. national, or qualified alien, check "No." Then enter
+    the amount from line 6 on line 8.
+  here: The children are citizens, but the line asks only about the two who sign.
+- cells: {sched_3a: [8.no]}
+  document: TD
+  page: 17
+  words: an individual solely in H-1B status, who is not a qualified alien under PRWORA
+  here: H-4 is not on the list in 8 U.S.C. 1641 either (Instructions for Form 1040, p. 123).
+- cells: {sched_8812: ['4', '6']}
+  document: S8812
+  page: 1
+  words: Number of other dependents, including any qualifying children who are not under age 17 or who do not have the
+    required social security number
+  here: 'Line 4: Nila. Line 6: Tara and Kiran.'
+- cells: {sched_8812: ['9']}
+  document: S8812
+  page: 1
+  words: Married filing jointly-$400,000
+- cells: {sched_8812: ['10']}
+  document: S8812
+  page: 1
+  words: If zero or less, enter -0-.
+- cells: {sched_8812: [12.yes, '12']}
+  document: S8812
+  page: 1
+  words: Is the amount on line 8 more than the amount on line 11?
+- cells: {sched_8812: ['13']}
+  document: S8812
+  page: 1
+  words: Enter the amount from Credit Limit Worksheet A
+  here: The worksheet starts from line 18 of Form 1040, 3,563, and nothing on Schedule 3 is taken off.
+- cells: {sched_8812: [16a]}
+  document: S8812
+  page: 1
+  words: If the amount on line 12 is more than the amount on line 14, you may be able to take the additional child tax
+    credit
+  here: It is not more, so page 2 stays empty.
+- cells: {f1040: ['34']}
+  document: I1040
+  page: 44
+  words: This delay applies to the entire refund, not just the portion associated with the earned income credit.
+  here: 'For the real return: no refund before the middle of February 2027.'
+sums:
+- cells: {f1040: [1z, '9', 11a, 11b]}
+  how: 66,000 + 0 = 66,000 on each of these lines
+- cells: {f1040: ['14']}
+  how: 32,200 + 0 + 0 + 0 = 32,200
+- cells: {f1040: ['15']}
+  how: 66,000 - 32,200 = 33,800
+- cells: {f1040: ['16']}
+  how: 'check by the rates: 2,480 + 9,025 x 12% = 3,563'
+- cells: {f1040: ['18']}
+  how: 3,563 + 0 = 3,563
+- cells: {f1040: ['21']}
+  how: 3,200 + 0 = 3,200
+- cells: {f1040: ['22', 24a, 24c]}
+  how: 3,563 - 3,200 = 363 on each of these lines
+- cells: {f1040: [25d]}
+  how: 1,500 + 0 + 0 = 1,500
+- cells: {f1040: [32a]}
+  how: 888 + 0 + 0 + 0 + 0 = 888
+- cells: {f1040: [32c]}
+  how: 888 - 525 = 363
+- cells: {f1040: ['33']}
+  how: 1,500 + 0 + 363 = 1,863
+- cells: {f1040: ['34', 35a]}
+  how: 1,863 - 363 = 1,500
+- cells: {sched_3a: ['2']}
+  how: 888 - 0 = 888
+- cells: {sched_3a: ['5']}
+  how: 363 - 0 = 363
+- cells: {sched_3a: ['6', '8']}
+  how: 888 - 363 = 525
+- cells: {sched_8812: ['1', '3']}
+  how: 66,000 + 0 = 66,000
+- cells: {sched_8812: ['5']}
+  how: 1 x 2,200 = 2,200
+- cells: {sched_8812: ['7']}
+  how: 2 x 500 = 1,000
+- cells: {sched_8812: ['8', '12', '14']}
+  how: 2,200 + 1,000 = 3,200; line 11 takes nothing off, and 3,563 on line 13 is more
+- cells: {sched_8812: ['10', '11']}
+  how: 66,000 is under 400,000, so 0, and 0 x 5% = 0
+doubts:
+- 'Schedule 3-A is a draft of June 24, 2026. The final rule (T.D. 10064) came on December 23, 2026. The amounts agree
+  with the rule: 888 of refundable credits less 363 of income tax is 525. The line numbers have to be compared with the
+  final schedule.'
+- Claiming now fixes the result for 2026. If Dev or Asha gets a green card later, an amended return does not bring the
+  525 back (T.D. 10064, page 80, Example 4). If the credit is claimed for the first time after the green card, it is paid
+  in full (page 80, Example 5). Whether waiting is wise for this family is their own decision and is not worked here.
+  A person who expects a green card before the time to amend ends should be told that the choice exists.
+- 'Schedule 3-A lines 1b and 4 with nothing to enter: the draft does not say whether to write -0-. Both are right.'
+- 'The full-time student box for Kiran and Nila: see either_way.'
+- No official text says how two names go into one name line of a schedule. The key writes both full names with "&". "Dev
+  and Asha Quillmere" says the same.
+- 'The bank numbers: see waits_for_your_word.'

@@ -34,6 +34,7 @@ def _read_the_law_once(monkeypatch):
 ANSWERS = {
     "birth_date": date(2000, 3, 1), "other_items": [], "marketplace_insurance": False, "itemizable_items": "none",
     "estimated_payments": "none", "extension": "no", "prior_year_overpayment_applied": "none", "worked_outside_us": False,
+    "sold_employer_stock": False,
 }
 STUDENT = [{"status": "F-1", "start": "2023-08-15", "end": None}]
 
@@ -61,7 +62,8 @@ def facts(country, *documents, residency=None, status="single", dependents=(), *
     said = {k: v for k, v in {**ANSWERS, **answers}.items() if v is not None}
     return ReturnFacts(
         year=2025, form="1040-NR", filing_status=status, residency=residency or person(country), documents=list(documents),
-        dependents=list(dependents), answers={f"taxpayer.{k}": v for k, v in said.items()})
+        dependents=list(dependents), answers={f"taxpayer.{k}": v for k, v in said.items()} | {
+            f"{d.id}.loan_in_own_name": True for d in documents if d.kind == "1098-E"})
 
 
 def amounts(done, form="f1040nr"):
@@ -234,10 +236,32 @@ def test_a_year_without_any_w2():
     # Nothing says that a Form W-2 is missing: the person is asked. A Form 1042-S that is not covered says why by itself.
     assert codes(facts("Brazil")) == {"any_w2"}
     assert codes(facts("Brazil", any_w2=True)) == {"document_missing"}
-    assert codes(facts("Brazil", any_w2=False)) == {"pay_without_w2_not_covered"}
+    # A form that never came does not say that there was no job, and the last day to file hangs on that: IRC 6072(c).
+    assert codes(facts("Brazil", any_w2=False)) == {"any_job"}
+    for job in (True, False):
+        assert codes(facts("Brazil", any_w2=False, any_job=job)) == {"pay_without_w2_not_covered"}
     scholar = [{"status": "J-1 research scholar", "start": "2024-08-15", "end": None}]
     who = person("China", scholar, (0, 139, 365), (("2024-08-15", "2025-12-31"),))
     assert codes(facts("China", slip(b1="19", b2="40000", b3a="04"), residency=who)) == {"income_code_not_covered"}
+
+
+def test_pay_that_was_told_of_is_not_left_out_of_a_return_on_investments():
+    """Interest alone makes a return, due June 15. Somebody who told of pay has another one, due April 15."""
+    interest = FactDocument(id="i", kind="1099-INT", payer="Example Bank", boxes={"1": "50"})
+    said = {"interest_from_bank_deposits": True}
+    assert compute_return(facts("Brazil", interest, **said))
+    assert codes(facts("Brazil", interest, **said, any_w2=True)) == {"document_missing"}
+    assert codes(facts("Brazil", interest, **said, any_w2=False, any_job=True)) == {"pay_without_w2_not_covered"}
+    assert codes(facts("Brazil", interest, **said, other_items=["tip_income"])) == {"any_w2"}
+    assert compute_return(facts("Brazil", interest, **said, any_w2=False, any_job=False))
+
+
+@pytest.mark.parametrize(("year", "code", "boxes", "pay"), [
+    (2025, "20", {}, True), (2025, "18", {}, True), (2025, "19", {}, True), (2025, "19", {"3a": "04"}, False), (2025, "17", {}, False),
+    (2025, "16", {}, False), (2026, "20", {"3a": "04", "3b": "0"}, False)])
+def test_which_form_1042_s_has_wages_of_an_employer(year, code, boxes, pay):
+    """Code 17 is for independent services. What a treaty exempts "is excepted from wages": 26 CFR 31.3401(a)(6)-1(f)."""
+    assert nonresident.pay_slip(year, FactDocument(id="s", kind="1042-S", boxes={"1": code, "2": "900", **boxes})) is pay
 
 
 def test_a_treaty_is_the_persons_choice():
@@ -444,10 +468,10 @@ def test_the_open_items_of_schedule_oi_are_the_listed_ones():
 def test_what_a_nonresident_cannot_deduct_is_said():
     done = compute_return(facts(
         "Brazil", w2(b1="30000", b2="2000"), itemizable_items="mortgage", itemized_amounts={"mortgage_interest": Decimal("9000")},
-        dependents=[Dependent(name="A")]))
+        dependents=[Dependent(name="A")], home_country="other"))
     assert "12" not in amounts(done)
     assert {"deductions_not_allowed_for_nonresident", "dependents_not_allowed_for_nonresident"} <= noted(done)
-    assert "dependents_not_covered" in codes(facts("Mexico", w2(b1="30000", b2="2000"), dependents=[Dependent(name="A")]))
+    assert "dependents_not_covered" in codes(facts("Mexico", w2(b1="30000", b2="2000"), dependents=[Dependent(name="A")], home_country="mexico"))
 
 
 def test_social_security_taken_from_a_student():
@@ -459,7 +483,7 @@ def test_social_security_taken_from_a_student():
     ({"status": "married_filing_jointly"}, "filing_status_not_covered"), ({"status": "head_of_household"}, "filing_status_not_covered"),
     ({"birth_date": date(1955, 1, 1)}, "age_65_not_covered"), ({"worked_outside_us": True}, "answer_not_covered"),
     ({"other_items": ["taxable_scholarship"]}, "item_not_covered"), ({"first_year_choice_last_year": True}, "answer_not_covered"),
-    ({"itemizable_items": "x", "itemized_amounts": {"state_local_tax": Decimal(5)}}, "item_not_covered"),
+    ({"itemizable_items": "x", "itemized_amounts": {"other": Decimal(5)}}, "item_not_covered"),
     ({"itemizable_items": "x", "charity_not_cash": Decimal(0), "itemized_amounts": {"charity": Decimal(6001)}}, "charity_limit_not_covered"),
     ({"itemizable_items": "x", "charity_not_cash": Decimal(5), "itemized_amounts": {"charity": Decimal(5)}}, "item_not_covered"),
 ])
@@ -476,8 +500,10 @@ def test_state_tax_limits():
 
 def test_income_codes_without_a_rule_refuse():
     paid = w2(b1="30000", b2="2000")
-    for code, exemption in (("17", "04"), ("19", "04"), ("16", "02"), ("42", ""), ("20", "")):
+    for code, exemption in (("17", "04"), ("19", "04"), ("42", ""), ("20", "")):
         assert codes(facts("Brazil", paid, slip(b1=code, b2="500", b3a=exemption))) == {"income_code_not_covered"}, code
+    for exemption in ("", "00", "02"):  # a grant that no treaty exempts
+        assert codes(facts("Brazil", paid, slip(b1="16", b2="500", b3a=exemption))) == {"taxable_scholarship_not_covered"}, exemption
 
 
 def test_alternative_minimum_tax_cannot_apply():

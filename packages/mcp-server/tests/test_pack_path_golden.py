@@ -13,14 +13,26 @@ from __future__ import annotations
 
 import importlib.util
 import json
+import logging
 import re
 import shutil
 import sys
 from pathlib import Path
 
+import pytest
+
 REPO_ROOT = Path(__file__).resolve().parents[3]
 GOLDENS = REPO_ROOT / "packages" / "core" / "tests" / "goldens" / "pack_path"
 SCRIPT = REPO_ROOT / "scripts" / "golden_pack_path.py"
+
+
+@pytest.fixture(autouse=True)
+def _log_level_of_pypdf():
+    """The script lowers it for its own process. Here the tests after it would hear nothing from pypdf any more."""
+    logger = logging.getLogger("pypdf")
+    level = logger.level
+    yield
+    logger.setLevel(level)
 
 
 def _harness():

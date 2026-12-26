@@ -1,10 +1,11 @@
 import { ChevronDown } from "lucide-react";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { useApp } from "@/app-context";
-import { SaidList } from "@/components/checkup/parts";
+import { GoLink, LINK, SaidList } from "@/components/checkup/parts";
 import type { Problem } from "@/components/checkup/types";
 import { makeWords, problemList, type Said, type Words } from "@/components/checkup/words";
-import { ArrowText, ErrorNote, LoadingText, PageHeader, useAfterDraw, useGoTo } from "@/components/common";
+import { ArrowText, ErrorNote, LoadingText, PageHeader, useAfterDraw, useGoTo, useWay, WayText } from "@/components/common";
+import { JointText, jointTitle } from "@/components/joint-choice";
 import { questionAnchor } from "@/components/interview/question-card";
 import { ReturnQuestionCard, sayQuestion } from "@/components/return-questions/card";
 import { Alert } from "@/components/ui/alert";
@@ -12,10 +13,11 @@ import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { Skeleton } from "@/components/ui/skeleton";
 import { keyOr, useI18n } from "@/i18n";
+import { useIsCheckup } from "@/components/only-checkup";
 import { api, type Elsewhere, type Interview, type ReturnQuestion, type ReturnQuestions, type TaxDocument } from "@/lib/api";
 import { keyOf, useStore, type SheetState } from "@/lib/interview-store";
-import { aboutHowMany, heldBack, openQuestions, returnQuestionStore, saveLists, unknownAnswers } from "@/lib/return-questions";
-import { checkupPath, documentsPath, identityPath, navigate, questionsPath, withBack } from "@/lib/router";
+import { aboutHowMany, canSkip, heldBack, openQuestions, returnQuestionStore, saveLists, unknownAnswers } from "@/lib/return-questions";
+import { checkupPath, documentsPath, figuresPath, identityPath, navigate, questionsPath, withBack, type Back } from "@/lib/router";
 import type { T } from "@/lib/text";
 import { BackToReturn, SaveState } from "@/pages/interview";
 
@@ -24,34 +26,37 @@ type About = { interview?: Interview; documents?: TaxDocument[]; filingStatus?: 
 
 /** What the calculator still asks, round after round. An answer is saved at once and can bring new questions.
  *  `question` is "taxpayer.treaty_exemption": the one a link leads to. */
-export function QuestionsPage({ id, question }: { id: string; question?: string }) {
+export function QuestionsPage({ id, question, back }: { id: string; question?: string; back?: Back }) {
   const { t, locale } = useI18n();
   const { returns } = useApp();
   const store = returnQuestionStore(id);
   const state = useStore(store);
   const [about, setAbout] = useState<About>();
+  const checkup = useIsCheckup(id);
+  const listed = returns.rows !== undefined || returns.error !== undefined;
   useEffect(() => {
+    if (!listed) return;
     let current = true;
     const orNothing = () => undefined;
     // For the names of people and papers in the questions, and for what is on the return: the page works without them.
-    void Promise.all([api.interview(id).catch(orNothing), api.documents(id).catch(orNothing), api.filed(id).catch(orNothing)]).then(
+    void Promise.all([api.interview(id).catch(orNothing), api.documents(id).catch(orNothing), checkup ? api.filed(id).catch(orNothing) : undefined]).then(
       ([interview, list, record]) =>
         current && setAbout({ interview, documents: list?.documents, filingStatus: record?.filed?.filing_status ?? undefined }),
     );
     return () => {
       current = false;
     };
-  }, [id]);
+  }, [id, listed, checkup]);
   const year = about?.interview?.year ?? returns.rows?.find((row) => row.id === id)?.year;
   const words = useMemo(
-    () => about && year !== undefined && makeWords(t, locale, { id, year, documents: about.documents ?? [], interview: about.interview }),
+    () => about && year !== undefined && makeWords(t, locale, { id, year, documents: about.documents ?? [], interview: about.interview, back: "questions" }),
     [locale, id, year, about],
   );
   return (
     <>
-      <BackToReturn id={id} />
+      <BackToReturn id={id} back={back} />
       {state.sheet && about && words ? (
-        <Round id={id} asked={question} sheet={state.sheet} state={state} words={words} about={about} />
+        <Round id={id} back={back} asked={question} sheet={state.sheet} state={state} words={words} about={about} />
       ) : (
         <>
           <PageHeader title={t("checkup.part.questions")} />
@@ -72,6 +77,7 @@ export function QuestionsPage({ id, question }: { id: string; question?: string 
 
 function Round({
   id,
+  back,
   asked: target,
   sheet,
   state,
@@ -79,6 +85,7 @@ function Round({
   about,
 }: {
   id: string;
+  back?: Back;
   asked?: string;
   sheet: ReturnQuestions;
   state: SheetState<ReturnQuestions>;
@@ -87,6 +94,9 @@ function Round({
 }) {
   const { t } = useI18n();
   const { announce } = useApp();
+  const checkup = useIsCheckup(id);
+  const next = useWay(id, back);
+  const way = checkup ? next(checkupPath(id), "checkup.part.results") : next(figuresPath(id), "nav.calculation");
   const store = returnQuestionStore(id);
   const [stopped, setStopped] = useState(false);
   /** The answers given before. */
@@ -100,10 +110,16 @@ function Round({
   const [order, setOrder] = useState<string[]>([]);
   /** Those that came while the person changed an answer given before: that list stands under the open questions. */
   const [later, setLater] = useState<string[]>([]);
+  /** The card the person was in last, and the one whose answer brought the first of those. */
+  const [touched, setTouched] = useState<string>();
+  const [cause, setCause] = useState<string>();
   const placed = [...order, ...later];
   const asked = sheet.questions.filter((q) => q.state !== "answered" || q.problem !== undefined).map(keyOf);
   const fresh = asked.filter((key) => !placed.includes(key) && !store.isTyping(key));
-  if (fresh.length > 0) opened ? setLater([...later, ...fresh]) : setOrder([...order, ...fresh]);
+  if (fresh.length > 0 && opened) {
+    setLater([...later, ...fresh]);
+    setCause(touched);
+  } else if (fresh.length > 0) setOrder([...order, ...fresh]);
   const seen = useRef(false);
   useEffect(() => {
     if (placed.length === 0) return;
@@ -117,8 +133,10 @@ function Round({
 
   const stuck = heldBack(store);
   const open = openQuestions(sheet).length;
+  // The changed card can itself have come down there, with an answer that no longer fits.
+  const added = openQuestions(sheet).filter((q) => later.includes(keyOf(q)) && keyOf(q) !== cause);
   const unknown = unknownAnswers(sheet).length > 0;
-  const optional = [...shown, ...below].filter((q) => q.optional && q.state === "open").length;
+  const optional = [...shown, ...below].filter((q) => canSkip(q) && q.state === "open").length;
   const outside = sheet.problems.filter((p) => p.kind === "out_of_scope");
   const elsewhere = elsewhereList(words, id, sheet);
   // A link to the page itself would lead nowhere.
@@ -135,8 +153,20 @@ function Round({
     </Card>
   );
   const card = (q: (typeof shown)[number]) => (
+    <div key={keyOf(q)} onFocusCapture={() => setTouched(keyOf(q))}>
+      {single(q)}
+      {cause === keyOf(q) && added[0] && (
+        <div className="mt-2 rounded-xl bg-accent-soft px-4 py-2 text-small">
+          <p>{t("questions.new")}</p>
+          <button type="button" className={LINK} onClick={() => document.getElementById(questionAnchor(keyOf(added[0]!)))?.focus()}>
+            {sayQuestion(t, words, added[0]).prompt}
+          </button>
+        </div>
+      )}
+    </div>
+  );
+  const single = (q: (typeof shown)[number]) => (
     <ReturnQuestionCard
-      key={keyOf(q)}
       question={q}
       store={store}
       words={words}
@@ -147,6 +177,16 @@ function Round({
       treaty={treatyTexts(t, q, about.interview)}
       resident={about.interview?.conclusion.status === "resident"}
     />
+  );
+  // What a joint return means for a couple who can have it only by a choice stands before the first question about that.
+  const joint = about.interview?.conclusion.joint;
+  const ofJoint = joint ? shown.find(({ id: asked, note }) => ["joint_choice", "earlier_joint_choice"].includes(asked) || note?.startsWith("joint_return")) : undefined;
+  const explained = joint && (
+    <Card key="joint" className="space-y-3">
+      <h3 className="text-lead font-semibold">{jointTitle(t, joint)}</h3>
+      <JointText joint={joint} year={words.year} />
+      {joint.state === "open" && <GoLink go={{ to: checkup ? checkupPath(id) : figuresPath(id), text: t("joint.figures") }} />}
+    </Card>
   );
   const here = useRef(true);
   useEffect(() => {
@@ -165,9 +205,9 @@ function Round({
       return after(() => summary.current?.focus());
     }
     // What was saved just now can have brought new questions: the results would only send the person back for them.
-    const added = openQuestions(store.get().sheet ?? sheet).find((q) => !known.includes(keyOf(q)));
-    if (added) after(() => document.getElementById(questionAnchor(keyOf(added)))?.focus());
-    else navigate(checkupPath(id));
+    const next = openQuestions(store.get().sheet ?? sheet).find((q) => !known.includes(keyOf(q)));
+    if (next) after(() => document.getElementById(questionAnchor(keyOf(next)))?.focus());
+    else navigate(way.to);
   };
 
   return (
@@ -227,7 +267,7 @@ function Round({
                 <p className="text-small text-muted">{t(optional === 1 ? "questions.optional_more_one" : "questions.optional_more", { count: optional })}</p>
               )}
             </div>
-            {shown.map(card)}
+            {shown.map((q) => (q === ofJoint ? [explained, card(q)] : card(q)))}
           </div>
         )}
         {!onTop && others}
@@ -246,12 +286,17 @@ function Round({
             <div className="space-y-4 pt-3">{before.map(card)}</div>
           </details>
         )}
-        {below.length > 0 && <div className="space-y-4">{below.map(card)}</div>}
+        {below.length > 0 && (
+          <div className="space-y-4">
+            {added.length > 0 && (
+              <h2 className="text-heading font-semibold">{t(added.length === 1 ? "questions.added_one" : "questions.added", { count: added.length })}</h2>
+            )}
+            {below.map(card)}
+          </div>
+        )}
         <div className="flex border-t border-line pt-6">
           <Button className="ml-auto" onClick={() => void goOn()}>
-            <ArrowText>
-              {stopped && stuck.length > 0 ? t("interview.go_anyway") : t("interview.next", { title: t("checkup.part.results") })}
-            </ArrowText>
+            {stopped && stuck.length > 0 ? <ArrowText>{t("interview.go_anyway")}</ArrowText> : <WayText way={way} />}
           </Button>
         </div>
       </div>

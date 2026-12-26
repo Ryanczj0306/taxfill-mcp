@@ -9,6 +9,10 @@ from typing import Any
 from fastapi import APIRouter, Request, Response
 from pydantic import BaseModel, ConfigDict
 
+from taxfill_core.compute.engine import scopes
+from taxfill_core.compute.models import FactDocument
+from taxfill_core.compute.nonresident import taxed_scholarship
+from taxfill_core.compute.paystubs import replaced
 from taxfill_core.entered_documents import (
     EnteredDocumentError,
     EnteredDocumentNotFound,
@@ -66,19 +70,28 @@ def _now() -> str:
 
 @router.get("/api/document-kinds")
 def get_kinds() -> list[dict]:
-    return document_kinds()
+    """``covered``: whether TaxFill works out a return with one. A kind that it only keeps is said before anything is typed."""
+    covered = _covered()
+    return [{**kind, "covered": kind["kind"] in covered} for kind in document_kinds()]
+
+
+def _covered() -> set[str]:
+    return {kind for scope in scopes() for kind in scope.documents}
 
 
 @router.get("/api/returns/{row_id}/documents")
 def get_documents(row_id: str, request: Request) -> dict:
     with _opened(request, row_id) as ws:
         facts, _ = load(ws, request.app.state.today())
-        entered = [d.model_dump(mode="json") for d in list_documents(ws)]
+        entered, told = list_documents(ws), (ws.load_interview() or {}).get("return_answers") or {}
         required = intake_checklist(facts.model(), tax_year=ws.year).required_documents
     # "Yes, I had Marketplace insurance" is a row that says the form is missing. Once the form is there, it is not.
     have = {d.kind for d in required if d.status == "have"}
     answers = {kind for kind, _ in MARKERS.values()}
-    return {"documents": entered, "required": [
+    papers = [FactDocument(id=d.id, kind=d.kind, owner=d.owner, payer=d.payer, boxes=d.boxes) for d in entered]
+    covered = _covered()
+    not_covered = [d.id for d in papers if d.kind not in covered or taxed_scholarship(ws.year, d)]
+    return {"documents": entered, "replaced": replaced(papers, told), "not_covered": not_covered, "required": [
         {"kind": d.kind, "status": d.status} for d in required
         if not (d.kind in answers and d.kind in have and d.status == "missing")]}
 

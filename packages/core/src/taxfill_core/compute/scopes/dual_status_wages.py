@@ -35,15 +35,16 @@ from datetime import date
 from decimal import Decimal
 from typing import Any
 
-from taxfill_core import calc, residency
-from taxfill_core.compute import deductions, investments, nonresident, shared, w2
+from taxfill_core import calc
+from taxfill_core.compute import deductions, investments, nonresident, residence, shared, w2
 from taxfill_core.compute.common import Work
 from taxfill_core.compute.engine import ANY_BOX, Check, Scope, law, money, source
 from taxfill_core.compute.models import ComputedReturn, FactDocument, Note, Outcome, Problem, ReturnFacts
 from taxfill_core.compute.questions import Question
 from taxfill_core.compute.shared import PAYMENTS, boxes, check_words, entered
 from taxfill_core.compute.sheet import Sheet, answer, box, line
-from taxfill_core.dual_status import DualStatusYear, work_dual_status
+from taxfill_core.dual_status import BY_PERIOD, NO_STANDARD_DEDUCTION, DualStatusYear, work_dual_status
+from taxfill_core.first_year_choice import YEARS as FIRST_YEAR_CHOICE_YEARS
 from taxfill_core.first_year_choice import FirstYearChoiceResult, first_year_choice
 from taxfill_core.schedule_a import salt_limit
 
@@ -126,7 +127,8 @@ def _check(c: Check) -> None:
             c.refuse("answer_not_covered", question=question, person=ME)
     for item in c.need("other_items") or ():
         if item != nonresident.SCHOOL_COSTS:
-            c.refuse("item_not_covered", item=item)
+            shared.refuse_item(c, item)
+    shared.check_state_refund(c)
     shared.check_payments(c)
     shared.check_box14_told(c, documents)
     shared.check_box14_state(c, documents)
@@ -142,6 +144,8 @@ def _check(c: Check) -> None:
     if "claim" in (_says(facts, "treaty_exemption"), _says(facts, "treaty_standard_deduction")):
         c.refuse("treaty_claim_not_covered")
     choice = _choice(c)
+    if any(p.code.startswith("first_year_choice_") for p in c.problems):  # then nothing is divided into two parts of the year
+        return
     received = _check_1099s(c)
     split = [c.need(WAGES), c.need(WITHHELD), *([c.need(STATE)] if _state_boxes(facts) else [])]
     if any(money(d, "1") is None or money(d, "2") is None for d in documents) or None in split or not (
@@ -294,7 +298,7 @@ def _resident_income(facts: ReturnFacts) -> Work:
     return w
 
 
-def _name_the_split(s: Sheet, facts: ReturnFacts, cited: list[Any]) -> None:
+def _name_the_split(s: Sheet, facts: ReturnFacts) -> None:
     """A line with a part of a document's income names the documents and the answer that divides them."""
     found = _received(facts)
     for question, form, name, row in ((INTEREST, R, "2b", "interest_1.amount"), (DIVIDENDS, R, "3b", "dividend_1.amount"),
@@ -310,13 +314,16 @@ def _name_the_split(s: Sheet, facts: ReturnFacts, cited: list[Any]) -> None:
         for name in names:
             if name in s.forms.get(form, {}):
                 also = s.forms[form][name].source.citations
-                s.put(form, name, s.amount(form, name), "answer", "period_share", inputs, [*also, *cited])
+                s.put(form, name, s.amount(form, name), "answer", "period_share", inputs, [*also, BY_PERIOD])
 
 
 def _choice(c: Check) -> bool | None:
     """Whether the First-Year Choice can be made: None when it is not asked for."""
     if not _by_choice(c.facts):
         return None
+    if c.facts.year not in FIRST_YEAR_CHOICE_YEARS:
+        c.refuse("first_year_choice_year_not_covered", year=c.facts.year)
+        return False
     last_year = c.need("first_year_choice_last_year")
     if not ((c.facts.residency.result or {}).get("inputs") or {}).get("stays"):
         c.add("missing", "question_open", question="presence", person=ME, year=c.facts.year)
@@ -346,22 +353,7 @@ def _days_next_year(facts: ReturnFacts) -> int | None:
 
 
 def _resident_last_year(facts: ReturnFacts) -> bool | None:
-    """Whether either residency test was met for the year before: recorded, or settled by that year's own days."""
-    given, year = facts.residency.result["inputs"], facts.year - 1
-    if given.get("prior_year_resident") is not None:
-        return given["prior_year_resident"]
-    days = {int(y): n for y, n in given["days_by_year"].items() if int(y) <= year}
-    if given.get("lpr_start") or year not in days:
-        return None
-    if not days[year]:  # the substantial presence test needs 31 days in the year itself
-        return False
-    if not {year - 1, year - 2} <= set(days):
-        return None
-    try:
-        found = residency.classify(given["visa_periods"], days, year, first_us_entry=given.get("first_us_entry"))
-    except ValueError:
-        return None
-    return found.classification != "nonresident" if found.definitive else None
+    return residence.resident_last_year(facts.residency.result["inputs"], facts.year)
 
 
 def _elected(facts: ReturnFacts) -> FirstYearChoiceResult:
@@ -413,7 +405,6 @@ def _work(facts: ReturnFacts) -> DualStatusYear:
 def _compute(facts: ReturnFacts) -> ComputedReturn:
     done, resident, documents = _work(facts), _resident_income(facts), _w2s(facts)
     s, state, found = resident.s, _state_boxes(facts), _received(facts)
-    cited = done.citations
     entries: dict[str, dict[str, str]] = {}
     notes = [Note(code="dual_status_paper_only"), *shared.no_state_tax_notes(documents)]
 
@@ -428,20 +419,21 @@ def _compute(facts: ReturnFacts) -> ComputedReturn:
     # Steps to the earned income credit: with an income below its limit the next stop is "Were you or your spouse a nonresident
     # alien for any part of 2025?", and there: "Otherwise, stop; you can't take the EIC. Check the box on line 27c." (Instructions
     # for Form 1040 (2025), Step 1, questions 1 and 4, p. 40, and Nonresident aliens, p. 44; the draft for 2026 says the same.)
-    if shared.eic_in_reach(facts.year, 1, s.amount(R, "11b"), 0):
+    if shared.eic_income_below_limit(facts.year, s.amount(R, "11b"), 0):
         s.tick(R, "27c")
     if state:
         _schedules_a(resident, facts, done)
-    s.derive(R, "14")
+    _deductions(s, R)
     s.derive(R, "15")
     deductions.income_tax(resident, investments.Sales(None, 0))
     s.derive(R, "22")
     nonresident.schedule_nec(s, _nonresident_part(facts), entries, notes)
     if s.amount(NR, "23a"):
-        s.put("sched_2", "nec", s.amount("sched_nec", "15"), "calculation", "copy", [line("sched_nec", "15")], cited)
+        s.put("sched_2", "nec", s.amount("sched_nec", "15"), "calculation", "copy", [line("sched_nec", "15")], [s.face("sched_2", "nec")])
         for name in ("other_additional", "21"):
             s.derive("sched_2", name)
         s.copy(R, "23", "sched_2", "21")
+    investments.form_8960(s, facts.filing_status, facts.year)  # with no tax on it: a year with one is refused
     s.derive(R, "total_tax")
     s.add_boxes(R, "25a", boxes(documents, "2"))
     withheld, before = found[WITHHELD_1099]
@@ -459,21 +451,23 @@ def _compute(facts: ReturnFacts) -> ComputedReturn:
     for name, amount, question in (("1a", period.taxable_wages, WAGES), ("deduction", period.itemized_deductions, STATE),
                                    ("25a", period.withholding, WITHHELD)):
         if amount or name == "1a":
-            s.put(NR, name, amount, "answer", "period_share", [answer(f"{ME}.{question}")], cited)
+            s.put(NR, name, amount, "answer", "period_share", [answer(f"{ME}.{question}")], [BY_PERIOD])
     if calc.irs_round(before):
         read = [box(*key) for key in boxes(_1099s(facts), "4")]
         s.put(NR, "25b", calc.irs_round(before), "answer", "period_share",
               [*read, *(answer(f"{ME}.{q}") for q in (INTEREST, DIVIDENDS, WITHHELD_1099) if _says(facts, q) is not None)],
-              cited)
-    for name in ("1z", "9", "11a", "11b", "14", "15"):
+              [BY_PERIOD])
+    for name in ("1z", "9", "11a", "11b"):
         s.derive(NR, name)
+    _deductions(s, NR)
+    s.derive(NR, "15")
     if s.amount(NR, "23a"):
         for name in ("23d", "total_tax", "tax_with_land_sale"):
             if s.prints(NR, name):
                 s.derive(NR, name)
     if period.withholding or s.amount(NR, "25b"):
         s.derive(NR, "25d")
-    _name_the_split(s, facts, cited)
+    _name_the_split(s, facts)
 
     for form, values in ((R, done.return_values), (NR, done.statement_values)):
         amounts = {}
@@ -501,33 +495,38 @@ def _compute(facts: ReturnFacts) -> ComputedReturn:
         notes.append(Note(code="payer_form_fits_now"))  # the year ends as a resident, who gives Form W-9
         if _says(facts, "treaty_investment_rates") == "do_not_claim":
             notes.append(Note(code="treaty_rates_not_claimed"))
-    notes += nonresident.school_notes(facts)
+    notes += [*nonresident.school_notes(facts), *shared.item_notes(facts)]
     if _by_choice(facts):
         notes.append(Note(code="first_year_choice_statement_needed"))
-    if s.amount(R, "37") >= law(facts.year).tax.estimated_tax_safe_harbor.underpayment_de_minimis:
-        notes.append(Note(code="underpayment_penalty_not_figured"))
+    refund, owed = s.amount(R, "34"), s.amount(R, "37")
+    outcome = Outcome(kind="refund" if refund else "owed" if owed else "even", amount=refund or owed)
+    notes += shared.underpayment_notes(s, R, outcome)
     records = ((facts.residency.result or {}).get("exempt_years") or {}).get("records") or ()
     if any(r["year"] == facts.year and r["exempt"] for r in records):
         notes.append(Note(code="form_8843_goes_with_it"))
     offered = nonresident.offer(facts)
     if offered is not None:
         notes.append(Note(code="treaty_not_checked" if offered == "unread" else "treaty_exemption_not_claimed"))
-    refund, owed = s.amount(R, "34"), s.amount(R, "37")
     return ComputedReturn(
         year=facts.year, form="1040", filing_status=facts.filing_status, scope_id=SCOPE.id, forms=s.forms, boxes=s.boxes,
-        entries=entries, not_due=s.not_due, notes=notes,
-        outcome=Outcome(kind="refund" if refund else "owed" if owed else "even", amount=refund or owed))
+        entries=entries, not_due=s.not_due, notes=notes, outcome=outcome)
+
+
+def _deductions(s: Sheet, form: str) -> None:
+    """Line 14. With nothing above it, it is 0 by a rule and no sum: such a year has no standard deduction."""
+    if not s.derive(form, "14"):
+        s.put(form, "14", 0, "law", "no_standard_deduction", (), [NO_STANDARD_DEDUCTION])
 
 
 def _schedules_a(resident: Work, facts: ReturnFacts, done: DualStatusYear) -> None:
     """State tax of each part on that part's own Schedule A, and both on Form 1040 line 12e. Schedule A (Form 1040) prints
     that its total goes there; in a dual-status year the deduction of the statement is added to it."""
-    s, cited, (first, second) = resident.s, done.citations, _itemized(facts)
+    s, (first, second) = resident.s, _itemized(facts)
     read = [*(box(*key) for key in _state_boxes(facts)), answer(f"{ME}.{STATE}")]
     if second:
-        s.put("sched_a", "5a", second, "answer", "period_share", read, cited)
+        s.put("sched_a", "5a", second, "answer", "period_share", read, [s.face("sched_a", "5a"), BY_PERIOD])
         s.derive("sched_a", "5d")
-        s.put("sched_a", "5e", second, "law", "smaller_of", [line("sched_a", "5d"), line(R, "11b")], cited)  # _check_figures
+        s.put("sched_a", "5e", second, "law", "smaller_of", [line("sched_a", "5d"), line(R, "11b")], [s.face("sched_a", "5e")])  # _check_figures
         s.derive("sched_a", "7")
         if s.prints("sched_a", "18.not_limited"):  # from 2026 on the total has a question before it: ``_check_figures``
             s.put("sched_a", "total", second, "calculation", "copy", [line("sched_a", "7")])
@@ -535,11 +534,11 @@ def _schedules_a(resident: Work, facts: ReturnFacts, done: DualStatusYear) -> No
         else:
             s.derive("sched_a", "total")
     if first:
-        s.put("sched_a_nr", "1a", first, "answer", "period_share", read, cited)
-        s.derive("sched_a_nr", "1b")
+        s.put("sched_a_nr", "1a", first, "answer", "period_share", read, [s.face("sched_a_nr", "1a"), BY_PERIOD])
+        nonresident.state_tax_within_limit(s, facts.filing_status, done.nonresident.taxable_wages)
         nonresident.total_itemized(s, facts.filing_status, done.nonresident.taxable_wages)
     s.put(R, "12e", first + second, "calculation", "add",
-          [*([line("sched_a", "total")] if second else []), *([line("sched_a_nr", "total")] if first else [])], cited)
+          [*([line("sched_a", "total")] if second else []), *([line("sched_a_nr", "total")] if first else [])], [NO_STANDARD_DEDUCTION])
 
 
 SCOPE = Scope(
@@ -552,7 +551,7 @@ SCOPE = Scope(
     },
     answers=frozenset({
         "any_job", "any_w2", "birth_date", "blind", "claimed_as_dependent", "other_items", "marketplace_insurance", "foreign_accounts",
-        "itemizable_items", "itemized_amounts", *PAYMENTS, *PAYMENTS.values(), "w2_box14", "full_time_student",
+        "itemized_refund_year", "itemizable_items", "itemized_amounts", *PAYMENTS, *PAYMENTS.values(), "w2_box14", "full_time_student",
         "citizen_or_work_authorized", "citizen_or_qualified_alien", "main_home_in_us",
         "treaty_exemption", "treaty_standard_deduction", *_ON_1040, *(q.id for q in QUESTIONS),
         # Left from a treaty claim that was taken back (a claim that stands refuses). They change nothing here: no pay is

@@ -1014,7 +1014,7 @@ class FormPack(BaseModel):
                     f"relation {relation!r}: the '{RELATION_GUARD_KEYWORD}' guard names {guard!r}, a {types[guard]} "
                     f"line — a guard must be a CHECKBOX line (verify skips the relation while that box is checked)"
                 )
-        # cross_form rules take no guard: _cross_form_check would read "x unless box" as the line key "x unless box"
+        # cross_form rules take no guard: verify_filing would read "x unless box" as the line key "x unless box"
         # of the other form, find nothing and compare against a silent 0.
         for rule in self.cross_form:
             if _GUARD_WORD_RE.search(rule):

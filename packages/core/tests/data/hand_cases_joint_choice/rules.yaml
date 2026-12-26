@@ -1722,9 +1722,11 @@ doubts:
   reading_used: With extension; earlier is safe.
 - id: D06
   point: 'Period for the late choice after a joint return that was not allowed: whether that paper starts the 3
-    years; whether a last day on a weekend moves (IRC 7503; April 15, 2029 is a Sunday); what holds if no return
-    was sent at all.'
-  reading_used: 3 years from the due date, April 15, 2029 for 2025; advise to act now.
+    years; whether a last day on a weekend moves (April 15, 2029 is a Sunday): 26 CFR 301.7503-1(a) moves an act
+    "within a prescribed period" and names a claim for refund, not this choice; what holds if no return was sent
+    at all.'
+  reading_used: 3 years from the due date, April 15, 2029 for 2025, the earlier day; advise to act now. After a
+    separate return never later than that, whatever extension or later payment there was (IRC 6013(b)(2)(A)).
 - id: D07
   point: Form 8843 of a student spouse in a year in which (g) is in force.
   reading_used: File it.
@@ -1770,8 +1772,10 @@ doubts:
     have 40,000 (20,000).
   reading_used: The forms.
 - id: D18
-  point: FinCEN Form 114 for a spouse who is a resident only because of (g) or (h). The instructions for Schedule
-    B speak of "a U.S. person" and send the reader to the FinCEN instructions, which were not among the texts.
-  reading_used: None. In jc03, jc08 and jc10 all accounts together stay under 10,000, so nothing depends on it.
+  point: 'FinCEN Form 114 for a spouse who is a resident only because of (g) or (h). Settled since: a resident is
+    one "under 26 U.S.C. 7701(b)" (31 CFR 1010.350(b)(2)), and that is "made without regard to elections under
+    section 6013(g) or 6013(h)" (76 FR 10234, February 24, 2011; IRM 4.26.16.2.1.2).'
+  reading_used: Such a spouse does not report. Who made the First-Year Choice reports accounts held during the period
+    covered by it (76 FR 10234). In jc03, jc08 and jc10 all accounts together stay under 10,000.
 notes:
 - Worked a second time by another person, who looked up every quotation; all amounts agree.

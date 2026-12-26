@@ -364,7 +364,8 @@ def test_calc_state_tax_returns_ca_exemption_credits_over_mcp():
 
 def test_estimate_refund_is_labeled_and_computed():
     profile = {"household": {"marital_status": {"value": "unmarried", "provenance": {"kind": "user_stated"}},
-                             "filing_status": {"value": "single", "provenance": {"kind": "user_stated"}}}}
+                             "filing_status": {"value": "single", "provenance": {"kind": "user_stated"}}},
+               "identity": {"dob": {"value": "1990-06-01", "provenance": {"kind": "user_stated"}}}}
     data = _data(_run(_call("estimate_refund", {"profile": profile, "year": 2023, "income": {"wages": 50000, "federal_withholding": 6000}})))
     assert data["label"] == "ESTIMATE"
     assert data["low"] == data["high"] == data["point"]  # status known -> single number

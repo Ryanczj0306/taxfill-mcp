@@ -699,6 +699,14 @@ ref   := <line>                # a line of THIS pack (no dot)
   last one. Cross-check by confirming the cited line means the same thing on
   each named form. Misreading this exact wrap is what produced the dangling
   `f1040.11` on OR-40.
+- A rule states the usual return, and a rule that is wrong for some returns is
+  not dropped for them. What the forms allow beside it — a part that stays
+  blank, a form filed in several copies, the statement of a year with two
+  residencies — goes into the table at the end of
+  `packages/core/src/taxfill_core/cross_form.py`, with the official text it
+  rests on and two tests: a correct return that does not FAIL, and the same
+  return with one wrong amount that does. What `verify_filing` cannot hold it
+  reports as SKIPPED, with the reason and what to look at.
 - A target that cannot resolve yet goes in `CROSS_FORM_TARGET_ALLOWLIST`
   (`test_pack_invariants.py`) with a reason. Rows are checked for STALENESS:
   once the awaited pack ships, the row must be deleted, because a stale row is

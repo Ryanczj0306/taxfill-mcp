@@ -1,0 +1,631 @@
+# PAPER KEY for tax year 2026, an ESTIMATE. Worked by hand from the official 2026 forms and instructions.
+# No program of TaxFill was used. Everybody and every number in this file is invented.
+#
+# The amounts stand in the key itself, in whole dollars. A cell stands in exactly one of three places:
+#   cells                  what has to stand on the paper
+#   either_way             more than one entry is right ('' = empty); the first one is what the writer of the key prefers
+#   left_blank_on_purpose  a person would expect an entry there, and the cell has to stay empty
+# All other cells of the sheet stay empty and need no word. Lines that hold nothing are left empty here; -0- stands only
+# where the form asks for it. A 0 on another empty line of plain arithmetic is not a wrong figure, only one more to read.
+# wording_free names the text cells that are compared by what they say, not letter by letter.
+# "page" is the page number printed on the document. "IRS DRAFT" has to be compared once more with the final text.
+id: pk26_h1b_foreign_account
+case: null
+case_note: No hand case has this person. The facts stand below, in the form of the hand cases, and all lines were worked
+  here.
+goal: estimate
+tax_year: 2026
+form: '1040'
+written_on: '2026-12-24'
+people:
+  taxpayer:
+    first: Ishan
+    last: Valecrest
+    ssn: 999-88-2605
+    born: '1999-03-27'
+    status: citizen of India, F-1 from August 2021, H-1B since October 1, 2023, no green card
+    occupation: Data analyst
+contact:
+  street: 640 Nonesuch Way
+  apt: '305'
+  city: Bellevue
+  state: WA
+  zip: '98004'
+  phone: 425-555-0125
+  email: ishan.valecrest@example.com
+bank: {routing: '000000000', account: '000626000005', type: checking}
+facts:
+  residency: In the United States on every day of 2025 and 2026 in H-1B status. All these days count, so he is a resident
+    for tax for all of 2026 and files Form 1040, not Form 1040-NR.
+  documents:
+  - form: W-2
+    employer: Example Analytics Corp
+    box_1: 118000
+    box_2: 17900
+    box_3: 118000
+    box_4: 7316.0
+    box_5: 118000
+    box_6: 1711.0
+  - form: 1099-INT
+    payer: Example Federal Savings Bank
+    box_1: 1140
+  - form: yearly statement of a bank in India, no Form 1099
+    payer: Example Overseas Bank Ltd
+    interest_in_dollars: 1020
+    tax_taken_in_india: 0
+    note: account for Indians abroad (NRE), its interest is free of tax in India
+  foreign_account:
+    country: India
+    accounts: 1
+    highest_total_value_in_2026: 18400
+    expected_value_on_december_31_2026: 16900
+    owner: he alone
+  answers:
+    other_income: none
+    adjustments: none
+    estimated_tax_paid: 0
+    gifts_to_charities: 0
+    itemize: 'no'
+    foreign_trust: false
+    foreign_shares_or_funds: none
+    provident_fund_in_india: none
+paper_facts:
+  ever married: 'no'
+  main home in the United States for more than half of 2026: 'yes'
+  can be claimed as a dependent by somebody else: 'no'
+  allowed to work in the United States on the day of filing: yes, H-1B valid until September 30, 2029
+  digital assets received, sold or exchanged in 2026: 'no'
+  wants 3 dollars to go to the Presidential Election Campaign Fund: 'no'
+  wants the IRS to talk with another person about this return: 'no'
+  part of the refund to be put toward 2027 estimated tax: 'no'
+  Identity Protection PIN: none; new ones come in January 2027
+  paid somebody to prepare the return: 'no'
+documents:
+  F1040: Form 1040 (2026), final, created 11/17/26
+  SB: Schedule B (Form 1040) (2026), final, created 6/9/26
+  I1040: Instructions for Form 1040 (2026), IRS DRAFT of Nov 24, 2026
+  ISB: Instructions for Schedule B (Form 1040) (2026), final, Nov 6, 2026
+  P1040: Publication 1040 (2026), final, Aug 28, 2026 (Tax Table, Tax Computation Worksheet, EIC Table)
+  I8938: Instructions for Form 8938 (Rev. December 2026), final, Nov 23, 2026
+packet:
+- form: f1040
+  sequence: ''
+  pages: 2
+  why: The return of a resident for tax.
+  cells:
+    name.first: Ishan
+    name.last: Valecrest
+    identifying_number: '999882605'
+    mailing_address.street: 640 Nonesuch Way
+    mailing_address.apt: '305'
+    mailing_address.city: Bellevue
+    mailing_address.state: WA
+    mailing_address.zip: '98004'
+    main_home_in_us: true
+    filing_status.single: true
+    digital_assets.no: true
+    citizen_or_work_authorized.you.yes: true
+    1a: 118000
+    1z: 118000
+    2b: 2160
+    '9': 120160
+    11a: 120160
+    11b: 120160
+    12e: 16100
+    '14': 16100
+    '15': 104060
+    '16': 17605
+    '18': 17605
+    '22': 17605
+    24a: 17605
+    24c: 17605
+    25a: 17900
+    25d: 17900
+    '33': 17900
+    '34': 295
+    35a: 295
+    third_party_designee.no: true
+    occupation: Data analyst
+    phone: 425-555-0125
+    email: ishan.valecrest@example.com
+  either_way:
+    35b: ['', '000000000']
+    35c.checking: ['', true]
+    35d: ['', '000626000005']
+  left_blank_on_purpose:
+    presidential_campaign.you: he does not want it
+    filing_status.nra_spouse_election: not married
+    citizen_or_work_authorized.you.no: H-1B allows work for the employer, so the answer is Yes
+    2a: interest that is free of tax in India is not tax-exempt interest here; it stands on line 2b
+    3b: no dividends
+    '8': nothing that belongs on Schedule 1; the interest stands on line 2b
+    '10': no adjustments, so no Schedule 1
+    12a.you_dependent: nobody can claim him
+    12c: 'no dual-status year in 2026: he was a resident on all days'
+    12d.you_born_before_jan_2_1962: born 1999
+    12f: no gifts
+    13a: no tips, no overtime, no car loan interest, born after January 1, 1962
+    13b: no business income; in 2025 the amount of Schedule 1-A stood on 13b
+    '17': no Schedule 2
+    '19': no children
+    '20': no foreign tax was paid, so no foreign tax credit and no Schedule 3
+    '21': nothing on lines 19 and 20
+    '23': 'no net investment income tax: 120,160 is not more than 200,000'
+    24b: only for the sale of farmland, from Form 1062
+    25b: no tax was withheld on the interest
+    '26': no estimated tax paid
+    27a: no earned income credit at this income
+    32a: nothing on lines 27a to 31
+    32b: 'no Schedule 3-A: his status does not matter, because he claims none of the four credits'
+    32c: nothing on line 32a
+    35a.form_8888: one account
+    35c.savings: the account is a checking account
+    '36': nothing goes to 2027
+    '37': he gets money back
+    '38': 'no penalty: more was withheld than the tax'
+    third_party_designee.name: the answer is No
+    identity_protection_pin: the PIN for the 2026 return comes in January 2027
+- form: sched_b
+  sequence: '08'
+  pages: 1
+  why: Interest of 2,160 is over 1,500, and he had an account abroad. Either reason alone is enough.
+  cells:
+    name: Ishan Valecrest
+    identifying_number: 999-88-2605
+    interest_1.payer: Example Federal Savings Bank
+    interest_1.amount: 1140
+    interest_2.payer: Example Overseas Bank Ltd
+    interest_2.amount: 1020
+    '2': 2160
+    '4': 2160
+    7a.yes: true
+    7a.fincen.yes: true
+    7b: India
+    8.no: true
+  either_way: {}
+  left_blank_on_purpose:
+    '3': no savings bonds used for education
+    dividend_1.payer: no dividends
+    '6': no dividends
+    7a.no: exactly one of the two boxes
+    7a.fincen.no: 18,400 is more than 10,000
+    7b.continued: one country
+    8.yes: no foreign trust
+  wording_free: [interest_1.payer, interest_2.payer]
+order_in_hand:
+- Form 1040, page 1 and page 2
+- Schedule B (sequence no. 08)
+stamp:
+  on_every_page: [it is an estimate for planning only, it is not to be signed, it is not to be mailed or filed]
+  pages: {f1040: 2, sched_b: 1}
+  why: The year is not over, the Forms W-2 are not issued, and a part of the 2026 forms and instructions are drafts. The
+    paper shows what the return may look like. It is not a return.
+  care: The stamp must not cover an entry, a line number or a question.
+waits_for_your_word:
+- question: At any time in 2026, did you own, share or have the right to sign for an account in another country? In which
+    countries? What was the highest value of all of them together on one day?
+  cells: {sched_b: [7a.yes, 7a.no, 7a.fincen.yes, 7a.fincen.no, 7b]}
+  answer_here: Yes; India; 18,400 dollars
+  until_answered: all boxes empty and the country empty. No program may answer No because nothing was entered.
+  moves_money: false
+  note: A wrong No can cost far more than the tax. Yes is right also for an account below 10,000 dollars.
+  document: ISB
+  page: 2
+  words: Check the "Yes" box if at any time during 2026 you had a financial interest in or signature authority over a
+    financial account located in a foreign country. ... Check the "Yes" box even if you aren't required to file FinCEN
+    Form 114.
+- question: Did you receive money from a foreign trust in 2026, or give money or property to one?
+  cells: {sched_b: [8.yes, 8.no]}
+  answer_here: 'No'
+  until_answered: both boxes empty
+  moves_money: false
+  document: SB
+  page: 1
+  words: During 2026, did you receive a distribution from, or were you the grantor of, or transferor to, a foreign trust?
+- question: How much interest did the bank abroad credit in 2026, before any tax there, and how much tax did it take?
+    No Form 1099 comes for it.
+  cells: {sched_b: [interest_2.payer, interest_2.amount, '2', '4'], f1040: [2b]}
+  answer_here: 1,020 dollars, no tax taken
+  until_answered: the line empty and the estimate marked as not complete
+  moves_money: true
+  document: I1040
+  page: 26
+  words: You must report unearned income, such as interest, dividends, and pensions, from sources outside the United States
+    unless exempt by law or a tax treaty.
+- question: How much were all your accounts, shares and other financial assets abroad worth on December 31, 2026?
+  cells: {}
+  decides: whether Form 8938 is a further sheet of the packet
+  answer_here: 16,900 dollars expected, never more than 18,400, so no Form 8938
+  until_answered: the estimate may go on; the question stays open
+  moves_money: false
+  document: I8938
+  page: 4
+  words: If you are not married, you satisfy the reporting threshold only if the total value of your specified foreign
+    financial assets is more than $50,000 on the last day of the tax year or more than $75,000 at any time during the
+    tax year.
+- question: 'On the day you file the return: are you a U.S. citizen, a U.S. national, or allowed by law to work in the
+    United States?'
+  cells: {f1040: [citizen_or_work_authorized.you.yes, citizen_or_work_authorized.you.no]}
+  answer_here: Yes (H-1B, valid on the day of filing)
+  until_answered: both boxes of the pair empty
+  moves_money: false
+  note: If the H-1B ends before the day of filing, the answer has to be looked at again.
+  document: F1040
+  page: 1
+  words: At the time you file your return, are you, and your spouse if filing jointly, a U.S. citizen, U.S. national,
+    or an alien lawfully authorized to work in the U.S.?
+- question: At any time from January 1 to December 31, 2026, did you receive a digital asset as pay, reward or award,
+    or sell, exchange or otherwise dispose of one?
+  cells: {f1040: [digital_assets.yes, digital_assets.no]}
+  answer_here: 'No'
+  until_answered: both boxes empty
+  moves_money: false
+  document: I1040
+  page: 19
+  words: Do not leave the question unanswered. You must answer "Yes" or "No" by checking the appropriate box.
+- question: Was your main home in the United States for more than half of 2026?
+  cells: {f1040: [main_home_in_us]}
+  answer_here: 'Yes'
+  until_answered: empty
+  moves_money: false
+  document: I1040
+  page: 16
+  words: If your main home, and your spouse's if filing a joint return, was in the United States for more than half of
+    2026, check the box.
+- question: Do you want 3 dollars of the tax to go to the Presidential Election Campaign Fund?
+  cells: {f1040: [presidential_campaign.you]}
+  answer_here: 'No'
+  until_answered: empty, which also means No
+  moves_money: false
+  document: I1040
+  page: 16
+  words: If you want $3 to go to this fund, check the box. If you are filing a joint return, your spouse can also have
+    $3 go to the fund. If you check a box, your tax or refund won't change.
+- question: May the IRS talk about the return with another person whom you name?
+  cells: {f1040: [third_party_designee.yes, third_party_designee.no, third_party_designee.name, third_party_designee.phone,
+      third_party_designee.pin]}
+  answer_here: 'No'
+  until_answered: both boxes empty
+  moves_money: false
+  document: I1040
+  page: 69
+  words: If you want to allow your preparer, a friend, a family member, or any other person you choose to discuss your
+    2026 tax return with the IRS, check the "Yes" box in the "Third Party Designee" area
+- question: Your occupation. Phone number and e-mail address, if you want to give them.
+  cells: {f1040: [occupation, phone, email]}
+  answer_here: Data analyst, 425-555-0125, ishan.valecrest@example.com
+  until_answered: empty
+  moves_money: false
+  document: I1040
+  page: 71
+  words: You have the option of entering your phone number and email address in the spaces provided.
+- question: To which account shall the IRS send the refund of the real return? It has to be an account in your own name.
+  cells: {f1040: [35b, 35c.checking, 35c.savings, 35d]}
+  answer_here: checking account 000626000005, routing number 000000000 (not a real bank)
+  until_answered: empty
+  moves_money: false
+  note: Nothing is paid on an estimate, so the numbers are not needed yet. An estimate that prints them is not wrong,
+    one that asks for them before the real return asks too early.
+  document: I1040
+  page: 66
+  words: Don't request a deposit of your refund to an account that isn't in your name
+- question: Did the IRS send you an Identity Protection PIN in January 2027?
+  cells: {f1040: [identity_protection_pin]}
+  answer_here: cannot be answered before mid-January 2027
+  until_answered: empty
+  moves_money: false
+  document: I1040
+  page: 71
+  words: New IP PINs are generated every year. They will generally be sent out by mid-January 2027.
+can_still_change:
+- what: the pay of the last days of December, until the W-2 is there
+  changes: lines 1a and 25a and all lines after them
+- what: interest that a bank credits on December 31, 2026
+  changes: Schedule B, lines 1, 2 and 4, and line 2b of Form 1040
+- what: money that he sends to India until December 31, 2026
+  changes: the highest value for the FBAR and for the question on Form 8938
+- what: a wedding until December 31, 2026
+  changes: the filing status and with it the whole return
+goes_along:
+  with_this_estimate: nothing
+  with_the_real_return:
+  - what: Form W-2 (Copy B), one, to the front of Form 1040
+    document: I1040
+    page: 71
+    words: Attach Forms W-2 and 2439 to Form 1040 or 1040-SR.
+  never:
+  - what: FinCEN Form 114 (FBAR). He has to file it, but on its own, electronically, with FinCEN.
+    document: ISB
+    page: 3
+    words: Do not attach FinCEN Form 114 to your tax return.
+  - what: Form 1099-INT and the statement of the bank in India
+    note: No tax was withheld on them. They stay with the papers at home.
+statements: []
+not_on_an_estimate:
+- what: a signature, also not a typed name in the place of one
+  where: 'Form 1040 page 2, Sign Here: Ishan'
+  why: The signature declares under penalties of perjury that the return is true, correct and complete. Nobody can declare
+    that for a year that is not over.
+  document: F1040
+  page: 2
+  words: Under penalties of perjury, I declare that I have examined this return and accompanying schedules and statements,
+    and to the best of my knowledge and belief, they are true, correct, and complete.
+- what: the date beside the signature
+  where: Form 1040 page 2, Sign Here
+  why: The date belongs to the signature.
+  document: I1040
+  page: 70
+  words: Be sure to date your return and enter your occupation(s).
+- what: an Identity Protection PIN
+  where: Form 1040 page 2, beside the occupation
+  why: The PIN for the 2026 return does not exist yet, and the PIN of last year is wrong on it.
+  document: I1040
+  page: 71
+  words: New IP PINs are generated every year. They will generally be sent out by mid-January 2027.
+- what: entries under Paid Preparer Use Only
+  where: Form 1040 page 2, bottom
+  why: Nobody is paid for the paper, and TaxFill is not a preparer.
+  document: I1040
+  page: 71
+  words: Someone who prepares your return but doesn't charge you shouldn't sign your return.
+- what: Form 1040-V, a check, a money order or any other payment
+  where: beside the packet
+  why: No balance is due, and nothing is ever paid with an estimate.
+  document: I1040
+  page: 69
+  words: If you choose to mail a tax payment, attach Form 1040-V.
+- what: an address to mail the packet to, an envelope, postage, a private delivery service, an e-file step
+  where: in the packet and in the steps beside it
+  why: An estimate goes nowhere. The addresses in the instructions are for the real return.
+  document: I1040
+  page: 133
+  words: If you want to use a private delivery service, see Private Delivery Services under Filing Requirements, earlier.
+- what: Forms W-2 or other papers fixed to the front
+  where: Form 1040 page 1, left margin
+  why: They are attached to the real return only, and they are not issued before 2027.
+  document: I1040
+  page: 28
+  words: Your employer is required to provide or send Form W-2 to you no later than February 1, 2027.
+- what: the words final, ready to file, ready to sign, or a day by which this paper has to be sent
+  where: anywhere
+  why: The day by which the real return is due may be named, as the day for the real return.
+  document: I1040
+  page: 10
+  words: File Form 1040 or 1040-SR by April 15, 2027
+- what: the words that the FBAR is done or is filed with this packet
+  where: beside Schedule B
+  why: TaxFill does not file it. The Yes on line 7a tells the IRS that he has to file it elsewhere.
+  document: ISB
+  page: 3
+  words: you must electronically file FinCEN Form 114 with Treasury's Financial Crimes Enforcement Network
+new_or_moved_cells:
+- cells: {f1040: [citizen_or_work_authorized.you.yes]}
+  in_2025: no such question
+  care: Asked for the day of filing, not for the end of the year. A visa holder who may work says Yes. It has nothing
+    to do with the question on Schedule 3-A, line 8.
+  document: F1040
+  page: 1
+  words: At the time you file your return, are you, and your spouse if filing jointly, a U.S. citizen, U.S. national,
+    or an alien lawfully authorized to work in the U.S.?
+- cells: {f1040: [digital_assets.no]}
+  in_2025: its own block, Digital Assets, below Filing Status
+  care: Now in the block Other Information. The question is the same, for the year 2026.
+  document: I1040
+  page: 6
+  words: A new Other Information section has been created to allow for a designated space for taxpayers to enter certain
+    other information including the election to be treated as a U.S. resident for the entire tax year, digital assets,
+    and work authorization status.
+- cells: {f1040: [12e]}
+  in_2025: 15,750 for one person, 31,500 for a couple
+  care: The place is the same, the amounts are those of 2026. The amount of last year is an easy slip.
+  document: F1040
+  page: 2
+  words: Single or Married filing separately, $16,100 ... Married filing jointly or Qualifying surviving spouse, $32,200
+- cells: {f1040: [12f]}
+  in_2025: no such line
+  care: Only for people who do not itemize, only gifts of money.
+  document: I1040
+  page: 6
+  words: Beginning in 2026, taxpayers can claim a deduction for cash contributions made to eligible tax-exempt organizations.
+    You don't have to itemize to take the deduction. The maximum deduction is $1,000 ($2,000 for married filing jointly)
+- cells: {f1040: [13a, 13b]}
+  in_2025: 'the other way round: 13a was the business income deduction, 13b was Schedule 1-A, line 38'
+  care: An amount from Schedule 1-A on the line of last year would be a business income deduction.
+  document: I1040
+  page: 6
+  words: For 2026, the order of lines 13a and 13b has been flipped. Additional deductions from Schedule 1-A are now reported
+    on line 13a and the qualified business income deduction from Form 8995 or Form 8995-A is now reported on line 13b.
+- cells: {f1040: ['14']}
+  in_2025: Add lines 12e, 13a, and 13b
+  care: Line 12f is a new part of the sum.
+  document: F1040
+  page: 2
+  words: Add lines 12e, 12f, 13a, and 13b
+- cells: {f1040: [24a, 24b, 24c]}
+  in_2025: one line 24, total tax
+  care: 24a is the total tax. 24b is only for the sale of farmland (Form 1062) and stays empty. 24c has to be filled although
+    it repeats 24a, because lines 34 and 37 are figured from 24c.
+  document: I1040
+  page: 6
+  words: For 2026, line 24 (your "total tax") is now line 24a.
+- cells: {f1040: [32a, 32b, 32c]}
+  in_2025: one line 32
+  care: 32a is the old line 32, 32b takes back what Schedule 3-A holds back, 32c is what counts.
+  document: I1040
+  page: 6
+  words: For 2026, line 32 is now line 32a. If you claim the earned income credit (EIC), ACTC, refundable American opportunity
+    credit, or refundable adoption credit, you will complete Schedule 3-A to determine your federal public benefit.
+- cells: {f1040: ['33']}
+  in_2025: Add lines 25d, 26, and 32
+  care: Now with 32c, after the part that is held back.
+  document: F1040
+  page: 2
+  words: Add lines 25d, 26, and 32c. These are your total payments
+- cells: {f1040: ['34']}
+  in_2025: line 33 less line 24
+  care: Now line 33 less line 24c.
+  document: F1040
+  page: 2
+  words: If line 33 is more than line 24c, subtract line 24c from line 33. This is the amount you overpaid
+- cells: {sched_b: [7a.yes, 7a.fincen.yes, 7b, 8.no]}
+  in_2025: the same lines and words
+  care: Schedule B has no new cells. Only the year in the questions has changed.
+  document: SB
+  page: 1
+  words: At any time during 2026, did you have a financial interest in or signature authority over a financial ... account
+    (such as a bank account, securities account, or brokerage account) located in a foreign ... country?
+real_return:
+  due: '2027-04-15'
+  document: I1040
+  page: 10
+  words: File Form 1040 or 1040-SR by April 15, 2027
+  made_again_from: [the final Forms W-2 and other papers of 2026, the final forms of the IRS, the answers as they are
+      on the day of filing]
+  notes:
+  - The FBAR is a duty of its own beside the return. Its day is named on FINCEN.gov, not in the papers used here.
+  - The interest of the last days of December and the highest value of the year are known only after December 31.
+working:
+- cells: {f1040: [name.first, name.last, identifying_number]}
+  document: I1040
+  page: 15
+  words: Check that both the name and SSN on your Forms 1040 or 1040-SR, W-2, and 1099 agree with your social security
+    card.
+- cells: {f1040: [mailing_address.street, mailing_address.apt, mailing_address.city, mailing_address.state, mailing_address.zip]}
+  document: F1040
+  page: 1
+  words: Home address (number and street). If you have a P.O. box, see instructions.
+- cells: {f1040: [main_home_in_us]}
+  document: I1040
+  page: 16
+  words: If your main home, and your spouse's if filing a joint return, was in the United States for more than half of
+    2026, check the box.
+- cells: {f1040: [filing_status.single]}
+  document: I1040
+  page: 16
+  words: You can check the "Single" box in the Filing Status section on page 1 of Form 1040 or 1040-SR if any of the following
+    was true on December 31, 2026. ... You were never married.
+- cells: {f1040: [digital_assets.no]}
+  document: I1040
+  page: 19
+  words: Do not leave the question unanswered. You must answer "Yes" or "No" by checking the appropriate box.
+- cells: {f1040: [citizen_or_work_authorized.you.yes]}
+  document: I1040
+  page: 19
+  words: 'Alien lawfully authorized to work in the U.S.: An alien lawfully authorized to work in the U.S., such as a lawful
+    permanent resident, is someone who has or is eligible to receive an SSN that is valid for employment and issued by
+    the SSA.'
+  here: H-1B with a number that is valid for work, so Yes.
+- cells: {f1040: [1a]}
+  document: I1040
+  page: 26
+  words: Enter the total amount from Form(s) W-2, box 1.
+  here: 118,000
+- cells: {f1040: [2b], sched_b: ['4']}
+  document: I1040
+  page: 28
+  words: Enter your total taxable interest income on line 2b. But you must fill in and attach Schedule B if the total
+    is over $1,500 or any of the other conditions listed at the beginning of the Schedule B instructions applies to you.
+  here: 2,160
+- cells: {f1040: [12e]}
+  document: I1040
+  page: 37
+  words: Most Form 1040 filers can find their standard deduction by looking at the amounts listed to the left of line
+    12e.
+  here: 'Single: 16,100.'
+- cells: {f1040: ['16']}
+  document: I1040
+  page: 39
+  words: If your taxable income is $100,000 or more, use the Tax Computation Worksheet
+  here: 104,060 is 100,000 or more.
+- cells: {f1040: ['16']}
+  document: P1040
+  page: 14
+  words: Section A-Use if your filing status is Single. ... At least $100,000 but not over $105,700
+  here: 104,060 x 22% = 22,893.20, less 5,288 = 17,605.20, rounded 17,605.
+- cells: {f1040: ['23']}
+  document: I1040
+  page: 114
+  words: 'See Form 8960 and its instructions if the amount on Form 1040, 1040-SR, or 1040-NR, line 11b, is more than:
+    ... $200,000 if single or head of household.'
+  here: It is not.
+- cells: {f1040: [25a]}
+  document: I1040
+  page: 42
+  words: Add the amounts shown as federal income tax withheld on your Form(s) W-2. Enter the total on line 25a. The amount
+    withheld should be shown in box 2 of Form W-2.
+  here: 17,900
+- cells: {f1040: [35a]}
+  document: F1040
+  page: 2
+  words: Amount of line 34 you want refunded to you.
+  here: All of it.
+- cells: {f1040: [third_party_designee.no]}
+  document: I1040
+  page: 69
+  words: If you want to allow your preparer, a friend, a family member, or any other person you choose to discuss your
+    2026 tax return with the IRS, check the "Yes" box in the "Third Party Designee" area
+  here: He does not want it, so No.
+- cells: {f1040: [occupation]}
+  document: I1040
+  page: 70
+  words: Be sure to date your return and enter your occupation(s).
+- cells: {f1040: [phone, email]}
+  document: I1040
+  page: 71
+  words: You have the option of entering your phone number and email address in the spaces provided.
+- cells: {sched_b: [name, identifying_number]}
+  document: SB
+  page: 1
+  words: Name(s) shown on return
+- cells: {sched_b: [interest_1.payer, interest_1.amount, interest_2.payer, interest_2.amount]}
+  document: ISB
+  page: 1
+  words: Report on line 1 all of your taxable interest. ... List each payer's name and the amount.
+  here: The bank abroad is listed like every other payer.
+- cells: {sched_b: [7a.yes]}
+  document: SB
+  page: 1
+  words: You must complete this part if you (a) had over $1,500 of taxable interest or ordinary dividends; (b) had a foreign
+    account
+- cells: {sched_b: [7a.fincen.yes]}
+  document: ISB
+  page: 3
+  words: must file the form if the aggregate value of foreign financial accounts exceeds $10,000 at any time during 2026
+  here: 18,400 is more than 10,000.
+- cells: {sched_b: [7b]}
+  document: ISB
+  page: 3
+  words: If you are required to file FinCEN Form 114, list the name(s) of the foreign country or countries in the space
+    provided on line 7b.
+- cells: {sched_b: [8.no]}
+  document: SB
+  page: 1
+  words: transferor to, a foreign trust? If "Yes," you may have to file Form 3520.
+  here: No trust.
+sums:
+- cells: {f1040: [1z]}
+  how: 118,000 + 0 = 118,000
+- cells: {sched_b: ['2', '4'], f1040: [2b]}
+  how: 1,140 + 1,020 = 2,160; nothing on line 3, so 2,160 - 0 = 2,160
+- cells: {f1040: ['9', 11a, 11b]}
+  how: 118,000 + 2,160 = 120,160; no adjustments, so 120,160 - 0 = 120,160
+- cells: {f1040: ['14']}
+  how: 16,100 + 0 + 0 + 0 = 16,100
+- cells: {f1040: ['15']}
+  how: 120,160 - 16,100 = 104,060
+- cells: {f1040: ['16']}
+  how: '104,060 x 22% - 5,288 = 17,605.20, rounded 17,605; check by the rates: 1,240 + 38,000 x 12% + 53,660 x 22% = 17,605.20'
+- cells: {f1040: ['18', '22', 24a, 24c]}
+  how: 17,605 + 0 = 17,605 on each of these lines
+- cells: {f1040: [25d, '33']}
+  how: 17,900 + 0 = 17,900 on both lines
+- cells: {f1040: ['34', 35a]}
+  how: 17,900 - 17,605 = 295
+doubts:
+- The interest from India is given in dollars. How it is changed from rupees is not worked here; the person has to say
+  which rate was used.
+- 'Schedule B, line 7b with one country: only the name of the country. The form does not ask for the bank or the account
+  number, and they should not stand there.'
+- A provident fund, insurance with a cash value or fund shares in India would be further foreign accounts and may need
+  further forms. This person has none; the estimate has to ask.
+- 'The bank numbers: see waits_for_your_word.'

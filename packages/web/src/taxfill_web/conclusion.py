@@ -18,23 +18,23 @@ from datetime import date, timedelta
 from types import SimpleNamespace
 from typing import Any
 
-from taxfill_core import dual_status, residency, residency_profile
-from taxfill_core.compute import residence
-from taxfill_core.compute.models import Residency
+from taxfill_core import calc, dual_status, residency, residency_profile
+from taxfill_core.compute import joint_choice, residence
+from taxfill_core.compute.engine import law
+from taxfill_core.compute.models import JointChoice, Residency
 # Private in core, imported so that the page and intake agree on when an election is in effect or not available.
 from taxfill_core.intake import (
     _confirmed_status,
     _election_in_effect,
-    _election_unavailable,
-    _married_for_year,
     _mentions_foreign_account,
 )
 from taxfill_core.knowledge import Citation
-from taxfill_core.presence import CITATION_PRESENCE, presence_years
+from taxfill_core.line_boxes import federal_pack
+from taxfill_core.presence import CITATION_PRESENCE, counted_to, presence_years
 from taxfill_core.schemas.profile import Immigration, Profile, ResidencyFacts
 from taxfill_web.questions import Facts, Person, following_year, green_card_since, married, us_status
 
-__all__ = ["OTHER_CODES", "REASON_CODES", "Conclusion", "conclude", "household_conclusion"]
+__all__ = ["OTHER_CODES", "REASON_CODES", "Conclusion", "conclude", "household_conclusion", "joint_view"]
 
 CITATION_ALIEN = Citation(
     source="IRS Pub. 519 (2025), Introduction: \"For tax purposes, an alien is an individual who is not a U.S. citizen.\"",
@@ -72,8 +72,7 @@ REASON_CODES = (
     "year_without_status", "first_day_does_not_fit", "facts_do_not_fit",
     # choices and exceptions the engine names and does not decide
     "closer_connection_possible", "left_before_year_end", "first_year_choice_possible", "first_year_choice_waits",
-    "first_year_choice_not_open", "election_6013g_possible", "election_6013h_possible", "election_6013_possible",
-    "section_6013_election_recorded", "section_6013_election_continues",
+    "first_year_choice_not_open", "section_6013_election_recorded", "section_6013_election_continues",
     *OTHER_CODES,
 )
 
@@ -546,7 +545,7 @@ def _dual_limits(profile: Profile, year: int, result: residency.ClassificationRe
         probes = {
             "tax_year": dual_status.scope_check(year, filing_status="single"),
             "filing_status": dual_status.scope_check(
-                dual_status.YEAR, filing_status=_confirmed_status(profile), married=_married_for_year(profile, year)),
+                dual_status.YEAR, filing_status=_confirmed_status(profile), married=residence.married_for_year(profile, year)),
             "dependents": dual_status.scope_check(
                 dual_status.YEAR, filing_status="single",
                 dependents=len(profile.household.dependents) if profile.household is not None else 0),
@@ -557,18 +556,25 @@ def _dual_limits(profile: Profile, year: int, result: residency.ClassificationRe
     return {"tax_year": dual_status.YEAR, "within": scope.in_scope, "outside": outside, "inputs_open": len(scope.pending)}
 
 
-def _election_choice(f: Facts, profile: Profile, own: Conclusion, spouse: Conclusion) -> None:
-    """Say that a couple with a nonresident or part-year resident could choose to file as residents (IRC 6013(g) or
-    (h)). Described only: nothing here, and no question, records an election."""
-    if not (own.definitive and spouse.definitive) or f.value("residency_facts", "section_6013_election") is not None:
-        return
-    sides = [c.result.classification if c.result is not None else "us" for c in (own, spouse)]
-    foreign = [s in ("nonresident", "dual_status_candidate") for s in sides]
-    if not any(foreign) or sides == ["nonresident", "nonresident"] or _election_unavailable(profile, f.year):
-        return
-    kind = residency.section_6013_kind(*sides)
-    own.say({"g": "election_6013g_possible", "h": "election_6013h_possible"}.get(kind, "election_6013_possible"))
-    own.citations.append(residency.CITATION_SECTION_6013)
+def joint_view(joint: JointChoice | None, sent: joint_choice.Sent | None, year: int, today: date) -> dict[str, Any] | None:
+    """The joint return by choice (IRC 6013(g), (h)) as the pages show it. None: not married for the year, or both are residents all
+    year. ``earlier``: whether a choice of an earlier year still holds is asked first. ``made``: they made it with the return that was
+    sent, whose statement both signed, so nobody offers it to them. ``statement_open``: whether that return had the statement is not
+    known, and nothing else is said before. ``extend_by``: the last day for Form 4868, None once it is over."""
+    if joint is None or joint.state == "not_needed":
+        return None
+    return {**joint.model_dump(mode="json", include={"state", "options", "reasons"}),
+            "family_alone": [s.person for s in joint.sides if s.family_alone],
+            "earlier": any(p.params.get("question") == joint_choice.EARLIER for p in joint.problems),
+            "made": joint.state == "open" and sent is not None and bool(sent.statement),
+            "statement_open": joint.state == "open" and sent is not None and sent.statement_open,
+            "extend_by": due.isoformat() if today <= (due := calc._return_due_date(year)[0]) else None}
+
+
+def _joint(f: Facts, profile: Profile) -> JointChoice | None:
+    interview, today = f.extra.model_dump(mode="json"), counted_to(f.year, f.today)
+    own, problems, _ = residence.settle(profile, interview, f.year, today)
+    return joint_choice.settle(profile, interview, f.year, today, own, problems, interview.get("return_answers") or {}, f.sent)
 
 
 def _under_the_choice(f: Facts, profile: Profile, own: Conclusion) -> Conclusion | None:
@@ -591,7 +597,26 @@ def household_conclusion(f: Facts, profile: Profile) -> tuple[dict[str, Any], di
         found["spouse"] = conclude(f, profile, "spouse")
         if (chosen := _under_the_choice(f, profile, shown)) is not None:
             shown = chosen
-        else:
-            _election_choice(f, profile, shown, found["spouse"])
     spouse = found.get("spouse")
-    return {**shown.shown(), "spouse": spouse.shown() if spouse is not None else None}, found
+    return {**shown.shown(), "spouse": spouse.shown() if spouse is not None else None,
+            "joint": joint_view(_joint(f, profile), f.sent, f.year, f.today) if spouse is not None else None,
+            "form_8843": _form_8843(f.year, [person for person, own in found.items() if _days_left_out(own, f.year)])}, found
+
+
+def _days_left_out(own: Conclusion, year: int) -> bool:
+    """On F, J, M or Q, and the days of the year do not count for that."""
+    years = own.result.exempt_years if own.result is not None else None
+    return years is not None and any(record.year == year and record.exempt for record in years.records)
+
+
+def _form_8843(year: int, people: list[Person]) -> dict[str, Any] | None:
+    """Everybody who leaves out days as an exempt individual files one: with their own return, or alone by the day a
+    nonresident without wages has for one (Form 8843 (2025), p. 3). Children are known here only by name, so the page says
+    that it is for them too. ``address``: None as long as the year's is not published."""
+    if not people:
+        return None
+    pack, rules = federal_pack("f8843", year), law(year)
+    where = getattr(rules.mailing_addresses, "f8843_standalone", None)
+    alone_by = getattr(rules.deadlines, "nonwage_1040nr_due_date", None) or rules.deadlines.filing_due_date
+    return {"people": people, "alone_by": alone_by, "address": where and where["address"],
+            "form": pack.source_url, "citations": [{"title": f"Form 8843 ({year}), When and Where To File", "url": pack.source_url}]}

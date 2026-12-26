@@ -4,6 +4,7 @@ import { byCause, cardId, Difference, keyOf } from "@/components/checkup/differe
 import { Disclosure, Fold, GoLink, goTo, SaidList, Section } from "@/components/checkup/parts";
 import { Arithmetic, Checked, Dates, DocumentChecks, FICA, Fica, First, FormCheck, LINES, Money, Next, Notes, notesOf, results, Unable } from "@/components/checkup/sections";
 import type { CheckupView, LineDiff } from "@/components/checkup/types";
+import { JointSection } from "@/components/joint-choice";
 import { makeWords, problemList, type Words } from "@/components/checkup/words";
 import { Alert } from "@/components/ui/alert";
 import { Card } from "@/components/ui/card";
@@ -14,6 +15,7 @@ import { draftsIn } from "@/lib/document-drafts";
 import { filedDrafts, historyDrafts } from "@/lib/filed";
 import { interviewStore, keyOf as keyOfAnswer, useInterview } from "@/lib/interview-store";
 import { afterSaving, returnQuestionStore } from "@/lib/return-questions";
+import { reportPath } from "@/lib/router";
 import { BackToReturn } from "@/pages/interview";
 
 const loadResults = afterSaving(api.checkup);
@@ -56,13 +58,13 @@ export function CheckupPage({ id, line }: { id: string; line?: string }) {
           <Skeleton className="h-48 rounded-2xl" />
         </div>
       ) : (
-        <Results id={id} view={view} words={words} line={line} />
+        <Results id={id} view={view} words={words} line={line} joint={<JointSection id={id} words={words} interview={interview} />} />
       )}
     </>
   );
 }
 
-function Results({ id, view, words, line }: { id: string; view: CheckupView; words: Words; line?: string }) {
+function Results({ id, view, words, line, joint }: { id: string; view: CheckupView; words: Words; line?: string; joint: ReactNode }) {
   const { t } = words;
   const known = line !== undefined && view.line_diffs.some((d) => keyOf(d) === line);
   const [opened, setOpened] = useState<ReadonlySet<string>>(new Set(known ? [LINES] : []));
@@ -99,6 +101,7 @@ function Results({ id, view, words, line }: { id: string; view: CheckupView; wor
         </Section>
       )}
       <WhyNoFigure {...both} />
+      {joint}
       <Unable {...both} />
       <div>
         <p className="mb-2 text-small font-medium text-muted">{t("results.detail.title")}</p>
@@ -115,12 +118,13 @@ function Results({ id, view, words, line }: { id: string; view: CheckupView; wor
           {view.checked.length > 0 && fold("checkup-checked", "results.checked.title", result.checked, <Checked {...both} />)}
         </div>
       </div>
+      {view.filed && <GoLink go={{ to: reportPath(id), text: t("report.open") }} />}
     </div>
   );
 }
 
 /** What was typed on another page and has not reached the server: the results below know nothing of it. */
-function Unsaved({ words, id }: { words: Words; id: string }) {
+export function Unsaved({ words, id }: { words: Words; id: string }) {
   const [answer] = interviewStore(id).stuck();
   const pages = [
     answer !== undefined && words.questionLink(keyOfAnswer(answer)),

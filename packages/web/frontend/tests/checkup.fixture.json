@@ -3,6 +3,10 @@
   "problem": {
    "age_65_not_covered": [],
    "alternative_minimum_tax_not_covered": [],
+   "alternative_minimum_tax_while_married": [
+    "amount",
+    "exemption"
+   ],
    "answer_not_covered": [
     "person",
     "question"
@@ -24,6 +28,10 @@
     "box",
     "document_id"
    ],
+   "cannot_be_divided": [
+    "person",
+    "question"
+   ],
    "care_benefits_on_separate_return_not_covered": [],
    "care_benefits_over_limit_not_covered": [
     "person"
@@ -37,9 +45,6 @@
    "claimed_as_dependent_not_covered": [],
    "community_property_not_covered": [],
    "credit_after_disallowance_not_covered": [],
-   "dependent_cannot_be_claimed": [
-    "person"
-   ],
    "dependents_not_covered": [],
    "dependents_of_a_dependent_not_covered": [],
    "dividend_adjustments_not_covered": [],
@@ -78,8 +83,18 @@
    ],
    "first_year_choice_made": [],
    "first_year_choice_not_available": [],
+   "first_year_choice_waits": [
+    "by",
+    "day"
+   ],
+   "first_year_choice_year_not_covered": [
+    "year"
+   ],
    "foreign_account_income_not_covered": [],
    "foreign_tax_credit_not_covered": [],
+   "foreign_tax_on_pay_not_covered": [
+    "person"
+   ],
    "foreign_trust_not_covered": [],
    "gifts_of_property_not_covered": [],
    "gifts_over_limit_not_covered": [],
@@ -96,22 +111,32 @@
     "relation"
    ],
    "investment_income_not_covered": [],
+   "investment_tax_apart_not_covered": [],
+   "investment_tax_of_each_not_covered": [
+    "people"
+   ],
    "item_not_covered": [
     "item"
    ],
    "itemized_deductions_not_covered": [],
    "itemizing_may_be_larger": [],
+   "joint_choice_after_death_not_covered": [],
    "joint_statement_unknown": [],
    "left_before_year_end": [
     "last_day"
    ],
    "mortgage_interest_limit_not_covered": [],
+   "mortgage_interest_limit_while_married": [],
    "negative_amount": [
     "box",
     "document_id"
    ],
+   "neither_way_covered": [],
    "no_investment_income": [],
    "nondividend_over_basis_not_covered": [],
+   "other_foreign_income_not_covered": [
+    "person"
+   ],
    "other_itemized_not_covered": [],
    "pay_paper_missing": [
     "year"
@@ -131,6 +156,7 @@
    "possible_duplicate_document": [
     "documents"
    ],
+   "property_sale_not_covered": [],
    "question_open": [
     "person",
     "question"
@@ -163,6 +189,9 @@
    "student_or_disabled_spouse_not_covered": [
     "person"
    ],
+   "taxable_scholarship_not_covered": [
+    "document_id"
+   ],
    "tips_beyond_box_7_not_covered": [
     "person"
    ],
@@ -186,6 +215,7 @@
    "treaty_rate_not_covered": [
     "income"
    ],
+   "treaty_residence_abroad_not_covered": [],
    "treaty_status_changed": [],
    "treaty_time_limit_over": [],
    "trump_account_contributions_over_limit": [],
@@ -203,17 +233,37 @@
    ]
   },
   "note": {
+   "age_amount_while_married": [
+    "amount"
+   ],
    "capital_loss_left_for_next_year": [
     "long_term",
     "short_term"
    ],
+   "capital_loss_limit_while_married": [
+    "amount"
+   ],
+   "care_costs_left_out": [],
+   "care_credit_needs_a_joint_return": [],
    "care_provider_needed": [],
    "care_statement_needed": [],
    "child_credit_income_too_high": [],
+   "choice_can_be_ended_until": [
+    "date",
+    "extended"
+   ],
+   "claim_stays_with_you": [
+    "person"
+   ],
    "closer_connection_not_considered": [],
+   "credits_need_a_tax_number": [
+    "person"
+   ],
+   "deductions_need_a_joint_return": [],
    "deductions_not_allowed_for_nonresident": [],
    "dependents_not_allowed_for_nonresident": [],
    "dependents_statement_needed": [],
+   "dependents_with_the_taxpayer": [],
    "drafts_used": [
     "forms"
    ],
@@ -221,21 +271,37 @@
    "dual_status_statement_withholding": [
     "amount"
    ],
+   "earlier_choice_not_answered": [],
    "education_credit_not_open": [],
    "education_credits_income_too_high": [],
+   "education_credits_need_a_joint_return": [],
    "education_credits_need_a_work_number": [],
    "education_credits_not_for_a_dependent": [],
    "education_credits_not_on_separate_return": [],
+   "eic_child_not_listed": [
+    "person"
+   ],
+   "eic_spouse_was_nonresident": [],
    "employer_number_needed": [
     "form",
     "lines"
+   ],
+   "espp_purchase_not_taxed": [],
+   "extension_payment_left_out": [
+    "amount"
    ],
    "fbar_due": [],
    "fbar_not_decided": [
     "questions"
    ],
+   "fbar_without_accounts_of": [
+    "person"
+   ],
    "federal_public_benefit_not_paid": [
     "amount"
+   ],
+   "first_year_choice_after_the_time": [
+    "date"
    ],
    "first_year_choice_available": [],
    "first_year_choice_closed": [],
@@ -245,28 +311,84 @@
     "box",
     "document_id"
    ],
+   "foreign_accounts_left_out": [
+    "person"
+   ],
+   "foreign_accounts_not_divided": [],
+   "foreign_income_not_taxed_here": [],
+   "foreign_pay_exclusion_not_checked": [],
+   "foreign_pay_taken_as_before_the_move": [
+    "person"
+   ],
    "foreign_tax_credit_not_claimed": [],
+   "foreign_tax_credit_not_for_nonresident": [],
    "foreign_tax_over_the_tax_is_lost": [
     "amount"
    ],
+   "form_2120_needed": [
+    "person"
+   ],
+   "form_3520_due": [],
    "form_8843_goes_with_it": [],
    "form_8938_not_checked": [],
    "gains_not_from_us_sources": [],
    "gains_not_taxed_under_183_days": [],
    "gifts_without_itemizing": [],
    "interest_not_taxed": [],
+   "investment_tax_each_alone": [
+    "person"
+   ],
+   "investment_tax_election_goes_on": [],
+   "investment_tax_election_made": [],
+   "investment_tax_election_too_late": [],
+   "investment_tax_form_of_each": [
+    "people"
+   ],
+   "investment_tax_limit_after_living_apart": [
+    "amount"
+   ],
+   "investment_tax_limit_while_married": [
+    "amount"
+   ],
+   "investment_tax_limit_while_married_same_tax": [],
    "itemized_larger_than_standard": [],
+   "itemized_limits_while_married": [
+    "amount"
+   ],
+   "joint_accounts_halved": [],
+   "joint_choice_name_not_settled": [
+    "names"
+   ],
+   "joint_return_can_be_changed_until": [
+    "date",
+    "extended"
+   ],
+   "joint_return_not_before": [
+    "day"
+   ],
+   "joint_return_not_open": [
+    "reasons"
+   ],
    "main_home_not_answered": [],
+   "medicare_tax_limit_while_married": [
+    "amount"
+   ],
+   "medicare_tax_limit_while_married_same_tax": [],
    "new_york_insurance_not_deducted": [
     "amount",
     "box",
     "document_id"
    ],
    "newer_paystub_exists": [
-    "documents"
+    "documents",
+    "pay_days"
    ],
    "niit_state_tax_not_deducted": [],
    "no_net_gain": [],
+   "not_a_dependent": [
+    "person",
+    "question"
+   ],
    "one_employer_withheld_too_much_social_security": [
     "document_id"
    ],
@@ -276,8 +398,10 @@
    "payer_form_fits_now": [],
    "payer_treated_as_us_person": [],
    "projected_from_paystub": [
-    "documents"
+    "documents",
+    "pay_days"
    ],
+   "roth_ira_changes_nothing": [],
    "sales_tax_not_considered": [],
    "schedule_eic_needed": [],
    "schedule_oi_open": [
@@ -290,12 +414,30 @@
     "document_id"
    ],
    "school_details_needed": [],
+   "school_not_eligible": [
+    "person"
+   ],
    "social_security_withheld_while_exempt": [],
+   "spouse_age_as_head_of_household": [
+    "amount"
+   ],
    "spouse_must_itemize_too": [],
+   "spouse_treaty_not_checked": [],
+   "standard_deduction_while_married": [
+    "amount"
+   ],
+   "state_refund_not_taxed": [],
    "state_tax_on_exempt_wages_left_out": [],
+   "student_loan_interest_needs_a_joint_return": [
+    "amount"
+   ],
    "student_loan_interest_not_allowed": [],
    "student_loan_interest_not_for_a_dependent": [],
    "student_loan_interest_not_on_separate_return": [],
+   "student_loan_of_another": [],
+   "student_needs_a_number": [
+    "person"
+   ],
    "student_needs_a_work_number": [
     "person"
    ],
@@ -317,6 +459,7 @@
    "treaty_student_work_is_your_position": [],
    "treaty_teacher_not_checked": [],
    "underpayment_penalty_not_figured": [],
+   "unmarried_by_law_on_separate_return": [],
    "vehicle_number_needed": [],
    "voluntary_plan_not_deducted": [
     "amount",
@@ -351,6 +494,8 @@
    "first_year_choice_not_recorded": [],
    "first_year_choice_too_early": [],
    "head_of_household_nonresident": [],
+   "joint_choice_closed": [],
+   "joint_choice_not_settled": [],
    "joint_return_of_two_nonresidents": [],
    "joint_return_without_statement": [],
    "married_filed_single": [],
@@ -382,6 +527,9 @@
    "return_lower": []
   },
   "dochint": {
+   "foreign_pay_on_return": [
+    "amount"
+   ],
    "no_document_entered": [],
    "one_document_left_out": [
     "documents"
@@ -457,11 +605,21 @@
     "filed"
    ],
    "follows": [],
+   "foreign_pay_left_out": [
+    "amount",
+    "questions"
+   ],
    "itemized_deduction_larger": [
     "expected",
     "standard"
    ],
    "itemized_on_return": [],
+   "itemized_over_state_tax_limit": [
+    "expected",
+    "half",
+    "itemized",
+    "limit"
+   ],
    "line_left_out": [
     "about",
     "amount",
@@ -658,11 +816,30 @@
    "refund_claim": [
     "counted_from"
    ],
+   "refund_claim_1099": [],
+   "refund_claim_joint": [
+    "counted_from"
+   ],
    "refund_claim_payment": [
     "counted_from"
    ],
    "refund_claim_prepaid": [],
    "return_due": []
+  },
+  "deadline.later": {
+   "abroad": [],
+   "abroad_left": [],
+   "abroad_letter": [],
+   "abroad_residency": [],
+   "disaster": [],
+   "disaster_payment": [],
+   "extension": [],
+   "form_2350": [],
+   "nonresident": [],
+   "other_form": [],
+   "together": [],
+   "wages": [],
+   "weekend": []
   },
   "total": {
    "in_the_irs_favour": [],
@@ -685,6 +862,7 @@
    "claim_limited": [
     "limit"
    ],
+   "claim_may_be_late": [],
    "claim_time_passed": [],
    "extension_payment_added": [
     "amount"
@@ -760,7 +938,10 @@
    "persons_choice": []
   },
   "unable": {
+   "abroad_not_counted": [],
+   "abroad_unknown": [],
    "adjusted_figures_missing": [],
+   "disaster_unknown": [],
    "document_kind_not_compared": [
     "document_id",
     "document_kind"
@@ -789,6 +970,10 @@
    "filed_return_not_read": [],
    "filing_status_unknown": [],
    "first_year_choice_late": [
+    "due",
+    "filed_on"
+   ],
+   "first_year_choice_may_be_late": [
     "due",
     "filed_on"
    ],
@@ -1044,11 +1229,13 @@
   "state_tax_on_taxed_wages",
   "times_rate",
   "period_share",
+  "no_standard_deduction",
   "count",
   "smaller_of",
   "larger_of",
   "state_tax_limit_reduced",
   "capital_gain_worksheet",
+  "stock_pay",
   "capital_loss_limit",
   "itemized_deductions",
   "mortgage_insurance_phaseout",
@@ -1059,6 +1246,7 @@
   "care_credit_rate",
   "credit_limit",
   "federal_public_benefit",
+  "own_share",
   "not_due",
   "not_taxed"
  ],
@@ -1077,6 +1265,12 @@
   },
   {
    "id": "aotc_claimed_four_years",
+   "control": "yes_no",
+   "options": [],
+   "stored": true
+  },
+  {
+   "id": "apart_last_six_months",
    "control": "yes_no",
    "options": [],
    "stored": true
@@ -1136,6 +1330,12 @@
    "stored": true
   },
   {
+   "id": "care_paid_to_family",
+   "control": "money",
+   "options": [],
+   "stored": true
+  },
+  {
    "id": "charity_not_cash",
    "control": "money",
    "options": [],
@@ -1190,6 +1390,12 @@
    "stored": true
   },
   {
+   "id": "country_of_citizenship",
+   "control": "country",
+   "options": [],
+   "stored": true
+  },
+  {
    "id": "credits_disallowed_before",
    "control": "yes_no",
    "options": [],
@@ -1200,12 +1406,6 @@
    "control": "yes_no",
    "options": [],
    "stored": true
-  },
-  {
-   "id": "dividend_boxes",
-   "control": "words",
-   "options": [],
-   "stored": false
   },
   {
    "id": "dividends_from_us_companies",
@@ -1220,8 +1420,26 @@
    "stored": true
   },
   {
+   "id": "earlier_joint_choice",
+   "control": "choice",
+   "options": [
+    "none",
+    "g_in_force",
+    "g_ended",
+    "h_used",
+    "g_ended_and_h_used"
+   ],
+   "stored": true
+  },
+  {
    "id": "earned_over_half_support",
    "control": "yes_no",
+   "options": [],
+   "stored": true
+  },
+  {
+   "id": "education_books",
+   "control": "money",
    "options": [],
    "stored": true
   },
@@ -1244,10 +1462,16 @@
    "stored": true
   },
   {
-   "id": "employer_stock_sales",
-   "control": "words",
+   "id": "eic_other_has_to_file",
+   "control": "yes_no",
    "options": [],
-   "stored": false
+   "stored": true
+  },
+  {
+   "id": "eligible_school",
+   "control": "yes_no",
+   "options": [],
+   "stored": true
   },
   {
    "id": "estimated_payments",
@@ -1319,6 +1543,24 @@
    "stored": true
   },
   {
+   "id": "foreign_pay",
+   "control": "money",
+   "options": [],
+   "stored": true
+  },
+  {
+   "id": "foreign_pay_for_us_work",
+   "control": "yes_no",
+   "options": [],
+   "stored": true
+  },
+  {
+   "id": "foreign_pay_taxed",
+   "control": "yes_no",
+   "options": [],
+   "stored": true
+  },
+  {
    "id": "foreign_shares_held_16_days",
    "control": "yes_no",
    "options": [],
@@ -1370,6 +1612,18 @@
    "stored": true
   },
   {
+   "id": "home_country",
+   "control": "choice",
+   "options": [
+    "canada",
+    "mexico",
+    "korea",
+    "india",
+    "other"
+   ],
+   "stored": true
+  },
+  {
    "id": "hsa",
    "control": "money",
    "options": [],
@@ -1380,6 +1634,12 @@
    "control": "words",
    "options": [],
    "stored": false
+  },
+  {
+   "id": "income_under_limit",
+   "control": "yes_no",
+   "options": [],
+   "stored": true
   },
   {
    "id": "interest_adjustments",
@@ -1394,10 +1654,22 @@
    "stored": true
   },
   {
-   "id": "ira_basis",
-   "control": "words",
+   "id": "investment_tax_owed_before",
+   "control": "yes_no",
    "options": [],
-   "stored": false
+   "stored": true
+  },
+  {
+   "id": "investment_tax_together",
+   "control": "yes_no",
+   "options": [],
+   "stored": true
+  },
+  {
+   "id": "investment_tax_together_before",
+   "control": "yes_no",
+   "options": [],
+   "stored": true
   },
   {
    "id": "itemizable_items",
@@ -1420,6 +1692,12 @@
    "stored": true
   },
   {
+   "id": "itemized_refund_year",
+   "control": "yes_no",
+   "options": [],
+   "stored": true
+  },
+  {
    "id": "job_goes_on",
    "control": "yes_no",
    "options": [],
@@ -1432,8 +1710,35 @@
    "stored": true
   },
   {
+   "id": "joint_choice",
+   "control": "choice",
+   "options": [
+    "choose",
+    "do_not_choose"
+   ],
+   "stored": true
+  },
+  {
+   "id": "joint_return",
+   "control": "yes_no",
+   "options": [],
+   "stored": true
+  },
+  {
+   "id": "joint_return_was_open",
+   "control": "yes_no",
+   "options": [],
+   "stored": true
+  },
+  {
    "id": "last_pay_day",
    "control": "date",
+   "options": [],
+   "stored": true
+  },
+  {
+   "id": "lived_all_year",
+   "control": "yes_no",
    "options": [],
    "stored": true
   },
@@ -1445,6 +1750,12 @@
   },
   {
    "id": "lived_with_you_in_us",
+   "control": "yes_no",
+   "options": [],
+   "stored": true
+  },
+  {
+   "id": "loan_in_own_name",
    "control": "yes_no",
    "options": [],
    "stored": true
@@ -1476,6 +1787,18 @@
   {
    "id": "mortgage_insurance_premiums",
    "control": "money",
+   "options": [],
+   "stored": true
+  },
+  {
+   "id": "mortgage_within_separate_limit",
+   "control": "yes_no",
+   "options": [],
+   "stored": true
+  },
+  {
+   "id": "multiple_support",
+   "control": "yes_no",
    "options": [],
    "stored": true
   },
@@ -1528,6 +1851,12 @@
    "stored": true
   },
   {
+   "id": "other_foreign_income",
+   "control": "yes_no",
+   "options": [],
+   "stored": true
+  },
+  {
    "id": "other_items",
    "control": "items",
    "options": [
@@ -1552,6 +1881,9 @@
     "inmate_wages",
     "clergy_or_church_wages",
     "medicaid_waiver_payments",
+    "property_sale",
+    "registered_partner",
+    "gift_from_abroad",
     "other_income",
     "capital_loss_carryover",
     "overtime_pay",
@@ -1560,6 +1892,7 @@
     "student_loan_interest",
     "educator_expenses",
     "ira_contribution",
+    "roth_ira_contribution",
     "hsa_contribution",
     "military_or_performer_expenses",
     "casualty_or_disaster_loss",
@@ -1585,6 +1918,18 @@
    "stored": true
   },
   {
+   "id": "paid_home_cost",
+   "control": "yes_no",
+   "options": [],
+   "stored": true
+  },
+  {
+   "id": "paid_most_support",
+   "control": "yes_no",
+   "options": [],
+   "stored": true
+  },
+  {
    "id": "parent_alive",
    "control": "yes_no",
    "options": [],
@@ -1605,6 +1950,12 @@
   },
   {
    "id": "permanently_disabled",
+   "control": "yes_no",
+   "options": [],
+   "stored": true
+  },
+  {
+   "id": "placed_by_agency",
    "control": "yes_no",
    "options": [],
    "stored": true
@@ -1639,9 +1990,16 @@
     "niece_or_nephew",
     "parent",
     "grandparent",
-    "other_relative",
+    "aunt_uncle_or_in_law",
+    "distant_relative",
     "other"
    ],
+   "stored": true
+  },
+  {
+   "id": "released_to_other_parent",
+   "control": "yes_no",
+   "options": [],
    "stored": true
   },
   {
@@ -1695,6 +2053,18 @@
    "stored": true
   },
   {
+   "id": "sold_employer_stock",
+   "control": "yes_no",
+   "options": [],
+   "stored": true
+  },
+  {
+   "id": "spouse_died_on",
+   "control": "date",
+   "options": [],
+   "stored": true
+  },
+  {
    "id": "spouse_itemizes",
    "control": "yes_no",
    "options": [],
@@ -1713,6 +2083,12 @@
    "stored": true
   },
   {
+   "id": "stock_pay_not_in_cost",
+   "control": "money",
+   "options": [],
+   "stored": true
+  },
+  {
    "id": "student_arrival_in_time",
    "control": "yes_no",
    "options": [],
@@ -1721,6 +2097,12 @@
   {
    "id": "student_wages_on_w2",
    "control": "money",
+   "options": [],
+   "stored": true
+  },
+  {
+   "id": "supports_self",
+   "control": "yes_no",
    "options": [],
    "stored": true
   },
@@ -1758,6 +2140,12 @@
     "claim",
     "do_not_claim"
    ],
+   "stored": true
+  },
+  {
+   "id": "treaty_residence_abroad",
+   "control": "yes_no",
+   "options": [],
    "stored": true
   },
   {
@@ -1800,6 +2188,16 @@
    "stored": true
   },
   {
+   "id": "who_comes_first",
+   "control": "choice",
+   "options": [
+    "other_parent_first",
+    "relative_first",
+    "neither"
+   ],
+   "stored": true
+  },
+  {
    "id": "worked_outside_us",
    "control": "yes_no",
    "options": [],
@@ -1828,6 +2226,9 @@
   "inmate_wages",
   "clergy_or_church_wages",
   "medicaid_waiver_payments",
+  "property_sale",
+  "registered_partner",
+  "gift_from_abroad",
   "other_income",
   "capital_loss_carryover",
   "overtime_pay",
@@ -1836,6 +2237,7 @@
   "student_loan_interest",
   "educator_expenses",
   "ira_contribution",
+  "roth_ira_contribution",
   "hsa_contribution",
   "military_or_performer_expenses",
   "casualty_or_disaster_loss",
@@ -2042,6 +2444,10 @@
   "f8960": [
    "8",
    "17"
+  ],
+  "f8995": [
+   "6",
+   "15"
   ],
   "f8843": []
  },
@@ -2800,6 +3206,29 @@
    "19c",
    "20",
    "21"
+  ],
+  "f8995": [
+   "1.i.c",
+   "1.ii.c",
+   "1.iii.c",
+   "1.iv.c",
+   "1.v.c",
+   "2",
+   "3",
+   "4",
+   "5",
+   "6",
+   "7",
+   "8",
+   "9",
+   "10",
+   "11",
+   "12",
+   "13",
+   "14",
+   "15",
+   "16",
+   "17"
   ],
   "f8843": [],
   "f2441": [
@@ -3750,6 +4179,31 @@
    "20",
    "21"
   ],
+  "f8995": [
+   "1.i.c",
+   "1.ii.c",
+   "1.iii.c",
+   "1.iv.c",
+   "1.v.c",
+   "2",
+   "3",
+   "4",
+   "5",
+   "6",
+   "7",
+   "8",
+   "9",
+   "10",
+   "11",
+   "12",
+   "13",
+   "14",
+   "15",
+   "16",
+   "17",
+   "18",
+   "19"
+  ],
   "f8843": [],
   "f2441": [
    "care_provider_1.amount_paid",
@@ -3840,6 +4294,10 @@
    "schedule_1a": [
     "13b",
     "13a"
+   ],
+   "business_income": [
+    "13a",
+    "13b"
    ],
    "child_credit_income": [
     "11a",
@@ -4072,6 +4530,7 @@
   "f8949",
   "f8959",
   "f8960",
+  "f8995",
   "f8843",
   "f2441",
   "f8863",
@@ -4126,6 +4585,8 @@
   "documents"
  ],
  "question_notes": [
+  "for_the_comparison",
+  "head_of_household_not_open",
   "joint_return_needs_choice",
   "joint_return_not_open",
   "used_on_return"
@@ -4133,6 +4594,7 @@
  "about": [
   "additional_child_tax_credit",
   "additional_medicare_tax",
+  "business_income_deduction",
   "care_credit",
   "earned_income_credit",
   "education_credit",
@@ -4166,8 +4628,11 @@
   "1098-T",
   "1099-B",
   "1099-DIV",
+  "1099-G",
   "1099-INT",
   "1099-MISC",
+  "3922",
+  "5498",
   "W-2",
   "paystub"
  ],

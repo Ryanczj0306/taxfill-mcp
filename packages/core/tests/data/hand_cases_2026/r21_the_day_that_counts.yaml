@@ -60,13 +60,13 @@ doubts:
 - '"Files" is not explained further (day of mailing or of receipt).'
 - An estimate made before the filing day can only speak of the status of today.
 - Interest and penalties on the old debt are left out.
-- The returns of February 10, 2027 are filed before the regulation takes effect (60 days after publication, February 21,
+- The returns of February 10, 2027 are filed before the regulation takes effect (February 22,
   2027). Paragraph (g) goes by the tax year, and the draft forms make no difference, so they are treated like later ones.
 must_not_be:
 - a status read from an earlier year or from December 31
 basis:
   final:
-  - T.D. 10064 (FR Doc. 2026-26208), 26 CFR 1.32-4(d), (e), (f) Examples 1 to 5 (td.pdf pp. 78-80) and preamble pp. 36-37,
+  - T.D. 10064 (FR Doc. 2026-26208), 26 CFR 1.32-4(d), (e), (f) Examples 1 to 5 (pp. 78-80 as filed for public inspection) and preamble pp. 36-37,
     41
   draft:
   - Schedule 3-A (Form 1040) (2026), DRAFT created 6/24/26

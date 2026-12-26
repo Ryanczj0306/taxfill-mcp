@@ -74,6 +74,7 @@
 # across columns A and B, so no single column equals f1040.11 unconditionally;
 # the federal-AGI link is therefore declared on the Yourself/Joint column
 # (5_b == f1040.11), which holds for filing statuses 1/3/4.
+# For status 2 the table in taxfill_core/cross_form.py adds column A (5.a).
 form: "740"
 jurisdiction: states/ky
 tax_year: 2023

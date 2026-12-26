@@ -14,9 +14,14 @@ amended: a difference has a direction and a rule, whoever it favours. The filed 
 How a difference is explained (:class:`_Trace`): the filed amounts are put through the same steps as the computed ones.
 A line that is what its own inputs make it follows from them; a line that is not is a cause of its own.
 
+A day depends on facts that can be open (:class:`_Calendar`). It is shown for the reading that makes it earliest, with what
+would make it later, and is called over only when it is over in every reading.
+
 Read 2026-12-22: Pub. 17 (2025) p. 18, Amended Returns and Claims for Refund; Instructions for Form 1040-X (Rev.
 December 2025) p. 3, When To File; IRC 6511(a) and (b)(2), 6513(a) to (c); Pub. 519 (2025) pp. 61-62; Instructions for
-Form 1040 (2025) pp. 23-26 and 39; Instructions for Form 1040-NR (2025) pp. 17, 19 and 22; Form 1042-S (2025)."""
+Form 1040 (2025) pp. 23-26 and 39; Instructions for Form 1040-NR (2025) pp. 17, 19 and 22; Form 1042-S (2025).
+Read 2026-12-24, for the days: IRC 6072(a) and (c), 6513(b), 7503 and 7508A(a) and (f); 26 CFR 1.6072-1(c), 1.6081-4,
+1.6081-5 and 301.7508A-1; Pub. 519 (2025) pp. 48-51; Pub. 54 (12-2025) p. 6; IRM 20.2.5.5, 25.6.1.5 and 25.6.1.8.5."""
 from __future__ import annotations
 
 import copy
@@ -27,20 +32,23 @@ from collections.abc import Callable, Iterable, Mapping
 from datetime import date, timedelta
 from decimal import Decimal
 from fractions import Fraction
-from typing import Any, Literal
+from typing import Any, Literal, NamedTuple
 
 from pydantic import BaseModel, ConfigDict, Field
 
 from taxfill_core import calc
 from taxfill_core.calc import fica_principal_status, irs_round
-from taxfill_core.compute import nonresident, residence
+from taxfill_core.compute import joint_choice, nonresident, residence
 from taxfill_core.compute.engine import compute_return, law, money
 from taxfill_core.compute.facts import CHOICE, facts_from_workspace, without_choice
+from taxfill_core.compute.household import why_married
+from taxfill_core.compute.joint_choice import Sent
 from taxfill_core.compute.models import (
     STATUS_OF_BOX,
     ComputedReturn,
     FactDocument,
     FilingStatus,
+    JointChoice,
     Line,
     OutOfScope,
     Outcome,
@@ -61,7 +69,6 @@ from taxfill_core.extract import DOC_SPECS
 from taxfill_core.file_and_pay import _plus_years, _refund_window_anchor, _refund_window_expiry
 from taxfill_core.form_1040x import form_1040x
 from taxfill_core.form_1040x_nr import amend_1040nr
-from taxfill_core.intake import _married_for_year  # private in core: who counts as married for the year
 from taxfill_core.knowledge import Citation
 from taxfill_core.presence import counted_to
 from taxfill_core.read_return import COUNT_LINES, KEY_LINES, PARENTHESES_LINES, FiledForm, FiledReturn
@@ -75,11 +82,11 @@ from taxfill_core.workspace import Workspace
 
 __all__ = [
     "AMENDMENT_CODES", "CHECKUP_PROBLEMS", "CHOICE_CLOSED", "CONNECTION_CODES", "DEADLINE_CODES", "DOCUMENT_CHECKS", "DOCUMENT_CODES", "DOCUMENT_HINTS", "FICA_CODES", "FICA_CONDITIONS",
-    "FICA_NOT_CHECKED", "FICA_REPAID", "FICA_ROUTE", "FORM_CODES", "FORM_CONDITIONS", "NOT_COMPARED_CODES", "REASON_CODES", "TOTAL_CODES", "TOTAL_NOTES", "UNABLE_CODES",
-    "AmendmentDraft", "ArithmeticCheck", "Checkup", "CheckupFacts", "Deadline", "DocumentCheck", "FicaCheck", "FicaFinding", "FicaPart",
-    "FilingHistory", "FormCheck", "IrsAdjusted", "LineDiff", "NotCompared", "Reason", "ReturnTotals", "TaxPayment", "Totals", "Unable",
+    "FICA_NOT_CHECKED", "FICA_REPAID", "FICA_ROUTE", "FORM_CODES", "FORM_CONDITIONS", "LATER_CODES", "NOT_COMPARED_CODES", "REASON_CODES", "TOTAL_CODES", "TOTAL_NOTES", "UNABLE_CODES",
+    "AmendmentDraft", "ArithmeticCheck", "Checkup", "CheckupFacts", "Deadline", "DocumentCheck", "DueDays", "FicaCheck", "FicaFinding", "FicaPart",
+    "FilingHistory", "FormCheck", "IrsAdjusted", "Later", "LineDiff", "NotCompared", "Reason", "ReturnTotals", "TaxPayment", "Totals", "Unable",
     "WithTreaty",
-    "amendment_draft", "checkup", "checkup_facts", "claims_on", "known_facts",
+    "amendment_draft", "checkup", "checkup_facts", "claims_on", "due_days", "known_facts", "left_after", "return_sent",
 ]
 
 # ── codes ────────────────────────────────────────────────────────────────────
@@ -99,6 +106,8 @@ FORM_CODES = frozenset({
 })
 FORM_CONDITIONS = frozenset({
     "joint_return_without_statement",   # a spouse was no resident all year, and the return had no section 6013 statement
+    "joint_choice_closed",              # such a choice was used or ended before, or the spouse died: FormCheck.joint_reasons
+    "joint_choice_not_settled",         # it takes a First-Year Choice that was not made in time: joint_choice.REASONS
     "joint_return_of_two_nonresidents",  # neither spouse was a citizen or resident: no choice opens a joint return
     # Form 1040 fits a nonresident only with the First-Year Choice, made on it (residence.choice_sent)
     "first_year_choice_not_recorded",   # nobody has said that this return made it
@@ -131,6 +140,7 @@ DOCUMENT_HINTS = frozenset({
     "one_document_left_out",    # params: documents, each of which alone explains the difference
     "one_document_twice",       # params: documents
     "other_box_used",           # params: boxes; the line is the total of these boxes instead
+    "foreign_pay_on_return",    # params: amount; the line has just this more, the pay for work abroad that was entered as an answer
     "no_document_entered",
 })
 REASON_CODES = frozenset({
@@ -139,6 +149,7 @@ REASON_CODES = frozenset({
     *DOCUMENT_HINTS,            # beside documents_differ
     "rounding",                 # within the rounding of each document
     "answers_differ",           # params: questions
+    "foreign_pay_left_out",     # params: amount, questions; pay for work abroad, which a return by the choice of a couple has too
     "not_in_facts",             # an amount on the return that no document and no answer explains
     "not_taxed_here",           # params: documents, boxes; entered income that this form does not tax
     "belongs_on_form",          # params: documents, boxes, form, lines; entered income that goes there instead
@@ -146,7 +157,7 @@ REASON_CODES = frozenset({
     "state_tax_limit",          # params: limit; Schedule A line 5e (Form 1040-NR: 1b) is the smaller of the line before and that
     "state_tax_limit_old",      # params: limit, old; the return has the limit of the years up to 2024
     "state_tax_limit_reduced",  # params: limit = full - percent of (income - threshold), not below lowest, and with half
-                                # (a separate return) half of that; also over = income - threshold and cut = percent of it
+                                # (a married person without a joint return) half of that; also over = income - threshold and cut = percent of it
     "no_standard_deduction_split_year",
     "no_standard_deduction_nonresident",
     "arithmetic",               # params: expected, relation; the return's own lines do not add up to it
@@ -160,6 +171,7 @@ REASON_CODES = frozenset({
     "tax_lookup_differs",       # params: expected
     "age_or_blindness",         # the standard deduction with another number of those boxes; params: expected
     "itemized_on_return",
+    "itemized_over_state_tax_limit",    # params: limit, itemized (with the limit), expected (the standard deduction), and half
     "standard_deduction_larger",    # params: itemized, expected; the return itemizes less than the standard deduction
     "itemized_deduction_larger",    # params: standard, expected; the other way round
     "standard_deduction_differs",
@@ -242,11 +254,31 @@ DEADLINE_CODES = frozenset({
     "return_due",
     "extended_due",             # only with an extension
     "filed_on_time",            # params: filed_on; instead of these two, with the last day that was open
-    "refund_claim",             # three years from filing. This and the next two only while something can be claimed
+    "refund_claim",             # three years from filing. This and the next three only while something can be claimed
+    "refund_claim_joint",       # instead of it for a joint return in place of a separate one: three years from the day it was due
     "refund_claim_prepaid",     # a late return: withholding and estimated tax drop out of reach earlier
+    "refund_claim_1099",        # a return that was due in June: tax withheld on Forms 1099 still counts as paid in April
     "refund_claim_payment",     # two years from a payment, when that is later; amount_limit
     "fica_claim",
-    "interest_from",            # only while tax is open: interest runs from the due date
+    "interest_from",            # only while tax is open: interest runs from the 15th, also where that was a weekend
+})
+LATER_CODES = frozenset({       # Deadline.later: what is not known, or no text settles, and would make the day a later one
+    "nonresident",              # residency is open, and a nonresident without wages under withholding was due in June
+    "wages",                    # a nonresident, and lines 1a and 25a are not known
+    "other_form",               # a nonresident without such wages who sent Form 1040. The law ties the day in June to the
+                                # person, and no text names the day of a return on the wrong form
+    "extension",                # Form 4868
+    "abroad",                   # the two months for citizens and residents who live and work abroad
+    "abroad_residency",         # lived abroad, and whether the person was a resident is open
+    "abroad_left",              # lived abroad and was a resident by days alone: whether that still counts in April of the
+                                # next year, after leaving for good, no text says
+    "abroad_letter",            # Form 4868, and two more months that the IRS was asked for by letter from abroad
+    "form_2350",                # the longer extension for people abroad. Later.until is None: its approval names the day
+    "disaster",                 # the IRS gave the place more time. Later.until is None: its notice names the day
+    "disaster_payment",         # that notice can be about the return alone, or about the tax due on April 15 as well
+    "weekend",                  # the end of the three years for tax withheld or prepaid falls on one. IRC 7503 moves it, and
+                                # the IRS says so for a late return, not for an amended one
+    "together",                 # more than one of these is true
 })
 TOTAL_CODES = frozenset({"no_difference", "in_your_favour", "in_the_irs_favour"})
 TOTAL_NOTES = frozenset({
@@ -264,6 +296,7 @@ TOTAL_NOTES = frozenset({
     "already_amended",          # the same, by the person's own Form 1040-X
     "claim_time_passed",        # the difference is in the person's favour, and no claim can bring it back any more
     "claim_limited",            # params: limit, the most a claim can still bring back, and less than there is
+    "claim_may_be_late",        # by the earliest of the days it could bring back less than that, and not by every one
     "treaty_claim_left_out",    # the return uses a tax treaty, the new figures do not, and nobody has decided about it
     "only_a_reading",           # all of the difference comes from _OPEN_STATE_TAX: nobody owes it for sure
     # The new figures and the return are not of the same people. That is a comparison, and nobody owes or gets the rest of it.
@@ -308,9 +341,13 @@ UNABLE_CODES = frozenset({
     "filing_status_unknown",
     "fica_not_settled",                 # residency is open
     "fica_spouse_not_checked",          # params: document_id
-    "filed_date_unknown", "filed_date_impossible", "extension_unknown", "due_date_depends_on_wages",
+    "filed_date_unknown", "filed_date_impossible", "due_date_depends_on_wages",
+    # A return sent after its last day by what is known: what else can have given it more time.
+    "extension_unknown", "abroad_unknown", "disaster_unknown",
+    "abroad_not_counted",               # the person lived abroad and was a nonresident: no two months more
     "filed_just_after_due",             # params: filed_on, due; the day it was sent counts, not the day it was accepted
     "first_year_choice_late",           # params: filed_on, due; the choice was made on a return sent after its last day
+    "first_year_choice_may_be_late",    # the same, and one of those that are open could still have given it more time
     "totals_not_read",                  # params: lines
     "payment_with_return_unknown", "refund_received_unknown", "refund_difference_unexplained",
     "refund_offset_unclear",            # part went to another debt, and the refund was changed too: of which amount?
@@ -389,6 +426,33 @@ _CITE_SINGLE = Citation(
 _CITE_HOUSEHOLD = Citation(
     source='IRS Pub. 519 (2025), ch. 5, Head of household, p. 37: "You cannot file as head of household if you are a nonresident '
            'alien at any time during the tax year"', url=_P519)
+_CITE_JUNE = Citation(
+    source='IRC 6072(c) and 26 CFR 1.6072-1(c): June 15 for "nonresident alien individuals (other than those whose wages are '
+           'subject to withholding under chapter 24)"; Instructions for Form 1040-NR (2025), When To File, p. 12; IRS Pub. 519 '
+           '(2025), ch. 7, pp. 48-51', url="https://uscode.house.gov/us/usc/t26/s6072/")
+_CITE_ABROAD = Citation(
+    source='26 CFR 1.6081-5, two more months abroad: for "United States citizens or residents whose tax homes and abodes, in a real '
+           'and substantial sense, are outside the United States and Puerto Rico", with a statement attached to the return ((a)(5) '
+           'and (b)); IRS Pub. 54 (12-2025), ch. 1, p. 6: "If you file a joint return, either you or your spouse can qualify"',
+    url="https://www.ecfr.gov/current/title-26/section-1.6081-5")
+_CITE_ABROAD_LONGER = Citation(
+    source='IRS Pub. 54 (12-2025), ch. 1, p. 6: "In addition to the 6-month extension, taxpayers who are out of the country can '
+           'request a discretionary 2-month additional extension of time to file their income tax return (to December 15 for '
+           'calendar-year taxpayers)", by letter, and "Extension of time to meet residency tests", with Form 2350; IRC 6081(a)',
+    url="https://www.irs.gov/pub/irs-prior/p54--2025.pdf")
+# IRC 7508A(f) is for claims made after December 26, 2025, which is every claim still to come. Before, a postponement did not
+# move the look-back (26 CFR 301.7508A-1(b)(4)) but for 2019 and 2020 (Notice 2023-21, which _refund_window_anchor has).
+_CITE_DISASTER = Citation(
+    source="IRS, Tax relief in disaster situations: the places and the new days; IRC 7508A(a) and (f), as added by Public Law "
+           '119-64, section 2(a): the time is "treated as an extension of time for filing" for the limit on a refund',
+    url="https://www.irs.gov/newsroom/tax-relief-in-disaster-situations")
+_CITE_1099 = Citation(
+    source='IRC 6513(b)(1): tax withheld under chapter 24, backup withholding among it (section 3406), counts as paid "on the 15th '
+           'day of the fourth month following the close of his taxable year"; IRC 6511(b)(2)(A)',
+    url="https://uscode.house.gov/us/usc/t26/s6513/")
+_CITE_WEEKEND = Citation(
+    source='IRC 7503; IRM 25.6.1.8.5, on a late return: "A postmark date is extended to the next business day if the normal RSED '
+           'falls on a weekend or holiday"', url="https://www.irs.gov/irm/part25/irm_25-006-001r")
 _CITE_INTEREST = Citation(
     source='IRS Pub. 17 (2025), ch. 1, p. 16: "Interest is charged on tax you don\'t pay by the due date of your return. '
            'Interest is charged even if you get an extension of time for filing."',
@@ -407,6 +471,18 @@ _CITE_CORRECT = Citation(
 _CITE_WINDOW = Citation(
     source="Instructions for Form 1040-X (Rev. December 2025), When To File, p. 3; IRC 6511(a) and (b)(2), 6513(a) and "
            "(b), 7503", url="https://www.irs.gov/pub/irs-pdf/i1040x.pdf")
+_CITE_JOINT_AFTER = Citation(
+    source='IRC 6013(b)(2)(A): no joint return in place of a separate one "after the expiration of 3 years from the last date '
+           'prescribed by law for filing the return for such taxable year (determined without regard to any extension of time granted '
+           'to either spouse)"; (b)(3)(B) for the claim', url="https://uscode.house.gov/us/usc/t26/s6013/")
+_CITE_NEVER_FILED = Citation(
+    source='IRS Pub. 17 (2025), ch. 1, p. 11: "you must generally file within 3 years from the date the return was due (including '
+           'extensions) to get that refund"; IRM 25.6.1.8.5: "A postmark date is extended to the next business day if the normal '
+           'RSED falls on a weekend or holiday"', url="https://www.irs.gov/pub/irs-prior/p17--2025.pdf")
+_CITE_NEXT_DAY = Citation(
+    source="Rev. Rul. 2003-41, I.R.B. 2003-17, pp. 814-816, and IR-2022-66: a claim whose own last day is a Saturday, Sunday or "
+           "legal holiday is in time on the next business day; a due date that a weekend moved adds no days",
+    url="https://www.irs.gov/pub/irs-irbs/irb03-17.pdf")
 _CITE_FICA_WINDOW = Citation(
     source="IRC 6511(a) and 6513(c): Social Security and Medicare tax of a year, returned and paid before April 15 of "
            "the next year, counts as returned and paid on that April 15",
@@ -439,8 +515,10 @@ class CheckupFacts(_Model):
     jobs: list[Period] = Field(default_factory=list)
     spouse: Literal["resident", "dual_status", "nonresident"] | None = Field(
         default=None, description="The spouse's own residency, without any choice; None: not married, or not known.")
+    spouse_us_person: bool | None = Field(default=None, description="The spouse is a citizen or has a green card. None: not known.")
     choice_continues: bool = Field(
         default=False, description="An earlier year's choice to treat both spouses as residents matters in this year.")
+    joint: JointChoice | None = Field(default=None, description="As in FactsResult, after the return that was sent.")
     first_year_choice: Literal["make", "do_not_make"] | None = Field(
         default=None, description="As recorded, as far as the return that was sent leaves it open; also while a question "
                                   "keeps ``facts`` empty.")
@@ -448,6 +526,8 @@ class CheckupFacts(_Model):
     choice_sent: residence.FirstYearChoice | None = Field(
         default=None, description="What the return that was sent did about it; None: not known, or no such choice.")
     offered: list[str] = Field(default_factory=list, description="As in FactsResult.")
+    open_statuses: list[str] = Field(default_factory=list, description="``statuses`` of FactsResult.")
+    status_rests_on: dict[str, list[str]] = Field(default_factory=dict, description="As in FactsResult.")
 
 
 class TaxPayment(_Model):
@@ -493,8 +573,12 @@ class FilingHistory(_Model):
     filed_on: date | None = None
     extended: bool | None = Field(default=None, description="An extension of time to file was in effect.")
     abroad: bool | None = Field(
-        default=None, description="A U.S. citizen or resident who on April 15 lived, and had the main place of work, outside the "
-                                  "United States and Puerto Rico: two more months to file, without asking (26 CFR 1.6081-5).")
+        default=None, description="The person, or one of a couple on a joint return, lived and had the main place of work outside "
+                                  "the United States and Puerto Rico on April 15: two more months to file, without asking, for a "
+                                  "citizen or resident (26 CFR 1.6081-5).")
+    disaster: bool | None = Field(
+        default=None, description="Because of a disaster, the IRS gave the place where the person lives more time for this return.")
+    disaster_until: date | None = Field(default=None, description="The day it gave.")
     payments: list[TaxPayment] | None = None
     refund_received: int | None = Field(default=None, ge=0, description="Without interest; 0 when none came.")
     refund_difference: Literal["treasury_offset", "not_yet_issued"] | None = None
@@ -528,6 +612,8 @@ class FormCheck(_Model):
     conditions: list[str] = Field(default_factory=list)
     filed_status: FilingStatus | None = None
     expected_status: FilingStatus | None = Field(default=None, description="None: the facts are not complete.")
+    status_answers: list[str] = Field(
+        default_factory=list, description="With other_filing_status: the answers that keep out the status on the return.")
     problems: list[Problem] = Field(default_factory=list)
     statement: bool = Field(default=False, description="Whether the section 6013 statement was with the return decides here.")
     test_met_on: date | None = Field(default=None, description="No return with the First-Year Choice before this day.")
@@ -535,7 +621,11 @@ class FormCheck(_Model):
                                                                  "nonresident sent.")
     joint_choice_until: date | None = Field(
         default=None, description="With joint_return_without_statement: until then the couple can, in general, still make the "
-                                  "choice on an amended joint return. None: the day the return was sent is not known.")
+                                  "choice on an amended joint return. Never moved from a weekend: 26 CFR 301.7503-1(a) may move it, "
+                                  "and the earlier day is the safe one. None: the day the return was sent is not known.")
+    joint_reasons: list[str] = Field(default_factory=list, description="Why no choice is open: joint_choice.REASONS.")
+    by_choice: Literal["g", "h"] | None = Field(
+        default=None, description="The new figures treat both as residents all year: IRC 6013(g) or (h).")
     education_credit: int | None = Field(default=None, description="With education_credit_not_open: line 29 of the filed "
                                                                    "Form 1040 and line 3 of its Schedule 3 together.")
     citations: list[Citation] = Field(default_factory=lambda: [_CITE_FORM])
@@ -621,10 +711,18 @@ class FicaCheck(_Model):
     citations: list[Citation] = Field(default_factory=lambda: [_CITE_FICA])
 
 
+class Later(_Model):
+    why: str = Field(description="One of LATER_CODES.")
+    until: date | None = Field(default=None, description="The day then. None: only a paper of the IRS names it (_UNDATED).")
+
+
 class Deadline(_Model):
     code: str
-    date: date
-    passed: bool
+    date: date  # the earliest that any reading gives: the one to act by
+    passed: bool = Field(description="Over in every reading: today, or for the last day of a return that was sent, when it was.")
+    unsure: bool = Field(default=False, description="Over by the day shown, and not in every reading.")
+    later: list[Later] = Field(default_factory=list, description="What is open and would make it later. Empty once it is over in "
+                                                                 "every reading, but for the day that interest runs from.")
     params: dict[str, Any] = Field(default_factory=dict)
     amount_limit: int | None = Field(default=None, description="The most a claim by then can bring back.")
     citations: list[Citation] = Field(default_factory=list)
@@ -699,6 +797,10 @@ class Checkup(_Model):
     totals: Totals
     with_treaty: WithTreaty | None = Field(default=None, description="None too while a claim takes answers nobody has given.")
     computed: ComputedReturn | None = Field(default=None, description="With lines 36 and 38 as filed.")
+    facts: ReturnFacts | None = Field(
+        default=None, exclude=True, repr=False,
+        description="What ``computed`` was worked out from, for ``packet``: without a First-Year Choice that the return that "
+                    "was sent did not make. In no dump.")
     problems: list[Problem] = Field(default_factory=list, description="Why there is no recomputation.")
     unable: list[Unable] = Field(default_factory=list)
     residency: Residency | None = None
@@ -745,18 +847,22 @@ def known_facts(ws: Workspace, *, today: date | None = None) -> CheckupFacts:
     """:func:`facts_from_workspace`, and beside it everything a check or a question can use when the return cannot be computed."""
     today = today or date.today()
     with ws.locked():
-        result = facts_from_workspace(ws, today=today, sent=_sent(ws))
+        result = facts_from_workspace(ws, today=today, sent=return_sent(ws))
         out = CheckupFacts(year=ws.year, facts=result.facts, problems=result.problems, offered=result.offered,
-                           choice_sent=result.first_year_choice)
+                           open_statuses=result.statuses, choice_sent=result.first_year_choice, joint=result.joint,
+                           status_rests_on=result.status_rests_on)
         if any(p.code in ("year_not_covered", "year_not_over") for p in result.problems):
             return out
         profile = Profile.model_validate(ws.load_profile() or {})
         interview = ws.load_interview() or {}
         out.residency, out.residency_problems, _ = residence.settle(profile, interview, ws.year, counted_to(ws.year, today))
         out.spouse = residence.spouse_residency(profile, interview, ws.year)
+        if out.joint is not None and out.joint.sides[1].december_31 is not None:
+            out.spouse = out.joint.sides[1].residency.status
+        out.spouse_us_person = residence.spouse_us_person(profile, interview, ws.year)
         out.choice_continues = residence.choice_continues(profile, interview, ws.year, out.residency)
         marital = profile.household.marital_status if profile.household is not None else None
-        out.married = _married_for_year(profile, ws.year) if answered(marital) else None
+        out.married = residence.married_for_year(profile, ws.year) if answered(marital) else None
         said = (interview.get("return_answers") or {}).get(CHOICE)
         out.first_year_choice = residence.choice_left(said if said in ("make", "do_not_make") else None, out.choice_sent)
         try:
@@ -772,12 +878,26 @@ def known_facts(ws: Workspace, *, today: date | None = None) -> CheckupFacts:
     return out
 
 
-def _sent(ws: Workspace) -> tuple[str, date | None] | None:
-    """The main form of the stored return, and the day it was sent. A file that cannot be read says nothing here."""
+def return_sent(ws: Workspace) -> Sent | None:
+    """The stored return that was sent. A file that cannot be read says nothing here."""
     try:
         data = ws.load_filed() or {}
-        form, day = data["filed"]["form"], (data.get("history") or {}).get("filed_on")
-        return (form, date.fromisoformat(day) if day else None) if form in _MAIN else None
+        form, history = data["filed"]["form"], data.get("history") or {}
+        day = history.get("filed_on")
+        status = data["filed"].get("filing_status")
+        joint = None if status is None else status == _JOINT
+        if form not in _MAIN:
+            return None
+        extended, due, longer = history.get("extended"), None, None
+        if history.get("disaster_until") or history.get("abroad"):  # else the usual days
+            told = date.fromisoformat(history["disaster_until"]) if history.get("disaster") and history.get("disaster_until") else None
+            if told is not None and not postponed_days(ws.year)[0] <= told <= postponed_days(ws.year)[1]:
+                told = None
+            known = _Reading(extended=bool(extended), disaster=told is not None, postponed=told)
+            days, there = _days_of(known, ws.year), _days_of(known._replace(abroad=bool(history.get("abroad"))), ws.year)
+            due, longer = days.due, there.extended if extended is not False else there.due if there.due > days.due else None
+        return Sent(form, date.fromisoformat(day) if day else None, history.get("joint_statement") if joint else None, extended,
+                    joint=joint, spouse_filed=history.get("spouse_filed") if joint is False else None, due=due, longer=longer)
     except (ValueError, KeyError, TypeError, AttributeError, RecursionError):  # a newer version's file too
         return None
 
@@ -785,6 +905,8 @@ def _sent(ws: Workspace) -> tuple[str, date | None] | None:
 def _as_sent(given: CheckupFacts, filed: FiledReturn, history: FilingHistory) -> CheckupFacts:
     """With the First-Year Choice only where the return that was sent made it, and could."""
     said = given.first_year_choice or (given.facts.answers.get(CHOICE) if given.facts is not None else None)
+    if given.facts is not None and given.facts.by_choice is not None:  # joint_choice.settle has looked at the return
+        return given
     sent = given.choice_sent or residence.choice_sent(given.residency, said, filed.form if filed.ok else None, history.filed_on)
     facts = given.facts if given.facts is None or sent in (None, "made") else without_choice(given.facts, sent)
     return given.model_copy(update={"facts": facts, "choice_sent": sent, "first_year_choice": residence.choice_left(said, sent)})
@@ -935,7 +1057,7 @@ class _Rule(BaseModel):
 # What a schedule is for, where its name does not say so: the line that brings the amount on.
 _ABOUT = {("sched_1", "21"): "student_loan_interest", ("sched_3", "11"): "excess_social_security",
           ("f8959", "7"): "additional_medicare_tax", ("f8960", "17"): "net_investment_income_tax",
-          ("sched_8812", "27"): "additional_child_tax_credit", ("sched_3", "3"): "education_credit",
+          ("f8995", "15"): "business_income_deduction", ("sched_8812", "27"): "additional_child_tax_credit", ("sched_3", "3"): "education_credit",
           ("f8863", "8"): "refundable_education_credit"}
 _STATE_TAX = {("sched_a", "5e"): "5d", ("sched_a_nr", "1b"): "1a"}  # after the year's limit, and before it
 _TREATY, _RATES, _INDIA = "taxpayer.treaty_exemption", "taxpayer.treaty_investment_rates", "taxpayer.treaty_standard_deduction"
@@ -1034,8 +1156,14 @@ class _Trace:
             return _Rule(kind="opaque", inputs=inputs, work=left)
         return _Rule(kind="opaque", inputs=inputs)
 
+    def _limit_status(self) -> str:
+        """A married head of household has the limit of a separate return for state taxes: IRC 164(b)(6)."""
+        status = self.computed.filing_status
+        married = status == "head_of_household" and self.facts.answers.get("taxpayer.married_at_year_end")
+        return "married_filing_separately" if married else status
+
     def _state_tax_limit(self, income: int) -> int:
-        return salt_limit(law(self.computed.year).tax.salt_cap, income, self.computed.filing_status)[0]
+        return salt_limit(law(self.computed.year).tax.salt_cap, income, self._limit_status())[0]
 
     def _tax(self, on: Mapping[_Node, int], status: str, *, ordinary: bool = False) -> int:
         """Line 16. ``ordinary``: without the lower rates for qualified dividends and long-term gains."""
@@ -1156,11 +1284,11 @@ class _Trace:
 
     def _limit_cause(self, amount: int, paid: int, income: int) -> Reason:
         """State tax on Schedule A against the smaller of what was paid and the limit: IRC 164(b)(6) and (7)."""
-        block, mine = law(self.computed.year).tax.salt_cap, self.computed.filing_status
+        block, mine = law(self.computed.year).tax.salt_cap, self._limit_status()
         half = mine == "married_filing_separately"
         limit, lowered, _ = salt_limit(block, income, mine)
         old = law(self.computed.year - 1).tax.salt_cap["cap_mfs" if half else "cap"]
-        if self.status not in (None, mine) and amount == min(paid, salt_limit(block, income, self.status)[0]):
+        if self.status not in (None, self.computed.filing_status) and amount == min(paid, salt_limit(block, income, self.status)[0]):
             return self._status_reason()
         if amount == min(paid, old):
             return Reason(code="state_tax_limit_old", params={"limit": limit, "old": old})
@@ -1510,6 +1638,13 @@ class _Trace:
     def _of_documents(self, node: _Node, read: Iterable[Ref]) -> list[Reason]:
         """A spouse's papers have no place on a return that was sent alone: what they bring to the line is the filing status."""
         check, read = self.checks.get(node), list(read)
+        abroad = [r.question for r in read if (r.question or "").endswith(f".{joint_choice.FOREIGN_PAY}")]
+        if abroad and self.amount(node) < self.right(node):
+            left_out = Reason(code="foreign_pay_left_out", params={
+                "amount": irs_round(sum(Decimal(str(self.facts.answers[key])) for key in abroad)), "questions": abroad})
+            if check is None or check.code == "matches":
+                return [left_out]
+            return [*self._of_documents(node, [r for r in read if r.question not in abroad]), left_out]
         alone = {} if self.status in (None, _JOINT) else {d.id for d in self.facts.documents if d.owner != "taxpayer"}
         mine = [r for r in read if r.document_id not in alone]
         status = [self._status_reason()] if len(mine) < len(read) else []
@@ -1541,6 +1676,10 @@ class _Trace:
         """A number of dependents. The return has ``more``: those who do not count, each by the answer that decided it. It
         has fewer: what puts the others on this line, or that they are dependents at all."""
         questions = [r.question for r in source.inputs if r.question]
+        # The date of birth stands beside everybody. It decides only for whom it makes too old for the child tax credit.
+        year = self.computed.year
+        young = {f"dependent_{i}.birth_date" for i, d in enumerate(self.facts.dependents, 1) if d.born and year - d.born.year < 17}
+        questions = [q for q in questions if q not in young]
         heads = {q for q in questions if q.endswith((".can_be_claimed", ".lived_with_you"))}
         counted = {q.partition(".")[0] for q in heads}
         left_out = [q for q in questions if q.startswith("dependent_") and q.partition(".")[0] not in counted]
@@ -1561,21 +1700,76 @@ class _Trace:
         year, amount = self.computed.year, self.amount(node)
         attached, expected = self.filed.get("sched_a", "17"), self.right(node)
         mine = self.computed.filing_status
+        claimed = [f"{p}.claimed_as_dependent" for p, box in (("taxpayer", "12a.you_dependent"), ("spouse", "12a.spouse_dependent"))
+                   if box in self.computed.boxes.get("f1040", ())]
         if self.line(node).source.op == "itemized_deductions":
-            if amount in _deductions(self.status or mine, year):
+            if amount not in _deductions(self.status or mine, year):
+                return Reason(code="amount_differs", params={"op": "itemized_deductions"})
+            if amount < expected:
                 return Reason(code="itemized_deduction_larger", params={"standard": amount, "expected": expected})
-            return Reason(code="amount_differs", params={"op": "itemized_deductions"})
+            if self.status not in (None, mine):
+                return self._status_reason()
+            # The standard deduction of the return is not open, or not as high: why comes first, and not the size.
+            people = ("taxpayer", "spouse") if mine == _JOINT else ("taxpayer",)
+            return self._while_married(amount) or Reason(code="answers_differ", params={
+                "questions": claimed or [f"{p}.{q}" for p in people for q in ("birth_date", "blind")] + self._spouse_box()})
         if node == ("f1040nr", "12") and amount not in _standard_amounts(year):
             return Reason(code="treaty_standard_deduction_not_used", params={"itemized": amount, "expected": expected})
+        if self.status in (None, mine) and (limited := self._over_state_tax_limit(amount, expected)) is not None:
+            return limited
         if attached and attached == amount:
             return Reason(code="standard_deduction_larger", params={"itemized": amount, "expected": expected}) if (
                 amount < expected) else Reason(code="itemized_on_return")
         if self.status not in (None, mine) and amount in _deductions(self.status, year):
             return self._status_reason()
-        claimed = {"12a.you_dependent", "12a.spouse_dependent"} & set(self.computed.boxes.get("f1040", ()))
+        if (told := self._while_married(amount)) is not None:
+            return told
         if amount in _deductions(mine, year) and not claimed:
             return Reason(code="age_or_blindness", params={"expected": self.right(node)})
         return Reason(code="standard_deduction_differs", params={"expected": self.right(node)})
+
+    def _spouse_box(self) -> list[str]:
+        """The answers behind a box on line 12d for the spouse on a separate return: "your spouse had no income, isn't filing a
+        return, and can't be claimed as a dependent on another person's return" (Instructions for Form 1040 (2025), p. 33; IRC
+        63(f)(1)(B) and 151(b))."""
+        alone = self.facts.answers.get("taxpayer.spouse_no_income_not_filing")
+        if self.computed.filing_status != "married_filing_separately" or alone is None:
+            return []
+        about = ["claimed_as_dependent"] if self.facts.answers.get("spouse.claimed_as_dependent") else ["birth_date", "blind"]
+        return ["taxpayer.spouse_no_income_not_filing", *(f"spouse.{q}" for q in about if alone)]
+
+    def _over_state_tax_limit(self, amount: int, expected: int) -> Reason | None:
+        """The return itemizes more state and local tax than counts (IRC 164(b)(6)), and without that the standard deduction is
+        larger. Where Schedule A was not entered, the amount has to be the one the answers give without the half limit."""
+        if self.main != "f1040":
+            return None
+        attached, used = self.filed.get("sched_a", "17"), self.filed.get("sched_a", "5e")
+        income, status = self.amount(("f1040", "11b")), self._limit_status()
+        if "sched_a" not in self.filed.forms and any(
+                n.code == "itemized_limits_while_married" and n.params["amount"] == amount for n in self.computed.notes):
+            told = self.facts.answers.get("taxpayer.itemized_amounts") or {}
+            paid = sum((told.get(k, 0) for k in ("state_local_tax", "real_estate_tax", "personal_property_tax")), Decimal(0))
+            paid += sum(state_tax_boxes([d for d in self.facts.documents if d.kind == "W-2"]).values(), Decimal(0))
+            used = min(irs_round(paid), salt_limit(law(self.computed.year).tax.salt_cap, income, self.computed.filing_status)[0])
+        elif attached != amount or used is None:
+            return None
+        limit = self._state_tax_limit(income)
+        itemized = amount - (used - limit)
+        if used <= limit or not itemized < expected < amount:
+            return None
+        return Reason(code="itemized_over_state_tax_limit", params={
+            "limit": limit, "itemized": itemized, "expected": expected, "half": status == "married_filing_separately"})
+
+    def _while_married(self, amount: int) -> Reason | None:
+        """The answer about the spouse that leaves another standard deduction than the one on the return, or none."""
+        noted = {n.code for n in self.computed.notes if n.params.get("amount") == amount}
+        for there, questions in (
+                ("12b" in self.computed.boxes.get("f1040", ()), ["taxpayer.spouse_itemizes"]),
+                ("age_amount_while_married" in noted, why_married(self.facts.answers)),
+                ("spouse_age_as_head_of_household" in noted, ["taxpayer.spouse_no_income_not_filing"])):
+            if there:
+                return Reason(code="answers_differ", params={"questions": questions})
+        return None
 
     def undecided(self, diffs: list[LineDiff]) -> str | None:
         """Why nobody can say that the difference is owed, as one of TOTAL_NOTES."""
@@ -1713,10 +1907,12 @@ def _status(facts: CheckupFacts) -> str | None:
     """The residency status the return is made under. A nonresident who makes the First-Year Choice has a dual-status
     year, Form 1040 with a statement (Pub. 519 (2025) pp. 10-11), also while a question of the return is still open, but
     not once the calculator has found that the choice cannot be made."""
+    if facts.facts is not None and facts.facts.by_choice is not None:
+        return "resident"
     status = facts.residency.status if facts.residency is not None else None
     said = facts.first_year_choice or (facts.facts.answers.get(CHOICE) if facts.facts else None)
     if status == "nonresident" and said == "make" and not any(
-            p.code == "first_year_choice_not_available" for p in facts.problems):
+            p.code in ("first_year_choice_not_available", "first_year_choice_waits") for p in facts.problems):
         return "dual_status"
     return status
 
@@ -1725,12 +1921,19 @@ def _joint(filed: FiledReturn, facts: CheckupFacts) -> residence.JointReturn | N
     """On what terms a joint Form 1040 was open to this couple. None: another return, or not known."""
     if not filed.ok or filed.form != "1040" or STATUS_OF_BOX.get(filed.filing_status or "") != _JOINT:
         return None
+    if facts.joint is not None and facts.joint.state != "not_settled":
+        return joint_choice.terms(facts.joint)
     return residence.joint_return(facts.residency, facts.spouse, facts.first_year_choice)
 
 
 def _both_residents(filed: FiledReturn, facts: CheckupFacts, history: FilingHistory) -> bool:
-    """Both spouses are treated as residents all year, by the choice of an earlier year or of this return."""
+    """Both spouses are treated as residents all year, by the choice of an earlier year or of this return, or because they make
+    it now."""
+    if facts.facts is not None:
+        return facts.facts.by_choice is not None
     joint = _joint(filed, facts)
+    if facts.joint is not None and facts.joint.state == "in_force":
+        return True
     if facts.choice_continues and (joint is not None or _status(facts) != "resident"):
         return True
     return bool(history.joint_statement) and joint == "needs_choice"
@@ -1738,7 +1941,8 @@ def _both_residents(filed: FiledReturn, facts: CheckupFacts, history: FilingHist
 
 def _not_judged(filed: FiledReturn, facts: CheckupFacts, history: FilingHistory) -> Problem | None:
     """Why the return is not worked again although its own facts would allow it."""
-    if _both_residents(filed, facts, history):
+    settled = facts.joint is not None and facts.joint.state != "not_settled"  # then ``problems`` has what is open
+    if not settled and _both_residents(filed, facts, history):
         return Problem(code="section_6013_election_not_covered", kind="out_of_scope")
     if facts.residency is not None and history.joint_statement is None and _joint(filed, facts) == "needs_choice":
         return Problem(code="joint_statement_unknown", kind="missing")
@@ -1756,8 +1960,7 @@ def _india_standard(computed: ComputedReturn | None) -> bool:
 
 
 def _form_check(filed: FiledReturn, lines: _Filed, facts: CheckupFacts, history: FilingHistory,
-                computed: ComputedReturn | None, claim_until: date | None = None) -> FormCheck:
-    """``claim_until``: the last day for a claim, which an amended joint return with the statement has too."""
+                computed: ComputedReturn | None, choice_until: date | None = None) -> FormCheck:
     residency, form = facts.residency, filed.form if filed.ok else None
     was = STATUS_OF_BOX.get(filed.filing_status or "") if filed.ok else None
     is_ = facts.facts.filing_status if facts.facts is not None else None
@@ -1772,6 +1975,7 @@ def _form_check(filed: FiledReturn, lines: _Filed, facts: CheckupFacts, history:
         left = bool(open_) and all(p.code == "left_before_year_end" for p in open_)
         return FormCheck(code="left_before_year_end" if left else "residency_not_settled", filed=form, expected=None,
                          filed_status=was, expected_status=is_, problems=open_)
+    reasons = facts.joint.reasons if facts.joint is not None else []
     status, met_on = _status(facts), residency.next_year_test_met_on
     expected = "1040-NR" if status == "nonresident" else "1040"
     conditions: list[str] = []  # the weightiest first
@@ -1779,7 +1983,19 @@ def _form_check(filed: FiledReturn, lines: _Filed, facts: CheckupFacts, history:
     if joint in ("needs_choice", "not_open"):
         conditions.append("joint_return_without_statement" if joint == "needs_choice" else "joint_return_of_two_nonresidents")
         cites += [_CITE_JOINT, _CITE_JOINT_LATER] if joint == "needs_choice" else [_CITE_JOINT]
+        if history.joint_statement and joint == "needs_choice":
+            conditions.pop()
+            cites.pop()
+        elif {"choice_used", "choice_ended", "spouse_died"} & set(reasons):
+            conditions[-1] = "joint_choice_closed"
+        elif {"first_year_choice_not_made", "sent_before_the_day"} & set(reasons):
+            conditions[-1] = "joint_choice_not_settled"
     choice = _CHOICE.get(facts.choice_sent or "")
+    couple = facts.facts.by_choice if facts.facts is not None else None
+    if couple is not None and joint == "needs_choice" and history.joint_statement and couple.first_year:
+        met_on = couple.day  # theirs went with the joint return, and joint_choice.settle has held a day that is known against it
+        if None in (met_on, history.filed_on):
+            choice = "first_year_choice_day_unknown"
     if facts.choice_sent == "made" and None in (met_on, history.filed_on):
         choice = "first_year_choice_day_unknown"
     if choice is not None:
@@ -1806,8 +2022,11 @@ def _form_check(filed: FiledReturn, lines: _Filed, facts: CheckupFacts, history:
     code = ("filed_form_unknown" if form is None else "other_form" if form != expected else
             "dual_status_statement" if status == "dual_status" else "same_form")
     return FormCheck(code=code, filed=form, expected=expected, residency=status, filed_status=was, expected_status=is_,
+                     status_answers=facts.status_rests_on.get(was or "", []) if "other_filing_status" in conditions else [],
                      conditions=conditions, statement=joint == "needs_choice", citations=cites, education_credit=credit or None,
-                     joint_choice_until=claim_until if joint == "needs_choice" else None,
+                     joint_choice_until=choice_until if "joint_return_without_statement" in conditions else None,
+                     joint_reasons=reasons if joint == "not_open" else [],
+                     by_choice=couple.section if couple is not None else None,
                      choice_closed=Hint(code=closed[0], params=closed[1]) if closed is not None else None,
                      test_met_on=met_on if choice in ("first_year_choice_too_early", "first_year_choice_day_unknown") else None)
 
@@ -1909,7 +2128,16 @@ def _document_checks(filed: _Filed, form: str, status: FilingStatus | None, fact
     for c in out:
         if c.code == "line_not_read" and c.boxes:
             unable.say("document_line_not_read", check=c.check, lines=c.params["lines"])
+        if c.check == "wages" and c.code == "return_higher" and (paid := _foreign_pay(facts)) and abs(c.difference + paid) <= 1:
+            c.hints = [Hint(code="foreign_pay_on_return", params={"amount": irs_round(paid)})]
     return out
+
+
+def _foreign_pay(facts: CheckupFacts) -> Decimal:
+    """What a return by the choice of a couple has beside the Forms W-2."""
+    if facts.facts is None or facts.facts.by_choice is None:
+        return Decimal(0)
+    return sum((Decimal(str(facts.facts.answers.get(f"{p}.{joint_choice.FOREIGN_PAY}") or 0)) for p in joint_choice.PEOPLE), Decimal(0))
 
 
 def _place(d: FactDocument, rows: dict[str, _Row], skip: set[str], abroad: bool, unable: _Unables, used: bool) -> None:
@@ -2172,110 +2400,391 @@ def first_payment_day(year: int) -> date:
     return date(year + 1, 1, 1)
 
 
-def _claimable(deadlines: list[Deadline], history: FilingHistory, year: int, today: date) -> int | None:
-    """The most a claim made today can bring back: IRC 6511(b)(2). None: no limit, or the filing date is not known."""
-    when = {d.code: d for d in reversed(deadlines)}
-    claim, prepaid = when.get("refund_claim"), when.get("refund_claim_prepaid")
-    if claim is None or not (claim.passed or prepaid is not None and prepaid.passed):
-        return None
-    limit = law(year).deadlines.refund_statute_of_limitations
-    due, by, longest = (when[code].date.replace(day=15)  # weekends: Rev. Rul. 2003-41
-                        for code in ("interest_from", "return_due", "extended_due"))
-
-    def counts(paid_on: date) -> bool:
-        paid = max(paid_on, due).isoformat()  # tax paid early is paid on the due date: IRC 6513(a)
-        if claim.passed:  # (B): the two years before the claim
-            return today <= calc._roll_7503(date.fromisoformat(_plus_years(paid, limit.years_from_payment)))
-        extension = (longest if history.extended else by) - due
-        return today <= date.fromisoformat(_plus_years(paid, limit.years_from_filing)) + extension  # (A)
-
-    return sum(p.tax for p in history.payments or () if first_payment_day(year) <= p.paid_on <= today and counts(p.paid_on))
+def postponed_days(year: int) -> tuple[date, date]:
+    """The first and the last day that a notice about a disaster can have given for the return of ``year``: after April 15, and
+    "a period of up to 1 year" (IRC 7508A(a)) after December 15, the last day that Form 4868 or a letter from abroad gives."""
+    return date(year + 1, 4, 16), date(year + 2, 12, 31)
 
 
-def _deadlines(filed: _Filed, form: str | None, history: FilingHistory, fica: FicaCheck, year: int, today: date,
-               unable: _Unables) -> list[Deadline]:
-    """Every date. :func:`_that_concern` keeps those that matter to this person."""
-    known = law(year).deadlines
-    limit = known.refund_statute_of_limitations
-    # ``counted``: a return or a payment before that day counts as made on it. ``longest``: six months after it. A weekend
-    # moves the last day to act, but neither of these two (Rev. Rul. 2003-41), and nor does a postponement (26 CFR
-    # 301.7508A-1(b)(4)). Only ``reach``, the tax withheld, goes by the postponed day of 2019 and 2020 (Notice 2023-21).
-    due, counted, longest = date.fromisoformat(known.filing_due_date), date(year + 1, 4, 15), date(year + 1, 10, 15)
-    reach = date.fromisoformat(_refund_window_anchor(year, known.filing_due_date))
-    cite = known.citation_1040nr if form == "1040-NR" else known.citation
-    cite = cite if isinstance(cite, Citation) else Citation.model_validate(cite)
-    if form == "1040-NR":  # due June 15 without wages that income tax was withheld from (p. 12)
-        wages = [filed.get("f1040nr", n) for n in ("1a", "25a")]
-        if None in wages and not any(wages):
-            unable.say("due_date_depends_on_wages")
-        elif not any(wages):
-            # "If your regular due date is June 16, 2025, this will extend the due date to December 15, 2025" (Pub. 519
-            # (2024), ch. 7).
-            # For 2019 there is no such day: Notice 2020-23 put it on July 15 like every other.
-            due, counted, longest = (date.fromisoformat(getattr(known, "nonwage_1040nr_due_date", known.filing_due_date)),
-                                     date(year + 1, 6, 15), date(year + 1, 12, 15))
-            reach = max(reach, counted)
-    # ``by``: the last day to file without having asked. The two months of someone abroad are an extension of time to file:
-    # interest runs from ``due``, and an early return still counts from April 15.
-    by = due
-    if form == "1040" and history.abroad:
-        by, reach = max(due, calc._roll_7503(date(year + 1, 6, 15))), max(reach, date(year + 1, 6, 15))
-    extended = max(due, calc._roll_7503(longest))
-    out: list[Deadline] = []
+class _Reading(NamedTuple):
+    """The facts behind the days. One that is open is read both ways, and each of them only makes a day later."""
 
-    def add(code: str, when: date, cites: list[Citation], limit: int | None = None, **params: Any) -> None:
-        out.append(Deadline(code=code, date=when, passed=today > when, params=params, amount_limit=limit, citations=cites))
+    june: bool = False              # a nonresident without wages under withholding: IRC 6072(c)
+    abroad: bool = False            # two more months to file: 26 CFR 1.6081-5(a)(5)
+    extended: bool = False          # six more months with Form 4868: 26 CFR 1.6081-4
+    letter: bool = False            # and two more by letter from abroad: Pub. 54 (12-2025), p. 6
+    form_2350: bool = False         # abroad, and more time to meet a test for the foreign earned income exclusion
+    disaster: bool = False          # more time by a notice of the IRS: IRC 7508A
+    postponed: date | None = None   # the day it named. None: not known, so the most that the law allows
+    paid_later: bool = False        # the notice was about the tax due on the 15th as well
+    weekend: bool = False           # IRC 7503 also moves the end of the three years for tax withheld and prepaid
 
-    add("return_due", by, [cite])
-    add("extended_due", extended, [cite])
-    add("interest_from", due, [_CITE_INTEREST])
-    if any(f.code == "split_needed" or f.amount for f in fica.findings):  # nothing is left to claim once it was all repaid
-        add("fica_claim", date.fromisoformat(_refund_window_expiry(year, known.filing_due_date, limit.years_from_filing)),
-            [_CITE_FICA_WINDOW])
-    filed_on = history.filed_on
-    if filed_on is None:
-        unable.say("filed_date_unknown")
-        return out
-    if filed_on <= date(year, 12, 31) or filed_on > today:
-        unable.say("filed_date_impossible")
-        return out
-    if filed_on <= (last := extended if history.extended else by):
-        add("filed_on_time", last, [cite], filed_on=filed_on.isoformat())
-    # Not considered: the longer times for a disaster, a disability, bad debts and the foreign tax credit. A return filed after
-    # ``counted`` counts from the day it came in, also one filed in time on the Monday after a weekend or under an extension.
-    start = max(filed_on, counted)
-    claim = calc._roll_7503(date.fromisoformat(_plus_years(start.isoformat(), limit.years_from_filing)))
-    add("refund_claim", claim, [_CITE_WINDOW], counted_from=start.isoformat())
-    if by < filed_on <= by + _ACCEPTED_AFTER and not history.extended:
-        unable.say("filed_just_after_due", filed_on=filed_on.isoformat(), due=by.isoformat())
-    if filed_on > by:
+
+# Only a paper that the person has names the day: Later.until is None.
+_UNDATED = frozenset({"disaster", "form_2350"})
+
+
+class _Days(NamedTuple):
+    counted: date       # an early return counts as filed on this day: IRC 6513(a). Neither a weekend nor more time moves it
+    paid: date          # tax withheld, estimated tax and an early payment count as paid on this one
+    more: timedelta     # so much more than three years before a claim a payment is in reach: IRC 6511(b)(2)(A)
+    chapter_24: date    # and tax withheld on wages, pensions and by backup withholding counts as paid on this one: 6513(b)(1)
+    due: date           # the last day to send the return without having asked for more time
+    extended: date      # and with Form 4868
+    last: date          # the one of the two that this person had
+    interest: date      # interest runs from here
+    free: date          # and tax paid by this day has none: a weekend counts here
+
+
+def _after(day: date, years: int, more: timedelta = timedelta(0)) -> date:
+    return date.fromisoformat(_plus_years((day + more).isoformat(), years))
+
+
+def _days_of(r: _Reading, year: int) -> _Days:
+    known, april, june = law(year).deadlines, date(year + 1, 4, 15), date(year + 1, 6, 15)
+    counted, six_months = (june, date(year + 1, 12, 15)) if r.june else (april, date(year + 1, 10, 15))
+    # Notice 2020-23 put the return for 2019 on July 15, that of a nonresident without wages too: that year has no day in June.
+    printed = date.fromisoformat((getattr(known, "nonwage_1040nr_due_date", None) if r.june else None) or known.filing_due_date)
+    chapter_24 = date.fromisoformat(_refund_window_anchor(year, known.filing_due_date))  # April 15, but for 2019 and 2020
+    paid = max(chapter_24, counted)
+    due = max(printed, calc._roll_7503(june)) if r.abroad else printed
+    extended = max(due, calc._roll_7503(six_months))
+    last = extended if r.extended else due
+    # Two times that run together are not added: IRM 25.6.1.5, "do not count the same days twice".
+    reach = max([paid, *([june] if r.abroad else []), *([six_months] if r.extended else [])])
+    if r.letter or r.form_2350:
+        # Form 2350 (2025), p. 3: "up to 90 days after the end of the year following the year you moved" is the most.
+        longer = date(year + 2, 3, 31) if r.form_2350 else date(year + 1, 12, 15)
+        last = extended = max(extended, calc._roll_7503(longer))
+        reach = max(reach, longer)
+    interest = paid
+    if r.disaster:
+        new = r.postponed or _after(last, 1)
+        last, reach = max(last, new), max(reach, new)
+        due, extended = (due, last) if r.extended else (last, max(extended, last))
+        interest = max(paid, new) if r.paid_later else paid
+    return _Days(counted, paid, reach - paid, chapter_24, due, extended, last, interest, max(printed, interest))
+
+
+# What is not known about the last day for a claim. It is no gap of the checkup while there is nothing to claim.
+_ABOUT_A_CLAIM = frozenset({
+    "filed_date_unknown", "extension_unknown", "abroad_unknown", "disaster_unknown", "due_date_depends_on_wages"})
+
+
+class _Calendar:
+    """The days of one return, by what is known (``known``) and with each open fact that would make them later (``open``).
+    ``unsent``: a first return that is still to be sent. Today counts as the day of sending."""
+
+    def __init__(self, filed: FiledReturn, lines: _Filed, given: CheckupFacts, history: FilingHistory, year: int, today: date,
+                 unsent: bool = False, computed: ComputedReturn | None = None):
+        """``computed``: what the facts lead to. A joint return in place of a separate one has a last day of its own."""
+        self.lines, self.history, self.year, self.today, self.unsent = lines, history, year, today, unsent
+        self.form = filed.form if filed.ok else None
+        was = STATUS_OF_BOX.get(filed.filing_status or "") if filed.ok else None
+        self.was_joint = was == _JOINT
+        self.to_joint = not unsent and was not in (None, _JOINT) and computed is not None and computed.filing_status == _JOINT
+        self.maybe_joint = not unsent and was not in (None, _JOINT) and computed is None and bool(given.married)
+        self.gaps = _Unables()
+        day = today if unsent else history.filed_on
+        if day is None:
+            self.gaps.say("filed_date_unknown")
+        elif day <= date(year, 12, 31) or day > today:
+            self.gaps.say("filed_date_impossible")
+            day = None
+        self.filed_on = day
+        self.years = law(year).deadlines.refund_statute_of_limitations
+        self.known, self.open = self._read(filed, given)
+        self.first = _days_of(self.known, year)
+        self.late = day is not None and day > self.first.last   # by what is known
+        if "disaster" in self.open:
+            # Somebody who sent it in time is not asked about a disaster: :meth:`deadlines` says it beside the interest.
+            self.open["disaster"]["paid_later"] = self.late
+        self.latest = self._with(*self.open)
+        self.late_for_sure = self.late and day > _days_of(self.latest, year).last
+        self._say_what_is_open()
+
+    def _with(self, *whys: str) -> _Reading:
+        return self.known._replace(**{name: value for why in whys for name, value in self.open[why].items()})
+
+    def _read(self, filed: FiledReturn, given: CheckupFacts) -> tuple[_Reading, dict[str, dict[str, Any]]]:
+        history, known, open_ = self.history, {"extended": bool(self.history.extended)}, {}
+        status = _status(given)     # Pub. 519 (2025), p. 48: that on December 31 decides
+        if status in (None, "nonresident") and not _both_residents(filed, given, history):
+            wages = [self.lines.get(_MAIN[self.form], n) if self.form else None for n in ("1a", "25a")]
+            if any(wages):
+                pass
+            elif status is None:
+                open_["nonresident"] = {"june": True}
+            elif None in wages:
+                open_["wages"] = {"june": True}
+            elif self.form == "1040":
+                open_["other_form"] = {"june": True}
+            else:
+                known["june"] = True
+            if None in wages and not any(wages) and (self.form == "1040-NR" or self.form and status):
+                self.gaps.say("due_date_depends_on_wages")
         if history.extended is None:
-            unable.say("extension_unknown")
-        elif not history.extended or filed_on > extended:
-            # IRC 6511(b)(2)(A): only tax paid within 3 years, plus the extension, before the claim comes back, and
-            # 6513(b) dates withholding and estimated tax at the due date. Not rolled past a weekend, the safe reading: the
-            # IRS has named the next business day only for returns that were never filed (IR-2022-66), and Rev. Rul. 2003-41
-            # is about a weekend at the due date, not at the end of the three years.
-            prepaid = date.fromisoformat(_plus_years((longest if history.extended else reach).isoformat(),
-                                                     limit.years_from_filing))
-            if prepaid < claim:
-                add("refund_claim_prepaid", prepaid, [_CITE_WINDOW])
-    paid = []
-    for payment in sorted(history.payments or (), key=lambda p: p.paid_on):
-        if first_payment_day(year) <= payment.paid_on <= today:
-            paid.append(payment)
+            open_["extension"] = {"extended": True}
+        self.two_months = _two_months(filed, given, history)
+        # Form 4868 runs from April 15 as well, so with it the two months add nothing. What the IRS gives beyond the two matters
+        # to a return that came after them.
+        if history.abroad is not False and self.two_months != "no":
+            on, sure = self.filed_on or self.today, _Reading(**known)
+            if history.extended is not False and on > _days_of(sure._replace(extended=True), self.year).last:
+                open_["abroad_letter"] = {"extended": True, "letter": True}
+            if on > _days_of(sure._replace(abroad=True), self.year).last:
+                open_["form_2350"] = {"form_2350": True}
+        if history.abroad is not False and not history.extended and self.two_months != "no":
+            if history.abroad is None:
+                open_["abroad"] = {"abroad": True}
+            elif self.two_months == "yes":
+                known["abroad"] = True
+            else:
+                open_["abroad_left" if self.two_months == "left" else "abroad_residency"] = {"abroad": True}
+        first, last = postponed_days(self.year)
+        if history.disaster and history.disaster_until is not None and first <= history.disaster_until <= last:
+            # Example 6 of 26 CFR 301.7508A-1(f): a time that began after April 15 moves the day that Form 4868 gave, and
+            # interest still runs from April 15. A return that was due on April 15 itself was postponed with its tax.
+            plain = history.extended is False and not history.abroad
+            known |= {"disaster": True, "postponed": history.disaster_until, "paid_later": plain}
+            if not plain:
+                open_["disaster_payment"] = {"paid_later": True}
+        elif history.disaster is not False:
+            open_["disaster"] = {"disaster": True}
+        if self.unsent:     # IRM 25.6.1.8.5 says it for a first return
+            known["weekend"] = True
         else:
-            unable.say("payment_date_impossible", paid_on=payment.paid_on.isoformat())
-    for payment in paid:
-        last = calc._roll_7503(date.fromisoformat(_plus_years(payment.paid_on.isoformat(), limit.years_from_payment)))
-        if last > claim and not any(d.code == "refund_claim_payment" and d.date == last for d in out):
-            within = sum(p.tax for p in paid if p.paid_on >= payment.paid_on)
-            add("refund_claim_payment", last, [_CITE_WINDOW], limit=within, counted_from=payment.paid_on.isoformat())
-    return out
+            open_["weekend"] = {"weekend": True}
+        return _Reading(**known), open_
+
+    def _say_what_is_open(self) -> None:
+        history, say = self.history, self.gaps.say
+        if self.late:
+            if "extension" in self.open:
+                say("extension_unknown")
+            if history.abroad is None and self.open.keys() & {"abroad", "abroad_letter", "form_2350"}:
+                say("abroad_unknown")
+            if "disaster" in self.open:
+                say("disaster_unknown")
+            readings = [self.known, *(self._with(why) for why in self.open if why not in _UNDATED)]
+            for day in sorted({_days_of(r, self.year).last for r in readings}):
+                if day < self.filed_on <= day + _ACCEPTED_AFTER:
+                    say("filed_just_after_due", filed_on=self.filed_on.isoformat(), due=day.isoformat())
+        if history.abroad and self.two_months == "no" and not history.extended and (self.late or self.filed_on is None):
+            say("abroad_not_counted")
+
+    @property
+    def joint_until(self) -> date:
+        """The last day for a joint return after a separate one: not "after the expiration of 3 years from the last date prescribed by
+        law for filing the return for such taxable year (determined without regard to any extension of time granted to either
+        spouse)", IRC 6013(b)(2)(A). April 15 also for whom June 15 was named, and not moved from a weekend: the earlier day is safe."""
+        return _after(date(self.year + 1, 4, 15), 3)
+
+    # ── a claim, in one reading ──
+    def claim(self, r: _Reading) -> date:
+        """Three years from filing. A return sent after the 15th counts from the day it was sent, also one sent in time on the
+        Monday after a weekend, or with more time. A joint return after a separate one counts as filed on the day the return was due
+        (IRC 6013(b)(3)(B)), and cannot come later than :attr:`joint_until`."""
+        if self.to_joint:
+            return self.joint_until
+        return calc._roll_7503(_after(max(self.filed_on, _days_of(r, self.year).counted), self.years.years_from_filing))
+
+    def choice(self) -> date | None:
+        """The last day for the section 6013 choice on an amended joint return, "before the expiration of the period prescribed in
+        section 6511(a)" (26 CFR 1.6013-6(a)(4)(i)). After a separate return a joint one has to be open too: :attr:`joint_until`. Section
+        7503 moves the last day of an act "within a prescribed period" from a weekend (26 CFR 301.7503-1(a)), and names a claim for
+        refund; whether it moves this one is not said, so the earlier day stands."""
+        if self.filed_on is None or self.unsent:
+            return None
+        paid = [p.paid_on for p in self.history.payments or () if first_payment_day(self.year) <= p.paid_on <= self.today]
+        last = max([_after(max(self.filed_on, self.first.counted), self.years.years_from_filing),
+                    *(_after(day, self.years.years_from_payment) for day in paid)])
+        return last if self.was_joint else min(last, self.joint_until)
+
+    def _in_reach(self, r: _Reading, paid_on: date) -> date:
+        """The last day on which a claim made in time still reaches tax that counts as paid on ``paid_on``."""
+        until = _after(paid_on, self.years.years_from_filing, _days_of(r, self.year).more)
+        return calc._roll_7503(until) if r.weekend else until
+
+    def prepaid(self, r: _Reading) -> date:
+        """Of tax withheld and estimated tax. After a return sent in time it is that of the claim (Rev. Rul. 2003-41)."""
+        days, claim = _days_of(r, self.year), self.claim(r)
+        return claim if self.filed_on <= days.last else min(claim, self._in_reach(r, days.paid))
+
+    def on_1099(self, r: _Reading) -> date:
+        return min(self.claim(r), self._in_reach(r, _days_of(r, self.year).chapter_24))
+
+    def claimable(self, r: _Reading, beside: int | None) -> int | None:
+        """The most that a claim made today can bring back: IRC 6511(b)(2). None: no limit, or the filing date is not known.
+        ``beside``: what was withheld and prepaid without the tax on Forms 1099, less the refund that was sent, which is taken
+        out of the latest payments (IRM 25.6.1.5). None: not known."""
+        if self.filed_on is None:
+            return None
+        days, today, limit = _days_of(r, self.year), self.today, self.years
+        paid = [(p.tax, max(p.paid_on, days.paid)) for p in self.history.payments or ()
+                if first_payment_day(self.year) <= p.paid_on <= today]
+        if today > self.claim(r):  # (B): the two years before the claim. No joint return is made after a separate one by then
+            if self.to_joint:
+                return 0
+            return sum(tax for tax, on in paid if today <= calc._roll_7503(_after(on, limit.years_from_payment)))
+        withheld = 0
+        if today <= self.prepaid(r):
+            if not r.june or beside is None or today <= self.on_1099(r):
+                return None
+            withheld = max(0, beside)
+        return withheld + sum(tax for tax, on in paid if today <= self._in_reach(r, on))  # (A)
+
+    # ── the days ──
+    def _later(self, day: Callable[[_Reading], date]) -> list[Later]:
+        first = day(self.known)
+        out = sorted((Later(why=why, until=None if why in _UNDATED else then) for why in self.open
+                      if (then := day(self._with(why))) > first), key=lambda item: item.until or date.max)
+        def together(*without: str) -> date | None:
+            named = [item.until for item in out if item.until is not None and item.why not in without]
+            both = day(self._with(*(why for why in self.open if why not in _UNDATED and why not in without)))
+            return both if len(named) > 1 and both > max(named) else None
+        # The letter goes to December 15, and so does Form 4868 of a nonresident without wages, who has no such letter.
+        both = together() or together("abroad_letter")
+        return [*out, Later(why="together", until=both)] if both is not None else out
+
+    def deadlines(self, fica: FicaCheck, on_1099: bool) -> list[Deadline]:
+        """Every day. :func:`_that_concern` keeps those that matter to this person. ``on_1099``: tax was withheld on a Form 1099,
+        or may have been."""
+        year, today, sent = self.year, self.today, self.filed_on
+        known, out = law(year).deadlines, []
+        june = self.known.june or any(change.get("june") for change in self.open.values())
+
+        def add(code: str, day: Callable[[_Reading], date], cites: list[Citation], limit: int | None = None,
+                on: date = today, last: Callable[[_Reading], date] | None = None, **params: Any) -> None:
+            """``on``: the day that is held against it. ``last``: the last one in time, where ``day`` is no weekday."""
+            last = last or day
+            passed = on > last(self.latest)
+            later = [] if passed and sent is not None and code != "interest_from" else self._later(day)
+            whys = {item.why for item in later}
+            more = [cite for cite, about in (
+                (_CITE_JUNE, {"nonresident", "wages", "other_form"}), (_CITE_ABROAD, {"abroad", "abroad_residency", "abroad_left"}),
+                (_CITE_ABROAD_LONGER, {"abroad_letter", "form_2350"}), (_CITE_DISASTER, {"disaster", "disaster_payment"}),
+                (_CITE_WEEKEND, {"weekend"})) if about & whys]
+            out.append(Deadline(code=code, date=day(self.known), passed=passed, unsure=not passed and on > last(self.known),
+                                later=later, params=params, amount_limit=limit, citations=[*cites, *more]))
+
+        def of(name: str) -> Callable[[_Reading], date]:
+            return lambda r: getattr(_days_of(r, year), name)
+
+        cite = known.citation_1040nr if self.known.june or self.form == "1040-NR" else known.citation
+        cite = [cite if isinstance(cite, Citation) else Citation.model_validate(cite)]
+        cite += [_CITE_ABROAD] * self.known.abroad + [_CITE_DISASTER] * self.known.disaster
+        # What is not known about Form 4868 moves the day the return was due. Once it is known, that form has a day of its own.
+        add("return_due", of("due" if self.known.extended else "last"), cite, on=sent or today)
+        add("extended_due", of("extended"), cite, on=sent or today)
+        # A return sent in time raises no question about a disaster, so what one would change is a sentence, and no open point.
+        # Only a notice for a payment due on April 15 moves this day, and with an answer that is settled or a point of its own.
+        add("interest_from", of("interest"), [_CITE_INTEREST], last=of("free"),
+            **({"disaster": "unknown"} if "disaster" in self.open and not self.late else {}))
+        if any(f.code == "split_needed" or f.amount for f in fica.findings):  # nothing is left to claim once it was all repaid
+            until = date.fromisoformat(_refund_window_expiry(year, known.filing_due_date, self.years.years_from_filing))
+            add("fica_claim", lambda r: until, [_CITE_FICA_WINDOW])
+        if sent is None:
+            return out
+        if self.unsent:     # it is its own claim, for what was withheld and prepaid: IRC 6511(b)(2)(A)
+            def reach(paid: str) -> Callable[[_Reading], date]:
+                return lambda r: self._in_reach(r, getattr(_days_of(r, year), paid))
+
+            counted = self.first.paid + self.first.more
+            add("refund_claim", reach("paid"), [_CITE_NEVER_FILED, _CITE_NEXT_DAY], counted_from=counted.isoformat(),
+                weekend=reach("paid")(self.known) != _after(counted, self.years.years_from_filing))
+            if june and on_1099:
+                add("refund_claim_1099", reach("chapter_24"), [_CITE_1099, _CITE_NEVER_FILED])
+            return out
+        if not self.late:   # in time by the earliest day, so what would make that day later does not matter
+            add("filed_on_time", lambda r: self.first.last, cite, filed_on=sent.isoformat())
+        # Not considered: more time for a disability, bad debts and the foreign tax credit, and a disaster at the end of the
+        # three years.
+        if self.to_joint:
+            add("refund_claim_joint", self.claim, [_CITE_JOINT_AFTER], counted_from=date(year + 1, 4, 15).isoformat())
+        else:
+            add("refund_claim", self.claim, [_CITE_WINDOW], counted_from=max(sent, self.first.counted).isoformat())
+            if self.maybe_joint:  # nobody knows yet what the new return is, and a joint one has less time
+                add("refund_claim_joint", lambda r: self.joint_until, [_CITE_JOINT_AFTER], counted_from=date(year + 1, 4, 15).isoformat())
+        claim = self.claim(self.known)
+        if self.prepaid(self.known) < claim:
+            add("refund_claim_prepaid", self.prepaid, [_CITE_WINDOW])
+        if june and on_1099 and self.on_1099(self.known) < self.claim(self.latest):
+            add("refund_claim_1099", self.on_1099, [_CITE_1099, _CITE_WINDOW])
+        paid = []
+        for payment in sorted(self.history.payments or (), key=lambda p: p.paid_on):
+            if first_payment_day(year) <= payment.paid_on <= today:
+                paid.append(payment)
+            else:
+                self.gaps.say("payment_date_impossible", paid_on=payment.paid_on.isoformat())
+        for payment in paid:
+            two_years = calc._roll_7503(_after(payment.paid_on, self.years.years_from_payment))
+            if two_years > claim and not self.to_joint and not any(d.code == "refund_claim_payment" and d.date == two_years for d in out):
+                within = sum(p.tax for p in paid if p.paid_on >= payment.paid_on)
+                add("refund_claim_payment", lambda r, day=two_years: day, [_CITE_WINDOW], limit=within,
+                    counted_from=payment.paid_on.isoformat())
+        return out
 
 
-# What is not known about the last day for a claim. It is no gap while there is nothing to claim.
-_ABOUT_A_CLAIM = frozenset({"filed_date_unknown", "extension_unknown", "due_date_depends_on_wages"})
+def _two_months(filed: FiledReturn, facts: CheckupFacts, history: FilingHistory) -> str:
+    """Whether the two months of 26 CFR 1.6081-5(a)(5) are for this person when they lived abroad, or for one of a couple on a
+    joint return (Pub. 54 (12-2025), p. 6), whoever of the two is entered first. "yes": a citizen or a green card holder. "left":
+    a resident by days, who may be none any more in April of the next year. "open": residency is not settled. "no": a
+    nonresident."""
+    own, status = facts.residency, _status(facts)
+    found = {"open" if own is None else "no" if status == "nonresident" else
+             "yes" if own.citizen or own.result is None or own.result.get("is_lawful_permanent_resident") else "left"}
+    if filed.ok and STATUS_OF_BOX.get(filed.filing_status or "") == _JOINT:
+        found.add("yes" if facts.spouse_us_person else {None: "open", "nonresident": "no"}.get(facts.spouse, "left"))
+    if _both_residents(filed, facts, history):
+        found.add("left")
+    return next(kind for kind in ("yes", "left", "open", "no") if kind in found)
+
+
+class DueDays(NamedTuple):
+    """The last day to send the return, as far as it is certain. What else the page asks about the history hangs on it."""
+
+    due: date
+    abroad: date | None     # for somebody who lived abroad. None: the two months are not for this person
+    abroad_sure: bool       # they are, once the person says so: not where residency is open or by days alone
+    extended: date          # with Form 4868
+
+
+def due_days(filed: FiledReturn, facts: CheckupFacts, history: FilingHistory | None = None) -> DueDays:
+    history, year = history or FilingHistory(), facts.year
+    sent = filed if filed.ok and filed.year == year else FiledReturn(ok=False)
+    given = _as_sent(facts, sent, history)
+    plain = history.model_copy(update={"extended": False, "abroad": False, "disaster": False})
+    calendar = _Calendar(sent, _Filed(sent, year), given, plain, year, date.max)
+    return DueDays(calendar.first.due, _days_of(calendar.known._replace(abroad=True), year).due if calendar.two_months != "no" else None,
+                   calendar.two_months == "yes", calendar.first.extended)
+
+
+def days_of(filed: FiledReturn, facts: CheckupFacts, history: FilingHistory, today: date, computed: ComputedReturn | None = None,
+            *, unsent: bool = False) -> tuple[_Calendar, list[Deadline]]:
+    """The calendar of a return and every day of it, as :func:`checkup` has them. ``unsent``: see :class:`_Calendar`."""
+    year, lines = facts.year, _Filed(filed, facts.year)
+    if not unsent:
+        facts = _as_sent(facts, filed, history)
+        history, _ = _counted_once(lines, computed, history, year)
+    calendar = _Calendar(filed, lines, facts, history, year, today, unsent, computed)
+    return calendar, calendar.deadlines(FicaCheck(), _withheld_on_1099(lines, filed.form if filed.ok else None, computed) != 0)
+
+
+def _withheld_on_1099(lines: _Filed, form: str | None, computed: ComputedReturn | None) -> int | None:
+    """Line 25b, as filed or as worked out again, whichever is more. None: not known."""
+    said = [lines.get(_MAIN[form], "25b")] if form is not None else []
+    if computed is not None:
+        said.append(line.amount if (line := computed.forms[_MAIN[computed.form]].get("25b")) is not None else 0)
+    return max((amount for amount in said if amount is not None), default=None)
+
+
+def _beside_1099(computed: ComputedReturn | None, history: FilingHistory) -> int | None:
+    """For :meth:`_Calendar.claimable`: line 33 of the new Form 1040-NR without line 25b, less the refund that was sent."""
+    if computed is None or computed.form != "1040-NR":
+        return None
+    total, on_1099 = (line.amount if (line := computed.forms["f1040nr"].get(n)) is not None else 0 for n in ("33", "25b"))
+    return total - on_1099 - (history.refund_received or 0) if on_1099 else None
 
 
 def _that_concern(dates: list[Deadline], history: FilingHistory, claim: bool, unpaid: bool) -> list[Deadline]:
@@ -2599,17 +3108,44 @@ def _connection(new: ReturnTotals, before: ReturnTotals, books: _Books, received
     return [*out, Hint(code="owed_less" if moves > 0 else "owed_more", params={"owed": -now, "amount": abs(moves)})]
 
 
-def _others(was: FilingStatus | None, is_: FilingStatus | None, history: FilingHistory) -> str | None:
+def _more_on_it(filed: _Filed, computed: ComputedReturn, documents: list[FactDocument]) -> bool:
+    """The joint return shows more income or withholding than the taxpayer's own documents and answers explain. Whose it is, nobody
+    has said."""
+    own = {"1a": ("W-2", ("1",)), "2b": ("1099-INT", ("1", "3")), "3b": ("1099-DIV", ("1a",)), "25d": ("W-2", ("2",))}
+    lines = computed.forms[_MAIN[computed.form]]
+    for name in ("1a", "2b", "3b", "7a", "8", "25d"):
+        kind, names = own.get(name, ("", ()))
+        papers = [money(d, box) or 0 for d in documents if d.kind == kind for box in names]
+        known = max(irs_round(sum(papers, Decimal(0))), lines[name].amount if name in lines else 0)
+        if (filed.get("f1040", name) or 0) > known + len(papers):
+            return True
+    return False
+
+
+def _others(was: FilingStatus | None, is_: FilingStatus | None, history: FilingHistory, filed: _Filed, given: CheckupFacts,
+            computed: ComputedReturn | None) -> str | None:
     """Why the new figures are not of the people who sent the return: then what was paid and refunded says nothing about them.
-    A couple of whom only one sent a return has no such trouble."""
+    A couple of whom only one sent a return has no such trouble, and neither has a joint return that was not open to them and
+    that holds the income and the withholding of the taxpayer alone."""
     if None in (was, is_) or (was == _JOINT) == (is_ == _JOINT):
+        return None
+    if was == _JOINT and given.joint is not None and given.joint.state in ("open", "not_open") and given.documents and all(
+            d.owner == "taxpayer" for d in given.documents) and not filed.get("f1040", "26") and not _more_on_it(
+            filed, computed, given.documents):
         return None
     if was == _JOINT:
         return "separate_beside_joint"
     return {None: "spouse_return_unknown", True: "spouse_return_left_out"}.get(history.spouse_filed)
 
 
-def _totals(filed: _Filed, form: str | None, computed: ComputedReturn | None, history: FilingHistory, claimable: int | None,
+class _Claimable(NamedTuple):
+    """:meth:`_Calendar.claimable`, in the reading with the latest days and in the one with the earliest."""
+
+    most: int | None = None
+    least: int | None = None
+
+
+def _totals(filed: _Filed, form: str | None, computed: ComputedReturn | None, history: FilingHistory, claimable: _Claimable,
             unable: _Unables, undecided: str | None = None, others: str | None = None) -> tuple[Totals, int | None]:
     """The amounts, and what a claim could bring back. None: the difference is not known. ``undecided``: the one of TOTAL_NOTES
     that says why nobody knows whether a difference is owed (:meth:`_Trace.undecided`). ``others``: :func:`_others`."""
@@ -2703,18 +3239,32 @@ def _totals(filed: _Filed, form: str | None, computed: ComputedReturn | None, hi
             if 0 < over <= _SENT_TOO_MUCH_LIMIT:
                 out.notes.append(Hint(code="irs_sent_too_much", params={"amount": over}))
                 out.citations = [*out.citations, _CITE_SENT_TOO_MUCH]
-    if back and claimable is not None and claimable < back:
-        out.notes.append(Hint(code="claim_limited", params={"limit": claimable}) if claimable else Hint(code="claim_time_passed"))
+    most, least = (back if limit is None else min(back, limit) for limit in claimable)
+    if most < back:
+        out.notes.append(Hint(code="claim_limited", params={"limit": most}) if most else Hint(code="claim_time_passed"))
+    if least < most:
+        out.notes.append(Hint(code="claim_may_be_late"))
     if undecided:
         pass
     elif out.difference < 0:
         out.direction = "pay"
-    elif out.difference and back and claimable != 0:
+    elif out.difference and most:
         out.direction = "claim"
     return out, back
 
 
-def _with_treaty(trace: _Trace, form: str, checks: list[DocumentCheck], history: FilingHistory, claimable: int | None,
+def left_after(filed: FiledReturn, history: FilingHistory, year: int, results: Iterable[int | None]) -> list[int | None]:
+    """What is still open of each result, + to the person, after the refund that came for the first return and what was paid on it. None:
+    the result or what went back and forth is not known, or a payment with Form 4868 stands on the return and not in every result."""
+    results, lines = list(results), _Filed(filed, year)
+    first = _as_filed(lines, _MAIN[filed.form], _Unables())[0] if filed.ok and filed.form in _MAIN else None
+    if first is None or (history.irs_changed, history.amended_before) != (False, False) or lines.get("sched_3", "10") or (
+            history.payments is None and _net(first) < 0) or (books := _books(first, None, history)).open is not None:
+        return [None] * len(results)
+    return [None if result is None else books.balance(result) for result in results]
+
+
+def _with_treaty(trace: _Trace, form: str, checks: list[DocumentCheck], history: FilingHistory, claimable: _Claimable,
                  others: str | None) -> WithTreaty | None:
     filed, facts = trace.filed, trace.facts
     asked = next((n.params["questions"] for n in trace.computed.notes if n.code == "treaty_not_claimed"), [])
@@ -2789,30 +3339,38 @@ def checkup(filed: FiledReturn, facts: ReturnFacts | CheckupFacts, history: Fili
     on_return = bool(lines.get("sched_3", "11"))
     arithmetic, checked = _arithmetic(lines)
     fica = _fica(given, history, on_return, unable) if year in RETURN_YEARS else FicaCheck()
-    undated = _Unables()
-    dates = _deadlines(lines, form, history, fica, year, today, undated) if year in RETURN_YEARS else []
-    claimable = _claimable(dates, history, year, today) if year in RETURN_YEARS else None
-    others = _others(status, computed.filing_status if computed is not None else None, history)
+    calendar, dates, claimable = None, [], _Claimable()
+    if year in RETURN_YEARS:
+        calendar = _Calendar(compared, lines, given, history, year, today, computed=computed)
+        on_1099, beside = _withheld_on_1099(lines, form, computed), _beside_1099(computed, history)
+        dates = calendar.deadlines(fica, on_1099 != 0)
+        claimable = _Claimable(*(calendar.claimable(r, beside) for r in (calendar.latest, calendar.known)))
+    others = _others(status, computed.filing_status if computed is not None else None, history, lines, given, computed)
     totals, back = _totals(lines, form, computed, history, claimable, unable, undecided, others)
     with_treaty = None if trace is None else _with_treaty(trace, form, checks, history, claimable, others)
-    for gap in undated:
-        if back != 0 or gap.code not in _ABOUT_A_CLAIM:
-            unable.say(gap.code, **gap.params)
-    if given.choice_sent == "made" and history.extended is not None and not any(
-            gap.code.startswith("filed_") for gap in undated) and not any(d.code == "filed_on_time" for d in dates):
-        last = next(d.date for d in dates if d.code == ("extended_due" if history.extended else "return_due"))
-        unable.say("first_year_choice_late", filed_on=history.filed_on.isoformat(), due=last.isoformat())
-    if twice:
-        totals.notes.insert(0, Hint(code="extension_payment_counted_once", params={"amount": twice}))
     # Interest on what the IRS sent by itself is not expected before it asks for the money: IRC 6404(e)(2).
     by_itself = next((n.params["amount"] for n in totals.notes if n.code == "irs_sent_too_much"), 0)
     unpaid = totals.direction == "pay" if totals.still_open is None else totals.still_open < -by_itself
+    undated = calendar.gaps if calendar is not None else ()
+    for gap in undated:
+        # A disaster can also have moved the day that interest runs from.
+        if back != 0 or gap.code not in _ABOUT_A_CLAIM or unpaid and gap.code == "disaster_unknown":
+            unable.say(gap.code, **gap.params)
+    couple = given.facts.by_choice if given.facts is not None else None
+    of_a_couple = status == _JOINT and history.joint_statement and couple is not None and bool(couple.first_year)
+    if (given.choice_sent == "made" or of_a_couple) and calendar is not None and calendar.late and not any(
+            gap.code.startswith("filed_") for gap in undated):
+        unable.say("first_year_choice_late" if calendar.late_for_sure else "first_year_choice_may_be_late",
+                   filed_on=calendar.filed_on.isoformat(), due=calendar.first.last.isoformat())
+    if twice:
+        totals.notes.insert(0, Hint(code="extension_payment_counted_once", params={"amount": twice}))
     deadlines = _that_concern(dates, history, claim=back != 0, unpaid=unpaid)
     return Checkup(
-        year=year, form_check=_form_check(compared, lines, given, history, computed, max(
-            (d.date for d in dates if d.code in ("refund_claim", "refund_claim_payment")), default=None)), document_checks=checks,
+        year=year, form_check=_form_check(compared, lines, given, history, computed, calendar.choice() if calendar is not None else None),
+        document_checks=checks,
         arithmetic=arithmetic, arithmetic_checked=checked, line_diffs=diffs, not_compared=not_compared, fica=fica,
         deadlines=deadlines, totals=totals, with_treaty=with_treaty, computed=computed,
+        facts=given.facts if computed is not None else None,
         problems=problems if computed is None else [], unable=list(unable), residency=given.residency)
 
 
@@ -2847,11 +3405,13 @@ def amendment_draft(result: Checkup, filed: FiledReturn, history: FilingHistory 
     was, is_ = STATUS_OF_BOX.get(filed.filing_status or ""), computed.filing_status
     out.filed_status, out.expected_status = was, is_
     adjusted = bool(history.amended_before or history.irs_changed)
+    # The statement alone is a reason to amend: the choice is made with it (26 CFR 1.6013-6(a)(4)).
+    repaired = result.form_check.by_choice is not None and "joint_return_without_statement" in result.form_check.conditions
     # What the draft would start from is the return as it stands now: a change of the IRS can be the mistake itself.
     if any(code.startswith("already_") for code in notes):  # its totals are the ones worked out here
         missing.say("already_changed")
     elif (history.amended_before, history.irs_changed) == (False, False) and not (
-            out.switch or result.line_diffs or was != is_):
+            out.switch or result.line_diffs or was != is_ or repaired):
         missing.say("nothing_to_correct")
     if missing:
         out.missing = list(missing)
@@ -2864,7 +3424,8 @@ def amendment_draft(result: Checkup, filed: FiledReturn, history: FilingHistory 
     if adjusted and out.op == "amend_1040nr":
         missing.say("adjusted_return_not_covered")
     if was == _JOINT != is_:
-        closed = {"joint_return_without_statement", "joint_return_of_two_nonresidents"} & set(result.form_check.conditions)
+        closed = {"joint_return_without_statement", "joint_return_of_two_nonresidents", "joint_choice_closed",
+                  "joint_choice_not_settled"} & set(result.form_check.conditions)
         missing.say("joint_return_not_open" if closed else "joint_to_separate_not_covered")
     if missing:  # no answer and no line would change that, so nothing else is asked for
         out.missing = list(missing)
@@ -2929,7 +3490,9 @@ def amendment_draft(result: Checkup, filed: FiledReturn, history: FilingHistory 
                 previously_amended=bool(history.amended_before), spouse_filed_original=history.spouse_filed if to_joint else None)
         else:
             out.result = amend_1040nr(
-                result.year, before, after, payments, residency=_form_settled(result.residency, result.year),
+                result.year, before, after, payments,
+                residency=_form_settled(
+                    result.residency, result.year, by_choice=result.form_check.by_choice is not None),
                 india_treaty_standard_deduction=_india_standard(computed),
                 original_filed_date=history.filed_on.isoformat() if history.filed_on else None)
     except ValueError as exc:
@@ -2937,15 +3500,19 @@ def amendment_draft(result: Checkup, filed: FiledReturn, history: FilingHistory 
         return out
     head = 0 if out.op == "form_1040x" else 1  # which return is attached, and why
     points = list(out.result.explanation_points)
-    if head and result.residency.citizen:  # the op calls everybody on Form 1040 a resident alien
+    if head and points[0].startswith("Amending Form 1040-NR:"):  # nothing else on Form 1040-X says which year it is
+        points[0] = points[0].replace("Form 1040-NR:", f"Form 1040-NR for {result.year}:", 1)
+    elif head and result.residency.citizen:  # the op calls everybody on Form 1040 a resident alien
         points[0] = f"Form 1040 attached, in place of the original Form 1040-NR: I was a U.S. citizen or resident for all of {result.year}."
     out.explanation = [*points[:head], *_reasons(result, was, is_, adjusted, out.switch), *points[head:]]
     return out
 
 
-def _form_settled(residency: Residency | None, year: int) -> Mapping[str, Any] | None:
+def _form_settled(residency: Residency | None, year: int, *, by_choice: bool = False) -> Mapping[str, Any] | None:
     """The result of the residency tool, on which a switch of form rests. It has nothing to work out for a citizen, or for
-    a green card held all year: they file Form 1040."""
+    a green card held all year: they file Form 1040. So do two who chose to be residents."""
+    if by_choice:
+        return {"target_year": year, "return_form": "1040", "definitive": True}
     if residency is None or residency.result is not None or residency.status != "resident":
         return residency.result if residency else None
     return {"target_year": year, "return_form": "1040", "definitive": True}
@@ -2968,10 +3535,13 @@ _WHY = {
     "state_tax_limit": "The limit for state and local taxes is {limit}.",
     "state_tax_limit_reduced": "The limit for state and local taxes is {limit}.",
     "state_tax_limit_old": "The limit for state and local taxes is {limit}, not {old} as on the original return.",
+    "itemized_over_state_tax_limit": "The limit for state and local taxes is {limit}. With it my itemized deductions are "
+                                     "{itemized}, and the standard deduction of {expected} is larger.",
     "standard_deduction_larger": "The standard deduction of {expected} is larger than the itemized deductions of {itemized} on "
                                  "the original return.",
     "itemized_deduction_larger": "My itemized deductions of {expected} are larger than the standard deduction of {standard} on "
                                  "the original return.",
+    "foreign_pay_left_out": "Pay of {amount} for work outside the United States was left off the original return.",
     "treaty_exemption_not_on_return": f"{_CLAIMED} The original return did not take it out.",
     "treaty_amount_not_claimed": "The original return took out {amount} of income as exempt by a treaty. I do not claim that "
                                  "exemption.",
@@ -3039,6 +3609,10 @@ def _reasons(result: Checkup, was: FilingStatus, is_: FilingStatus, adjusted: bo
     that follow from no further one. After a change, the comparison with the return as it was sent says nothing about the
     changed figures. After a ``switch`` of form no line is compared, and the treaty is what the new return claims by itself."""
     out = [] if was == is_ else [_status_reason(was, is_, result.year)]
+    section = result.form_check.by_choice
+    if section is not None and (switch or was != is_ or "joint_return_without_statement" in result.form_check.conditions):
+        out.append(f"My spouse and I choose under section 6013({section}) of the Internal Revenue Code to be treated as U.S. "
+                   f"residents for all of {result.year}. The signed statement is attached.")
     if adjusted:
         return [*out, "Column A shows the return as it was changed after it was filed."]
     if switch:

@@ -19,9 +19,9 @@ export const conclusion: Record<keyof typeof english, string> = {
     "目前的回答还不能确定 {year} 年该用哪种表。填到这一步，这很正常。在确定之前，TaxFill 不会指定表格，也不会显示金额。",
   "conclusion.choice_continues.title": "以前作的选择可能仍然有效",
   "conclusion.choice_continues.body":
-    "以前的报税表作过选择，把夫妻两人都当作税务居民（税法第 6013 条）。这个选择在以后的年度会一直有效，直到被终止或暂停，所以 {year} 年两个人都可能按税务居民报税。TaxFill 不支持作了这个选择的报税表，所以这里不说用哪种表。",
+    "以前的报税表作过选择，把夫妻两人都当作税务居民（税法第 6013 条）。这个选择在以后的年度会一直有效，直到被终止或暂停，所以 {year} 年两个人都可能按税务居民报税。它现在怎么样了，会在后面的问题里问。",
   "conclusion.missing": "还缺这些信息",
-  "conclusion.missing_record": "最好也补上，记录会更完整",
+  "conclusion.missing_record": "还没有回答的",
   "conclusion.missing_year": "{name}（{years} 年）",
   "conclusion.spouse_fact": "配偶：{name}",
   "conclusion.why": "理由",
@@ -58,8 +58,8 @@ export const conclusion: Record<keyof typeof english, string> = {
   "limits.spouse": "不会单独为配偶准备双重身份年度的报税表。",
   "limits.other": "这些回答里还有其他不支持的情况。",
   "limits.checkup.title": "接下来",
-  "limits.checkup.body":
-    "报税检查可以重新计算简单的分段年度（比如只有 W-2 工资的），并和你提交的报税表对比。如果你的情况超出了范围，结果页面会说明。但 TaxFill 不为分段年度制作表格，也不生成更正草稿。需要这些时，可以找专业报税人士，或参考国税局第 519 号出版物（Publication 519）第 6 章。",
+  "limits.checkup.body": "TaxFill 可以计算简单的分段年度（比如只有 W-2 工资的），并和你提交的报税表对比。如果你的情况超出了范围，结果页面会说明。但 TaxFill 不为分段年度制作更正申报表。需要时，可以找专业报税人士，或参考国税局第 519 号出版物（Publication 519）第 6 章。",
+  "limits.new.body": "TaxFill 可以计算简单的分段年度（比如只有 W-2 工资的），并填好两段时间的表格。请输入文件，再回答后面的问题。如果你的情况超出了范围，“税款计算”会说明。",
 
   "choice.title": "你可能可以做的选择",
   "choice.yours": "TaxFill 只做说明，绝不会替你决定。目前没有选中任何一项。",
@@ -69,9 +69,6 @@ export const conclusion: Record<keyof typeof english, string> = {
   "choice.first_year_choice.next_met": "{next} 年到目前为止的天数，已经达到那一年的天数测试要求。",
   "choice.first_year_choice.days": "查看或填写 {next} 年的天数",
   "choice.first_year_choice.closed": "你已经交了 Form 1040-NR，{year} 年的首年选择（First-Year Choice）一般已经错过了。",
-  "choice.section_6013.title": "把非税务居民配偶当作税务居民",
-  "choice.section_6013.body":
-    "如果夫妻中有一方是美国公民或税务居民，可以选择让两个人 {year} 年全年都按税务居民处理，一起报税。这样两个人在全世界的收入都要在美国报税。这个选择也可能影响以后的年度（税法第 6013 条）。",
 
   "reason.us_status_missing": "还不知道是不是美国公民，或者有没有绿卡。",
   "reason.us_citizen": "美国公民不管住在哪里，都按税务居民报税。",
@@ -96,7 +93,8 @@ export const conclusion: Record<keyof typeof english, string> = {
   "reason.part_year_exempt": "其中有一年，只有一部分时间是学生或学者身份。只有这段时间以外的日子要计入。",
   "reason.student_limit_reached":
     "作为学生的五个日历年已经用完，之后的日子和别人一样要计入。有一个例外：能向国税局证明不打算长期住在美国，并且一直遵守签证规定的人，仍然可以不计入。TaxFill 不判断这一点。",
-  "reason.scholar_limit_reached": "教师、学者或培训人员可以不计入的年数已经用完，之后的日子要计入。",
+  "reason.scholar_limit_reached":
+    "教师、学者或培训人员可以不计入的年数已经用完，之后的日子要计入。有一个例外：今年和之前不计入的年份里，全部工资都由美国以外的雇主支付。TaxFill 不检查这个例外，如果符合你的情况，请看 Form 8843 的说明。",
   "reason.exempt_year_without_days": "某一年虽然有学生或学者签证，但没有在美国待过，这一年不会占用可以不计入的年数。",
   "reason.exempt_time_after_start": "{year} 年当中签证身份变了，但那时税务居民身份已经开始，不会因此中断。",
 
@@ -143,16 +141,17 @@ export const conclusion: Record<keyof typeof english, string> = {
   "reason.not_settled_other": "还有一点没有确定，这个页面没有对应的说明。请看官方依据。",
 
   "later.title": "以后才会问的",
-  "later.intro": "下面这些现在是故意不问的，不用急着去找：",
-  "later.tax_id": "社会安全号（SSN）或个人报税识别号（ITIN）：填写表格时才会问。",
-  "later.address": "邮寄地址：填写表格时才会问。",
-  "later.bank_account": "收退税的银行账户：到时候也可以不填。",
-  "later.filing_status": "报税身份（Filing status），比如单身或夫妻合报：等能比较金额时，由你来选。",
-  "later.section_6013_election": "要不要把非税务居民配偶当作税务居民：只有你们夫妻自己能决定。",
-  "later.bank_interest": "利息属于哪一种：和计算一起问。",
-  "later.retirement_savings": "退休储蓄怎么分配：属于 2026 年的估算。",
-  "later.last_year_figures": "去年报税表上的几个数字：属于 2026 年的估算。",
-  "later.other": "只有填写表格时才需要的一项信息。",
+  "later.intro": "下面这些是有意先不问的，现在不用去找：",
+  "later.tax_id": "社会安全号（SSN）或个人报税号（ITIN）：打印之前才填，TaxFill 不会保存。",
+  "later.address": "通信地址：打印之前才填，TaxFill 不会保存。",
+  "later.bank_account": "收退税用的银行账户：如果想写在表上，打印之前再填。",
+  "later.filing_status": "报税身份（Filing status），比如单身或夫妻合报：计算税款时由你来选。",
+  "later.section_6013_election": "你们夫妻要不要选择合报、两个人都按税务居民处理：只有你们自己能决定。",
+  "later.bank_interest": "利息属于哪一种：计算税款时会问。",
+  "later.retirement_savings": "退休储蓄怎么分配：TaxFill 按你的工资单或 W-2 上的数字计算。",
+  "later.last_year_figures": "去年报税表上的几个数字：TaxFill 目前还用不到。",
+  "later.estimate": "这里不会问你的社会安全号、地址或银行账户，估算用不到这些。",
+  "later.other": "只有计算税款或填写表格时才需要的一项信息。",
 
   "code.other": "这里有个地方需要再看一下。代码：{code}",
   "code.bad_date": "有一个日期无法识别。",
@@ -175,6 +174,7 @@ export const conclusion: Record<keyof typeof english, string> = {
   "code.stated_differs_from_trips": "{year} 年，按行程算是 {from_trips} 天，你自己填的是 {stated} 天。以你填的为准。",
   "code.stated_counts_future_days": "你填的 {year} 年天数里，包含了还没到的日子。",
   "code.first_day_unknown": "根据这些回答，算不出 {year} 年在美国的第一天。",
+  "code.us_status_split": "这道题现在分得更细了，请重新选一次。",
   "code.recorded_elsewhere": "{year} 年的天数由另一个程序记录，已经保留。想换掉的话，请自己填一个天数。",
   "code.periods_overlap": "第 {period} 段和第 {other} 段重叠了。同一天只能有一种身份。",
   "code.open_period_not_last": "第 {period} 段没有结束日期，但第 {other} 段开始得更晚。",

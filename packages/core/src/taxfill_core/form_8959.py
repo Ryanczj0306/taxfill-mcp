@@ -158,11 +158,13 @@ def form_8959(
     except FileNotFoundError:
         raise ValueError(f"form_8959 REFUSED: no federal knowledge pack for {year}. No number is given here.") from None
     params = pack.tax.additional_medicare_tax
-    if params is None or params.regular_medicare_withholding_rate is None or params.single_w2_filing_trigger is None:
+    no_rate = params is None or params.regular_medicare_withholding_rate is None or params.single_w2_filing_trigger is None
+    if no_rate or _k("medicare_wages") not in (pack.form_lines or {}):
+        what = ("Part V rate (tax.additional_medicare_tax.regular_medicare_withholding_rate)" if no_rate
+                else f"lines (form_lines {_k('medicare_wages')} and the others)")
         raise ValueError(
-            f"form_8959 REFUSED: the {year} federal knowledge pack carries no Form 8959 Part V rate "
-            f"(tax.additional_medicare_tax.regular_medicare_withholding_rate) — the op ships for TY2023-2026. Read "
-            f"the {year} Form 8959 and its instructions first. No number is given here.")
+            f"form_8959 REFUSED: the {year} federal knowledge pack carries no Form 8959 {what} — the op ships for "
+            f"TY2023-2026. Read the {year} Form 8959 and its instructions first. No number is given here.")
     try:
         role_line = {role: form_line_entry(pack, _k(role)).line
                      for role in (*_WAGES, *_SE, *_RRTA, *_PART_V, "total_tax", "wage_rrta_tax")}

@@ -1,5 +1,5 @@
 // CheckupView and AmendmentView in docs/dev/WEB_CONTRACT.md. Money is a decimal string.
-import type { Citation, Note, Outcome, Owner } from "@/lib/api";
+import type { Citation, Note, Outcome, Owner, Person } from "@/lib/api";
 
 /** One input of a line: a line of a form, a box of a document, or an answer ("taxpayer.birth_date"). */
 export type Ref = { form?: string; line?: string; document_id?: string; box?: string; question?: string };
@@ -81,8 +81,29 @@ export type FicaFinding = Note & {
   at_most: string | null;
   conditions: string[];
 };
-export type Deadline = Note & { date: string; passed: boolean; amount_limit: string | null; citations: Citation[] };
+export type Deadline = Note & {
+  /** The earliest that what is known allows: the day to act by. */
+  date: string;
+  /** Over, whatever the open points turn out to be. */
+  passed: boolean;
+  /** Over by the day shown, and not if one of `later` is true. */
+  unsure: boolean;
+  /** What would make it a later day. Without `until` a paper of the IRS names it. */
+  later: { why: string; until: string | null }[];
+  amount_limit: string | null;
+  citations: Citation[];
+};
+/** Since when interest runs on what is unpaid. */
+export type Interest = Pick<Deadline, "date" | "passed" | "unsure"> | null;
 export type CheckedPart = { code: string; checks?: string[]; count?: number };
+/** The figures of one return, form by form. */
+export type ComputedReturn = {
+  form: string;
+  filing_status: string;
+  outcome: Outcome;
+  forms: Record<string, { line: string; amount: string; source: Source | null }[]>;
+  notes: Note[];
+};
 export type CheckupView = {
   year: number;
   summary: {
@@ -107,6 +128,8 @@ export type CheckupView = {
     conditions: string[];
     filed_status: string | null;
     expected_status: string | null;
+    /** The answers that keep out the filing status on the return: "dependent_1.lived_with_you". */
+    status_answers: string[];
     /** The return that was sent needed the signed statement of section 6013. */
     statement: boolean;
     /** The day the next year's day test was met, beside `first_year_choice_too_early`. */
@@ -115,6 +138,10 @@ export type CheckupView = {
     choice_closed: Note | null;
     /** Until when a couple can still choose to be taxed as residents, beside `joint_return_without_statement`. */
     joint_choice_until: string | null;
+    /** Why no such choice is open, beside a joint return that takes one. */
+    joint_reasons: string[];
+    /** The new figures treat both as residents all year: section 6013(g) or (h). */
+    by_choice: "g" | "h" | null;
     education_credit: string | null;
     problems: Problem[];
     citations: Citation[];
@@ -141,13 +168,7 @@ export type CheckupView = {
   deadlines: Deadline[];
   unable: Note[];
   problems: Problem[];
-  computed: {
-    form: string;
-    filing_status: string;
-    outcome: Outcome;
-    forms: Record<string, { line: string; amount: string; source: Source | null }[]>;
-    notes: Note[];
-  } | null;
+  computed: ComputedReturn | null;
   /** Lines that hold a number and no money, by form. */
   count_lines: Record<string, string[]>;
 };
@@ -171,6 +192,8 @@ export type AmendmentView = {
   /** Another main form was filed. */
   switch: boolean;
   filed_status: string | null;
+  /** Whose signatures it takes. A spouse who died signs no more. */
+  signers: Person[];
   expected_status: string | null;
   /** A refund was paid or is on its way, so another one is a further one. */
   further: boolean;
@@ -181,7 +204,7 @@ export type AmendmentView = {
   blank_fits: boolean;
   totals: Totals;
   /** While tax is unpaid. */
-  interest_from: { date: string; passed: boolean } | null;
+  interest_from: Interest;
   direction: Direction;
   /** What the figures of the draft do not know: the time limit, and a refund that has not come. */
   notes: Note[];

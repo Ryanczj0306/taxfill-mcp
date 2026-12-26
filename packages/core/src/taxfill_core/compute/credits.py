@@ -15,8 +15,11 @@ from taxfill_core import calc
 from taxfill_core.compute.common import SEPARATE, Work
 from taxfill_core.compute.deductions import child_rule
 from taxfill_core.compute.engine import money
-from taxfill_core.compute.household import Member, can_be_claimed, claimed_elsewhere, dependent_taxpayer, filer_ssn
-from taxfill_core.compute.shared import boxes, check_savers_credit, eic_age, eic_in_reach
+from taxfill_core.compute.household import (
+    Member, as_member, can_be_claimed, claimed_elsewhere, dependent_taxpayer, filer_ssn, for_credit, note_the_law, reached,
+    still_married,
+)
+from taxfill_core.compute.shared import boxes, check_savers_credit, child_of_another, eic_age, eic_in_reach, eic_income_below_limit
 from taxfill_core.compute.sheet import Sheet, answer, box, line
 
 __all__ = ["Care", "additional_child_credit", "care_benefits", "care_credit", "child_credit", "earned_income_credit",
@@ -90,14 +93,32 @@ def care_benefits(w: Work, members: list[Member], w2s: list[Any]) -> Care:
         if paid and w.need("separated_from_spouse"):
             w.refuse("separated_spouse_care_not_covered")
         return care
+    # A head of household by a nonresident spouse alone is married for this credit, but not after six months apart: IRC 21(e)(4)
+    # wants a home for "a qualifying individual", who need not be an own child as in 7703(b), and "over half of the cost" of it.
+    if still_married(w) and not (w.need("apart_last_six_months") and w.need("paid_home_cost")):
+        if received:
+            w.refuse("care_benefits_on_separate_return_not_covered")
+        w.note("care_credit_needs_a_joint_return")
+        return care
     for m in members:
         # "Under age 13" on the day of the care: a child who turned 13 in the year counts until then.
         young = m.age < 13 or m.age == 13 and (m.born.month, m.born.day) != (1, 1)
-        if m.lived_with_you and (young or w.need("unable_to_care_for_self", m.person)):
+        # "Your qualifying child who is your dependent and who was under age 13", or whom the other parent claims by Form 8332;
+        # at any other age or as another relative only somebody unable to care for themselves (Instructions for Form 2441, p. 1).
+        if m.lived_with_you and (m.dependent or m.released) and (
+                young and m.qualifying or w.need("unable_to_care_for_self", m.person)):
             care.people.append(m)
-            care.cost[m.person] = w.need("care_expenses", m.person) or Decimal(0)
+            cost = w.need("care_expenses", m.person) or Decimal(0)
+            # "Don't include amounts paid to" these people (p. 2 of 2025; IRC 21(e)(6)).
+            family = (w.need("care_paid_to_family", m.person) or Decimal(0)) if cost else Decimal(0)
+            if family > cost:
+                w.check.add("missing", "facts_contradict", questions=["care_expenses", "care_paid_to_family"])
+            care.cost[m.person] = max(Decimal(0), cost - family)
     if paid and not any(care.cost.values()) and all(w.says("care_expenses", m.person) is not None for m in care.people):
-        w.refuse("care_for_unlisted_person_not_covered")
+        if any(w.says("care_expenses", m.person) for m in care.people) or len(care.people) < len(members):
+            w.note("care_costs_left_out")  # paid to the family, or for somebody on the list who does not count
+        else:
+            w.refuse("care_for_unlisted_person_not_covered")
     if not received:
         return care
     rule = w.law.tax.dependent_care.dependent_care_benefits
@@ -217,6 +238,7 @@ def care_credit(w: Work, care: Care, w2s: list[Any]) -> None:
         s.blank(form, ["*"], [line("f1040", "1z")])
         return s.blank("sched_3", ["2"], [line("f1040", "1z")])
     s.put(form, "9a", done.credit, "law", "care_credit_rate", [line(form, "6"), line(form, "7")], [done.citation])
+    s.put(form, "9b", 0, "law", "fixed_amount", (), [s.face(form, "9b")])
     s.derive(form, "9c")
     s.put(form, "10", limit, "calculation", "credit_limit", [line("f1040", "18"), *_taken(s, "1")],
           [w.cite("dependent_care")])
@@ -226,15 +248,27 @@ def care_credit(w: Work, care: Care, w2s: list[Any]) -> None:
 
 
 # ── Form 8863 ────────────────────────────────────────────────────────────────
+# In the form's order, each with the answer that says "Go to line 31", the lifetime learning credit. The form prints every
+# answer up to that one, so each of them is asked; what comes after it is not.
+_LINES_23_TO_26 = (("23", "aotc_claimed_four_years", True), ("24", "half_time_toward_degree", False),
+                   ("25", "finished_four_years", True), ("26", "drug_felony", True))
+
+
 def education(w: Work, members: list[Member]) -> None:
     """Both education credits: the nonrefundable part on Schedule 3 line 3, the refundable part on Form 1040 line 29."""
     s, form = w.s, "f8863"
+    members = [m for m in members if m.dependent]
     students = [*w.people, *(m.person for m in members)]
     forms = w.docs("1098-T")
     if not (w.ticked("education_costs") or forms or any(w.dollars("education_expenses", p) for p in students)):
         return
     if w.status == SEPARATE:
+        note_the_law(w)
         return w.note("education_credits_not_on_separate_return")
+    # "You, or your spouse, were a nonresident alien for any part of 2025 and the nonresident alien did not elect to be treated
+    # as a resident alien": Instructions for Form 1040 (2025), p. 115. Only a joint return makes that choice.
+    if not w.joint and w.says("married_at_year_end") and w.need("resident_all_year", "spouse") is False:
+        return _no_education(w, [answer("spouse.resident_all_year")], "education_credits_need_a_joint_return")
     rule = w.law.tax.education_credits
     status = "married_filing_jointly" if w.joint else "other"
     magi, span = s.amount("f1040", "11a"), getattr(rule.aotc.phaseout, status)
@@ -254,6 +288,12 @@ def education(w: Work, members: list[Member]) -> None:
         spent = w.need("education_expenses", person)
         if not spent:
             continue
+        # "An eligible educational institution is generally any accredited public, nonprofit, or proprietary (private) college,
+        # university, vocational school ... eligible to participate in a student aid program": Instructions for Form 8863
+        # (2025), p. 6. Only such a school sends Form 1098-T.
+        if not any(d.owner == person for d in forms) and w.need("eligible_school", person) is False:
+            w.note("school_not_eligible", person=person)
+            continue
         if rule.ssn_requirement:  # from 2026 on: one filer's number, and that of a student who is a dependent
             if not any(filer_ssn(w).values()):
                 return _no_education(w, [answer(f"{p}.ssn_valid_for_work") for p in w.people],
@@ -261,10 +301,14 @@ def education(w: Work, members: list[Member]) -> None:
             if any(m.person == person and not m.has_ssn for m in members):
                 w.note("student_needs_a_work_number", person=person)
                 continue
-        # Lines 23 to 26: one wrong answer leaves the lifetime learning credit.
-        first = w.need("half_time_toward_degree", person) is not False and not any([
-            w.need("aotc_claimed_four_years", person), w.need("finished_four_years", person), w.need("drug_felony", person)])
-        (aotc if first else lifetime).append((person, spent))
+        # "You can't claim any education credit for a student without a number for taxes": IRC 25A(g)(1); p. 3 of 2025.
+        elif any(m.person == person and not m.has_ssn for m in members) and w.need("has_itin_or_atin", person) is False:
+            w.note("student_needs_a_number", person=person)
+            continue
+        stopped = any(w.need(question, person) is stops for _, question, stops in _LINES_23_TO_26)
+        if not stopped:  # books count wherever they were bought; for the other credit only what had to be paid to the school (p. 4)
+            spent += w.need("education_books", person) or Decimal(0)
+        (lifetime if stopped else aotc).append((person, spent))
     if not aotc and not lifetime:
         return None
     if aotc and w.need("credits_disallowed_before"):
@@ -273,6 +317,8 @@ def education(w: Work, members: list[Member]) -> None:
     for i, (person, spent) in enumerate([*aotc, *lifetime]):
         page = form if i == 0 else f"{form}_{i + 1}"  # Part III, one copy for each student
         told, dollars = [answer(f"{person}.education_expenses")], calc.irs_round(spent)
+        if (person, spent) in aotc and w.dollars("education_books", person):
+            told.append(answer(f"{person}.education_books"))
         if (person, spent) in aotc:
             for name in ("23.no", "24.yes", "25.no", "26.no"):
                 s.tick(page, name)
@@ -338,9 +384,8 @@ def _check_education(w: Work, first: list[int]) -> None:
 
 def _why_not_first(w: Work, person: str, page: str) -> None:
     """Lines 23 to 26 as far as the first answer that leads to line 31."""
-    for name, question, stops in (("23", "aotc_claimed_four_years", True), ("24", "half_time_toward_degree", False),
-                                  ("25", "finished_four_years", True), ("26", "drug_felony", True)):
-        said = bool(w.says(question, person))
+    for name, question, stops in _LINES_23_TO_26:
+        said = w.says(question, person)
         w.s.tick(page, f"{name}.{'yes' if said else 'no'}")
         if said is stops:
             return
@@ -370,12 +415,16 @@ def savers_credit(w: Work, w2s: list[Any]) -> None:
 def child_credit(w: Work, members: list[Member]) -> None:
     """Part I: the child tax credit and the credit for other dependents, on line 19 of Form 1040 or 1040-NR."""
     s, form = w.s, "sched_8812"
+    # Everybody on the list, also who is no dependent: the answer that says so keeps them out of both counts.
+    left_out = [n for n in w.notes if n.code == "not_a_dependent"]
+    outside = [answer(f"{n.params['person']}.{n.params['question']}") for n in left_out]
+    members = [m for m in members if m.dependent]
     children = sum(m.credit == "child_tax_credit" for m in members)
     others = sum(m.credit == "credit_for_other_dependents" for m in members)
     # What keeps a person out of each count, so that a return that counts them can be told why.
-    not_a_child = [answer(q) for q in dict.fromkeys(m.decided_by for m in members if m.decided_by)]
-    nothing = [answer(m.decided_by if m.decided_by.endswith(".us_status") else f"{m.person}.has_itin_or_atin")
-               for m in members if m.credit is None and m.decided_by]
+    not_a_child = [*(answer(q) for q in dict.fromkeys(m.decided_by for m in members if m.decided_by)), *outside]
+    nothing = [*(answer(m.decided_by if m.decided_by.endswith((".us_status", ".has_itin_or_atin")) else f"{m.person}.has_itin_or_atin")
+                 for m in members if m.credit is None and m.decided_by), *outside]
     if not children:
         s.blank(form, ["4"], not_a_child)
     if not others:
@@ -396,7 +445,7 @@ def child_credit(w: Work, members: list[Member]) -> None:
     def heads(kind: str) -> list[Any]:
         """Who counts, and what keeps them out of the child tax credit."""
         mine = [m for m in members if m.credit == kind]
-        return [answer(q) for q in dict.fromkeys([f"{m.person}.{q}" for m in mine for q in ("can_be_claimed", "lived_with_you")] +
+        return [answer(q) for q in dict.fromkeys([f"{m.person}.{q}" for m in mine for q in ("birth_date", "can_be_claimed", "lived_with_you")] +
                                                  [m.decided_by for m in mine if m.decided_by])]
 
     s.copy(form, "1", w.form, "child_credit_income")
@@ -408,7 +457,7 @@ def child_credit(w: Work, members: list[Member]) -> None:
         s.put(form, "6", others, "answer", "count", [*heads("credit_for_other_dependents"), *nothing], [w.cite("child_credit")])
         s.derive(form, "7")
     s.derive(form, "8")
-    s.put(form, "9", threshold, "law", "fixed_amount", (), [done.citation])
+    s.put(form, "9", threshold, "law", "fixed_amount", [answer("taxpayer.filing_status")], [done.citation])
     over = max(0, magi - threshold)
     s.put(form, "10", -(-over // 1000) * 1000, "calculation", "subtract_not_below_zero", [line(form, "3"), line(form, "9")],
           [w.cite("child_credit")])
@@ -489,8 +538,17 @@ def _boxes(documents: list[Any], *names: str) -> list[Any]:
 
 
 # ── earned income credit ─────────────────────────────────────────────────────
+def _eic_age(w: Work, person: str) -> bool:
+    """At least 25 and under 65 at the end of the year, or at the time of death: 25 on the day before the birthday, 65 on the
+    birthday itself (Pub. 596 (2025), Rule 11)."""
+    if person == "spouse" and w.facts.spouse_died_in_year:
+        return reached(w, person, 25) and not reached(w, person, 65, day_before=False)
+    return eic_age(w.year, w.says("birth_date", person))
+
+
 def earned_income_credit(w: Work, members: list[Member], married: bool) -> dict[str, bool]:
-    """Form 1040 line 27a or the box on 27c, by the steps of the instructions. Returns who lived here with the filer."""
+    """Form 1040 line 27a or the box on 27c, by the steps of the instructions and in their order, because the box is named at
+    some of the stops and not at others. Returns who lived here with the filer."""
     s, f = w.s, "f1040"
     in_us: dict[str, bool] = {}
     earned, agi = s.amount(f, "1z"), s.amount(f, "11b")
@@ -498,7 +556,8 @@ def earned_income_credit(w: Work, members: list[Member], married: bool) -> dict[
     invested = s.amount(f, "2a") + s.amount(f, "2b") + s.amount(f, "3b") + max(0, s.amount(f, "7a"))
 
     def within(children: int) -> bool:
-        return any(eic_in_reach(w.year, x, agi, children, joint=w.joint, invested=invested) for x in readings)
+        # Without any earned income no step before Worksheet A says stop, and its line 2 is zero.
+        return any(eic_in_reach(w.year, x, agi, children, joint=w.joint, invested=invested) for x in (readings if earned else {1}))
 
     def none(*questions: str) -> dict[str, bool]:
         """No credit: the income decides it, and the answers named."""
@@ -507,44 +566,89 @@ def earned_income_credit(w: Work, members: list[Member], married: bool) -> dict[
         return in_us
 
     none()
+    if not w.facts.documents:
+        return in_us  # nothing is entered yet, so no income says anything
 
     possible = [m for m in members if m.qualifying]
-    if not within(sum(m.has_ssn for m in possible)):
-        return none(*(f"{m.person}.lived_with_you" for m in members))
-    in_us = {m.person: bool(w.need("lived_with_you_in_us", m.person)) for m in possible}
-    children = [m for m in possible if in_us[m.person]]
-    count = sum(m.has_ssn for m in children)
-    if not children and w.status in ("head_of_household", "qualifying_surviving_spouse") and w.need("unlisted_child"):
-        w.refuse("unlisted_child_not_covered")
-    if not within(count):
-        return none(*(f"{m.person}.lived_with_you_in_us" for m in possible))
-    if not children:  # Step 4: a separate return, or an age outside its range, needs no other answer
-        if married and not w.joint:
-            return in_us
-        if not any(eic_age(w.year, w.says("birth_date", p)) for p in w.people):
-            return none(*(f"{p}.birth_date" for p in w.people))
+    listed = sum(m.has_ssn for m in possible)
+    who = [m.decided_by if not m.dependent else f"{m.person}.lived_with_you" for m in members]
+    out = {n.params["person"]: f"{n.params['person']}.{n.params['question']}" for n in w.notes if n.code == "not_a_dependent"}
+
+    def below() -> bool:
+        return eic_income_below_limit(w.year, agi, listed, joint=w.joint)
+
+    # Step 1, question 4: "Were you or your spouse a nonresident alien for any part of 2025?", and then "Otherwise, stop; you can't
+    # take the EIC. Check the box on line 27c" (p. 44). The law asks it of the filer alone (IRC 32(c)(1)(D); Pub. 596 (2025),
+    # Rule 4), so it takes no credit away here. Nobody is asked: this uses what is known of the spouse.
+    abroad = married and not w.joint and w.says("resident_all_year", "spouse") is False
+    # A child who is no dependent can count for this credit. They are asked about once something on the return hangs on it.
+    together: list[str] = []  # the answer that leaves a married person without the credit, whoever the child is
+    if looked := for_credit(w, members, w.says):
+        most = listed + sum(p.row.has_ssn is not False for p in looked if p.open or p.unlisted)
+        if any(p.open or p.unlisted for p in looked) and eic_income_below_limit(w.year, agi, most, joint=w.joint):
+            valid = all(filer_ssn(w).values())
+            unsaid = any(w.says("ssn_valid_for_work", p) is None for p in w.people)
+            asks = valid and within(most)
+            if asks and married and not w.joint and not w.says("apart_last_six_months") and not w.need("separated_from_spouse"):
+                asks, together = False, ["taxpayer.separated_from_spouse"]
+            if asks or not below() and not unsaid and (abroad or not valid):  # else no figure, and no box, hangs on them
+                looked = for_credit(w, members)
+        for p in looked:
+            out.pop(p.key, None)
+            if p.unlisted:
+                possible.append(as_member(w, p))
+                if p.kept:
+                    w.note("claim_stays_with_you", person=p.key)
+            elif not p.open:
+                out[p.key] = p.last or f"{p.key}.relation"
+        listed = sum(m.has_ssn for m in possible)
+    who += [*out.values(), *together]
+    if not below():  # Step 1, question 1: no box
+        return none(*who)
+    if within(listed):
+        in_us = {m.person: bool(w.need("lived_with_you_in_us", m.person)) for m in possible}
     # Step 1, question 2
     if not all(filer_ssn(w).values()):
         s.tick(f, "27c")
         return none(*(f"{p}.ssn_valid_for_work" for p in w.people))
+
+    def stop(*questions: str, box: bool = False) -> dict[str, bool]:
+        if box or abroad:
+            s.tick(f, "27c")
+        return none(*questions, *(("spouse.resident_all_year",) if abroad else ()))
+
+    if not within(listed):  # Step 2, or question 3 of Step 5: no box
+        return stop(*who)
+    children = [m for m in possible if in_us[m.person]]
+    for m in children:  # "a valid SSN ... issued on or before the due date of your 2025 return (including extensions)", p. 41
+        m.has_ssn = m.has_ssn and w.need("ssn_valid_for_work", m.person) is not False
+    count = sum(m.has_ssn for m in children)
+    if not children and earned and w.status in ("head_of_household", "qualifying_surviving_spouse") and w.need("unlisted_child"):
+        w.refuse("unlisted_child_not_covered")
+    if not within(count):
+        return stop(*(f"{m.person}.lived_with_you_in_us" for m in possible))
+    if not children:  # Step 4: a separate return, or an age outside its range, needs no other answer
+        if married and not w.joint:
+            return stop(*together)
+        if not any(_eic_age(w, p) for p in w.people):
+            return stop(*(f"{p}.birth_date" for p in w.people))
     apart = False
     if children:  # Step 3, questions 2 to 6
         if married and not w.joint:
-            apart = bool(w.need("separated_from_spouse"))
+            apart = bool(w.says("apart_last_six_months") or w.need("separated_from_spouse"))
             if not apart:
-                return none("taxpayer.separated_from_spouse")
-        if not w.joint and w.need("eic_child_of_another"):
-            s.tick(f, "27c")
-            return none("taxpayer.eic_child_of_another")
+                return stop("taxpayer.separated_from_spouse")
+        if not w.joint and child_of_another(w.check):
+            return stop("taxpayer.eic_child_of_another", "taxpayer.eic_other_has_to_file", box=True)
     else:  # Step 4
         home = [w.need("main_home_in_us", p) for p in w.people]
-        if False in home or not w.joint and w.need("eic_child_of_another"):
-            s.tick(f, "27c")
-            return none(*(f"{p}.main_home_in_us" for p in w.people), *(() if w.joint else ("taxpayer.eic_child_of_another",)))
+        if False in home or not w.joint and child_of_another(w.check):
+            return stop(*(f"{p}.main_home_in_us" for p in w.people),
+                        *(() if w.joint else ("taxpayer.eic_child_of_another", "taxpayer.eic_other_has_to_file")), box=True)
         # Question 6, which a joint return skips. The box on 27c is not for this answer.
         if not w.joint and can_be_claimed(w) and dependent_taxpayer(w):
-            return none("taxpayer.claimed_as_dependent", "taxpayer.claimant_has_to_file")
-    if w.need("eic_disallowed_before"):
+            return stop("taxpayer.claimed_as_dependent", "taxpayer.claimant_has_to_file")
+    if earned and w.need("eic_disallowed_before"):
         w.refuse("eic_after_disallowance_not_covered")  # Form 8862, p. 43
 
     def worked(pay: int, income: int) -> calc.EitcResult:
@@ -558,7 +662,7 @@ def earned_income_credit(w: Work, members: list[Member], married: bool) -> dict[
     if not credit:
         # EIC Worksheet A, p. 46: "If line 2 is zero, ... Check the box on Form 1040 or 1040-SR, line 27c." Line 2 is the table on
         # the earned income. No box is named when only line 5, the table on the adjusted gross income, is zero.
-        if not any(worked(x, x).eitc for x in readings):
+        if abroad or not any(worked(x, x).eitc for x in readings):
             s.tick(f, "27c")
         return in_us
     asked = [answer(f"{p}.{q}") for p in w.people for q in ("birth_date", "ssn_valid_for_work")]
@@ -567,6 +671,11 @@ def earned_income_credit(w: Work, members: list[Member], married: bool) -> dict[
           [done.citation, w.cite("earned_income_credit")])
     if apart:
         s.tick(f, "mfs_hoh_lived_apart")
+        if abroad:
+            w.note("eic_spouse_was_nonresident")
     if children:
         w.note("schedule_eic_needed")
+    for m in children:
+        if not m.dependent and not m.released:
+            w.note("eic_child_not_listed", person=m.person)
     return in_us

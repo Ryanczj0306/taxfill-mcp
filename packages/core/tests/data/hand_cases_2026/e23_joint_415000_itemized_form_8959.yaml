@@ -108,6 +108,14 @@ expected:
     '21': 6018
     '22': 270
     '24': 270
+  form_8960:
+    '8': 0
+    '12': 0
+    '13': 415000
+    '14': 250000
+    '15': 165000
+    '16': 0
+    '17': 0
   amount_owed: 3293
   cells_by_pack_key:
     f1040:
@@ -119,6 +127,10 @@ expected:
     sched_a:
       18.may_be_limited: true
 working:
+- 'Form 8960 goes along although its tax is 0: "Attach Form 8960 to your return if your modified adjusted gross income
+  (MAGI) is greater than the applicable threshold amount" (draft Instructions for Form 8960 (2026), p. 1, Who Must File). No
+  investment income: lines 8, 12, 16 and 17 are 0; line 15 is 415,000 - 250,000 = 165,000; Schedule 2 line 6 stays blank.
+  Left out of this key until 2026-12-24.'
 - 'Schedule A line 5e: 23,000 + 18,000 = 41,000, limit 40,400; 415,000 is not over 505,000'
 - 'Line 8d: the premiums lose 10% for each 1,000 or part of it above 100,000, so nothing is left from 109,000 on'
 - 'Line 15: 9,000 - 0.5% x 415,000 (2,075) = 6,925'
@@ -145,3 +157,4 @@ basis:
   - IRC 164(b)(7), 170(b)(1)(I)
   draft:
   - Schedule A (Form 1040) (2026) and its instructions, DRAFTS of Dec 9 and Dec 8, 2026
+  - Instructions for Form 8960 (2026), DRAFT of Dec 14, 2026 (irs-dft/i8960--dft.pdf) p. 1

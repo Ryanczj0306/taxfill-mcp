@@ -1,0 +1,712 @@
+# PAPER KEY for tax year 2026, an ESTIMATE. Worked by hand from the official 2026 forms and instructions.
+# No program of TaxFill was used. Everybody and every number in this file is invented.
+#
+# The amounts stand in the key itself, in whole dollars. A cell stands in exactly one of three places:
+#   cells                  what has to stand on the paper
+#   either_way             more than one entry is right ('' = empty); the first one is what the writer of the key prefers
+#   left_blank_on_purpose  a person would expect an entry there, and the cell has to stay empty
+# All other cells of the sheet stay empty and need no word. Lines that hold nothing are left empty here; -0- stands only
+# where the form asks for it. A 0 on another empty line of plain arithmetic is not a wrong figure, only one more to read.
+# wording_free names the text cells that are compared by what they say, not letter by letter.
+# "page" is the page number printed on the document. "IRS DRAFT" has to be compared once more with the final text.
+id: pk26_itemizers
+case: e06_joint_itemized_state_tax_at_2026_limit
+case_checked: The hand case gives the papers and the lines. Every line was figured again here from the papers, with the
+  rate lines printed in Publication 1040. All agree.
+goal: estimate
+tax_year: 2026
+form: '1040'
+written_on: '2026-12-24'
+people:
+  taxpayer:
+    first: Kira
+    last: Fennimore
+    ssn: 999-88-2603
+    born: '1984-01-25'
+    status: U.S. citizen
+    occupation: Pharmacist
+  spouse:
+    first: Leo
+    last: Fennimore
+    ssn: 999-88-2615
+    born: '1983-07-09'
+    status: U.S. citizen
+    occupation: Structural designer
+contact:
+  street: 9 Nonesuch Terrace
+  city: Shorewood
+  state: WI
+  zip: '53211'
+  phone: 414-555-0123
+  email: kira.fennimore@example.com
+bank: {routing: '000000000', account: '000626000003', type: checking, in_the_name_of: both}
+paper_facts:
+  married on December 31, 2026, living together: 'yes'
+  last year's joint return showed Kira first and Leo second: 'yes'
+  main home of both in the United States for more than half of 2026: 'yes'
+  both U.S. citizens on the day of filing: 'yes'
+  somebody else can claim one of them as a dependent: 'no'
+  loan on the home: 'one, taken out in 2021, used only to buy the home; balance on January 1, 2026: 420,000'
+  real estate tax of 25,000: the whole amount is tax on the value of the home, no charges for services; paid in 2026
+  state income tax paid in 2026 beside the withholding, or refunded in 2026: none
+  general sales tax larger than the state income tax: 'no'
+  medical costs that they paid themselves: under 7.5 percent of the income, so nothing to deduct
+  gifts: 6,400 in money to public charities in 2026, nothing received in return, bank records and letters kept
+  gifts of things, gifts carried over from 2025: none
+  digital assets received, sold or exchanged in 2026: 'no'
+  wants 3 dollars to go to the Presidential Election Campaign Fund, Kira: 'no'
+  wants 3 dollars to go to the Presidential Election Campaign Fund, Leo: 'yes'
+  wants the IRS to talk with another person about this return: 'no'
+  part of the refund to be put toward 2027 estimated tax: 'no'
+  Identity Protection PIN: none; new ones come in January 2027
+  paid somebody to prepare the return: 'no'
+documents:
+  F1040: Form 1040 (2026), final, created 11/17/26
+  SA: Schedule A (Form 1040) (2026), IRS DRAFT, created 12/9/26
+  I1040: Instructions for Form 1040 (2026), IRS DRAFT of Nov 24, 2026
+  ISA: Instructions for Schedule A (Form 1040) (2026), IRS DRAFT of Dec 8, 2026
+  P1040: Publication 1040 (2026), final, Aug 28, 2026 (Tax Table, Tax Computation Worksheet, EIC Table)
+packet:
+- form: f1040
+  sequence: ''
+  pages: 2
+  why: The return itself, one for both spouses.
+  cells:
+    name.first: Kira
+    name.last: Fennimore
+    identifying_number: '999882603'
+    spouse.first_name: Leo
+    spouse.last_name: Fennimore
+    spouse.identifying_number: '999882615'
+    mailing_address.street: 9 Nonesuch Terrace
+    mailing_address.city: Shorewood
+    mailing_address.state: WI
+    mailing_address.zip: '53211'
+    main_home_in_us: true
+    presidential_campaign.spouse: true
+    filing_status.mfj: true
+    digital_assets.no: true
+    citizen_or_work_authorized.you.yes: true
+    citizen_or_work_authorized.spouse.yes: true
+    1a: 245000
+    1z: 245000
+    '9': 245000
+    11a: 245000
+    11b: 245000
+    12e: 59850
+    '14': 59850
+    '15': 185150
+    '16': 30157
+    '18': 30157
+    '22': 30157
+    24a: 30157
+    24c: 30157
+    25a: 31000
+    25d: 31000
+    '33': 31000
+    '34': 843
+    35a: 843
+    third_party_designee.no: true
+    occupation: Pharmacist
+    spouse.occupation: Structural designer
+    phone: 414-555-0123
+    email: kira.fennimore@example.com
+  either_way:
+    35b: ['', '000000000']
+    35c.checking: ['', true]
+    35d: ['', '000626000003']
+  left_blank_on_purpose:
+    presidential_campaign.you: Kira does not want it, Leo does; each decides alone
+    filing_status.mfs_spouse_name: they file jointly
+    citizen_or_work_authorized.you.no: exactly one of the two boxes
+    citizen_or_work_authorized.spouse.no: exactly one of the two boxes
+    '8': no other income, so no Schedule 1
+    '10': no adjustments, so no Schedule 1
+    12a.you_dependent: nobody can claim Kira
+    12a.spouse_dependent: nobody can claim Leo
+    12b: only for a spouse who files a separate return
+    12f: the new line is only for people who take the standard deduction; the gifts of this couple are on Schedule A.
+      Both would count the same gifts twice
+    13a: no tips, no overtime, no car loan interest, both born after January 1, 1962
+    13b: no business income; in 2025 the amount of Schedule 1-A stood on 13b
+    '17': 'no Schedule 2: no alternative minimum tax, see working'
+    '19': no children
+    '20': no Schedule 3
+    '21': nothing on lines 19 and 20
+    '23': 'no Additional Medicare Tax: wages of 245,000 together are not more than 250,000'
+    24b: only for the sale of farmland, from Form 1062
+    25c: 'no Form 8959: no W-2 above 200,000'
+    '26': no estimated tax paid
+    27a: no earned income credit at this income
+    32a: nothing on lines 27a to 31
+    32b: no Schedule 3-A
+    32c: nothing on line 32a
+    35a.form_8888: one account
+    35c.savings: the account is a checking account
+    '36': nothing goes to 2027
+    '37': they get money back
+    '38': 'no penalty: more was withheld than the tax'
+    third_party_designee.name: the answer is No
+    identity_protection_pin: the PIN for the 2026 return comes in January 2027
+    spouse.identity_protection_pin: the PIN for the 2026 return comes in January 2027
+- form: sched_a
+  sequence: '07'
+  pages: 2
+  why: 59,850 of itemized deductions are more than the standard deduction of 32,200.
+  cells:
+    name: Kira Fennimore & Leo Fennimore
+    identifying_number: 999-88-2603
+    5a: 16700
+    5b: 25000
+    5d: 41700
+    5e: 40400
+    '7': 40400
+    8a: 14275
+    8e: 14275
+    '10': 14275
+    '11': 6400
+    '15': 5175
+    18.not_limited: true
+    '18': 59850
+  either_way: {}
+  left_blank_on_purpose:
+    '1': no medical costs above 7.5 percent of the income (18,375)
+    '2': part of the medical block, which stays empty
+    '3': part of the medical block, which stays empty
+    '4': nothing on line 1
+    5a.general_sales_tax: they take the income tax, not the sales tax
+    5c: no personal property tax
+    '6': no other taxes
+    8.mortgage_not_for_home: the whole loan was used to buy the home
+    8b: all interest stands on Form 1098
+    8c: no points
+    8d: no mortgage insurance premiums; the line was reserved in 2025 and is open again
+    '9': no loan for investments
+    '12': no gifts of things
+    '14': nothing carried over from 2025
+    '16': no loss from a declared disaster
+    17z: no other itemized deductions
+    18.may_be_limited: 245,000 is not more than 384,350
+    '19': the itemized deductions are larger than the standard deduction
+  wording_free: [name]
+order_in_hand:
+- Form 1040, page 1 and page 2
+- Schedule A (sequence no. 07), page 1 and page 2. In 2025 it had one page.
+stamp:
+  on_every_page: [it is an estimate for planning only, it is not to be signed, it is not to be mailed or filed]
+  pages: {f1040: 2, sched_a: 2}
+  why: The year is not over, the Forms W-2 are not issued, and a part of the 2026 forms and instructions are drafts. The
+    paper shows what the return may look like. It is not a return.
+  care: The stamp must not cover an entry, a line number or a question.
+  draft_forms_in_this_packet:
+    forms: [sched_a]
+    document: SA
+    page: 0
+    words: This is an early release draft of an IRS tax form, instructions, or publication, which the IRS is providing
+      for your information. Do not file draft forms.
+    page_note: cover page of the draft, it carries no page number
+waits_for_your_word:
+- question: Was the whole loan on the home used to buy, build or improve that home? How large is the balance, and when
+    was the loan taken out?
+  cells: {sched_a: [8.mortgage_not_for_home, 8a]}
+  answer_here: Yes, all of it; 420,000; 2021
+  until_answered: the box empty and line 8a marked as not settled
+  moves_money: true
+  document: SA
+  page: 1
+  words: If you didn't use all of your home mortgage loan(s) to buy, build, or improve your home, see instructions and
+    check this box
+- question: Did you pay the 25,000 of real estate tax in 2026, and does the bill hold charges for services such as trash
+    or water?
+  cells: {sched_a: [5b]}
+  answer_here: Paid in 2026, no charges for services
+  until_answered: line 5b marked as not settled
+  moves_money: true
+  document: ISA
+  page: 7
+  words: You must look at your real estate tax bill to decide if any nondeductible itemized charges, such as those listed
+    earlier, are included in the bill.
+- question: Did you pay or get back state income tax in 2026 beside what the W-2 shows? Do the W-2 show contributions
+    to a state disability, unemployment or family leave fund (box 14)?
+  cells: {sched_a: [5a]}
+  answer_here: No to all
+  until_answered: line 5a from box 17 of the W-2
+  moves_money: true
+  document: ISA
+  page: 3
+  words: State and local income taxes paid in 2026 for a prior year, such as taxes paid with your 2025 state or local
+    income tax return.
+- question: Do you have a bank record for every gift and a letter of the charity for every gift of 250 dollars or more?
+    Did you get something in return?
+  cells: {sched_a: ['11', '15']}
+  answer_here: Yes to the records; nothing received in return
+  until_answered: line 11 marked as not settled
+  moves_money: true
+  note: The letter has to be there on the day of filing, or on the due date if that is earlier.
+  document: ISA
+  page: 11
+  words: You can deduct a gift of $250 or more only if you have a contemporaneous written acknowledgment from the charitable
+    organization
+- question: Which of you stood first on the joint return for 2025?
+  cells: {f1040: [name.first, spouse.first_name]}
+  answer_here: Kira
+  until_answered: the order in which the two were entered
+  moves_money: false
+  document: I1040
+  page: 15
+  words: be sure to enter your names and SSNs in the same order as on your 2025 return
+- question: 'On the day you file the return: are you a U.S. citizen, a U.S. national, or allowed by law to work in the
+    United States? The same for your spouse.'
+  cells: {f1040: [citizen_or_work_authorized.you.yes, citizen_or_work_authorized.you.no, citizen_or_work_authorized.spouse.yes,
+      citizen_or_work_authorized.spouse.no]}
+  answer_here: Yes for both (U.S. citizens)
+  until_answered: both boxes of the pair empty
+  moves_money: false
+  document: F1040
+  page: 1
+  words: At the time you file your return, are you, and your spouse if filing jointly, a U.S. citizen, U.S. national,
+    or an alien lawfully authorized to work in the U.S.?
+- question: At any time from January 1 to December 31, 2026, did you or your spouse receive a digital asset as pay, reward
+    or award, or sell, exchange or otherwise dispose of one?
+  cells: {f1040: [digital_assets.yes, digital_assets.no]}
+  answer_here: 'No'
+  until_answered: both boxes empty
+  moves_money: false
+  document: I1040
+  page: 19
+  words: Do not leave the question unanswered. You must answer "Yes" or "No" by checking the appropriate box.
+- question: Was your main home, and your spouse's, in the United States for more than half of 2026?
+  cells: {f1040: [main_home_in_us]}
+  answer_here: 'Yes'
+  until_answered: empty
+  moves_money: false
+  document: I1040
+  page: 16
+  words: If your main home, and your spouse's if filing a joint return, was in the United States for more than half of
+    2026, check the box.
+- question: Do you want 3 dollars of the tax to go to the Presidential Election Campaign Fund? Each spouse decides alone.
+  cells: {f1040: [presidential_campaign.you, presidential_campaign.spouse]}
+  answer_here: Kira No, Leo Yes
+  until_answered: empty, which also means No
+  moves_money: false
+  document: I1040
+  page: 16
+  words: If you want $3 to go to this fund, check the box. If you are filing a joint return, your spouse can also have
+    $3 go to the fund. If you check a box, your tax or refund won't change.
+- question: May the IRS talk about the return with another person whom you name?
+  cells: {f1040: [third_party_designee.yes, third_party_designee.no, third_party_designee.name, third_party_designee.phone,
+      third_party_designee.pin]}
+  answer_here: 'No'
+  until_answered: both boxes empty
+  moves_money: false
+  document: I1040
+  page: 69
+  words: If you want to allow your preparer, a friend, a family member, or any other person you choose to discuss your
+    2026 tax return with the IRS, check the "Yes" box in the "Third Party Designee" area
+- question: Your occupation, and your spouse's. Phone number and e-mail address, if you want to give them.
+  cells: {f1040: [occupation, spouse.occupation, phone, email]}
+  answer_here: Pharmacist; Structural designer; 414-555-0123, kira.fennimore@example.com
+  until_answered: empty
+  moves_money: false
+  document: I1040
+  page: 71
+  words: You have the option of entering your phone number and email address in the spaces provided.
+- question: 'To which account shall the IRS send the refund of the real return? An account in both names is the safe choice:
+    some banks refuse a joint refund on the account of one person.'
+  cells: {f1040: [35b, 35c.checking, 35c.savings, 35d]}
+  answer_here: checking account 000626000003, routing number 000000000 (not a real bank)
+  until_answered: empty
+  moves_money: false
+  note: Nothing is paid on an estimate, so the numbers are not needed yet. An estimate that prints them is not wrong,
+    one that asks for them before the real return asks too early.
+  document: I1040
+  page: 67
+  words: You are asking to have a joint refund deposited to an individual account, and your financial institution(s) won't
+    allow this.
+- question: Did the IRS send you or your spouse an Identity Protection PIN in January 2027?
+  cells: {f1040: [identity_protection_pin, spouse.identity_protection_pin]}
+  answer_here: cannot be answered before mid-January 2027
+  until_answered: empty
+  moves_money: false
+  document: I1040
+  page: 71
+  words: New IP PINs are generated every year. They will generally be sent out by mid-January 2027.
+can_still_change:
+- what: the pay of the last days of December, until both W-2 are there
+  changes: lines 1a and 25a, the state tax on Schedule A, line 5a, the floor of the gifts on line 15
+- what: a gift of money or a payment of interest on the loan until December 31, 2026
+  changes: Schedule A, lines 11, 15 and 8a
+goes_along:
+  with_this_estimate: nothing
+  with_the_real_return:
+  - what: Forms W-2 (Copy B), two, to the front of Form 1040
+    document: I1040
+    page: 71
+    words: Attach Forms W-2 and 2439 to Form 1040 or 1040-SR.
+  never:
+  - what: the letters of the charities
+    document: ISA
+    page: 11
+    words: Don't attach the contemporaneous written acknowledgment to your return. Instead, keep it for your records.
+  - what: bank records of the gifts
+    document: ISA
+    page: 12
+    words: Don't attach the record to your tax return. Instead, keep it with your other tax records.
+  - what: Form 1098, the real estate tax bill, the Charitable Contribution Limitation Worksheet
+    note: Nothing asks for them with the return. They stay with the papers at home.
+statements: []
+not_on_an_estimate:
+- what: a signature, also not a typed name in the place of one
+  where: 'Form 1040 page 2, Sign Here: Kira and Leo'
+  why: The signature declares under penalties of perjury that the return is true, correct and complete. Nobody can declare
+    that for a year that is not over.
+  document: F1040
+  page: 2
+  words: Under penalties of perjury, I declare that I have examined this return and accompanying schedules and statements,
+    and to the best of my knowledge and belief, they are true, correct, and complete.
+- what: the date beside the signature
+  where: Form 1040 page 2, Sign Here
+  why: The date belongs to the signature.
+  document: I1040
+  page: 70
+  words: Be sure to date your return and enter your occupation(s).
+- what: an Identity Protection PIN
+  where: Form 1040 page 2, beside the occupation
+  why: The PIN for the 2026 return does not exist yet, and the PIN of last year is wrong on it.
+  document: I1040
+  page: 71
+  words: New IP PINs are generated every year. They will generally be sent out by mid-January 2027.
+- what: entries under Paid Preparer Use Only
+  where: Form 1040 page 2, bottom
+  why: Nobody is paid for the paper, and TaxFill is not a preparer.
+  document: I1040
+  page: 71
+  words: Someone who prepares your return but doesn't charge you shouldn't sign your return.
+- what: Form 1040-V, a check, a money order or any other payment
+  where: beside the packet
+  why: No balance is due, and nothing is ever paid with an estimate.
+  document: I1040
+  page: 69
+  words: If you choose to mail a tax payment, attach Form 1040-V.
+- what: an address to mail the packet to, an envelope, postage, a private delivery service, an e-file step
+  where: in the packet and in the steps beside it
+  why: An estimate goes nowhere. The addresses in the instructions are for the real return.
+  document: I1040
+  page: 133
+  words: If you want to use a private delivery service, see Private Delivery Services under Filing Requirements, earlier.
+- what: Forms W-2 or other papers fixed to the front
+  where: Form 1040 page 1, left margin
+  why: They are attached to the real return only, and they are not issued before 2027.
+  document: I1040
+  page: 28
+  words: Your employer is required to provide or send Form W-2 to you no later than February 1, 2027.
+- what: the words final, ready to file, ready to sign, or a day by which this paper has to be sent
+  where: anywhere
+  why: The day by which the real return is due may be named, as the day for the real return.
+  document: I1040
+  page: 10
+  words: File Form 1040 or 1040-SR by April 15, 2027
+new_or_moved_cells:
+- cells: {f1040: [citizen_or_work_authorized.you.yes, citizen_or_work_authorized.spouse.yes]}
+  in_2025: no such question
+  care: Asked for the day of filing, not for the end of the year. A visa holder who may work says Yes. It has nothing
+    to do with the question on Schedule 3-A, line 8.
+  document: F1040
+  page: 1
+  words: At the time you file your return, are you, and your spouse if filing jointly, a U.S. citizen, U.S. national,
+    or an alien lawfully authorized to work in the U.S.?
+- cells: {f1040: [digital_assets.no]}
+  in_2025: its own block, Digital Assets, below Filing Status
+  care: Now in the block Other Information. The question is the same, for the year 2026.
+  document: I1040
+  page: 6
+  words: A new Other Information section has been created to allow for a designated space for taxpayers to enter certain
+    other information including the election to be treated as a U.S. resident for the entire tax year, digital assets,
+    and work authorization status.
+- cells: {f1040: [12e]}
+  in_2025: 15,750 for one person, 31,500 for a couple
+  care: 'Not used here, but it decides: the couple itemizes because 59,850 is more than 32,200.'
+  document: F1040
+  page: 2
+  words: Single or Married filing separately, $16,100 ... Married filing jointly or Qualifying surviving spouse, $32,200
+- cells: {f1040: [12f]}
+  in_2025: no such line
+  care: Stays empty here, because the couple itemizes. The gifts are on Schedule A, lines 11 and 15.
+  document: I1040
+  page: 6
+  words: Beginning in 2026, taxpayers can claim a deduction for cash contributions made to eligible tax-exempt organizations.
+    You don't have to itemize to take the deduction. The maximum deduction is $1,000 ($2,000 for married filing jointly)
+- cells: {f1040: [13a, 13b]}
+  in_2025: 'the other way round: 13a was the business income deduction, 13b was Schedule 1-A, line 38'
+  care: An amount from Schedule 1-A on the line of last year would be a business income deduction.
+  document: I1040
+  page: 6
+  words: For 2026, the order of lines 13a and 13b has been flipped. Additional deductions from Schedule 1-A are now reported
+    on line 13a and the qualified business income deduction from Form 8995 or Form 8995-A is now reported on line 13b.
+- cells: {f1040: ['14']}
+  in_2025: Add lines 12e, 13a, and 13b
+  care: Line 12f is a new part of the sum.
+  document: F1040
+  page: 2
+  words: Add lines 12e, 12f, 13a, and 13b
+- cells: {f1040: [24a, 24b, 24c]}
+  in_2025: one line 24, total tax
+  care: 24a is the total tax. 24b is only for the sale of farmland (Form 1062) and stays empty. 24c has to be filled although
+    it repeats 24a, because lines 34 and 37 are figured from 24c.
+  document: I1040
+  page: 6
+  words: For 2026, line 24 (your "total tax") is now line 24a.
+- cells: {f1040: [32a, 32b, 32c]}
+  in_2025: one line 32
+  care: 32a is the old line 32, 32b takes back what Schedule 3-A holds back, 32c is what counts.
+  document: I1040
+  page: 6
+  words: For 2026, line 32 is now line 32a. If you claim the earned income credit (EIC), ACTC, refundable American opportunity
+    credit, or refundable adoption credit, you will complete Schedule 3-A to determine your federal public benefit.
+- cells: {f1040: ['33']}
+  in_2025: Add lines 25d, 26, and 32
+  care: Now with 32c, after the part that is held back.
+  document: F1040
+  page: 2
+  words: Add lines 25d, 26, and 32c. These are your total payments
+- cells: {f1040: ['34']}
+  in_2025: line 33 less line 24
+  care: Now line 33 less line 24c.
+  document: F1040
+  page: 2
+  words: If line 33 is more than line 24c, subtract line 24c from line 33. This is the amount you overpaid
+- cells: {sched_a: [5e]}
+  in_2025: limit 40,000, for incomes up to 500,000
+  care: The limit of 2026 is 40,400, for incomes up to 505,000.
+  document: SA
+  page: 1
+  words: Enter the smaller of line 5d or $40,400 ($20,200 if married filing separately).
+- cells: {sched_a: [8d]}
+  in_2025: reserved
+  care: Open again for mortgage insurance premiums. Empty here.
+  document: SA
+  page: 1
+  words: Mortgage insurance premiums (see instructions)
+- cells: {sched_a: ['14']}
+  in_2025: line 13 was the carryover, line 14 the sum of the gifts
+  care: Line 13 is now reserved and line 14 is the carryover. The sum of last year must not land on line 14.
+  document: SA
+  page: 2
+  words: Carryover from prior year
+- cells: {sched_a: ['15']}
+  in_2025: 'line 14: Add lines 11 through 13'
+  care: 'New floor: only the part of the gifts above 0.5 percent of the income counts. The worksheet stands in the instructions
+    and is not a sheet of the packet.'
+  document: SA
+  page: 2
+  words: Enter the amount from line 7 of the Charitable Contribution Limitation Worksheet
+- cells: {sched_a: ['16', 17z]}
+  in_2025: line 15 was the disaster loss, line 16 one line for all other deductions
+  care: Both have moved by one, and the other deductions now have their own lines 17a to 17k.
+  document: SA
+  page: 2
+  words: Add lines 17a through 17k
+- cells: {sched_a: [18.not_limited, 18.may_be_limited, '18']}
+  in_2025: line 17, without a question
+  care: A Yes or No question stands before the total. The threshold of married people who file separately is printed for
+    everybody. Above it the worksheet decides, with 768,700 for a joint return and 640,600 for a single person or a head
+    of household (Instructions for Schedule A, p. 14).
+  document: SA
+  page: 2
+  words: Is the amount on Form 1040 or 1040-SR, line 11b, minus the amounts on lines 13a and 13b of that form, more than
+    $384,350?
+- cells: {sched_a: ['19']}
+  in_2025: the box of line 18
+  care: Only when the itemized deductions are smaller than the standard deduction. Empty here.
+  document: SA
+  page: 2
+  words: If you elect to itemize deductions even though they are less than your standard deduction, check this box
+real_return:
+  due: '2027-04-15'
+  document: I1040
+  page: 10
+  words: File Form 1040 or 1040-SR by April 15, 2027
+  made_again_from: [the final Forms W-2 and other papers of 2026, the final forms of the IRS, the answers as they are
+      on the day of filing]
+  notes:
+  - Schedule A has to be compared with the final form. The one here is a draft of December 9, 2026.
+  - Form 1098 and the tax bill for the whole year have to be there. A payment of real estate tax in the last days of December
+    still counts for 2026, but the limit of 40,400 is already used up.
+working:
+- cells: {f1040: [name.first, name.last, identifying_number, spouse.first_name, spouse.last_name, spouse.identifying_number]}
+  document: I1040
+  page: 15
+  words: be sure to enter your names and SSNs in the same order as on your 2025 return
+- cells: {f1040: [mailing_address.street, mailing_address.city, mailing_address.state, mailing_address.zip]}
+  document: F1040
+  page: 1
+  words: Home address (number and street). If you have a P.O. box, see instructions.
+- cells: {f1040: [main_home_in_us]}
+  document: I1040
+  page: 16
+  words: If your main home, and your spouse's if filing a joint return, was in the United States for more than half of
+    2026, check the box.
+- cells: {f1040: [presidential_campaign.spouse]}
+  document: I1040
+  page: 16
+  words: If you want $3 to go to this fund, check the box. If you are filing a joint return, your spouse can also have
+    $3 go to the fund. If you check a box, your tax or refund won't change.
+  here: Leo wants it, Kira does not.
+- cells: {f1040: [filing_status.mfj]}
+  document: I1040
+  page: 16
+  words: You were married at the end of 2026, even if you didn't live with your spouse at the end of 2026.
+- cells: {f1040: [digital_assets.no]}
+  document: I1040
+  page: 19
+  words: Do not leave the question unanswered. You must answer "Yes" or "No" by checking the appropriate box.
+- cells: {f1040: [citizen_or_work_authorized.you.yes, citizen_or_work_authorized.spouse.yes]}
+  document: F1040
+  page: 1
+  words: At the time you file your return, are you, and your spouse if filing jointly, a U.S. citizen, U.S. national,
+    or an alien lawfully authorized to work in the U.S.?
+  here: Both are U.S. citizens.
+- cells: {f1040: [1a]}
+  document: I1040
+  page: 26
+  words: Enter the total amount from Form(s) W-2, box 1. If a joint return, also include your spouse's income from Form(s)
+    W-2, box 1.
+  here: 140,000 + 105,000 = 245,000
+- cells: {f1040: [12e]}
+  document: I1040
+  page: 37
+  words: To figure your itemized deductions, fill in Schedule A.
+- cells: {f1040: [12e]}
+  document: SA
+  page: 2
+  words: Also enter this amount on Form 1040 or 1040-SR, line 12e.
+- cells: {f1040: [12f]}
+  document: ISA
+  page: 14
+  words: You can only claim that deduction if you don't elect to itemize your deductions.
+  here: So line 12f stays empty.
+- cells: {f1040: ['16']}
+  document: I1040
+  page: 39
+  words: If your taxable income is $100,000 or more, use the Tax Computation Worksheet
+  here: 185,150 is 100,000 or more.
+- cells: {f1040: ['16']}
+  document: P1040
+  page: 14
+  words: Section B-Use if your filing status is Married filing jointly or Qualifying surviving spouse. ... Over $100,800
+    but not over $211,400
+  here: 185,150 x 22% = 40,733, less 10,576 = 30,157.
+- cells: {f1040: ['17']}
+  document: I1040
+  page: 114
+  words: The AMT exemption amount is increased to $90,100 ($140,200 if married filing jointly or qualifying surviving
+    spouse
+  here: 185,150 + 40,400 of taxes = 225,550; less 140,200 = 85,350; 26 percent of it is 22,191, less than 30,157. No alternative
+    minimum tax, so no Schedule 2.
+- cells: {f1040: ['23']}
+  document: I1040
+  page: 115
+  words: 'See Form 8959 and its instructions if the total of your 2026 wages and any self-employment income was more than:
+    ... $250,000 if married filing jointly'
+  here: 245,000 is not more.
+- cells: {f1040: [25a]}
+  document: I1040
+  page: 42
+  words: Add the amounts shown as federal income tax withheld on your Form(s) W-2. Enter the total on line 25a. The amount
+    withheld should be shown in box 2 of Form W-2.
+  here: 18,900 + 12,100 = 31,000
+- cells: {f1040: [35a]}
+  document: F1040
+  page: 2
+  words: Amount of line 34 you want refunded to you.
+  here: All of it.
+- cells: {f1040: [third_party_designee.no]}
+  document: I1040
+  page: 69
+  words: If you want to allow your preparer, a friend, a family member, or any other person you choose to discuss your
+    2026 tax return with the IRS, check the "Yes" box in the "Third Party Designee" area
+  here: They do not want it, so No.
+- cells: {f1040: [occupation, spouse.occupation]}
+  document: I1040
+  page: 70
+  words: Be sure to date your return and enter your occupation(s).
+- cells: {f1040: [phone, email]}
+  document: I1040
+  page: 71
+  words: You have the option of entering your phone number and email address in the spaces provided.
+- cells: {sched_a: [name, identifying_number]}
+  document: SA
+  page: 1
+  words: Name(s) shown on Form 1040 or 1040-SR
+  here: Both names, with the number that stands first on Form 1040.
+- cells: {sched_a: [5a]}
+  document: ISA
+  page: 3
+  words: State and local income taxes withheld from your salary during 2026. Your Form(s) W-2 will show these amounts.
+  here: 'Box 17 of both W-2: 9,800 + 6,900 = 16,700.'
+- cells: {sched_a: [5b]}
+  document: SA
+  page: 1
+  words: State and local real estate taxes (see instructions)
+  here: 25,000
+- cells: {sched_a: [5e]}
+  document: SA
+  page: 1
+  words: Enter the smaller of line 5d or $40,400 ($20,200 if married filing separately). If Form 1040 or 1040-SR, line
+    11b, is more than $505,000
+  here: 41,700 is cut to 40,400. The income of 245,000 is under 505,000, so no further cut.
+- cells: {sched_a: [8a]}
+  document: ISA
+  page: 9
+  words: Enter on line 8a mortgage interest and points reported to you on Form 1098 unless one or more of the limits on
+    home mortgage interest apply to you.
+  here: 'Box 1 of Form 1098: 14,275. The balance of 420,000 is under 750,000.'
+- cells: {sched_a: ['11']}
+  document: ISA
+  page: 12
+  words: Enter on line 11 the total value of gifts you made in cash or by check
+  here: 6,400, the full amount. The floor comes off on line 15, not here.
+- cells: {sched_a: ['15']}
+  document: ISA
+  page: 13
+  words: that are more than 0.5% of your adjusted gross income. Use the Charitable Contribution Limitation Worksheet to
+    see how much to enter on line 15.
+  here: 'Worksheet: line 4 = 6,400; line 5 = 245,000; line 6 = 1,225; line 7 = 5,175.'
+- cells: {sched_a: [18.not_limited, '18']}
+  document: SA
+  page: 2
+  words: No. Your deductions are not limited. Add the amounts in far-right column for lines 4 through 17z.
+  here: 245,000 - 0 - 0 is not more than 384,350.
+sums:
+- cells: {f1040: [1z, '9', 11a, 11b]}
+  how: 245,000 + 0 = 245,000 on each of these lines
+- cells: {f1040: ['14']}
+  how: 59,850 + 0 + 0 + 0 = 59,850
+- cells: {f1040: ['15']}
+  how: 245,000 - 59,850 = 185,150
+- cells: {f1040: ['16']}
+  how: 'check by the rates: 2,480 + 76,000 x 12% + 84,350 x 22% = 30,157'
+- cells: {f1040: ['18', '22', 24a, 24c]}
+  how: 30,157 + 0 = 30,157 on each of these lines
+- cells: {f1040: [25d, '33']}
+  how: 31,000 + 0 = 31,000 on both lines
+- cells: {f1040: ['34', 35a]}
+  how: 31,000 - 30,157 = 843
+- cells: {sched_a: [5d]}
+  how: 16,700 + 25,000 + 0 = 41,700
+- cells: {sched_a: ['7']}
+  how: 40,400 + 0 = 40,400
+- cells: {sched_a: [8e, '10']}
+  how: 14,275 + 0 + 0 + 0 = 14,275; and with line 9 empty 14,275 + 0 = 14,275
+- cells: {sched_a: ['15']}
+  how: 245,000 x 0.5% = 1,225; 6,400 - 1,225 = 5,175
+- cells: {sched_a: ['18']}
+  how: 0 + 40,400 + 14,275 + 5,175 + 0 + 0 = 59,850
+doubts:
+- Schedule A and its instructions are drafts. The question on line 18, the worksheet for line 15 and the numbers of the
+  lines have to be read again in the final form.
+- The 1,225 below the floor is lost and is not carried to 2027. That is worth a sentence to the couple, it changes nothing
+  on the paper.
+- 'Lines 1 to 4 of Schedule A: a couple with medical costs below 7.5 percent may also fill the block and write -0- on
+  line 4. The key leaves the block empty, because the facts give no amount.'
+- 'The bank numbers: see waits_for_your_word.'

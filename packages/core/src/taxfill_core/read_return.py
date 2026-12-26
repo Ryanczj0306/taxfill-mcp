@@ -405,6 +405,10 @@ KEY_LINES: Mapping[str, tuple[KeyLine, ...]] = {
         ("8", "Total investment income", True),
         ("17", "Net investment income tax for individuals", True),
     ),
+    "f8995": _keys(
+        ("6", "Qualified REIT dividends and publicly traded partnership", False),
+        ("15", "Qualified business income deduction", True),
+    ),
     "f8843": (),
 }
 
@@ -416,6 +420,7 @@ PARENTHESES_LINES: Mapping[str, frozenset[str]] = {
     "sched_1": frozenset({"8a", "8d", "8s"}),
     "sched_d": frozenset({"6", "14", "21"}),
     "sched_nec": frozenset({"17f"}),
+    "f8995": frozenset({"3", "7", "16", "17"}),
 }
 
 # Boxes among the money lines that hold a count, of children or of steps of $1,000, and no dollars.
@@ -605,7 +610,7 @@ class _Page:
 _DASHES = str.maketrans({c: "-" for c in "‐‑‒–—―−\xad"})
 _FORM_RE = re.compile(r"form([0-9]{3,5}(?:-[a-z]{1,3}){0,2})\((?:rev\.[^()]{0,12}?)?(20[0-9]{2})\)")
 _SCHEDULE_RE = re.compile(r"schedule(1-a|3-a|[0-9]{4}|nec|oi|se|eic|[0-9a-z])\(form1040(-nr)?\)\(?(20[0-9]{2})\)?")
-_FORMS = {"1040": "f1040", "1040-nr": "f1040nr", "8949": "f8949", "8959": "f8959", "8960": "f8960", "8843": "f8843"}
+_FORMS = {"1040": "f1040", "1040-nr": "f1040nr", "8949": "f8949", "8959": "f8959", "8960": "f8960", "8995": "f8995", "8843": "f8843"}
 _SCHEDULES = {
     ("1", False): "sched_1", ("1-a", False): "sched_1a", ("2", False): "sched_2", ("3", False): "sched_3",
     ("a", False): "sched_a", ("a", True): "sched_a_nr", ("b", False): "sched_b", ("d", False): "sched_d",
@@ -1576,8 +1581,9 @@ def _peak_mb() -> float:
     return peak / 2**20 if sys.platform == "darwin" else peak / 2**10
 
 
-def _limit_self(seconds: float, memory_mb: int) -> None:
-    """Caps the operating system holds the worker to, and a watch on its memory (macOS ignores RLIMIT_AS)."""
+def _limit_self(seconds: float, memory_mb: int, parent: int) -> None:
+    """Caps the operating system holds the worker to, and a watch on its memory (macOS ignores RLIMIT_AS) and on the program
+    that waits for it: however that one ended, nobody wants the answer any more."""
     try:
         import resource
     except ImportError:  # Windows: the parent's clock is the only limit
@@ -1590,6 +1596,8 @@ def _limit_self(seconds: float, memory_mb: int) -> None:
     def check() -> None:
         if _peak_mb() > memory_mb:
             os._exit(_OUT_OF_MEMORY)
+        if os.getppid() != parent:
+            os._exit(0)
 
     def watch() -> None:
         while True:
@@ -1606,10 +1614,10 @@ def _limit_self(seconds: float, memory_mb: int) -> None:
             pass
 
 
-def _worker(year: int, seconds: float, memory_mb: int) -> None:
+def _worker(year: int, seconds: float, memory_mb: int, parent: int) -> None:
     """Read one PDF from standard input and write a FiledReturn as JSON to standard output."""
     logging.disable(logging.CRITICAL)
-    _limit_self(seconds, memory_mb)
+    _limit_self(seconds, memory_mb, parent)
     data = sys.stdin.buffer.read(MAX_BYTES + 1)
     result = _refusal(_problem("too_big", limit_mb=MAX_BYTES // 2**20)) if len(data) > MAX_BYTES else \
         read_return_bytes(data, year)
@@ -1659,7 +1667,7 @@ def read_return(pdf: str | Path | bytes, year: int = 2025, *, timeout: float = T
     env = {k: v for k, v in os.environ.items() if k in ("PATH", "LANG", "LC_ALL", "SYSTEMROOT", "TMPDIR", "TEMP")}
     env["TAXFILL_BLANKS_CACHE"] = str(default_cache_dir())
     env["TAXFILL_DATA_DIR"] = str(data_root())
-    arguments = json.dumps([[p for p in sys.path if p], int(year), float(timeout), int(memory_mb)])
+    arguments = json.dumps([[p for p in sys.path if p], int(year), float(timeout), int(memory_mb), os.getpid()])
     with handle as source:
         process = subprocess.Popen(  # noqa: S603 - this interpreter, fixed code
             [sys.executable, "-I", "-B", "-c", _START, arguments], stdin=source, stdout=subprocess.PIPE,

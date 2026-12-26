@@ -285,6 +285,53 @@ test("a busy workspace keeps the answer, and trying again saves it", async () =>
   expect(store.get().saveError).toBeUndefined();
 });
 
+/** The next read is answered with what the server has now, and comes when the test says so. */
+function lateRead() {
+  const answer = globalThis.fetch;
+  let come = () => {};
+  const until = new Promise<void>((resolve) => (come = resolve));
+  let first = true;
+  vi.stubGlobal("fetch", async (path: string, init: RequestInit) => {
+    const mine = first && init.method === "GET";
+    if (mine) first = false;
+    const reply = await answer(path, init);
+    if (mine) await until;
+    return reply;
+  });
+  return () => come();
+}
+
+test("a read that comes late does not put the old answers back", async () => {
+  const { store, find } = await opened();
+  const come = lateRead();
+  const loaded = store.load();
+  await settle();
+  store.edit(find("taxpayer.us_status"), "neither", true);
+  await settle();
+  come();
+  await loaded;
+  await settle();
+  expect(find("taxpayer.us_status")).toMatchObject({ state: "answered", value: "neither" });
+  expect(sent).toHaveLength(1); // sent once, with the revision that the read brought
+  expect(store.get()).toMatchObject({ saving: false, pending: false, saved: true, entries: {} });
+});
+
+test("a read that brings another answer to the same question leaves it to the person", async () => {
+  const { store, find } = await opened();
+  fake.write("taxpayer.us_status", "neither");
+  const come = lateRead();
+  const loaded = store.load();
+  store.edit(find("taxpayer.us_status"), "citizen", true);
+  come();
+  await loaded;
+  await settle();
+  expect(store.get().entries["taxpayer.us_status"]?.conflict).toBe(true);
+  expect(sent).toEqual([]);
+  store.settle(find("taxpayer.us_status"), "mine");
+  await settle();
+  expect(find("taxpayer.us_status").value).toBe("citizen");
+});
+
 test("a refused answer stays in the control with its reason", async () => {
   const { store, find } = await opened();
   fake.write("taxpayer.us_status", "neither");

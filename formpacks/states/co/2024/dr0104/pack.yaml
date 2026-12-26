@@ -165,17 +165,14 @@
 # is taxable income, so 1 == f1040.15. Line 31 prints "Federal Adjusted Gross
 # Income from your federal income tax form: 1040, 1040 SR, or 1040 SP line
 # 11", and the 2024 Form 1040 prints AGI on line 11, so 31 == f1040.11 (2023
-# declared no leg). Trade-off: the face says "Lines 31 through 34 are only
+# declared no leg). Two returns differ from this and are SKIPPED by the table
+# in taxfill_core/cross_form.py. The face says "Lines 31 through 34 are only
 # used to calculate your TABOR amount and do not affect your Colorado tax
-# liability", and a blank side reads as 0, so a return that leaves the TABOR
-# block empty fails this leg; the 2024 Book 104 prints no such exception
-# ("Enter your adjusted gross income from your federal income tax form1040,
-# 1040 SR, or 1040 SP line 11"), so the leg flags that omission rather than
-# hiding a mis-keyed AGI. A second edge: the 2024 Book 104 says a negative
-# federal taxable income is entered as a negative amount on line 1, but the
-# Form 1040 line 15 never prints below zero, so a return with a negative
-# line 1 fails the line-1 leg although it is correct. (Line 31 may also be
-# negative per the Book, and 1040 line 11 can be too, so that leg holds.)
+# liability", so the block may be blank when line 35 is blank too. The 2024
+# Book 104 says a negative federal taxable income is entered as a negative
+# amount on line 1, while Form 1040 line 15 never prints below zero. (Line 31
+# may also be negative per the Book, and 1040 line 11 can be too, so that leg
+# holds.)
 #
 # Layout. Flat AcroForm (acroform_root empty); `field` is the raw field name.
 # Checkboxes that are single /Btn fields with one /Yes state (C1-C3, the

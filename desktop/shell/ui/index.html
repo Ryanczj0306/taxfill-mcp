@@ -1,0 +1,50 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="color-scheme" content="light dark" />
+    <title>TaxFill</title>
+    <style>
+      /* The colours of the app (packages/web/frontend/src/styles.css). There is no script: "#stopped" in the address chooses. */
+      :root { color-scheme: light dark; }
+      body { margin: 0; min-height: 100vh; display: grid; place-content: center; font: 1rem/1.65 system-ui, sans-serif; background: light-dark(#f8f8f5, #111514); color: light-dark(#18201e, #e9edea); }
+      main { max-width: 34rem; padding: 2rem; }
+      h1 { font-size: 1.5rem; margin: 0 0 1rem; }
+      section + section { margin-top: 2rem; padding-top: 2rem; border-top: 1px solid light-dark(#dfe2db, #2d3633); }
+      p { margin: 0.5rem 0; }
+      a { display: inline-block; margin-top: 0.75rem; padding: 0.5rem 1.1rem; border-radius: 0.5rem; text-decoration: none; background: light-dark(#0b5d57, #74cbbd); color: light-dark(#ffffff, #06211d); }
+      a:focus-visible { outline: 2px solid light-dark(#0b5d57, #74cbbd); outline-offset: 2px; }
+      code { font-size: 0.95em; white-space: nowrap; }
+      #stopped, body:has(#stopped:target) #starting { display: none; }
+      #stopped:target { display: block; }
+    </style>
+  </head>
+  <body>
+    <main id="starting">
+      <section lang="zh-Hans">
+        <h1>正在启动 TaxFill</h1>
+        <p>第一次启动可能要等一会儿。</p>
+      </section>
+      <section>
+        <h1>Starting TaxFill</h1>
+        <p>The first start can take a little while.</p>
+      </section>
+    </main>
+    <main id="stopped">
+      <section lang="zh-Hans">
+        <h1>TaxFill 停止运行了</h1>
+        <p>它自己停止了，或者没能在一分钟内启动。</p>
+        <p>已经保存的内容还在这台电脑上，在你的个人文件夹里的 <code>taxfill-workspace</code>（<code>~/taxfill-workspace</code>）。</p>
+        <a href="taxfill-shell:start">重新启动</a>
+        <p>如果没有用，或者你在 TaxFill 打开的时候移动过它，请退出 TaxFill，再重新打开。</p>
+      </section>
+      <section>
+        <h1>TaxFill has stopped</h1>
+        <p>It stopped by itself, or it could not start within a minute.</p>
+        <p>What you have saved is still on this computer, in the folder <code>taxfill-workspace</code> in your home folder (<code>~/taxfill-workspace</code>).</p>
+        <a href="taxfill-shell:start">Start again</a>
+        <p>If that does not help, or if you moved TaxFill while it was open, quit it and open it again.</p>
+      </section>
+    </main>
+  </body>
+</html>

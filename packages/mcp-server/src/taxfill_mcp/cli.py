@@ -578,7 +578,7 @@ def _cmd_web(args) -> int:
         print(f"The web app is not installed (no module {exc.name!r}). From a source checkout, run `uv sync` there. "
               "Otherwise install the extra: `pip install 'taxfill-mcp[web]'`.", file=sys.stderr)
         return 2
-    run(user_path(args.root), open_browser=not args.no_browser)
+    run(user_path(args.root), open_browser=not args.no_browser, stop_with_stdin=args.stop_with_stdin)
     return 0
 
 
@@ -668,6 +668,8 @@ def build_parser() -> argparse.ArgumentParser:
     wb = sub.add_parser("web", help="open the local web app in your browser (127.0.0.1 only; needs taxfill-mcp[web])")
     wb.add_argument("--no-browser", action="store_true", dest="no_browser",
                     help="only print the address, which works once")
+    wb.add_argument("--stop-with-stdin", action="store_true", dest="stop_with_stdin",
+                    help="for a program that starts this one: also stop when standard input closes")
     wb.set_defaults(_fn=_cmd_web)
     return p
 

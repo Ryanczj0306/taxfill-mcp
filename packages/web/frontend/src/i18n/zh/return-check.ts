@@ -21,6 +21,7 @@ export const returnCheck: Record<keyof typeof english, string> = {
   "form.short.f8949": "Form 8949",
   "form.short.f8959": "Form 8959",
   "form.short.f8960": "Form 8960",
+  "form.short.f8995": "Form 8995",
   "form.short.f2441": "Form 2441",
   "form.short.f8863": "Form 8863",
   "form.short.f8843": "Form 8843",
@@ -42,6 +43,7 @@ export const returnCheck: Record<keyof typeof english, string> = {
   "form.f8949": "Form 8949，卖出投资的明细",
   "form.f8959": "Form 8959，较高工资的额外医疗保险税",
   "form.f8960": "Form 8960，净投资收入税",
+  "form.f8995": "Form 8995，合格经营收入扣除",
   "form.f2441": "Form 2441，照看孩子和受抚养人的抵免",
   "form.f8863": "Form 8863，教育抵免",
   "form.f8843": "Form 8843，说明在美国的哪些天不计入",
@@ -136,10 +138,10 @@ export const returnCheck: Record<keyof typeof english, string> = {
   "formcheck.residency_not_settled":
     "还没有确定你是不是税务居民，所以 TaxFill 说不出应该用哪种表。“税务居民身份”页面会说明还缺什么。",
   "formcheck.joint_statement_unknown":
-    "你们用 {filed} 合报，而你们当中有一位不是全年都是公民或税务居民。这种情况下，要附上双方签名的声明（税法第 6013 条）才能合报，而且两个人在全世界的收入都要写进去。当时有没有附这份声明？知道了这一点，才能说应该用哪种表。",
-  "formcheck.joint_choice_not_covered": "你们夫妻选择了两个人都按税务居民处理（税法第 6013 条）。TaxFill 目前不支持作了这个选择的报税表，所以不说应该用哪种表。",
+    "你们用 {filed} 合报，而你们当中至少有一位不是全年都是公民或税务居民。这种情况下，要附上双方签名的声明（税法第 6013 条）才能合报，而且两个人在全世界的收入都要写进去。这次或以前合报时有没有附过这份声明？知道了这一点，才能说应该用哪种表。",
+  "formcheck.joint_choice_not_covered": "你们夫妻选择了两个人都按税务居民处理（税法第 6013 条）。税务居民身份还有没确定的地方，所以现在还说不出应该用哪种表。",
   "formcheck.condition.joint_return_without_statement":
-    "这是夫妻合报的报税表，而你们当中有一位不是全年都是公民或税务居民。这种情况下，要附上双方签名的声明（税法第 6013 条）才能合报，而且两个人在全世界的收入都要写进去。你说当时没有附这份声明。以后仍然可以用更正后的合报（Form 1040-X）加上声明来作这个选择。在这之前，请先和两个人分开报税比较一下。",
+    "这是夫妻合报的报税表，而你们当中至少有一位不是全年都是公民或税务居民。这种情况下，要附上双方签名的声明（税法第 6013 条）才能合报，而且两个人在全世界的收入都要写进去。你说当时没有附这份声明。以后仍然可以用更正后的合报（Form 1040-X）加上声明来作这个选择。要不要这样做，由你们两个人决定。",
   "formcheck.condition.joint_return_of_two_nonresidents":
     "这是夫妻合报的报税表，而到年底时，你们两位都不是美国公民，也不是税务居民。这种情况一般不能合报，附上声明也不行。已婚的非税务居民要分开报税，用 Form 1040-NR。TaxFill 不生成这种更改的草稿，请咨询专业报税人士。",
   "formcheck.condition.first_year_choice_not_recorded":
@@ -187,6 +189,7 @@ export const returnCheck: Record<keyof typeof english, string> = {
   "dochint.one_document_left_out": "差额正好等于一份文件的金额：{documents}。报税时可能漏了它。",
   "dochint.one_document_twice": "差额正好等于一份文件的金额：{documents}。报税时可能算了两次。",
   "dochint.other_box_used": "报税表上的数字和第 {boxes} 格一样，可能抄错了格子。",
+  "dochint.foreign_pay_on_return": "相差的正是你在回答里填的、在美国以外工作的工资 {amount}。选择合报时，它本来就要写在这一行。",
   "dochint.no_document_entered": "报税表上有金额，但这里没有输入对应的文件。如果有，请补上。",
 
   // Why a line differs
@@ -199,6 +202,7 @@ export const returnCheck: Record<keyof typeof english, string> = {
   "diff.rounding": "差一美元左右，是四舍五入造成的。国税局接受四舍五入到整美元。",
   "diff.answers_differ": "这里的数字来自你的回答：{questions}。报税表上是另一个数字。请核对哪一个符合实际情况。",
   "diff.not_in_facts": "你在这里填的内容解释不了这个金额，可能来自还没有输入的文件或情况。",
+  "diff.foreign_pay_left_out": "在美国以外工作的工资 {amount} 没有写在报税表上。选择合报时，两个人在所有国家的工资都要算进来。这个金额来自你的回答：{questions}。",
   "diff.not_taxed_here": "这笔收入在你的文件上有（{documents}第 {boxes} 格），但按你的回答，非税务居民不用为它在美国交税，所以这里是空白。",
   "diff.belongs_on_form": "这笔收入在你的文件上有（{documents}第 {boxes} 格），但在这种报税表上，它应该写在 {form} 第 {lines} 行。",
   "diff.person_not_counted": "报税表上算的人数比按你的回答多。没有算进去的人，是因为这项回答：{questions}。",
@@ -213,6 +217,10 @@ export const returnCheck: Record<keyof typeof english, string> = {
   "diff.tax_lookup_differs": "按报税表上的应税收入，税额应该是 {expected}。",
   "diff.age_or_blindness": "标准扣除对 65 岁或失明的计算似乎不同。按你的回答是 {expected}。",
   "diff.itemized_on_return": "报税表用的是分项扣除，这里的数字用的是标准扣除。",
+  "diff.itemized_over_state_tax_limit":
+    "报税表的分项扣除里，州税和地方税超过了能算的数额。这里的上限是 {limit}。按这个上限，分项扣除是 {itemized}，标准扣除更多，是 {expected}。",
+  "diff.itemized_over_state_tax_limit.half":
+    "已婚而没有合报的人只能用上限的一半，用“户主”身份的人也一样。",
   "diff.standard_deduction_differs": "这种报税身份的标准扣除应该是 {expected}。",
   "diff.no_standard_deduction_split_year":
     "分成两段的年度没有标准扣除（Standard deduction），只能用分项扣除（Itemized deductions），比如州所得税。依据是国税局第 519 号出版物（Publication 519）第 6 章。",
@@ -237,7 +245,7 @@ export const returnCheck: Record<keyof typeof english, string> = {
   "diff.state_tax_limit_old": "报税表把州税和地方税的扣除算到 {old} 为止，那是以前的上限。这份报税表的上限是 {limit}。",
   "diff.state_tax_limit_reduced":
     "州税和地方税的扣除上限是 {full}，收入高时会降低。你的收入是 {income}，比 {threshold} 多 {over}。其中的 {percent}% 是 {cut}，所以这里的上限是 {limit}。它最低不会少于 {lowest}。",
-  "diff.state_tax_limit_reduced.half": "夫妻分报时，只能用降低后的上限的一半。",
+  "diff.state_tax_limit_reduced.half": "已婚而没有合报的人，只能用降低后的上限的一半，用“户主”身份的人也一样。",
   "diff.treaty_amount_differs": "按你的回答，税收协定可以让 {expected} 的工资免税。报税表上是另一个数字。",
   "diff.treaty_amount_not_claimed": "报税表按税收协定让 {amount} 免税。这里的数字没有用协定，因为你的回答里没有申请它。",
   "diff.treaty_amount_not_covered": "报税表按税收协定让 {amount} 免税。TaxFill 不计算这种申请，所以这里把它算作要交税。这并不表示报税表上的申请有错。",
@@ -297,29 +305,59 @@ export const returnCheck: Record<keyof typeof english, string> = {
   "deadline.return_due": "报税截止日期",
   "deadline.return_due.passed":
     "这一天已经过了。如果没有申请延期，报税表在这之后才交，或者一直没交，可能会有罚款和利息。晚了也仍然可以交。",
+  "deadline.return_due.unsure": "这一天已经过了。晚于这一天提交的，只有符合下面某一条，而且没有超过那一条写的日期，才算按时。否则可能会有罚款和利息。",
   "deadline.return_due.ahead": "在这一天之前（含当天）提交都算按时。",
   "deadline.interest_from": "未交的税款从这天起算利息",
-  "deadline.interest_from.passed": "如果这一年的税还没有交清，从这天起就在计算利息，延期也不例外。早点补交，利息就少一些。",
+  "deadline.interest_from.passed": "如果这一年的税还没有交清，利息正在累计，延期也不例外。早点补交，利息就少一些。",
+  "deadline.interest_from.unsure": "如果这一年的税还没有交清，利息可能已经在累计，延期也不例外。符合下面某一条的话，会从更晚的日期起算。",
   "deadline.interest_from.ahead": "在这天之后才交的税要加利息，延期也不例外。",
+  "deadline.interest_from.disaster": "国税局因灾害给了更多时间的地方，可能从更晚的日期起算。",
   "deadline.extended_due": "延期后的最后日期",
   "deadline.extended_due.passed": "这一天已经过了。延期只是可以晚点报，不是可以晚点交税。",
-  "deadline.extended_due.ahead": "前提是按时申请过延期。延期只是可以晚点报，不是可以晚点交税。",
+  "deadline.extended_due.unsure": "这一天已经过了。晚于这一天提交的，只有符合下面某一条，而且没有超过那一条写的日期，才算按时。延期只是可以晚点报，不是可以晚点交税。",
+  "deadline.extended_due.ahead": "按时申请过延期的话，在这一天之前（含当天）提交都算按时。延期只是可以晚点报，不是可以晚点交税。",
   "deadline.refund_claim": "申请退税的最后日期（从{counted_from}起算）",
   "deadline.refund_claim.passed": "从提交起的三年已经过了，按这条规则申请就太晚了。如果后来又交过税，那笔钱可能还适用两年的规则。在重病、灾害等特殊情况下，时间可能更长。",
-  "deadline.refund_claim.ahead": "要求退钱的更正申报，要在这一天之前寄出，也就是提交后的三年内。提前交的报税表，按截止日期那天提交来算。在重病、灾害等特殊情况下，时间可能更长。寄出并不等于国税局会同意。",
+  "deadline.refund_claim.unsure":
+    "这一天已经过了。只有符合下面某一条，而且那一条写的日期还没有过，现在申请才还来得及。如果后来又交过税，那笔钱可能还适用两年的规则。在重病、灾害等特殊情况下，时间可能更长。",
+  "deadline.refund_claim.ahead":
+    "要求退钱的更正申报，要在这一天之前（含当天）寄出，也就是提交后的三年内。提前交的报税表，按截止日期那天提交来算。在重病、灾害等特殊情况下，时间可能更长。寄出并不等于国税局会同意。",
+  "deadline.refund_claim_joint": "用合报代替分开报税的最后日期（从{counted_from}起算）",
+  "deadline.refund_claim_joint.passed": "这一天已经过了。一般来说，分开报税不能再改成合报，申请过延期或者后来交过税也不会多出时间。",
+  "deadline.refund_claim_joint.ahead":
+    "要用合报代替分开报的那份，并要求退税，必须在这一天之前（含当天）寄出，也就是报税截止日期后的三年内。申请过延期或者后来交过税，都不会多出时间。如果国税局给你们当中任何一位寄过欠税通知（Notice of deficiency），期限可能更早结束，请咨询专业报税人士。",
   "deadline.refund_claim_prepaid": "预扣或预缴的税，期限更早",
-  "deadline.refund_claim_prepaid.passed":
-    "这一天已经过了。因为报税表交得晚，从工资里预扣的税和预缴的税已经不能再退。后来另外交的税还可以申请。",
-  "deadline.refund_claim_prepaid.ahead": "这份报税表交得晚。要拿回预扣或预缴的税，必须在这一天之前寄出申请。",
+  "deadline.refund_claim_prepaid.passed": "这一天已经过了。按一般规则，从工资里预扣的税和预缴的税已经不能再退。后来另外交的税可能还可以申请。",
+  "deadline.refund_claim_prepaid.unsure": "这一天已经过了。只有符合下面某一条，而且那一条写的日期还没有过，从工资里预扣的税和预缴的税才还能退。后来另外交的税可能还可以申请。",
+  "deadline.refund_claim_prepaid.ahead": "报税表交晚了的话，要拿回预扣或预缴的税，必须在这一天之前（含当天）寄出申请。",
+  "deadline.refund_claim_1099": "Form 1099 上预扣的税，期限更早",
+  "deadline.refund_claim_1099.passed": "这一天已经过了。按一般规则，Form 1099 上预扣的税（第 25b 行）已经不能再退。其他的税，看这里列出的其他日期。",
+  "deadline.refund_claim_1099.unsure": "这一天已经过了。只有符合下面某一条，而且那一条写的日期还没有过，Form 1099 上预扣的税（第 25b 行）才还能退。",
+  "deadline.refund_claim_1099.ahead":
+    "Form 1099 上预扣的税（第 25b 行），比如银行或券商预扣的，算作 4 月 15 日交的，报税表 6 月才截止也一样。要拿回这笔税，必须在这一天之前（含当天）寄出申请。",
   "deadline.refund_claim_payment": "申请退回{counted_from}那笔付款的最后日期",
   "deadline.refund_claim_payment.passed": "从这笔付款起的两年已经过了，按这条规则不能再申请退回。",
-  "deadline.refund_claim_payment.ahead": "从这笔付款起两年。按这条规则，最多可以申请退回 {amount_limit}。",
+  "deadline.refund_claim_payment.ahead": "要退回这笔付款，必须在这一天之前（含当天）寄出申请，也就是付款后的两年内。按这条规则，最多可以申请退回 {amount_limit}。",
   "deadline.fica_claim": "申请退回社会安全税和医疗保险税的最后日期",
   "deadline.fica_claim.passed": "这一天已经过了，按一般规则，用 Form 843 向国税局申请已经太晚。仍然可以问一问雇主。",
-  "deadline.fica_claim.ahead": "请先找雇主，并为 Form 843 留出时间。这个日期和你的报税表无关。",
+  "deadline.fica_claim.ahead": "请先找雇主，并为 Form 843 留出时间：它要在这一天之前（含当天）寄出。这个日期和你的报税表无关。",
   "deadline.filed_on_time": "提交报税表的最后日期",
   "deadline.filed_on_time.passed": "你在{filed_on}提交，没有超过这一天。",
   "deadline.filed_on_time.ahead": "你在{filed_on}提交，没有超过这一天。",
+  "deadline.later.nonresident": "你是非税务居民，而且没有需要预扣美国所得税的工资。",
+  "deadline.later.wages": "你没有需要预扣美国所得税的工资。",
+  "deadline.later.other_form": "没有需要预扣美国所得税的工资的非税务居民，6 月才截止；用 Form 1040 代替 Form 1040-NR 交的，也按 6 月算。官方没有说明是不是这样。",
+  "deadline.later.extension": "在报税截止那天之前（含当天），你申请过延期（Form 4868）。",
+  "deadline.later.abroad": "报税截止那天，你是美国公民或税务居民，而且在美国和波多黎各以外生活和工作。",
+  "deadline.later.abroad_residency": "你是美国公民或税务居民，所以住在国外可以晚两个月。",
+  "deadline.later.abroad_left": "报税截止那天，你仍然算美国税务居民。那时已经离开美国、不再回来的人算不算，官方没有说明。",
+  "deadline.later.abroad_letter":
+    "你是美国公民或税务居民，在国外生活和工作，用 Form 4868 申请过延期，并且在延期结束之前写信向国税局申请再延两个月。国税局只有在不同意时才会回信。",
+  "deadline.later.form_2350": "你是住在国外的美国公民或税务居民，而且国税局批准了你的 Form 2350（一种更长的延期）。会晚多少，要看批准的日期。",
+  "deadline.later.disaster": "国税局因为灾害给了你所在的地方更多时间。会晚多少，要看它的通知。",
+  "deadline.later.disaster_payment": "那份灾害通知也让人晚一些交税款。",
+  "deadline.later.weekend": "这一天是周末或节假日，下一个工作日寄出可能也还算。国税局只对拖到这时才第一次提交的报税表这样说明，没有提到更正申报，所以不要依赖更晚的日期。",
+  "deadline.later.together": "符合其中不止一条。",
 
   // The money
   "total.no_difference": "联邦税的总数没有差别。",
@@ -332,9 +370,10 @@ export const returnCheck: Record<keyof typeof english, string> = {
   "total.note.bill_includes_payments":
     "信上或 Form 1040-X 上的金额，还算进了你和报税表一起付的 {paid}，所以不等于全年应交税款减去已交税款。TaxFill 对比的是全年应交税款和已交税款。",
   "total.note.bill_not_explained": "你填的更改后需要补交或多交的金额，和这里的其他数字对不上。它可能包括利息或罚款。请对照信件或表格，再核对一下它、全年应交税款和已交税款。",
-  "total.note.refund_not_arrived": "{amount} 的退税还没有收到。“还没有结清”的金额里，没有把它当作已经收到。",
+  "total.note.refund_not_arrived": "{amount} 的退税还没有收到。计算还有多少没有结清时，没有把它当作已经收到。",
   "total.note.claim_time_passed": "按一般规则，申请退回这笔钱的期限已经过了。",
   "total.note.claim_limited": "按一般规则，现在最多只能再申请退回 {limit}，其余部分的期限已经过了。",
+  "total.note.claim_may_be_late": "按最早的日期算，申请退回这笔钱（或其中一部分）的期限已经过了。结果页面的“日期”里，列出了哪些情况下还有更多时间。",
   "total.note.payment_may_hold_interest": "你付的钱比税款大约多 {amount}，多出的可能是利息或罚款。在你说明之前，这里不把它算作可以退回的钱。",
   "total.note.interest_not_answered": "你在提交之后付过 {amount}，这里全部算作税款。如果其中有利息或罚款，没有交清的税就会更多。",
   "total.note.extension_payment_added": "你申请延期时付的 {amount} 已经算进来了。你填的已交税款合计里没有包括它。",
@@ -391,10 +430,12 @@ export const returnCheck: Record<keyof typeof english, string> = {
   "unable.filed_date_unknown": "缺少提交报税表的日期，而申请退税的最后日期要根据它计算。",
   "unable.filed_date_impossible":
     "提交日期和这个年度对不上。它必须在税务年度的 12 月 31 日之后，而且不能是将来的日期。",
-  "unable.filed_just_after_due": "你填的日期是{filed_on}，刚过截止日期（{due}）。如果这是国税局接受电子报税表的日期，请查一下发送的那天：是否按时，看的是发送日期。",
-  "unable.extension_unknown": "不知道你有没有申请过延期。对晚交的报税表来说，这可能影响申请退税的最后日期。",
-  "unable.due_date_depends_on_wages":
-    "Form 1040-NR 的截止日期，要看有没有预扣过税的工资。这里不知道第 1a 行和第 25a 行。",
+  "unable.filed_just_after_due": "你填的日期是{filed_on}，刚过{due}。如果这是国税局接受电子报税表的日期，请查一下发送的那天：是否按时，看的是发送日期。",
+  "unable.extension_unknown": "不知道你有没有申请过延期。这里的日期按没有延期计算。有延期的话，报税表可能是按时交的，有些申请退税的期限也会更晚。",
+  "unable.abroad_unknown": "不知道报税截止那天你是不是在美国以外生活和工作。如果是，美国公民和税务居民可以晚两个月提交报税表，还可以申请更多时间。",
+  "unable.abroad_not_counted": "你回答说，报税截止那天你在美国以外生活和工作。因此可以晚两个月的，只有美国公民和税务居民。按你的回答，你是非税务居民，所以这里的日期不变。",
+  "unable.disaster_unknown": "不知道国税局有没有因为灾害给你所在的地方更多时间，或者给到哪天。有的话，报税表可能是按时交的，这里的其他日期也可能更晚。",
+  "unable.due_date_depends_on_wages": "非税务居民哪天该交报税表，要看有没有需要预扣美国所得税的工资。这里不知道第 1a 行和第 25a 行。",
   "unable.totals_not_read": "不知道报税表第 {lines} 行的数字，所以这里缺少退税或补税的金额。",
   "unable.payment_with_return_unknown": "不知道你报税时交了多少钱。缺少它，就算不出还有多少没有结清。",
   "unable.refund_received_unknown": "不知道你实际收到了多少退税。缺少它，就算不出还有多少没有结清。",
@@ -413,6 +454,8 @@ export const returnCheck: Record<keyof typeof english, string> = {
   "unable.document_line_not_read": "{check}：没有对比，因为报税表上的这些内容还没有输入：{lines}。",
   "unable.first_year_choice_late":
     "你的报税表是{filed_on}提交的，已经过了最后日期（{due}）。这样“首年选择”（First-Year Choice）还算不算数，请问专业报税人士。",
+  "unable.first_year_choice_may_be_late":
+    "按这里知道的情况，你的报税表是{filed_on}提交的，已经过了最后日期（{due}）。只有你有更多时间，比如申请过延期，才算按时。如果是晚交的，“首年选择”（First-Year Choice）还算不算数，请问专业报税人士。",
   "unable.scholarship_above_tuition":
     "{document_id}上，奖学金比学费多 {amount}。用来付生活费的部分一般要交税，而 TaxFill 在你的报税表上没有看到它。",
 
@@ -435,7 +478,7 @@ export const returnCheck: Record<keyof typeof english, string> = {
   "amend.adjusted_return_not_covered": "Form 1040-NR 的第二次更正，或者国税局改过之后再换表，TaxFill 都不生成草稿。",
   "amend.joint_to_separate_not_covered":
     "TaxFill 不生成从夫妻合报改成分报的草稿。过了截止日期，法律一般也不允许这样改。",
-  "amend.joint_return_not_open": "按你的回答，你们当时那样合报，一般是不允许的。原因见结果页面的“你用的表”。TaxFill 不生成这种更改的草稿，请咨询专业报税人士。",
+  "amend.joint_return_not_open": "按你的回答，你们当时不能那样合报，或者那样合报一般不算数。原因见结果页面的“你用的表”。TaxFill 不生成这种更改的草稿，请咨询专业报税人士。",
   "amend.spouse_return_unknown": "要改成夫妻合报，还需要知道你的配偶这一年有没有报过税。",
   "amend.payment_with_return_unknown": "请说明报税时和之后各交了多少钱。没有就填 0。",
   "amend.refund_received_unknown": "请说明实际收到了多少退税。没有收到就填 0。",
@@ -496,9 +539,17 @@ export const returnCheck: Record<keyof typeof english, string> = {
   "history.intro": "这些只有你知道。如果不确定，可以在 irs.gov 的个人账户里查看付款、退税和更改。",
   "history.filed_on": "你是哪天提交报税表的？",
   "history.filed_on_help": "网上报税填发送的那天：报税软件的确认信息里有“电子邮戳”（Electronic postmark）日期，它可能比国税局接受的日期早几天。纸质的填寄出的那天。",
-  "history.extended": "你有没有申请过延期报税（Form 4868）？",
-  "history.joint_statement": "你们合报时，有没有附上签名的声明？",
-  "history.joint_statement_help": "夫妻中有一位不是美国公民或税务居民时，要附上一份双方签名的声明，才能合报。声明里写明两个人都选择按美国税务居民处理（税法第 6013 条）。",
+  "history.extended": "你有没有申请过延期报税？用 Form 4868，或者在网上付款时注明是延期，都算。",
+  "history.abroad": "{due}那天，你是不是在美国以外生活和工作？",
+  "history.abroad_help": "指住处和主要工作地点都在美国和波多黎各以外，或者在那里服兵役。只是出国旅行不算。美国公民和税务居民这样可以晚两个月提交报税表，并要附上一份说明，还可以申请更多时间。夫妻合报的，有一方符合就可以。",
+  "history.abroad_not_counted": "可以晚两个月的，只有美国公民和税务居民。按你的回答，你是非税务居民，所以这个回答不会改变任何日期。",
+  "history.disaster": "因为灾害，国税局有没有让你所在的地方晚一些交 {year} 年的报税表？",
+  "history.disaster_help":
+    "在风暴、洪水或火灾之后，国税局会给一些地方更多时间。它的通知会写明是哪些地方、哪些报税表、新的日期是哪天。如果有一份通知包括你住的地方（或者给你报税的人、你的报税资料所在的地方），也包括你原来的最后日期（{last}），就回答“是”。",
+  "history.disaster_until": "那份通知上的新日期",
+  "history.disaster_until_help": "也就是报税表最晚要在哪天提交。不知道就留空。",
+  "history.joint_statement": "这次合报，或者以前某一年的合报，有没有附上签名的声明？",
+  "history.joint_statement_help": "夫妻中有一位不是美国公民或税务居民时，要附上一份双方签名的声明，才能合报。声明里写明两个人都选择按美国税务居民处理（税法第 6013 条）。这份声明只需要附在第一次合报的那年。如果那年附过，之后也没有取消，就选“有”。",
   "history.paid": "提交时或之后，你有没有向国税局交过钱？",
   "history.paid_none": "没有交过",
   "history.payment.date": "付款日期",
@@ -515,7 +566,8 @@ export const returnCheck: Record<keyof typeof english, string> = {
   "history.refund_difference.not_yet_issued": "还没有发放",
   "history.refund_difference.other": "其他原因，或者不知道",
   "history.irs_changed": "国税局有没有改过你的报税表？",
-  "history.irs_changed_help": "如果改过，你会收到信，比如 CP11、CP12 或 CP2000 通知。",
+  "history.irs_changed_help":
+    "如果改过，你会收到信，比如 CP11 或 CP12 通知。CP2000 只是提出修改建议，还没有结果之前选“否”。",
   "history.amended_before": "你有没有更正过这份报税表（Form 1040-X）？",
   "history.adjusted": "更改之后的数字",
   "history.adjusted.total_tax": "更改后的全年应交税款",
@@ -607,14 +659,15 @@ export const returnCheck: Record<keyof typeof english, string> = {
   "results.dates.title": "日期",
   "results.dates.rule": "这些是一般规则，并不表示一定会有退税。",
   "results.dates.passed": "已经过了",
+  "results.dates.unsure": "已经过了，但请看下面",
+  "results.dates.later": "符合下面任何一条，这一天就会推后：",
   "results.unable.title": "没能检查的内容",
   "results.unable.intro": "下面这些还不清楚，仍然可能有差别。",
-  "amendment.title": "更正草稿",
-  "amendment.intro": "这是给你看的草稿，不是可以寄出的表格。它说明按这些数字，更正申报（Form 1040-X）会写什么。",
+  "amendment.title": "更正申报的草稿",
+  "amendment.intro": "这是先给你看的草稿。它说明按这些数字，更正申报（Form 1040-X）会写什么。要打印的表格在后面。",
   "amendment.decision": "要不要更正，由你决定。如果对金额或身份有疑问，请咨询专业报税人士。",
-  "amendment.decision.refund": "要不要申请退回这笔钱，由你决定。申请有最后期限，见结果页面的“日期”。如果对金额或身份有疑问，请咨询专业报税人士。",
+  "amendment.decision.refund": "要不要申请退钱，由你决定。申请有最后日期，见结果页面的“日期”。如果没有正当理由而多要了退税，国税局可以按不认可的部分罚 20%。如果对金额或身份有疑问，请咨询专业报税人士。",
   "amendment.decision.owed": "国税局第 17 号出版物（Publication 17）说，发现漏报了收入，或者用了不该用的扣除或抵免，就应该更正报税表。没有把握时，请咨询专业报税人士。",
-  "amendment.action": "查看草稿",
   "amendment.missing": "草稿还缺的内容",
   "amendment.column.original": "A. 当时提交或上次更改后的",
   "amendment.column.change": "B. 变化",
@@ -662,7 +715,7 @@ export const returnCheck: Record<keyof typeof english, string> = {
   "next.answer_questions": "回答还没有回答的问题，它们可能会改变这里的数字。",
   "next.enter_trips": "填写你 {year} 年在美国的日期。有了日期，才能知道“首年选择”（First-Year Choice）从哪天起算数。",
   "next.confirm_lines": "把报税表上还没有确定的几行补上或确认。请准备好你手上的那份。",
-  "next.add_history": "补充提交报税表之后的情况：付过的钱、收到的退税、国税局的来信。",
+  "next.add_history": "补充还缺的情况：付过的钱、收到的退税、国税局的来信，或者你有没有更多时间报税。",
   "next.check_entries": "把这里的金额和你的文件对一遍。有差别也可能只是在这里填错了。",
   "next.read_draft": "看看更正申报会怎么写。草稿只给你自己看，不会发送出去。",
   "next.pay_balance": "补交还没有交的 {amount}，比如在 irs.gov/payments 上付。国税局会加收利息，早点付就少一些。",
@@ -684,4 +737,7 @@ export const returnCheck: Record<keyof typeof english, string> = {
   "next.check_fbar":
     "查一下你在美国以外的账户，这一年里合计有没有超过 1 万美元。超过的话，要另外在网上提交 FBAR（FinCEN Form 114），它和报税表分开。",
   "next.keep_papers": "现在不用做什么。请把 W-2 和报税表的副本至少保存三年。",
+  "formcheck.condition.joint_choice_closed":
+    "这是夫妻合报的报税表，而你们当中至少有一位不是全年都是公民或税务居民。这种情况下，要作一项选择（税法第 6013 条）才能合报，而按你的回答，这里不能按有这项选择来算。{joint_reasons}",
+  "formcheck.condition.joint_choice_not_settled": "这是夫妻合报的报税表，而你们当中至少有一位不是全年都是公民或税务居民。这种情况下，要作一项选择（税法第 6013 条）才能合报。{joint_reasons}",
 };

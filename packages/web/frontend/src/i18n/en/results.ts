@@ -40,7 +40,7 @@ export const results = {
   "results.form.brief.first_year_choice_not_made":
     "You said that this return did not make the First-Year Choice. Without it, Form 1040 does not fit.",
   "results.form.joint_until":
-    "A couple can generally still send that statement, together with an amended return, until {date}: three years from filing, or two years from paying the tax if that is later.",
+    "A couple can generally still send that statement, together with an amended return, until {date}, including that day: three years from filing, or two years from paying the tax if that is later.",
 
   "results.documents.return": "On the return",
   "results.documents.papers": "On your documents",
@@ -73,6 +73,7 @@ export const results = {
     "Social Security tax above the yearly limit, withheld by several employers together",
   "about.additional_medicare_tax": "the extra Medicare tax on high pay (Additional Medicare Tax)",
   "about.net_investment_income_tax": "the extra tax on investment income (Net investment income tax)",
+  "about.business_income_deduction": "the deduction for business income and dividends of real estate funds (Form 8995)",
   "about.additional_child_tax_credit": "the additional child tax credit",
   "about.care_credit": "the credit for child and dependent care",
   "about.earned_income_credit": "the earned income credit (EIC)",
@@ -113,6 +114,8 @@ export const results = {
   "results.first.recomputed": "Worked out again",
   "results.first.without_treaty": "Without the treaty",
   "results.first.with_treaty": "With the treaty",
+  "results.first.status_answer": "The filing status rests on this answer of yours. Please look at it again:",
+  "results.first.status_answers": "The filing status rests on these answers of yours. Please look at them again:",
   "results.first.paid": "paid",
   "results.first.refund": "refund",
   "results.first.owed": "to pay",
@@ -135,7 +138,8 @@ export const results = {
   "results.now.back": "By these figures, {amount} would come back to you.",
   "results.now.too_late": "By these figures, you paid {amount} too much.",
   "results.now.interest": "Interest is running on it.",
-  "results.now.interest_from": "Interest runs on what is not paid by {date}.",
+  "results.now.interest_unsure": "Interest may already be running on it.",
+  "results.now.interest_from": "Interest runs on what is still unpaid after {date}.",
   "results.now.nothing": "By these figures, nothing is left to pay or to refund.",
   "results.now.paid_in_full":
     "Paid in full: the {paid} you paid covered {tax} of tax and the earlier refund of {refund}, which had to go back.",
@@ -147,6 +151,7 @@ export const results = {
   "results.now.part.back": "{amount} would come back to you",
   "results.now.part.even": "nothing left to pay or to refund",
   "results.now.interest_unpaid": "That is still unpaid, and interest is running.",
+  "results.now.interest_unpaid_unsure": "That is still unpaid, and interest may already be running.",
   "results.now.may_change": "The questions still open can change this.",
   "results.now.amended":
     "The IRS says that an amended return can take up to 16 weeks. You can follow it at irs.gov/wmar.",
@@ -173,7 +178,9 @@ export const results = {
   "results.next.wait_amended":
     "Wait for your refund of {amount}. If it comes from an amended return, it can take up to 16 weeks. You can follow it at irs.gov/wmar.",
   "results.next.pay_by":
-    "Pay the {amount} by {date}, for example at irs.gov/payments. The IRS adds interest to what is paid later.",
+    "Pay the {amount} by {date}, including that day, for example at irs.gov/payments. The IRS adds interest to what is paid later.",
+  "results.next.pay_soon":
+    "Pay the {amount} that is still open, for example at irs.gov/payments. Interest may already be running, so paying sooner can cost less.",
   "results.detail.title": "Details",
   "results.detail.none": "Nothing to compare yet",
   "results.detail.lines_one": "1 line differs",
@@ -196,9 +203,7 @@ export const results = {
   "results.line.number": "line {line}",
 
   // The amendment draft
-  "amendment.back": "Back to the results",
   "amendment.none": "TaxFill cannot make this draft",
-  "amendment.busy": "Working out the draft…",
   "amendment.failed": "The draft could not be made",
   "amendment.columns": "Form 1040-X, lines 1 to 15",
   "amendment.lines": "Form 1040-X, lines 16 to 23: what was paid, and what is left",
@@ -226,15 +231,14 @@ export const results = {
   "amendment.still_open.first_year_choice_not_recorded":
     "One question is still open: did your return make the First-Year Choice? If it did, this draft does not apply.",
   "amendment.still_open.first_year_choice_day_unknown":
-    "One date is still missing, and it decides whether your First-Year Choice counts. If it does not, this draft does not apply.",
+    "One date is still missing, and it decides whether the First-Year Choice counts. If it does not, this draft does not apply.",
   "amendment.still_open.treaty_not_claimed":
     "One question is still open: whether you claim the tax treaty. This draft does not use it, and a claim would change the amounts.",
   "amendment.steps": "If you decide to amend, in this order",
   "amendment.step.check": "Check the new figures against your papers and your copy of the return.",
-  "amendment.step.fill":
-    "Fill in Form 1040-X from irs.gov with the amounts below, explain the change in your own words, and sign it.",
-  "amendment.step.fill_new":
-    "Fill in page 1 of Form 1040-X, without amounts, and a whole new {form} with the amounts below. Explain the change in your own words, and sign.",
+  "amendment.step.fill": "Open the forms: TaxFill fills in Form 1040-X with these amounts. Explain the change in your own words, look at every place, print it, and sign it.",
+  "amendment.step.fill_new": "Open the forms: TaxFill fills in page 1 of Form 1040-X, without amounts, and a whole new {form} with the amounts below. Explain the change in your own words, look at every place, print it, and sign it.",
+  "amendment.to_forms": "Next: the forms for amending",
   "amendment.step.both_sign": "On a joint return, both of you sign.",
   "amendment.step.attach":
     "Attach a completed {form} with the new figures, every form or schedule that is new or changes, and the papers behind the change.",
@@ -249,11 +253,12 @@ export const results = {
     "Look at your state return too ({states}). If the federal figures change, it often has to be changed as well.",
   "amendment.step.attach_new": "Attach every form or schedule that belongs to it, and the papers behind the change.",
   "amendment.step.pay_by":
-    "Pay the {amount} by {date}, for example at irs.gov/payments. The IRS adds interest to what is paid later.",
+    "Pay the {amount} by {date}, including that day, for example at irs.gov/payments. The IRS adds interest to what is paid later.",
   "amendment.nothing": "By these figures, there is nothing to amend",
   "amendment.attached": "The amounts on {form}",
   "amendment.owed.ahead": "{amount} would have to be paid",
   "head.unpaid": "Tax of {amount} is still unpaid. Interest is running.",
+  "head.unpaid_unsure": "Tax of {amount} is still unpaid. Interest may already be running.",
   "head.unpaid_ahead": "Tax of {amount} is still to be paid.",
   "head.no_return": "Your return is not entered yet, so there is nothing to compare.",
   "head.left": "You seem to have left the US on {last_day}. TaxFill does not work out a year like this.",
@@ -269,9 +274,9 @@ export const results = {
     "Nothing differs so far. Some lines of your return still wait for your look, and a difference could be there.",
   "head.parts_open": "Nothing differs so far, but a part of the return could not be compared.",
   "head.joint_statement_unknown":
-    "Did your joint return have the statement signed by both of you? Without that answer there are no new figures, because it decides which form fits.",
+    "Did this joint return, or one of an earlier year, have the statement signed by both of you? Without that answer there are no new figures, because it decides which form fits.",
   "head.joint_choice_not_covered":
-    "You both chose to be treated as tax residents. TaxFill does not work out such a return.",
+    "You both chose to be treated as tax residents. Something about your tax residency is still open, so there are no new figures yet.",
   "head.other_form": "You sent {filed}. By your answers, {expected} would be expected.",
   "head.joint_return_of_two_nonresidents":
     "You filed jointly. By your answers, a joint return was generally not open to the two of you.",
@@ -280,9 +285,9 @@ export const results = {
   "head.first_year_choice_not_recorded":
     "Form 1040 fits only if this return made the First-Year Choice. That is still open.",
   "head.first_year_choice_day_unknown":
-    "The lines compared agree. Whether your First-Year Choice counts depends on a date that is still missing.",
+    "The lines compared agree. Whether the First-Year Choice counts depends on a date that is still missing.",
   "head.first_year_choice_day_needed":
-    "Whether your First-Year Choice counts depends on a date that is still missing. Without it there is nothing to compare your return with.",
+    "Whether the First-Year Choice counts depends on a date that is still missing. Without it there is nothing to compare your return with.",
   "head.married_filed_single": "Your return says “Single”. By your answers, you were married on December 31.",
   "head.filing_status_differs":
     "Your return uses the filing status “{filed}”. By your answers it would be “{expected}”.",
@@ -294,6 +299,7 @@ export const results = {
     "{line}: your return seems to use box {boxes} of your paper. It shows {was}, and {now} is expected.",
   "head.no_document_entered": "{line}: your return has {was}, and no paper for it is entered here.",
   "head.not_in_facts": "{line}: your return has {was}, and nothing entered here explains it.",
+  "head.foreign_pay_left_out": "{line}: pay of {amount} for work abroad is not on your return.",
   "head.answers_differ": "{line}: {was} on your return, {now} by your answers.",
   "head.rounding": "{line}: {was} and {now}, a difference from rounding.",
   "head.not_taxed_here": "Your return taxes income that a nonresident pays no US tax on, by your answers: {documents}.",
@@ -323,6 +329,8 @@ export const results = {
   "head.age_or_blindness":
     "The standard deduction seems to count age 65 or blindness differently: {was} on your return, {expected} by your answers.",
   "head.itemized_on_return": "Your return itemizes deductions of {was}. The figures here use {now}.",
+  "head.itemized_over_state_tax_limit":
+    "Your return itemizes {was}. By the limit of {limit} for state and local tax, that comes to {itemized}, and the standard deduction is larger: {now}.",
   "head.standard_deduction_larger": "Your return itemizes {itemized}. The standard deduction is larger: {expected}.",
   "head.itemized_deduction_larger":
     "Your return takes the standard deduction of {standard}. Itemized deductions come to more: {expected}.",
@@ -394,4 +402,13 @@ export const results = {
     "Your return leaves {amount} untaxed because of a tax treaty. By your answer here, you do not claim the treaty.",
   "head.left_out_answer":
     "Your return seems to leave out {amount}: {line}. It comes from your answer to “{questions}”.",
+  "results.form.brief.joint_choice_closed":
+    "A joint return by the two of you takes a choice (section 6013), and by your answers TaxFill cannot count on it.",
+  "results.form.brief.joint_choice_not_settled":
+    "A joint return by the two of you takes a First-Year Choice made in time. This return did not make it in time, so generally it does not count.",
+  "results.form.by_choice":
+    "The new figures treat both of you as tax residents for the whole year, by the choice under section 6013({by_choice}).",
+  "head.joint_choice_closed": "You filed jointly. By your answers, TaxFill cannot count on the choice that such a joint return takes.",
+  "head.joint_choice_not_settled":
+    "You filed jointly. The First-Year Choice that such a joint return takes was not made in time, so generally it does not count.",
 } as const;

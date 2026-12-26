@@ -190,6 +190,7 @@ cross_form: []
 # deductions for your Form 540, first complete federal Schedule A (Form 1040) ... Attach both the federal Schedule A
 # (Form 1040) and California Schedule CA (540) to the back of your tax return"), so a filing that holds both returns
 # carries a Schedule A whose line 17 is not line 12e. A cross_form rule takes no guard.
+# verify_filing holds line 2 once line 1 or 2 is filled, and gives a note when line 17 is not line 12e (taxfill_core.cross_form).
 identity_fields:
 - name
 - identifying_number

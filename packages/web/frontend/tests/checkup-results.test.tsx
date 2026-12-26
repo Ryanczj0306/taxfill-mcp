@@ -6,11 +6,11 @@ import { AppProvider } from "../src/app-context";
 import { byCause, cardId } from "../src/components/checkup/difference";
 import { cause, headline } from "../src/components/checkup/headline";
 import type { AmendmentView, CheckupView, LineDiff } from "../src/components/checkup/types";
-import { makeWords, placeOf, rulesOut } from "../src/components/checkup/words";
+import { makeWords, placeOf, problemList, rulesOut } from "../src/components/checkup/words";
 import { LanguageProvider, translate, type MessageKey, type Params } from "../src/i18n";
 import { en as texts } from "../src/i18n/en";
 import { zh as zhTexts } from "../src/i18n/zh";
-import type { DocumentKind, Language } from "../src/lib/api";
+import type { DocumentKind, Interview, Language } from "../src/lib/api";
 import { DRAFT, filedDrafts, type FiledDraft } from "../src/lib/filed";
 import { interviewStore } from "../src/lib/interview-store";
 import { boxNumber, kindForYear, splitLabel } from "../src/lib/paper";
@@ -47,7 +47,7 @@ beforeEach(() => {
   vi.stubGlobal("fetch", async (path: string, init: RequestInit) => {
     calls.push(`${init.method} ${path}`);
     const replies: Record<string, () => Answer | Promise<Answer>> = {
-      "/api/returns": () => ({ status: 200, body: [{ id: "r_1", year: 2025, return_id: "checkup-1", kind: "checkup", stage: "filed", documents: 1, updated: null }] }),
+      "/api/returns": () => ({ status: 200, body: [{ id: "r_1", year: 2025, return_id: "checkup-1", kind: "checkup", stage: "filed", exported: null, outdated: false, documents: 1, updated: null }] }),
       "/api/returns/r_1/interview": () => ({ status: 200, body: student.interview() }),
       "/api/returns/r_1/answers": () => onSave(JSON.parse(String(init.body))),
       "/api/returns/r_1/filed": () => {
@@ -79,7 +79,6 @@ const results = async (view: CheckupView, language: Language = "en", line?: stri
 const draft = async (view: AmendmentView, language: Language = "en") => {
   amendment = { status: 200, body: view };
   const page = shown(<AmendmentPage id="r_1" />, language);
-  await userEvent.click(screen.getByRole("button", { name: say(language)("amendment.action") }));
   await waitFor(() => expect(document.getElementById("amendment-draft")).not.toBeNull());
   return page;
 };
@@ -178,9 +177,9 @@ test("every next step has words, and those with a page of TaxFill lead to it", a
     read_draft: "#/returns/r_1/checkup/amend",
     check_payments: "#/returns/r_1/filed/history?back=results",
     check_repayment: "#/returns/r_1/filed/history?back=results",
-    check_extension_payment: "#/returns/r_1/questions/taxpayer.extension_paid",
+    check_extension_payment: "#/returns/r_1/questions/taxpayer.extension_paid?back=results",
     check_residency: "#/returns/r_1/identity?back=results",
-    check_fbar: "#/returns/r_1/questions/taxpayer.foreign_accounts_over_10000",
+    check_fbar: "#/returns/r_1/questions/taxpayer.foreign_accounts_over_10000?back=results",
     answer_irs: null, file_fbar: null, pay_balance: null, wait_for_refund: null, ask_professional: null, keep_papers: null,
   });
   expect(way.confirm_lines).toMatch(/filed\/lines/);
@@ -444,14 +443,13 @@ test("a failure can be tried again", async () => {
   await screen.findByRole("heading", { name: en("results.summary.none_found") });
 });
 
-test("the draft is made only when asked, and first says what it is", async () => {
+test("the draft stands there at once, and first says what it is", async () => {
   amendment = { status: 200, body: drafts.amendment };
   shown(<AmendmentPage id="r_1" />, "en");
-  await act(async () => {});
   expect(screen.getByText(en("amendment.intro"))).toBeVisible();
-  expect(calls).not.toContain("POST /api/returns/r_1/checkup/amendment");
-  await userEvent.click(screen.getByRole("button", { name: en("amendment.action") }));
-  await waitFor(() => expect(screen.getByRole("heading", { name: "A refund of $600 would be claimed" })).toHaveFocus());
+  expect(await screen.findByRole("heading", { name: "A refund of $600 would be claimed" })).toBeVisible();
+  // The forms are the way on, at the top and at the end.
+  expect(screen.getAllByRole("link", { name: en("amendment.to_forms") })).toHaveLength(2);
   const table = within(screen.getByRole("table"));
   expect(table.getAllByRole("columnheader").map((h) => h.textContent)).toEqual(
     (["original", "change", "corrected"] as const).map((c) => en(`amendment.column.${c}`)));
@@ -514,7 +512,7 @@ test("a change of form shows the new return and what would have to be paid", asy
   expect(screen.getByText("Here the form itself changes, from Form 1040 to Form 1040-NR.")).toBeVisible();
   expect(screen.getByRole("heading", { name: "$2,865 would have to be paid, plus interest" })).toBeVisible();
   const steps = within(section("amendment.steps")).getAllByRole("listitem");
-  expect(steps[1]).toHaveTextContent("Fill in page 1 of Form 1040-X, without amounts, and a whole new Form 1040-NR");
+  expect(steps[1]).toHaveTextContent("TaxFill fills in page 1 of Form 1040-X, without amounts, and a whole new Form 1040-NR");
   expect(steps[3]).toHaveTextContent("Pay the $2,865 with it");
   expect(section("amendment.settlement.title")).toHaveTextContent("Tax to pay now$2,865");
   // Form 1040 has no line for the tax of Schedule NEC: that is not a blank line of the filed return.
@@ -536,17 +534,17 @@ test("every code the engine can send becomes a sentence in both languages", () =
   const params: Record<string, unknown> = {
     question: "visa_periods", questions: ["taxpayer.birth_date", "spouse.blind", "other_items"], person: "dependent_2", owner: "joint",
     document_id: "d_1", documents: ["d_1", "d_2"], document_kind: "1099-INT", box: "14", boxes: ["2_short_term", "applicable_8949_checkbox"],
-    lines: [{ form: "f1040", line: "1a" }], line: "7a", form: "sched_d", forms: ["f1040", "sched_3a"], filed: "single", expected: "100.00", relation: "15 == max(0, 11b - 14)",
+    date: "2026-04-15", by: "2026-04-15", extended: "2026-10-15", lines: [{ form: "f1040", line: "1a" }], line: "7a", form: "sched_d", forms: ["f1040", "sched_3a"], filed: "single", expected: "100.00", relation: "15 == max(0, 11b - 14)",
     items: ["b", "d1", "k.alt_method", "treaty_1.months_claimed"], item: "gambling_or_prizes", income: "dividends", residency: "dual_status",
     filing_status: "single", periods: [{ start: "2025-02-01", end: "2025-12-31" }], about: "student_loan_interest", refund: "3.00", paid: "4.00",
     paid_on: "2027-01-05", filed_on: "2026-04-16", due: "2026-04-15", until: "2026-12-31",
     amount: "1.00", short_term: "1.00", long_term: "2.00", last_day: "2025-05-01", counted_from: "2026-04-15",
-    children: 2, others: 1, people: 2, percent: 30, persons: ["dependent_1"], because: "resident_not_exempt", why: "article",
+    children: 2, others: 1, people: ["taxpayer", "spouse"], names: ["spouse"], day: "2026-06-02", reasons: ["choice_used"], percent: 30, persons: ["dependent_1"], because: "resident_not_exempt", why: "article",
     statuses: ["H-1B"], kinds: ["qualified_dividends", "long_term_gain"], seems: true, answered: true, half: true,
-    ...Object.fromEntries(["on_return", "child_amount", "other_amount", "used", "cut", "old", "full", "income", "over", "threshold", "lowest", "standard",
+    ...Object.fromEntries(["on_return", "child_amount", "other_amount", "used", "cut", "old", "full", "income", "over", "threshold", "lowest", "exemption", "standard",
       "itemized", "each", "before", "after", "owed", "bill", "state_tax", "wages", "state_wages"].map((name) => [name, "1.00"])),
     income_code: "18", w2_code: "Q", year: 2025, op: "copy", places: "", limit: "40000.00",
-    check: "1a", kind: "dividends", usual: 30, days: 86, needed: 90, window: 120,
+    check: "1a", kind: "dividends", usual: 30, days: 86, needed: 90, window: 120, pay_days: 2,
   };
   const documents: CheckupView["documents"] = [
     { id: "d_1", kind: "1099-B", payer: "Example Broker", owner: "taxpayer" },
@@ -554,7 +552,7 @@ test("every code the engine can send becomes a sentence in both languages", () =
   ];
   const beside = { filed: "1040", expected: "1040-NR", filed_status: "single", expected_status: "married_filing_jointly",
     test_met_on: "2026-06-03", difference: "-5.00", document_id: "d_1", amount_limit: "10.00",
-    education_credit: "700.00", last_day: "2025-05-01" };
+    education_credit: "700.00", last_day: "2025-05-01", joint_reasons: ["spouse_died"] };
   for (const language of LANGUAGES) {
     const words = makeWords(say(language), language, { id: "r_1", year: 2025, documents });
     for (const [area, codes] of Object.entries(codeList.codes as Record<string, Record<string, string[]>>)) {
@@ -782,7 +780,7 @@ test("a draft after a change that already gave these totals says that nothing is
 test("a joint return whose statement is not known asks for it, without a word on the form", async () => {
   const view = fixture.checkup_statement_unknown!;
   await results(view);
-  expect(came()).toMatch(/^Did your joint return have the statement signed by both of you\?/);
+  expect(came()).toMatch(/^Did this joint return, or one of an earlier year, have the statement signed by both of you\?/);
   expect(within(next()[0]!).getByRole("link")).toHaveAttribute("href", "#/returns/r_1/filed/history?back=results");
   for (const place of [first(), section("results.form.title")])
     expect(place).not.toHaveTextContent(/would be expected|the form to expect\. |other form/);
@@ -808,12 +806,24 @@ test("two nonresidents who filed jointly read that first, and all about the form
   await results(view);
   expect(came()).toBe(en("head.joint_return_of_two_nonresidents"));
   expect(first()).toHaveTextContent("You sent Form 1040. By your answers, Form 1040-NR would be expected.");
-  expect(first()).toHaveTextContent(en("total.note.separate_beside_joint"));
-  expect(first()).not.toHaveTextContent(/[Ii]nterest is running/);
+  // Their joint return had the income and the withholding of one of them alone, so the figures are about the same person.
+  expect(first()).not.toHaveTextContent(en("total.note.separate_beside_joint"));
   const statuses = { filed_status: en(`q.filing_status.option.${filed_status}` as MessageKey), expected_status: en(`q.filing_status.option.${expected_status}` as MessageKey) };
   const form = section("results.form.title");
   for (const code of conditions) expect(form).toHaveTextContent(en(`formcheck.condition.${code}` as MessageKey, statuses));
   expect(form).toHaveTextContent(en("results.form.other_rules"));
+});
+
+test("a joint return without its choice says why the choice cannot be counted on, and one with it whose rules the figures follow", async () => {
+  const view = structuredClone(fixture.checkup_two_nonresidents!);
+  Object.assign(view.form_check, { conditions: ["joint_choice_closed"], joint_reasons: ["choice_used"] });
+  const page = await results(view);
+  expect(first()).toHaveTextContent(en("head.joint_choice_closed"));
+  expect(section("results.form.title")).toHaveTextContent(en("joint.reason.choice_used"));
+  page.unmount();
+  Object.assign(view.form_check, { conditions: [], joint_reasons: [], by_choice: "h" });
+  await results(view);
+  expect(section("results.form.title")).toHaveTextContent(en("results.form.by_choice", { by_choice: "h" }));
 });
 
 test("every sentence about the form has its short one for the first card", () => {
@@ -904,6 +914,80 @@ test("tax still due is not put as a decision, and its interest has a date", asyn
   expect(screen.getByText(en("amendment.decision.refund"))).toBeVisible();
 });
 
+/** The entry of one day. */
+const dayOf = (code: string, language: Language = "en") =>
+  within(section("results.dates.title", language)).getByRole("heading", { name: say(language)(`deadline.${code}` as MessageKey) }).closest("li")!;
+
+test.each([
+  ["en", "This day has passed, but see below", ["Jun 15, 2026: When the return was due, you were a US citizen", "Oct 15, 2026: You had asked for more time to file",
+    "You were a US citizen or tax resident abroad, and the IRS approved your Form 2350", "The IRS gave the place where you live more time because of a disaster."]],
+  ["zh", "已经过了，但请看下面", ["2026年6月15日：报税截止那天，你是美国公民", "2026年10月15日：在报税截止那天之前",
+    "你是住在国外的美国公民或税务居民，而且国税局批准了你的 Form 2350", "国税局因为灾害给了你所在的地方更多时间。"]],
+] as const)("a day that something open can still move names it with its own day, and is not called over, in %s", async (language, badge, points) => {
+  await results(fixture.checkup_claim_may_be_late!, language);
+  const due = dayOf("return_due", language);
+  expect(due).toHaveTextContent(badge);
+  expect(due).toHaveTextContent(say(language)("deadline.return_due.unsure"));
+  expect(due).toHaveTextContent(say(language)("results.dates.later"));
+  const listed = within(within(due).getByText(say(language)("results.dates.later")).nextElementSibling as HTMLElement).getAllByRole("listitem");
+  expect(listed.map((li) => li.textContent)).toEqual(points.map((start) => expect.stringMatching(new RegExp(`^${start.replace(/[()]/g, "\\$&")}`))));
+  expect(dayOf("refund_claim_prepaid", language)).toHaveTextContent(say(language)("deadline.refund_claim_prepaid.unsure"));
+  // A day that nothing can move is over or it is not.
+  const claim = within(section("results.dates.title", language)).getByText(say(language)("deadline.refund_claim.ahead")).closest("li")!;
+  expect(claim).not.toHaveTextContent(badge);
+  expect(claim).not.toHaveTextContent(say(language)("results.dates.later"));
+  const badges = within(section("results.dates.title", language)).queryAllByText(say(language)("results.dates.passed"), { exact: true });
+  expect(badges).toEqual([]);
+});
+
+test("while a claim can still be in time it is not called late, and its draft is offered", async () => {
+  const page = await results(fixture.checkup_claim_may_be_late!);
+  expect(first()).toHaveTextContent("so $600 would come to you.");
+  expect(first()).toHaveTextContent(en("total.note.claim_may_be_late"));
+  expect(first()).not.toHaveTextContent(en("total.note.claim_time_passed"));
+  expect(section("results.unable.title")).toHaveTextContent(en("unable.extension_unknown"));
+  expect(section("results.unable.title")).toHaveTextContent(en("unable.abroad_unknown"));
+  expect(section("results.unable.title")).toHaveTextContent(en("unable.disaster_unknown"));
+  page.unmount();
+  await draft(drafts.amendment_claim_may_be_late!);
+  expect(screen.getByText(en("total.note.claim_may_be_late"))).toBeVisible();
+  expect(screen.getByText(en("amendment.step.wait"))).toBeVisible();
+});
+
+test.each(["en", "zh"] as const)("a disaster stands beside the interest only while nobody has answered about one, in %s", async (language) => {
+  const view = structuredClone(fixture.checkup_unpaid!);
+  const day = view.deadlines.find((d) => d.code === "interest_from")!;
+  for (const [params, shown] of [[{ disaster: "unknown" }, true], [{}, false]] as const) {
+    day.params = params;
+    const page = await results(view, language);
+    expect(dayOf("interest_from", language)).toHaveTextContent(say(language)("deadline.interest_from.passed"));
+    const sentence = say(language)("deadline.interest_from.disaster");
+    if (shown) expect(dayOf("interest_from", language)).toHaveTextContent(sentence);
+    else expect(dayOf("interest_from", language)).not.toHaveTextContent(sentence);
+    page.unmount();
+  }
+});
+
+test("interest that may run already is not said to run, and paying is not put off to a day", async () => {
+  const view = structuredClone(fixture.checkup_unpaid!);
+  Object.assign(view.deadlines.find((d) => d.code === "interest_from")!, { passed: false, unsure: true, later: [{ why: "disaster", until: null }] });
+  const page = await results(view);
+  expect(came()).toBe("Tax of $4,050 is still unpaid. Interest may already be running.");
+  expect(next()[0]).toHaveTextContent("Pay the $4,050 that is still open, for example at irs.gov/payments. Interest may already be running");
+  expect(dayOf("interest_from")).toHaveTextContent(en("deadline.interest_from.unsure"));
+  expect(document.querySelector("main")!.textContent).not.toMatch(/[Ii]nterest is running|by Apr 15/);
+  page.unmount();
+  const owed = structuredClone(fixture.checkup_owed!);
+  Object.assign(owed.deadlines.find((d) => d.code === "interest_from")!, { passed: false, unsure: true });
+  const other = await results(owed);
+  expect(first()).toHaveTextContent("so $4,050 is still to be paid. Interest may already be running on it.");
+  other.unmount();
+  await draft({ ...drafts.amendment_owed!, interest_from: { date: "2026-04-15", passed: false, unsure: true } });
+  const bottom = section("amendment.owed.ahead", "en", { amount: "$4,050" });
+  expect(bottom).toHaveTextContent("Interest may already be running on it.");
+  expect(section("amendment.steps")).toHaveTextContent("Pay the $4,050 with it, or before at irs.gov/payments.");
+});
+
 test("too large a refund that has not come yet is no tax to pay now, and the draft says why it counts it", async () => {
   const notes = [{ code: "refund_not_arrived", params: { amount: "4100.00" } }];
   const view = structuredClone(fixture.checkup_owed!);
@@ -988,6 +1072,40 @@ test("a long source is named by its title and page, not by its quotation", async
 const inWords = (view: CheckupView, language: Language = "en") =>
   makeWords(say(language), language, { id: "r_1", year: 2025, documents: view.documents, counts: view.count_lines });
 
+test("a fact in the list of dependents goes by its name there, and leads to the list", () => {
+  const household = { step: "household", id: "dependents", person: "taxpayer" };
+  const interview = { questions: [household], conclusion: {} } as unknown as Interview;
+  for (const language of ["en", "zh"] as const) {
+    const t = say(language);
+    const words = makeWords(t, language, { id: "r_1", year: 2025, documents: [], interview });
+    const asked = (question: string) => problemList(words, [{ code: "question_open", kind: "missing", params: { question, person: "dependent_1" } }])[0]!;
+    const { text, go } = asked("us_status");
+    expect(text).toContain(t("dependents.us_status"));
+    expect(text).toContain(t("dependents.why.us_status"));
+    expect(text).not.toContain(t("q.us_status.name"));
+    expect(asked("birth_date").text).toContain(t("dependents.why.birth_date"));
+    expect(go).toEqual({ to: "/returns/r_1/identity/household/taxpayer.dependents", text: t("questions.place.named", { question: t("q.dependents.name") }) });
+    // The other questions about a person are on the page of the questions.
+    expect(asked("lived_with_you").go!.to).toContain("/questions/dependent_1.lived_with_you");
+  }
+});
+
+test("another filing status names the answers it rests on, each with the way to it", async () => {
+  for (const language of ["en", "zh"] as const) {
+    const t = say(language);
+    const view = structuredClone(fixture.checkup_other_status!);
+    expect(view.form_check.status_answers).toEqual(["taxpayer.marital_status"]);
+    const page = await results(view, language);
+    expect(screen.getByText(t("results.first.status_answer"))).toBeVisible();
+    expect(screen.getAllByRole("link", { name: t("questions.place.named", { question: t("q.marital_status.name") }) }).length).toBeGreaterThan(0);
+    page.unmount();
+    view.form_check.status_answers = ["dependent_1.lived_with_you", "taxpayer.paid_home_cost"];
+    const again = await results(view, language);
+    expect(screen.getByText(t("results.first.status_answers"))).toBeVisible();
+    again.unmount();
+  }
+});
+
 test("the headline is the weightiest cause, in words, for every kind of result", () => {
   const said = (name: string, language: Language = "en") => headline(inWords(fixture[name]!, language), fixture[name]!).first;
   expect(said("checkup_owed")).toBe("Your return seems to leave out one paper: W-2 from Second Example.");
@@ -1059,9 +1177,9 @@ test("a draft says in order what is to be done with it", async () => {
 
 test.each([
   // The figures of one of them beside their joint return.
-  ["separate_beside_joint", {}, "Ask a tax professional before you pay anything by it."],
+  ["separate_beside_joint", { still_open: null }, "Ask a tax professional before you pay anything by it."],
   // The figures of both beside the return of one, and the other sent one too.
-  ["spouse_return_left_out", { difference: null, code: null }, "What your spouse paid or got back with a return of their own is not counted."],
+  ["spouse_return_left_out", { difference: null, code: null, still_open: null }, "What your spouse paid or got back with a return of their own is not counted."],
 ])("figures of other people than the return (%s) are a comparison, and nothing is open by them", async (code, totals, said) => {
   const view = structuredClone(fixture.checkup_two_nonresidents!);
   Object.assign(view.totals, { ...totals, notes: [{ code, params: {} }] });
@@ -1079,7 +1197,7 @@ test("before the due date nobody is told that interest is running", async () => 
   view.deadlines.find((d) => d.code === "interest_from")!.passed = false;
   await results(view);
   expect(came()).toBe("Tax of $4,050 is still to be paid.");
-  expect(next()[0]).toHaveTextContent("Pay the $4,050 by Apr 15, 2026");
+  expect(next()[0]).toHaveTextContent("Pay the $4,050 by Apr 15, 2026, including that day");
   expect(document.querySelector("main")!.textContent).not.toMatch(/[Ii]nterest is running/);
 });
 
@@ -1109,7 +1227,7 @@ test("an amount without a paper goes by the question it comes from, and counts o
   view.line_diffs = [left("f1040", "20", "schedule_not_on_return", { form: "sched_3", line: "8" }),
     left("sched_3", "3", "line_left_out", { form: "sched_3", line: "3", amount: "1560.00", seems: true })] as LineDiff[];
   const said = headline(inWords(view), view);
-  expect(said.first).toMatch(/^Your return seems to leave out \$1,560: .+ It comes from your answer to “What you paid for school”\.$/);
+  expect(said.first).toMatch(/^Your return seems to leave out \$1,560: .+ It comes from your answer to “Tuition and fees”\.$/);
   expect(said.more).toEqual([]);
 });
 
@@ -1174,7 +1292,7 @@ test.each(LANGUAGES)("a return whose treaty claim nobody has decided about gets 
   expect(first()).not.toHaveTextContent(/1,100/);
   for (const side of ["recomputed", "without_treaty", "with_treaty"] as const) expect(first()).not.toHaveTextContent(t(`results.first.${side}`));
   expect(next(language).map((li) => li.querySelector("p")!.textContent)).toEqual([t("results.next.treaty_used")]);
-  expect(linkIn(next(language)[0]!)).toBe("#/returns/r_1/questions/taxpayer.treaty_exemption");
+  expect(linkIn(next(language)[0]!)).toBe("#/returns/r_1/questions/taxpayer.treaty_exemption?back=results");
 });
 
 test("each open question comes with what it decides, and only the first ones", async () => {
@@ -1367,9 +1485,9 @@ test.each([[false, "results.lines.not_used_yet"], [true, "op.not_due"]] as const
 });
 
 test.each([
-  ["first_year_choice_not_recorded", {}, "#/returns/r_1/questions/taxpayer.first_year_choice"],
+  ["first_year_choice_not_recorded", {}, "#/returns/r_1/questions/taxpayer.first_year_choice?back=draft"],
   ["first_year_choice_day_unknown", {}, "#/returns/r_1/identity?back=draft"],
-  ["treaty_not_claimed", { questions: ["taxpayer.treaty_exemption"] }, "#/returns/r_1/questions/taxpayer.treaty_exemption"],
+  ["treaty_not_claimed", { questions: ["taxpayer.treaty_exemption"] }, "#/returns/r_1/questions/taxpayer.treaty_exemption?back=draft"],
 ] as const)("an open answer that could make the draft void stands first, with the way to it: %s", async (code, params, to) => {
   await draft({ ...drafts.amendment!, open: [{ code, params: { ...params } }] });
   const said = screen.getByText(en(`amendment.still_open.${code}`));

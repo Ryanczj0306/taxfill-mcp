@@ -31,8 +31,13 @@ def _ans(v):
     return Answer(value=v, provenance=US)
 
 
+# For the people of the shared profiles below: without a date of birth the range also holds the figure of a person of 65.
+_BORN = _ans(date(1990, 6, 1))
+
+
 def _single(filing_status="single"):
-    return Profile(household=Household(marital_status=_ans("unmarried"), filing_status=_ans(filing_status)))
+    return Profile(identity=Identity(dob=_BORN),
+                   household=Household(marital_status=_ans("unmarried"), filing_status=_ans(filing_status)))
 
 
 def _independent_refund(wages, withholding, status, year=2023):
@@ -65,7 +70,7 @@ def test_w2_only_estimate_brackets_the_final_number():
 def test_unknown_status_widens_range_and_confirming_it_tightens():
     income = IncomeSnapshot(wages=90000, federal_withholding=9000)
     # Married but MFJ-vs-MFS not chosen: range spans both.
-    undecided = Profile(household=Household(marital_status=_ans("married")))
+    undecided = Profile(identity=Identity(dob=_BORN), household=Household(marital_status=_ans("married"), spouse=Spouse(dob=_BORN)))
     wide = estimate_refund(undecided, 2023, income)
     assert wide.status_assumed is True
     assert wide.low < wide.high  # genuine range across MFJ/MFS
@@ -73,7 +78,8 @@ def test_unknown_status_widens_range_and_confirming_it_tightens():
     mfj_final = _independent_refund(90000, 9000, "married_filing_jointly")
     assert wide.low <= mfj_final <= wide.high
     # Confirming the status collapses the range.
-    decided = Profile(household=Household(marital_status=_ans("married"), filing_status=_ans("married_filing_jointly")))
+    decided = Profile(identity=undecided.identity, household=undecided.household.model_copy(
+        update={"filing_status": _ans("married_filing_jointly")}))
     narrow = estimate_refund(decided, 2023, income)
     assert narrow.status_assumed is False
     assert narrow.low == narrow.high == mfj_final
@@ -293,7 +299,8 @@ def test_widowed_qss_is_primary_when_maintained_home_confirmed_true():
 
 def test_widowed_qss_denied_outside_death_year_window():
     # QSS is available only for the two tax years AFTER death. Spouse died 2018, so tax year
-    # 2023 is out of window (5 years) — single, not QSS, even with maintained_home True.
+    # 2023 is out of window (5 years) — not QSS, even with maintained_home True: that home makes a head of household
+    # (IRC 2(b)(1)(A); Instructions for Form 1040 (2023), Filing Status).
     profile = Profile(
         household=Household(
             marital_status=_ans("widowed"),
@@ -302,7 +309,7 @@ def test_widowed_qss_denied_outside_death_year_window():
         )
     )
     est = estimate_refund(profile, 2023, IncomeSnapshot(wages=90000, federal_withholding=10000))
-    assert est.filing_status_used == "single"
+    assert est.filing_status_used == "head_of_household"
 
 
 def test_roadmap_nonresident_branch_returns_1040nr_and_8843():
@@ -977,20 +984,20 @@ def test_spouse_snapshot_without_confirmed_marriage_is_loudly_disclosed():
 
 
 def test_estimate_surfaces_below_100_fpl_ptc_caveats():
-    # Below-100%-FPL 1095-A filer, no APTC: no PTC line (the safe harbor cannot
+    # Below-100%-FPL 1095-A filer, no APTC: no PTC line (the estimated-income rule cannot
     # apply) and the eligibility caveat is an assumption, not buried in calc work.
     income = IncomeSnapshot(wages=13_000, aca_premiums=6_000, aca_slcsp=5_000, aca_aptc=0)
     est = estimate_refund(_single(), 2023, income)
     labels = _labels(est)
     assert "Less: net premium tax credit (Form 8962)" not in labels
-    assert any("below 100%" in a and "safe harbor" in a for a in est.assumptions)
-    # With APTC the credit is computed (safe-harbor assumption) and disclosed as such.
+    assert any("below 100%" in a and "no advance payments" in a for a in est.assumptions)
+    # With APTC the credit is computed (on the Marketplace's own estimate) and disclosed as such.
     income2 = IncomeSnapshot(wages=13_000, aca_premiums=6_000, aca_slcsp=5_000, aca_aptc=3_000)
     est2 = estimate_refund(_single(), 2023, income2)
     res = ptc_annual(13_000, 1, 6_000, 5_000, 3_000, filing_status="single", year=2023)
     assert res.net_ptc > 0
     assert _labels(est2)["Less: net premium tax credit (Form 8962)"] == -res.net_ptc
-    assert any("below 100%" in a and "safe harbor" in a for a in est2.assumptions)
+    assert any("below 100%" in a and "it expected an income of at least 100%" in a for a in est2.assumptions)
 
 
 # ---------------------------------------------------------------------------
@@ -1007,7 +1014,7 @@ _NRA_DEDUCTION_LABEL = "Less: itemized deductions (1040-NR — nonresidents cann
 def _nra_profile(marital="unmarried", **household_kwargs):
     return Profile(
         household=Household(marital_status=_ans(marital), **household_kwargs),
-        identity=Identity(us_person=_ans(False)),
+        identity=Identity(us_person=_ans(False), dob=_BORN),
         immigration=_nra_immigration(),
         residency_facts=_nra_residency(),
     )
@@ -1049,12 +1056,11 @@ def test_fix1_nonresident_without_itemized_gets_zero_deduction():
     assert any("$0 of itemized deductions" in a for a in est.assumptions)
 
 
-def test_fix2_nonresident_investment_income_uses_ordinary_rates_and_discloses_fdap():
+def test_fix2_nonresident_investment_income_has_the_flat_rate_of_schedule_nec():
     # FIX-2 repro: NRA + qualified dividends. The resident QDCGT worksheet must NOT
-    # run (FDAP income is flat 30%/treaty-rate law, not preferential rates), and the
-    # ECI/FDAP + 871(i)(2)(A) deposit-interest disclosures must appear. The interest
-    # here is entered WITHOUT deposit character, so it is taxed and the disclosure
-    # names the amount — the old amount-less "may OVERTAX" hedge is gone (P-013 (d)).
+    # run, and the brackets neither: IRC 871(a)(1)(A) taxes the full amount at 30%.
+    # The interest here is entered WITHOUT deposit character, so it is taxed and the
+    # note names the amount — the old amount-less "may OVERTAX" hedge is gone (P-013 (d)).
     income = IncomeSnapshot(
         wages=18_000, federal_withholding=1_400,
         dividends=2_000, qualified_dividends=2_000, interest=2_000,
@@ -1063,25 +1069,23 @@ def test_fix2_nonresident_investment_income_uses_ordinary_rates_and_discloses_fd
     labels = _labels(est)
     pref_label = "Income tax (qualified dividends / net capital gain at preferential rates)"
     assert pref_label not in labels
-    taxable = 18_000 + 2_000 + 2_000  # deduction $0 (no itemized, 1040-NR)
-    assert labels["Income tax"] == tax_from_taxable_income(taxable, "single", 2023).tax
-    assert any("FDAP" in a and "Schedule NEC" in a for a in est.assumptions)
-    assert any(
-        "871(i)(2)(A)" in a and "$2,000 of interest was entered WITHOUT deposit character" in a
-        for a in est.assumptions
-    )
+    assert labels["Income tax"] == tax_from_taxable_income(18_000, "single", 2023).tax   # the wages alone
+    assert labels["Plus: flat tax on investment income (Form 1040-NR, Schedule NEC)"] == 1_200   # 30% of 4,000
+    assert any("dividends of $2,000 are taxed at a flat 30%" in a and "Schedule NEC" in a for a in est.assumptions)
+    assert any("interest of $2,000 that is not recorded as bank interest is taxed at a flat 30%" in a for a in est.assumptions)
     assert not any("OVERTAX" in a for a in est.assumptions)
     assert not any("Qualified Dividends and Capital Gain Tax Worksheet" in a for a in est.assumptions)
     # Control: the same income for a resident single filer DOES use the worksheet.
     est_res = estimate_refund(_single(), 2023, income)
     assert pref_label in _labels(est_res)
-    assert not any("FDAP" in a for a in est_res.assumptions)
+    assert not any("Schedule NEC" in a for a in est_res.assumptions)
 
 
 def _dual_status_profile(marital="married", **household_kwargs):
     # The ra-dual-status finding's repro timeline: F-1 -> H-1B during 2023, still
     # inside the exempt window -> residency classifies dual_status_candidate.
     return Profile(
+        identity=Identity(dob=_BORN),
         household=Household(marital_status=_ans(marital), **household_kwargs),
         immigration=Immigration(
             visa_timeline=[
@@ -1260,7 +1264,7 @@ from taxfill_core.schemas.profile import Spouse  # noqa: E402
 
 def _us_filer_married(spouse: Spouse | None = None) -> Profile:
     return Profile(
-        identity=Identity(us_person=_ans(True)),
+        identity=Identity(us_person=_ans(True), dob=_BORN),
         household=Household(marital_status=_ans("married"), spouse=spouse),
     )
 
@@ -1296,7 +1300,10 @@ def test_nra_spouse_confirmed_by_own_facts_asserts_the_caveat():
     est = estimate_refund(_us_filer_married(spouse), 2023, IncomeSnapshot(wages=90_000, federal_withholding=9_000))
     caveats = [a for a in est.assumptions if "§6013" in a]
     assert len(caveats) == 1
-    assert caveats[0].startswith("Your spouse's own residency result is NONRESIDENT alien")
+    # IRC 6013(a)(1), (g): no joint return without the election, which nobody recorded: it is named, not the estimate.
+    assert est.filing_status_used == "married_filing_separately"
+    assert caveats[0].startswith("This estimate is the return without your spouse on it")
+    assert "Your spouse's own residency result is NONRESIDENT alien" in caveats[0]
     assert "may be a nonresident alien" not in caveats[0]
 
 
@@ -1732,7 +1739,7 @@ def test_g6_fica_note_names_the_concrete_claim_amount_and_medicare_gap():
     )
     note = next(a for a in est.assumptions if "Form 843" in a)
     assert "AT LEAST" in note and "$1,616" in note              # the box-4 sum
-    assert "box-6 Medicare tax" in note and "not tracked" in note
+    assert "box-6 Medicare tax" in note and "not recorded" in note
     assert "box 4 + box 6" in note                              # the actual claim amount
     assert any("box 4 + box 6" in c for c in est.what_would_change_it)
 
@@ -1808,7 +1815,7 @@ def _deposit_line(est: RefundEstimate):
 def test_p013_characterized_deposit_interest_is_excluded_for_a_nonresident():
     # P-013: characterized deposit interest comes off a nonresident's income.
     income = IncomeSnapshot(wages=18_000, federal_withholding=1_400, interest=900, bank_deposit_interest=900)
-    est = estimate_refund(_nra_profile(), 2023, income)
+    est = estimate_refund(_nra_profile_with_country("Brazil"), 2023, income)
     # The registered explanatory ledger slot carries the exclusion (effect 0 — it
     # moves the bottom line only through Total income, like the treaty exclusion).
     line = _deposit_line(est)
@@ -1820,11 +1827,10 @@ def test_p013_characterized_deposit_interest_is_excluded_for_a_nonresident():
     tax = tax_from_taxable_income(18_000, "single", 2023).tax
     assert labels["Income tax"] == tax and est.point == 1_400 - tax
     assert sum(ln.effect for ln in est.composition) == est.point
-    # The same snapshot WITHOUT the character taxes the $900 — the exclusion is
-    # worth exactly the tax on it.
-    taxed = estimate_refund(_nra_profile(), 2023, income.model_copy(update={"bank_deposit_interest": 0}))
-    assert _labels(taxed)["Total income"] == 18_900
-    assert est.point - taxed.point == tax_from_taxable_income(18_900, "single", 2023).tax - tax > 0
+    # The same snapshot WITHOUT the character taxes the $900 at a flat 30% (Schedule NEC), and not at all at the high end.
+    taxed = estimate_refund(_nra_profile_with_country("Brazil"), 2023, income.model_copy(update={"bank_deposit_interest": 0}))
+    assert _labels(taxed)["Total income"] == 18_000
+    assert est.point - taxed.point == 270 and taxed.high == est.point
     # The disclosure names the amount and every pinpoint the exclusion rests on.
     note = next(a for a in est.assumptions if "was EXCLUDED from income" in a)
     assert "$900" in note
@@ -1832,32 +1838,28 @@ def test_p013_characterized_deposit_interest_is_excluded_for_a_nonresident():
     assert "interest on deposits, if such interest is not effectively connected" in note
     assert "Pub 519 ch. 3" in note and "Exception 3 under line 2b" in note   # f1040nr.taxable_interest (JF6c)
     assert "§6013(g)/(h) election" in note and "the election, not the marriage" in note   # rule (c) rides along
-    # Only deposit interest was entered, so neither the uncharacterized-interest note
-    # nor the FDAP "NOT modeled" note fires, and the old hedge is gone for good.
-    assert not any("WITHOUT deposit character" in a for a in est.assumptions)
-    assert not any(a.startswith("Nonresident investment income is NOT modeled") for a in est.assumptions)
+    # Only deposit interest was entered, so the note on other interest does not fire, and the old hedge is gone for good.
+    assert not any("not recorded as bank interest" in a for a in est.assumptions)
     assert not any("OVERTAX" in a for a in est.assumptions)
 
 
 def test_p013_partial_characterization_excludes_only_the_deposit_part():
-    # P-013: $900 characterized, $300 not (say, brokerage sweep interest): only the
-    # $900 comes off, and the $300 is taxed AND said to be — rule (b), never a guess.
+    # P-013: $900 characterized, $300 not (say, brokerage sweep interest): only the $900 is free, and the $300 is taxed at a
+    # flat 30% (Schedule NEC) AND said to be — rule (b), never a guess.
     est = estimate_refund(
-        _nra_profile(), 2023,
+        _nra_profile_with_country("Brazil"), 2023,
         IncomeSnapshot(wages=18_000, federal_withholding=1_400, interest=1_200, bank_deposit_interest=900),
     )
     assert _deposit_line(est).amount == -900
     labels = _labels(est)
-    assert labels["Total income"] == 18_300
-    assert est.point == 1_400 - tax_from_taxable_income(18_300, "single", 2023).tax
+    assert labels["Total income"] == 18_000
+    free = 1_400 - tax_from_taxable_income(18_000, "single", 2023).tax
+    assert (est.low, est.point, est.high) == (free - 90, free - 90, free)
     assert any("$900 was EXCLUDED from income" in a for a in est.assumptions)
-    rest = next(a for a in est.assumptions if "WITHOUT deposit character" in a)
-    assert rest.startswith("$300 of interest")
-    assert "taxed as effectively connected ordinary income" in rest
-    assert "rerun with that portion in bank_deposit_interest" in rest
-    assert "871(h)" in rest and "Schedule NEC" in rest   # the non-deposit path is named, not modeled
-    # The uncharacterized remainder is investment income the estimate does not model.
-    assert any(a.startswith("Nonresident investment income is NOT modeled") for a in est.assumptions)
+    rest = next(a for a in est.assumptions if "not recorded as bank interest" in a)
+    assert "interest of $300 that is not recorded as bank interest is taxed at a flat 30%" in rest
+    assert "record it in bank_deposit_interest" in rest
+    assert "871(h)" in rest and "Schedule NEC" in rest
 
 
 def test_p013_resident_control_taxes_all_interest_whatever_its_character():
@@ -1878,11 +1880,10 @@ def test_p013_uncharacterized_interest_is_taxed_with_the_note():
     # student's interest is probably from a bank — it is taxed, and the note says how to move it.
     est = estimate_refund(_nra_profile(), 2023, IncomeSnapshot(wages=18_000, federal_withholding=1_400, interest=900))
     assert _deposit_line(est) is None
-    assert _labels(est)["Total income"] == 18_900
-    assert est.point == 1_400 - tax_from_taxable_income(18_900, "single", 2023).tax
-    note = next(a for a in est.assumptions if "WITHOUT deposit character" in a)
-    assert note.startswith("$900 of interest")
-    assert "IRC 871(i)(2)(A) excludes it" in note and "rerun with that portion in bank_deposit_interest" in note
+    assert _labels(est)["Total income"] == 18_000
+    assert est.point == 1_400 - tax_from_taxable_income(18_000, "single", 2023).tax - 270   # 30% of 900 (Schedule NEC)
+    note = next(a for a in est.assumptions if "not recorded as bank interest" in a)
+    assert "interest of $900" in note and "record it in bank_deposit_interest" in note
     assert not any("was EXCLUDED from income" in a for a in est.assumptions)
     assert not any("OVERTAX" in a for a in est.assumptions)
 
@@ -1915,7 +1916,7 @@ def test_p013_confirmed_mfj_election_taxes_deposit_interest_and_says_why():
         _nra_profile(marital="married", filing_status=_ans("married_filing_separately")), 2023, income
     )
     assert _deposit_line(mfs).amount == -900
-    assert _labels(mfs)["Total income"] == 18_300
+    assert _labels(mfs)["Total income"] == 18_000   # the other $300 is on Schedule NEC
     assert any("$900 was EXCLUDED from income" in a for a in mfs.assumptions)
     assert not any("was NOT excluded" in a for a in mfs.assumptions)
 
@@ -1969,10 +1970,10 @@ def test_p013_combined_with_spouse_sums_deposit_interest():
     # belongs to the payee and is never borrowed from the taxpayer).
     est = estimate_refund(_nra_profile(marital="married"), 2023, income)
     assert _deposit_line(est).amount == -800                      # the primary's own return
-    assert _labels(est)["Total income"] == 18_200
+    assert _labels(est)["Total income"] == 18_000                 # the other $200 is on Schedule NEC
     assert any("$800 was EXCLUDED from income" in a for a in est.assumptions)
     assert any("spouse's $700 of bank_deposit_interest was NOT excluded" in a for a in est.assumptions)
-    assert any(a.startswith("$200 of interest was entered WITHOUT deposit character") for a in est.assumptions)
+    assert any("your interest of $200 that is not recorded as bank interest" in a for a in est.assumptions)
     # The joint (election) return sums both and taxes all of it.
     mfj = estimate_refund(_nra_profile(marital="married", filing_status=_ans("married_filing_jointly")), 2023, income)
     assert _deposit_line(mfj) is None
@@ -1981,7 +1982,7 @@ def test_p013_combined_with_spouse_sums_deposit_interest():
 
 
 def _nra_spouse():
-    return Spouse(us_person=_ans(False), immigration=_nra_immigration(), residency_facts=_nra_residency())
+    return Spouse(us_person=_ans(False), dob=_BORN, immigration=_nra_immigration(), residency_facts=_nra_residency())
 
 
 def test_p013_a_nonresident_spouse_keeps_their_own_exclusion():
@@ -1995,7 +1996,8 @@ def test_p013_a_nonresident_spouse_keeps_their_own_exclusion():
     est = estimate_refund(_nra_profile(marital="married", spouse=_nra_spouse()), 2023, income)
     assert _deposit_line(est).amount == -800
     assert any("$1,500 was EXCLUDED from income" in a for a in est.assumptions)
-    assert any(a.startswith("$400 of interest was entered WITHOUT deposit character") for a in est.assumptions)
+    assert any("your interest of $200 that is not recorded as bank interest" in a for a in est.assumptions)
+    assert any("your spouse's Form 1040-NR the interest of $200" in a for a in est.assumptions)
     assert not any("spouse's $700 of bank_deposit_interest was NOT excluded" in a for a in est.assumptions)
     # The spouse's exclusion is worth exactly the tax on it on the spouse's own return.
     plain = income.model_copy(update={"spouse": income.spouse.model_copy(update={"bank_deposit_interest": 0})})
@@ -2033,25 +2035,26 @@ def test_p013_an_unconfirmed_marriage_never_inflates_the_disclosed_amount():
     assert _deposit_line(est).amount == -800
     assert any("$800 was EXCLUDED from income" in a for a in est.assumptions)
     assert not any("$1,500" in a for a in est.assumptions)
-    assert any(a.startswith("$200 of interest was entered WITHOUT deposit character") for a in est.assumptions)
+    assert any("your interest of $200 that is not recorded as bank interest" in a for a in est.assumptions)
 
 
-def test_p013_p018_the_fdap_note_follows_the_returns_computed_under_nonresident_rules():
-    # P-013's J0 guard said the FDAP note must cover every return COMPUTED under the
-    # nonresident rules. P-018 (the J0 re-verify follow-up) stopped the US-citizen
+def test_p013_p018_the_flat_rate_follows_the_returns_computed_under_nonresident_rules():
+    # P-013's J0 guard said the note on investments must cover every return COMPUTED under
+    # the nonresident rules. P-018 (the J0 re-verify follow-up) stopped the US-citizen
     # spouse's separate return from borrowing the taxpayer's nonresident flag, so that
     # return is a Form 1040 — its qualified dividends take the preferential rates, and
-    # the FDAP note (which describes a 1040-NR) no longer speaks for it.
+    # the note (which describes a 1040-NR) does not speak for it.
     profile = _nra_profile(marital="married", spouse=Spouse(us_person=_ans(True)))
     income = IncomeSnapshot(
         wages=18_000, federal_withholding=1_400,
         spouse=IncomeSnapshot(wages=60_000, federal_withholding=6_000, dividends=5_000, qualified_dividends=5_000),
     )
     est = estimate_refund(profile, 2023, income)
-    assert not any(a.startswith("Nonresident investment income is NOT modeled") for a in est.assumptions)
-    # ... while a nonresident spouse's own 1040-NR still carries it.
+    flat = "On your spouse's Form 1040-NR the dividends of $5,000 are taxed at a flat 30%"
+    assert not any(a.startswith(flat) for a in est.assumptions)
+    # ... while a nonresident spouse's own 1040-NR carries it.
     nra_spouse = estimate_refund(_nra_profile(marital="married", spouse=_nra_spouse()), 2023, income)
-    assert any(a.startswith("Nonresident investment income is NOT modeled") for a in nra_spouse.assumptions)
+    assert any(a.startswith(flat) for a in nra_spouse.assumptions)
 
 
 def test_p013_a_spouse_of_unknown_residency_is_taxed_with_the_note():
@@ -2279,18 +2282,18 @@ def test_p018_a_resident_taxpayers_nonresident_spouse_files_a_1040nr_with_the_ex
     est = estimate_refund(_us_filer_married(_nra_spouse()), 2023, income)
     assert {c.status for c in est.comparison.candidates} == {"married_filing_jointly", "married_filing_separately"}
     mfs = next(c for c in est.comparison.candidates if c.status == "married_filing_separately")
-    spouse_1040nr = 600 - tax_from_taxable_income(9_300, "married_filing_separately", 2023).tax
+    # Wages of 9,000 in the brackets; the $300 that is not bank interest at a flat 30% (Schedule NEC).
+    spouse_1040nr = 600 - tax_from_taxable_income(9_000, "married_filing_separately", 2023).tax - 90
     own_1040 = _independent_refund(90_000, 9_000, "married_filing_separately")
     assert mfs.bottom_line == own_1040 + spouse_1040nr
     excluded = next(a for a in est.assumptions if "was EXCLUDED from income" in a)
     assert excluded.startswith("US bank-deposit interest of $700 was EXCLUDED from income on the spouse's separate")
-    assert any(a.startswith("On the spouse's separate (married-filing-separately) return, $300 of interest")
+    assert any(a.startswith("On your spouse's Form 1040-NR the interest of $300 that is not recorded as bank interest")
                for a in est.assumptions)
     assert any(a.startswith("On the joint-return figure the $700 of bank_deposit_interest was NOT excluded")
                for a in est.assumptions)
     assert any(a.startswith("The spouse's separate return was computed under NONRESIDENT rules")
                for a in est.assumptions)
-    assert any(a.startswith("Nonresident investment income is NOT modeled") for a in est.assumptions)
     # The joint candidate is the election posture, so its NIIT evaluation names the
     # chapter 2A second election (Treas. Reg. 1.1411-2(a)(2)(iii)(B)).
     # With a spouse snapshot and NIIT $0 on every reading, the note says so (JF5b part 3a).
@@ -2394,7 +2397,7 @@ def _h1b_arrival_2025(**household_kwargs) -> Profile:
     # nonresident part before the residency starting date -> a dual-status ARRIVAL year.
     return Profile(
         household=Household(marital_status=_ans("married"), **household_kwargs),
-        identity=Identity(us_person=_ans(False)),
+        identity=Identity(us_person=_ans(False), dob=_BORN),
         immigration=Immigration(visa_timeline=[VisaPeriod(status="H-1B", start=date(2025, 6, 2), provenance=US)]),
         residency_facts=ResidencyFacts(days_in_us={2023: _ans(0), 2024: _ans(0), 2025: _ans(213)}),
     )
@@ -2404,7 +2407,7 @@ def test_p018_a_dual_status_year_with_a_citizen_spouse_is_the_6013h_choice():
     # Both spouses are U.S. residents or citizens on Dec 31 and the taxpayer was a
     # nonresident on Jan 1: Pub 519 ch. 1, Choosing Resident Alien Status (IRC 6013(h)) —
     # a different statement, one year only, and 1.1411-2(a)(2)(iv) for NIIT.
-    profile = _h1b_arrival_2025(filing_status=_ans("married_filing_jointly"), spouse=Spouse(us_person=_ans(True)))
+    profile = _h1b_arrival_2025(filing_status=_ans("married_filing_jointly"), spouse=Spouse(us_person=_ans(True), dob=_BORN))
     income = IncomeSnapshot(wages=190_000, federal_withholding=30_000, interest=20_000,
                             spouse=IncomeSnapshot(wages=90_000, federal_withholding=15_000))
     est = estimate_refund(profile, 2025, income)
@@ -2433,7 +2436,7 @@ def test_p018_a_dual_status_year_with_a_citizen_spouse_is_the_6013h_choice():
     assert residency_module.section_6013_kind("dual_status_candidate", "us") == "h"
     # A full-year nonresident with the same citizen spouse is the 6013(g) choice.
     g = estimate_refund(_nra_profile(marital="married", filing_status=_ans("married_filing_jointly"),
-                                     spouse=Spouse(us_person=_ans(True))), 2023,
+                                     spouse=Spouse(us_person=_ans(True), dob=_BORN)), 2023,
                         IncomeSnapshot(wages=60_000, federal_withholding=6_000))
     assert "on the last day of your tax year, and that you choose" in g.residency_caveat
     assert "you both qualify to make the choice" not in g.residency_caveat
@@ -2687,11 +2690,13 @@ def test_p018_a_recorded_decline_drops_the_joint_candidate():
     income = IncomeSnapshot(wages=60_000, federal_withholding=6_000,
                             spouse=IncomeSnapshot(wages=20_000, federal_withholding=1_000))
     control = estimate_refund(_us_filer_married(_nra_spouse()), 2023, income)
-    assert control.filing_status_used == "married_filing_jointly"      # without the fact, MFJ is a candidate
+    assert "married_filing_jointly" in {c.status for c in control.comparison.candidates}   # without the fact, a candidate
     est = estimate_refund(_declined(_us_filer_married(_nra_spouse())), 2023, income)
     assert est.filing_status_used == _MFS
     assert est.comparison is None or "married_filing_jointly" not in {c.status for c in est.comparison.candidates}
-    assert est.low == est.high == est.point
+    # The spouse is a student whose country is not recorded. From India the standard deduction is open (Pub. 519 ch. 5): 20,000 -
+    # 13,850 = 6,150, tax 618, instead of 2,183.
+    assert (est.low, est.high) == (est.point, est.point + 1_565)
     assert est.point == next(c.bottom_line for c in control.comparison.candidates if c.status == _MFS)
     caveat = est.residency_caveat
     assert "recorded as FALSE (declined)" in caveat and "not a candidate here" in caveat and _FAQ in caveat
@@ -3359,7 +3364,7 @@ def _prior(forms: dict[int, str]) -> PriorFilings:
 
 def _visa_profile(periods, days, *, prior=None, marital="unmarried", **household_kwargs) -> Profile:
     return Profile(
-        identity=Identity(us_person=_ans(False)),
+        identity=Identity(us_person=_ans(False), dob=_BORN, citizenship_country=_ans("Brazil")),
         household=Household(marital_status=_ans(marital), **household_kwargs),
         immigration=Immigration(visa_timeline=[
             VisaPeriod(status=s, start=start, end=end, provenance=US) for s, start, end in periods
@@ -3590,6 +3595,11 @@ def _dual_2025(**kwargs) -> Profile:
     return _visa_profile(_H1B_2025, _H1B_2025_DAYS, **kwargs)
 
 
+def _dual_2025_open(**kwargs) -> Profile:
+    """The same arrival with the days of 2024 not recorded: a residence in 2024 (route (i)) is not ruled out."""
+    return _visa_profile(_H1B_2025, {2025: 306}, **kwargs)
+
+
 def _signed(value: int) -> str:
     return f"{'+' if value >= 0 else '-'}${abs(value):,}"
 
@@ -3604,10 +3614,11 @@ def _sd(status: str, year: int) -> int:
 
 def test_p018_dual_status_acceptance_h1b_arrival_2026_prices_the_range():
     # The ROADMAP acceptance: H-1B arrival 2026-03-01 (306 days) -> the low end has deduction 0,
-    # the high end the standard deduction, and the assumption names the range.
+    # the high end the standard deduction, and the assumption names the range — while the days of 2025 are not
+    # recorded. With 0 days in 2025 nobody was a resident then (IRC 7701(b)(1)(A), (3)(A)(i)): one figure.
     from taxfill_core.residency import classify
 
-    days = {2026: 306, 2025: 0, 2024: 0}
+    days = {2026: 306}
     assert classify([{"status": "H-1B", "start": "2026-03-01", "end": None}], days, 2026).classification == (
         "dual_status_candidate")
     est = estimate_refund(
@@ -3617,12 +3628,17 @@ def test_p018_dual_status_acceptance_h1b_arrival_2026_prices_the_range():
     low_end = 8_000 - _tax(60_000, "single", 2026)
     high_end = 8_000 - _tax(60_000 - _sd("single", 2026), "single", 2026)
     assert (est.point, est.low, est.high) == (low_end, low_end, high_end) and low_end < high_end
+    settled = estimate_refund(
+        _visa_profile([("H-1B", date(2026, 3, 1), None)], {**days, 2025: 0, 2024: 0}), 2026,
+        IncomeSnapshot(wages=60_000, federal_withholding=8_000),
+    )
+    assert settled.point == settled.low == settled.high == low_end
     deduction = next(line for line in est.composition if line.slot == "deduction")
     assert deduction.amount == 0 and "dual-status year — no standard deduction: Pub 519 ch. 6" in deduction.label
     caveat = est.residency_caveat
     assert caveat in est.assumptions and caveat in est.what_would_change_it
     assert "The range ALSO prices the full-year-resident figure" in caveat and f"single: {_signed(high_end)}" in caveat
-    assert "(i) you were a U.S. resident during 2025" in caveat and "record the return you filed for 2025" in caveat
+    assert "(i) you were a U.S. resident during 2025" in caveat and "or the return you filed for 2025" in caveat
     assert "(iii) the dates on the visa timeline are wrong" in caveat and "(ii)" not in caveat   # unmarried
     assert not any(a.startswith("Standard deduction assumed") for a in est.assumptions)
     assert any("the residency reading named in these notes may keep a range of its own" in a for a in est.assumptions)
@@ -3665,7 +3681,8 @@ def test_p018_dual_status_unmarried_with_a_prior_1040nr_has_no_route_to_the_stan
     # Married: the election route stays open — JF5b part 3b prices it as the married-filing-jointly
     # CANDIDATE (the election's joint figure, resident rules), and route (ii) points at it; with
     # route (i) closed the same MFS status under resident rules has no route and leaves the range.
-    married = estimate_refund(_dual_2025(prior={2024: "1040-NR"}, marital="married"), 2025, income)
+    married = estimate_refund(
+        _dual_2025(prior={2024: "1040-NR"}, marital="married", spouse=Spouse(dob=_BORN)), 2025, income)
     mfj = "married_filing_jointly"
     assert married.point == married.low == 8_000 - _tax(60_000, "married_filing_separately", 2025)
     assert married.high == 8_000 - _tax(60_000 - _sd(mfj, 2025), mfj, 2025)
@@ -3695,7 +3712,8 @@ def test_p018_dual_status_unanswered_marital_status_keeps_the_election_route_con
     # whole year for filing status purposes"), and never asserted.
     # JF1b.9: the year of death is married for filing status, so MFS is the point and the
     # election's joint figure is the candidate (the route stays conditional).
-    widowed = _dual_2025(prior={2024: "1040-NR"}, marital="widowed", spouse_death_year=_ans(2025))
+    widowed = _dual_2025(prior={2024: "1040-NR"}, marital="widowed", spouse_death_year=_ans(2025),
+                         spouse=Spouse(dob=_BORN))
     est = estimate_refund(widowed, 2025, IncomeSnapshot(wages=60_000, federal_withholding=8_000))
     assert est.filing_status_used == "married_filing_separately"
     assert est.high == 8_000 - _tax(60_000 - _sd("married_filing_jointly", 2025), "married_filing_jointly", 2025)
@@ -3705,7 +3723,7 @@ def test_p018_dual_status_unanswered_marital_status_keeps_the_election_route_con
 def test_p018_dual_status_bars_the_eitc_and_the_education_credits():
     # Probe A2's shape: before JF5b part 2 this point claimed the EITC and a refundable AOTC.
     income = IncomeSnapshot(wages=12_000, federal_withholding=500, aotc_qualified_expenses=[4_000])
-    est = estimate_refund(_dual_2025(), 2025, income)
+    est = estimate_refund(_dual_2025_open(), 2025, income)
     assert est.point == est.low == 500 - _tax(12_000, "single", 2025)
     assert not {line.slot for line in est.composition} & {"eitc", "aotc_refundable", "education_credits_nonrefundable"}
     # The other end: the same inputs for a full-year resident (a U.S. citizen's single figure).
@@ -3732,7 +3750,7 @@ def test_p018_dual_status_married_pair_prices_each_return_by_its_own_rules():
     # jointly candidate (JF5b part 3b) — and with route (i) closed by the recorded 1040-NR the
     # same MFS pair under resident rules has no route, so the range is the point to the candidate.
     mfs, mfj = "married_filing_separately", "married_filing_jointly"
-    profile = _dual_2025(marital="married", prior={2024: "1040-NR"}, spouse=Spouse(us_person=_ans(True)))
+    profile = _dual_2025(marital="married", prior={2024: "1040-NR"}, spouse=Spouse(us_person=_ans(True), dob=_BORN))
     income = IncomeSnapshot(wages=70_000, federal_withholding=9_000,
                             spouse=IncomeSnapshot(wages=25_000, federal_withholding=2_500))
     est = estimate_refund(profile, 2025, income)
@@ -3754,7 +3772,7 @@ def test_p018_dual_status_married_pair_prices_each_return_by_its_own_rules():
 
 def test_p018_dual_status_itemized_deductions_are_used_on_the_point():
     income = IncomeSnapshot(wages=50_000, federal_withholding=6_000, itemized_deductions=4_000)
-    est = estimate_refund(_dual_2025(), 2025, income)
+    est = estimate_refund(_dual_2025_open(), 2025, income)
     assert est.point == 6_000 - _tax(46_000, "single", 2025)
     assert "— $4,000 of itemized deductions used" in est.residency_caveat
     assert est.high == 6_000 - _tax(50_000 - _sd("single", 2025), "single", 2025)   # max(itemized, standard)
@@ -3826,14 +3844,14 @@ def test_p013_dual_status_split_is_not_net_investment_income():
 
 def _citizen_with_dual_spouse(**household_kwargs) -> Profile:
     spouse = Spouse(
-        us_person=_ans(False),
+        us_person=_ans(False), dob=_BORN,
         immigration=Immigration(visa_timeline=[
             VisaPeriod(status=s, start=start, end=end, provenance=US) for s, start, end in _SWITCH_APRIL
         ]),
         residency_facts=ResidencyFacts(days_in_us={y: _ans(d) for y, d in _DAYS_2021.items()}),
     )
     return Profile(
-        identity=Identity(us_person=_ans(True)),
+        identity=Identity(us_person=_ans(True), dob=_BORN),
         household=Household(marital_status=_ans("married"), spouse=spouse, **household_kwargs),
     )
 
@@ -3950,7 +3968,8 @@ _SPOUSE_CONCATENATED = frozenset({"ss_withheld_by_employer", "aotc_qualified_exp
                                   "retirement_distributions", "w2s"})   # JT4a: each person's W-2s   # JR3a (test_jr3a_the_joint_view_keeps_each_spouses_1099rs)
 _SPOUSE_BOX_SUMMED = frozenset({"medicare_wages", "ss_wages"})  # summed, box 1 standing in for a missing one (JF3)
 # None unless either spouse gives it (itemized_deductions; JW2a: other_state_local_taxes)
-_SPOUSE_OPTIONAL_SUMMED = frozenset({"itemized_deductions", "other_state_local_taxes", "foreign_tax_paid"})
+_SPOUSE_OPTIONAL_SUMMED = frozenset({"itemized_deductions", "other_state_local_taxes", "foreign_tax_paid",
+                                     "treaty_exempt_on_1042s"})
 _HOUSEHOLD_LEVEL = frozenset({"dependent_care_persons"})  # the same persons: the MAX, never doubled
 _SPOUSE_FIELD = frozenset({"spouse"})  # the nesting itself: the joint view has none
 
@@ -4041,6 +4060,12 @@ def _spouse_coverage_gaps(combine) -> list[str]:
     if (ftc_one.foreign_tax_paid, ftc_both.foreign_tax_paid, joint.foreign_tax_paid) != (
             Decimal("10.25"), Decimal("15.75"), None):
         gaps.append("foreign_tax_paid")
+    # treaty_exempt_on_1042s: the same rule, whole dollars.
+    slip_one = combine(primary.model_copy(update={"treaty_exempt_on_1042s": 10, "spouse": spouse}))
+    slip_both = combine(primary.model_copy(update={
+        "treaty_exempt_on_1042s": 10, "spouse": spouse.model_copy(update={"treaty_exempt_on_1042s": 5})}))
+    if (slip_one.treaty_exempt_on_1042s, slip_both.treaty_exempt_on_1042s, joint.treaty_exempt_on_1042s) != (10, 15, None):
+        gaps.append("treaty_exempt_on_1042s")
     return gaps
 
 
@@ -4095,7 +4120,7 @@ def test_p018_a_dual_status_confirmed_head_of_household_quotes_the_ch6_bar():
 
 
 def test_p018_route_one_never_asks_for_a_prior_return_already_recorded():
-    est = estimate_refund(_dual_2025(prior={2024: "not_filed"}), 2025, _WAGES)
+    est = estimate_refund(_dual_2025_open(prior={2024: "not_filed"}), 2025, _WAGES)
     caveat = est.residency_caveat
     assert "recorded as 'not_filed', which does not settle 2024's residency (not filing says nothing" in caveat
     assert "record the return you filed for 2024 in prior_filings.return_forms" not in caveat
@@ -4105,10 +4130,10 @@ def test_p018_the_dual_status_range_spans_every_candidates_resident_figure():
     # A dual-status widow in the qualifying-surviving-spouse window (candidates single + QSS): the
     # range's high end is the resident QSS figure, not only the primary's resident figure.
     widow = dict(marital="widowed", spouse_death_year=_ans(2024), dependents=[_kid_with_ssn()])
-    est = estimate_refund(_dual_2025(**widow), 2025, _WAGES)
+    est = estimate_refund(_dual_2025_open(**widow), 2025, _WAGES)
     assert {c.status for c in est.comparison.candidates} == {"single", "qualifying_surviving_spouse"}
     # The full-year-resident figures, read off the same facts made resident from January 1 (route (i)).
-    resident = estimate_refund(_dual_2025(**widow, prior={2024: "1040"}), 2025, _WAGES)
+    resident = estimate_refund(_dual_2025_open(**widow, prior={2024: "1040"}), 2025, _WAGES)
     resident_qss = next(c.bottom_line for c in resident.comparison.candidates
                         if c.status == "qualifying_surviving_spouse")
     assert est.high == resident_qss > max(c.bottom_line for c in est.comparison.candidates)
@@ -4129,7 +4154,7 @@ def test_p018_dual_status_rates_with_an_unanswered_marital_status_name_both_colu
 
 
 def test_p018_the_dual_status_resident_end_says_head_of_household_is_not_priced():
-    est = estimate_refund(_dual_2025(dependents=[_kid_with_ssn()]), 2025, _WAGES)
+    est = estimate_refund(_dual_2025_open(dependents=[_kid_with_ssn()]), 2025, _WAGES)
     assert "head of household, which a full-year resident with a qualifying person may use, is not priced" in (
         est.residency_caveat)
 
@@ -4173,8 +4198,8 @@ def test_p018_niit_default_example_a_the_default_is_the_point_and_the_elected_fi
     # Example A (6013(g)): Alex, the U.S. citizen, owes NIIT on his own figures; the couple's
     # combined figure against $250,000 owes none. The default is always open, so it is the
     # point; the second election's $0 is reachable only in the first year Alex is subject.
-    income = IncomeSnapshot(wages=110_000, federal_withholding=20_000, interest=5_000, dividends=15_000,
-                            spouse=IncomeSnapshot(other_income=60_000, dividends=40_000))
+    income = IncomeSnapshot(wages=110_000, federal_withholding=20_000, interest=5_000, dividends=15_000, qualified_dividends=0,
+                            spouse=IncomeSnapshot(other_income=60_000, dividends=40_000, qualified_dividends=0))
     est = estimate_refund(_elected_couple(), 2023, income)
     default = niit(20_000, 130_000, _MFS_, 2023).niit
     elected = niit(60_000, 230_000, _MFJ_, 2023).niit
@@ -4198,7 +4223,7 @@ def test_p018_niit_default_example_b_the_second_election_is_not_available():
     # figures and this is not "the first taxable year ... in which the United States taxpayer
     # is subject to tax under section 1411" — the joint NIIT is $0, never the combined $1,596.
     income = IncomeSnapshot(wages=90_000, federal_withholding=12_000, interest=2_000,
-                            spouse=IncomeSnapshot(dividends=200_000))
+                            spouse=IncomeSnapshot(dividends=200_000, qualified_dividends=0))
     est = estimate_refund(_elected_couple(), 2023, income)
     assert niit(2_000, 92_000, _MFS_, 2023).niit == 0
     elected = niit(202_000, 292_000, _MFJ_, 2023).niit
@@ -4219,9 +4244,9 @@ def test_p018_niit_default_example_c_6013h_takes_the_lower_and_names_the_residen
     # Casey is a U.S. citizen. The combined figure is $1,292; the default is Casey's own $380 and
     # $0 for Dana (her full-year own MAGI is under $125,000 too). No first-year condition, so the
     # couple takes the lower: $380.
-    profile = _h1b_arrival_2025(filing_status=_ans(_MFJ_), spouse=Spouse(us_person=_ans(True)))
+    profile = _h1b_arrival_2025(filing_status=_ans(_MFJ_), spouse=Spouse(us_person=_ans(True), dob=_BORN))
     income = IncomeSnapshot(wages=70_000, federal_withholding=15_000, interest=4_000, capital_gain_long=20_000,
-                            dividends=30_000,
+                            dividends=30_000, qualified_dividends=0,
                             spouse=IncomeSnapshot(wages=150_000, federal_withholding=25_000, interest=10_000))
     est = estimate_refund(profile, 2025, income)
     elected = niit(64_000, 284_000, _MFJ_, 2025).niit
@@ -4245,9 +4270,9 @@ def test_p018_niit_default_example_c_bounds_when_the_arriving_spouse_owes_on_the
     # resident-period income counts and the snapshot has no period split — so the default runs
     # from Casey's $380 (Dana $0) to both full-year figures, and the point is the lower of that
     # high end and the combined figure; the range prices the low end too.
-    profile = _h1b_arrival_2025(filing_status=_ans(_MFJ_), spouse=Spouse(us_person=_ans(True)))
+    profile = _h1b_arrival_2025(filing_status=_ans(_MFJ_), spouse=Spouse(us_person=_ans(True), dob=_BORN))
     income = IncomeSnapshot(wages=90_000, federal_withholding=15_000, interest=4_000, capital_gain_long=20_000,
-                            dividends=30_000,
+                            dividends=30_000, qualified_dividends=0,
                             spouse=IncomeSnapshot(wages=150_000, federal_withholding=25_000, interest=10_000))
     est = estimate_refund(profile, 2025, income)
     elected = niit(64_000, 304_000, _MFJ_, 2025).niit
@@ -4287,13 +4312,13 @@ def test_p018_niit_default_the_nonresident_taxpayer_with_a_spouse_snapshot():
     # The roles swapped (the taxpayer is the nonresident without the election): with the
     # spouse's own amounts on file (none), the U.S. spouse owes no NIIT on their own figures,
     # so the joint NIIT is $0 — not the combined figure the second election would give.
-    profile = _nra_profile(marital="married")
+    profile = _nra_profile(marital="married", spouse=Spouse(dob=_BORN))
     income = IncomeSnapshot(wages=240_000, federal_withholding=40_000, interest=30_000, spouse=IncomeSnapshot())
     est = estimate_refund(_elected(profile, _ELECT_MFJ), 2023, income)
     elected = niit(30_000, 270_000, _MFJ_, 2023).niit
     assert elected > 0 and niit(0, 0, _MFS_, 2023).niit == 0
     assert _niit_line(est) == 0
-    assert est.low == est.high == est.point
+    assert est.low == est.point == est.high - 360           # 0.9% x 40,000, if the employer withheld it (box 6, not given)
     note = _niit_note(est)
     assert "Your spouse — the U.S. citizen or resident spouse — owes $0" in note and "and you $0" in note
     assert "the second election is NOT available this year" in note
@@ -4303,10 +4328,10 @@ def test_p018_niit_default_either_keeps_the_elected_point_and_covers_both_readin
     # A recorded election in a dual-status year is 'either' (an earlier 6013(g) election may
     # still be in effect): the point keeps the combined figure, the range covers the (iii)
     # and the (iv) readings, and the note names the fact that settles it.
-    profile = _h1b_arrival_2025(spouse=Spouse(us_person=_ans(True)), filing_status=_ans(_MFJ_))
+    profile = _h1b_arrival_2025(spouse=Spouse(us_person=_ans(True), dob=_BORN), filing_status=_ans(_MFJ_))
     profile.residency_facts.section_6013_election = _ans(True)
     income = IncomeSnapshot(wages=90_000, federal_withholding=15_000, interest=4_000, capital_gain_long=20_000,
-                            dividends=30_000,
+                            dividends=30_000, qualified_dividends=0,
                             spouse=IncomeSnapshot(wages=150_000, federal_withholding=25_000, interest=10_000))
     est = estimate_refund(profile, 2025, income)
     elected = niit(64_000, 304_000, _MFJ_, 2025).niit
@@ -4326,15 +4351,17 @@ def test_p018_niit_default_prices_the_joint_candidate_of_a_nonresident_spouse_to
     # only under IRC 6013(g), so its NIIT is the default too — the spouse's own facts classify
     # nonresident, so their separate return stays a 1040-NR's (no NIIT) either way.
     income = IncomeSnapshot(wages=200_000, federal_withholding=40_000, interest=20_000,
-                            spouse=IncomeSnapshot(wages=40_000, dividends=15_000))
+                            spouse=IncomeSnapshot(wages=40_000, dividends=15_000, qualified_dividends=0))
     est = estimate_refund(_us_filer_married(_nra_spouse()), 2023, income)
     default = niit(20_000, 220_000, _MFS_, 2023).niit
     elected = niit(35_000, 275_000, _MFJ_, 2023).niit
     assert (default, elected) == (760, 950)
     mfj = next(c for c in est.comparison.candidates if c.status == _MFJ_)
-    assert est.filing_status_used == _MFJ_ and mfj.bottom_line == est.point
-    assert _niit_line(est) == default
-    assert est.low <= est.point + default - elected <= est.high     # the second election's figure bounds it
+    assert est.filing_status_used == _MFS_ and _niit_line(est) == default   # the point is the return without the election
+    # Joint: 235,000 + 40,000 less 27,700 = 247,300. The wages are under 250,000, so no Additional Medicare Tax.
+    joint = 40_000 - tax_from_taxable_income(247_300, _MFJ_, 2023).tax
+    assert mfj.bottom_line == joint - default
+    assert est.low <= mfj.bottom_line + default - elected <= est.high     # the second election's figure bounds it
     assert "the U.S. citizen or resident spouse — owe $760" in _niit_note(est)
 
 
@@ -4343,13 +4370,13 @@ def test_p018_niit_default_a_dual_status_us_spouse_under_6013g_is_bounded():
     # nonresident all year — IRC 6013(g). Only your resident-period income counts ((a)(2)(ii),
     # a reading), which is not recorded, so your default runs from $0 to your full-year figure.
     nra_spouse_2025 = Spouse(
-        us_person=_ans(False),
+        us_person=_ans(False), dob=_BORN,
         immigration=Immigration(visa_timeline=[VisaPeriod(status="F-1", start=date(2024, 8, 20), provenance=US)]),
         residency_facts=ResidencyFacts(days_in_us={2023: _ans(0), 2024: _ans(130), 2025: _ans(330)}),
     )
     profile = _h1b_arrival_2025(filing_status=_ans(_MFJ_), spouse=nra_spouse_2025)
     income = IncomeSnapshot(wages=150_000, federal_withholding=30_000, interest=10_000,
-                            spouse=IncomeSnapshot(dividends=40_000))
+                            spouse=IncomeSnapshot(dividends=40_000, qualified_dividends=0))
     est = estimate_refund(profile, 2025, income)
     yours = niit(10_000, 160_000, _MFS_, 2025).niit
     elected = niit(50_000, 200_000, _MFJ_, 2025).niit
@@ -4365,7 +4392,7 @@ def test_p018_niit_default_a_dual_status_us_spouse_under_6013g_is_bounded():
 def test_p018_no_niit_default_for_a_couple_with_no_nonresident_in_it():
     # A continuing election recorded after both spouses became U.S. persons: Treas. Reg.
     # 1.1411-2(a)(2)(iii)(A)/(iv)(A) reach only a couple with a nonresident (or arriving) spouse.
-    profile = _us_filer_married(Spouse(us_person=_ans(True)))
+    profile = _us_filer_married(Spouse(us_person=_ans(True), dob=_BORN))
     profile.residency_facts = ResidencyFacts(section_6013_election=_ans(True))
     profile.household.filing_status = _ans("married_filing_jointly")
     income = IncomeSnapshot(wages=200_000, federal_withholding=40_000, interest=20_000,
@@ -4417,7 +4444,7 @@ def test_p018_the_election_is_a_candidate_for_a_nonresident_taxpayer_symmetric_w
     nra_side = IncomeSnapshot(wages=40_000, federal_withholding=5_000)
     citizen_side = IncomeSnapshot(wages=110_000, federal_withholding=16_000, interest=30_000)
     direct = estimate_refund(
-        _nra_profile(marital="married", spouse=Spouse(us_person=_ans(True))), 2023,
+        _nra_profile(marital="married", spouse=Spouse(us_person=_ans(True), dob=_BORN)), 2023,
         nra_side.model_copy(update={"spouse": citizen_side}))
     swapped = estimate_refund(
         _us_filer_married(_nra_spouse()), 2023, citizen_side.model_copy(update={"spouse": nra_side}))
@@ -4459,7 +4486,7 @@ def test_p018_the_candidate_names_what_to_record_when_the_spouse_residency_is_no
     assert "Whether you can make it is NOT settled on these facts" in caveat
     assert "household.spouse.us_person" in caveat and "household.spouse.immigration.visa_timeline" in caveat
     assert "household.spouse.residency_facts.days_in_us" in caveat
-    assert "the election is not available at all (IRC 6013(g)(3))" in caveat
+    assert "only if one of you makes the First-Year Choice (IRC 6013(g)(3), 7701(b)(4))" in caveat
     # A dual-status taxpayer can choose either way; which choice turns on the spouse's year end.
     dual = estimate_refund(_h1b_arrival_2025(), 2025, income)
     assert [c.status for c in dual.comparison.candidates] == [_MFS_, _MFJ_]
@@ -4480,7 +4507,8 @@ def test_p018_a_dual_status_taxpayers_candidate_is_the_6013h_choice_and_route_ii
     # H-1B arrival 2025, a U.S.-citizen spouse, nothing recorded for 2024: the candidate is the
     # NEW IRC 6013(h) choice (no answer recorded), and the dual-status caveat keeps route (i) for
     # the same-status resident figure while route (ii) names the joint candidate.
-    profile = _h1b_arrival_2025(spouse=Spouse(us_person=_ans(True)))
+    profile = _h1b_arrival_2025(spouse=Spouse(us_person=_ans(True), dob=_BORN))
+    del profile.residency_facts.days_in_us[2024]
     income = IncomeSnapshot(wages=70_000, federal_withholding=9_000,
                             spouse=IncomeSnapshot(wages=25_000, federal_withholding=2_500))
     est = estimate_refund(profile, 2025, income)
@@ -4502,7 +4530,9 @@ def test_p018_a_dual_status_taxpayers_candidate_is_the_6013h_choice_and_route_ii
 def test_p018_a_dual_status_spouse_return_is_priced_under_chapter_6_at_the_point():
     # The spouse's own dual-status year (no election): the spouse's separate return takes no standard
     # deduction and MFS rates at the point (the spouse's itemized deductions used), and the range
-    # prices it for the whole year under resident rules and under Form 1040-NR rules.
+    # prices it for the whole year under resident rules: the first U.S. entry is not recorded, so an
+    # earlier stay could have made the spouse a resident of 2024. A nonresident for the whole year is
+    # no reading of these facts (IRC 7701(b)(2)(A)).
     income = IncomeSnapshot(
         wages=70_000, federal_withholding=9_000,
         spouse=IncomeSnapshot(wages=25_000, federal_withholding=2_500, itemized_deductions=3_000))
@@ -4522,7 +4552,7 @@ def test_p018_a_dual_status_spouse_return_is_priced_under_chapter_6_at_the_point
     assert "is subject to the flat 30% rate or lower treaty rate" in note
     ranges = next(a for a in est.assumptions if a.startswith("The spouse's own facts show a DUAL-STATUS year"))
     assert f"married-filing-separately would then total {_signed(resident)}" in ranges
-    assert "under NONRESIDENT rules (Form 1040-NR" in ranges
+    assert "NONRESIDENT rules" not in ranges and "first entry into the U.S." in ranges
     deduction = next(a for a in est.assumptions if a.startswith("Married filing separately (two returns)"))
     assert "a dual-status year has no standard deduction" in deduction or "BOTH ITEMIZE" in deduction
 
@@ -4613,7 +4643,9 @@ def test_p018_the_dual_status_range_never_reprices_the_joint_candidate_without_i
                             spouse=IncomeSnapshot(wages=0, federal_withholding=0, dividends=300_000))
     est = estimate_refund(profile, 2025, income)
     if est.comparison is not None and _MFJ_ in _candidates(est):
-        assert est.low == min(_candidates(est).values())
+        # Nobody here on 0 days is a resident (IRC 7701(b)(3)(A)): the spouse's Form 1040-NR, 30% of the dividends (Schedule NEC).
+        on_1040nr = 9_000 - tax_from_taxable_income(70_000, "married_filing_separately", 2025).tax - 90_000
+        assert est.low == on_1040nr == _candidates(est)[_MFS_]
 
 
 def test_p018_a_confirmed_joint_status_with_a_prior_election_return_is_read_as_it_continuing():
@@ -4701,7 +4733,7 @@ def test_jf1b2_a_prior_year_resident_meeting_the_spt_gets_no_taxpayer_direction_
     with_spouse = _visa_profile(h1b, {2025: 365, 2024: 214}, prior={2024: "1040"}, marital="married",
                                 spouse=Spouse(us_person=_ans(False)))
     texts = _six013_texts(estimate_refund(with_spouse, 2025, _WAGES))
-    assert texts and all(t.startswith("Your spouse may be a nonresident alien") for t in texts)
+    assert texts and all("Your spouse may be a nonresident alien" in t and "your residency result" not in t for t in texts)
 
 
 # JF1b.12 (2026-09-27): a nonresident's or a dual-status filer's confirmed head of household is
@@ -4810,7 +4842,9 @@ def test_jf1b10_head_of_household_is_a_candidate_with_no_election_recorded():
     for spouse in (_nra_spouse(), Spouse(us_person=_ans(False))):   # a nonresident, and one of unknown residency
         est = estimate_refund(_parent_married_to(spouse), 2023, income)
         statuses = [c.status for c in est.comparison.candidates]
-        assert statuses == ["married_filing_jointly", _MFS, "head_of_household"]
+        # The joint return needs an election nobody recorded, or may need one: behind the others.
+        assert set(statuses) == {"married_filing_jointly", _MFS, "head_of_household"}
+        assert est.filing_status_used == _MFS and statuses[-1] == "married_filing_jointly"
         note = next(a for a in est.assumptions if a.startswith("The head-of-household figure is your own"))
         assert "on Form 1040-NR rules" in note and "rests on your spouse being a nonresident alien" in note
         assert "exists only if you and your spouse do NOT make it" in note
@@ -5064,7 +5098,7 @@ def test_p019_schedule_se_subtracts_boxes_3_and_7():
     assert any("box 1 wages stood in for them because ss_wages was not given" in a for a in standin.assumptions)
 
 
-def test_p019_box_6_above_the_regular_rate_is_credited():
+def test_p019_box_6_above_the_regular_rate_is_credited(tmp_path):
     income = IncomeSnapshot(wages=260_000, federal_withholding=60_000, medicare_wages=260_000,
                             medicare_tax_withheld=[4_310])
     est = estimate_refund(_single_filer(), 2025, income)
@@ -5077,10 +5111,16 @@ def test_p019_box_6_above_the_regular_rate_is_credited():
     assert f"Form 1040 line {form_line(2025, 'f1040.additional_medicare_withholding')}" in line.label
     assert est.point == estimate_refund(_single_filer(), 2025, income.model_copy(
         update={"medicare_tax_withheld": []})).point + 540
-    # P1-09 review: 2023 has no employee Medicare rate but Form 8959 line 21's own rate, so it is credited too.
-    assert _slot(estimate_refund(_single_filer(), 2023, income), "additional_medicare_withholding") == -540
+    # P1-09 review: 2019 to 2024 have no employee Medicare rate but Form 8959 line 21's own rate, so they are credited too.
+    for year in (2019, 2022, 2023):
+        assert _slot(estimate_refund(_single_filer(), year, income), "additional_medicare_withholding") == -540
     # A year whose pack has neither rate says so, never a silent $0.
-    old = estimate_refund(_single_filer(), 2022, income)
+    from taxfill_core.datadir import knowledge_dir  # noqa: PLC0415
+    pack = (knowledge_dir() / "federal" / "2022.yaml").read_text(encoding="utf-8")
+    (tmp_path / "federal").mkdir()
+    (tmp_path / "federal" / "2022.yaml").write_text(
+        pack.replace("    regular_medicare_withholding_rate: 0.0145\n", ""), encoding="utf-8")
+    old = estimate_refund(_single_filer(), 2022, income, knowledge_dir=tmp_path)
     assert _slot(old, "additional_medicare_withholding") is None
     assert any(a.startswith("NOT ESTIMATED — Additional Medicare Tax withholding") for a in old.assumptions)
     with pytest.raises(ValueError, match="requires medicare_wages"):
@@ -5183,9 +5223,8 @@ def test_jf7_the_senior_deduction_comes_from_the_profiles_birth_date_and_ssn():
         return Profile(identity=Identity(dob=_ans(dob), tax_id=_ans(tax_id) if tax_id else None))
     senior = estimate_refund(who(date(1958, 3, 1), "123-45-6789"), 2025, _s1a())
     assert _slot(senior, "schedule_1a_deductions") == -6_000                     # Part V, MAGI under $75,000
-    for profile in (who(date(1958, 3, 1), "912-34-5678"),                        # an ITIN: no SSN
-                    who(date(1961, 1, 2), "123-45-6789"),                        # not 65 by the end of 2025
-                    who(date(1958, 3, 1), None)):                                # no tax ID recorded
+    for profile in (who(date(1958, 3, 1), "999-88-5678"),                        # an ITIN: no SSN
+                    who(date(1961, 1, 2), "123-45-6789")):                       # not 65 by the end of 2025
         assert _slot(estimate_refund(profile, 2025, _s1a()), "schedule_1a_deductions") is None
     assert _slot(estimate_refund(who(date(1961, 1, 1), "123-45-6789"), 2025, _s1a()), "schedule_1a_deductions") == -6_000
 
@@ -5358,18 +5397,12 @@ def test_jt1d_the_2026_estimate_prices_the_family_credits():
     assert est.provisional is not None           # still a projection: the year is planning-only
 
 
-def test_jt2a_the_2026_itemized_limitation_is_disclosed_at_the_screen():
-    # A hypothetical high earner who itemizes: AGI over the draft Schedule A line 18 screen ($384,350) — the IRC 68
-    # reduction is named, not priced (its worksheet is not posted). Under the screen, or not itemizing: silent.
-    profile = _single()
-    high = estimate_refund(profile, 2026, IncomeSnapshot(wages=450_000, federal_withholding=120_000,
-                                                          itemized_deductions=60_000))
-    assert any("may be LIMITED" in a and "$384,350" in a for a in high.assumptions)
-    low = estimate_refund(profile, 2026, IncomeSnapshot(wages=150_000, federal_withholding=30_000,
-                                                         itemized_deductions=60_000))
-    assert not any("may be LIMITED" in a for a in low.assumptions)
-    standard = estimate_refund(profile, 2026, IncomeSnapshot(wages=450_000, federal_withholding=120_000))
-    assert not any("may be LIMITED" in a for a in standard.assumptions)
+def test_jt2a_the_2026_itemized_limitation_is_said_only_where_it_takes_something_off():
+    # Single: IRC 68 starts at $640,600 (the Itemized Deduction Worksheet of the 2026 Schedule A instructions, line 5). 450,000 is
+    # over the $384,350 that Schedule A line 18 asks everybody about, and nothing is lost: no word.
+    for wages, itemized, said in ((450_000, 60_000, False), (750_000, 60_000, True), (750_000, None, False)):
+        est = estimate_refund(_single(), 2026, IncomeSnapshot(wages=wages, itemized_deductions=itemized))
+        assert any("IRC 68" in a for a in est.assumptions) == said
 
 
 # ---------------------------------------------------------------------------

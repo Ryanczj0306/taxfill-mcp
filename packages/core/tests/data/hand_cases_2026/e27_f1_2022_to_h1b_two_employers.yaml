@@ -98,13 +98,17 @@ expected:
       k.no: true
     f8843:
       1a: F-1, August 10, 2022
-      1b: F-1
+      1b: 'H-1B; changed October 1, 2026; before: F-1'
       '2': Brazil
       3a: Brazil
       4a.2026: 365
       4a.2025: 365
       4a.2024: 366
       4b: 273
+      '11.2022': F
+      '11.2023': F
+      '11.2024': F
+      '11.2025': F
       12.no: true
       13.no: true
 working:

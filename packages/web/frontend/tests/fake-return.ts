@@ -3,8 +3,9 @@ import type {
 } from "../src/lib/api";
 import backend from "./backend.fixture.json" with { type: "json" };
 import { FakeFiled } from "./fake-filed";
+import { FakePaper } from "./fake-paper";
 
-export type Reply = { status: number; body?: unknown };
+export type Reply = { status: number; body?: unknown; headers?: Record<string, string>; type?: string };
 type Stored = { state: "answered" | "unknown"; value: unknown };
 const refuse = (status: number, code: string, params: object = {}): Reply => ({ status, body: { error: { code, params } } });
 
@@ -20,6 +21,8 @@ export class FakeReturn {
   documents: TaxDocument[] = [];
   /** The parts only a checkup has. */
   checkup = new FakeFiled();
+  /** The figures of a new return, and the paper. */
+  paper = new FakePaper();
   /** Lay something over the conclusion, to look at one the rules above never reach. */
   conclusion: Partial<Interview["conclusion"]> = {};
   /** The days so far in the year after, which the server sends once that year has begun. */
@@ -38,10 +41,10 @@ export class FakeReturn {
     if (rest === "/interview") return { status: 200, body: this.interview() };
     if (rest === "/answers" && method === "PUT") return this.answer(body as AnswerChange);
     if (rest === "/documents" && method === "GET")
-      return { status: 200, body: { documents: this.documents, required: this.required() } };
+      return { status: 200, body: { documents: this.documents, required: this.required(), replaced: [], not_covered: [] } };
     if (rest === "/documents") return this.save(undefined, body as TaxDocument);
     const found = this.documents.find((d) => rest === `/documents/${d.id}`);
-    if (!found) return this.checkup.handle(method, rest, body);
+    if (!found) return this.paper.handle(method, rest, body) ?? this.checkup.handle(method, rest, body);
     if (method === "DELETE") {
       this.documents = this.documents.filter((d) => d !== found);
       return { status: 204 };
@@ -72,8 +75,8 @@ export class FakeReturn {
     if (["citizenship", "visa_periods", "first_entry", "presence"].includes(q.id)) return us === "neither";
     if (q.id === "ever_in_us") return us === "neither";
     if (q.id === "green_card_since") return us === "green_card";
-    if (["spouse_death_year", "home_for_child"].includes(q.id)) return this.value("taxpayer.marital_status") === "widowed";
-    if (["home_for_relative", "other_filers"].includes(q.id)) return this.value("taxpayer.marital_status") === "unmarried";
+    if (q.id === "spouse_death_year") return this.value("taxpayer.marital_status") === "widowed";
+    if (q.id === "other_filers") return this.value("taxpayer.marital_status") === "unmarried";
     if (q.id === "lived_apart") return this.value("taxpayer.marital_status") === "married";
     if (q.id === "child_care") return ((this.value("taxpayer.dependents") as unknown[] | undefined) ?? []).length > 0;
     if (q.step === "documents") return ["marketplace_insurance", "foreign_accounts", "w2_box14"].includes(q.id);
@@ -105,7 +108,7 @@ export class FakeReturn {
       year: this.year,
       steps,
       questions,
-      conclusion: { ...this.outcome(missing), spouse: null, ...this.conclusion },
+      conclusion: { ...this.outcome(missing), spouse: null, joint: null, form_8843: null, ...this.conclusion },
       handled_later: ["tax_id", "address", "bank_account"],
     };
   }
@@ -201,7 +204,7 @@ export function studentReturn(year = 2025): FakeReturn {
   put("marital_status", "married");
   put("state_periods", { lived: [{ state: "CA", start: `${year}-01-01`, end: `${year}-12-31` }], worked: [], no_us_home: false, no_us_work: true });
   put("filed_forms", { [year - 1]: "1040-NR" });
-  put("dependents", [{ name: "Robin Example", relationship: "child", born: "2024-02-03", has_ssn: true, us_status: "yes" }]);
+  put("dependents", [{ name: "Robin Example", relationship: "child", born: "2024-02-03", has_ssn: true, us_status: "us" }]);
   fake.handle("POST", "/documents", {
     kind: "W-2", owner: "taxpayer", payer: "Example LLC",
     boxes: { "1": "68000.00", "2": "6800.00", "3": "68000.00", "4": "6800.00", "13_retirement": true, "12a": "D 5000.00" },

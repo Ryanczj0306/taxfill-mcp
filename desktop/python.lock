@@ -1,0 +1,21 @@
+# The Python in the app: python-build-standalone, https://github.com/astral-sh/python-build-standalone/releases/tag/20261215
+# The sha256 are those in the SHA256SUMS of that release. "archive" goes into the app; "licences" is the same build with
+# everything beside it, and only its licence texts and the list of what each module is linked with are read.
+version = "3.12.16"
+release = "20261215"
+
+[aarch64-apple-darwin.archive]
+name = "cpython-3.12.16+20261215-aarch64-apple-darwin-install_only_stripped.tar.gz"
+sha256 = "608715a9847420a9928bdf8d2fb8138b85fdd688880a5f957c25513160597255"
+
+[aarch64-apple-darwin.licences]
+name = "cpython-3.12.16+20261215-aarch64-apple-darwin-pgo+lto-full.tar.zst"
+sha256 = "048c169011966390a1532ff083434b22a8e2fbbf8d70d8a315f4ed1b65152ba2"
+
+[x86_64-pc-windows-msvc.archive]
+name = "cpython-3.12.16+20261215-x86_64-pc-windows-msvc-install_only_stripped.tar.gz"
+sha256 = "51ce1061f62891598a63d3adefd55d4e6381ac82f2d2dbc7fe352511789831da"
+
+[x86_64-pc-windows-msvc.licences]
+name = "cpython-3.12.16+20261215-x86_64-pc-windows-msvc-pgo-full.tar.zst"
+sha256 = "87475d9bc1e8ede9fb01ccca6682302bc57ef2a8ea8e63cc489303a36b8f0e58"

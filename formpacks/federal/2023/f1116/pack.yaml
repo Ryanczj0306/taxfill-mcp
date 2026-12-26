@@ -533,12 +533,8 @@ cross_form:
   # "35 ... This is your foreign tax credit. Enter here and on Schedule 3 (Form
   # 1040), line 1" — and Schedule 3 (2023) line 1 prints "Foreign tax credit
   # (Form 1116)", so the two lines are each other's definition.
-  # CAVEAT, recorded rather than dodged: when a filer files MORE THAN ONE Form
-  # 1116, only the summarizing one (the one carrying Part IV) has a line 35, and
-  # verify_filing keys items by form_key, so a multi-category filing cannot
-  # currently present its second and third Form 1116 to the verifier at all.
-  # Reported as an open issue; for the single-category filing this pack is aimed
-  # at, the rule is exact.
+  # With more than one Form 1116 only the summarizing one (the one with Part IV) has a line 35. verify_filing holds
+  # that copy and skips the attached ones (taxfill_core.cross_form).
   - "35 == sched_3.1"
 
 # "Name" and "Identifying number as shown on page 1 of your tax return" — the
