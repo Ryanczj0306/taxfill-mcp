@@ -10,7 +10,7 @@ from collections.abc import Collection, Iterable, Mapping
 from datetime import date
 from typing import Any, get_args
 
-from taxfill_core import residency_profile
+from taxfill_core import calc, residency_profile
 from taxfill_core.benefit_status import benefit_answer, benefit_view
 from taxfill_core.compute import joint_choice, paystubs, people, residence, shared
 from taxfill_core.compute.engine import YEARS, Check, all_questions, checked, law, money
@@ -127,7 +127,7 @@ def facts_of(
         unknown = [k for k in unknown if k != SPOUSE_RESIDENT]
     if sent is not None and sent.statement and couple is not None and couple.state == "open":  # both signed it
         answers |= {f"{p}.{joint_choice.CHOOSE}": "choose" for p in ("taxpayer", "spouse")}
-    chosen, asked = _by_choice(profile, interview, couple, answers, unknown)
+    chosen, asked = _by_choice(profile, interview, couple, answers, unknown, sent)
     problems += asked
     theirs = couple.sides[1].residency.status if couple is not None and couple.sides[1].december_31 is not None else (
         residence.spouse_residency(profile, interview, year))
@@ -159,13 +159,15 @@ def facts_of(
     left = allowed_statuses(profile, year, joint, abroad, interview=interview, answers=alone)
     statuses = list(left) if isinstance(left, tuple) else []
     rests_on = status_rests_on(profile, interview, year, joint, abroad, alone)
-    if residency is None or open_ or status is None or damaged:  # without every document no scope can be judged
+    deciding = status is None and chosen is None and bool(asked)  # the status comes with the decision
+    if residency is None or open_ or status is None and not deciding or damaged:  # without every document no scope can be judged
         return FactsResult(problems=_unique(problems), first_year_choice=choice, statuses=statuses, status_rests_on=rests_on, joint=couple)
     facts = ReturnFacts(
-        year=year, form="1040-NR" if residency.status == "nonresident" else "1040", filing_status=status,
+        year=year, form="1040-NR" if residency.status == "nonresident" else "1040", filing_status=status or JOINT,
         residency=residency, documents=documents, dependents=dependents, answers=answers, unknown=unknown, notes=notes,
         spouse_died_in_year=_of_household(profile, "marital_status") == "widowed" and (
             _of_household(profile, "spouse_death_year") == year))
+    whole = facts
     if chosen is not None:
         facts, choice = joint_choice.with_choice(facts, chosen), None
     else:
@@ -178,12 +180,12 @@ def facts_of(
         facts = without_choice(facts, choice)
         scope, inside = checked(facts)
     if chosen is None and couple is not None and (asked or status == JOINT and joint_choice.terms(couple) == "needs_choice"):
-        _either_way(facts, couple, inside)
+        _either_way(facts, whole, couple, inside, allowed_statuses(profile, year, "not_open", abroad, interview=interview, answers=alone))
     elif chosen is None and couple is not None and couple.state == "open" and (sent is None or sent.form == "1040") and not (
             _of_household(profile, "filing_status") or joint_choice.turned_down(answers)) and (
             refused := [p for p in inside.problems if p.kind == "out_of_scope"]):
         was = inside.problems
-        _either_way(facts, couple, inside)
+        _either_way(facts, whole, couple, inside, (facts.filing_status,))
         if all(p in inside.problems for p in refused):
             inside.problems = was
         else:  # the joint return is not refused: what is missing is the decision
@@ -199,16 +201,19 @@ def facts_of(
                        first_year_choice=choice, statuses=statuses, status_rests_on=rests_on, joint=couple)
 
 
-def _either_way(facts: ReturnFacts, couple: JointChoice, inside: Check) -> None:
+def _either_way(facts: ReturnFacts, whole: ReturnFacts, couple: JointChoice, inside: Check, apart: Iterable[str]) -> None:
     """While the couple decides, leave of the problems those that the return has with the choice and without it. Any other is
-    settled by the decision, so nobody can say yet that it is one."""
-    if facts.filing_status == JOINT:  # there is no joint return without the choice
-        _, inside_apart = checked(facts.model_copy(update={"filing_status": "married_filing_separately"}))
-        inside.problems, inside.offered = inside_apart.problems, inside_apart.offered
-    together = facts.model_copy(update={"filing_status": JOINT, "answers": {**facts.answers, SPOUSE_RESIDENT: True}})
-    ways = [checked(joint_choice.with_choice(together, way))[1] for way in joint_choice.possible(couple, facts.answers)]
-    inside.problems = [p for p in inside.problems if ways and all(p in way.problems for way in ways)]
-    inside.offered = [key for key in inside.offered if ways and all(key in way.offered for way in ways)]
+    settled by the decision, so nobody can say yet that it is one. ``apart``: the statuses a return without the choice can
+    have. ``whole``: with the answers that only the return by the choice reads."""
+    alone = [checked(facts.model_copy(update={"filing_status": status}))[1] for status in apart]
+    together = whole.model_copy(update={"filing_status": JOINT, "answers": {**whole.answers, SPOUSE_RESIDENT: True}})
+    joint = [checked(joint_choice.with_choice(together, way))[1] for way in joint_choice.possible(couple, whole.answers)]
+    ways = [*alone, *joint] if joint else []
+    inside.problems = [p for p in alone[0].problems if ways and all(p in way.problems for way in ways)]
+    inside.offered = [key for key in alone[0].offered if ways and all(key in way.offered for way in ways)]
+    refused = ways and all(any(p.kind == "out_of_scope" for p in way.problems) for way in ways)
+    if refused and not any(p.kind == "out_of_scope" for p in inside.problems):  # each for another reason, or with other words
+        inside.refuse("neither_way_covered")
 
 
 def _waiting(problem: Problem, profile: Profile, interview: Mapping[str, Any], residency: Residency, year: int, today: date) -> Problem:
@@ -219,11 +224,14 @@ def _waiting(problem: Problem, profile: Profile, interview: Mapping[str, Any], r
     found = residence.first_year(profile, interview, year, counted_to(year, today), residency, "taxpayer")
     if found is None or found.met:
         return problem
-    return _missing("first_year_choice_waits", day=found.day.isoformat() if found.day else None)
+    due, *_ = calc._return_due_date(year)
+    return _missing("first_year_choice_waits", day=found.day.isoformat() if found.day else None,
+                    by=due.isoformat() if today <= due else None)
 
 
 def _by_choice(
     profile: Profile, interview: Mapping[str, Any], couple: JointChoice | None, answers: Mapping[str, Any], unknown: list[str],
+    sent: joint_choice.Sent | None = None,
 ) -> tuple[ByChoice | None, list[Problem]]:
     """What the couple chose, or what to ask because they want a joint return that needs the choice."""
     if couple is None or couple.state == "not_needed":
@@ -239,6 +247,8 @@ def _by_choice(
         earlier = [p for p in couple.problems if p not in mine.problems and p not in theirs.problems]
         away = mine.residency is not None and mine.residency.status != "resident"
         return None, earlier or (theirs.problems if away and (wanted or joint_choice.both_choose(answers)) else [])
+    if couple.state == "open" and sent is not None and sent.statement_open:
+        return None, [_missing("joint_statement_unknown")]  # they may have made the choice already
     if couple.state == "open" and not wanted and not joint_choice.both_choose(answers):
         said = any(f"{p}.{joint_choice.CHOOSE}" in (*answers, *unknown) for p in joint_choice.PEOPLE)
         if said and not joint_choice.turned_down(answers) and _of_household(profile, "filing_status") is None:

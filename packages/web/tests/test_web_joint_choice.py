@@ -109,6 +109,27 @@ def test_a_choice_that_was_made_is_no_offer(today, extended, ways_left, until, t
     assert said == ([until] if until else [])
 
 
+def test_only_the_statement_is_asked_while_nobody_knows_of_it(tmp_path):
+    """A joint return was sent. With the statement they have chosen already, so nothing is offered and no figure stands there."""
+    story = a_couple(tmp_path / "ws", ABROAD, kind="checkup", today=date(2026, 5, 1))
+    story.file(GATE, status="married_filing_jointly")
+    story.history(**SENT)
+    view = story.get("joint-choice")
+    assert (view["joint"]["state"], view["joint"]["statement_open"], view["joint"]["made"]) == ("open", True, False)
+    assert view["ways"] == [] and "joint_choice" not in {q["id"] for q in story.get("return-questions")["questions"]}
+    story.history(**SENT, joint_statement=False)
+    view = story.get("joint-choice")
+    assert view["joint"]["statement_open"] is False and len(view["ways"]) == 2
+
+
+def test_the_separate_column_stays_until_the_day_that_the_irs_gave(tmp_path):
+    story = a_couple(tmp_path / "ws", ABROAD, kind="checkup", today=date(2026, 5, 1))
+    story.file(GATE, status="married_filing_jointly")
+    story.history(**{**SENT, "extended": False, "disaster": True, "disaster_until": "2026-08-03"}, joint_statement=True)
+    [note] = [n for n in story.get("joint-choice")["ways"][1]["notes"] if n["code"] == "joint_return_can_be_changed_until"]
+    assert note["params"] == {"date": "2026-08-03", "extended": None}
+
+
 def test_the_page_says_when_a_return_that_waits_can_be_sent(tmp_path):
     story = a_couple(tmp_path / "ws", FROM_OCTOBER)
     assert story.get("calculation")["wait"] is None
@@ -203,4 +224,5 @@ def test_only_the_open_decision_is_named_before_the_first_possible_day(tmp_path)
         ("question_unknown", {"question": "joint_choice", "person": "spouse"})]
     # One of them says no: then the First-Year Choice of the other is on their own return, and it still waits.
     story.answer("joint_choice", "do_not_choose", person="spouse")
-    assert [(p["code"], p["params"]) for p in story.get("calculation")["problems"]] == [("first_year_choice_waits", {"day": "2026-06-02"})]
+    assert [(p["code"], p["params"]) for p in story.get("calculation")["problems"]] == [(
+        "first_year_choice_waits", {"day": "2026-06-02", "by": "2026-04-15"})]

@@ -255,6 +255,7 @@ DEADLINE_CODES = frozenset({
     "extended_due",             # only with an extension
     "filed_on_time",            # params: filed_on; instead of these two, with the last day that was open
     "refund_claim",             # three years from filing. This and the next three only while something can be claimed
+    "refund_claim_joint",       # instead of it for a joint return in place of a separate one: three years from the day it was due
     "refund_claim_prepaid",     # a late return: withholding and estimated tax drop out of reach earlier
     "refund_claim_1099",        # a return that was due in June: tax withheld on Forms 1099 still counts as paid in April
     "refund_claim_payment",     # two years from a payment, when that is later; amount_limit
@@ -470,6 +471,10 @@ _CITE_CORRECT = Citation(
 _CITE_WINDOW = Citation(
     source="Instructions for Form 1040-X (Rev. December 2025), When To File, p. 3; IRC 6511(a) and (b)(2), 6513(a) and "
            "(b), 7503", url="https://www.irs.gov/pub/irs-pdf/i1040x.pdf")
+_CITE_JOINT_AFTER = Citation(
+    source='IRC 6013(b)(2)(A): no joint return in place of a separate one "after the expiration of 3 years from the last date '
+           'prescribed by law for filing the return for such taxable year (determined without regard to any extension of time granted '
+           'to either spouse)"; (b)(3)(B) for the claim', url="https://uscode.house.gov/us/usc/t26/s6013/")
 _CITE_NEVER_FILED = Citation(
     source='IRS Pub. 17 (2025), ch. 1, p. 11: "you must generally file within 3 years from the date the return was due (including '
            'extensions) to get that refund"; IRM 25.6.1.8.5: "A postmark date is extended to the next business day if the normal '
@@ -616,8 +621,8 @@ class FormCheck(_Model):
                                                                  "nonresident sent.")
     joint_choice_until: date | None = Field(
         default=None, description="With joint_return_without_statement: until then the couple can, in general, still make the "
-                                  "choice on an amended joint return. Not moved for a weekend: no text says that it is. None: the "
-                                  "day the return was sent is not known.")
+                                  "choice on an amended joint return. Never moved from a weekend: 26 CFR 301.7503-1(a) may move it, "
+                                  "and the earlier day is the safe one. None: the day the return was sent is not known.")
     joint_reasons: list[str] = Field(default_factory=list, description="Why no choice is open: joint_choice.REASONS.")
     by_choice: Literal["g", "h"] | None = Field(
         default=None, description="The new figures treat both as residents all year: IRC 6013(g) or (h).")
@@ -879,10 +884,20 @@ def return_sent(ws: Workspace) -> Sent | None:
         data = ws.load_filed() or {}
         form, history = data["filed"]["form"], data.get("history") or {}
         day = history.get("filed_on")
-        joint = data["filed"].get("filing_status") == _JOINT
-        return Sent(form, date.fromisoformat(day) if day else None, history.get("joint_statement") if joint else None,
-                    history.get("extended")) if (
-            form in _MAIN) else None
+        status = data["filed"].get("filing_status")
+        joint = None if status is None else status == _JOINT
+        if form not in _MAIN:
+            return None
+        extended, due, longer = history.get("extended"), None, None
+        if history.get("disaster_until") or history.get("abroad"):  # else the usual days
+            told = date.fromisoformat(history["disaster_until"]) if history.get("disaster") and history.get("disaster_until") else None
+            if told is not None and not postponed_days(ws.year)[0] <= told <= postponed_days(ws.year)[1]:
+                told = None
+            known = _Reading(extended=bool(extended), disaster=told is not None, postponed=told)
+            days, there = _days_of(known, ws.year), _days_of(known._replace(abroad=bool(history.get("abroad"))), ws.year)
+            due, longer = days.due, there.extended if extended is not False else there.due if there.due > days.due else None
+        return Sent(form, date.fromisoformat(day) if day else None, history.get("joint_statement") if joint else None, extended,
+                    joint=joint, spouse_filed=history.get("spouse_filed") if joint is False else None, due=due, longer=longer)
     except (ValueError, KeyError, TypeError, AttributeError, RecursionError):  # a newer version's file too
         return None
 
@@ -1976,6 +1991,11 @@ def _form_check(filed: FiledReturn, lines: _Filed, facts: CheckupFacts, history:
         elif {"first_year_choice_not_made", "sent_before_the_day"} & set(reasons):
             conditions[-1] = "joint_choice_not_settled"
     choice = _CHOICE.get(facts.choice_sent or "")
+    couple = facts.facts.by_choice if facts.facts is not None else None
+    if couple is not None and joint == "needs_choice" and history.joint_statement and couple.first_year:
+        met_on = couple.day  # theirs went with the joint return, and joint_choice.settle has held a day that is known against it
+        if None in (met_on, history.filed_on):
+            choice = "first_year_choice_day_unknown"
     if facts.choice_sent == "made" and None in (met_on, history.filed_on):
         choice = "first_year_choice_day_unknown"
     if choice is not None:
@@ -2006,7 +2026,7 @@ def _form_check(filed: FiledReturn, lines: _Filed, facts: CheckupFacts, history:
                      conditions=conditions, statement=joint == "needs_choice", citations=cites, education_credit=credit or None,
                      joint_choice_until=choice_until if "joint_return_without_statement" in conditions else None,
                      joint_reasons=reasons if joint == "not_open" else [],
-                     by_choice=facts.facts.by_choice.section if facts.facts is not None and facts.facts.by_choice is not None else None,
+                     by_choice=couple.section if couple is not None else None,
                      choice_closed=Hint(code=closed[0], params=closed[1]) if closed is not None else None,
                      test_met_on=met_on if choice in ("first_year_choice_too_early", "first_year_choice_day_unknown") else None)
 
@@ -2456,9 +2476,14 @@ class _Calendar:
     ``unsent``: a first return that is still to be sent. Today counts as the day of sending."""
 
     def __init__(self, filed: FiledReturn, lines: _Filed, given: CheckupFacts, history: FilingHistory, year: int, today: date,
-                 unsent: bool = False):
+                 unsent: bool = False, computed: ComputedReturn | None = None):
+        """``computed``: what the facts lead to. A joint return in place of a separate one has a last day of its own."""
         self.lines, self.history, self.year, self.today, self.unsent = lines, history, year, today, unsent
         self.form = filed.form if filed.ok else None
+        was = STATUS_OF_BOX.get(filed.filing_status or "") if filed.ok else None
+        self.was_joint = was == _JOINT
+        self.to_joint = not unsent and was not in (None, _JOINT) and computed is not None and computed.filing_status == _JOINT
+        self.maybe_joint = not unsent and was not in (None, _JOINT) and computed is None and bool(given.married)
         self.gaps = _Unables()
         day = today if unsent else history.filed_on
         if day is None:
@@ -2548,20 +2573,33 @@ class _Calendar:
         if history.abroad and self.two_months == "no" and not history.extended and (self.late or self.filed_on is None):
             say("abroad_not_counted")
 
+    @property
+    def joint_until(self) -> date:
+        """The last day for a joint return after a separate one: not "after the expiration of 3 years from the last date prescribed by
+        law for filing the return for such taxable year (determined without regard to any extension of time granted to either
+        spouse)", IRC 6013(b)(2)(A). April 15 also for whom June 15 was named, and not moved from a weekend: the earlier day is safe."""
+        return _after(date(self.year + 1, 4, 15), 3)
+
     # ── a claim, in one reading ──
     def claim(self, r: _Reading) -> date:
         """Three years from filing. A return sent after the 15th counts from the day it was sent, also one sent in time on the
-        Monday after a weekend, or with more time."""
+        Monday after a weekend, or with more time. A joint return after a separate one counts as filed on the day the return was due
+        (IRC 6013(b)(3)(B)), and cannot come later than :attr:`joint_until`."""
+        if self.to_joint:
+            return self.joint_until
         return calc._roll_7503(_after(max(self.filed_on, _days_of(r, self.year).counted), self.years.years_from_filing))
 
     def choice(self) -> date | None:
         """The last day for the section 6013 choice on an amended joint return, "before the expiration of the period prescribed in
-        section 6511(a)" (26 CFR 1.6013-6(a)(4)(i)). Whether section 7503 moves it from a weekend is not said, so it is not moved."""
+        section 6511(a)" (26 CFR 1.6013-6(a)(4)(i)). After a separate return a joint one has to be open too: :attr:`joint_until`. Section
+        7503 moves the last day of an act "within a prescribed period" from a weekend (26 CFR 301.7503-1(a)), and names a claim for
+        refund; whether it moves this one is not said, so the earlier day stands."""
         if self.filed_on is None or self.unsent:
             return None
         paid = [p.paid_on for p in self.history.payments or () if first_payment_day(self.year) <= p.paid_on <= self.today]
-        return max([_after(max(self.filed_on, self.first.counted), self.years.years_from_filing),
+        last = max([_after(max(self.filed_on, self.first.counted), self.years.years_from_filing),
                     *(_after(day, self.years.years_from_payment) for day in paid)])
+        return last if self.was_joint else min(last, self.joint_until)
 
     def _in_reach(self, r: _Reading, paid_on: date) -> date:
         """The last day on which a claim made in time still reaches tax that counts as paid on ``paid_on``."""
@@ -2585,7 +2623,9 @@ class _Calendar:
         days, today, limit = _days_of(r, self.year), self.today, self.years
         paid = [(p.tax, max(p.paid_on, days.paid)) for p in self.history.payments or ()
                 if first_payment_day(self.year) <= p.paid_on <= today]
-        if today > self.claim(r):  # (B): the two years before the claim
+        if today > self.claim(r):  # (B): the two years before the claim. No joint return is made after a separate one by then
+            if self.to_joint:
+                return 0
             return sum(tax for tax, on in paid if today <= calc._roll_7503(_after(on, limit.years_from_payment)))
         withheld = 0
         if today <= self.prepaid(r):
@@ -2660,7 +2700,12 @@ class _Calendar:
             add("filed_on_time", lambda r: self.first.last, cite, filed_on=sent.isoformat())
         # Not considered: more time for a disability, bad debts and the foreign tax credit, and a disaster at the end of the
         # three years.
-        add("refund_claim", self.claim, [_CITE_WINDOW], counted_from=max(sent, self.first.counted).isoformat())
+        if self.to_joint:
+            add("refund_claim_joint", self.claim, [_CITE_JOINT_AFTER], counted_from=date(year + 1, 4, 15).isoformat())
+        else:
+            add("refund_claim", self.claim, [_CITE_WINDOW], counted_from=max(sent, self.first.counted).isoformat())
+            if self.maybe_joint:  # nobody knows yet what the new return is, and a joint one has less time
+                add("refund_claim_joint", lambda r: self.joint_until, [_CITE_JOINT_AFTER], counted_from=date(year + 1, 4, 15).isoformat())
         claim = self.claim(self.known)
         if self.prepaid(self.known) < claim:
             add("refund_claim_prepaid", self.prepaid, [_CITE_WINDOW])
@@ -2674,7 +2719,7 @@ class _Calendar:
                 self.gaps.say("payment_date_impossible", paid_on=payment.paid_on.isoformat())
         for payment in paid:
             two_years = calc._roll_7503(_after(payment.paid_on, self.years.years_from_payment))
-            if two_years > claim and not any(d.code == "refund_claim_payment" and d.date == two_years for d in out):
+            if two_years > claim and not self.to_joint and not any(d.code == "refund_claim_payment" and d.date == two_years for d in out):
                 within = sum(p.tax for p in paid if p.paid_on >= payment.paid_on)
                 add("refund_claim_payment", lambda r, day=two_years: day, [_CITE_WINDOW], limit=within,
                     counted_from=payment.paid_on.isoformat())
@@ -2722,7 +2767,7 @@ def days_of(filed: FiledReturn, facts: CheckupFacts, history: FilingHistory, tod
     if not unsent:
         facts = _as_sent(facts, filed, history)
         history, _ = _counted_once(lines, computed, history, year)
-    calendar = _Calendar(filed, lines, facts, history, year, today, unsent)
+    calendar = _Calendar(filed, lines, facts, history, year, today, unsent, computed)
     return calendar, calendar.deadlines(FicaCheck(), _withheld_on_1099(lines, filed.form if filed.ok else None, computed) != 0)
 
 
@@ -3296,7 +3341,7 @@ def checkup(filed: FiledReturn, facts: ReturnFacts | CheckupFacts, history: Fili
     fica = _fica(given, history, on_return, unable) if year in RETURN_YEARS else FicaCheck()
     calendar, dates, claimable = None, [], _Claimable()
     if year in RETURN_YEARS:
-        calendar = _Calendar(compared, lines, given, history, year, today)
+        calendar = _Calendar(compared, lines, given, history, year, today, computed=computed)
         on_1099, beside = _withheld_on_1099(lines, form, computed), _beside_1099(computed, history)
         dates = calendar.deadlines(fica, on_1099 != 0)
         claimable = _Claimable(*(calendar.claimable(r, beside) for r in (calendar.latest, calendar.known)))
@@ -3311,7 +3356,9 @@ def checkup(filed: FiledReturn, facts: ReturnFacts | CheckupFacts, history: Fili
         # A disaster can also have moved the day that interest runs from.
         if back != 0 or gap.code not in _ABOUT_A_CLAIM or unpaid and gap.code == "disaster_unknown":
             unable.say(gap.code, **gap.params)
-    if given.choice_sent == "made" and calendar is not None and calendar.late and not any(
+    couple = given.facts.by_choice if given.facts is not None else None
+    of_a_couple = status == _JOINT and history.joint_statement and couple is not None and bool(couple.first_year)
+    if (given.choice_sent == "made" or of_a_couple) and calendar is not None and calendar.late and not any(
             gap.code.startswith("filed_") for gap in undated):
         unable.say("first_year_choice_late" if calendar.late_for_sure else "first_year_choice_may_be_late",
                    filed_on=calendar.filed_on.isoformat(), due=calendar.first.last.isoformat())

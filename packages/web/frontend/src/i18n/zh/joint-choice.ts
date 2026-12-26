@@ -3,6 +3,7 @@ import type { jointChoice as english } from "../en/joint-choice";
 export const jointChoice: Record<keyof typeof english, string> = {
   "joint.title": "选择合报",
   "joint.open": "虽然你们当中至少有一位不是全年都是美国税务居民，你们仍然可以选择合报 {year} 年的税。这是税法第 6013 条的一项选择，只有你们两个人自己能决定。",
+  "joint.statement_open": "你们已经提交了 {year} 年的合报，而你们当中至少有一位不是全年都是美国税务居民。要先知道那份报税表有没有附上两个人都签了字的声明。如果附了，你们就已经作了这项选择。",
   "joint.way.g": "到 {year} 年底，你们当中有一位算美国公民或税务居民，另一位不算（税法第 6013(g) 条）。",
   "joint.way.h": "到 {year} 年底，你们两位都算美国公民或税务居民，但 1 月 1 日时至少有一位还不算（税法第 6013(h) 条）。",
   "joint.ways": "有不止一种方式：",
@@ -11,7 +12,8 @@ export const jointChoice: Record<keyof typeof english, string> = {
   "joint.first.both": "两个人都要先作“首年选择”（First-Year Choice）。",
   "joint.wait.day": "作了“首年选择”（First-Year Choice）的报税表，最早要到{day}才能寄出，前提是到那时为止一直待在美国。",
   "joint.wait.open": "作了“首年选择”（First-Year Choice）的报税表，要等 {next} 年的天数达到要求以后才能寄出。具体哪天还不知道。",
-  "joint.wait.extension": "在那之前，按时提交 Form 4868 可以延期。如果想用这种方式，就不要先寄 Form 1040-NR：“首年选择”（First-Year Choice）没有随按时提交的报税表一起作的，一般不算数。",
+  "joint.wait.extension": "在那之前，按时提交 Form 4868 可以延期。表上算出的税要随它一起付清：延期以后再作“首年选择”（First-Year Choice），算不算数可能要看这笔税有没有付。",
+  "joint.wait.not_before": "如果想用这种方式，就不要先寄 Form 1040-NR：“首年选择”（First-Year Choice）没有随按时提交的报税表一起作的，一般不算数。",
   "joint.means": "这意味着什么",
   "joint.means.income": "两个人全年在所有国家的收入都要算进来，来美国之前的也算。",
   "joint.means.liable": "两个人都要对这份报税表上的全部税款负责，包括对方收入产生的那部分。",

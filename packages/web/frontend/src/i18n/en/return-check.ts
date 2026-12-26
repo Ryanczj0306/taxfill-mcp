@@ -171,7 +171,7 @@ export const returnCheck = {
   "formcheck.condition.other_filing_status":
     "The return uses the filing status “{filed_status}”, and the figures here use “{expected_status}”.",
   "formcheck.condition.first_year_choice_day_unknown":
-    "This return made the First-Year Choice. That choice counts only if the return was sent on or after the day you met the day test for the following year. One of these two days is not known here yet: that day, or the day you sent the return.",
+    "This return made the First-Year Choice. That choice counts only if the return was sent on or after the day on which the day test for the following year was met. One of these two days is not known here yet: that day, or the day the return was sent.",
   "formcheck.condition.first_year_choice_not_open":
     "This return made the First-Year Choice, and by the days entered here you did not meet its conditions. Then you stay a nonresident for the whole year. Check the days first.",
   "formcheck.condition.education_credit_not_open":
@@ -393,6 +393,12 @@ export const returnCheck = {
     "This day is over. A claim is still in time only if one of the points below applies to you and the day given there is not over. If you paid tax later, the two-year rule may still leave time for that payment. In special cases, such as serious illness or a disaster, there can be more time.",
   "deadline.refund_claim.ahead":
     "An amended return that asks for money back has to be sent by this day at the latest, including that day: three years from filing. A return filed early counts as filed on the due date. In special cases, such as serious illness or a disaster, there can be more time. Sending it does not mean that the IRS will agree.",
+  "deadline.refund_claim_joint":
+    "Last day for a joint return in place of the separate one, counted from {counted_from}",
+  "deadline.refund_claim_joint.passed":
+    "This day is over. In general, a joint return can no longer take the place of a separate one, and neither an extension nor a later payment gives more time.",
+  "deadline.refund_claim_joint.ahead":
+    "A joint return in place of the separate one, and the refund it asks for, has to be sent by this day at the latest, including that day: three years after the return was due. Neither an extension nor a later payment gives more time. If the IRS has sent one of you a notice of deficiency, ask a tax professional: it can end earlier.",
   "deadline.refund_claim_prepaid": "Earlier day for tax that was withheld or prepaid",
   "deadline.refund_claim_prepaid.passed":
     "This day is over. By the general rules, tax withheld from pay or prepaid can no longer come back. A claim may still reach tax that you paid later.",

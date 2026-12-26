@@ -223,12 +223,12 @@ def first_year(profile: Profile, interview: Interview, year: int, today: date, o
     counted = recorded_days.get(year + 1, so_far) or 0
     needed = bisect.bisect_left(range(1, most + 1), True, key=lambda days: _choice_open(classified(days))) + 1
     met, day = counted >= needed, None
+    if not met and counted + max(0, (date(year + 1, 12, 31) - today).days) < needed:
+        return None  # not with every day that is left of that year either
     if met:
         day = _nth_day(stays, year + 1, needed) if so_far is not None else None  # a total alone names no day
     elif so_far is not None and max(b for _, b in stays) >= today:
         day = today + timedelta(days=needed - counted)
-        if day.year > year + 1:
-            return None
     here, last = first_year_choice._presence_ordinals([{"arrive": a, "depart": b} for a, b in stays], year), date(year, 12, 31)
     exempt = residency._exempt_ordinals(residency._normalize_periods(result.inputs["visa_periods"]), year, result.exempt_years)
     period, *_ = first_year_choice._windows(here, here - exempt, year)
@@ -422,10 +422,10 @@ def joint_return(own: Residency | None, spouse: str | None, first_year_choice: s
 def _presence(
     imm: Any, facts: ResidencyFacts | None, interview: Interview, year: int, today: date, out: _Open,
 ) -> tuple[ResidencyFacts | None, list[tuple[date, date]], int | None, list[tuple[date, date]]]:
-    """The day counts, the stays behind them, the next year's days so far when the record has no total for it, and the stays
-    as they go on to the end of the next year, for :func:`last_day_here`. The questionnaire wrote its counts to the profile on the
-    day they were typed; the trips are counted again here, so a year that was still running then is whole now. What another
-    program recorded stays."""
+    """The day counts, the stays behind them, the next year's days by those stays, so far or the whole of it (None: not known, or
+    the record has another total, whose days nobody can name), and the stays as they go on to the end of the next year, for
+    :func:`last_day_here`. The questionnaire wrote its counts to the profile on the day they were typed; the trips are counted
+    again here, so a year that was still running then is whole now. What another program recorded stays."""
     typed = (interview.get("presence") or {}).get(out.who)
     if not typed:
         return facts, [], None, []
@@ -458,8 +458,10 @@ def _presence(
         first[str(year)] = {"value": typed["first_day"], "provenance": {"kind": "user_stated"}}
     kept = {y: a for y, a in (recorded.get("days_in_us") or {}).items() if int(y) not in years}
     counted = {**kept, **record["days_in_us"], **days}
+    # A year that is over is in the record like any other. Its days keep their dates as long as the total is that of the stays.
+    total, by_trips = counted.get(str(year + 1)), seen.years[year + 1].from_trips
     return ResidencyFacts.model_validate({**recorded, "days_in_us": counted, "first_day_present": first}), seen.stays, (
-        None if str(year + 1) in counted else seen.years[year + 1].days), onward
+        by_trips if total is None or total["value"] == by_trips else None), onward
 
 
 def _not_computed(out: _Open, imm: Any, interview: Interview, facts: ResidencyFacts | None, year: int) -> None:

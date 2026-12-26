@@ -363,7 +363,8 @@ export const exporting: Record<keyof typeof english, string> = {
   "paper_step.not_for_filing": "不能签名：{goal}",
   "paper_step.finish_first": "每一页都标明没有核对过，这样的表格谁都不应该签名。还没做完的：{reasons}。",
   "paper_step.wait_to_send": "{day}之前不要寄这份报税表。作了“首年选择”（First-Year Choice），就要等 {next} 年的天数达到要求：{people}。这一天的前提是到那时为止一直待在美国。",
-  "paper_step.ask_for_more_time": "在那之前，请最晚在{by}（含当天）用 Form 4868 申请延期。这样报税表可以等到{until}再交，但税还是要在{by}之前交。",
+  "paper_step.ask_for_more_time":
+    "在那之前，请最晚在{by}（含当天）用 Form 4868 申请延期。这样报税表可以等到{until}再交，但税还是要在{by}之前交。表上算出的税要随它一起付清：“首年选择”（First-Year Choice）算不算数，可能要看这笔税有没有付。",
   "paper_step.pay_estimated_tax":
     "按这个估算，到时还要交 {amount}。你可以把它作为预缴税，先交一部分或全部，最晚到{by}。{year} 年里交的税太少，可能会有罚款；交得越早，罚款越少。",
   "paper_step.wait_for_documents": "税表本身。下面是对方最晚要把每张表寄给你的日子：",
@@ -384,6 +385,7 @@ export const exporting: Record<keyof typeof english, string> = {
   "paper_step.extended_due": "如果在{ask_by}之前（含当天）申请了延期：最晚{date}（含当天）。延期的只是报税表，交税的日期不变。",
   "paper_step.abroad_extension": "如果你是美国公民或税务居民，而且在截止日那天住在美国和波多黎各以外并在那里工作：最晚{date}（含当天），信封里要附一份说明。利息照算。如果在那之前又提交了 Form 4868：{extended}。",
   "paper_step.refund_claim": "要求这笔退税的最后一天：{date}（含当天）。从{counted_from}起算。",
+  "paper_step.refund_claim_joint": "用合报代替分开报的那份来要求这笔退税，最后一天是{date}（含当天）。从报税表截止的{counted_from}起算，延期不算在内。",
   "paper_step.refund_claim_prepaid": "预扣的税和提前交的税，只有在{date}之前（含当天）提出，才有可能退回。",
   "paper_step.refund_claim_payment": "在那之后，到{date}为止（含当天），最多能退 {amount}，也就是你在{counted_from}交的税。",
   "paper_step.deductions_last_day": "Form 1040-NR 要在{date}之前（含当天）提交，而且要赶在国税局来信说没有收到报税表之前，上面的扣除才算数。保险起见，请提早寄出，让它在这一天之前寄到。在那之后，只有预扣的税还算数。",

@@ -162,6 +162,8 @@ STEP_CODES: dict[str, tuple[str, ...]] = {
     "abroad_extension": ("date", "extended"),
     # if_on_time: the first return's day is not known. weekend: the three years end on one, and the next working day counts.
     "refund_claim": ("date", "passed", "unsure", "later", "counted_from", "if_on_time", "weekend"),
+    # A joint return in place of a separate one: three years from the day the return was due, whenever it was sent.
+    "refund_claim_joint": ("date", "passed", "unsure", "later", "counted_from"),
     "refund_claim_prepaid": ("date", "passed", "unsure", "later"),      # tax withheld or paid ahead comes back until then only
     "refund_claim_1099": ("date", "passed", "unsure", "later"),         # and tax withheld on Forms 1099, of a return due in June
     "refund_claim_payment": ("date", "passed", "unsure", "later", "counted_from", "amount"),

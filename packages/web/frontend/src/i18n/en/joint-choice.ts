@@ -4,6 +4,8 @@ export const jointChoice = {
   "joint.title": "A joint return by choice",
   "joint.open":
     "You can choose to file one joint return for {year}, although at least one of you was not a US tax resident for the whole year. It is a choice under section 6013 of the tax law, and only the two of you can make it.",
+  "joint.statement_open":
+    "You sent a joint return for {year}, although at least one of you was not a US tax resident for the whole year. First TaxFill needs to know whether the statement that both of you sign went with it. If it did, you have already made this choice.",
   "joint.way.g": "At the end of {year}, one of you counts as a US citizen or tax resident, and the other does not (section 6013(g)).",
   "joint.way.h":
     "At the end of {year}, both of you count as US citizens or tax residents, but on January 1 at least one of you did not (section 6013(h)).",
@@ -16,7 +18,9 @@ export const jointChoice = {
   "joint.wait.open":
     "A return with the First-Year Choice can be sent only after the day test for {next} is met. That day is not known yet.",
   "joint.wait.extension":
-    "Until then, Form 4868 keeps the time if it is sent by the due date. Do not send Form 1040-NR first if you want this way: a First-Year Choice that is not made with a return sent in time generally does not count.",
+    "Until then, Form 4868 keeps the time if it is sent by the due date. Pay the tax that it shows with it: with more time, the First-Year Choice can depend on that payment.",
+  "joint.wait.not_before":
+    "Do not send Form 1040-NR first if you want this way: a First-Year Choice that is not made with a return sent in time generally does not count.",
   "joint.means": "What it means",
   "joint.means.income": "The income of both of you counts, from all countries and for the whole year, also from before a move to the US.",
   "joint.means.liable": "Both of you answer for all of the tax on the return, also for the part that comes from the other.",

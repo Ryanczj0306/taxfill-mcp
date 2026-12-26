@@ -12,6 +12,7 @@ from joint_cases import quietly
 from test_joint_choice import pair, pay
 
 from taxfill_core.compute.joint_choice import Sent
+from taxfill_core.compute.joint_compare import compare_choice
 from taxfill_core.compute_return import facts_from_workspace
 from taxfill_core.entered_documents import create_document
 
@@ -120,6 +121,8 @@ TABLE = [
     ("abroad", "turned down", ({ME: "choose", SPOUSE: "do_not_choose"}, None, ()), [], APART),
     ("abroad", "turned down, the other does not know", ({ME: "do_not_choose"}, None, (SPOUSE,)), [], APART),
     ("abroad", "separate returns, one does not know", ({ME: "choose"}, "married_filing_separately", (SPOUSE,)), [], APART),
+    ("abroad", "turned down, earlier choice unknown", ({ME: "do_not_choose"}, None, (BEFORE,)), [], APART),
+    ("abroad", "separate returns, earlier choice unknown", ({}, "married_filing_separately", (BEFORE,)), [], APART),
     ("child", "turned down", ({ME: "do_not_choose"}, "married_filing_jointly", (SPOUSE,)), CHILD, None),
     ("autumn", "turned down", ({SPOUSE: "do_not_choose"}, "married_filing_jointly", ()), [], APART),
     ("autumn", "turned down, a First-Year Choice alone", ({SPOUSE: "do_not_choose", **MAKE}, None, ()),
@@ -132,6 +135,8 @@ TABLE = [
     # sent with the statement of both, and without it. A First-Year Choice is made with the return and never after it.
     ("child", "sent with the statement", (NONE, "married_filing_jointly", (), True), [], JOINT),
     ("child", "sent with it, earlier choice open", ({}, "married_filing_jointly", (), True), open_(BEFORE), None),
+    ("child", "sent, statement unknown", ({**YES, **NONE}, "married_filing_jointly", (), None), [("joint_statement_unknown", None)], None),
+    ("abroad", "sent, statement unknown", ({}, "married_filing_jointly", (), None), [("joint_statement_unknown", None)], None),
     ("child", "sent without the statement", (NONE, "married_filing_jointly", (), False), open_(ME, SPOUSE), None),
     ("child", "sent without it, one does not know", ({ME: "choose", **NONE}, "married_filing_jointly", (SPOUSE,), False), UNKNOWN, None),
     ("abroad", "sent without the statement", (NONE, "married_filing_jointly", (), False), open_(ME, SPOUSE), None),
@@ -148,7 +153,7 @@ def test_only_what_is_missing_or_refused_is_named(name, state, said, names, work
     say(ws, answers, status, unknown)
     names = names[year] if isinstance(names, dict) else names
     for i, (when, today) in enumerate((("early", early), ("in time", first))):
-        sent = Sent("1040", today, statement[0]) if statement else None
+        sent = Sent("1040", today, statement[0], joint=True) if statement else None
         found = facts_from_workspace(ws, today=today, sent=sent)
         assert named(found) == (names[i] if isinstance(names, tuple) else names), when
         way = worked[when] if isinstance(worked, dict) else worked
@@ -184,4 +189,66 @@ def test_the_day_that_the_choice_of_one_alone_waits_for(tmp_path):
     ws, early, first = the_couple(tmp_path, "autumn", 2025)
     say(ws, {SPOUSE: "do_not_choose", **MAKE}, None)
     waits = facts_from_workspace(ws, today=early).problems
-    assert [(p.code, p.kind, p.params) for p in waits] == [("first_year_choice_waits", "missing", {"day": first.isoformat()})]
+    assert [(p.code, p.kind, p.params) for p in waits] == [("first_year_choice_waits", "missing", {"day": first.isoformat(), "by": None})]
+    waits = facts_from_workspace(ws, today=date(2026, 4, 15)).problems  # Form 4868 can still be sent
+    assert [p.params for p in waits] == [{"day": first.isoformat(), "by": "2026-04-15"}]
+
+
+@pytest.mark.parametrize("day, sent, way", [
+    (day, sent, way) for sent, way in (("the day before", APART), ("the first day", JOINT))
+    for day in (date(2026, 12, 30), date(2026, 12, 31), date(2027, 1, 1))])
+def test_what_was_sent_too_early_stays_so_after_the_year(day, sent, way, tmp_path):
+    """On December 31 the year whose days count is over, and the day that its test was met does not go away."""
+    ws, early, first = the_couple(tmp_path, "autumn", 2025)
+    say(ws, {**NONE, **MAKE})
+    on = first if way == JOINT else early
+    found = facts_from_workspace(ws, today=day, sent=Sent("1040", on, True, joint=True))
+    assert (found.facts.by_choice is not None) == (way == JOINT)
+    assert found.joint.reasons == ([] if way == JOINT else ["sent_before_the_day"])
+
+
+def test_no_choice_waits_for_days_that_can_no_longer_come(tmp_path):
+    """Gone on January 15, 2026: the days that are left of 2026 have to be enough, or the choice is not open."""
+    ws, _, first = the_couple(tmp_path, "autumn", 2025)
+    say(ws, {SPOUSE: "do_not_choose", **MAKE}, None)
+    interview = ws.load_interview()
+    for person in ("taxpayer", "spouse"):
+        interview["presence"][person] |= {"trips": [{"left": "2026-01-15", "returned": None}], "no_trips": False}
+    ws.save_answers(profile=ws.load_profile(), interview=interview, expected_revision=None)
+    seen = {}
+    for today in (date(2026, 3, 1), date(2026, 10, 16), date(2027, 1, 1)):
+        found = facts_from_workspace(ws, today=today)
+        seen[today] = (found.joint.state, found.joint.reasons, "first_year_choice_waits" in {p.code for p in found.problems})
+    assert seen == {date(2026, 3, 1): ("open", [], True), date(2026, 10, 16): ("not_open", ["nobody_a_resident"], False),
+                    date(2027, 1, 1): ("not_open", ["nobody_a_resident"], False)}
+
+
+@pytest.mark.parametrize("today, late", [(date(2026, 10, 15), False), (date(2026, 10, 16), True)])
+def test_a_first_year_choice_that_comes_too_late_says_so(today, late, tmp_path):
+    """The choice goes on a return in time, with Form 4868 until October 15, 2026: Pub. 519 (2025) p. 11."""
+    ws, _, _ = the_couple(tmp_path, "autumn", 2025)
+    say(ws, {**NONE, **MAKE})
+    found = compare_choice(ws, today=today)
+    assert found.option.first_year_choices
+    assert ("first_year_choice_after_the_time" in {n.code for n in found.ways[0].notes}) == late
+
+
+def test_what_both_ways_refuse_is_named_without_a_filing_status(tmp_path):
+    ws, _, today = the_couple(tmp_path, "abroad", 2025)
+    say(ws, {ME: "choose", **NONE}, None, (SPOUSE,))
+    interview = ws.load_interview()
+    interview["return_answers"]["taxpayer.other_items"] = ["alimony"]
+    ws.save_answers(profile=ws.load_profile(), interview=interview, expected_revision=None)
+    assert named(facts_from_workspace(ws, today=today)) == [*UNKNOWN, ("item_not_covered", None)]
+
+
+@pytest.mark.parametrize("status", ["married_filing_jointly", None])
+def test_that_no_way_leads_to_a_return_is_said(status, tmp_path):
+    """The child is not worked without the choice, and pay that was taxed abroad not with it: each way for a reason of its own."""
+    ws, _, today = the_couple(tmp_path, "child", 2025)
+    say(ws, {ME: "choose", **NONE}, status, (SPOUSE,))
+    assert named(facts_from_workspace(ws, today=today)) == UNKNOWN
+    interview = ws.load_interview()
+    interview["return_answers"] |= {"taxpayer.foreign_pay": 5000, "taxpayer.foreign_pay_taxed": True}
+    ws.save_answers(profile=ws.load_profile(), interview=interview, expected_revision=None)
+    assert named(facts_from_workspace(ws, today=today)) == [*UNKNOWN, ("neither_way_covered", None)]

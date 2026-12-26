@@ -222,9 +222,11 @@ export const checkup: Record<keyof typeof english, string> = {
     "你作了“首年选择”（First-Year Choice），这一年分成了两段，所以不适用全年非税务居民的计算。",
   "problem.first_year_choice_not_available": "按你的在美天数，这份报税表不能作“首年选择”（First-Year Choice）。请再看一下填写的天数，以及关于这个选择的回答。",
   "problem.first_year_choice_waits":
-    "作了“首年选择”（First-Year Choice）的报税表，现在还不能交。最早要到{day}才能寄出，前提是到那时为止一直待在美国。在那之前，按时提交 Form 4868 可以延期。",
+    "作了“首年选择”（First-Year Choice）的报税表，现在还不能交。最早要到{day}才能寄出，前提是到那时为止一直待在美国。在那之前，按时提交 Form 4868 可以延期。表上算出的税要随它一起付清，这个选择算不算数可能要看这笔税有没有付。",
   "problem.first_year_choice_waits.open":
-    "作了“首年选择”（First-Year Choice）的报税表，现在还不能交。要等第二年的天数达到要求以后才能寄出，具体哪天还不知道。在那之前，按时提交 Form 4868 可以延期。",
+    "作了“首年选择”（First-Year Choice）的报税表，现在还不能交。要等第二年的天数达到要求以后才能寄出，具体哪天还不知道。在那之前，按时提交 Form 4868 可以延期。表上算出的税要随它一起付清，这个选择算不算数可能要看这笔税有没有付。",
+  "problem.first_year_choice_waits.late": "作了“首年选择”（First-Year Choice）的报税表，现在还不能交。最早要到{day}才能寄出，前提是到那时为止一直待在美国。",
+  "problem.first_year_choice_waits.open_late": "作了“首年选择”（First-Year Choice）的报税表，现在还不能交。要等第二年的天数达到要求以后才能寄出，具体哪天还不知道。",
   "problem.first_year_choice_year_not_covered":
     "你自己单独报税并作“首年选择”（First-Year Choice）时，TaxFill 还不能计算 {year} 年的报税表。这不等于你不能作这个选择。",
   "problem.dual_status_not_covered":
@@ -478,6 +480,9 @@ export const checkup: Record<keyof typeof english, string> = {
     "你的配偶已经去世，而这里需要选择合报。如果以前作的选择当时仍然有效，去世的那一年还照样有效。代表配偶处理事务的人要替配偶签字。这两种情况 TaxFill 都不计算，请咨询专业报税人士。",
   "problem.investment_tax_of_each_not_covered":
     "在这份报税表上，净投资收入税（Net investment income tax）要两个人各算各的。按你们的金额需要交这项税（{people}），而 TaxFill 不计算这种情况。",
+  "problem.neither_way_covered": "无论选不选合报，TaxFill 在这里都算不出完整的报税表，两种情况的原因不同。这不等于你们不能报税，可以请专业报税人士帮忙。",
+  "problem.investment_tax_apart_not_covered":
+    "按你的回答，净投资收入税（Net investment income tax）上的第二项选择仍然有效。这样，即使各报各的，这项税也把你当作美国税务居民。TaxFill 不计算这种情况。",
   "note.joint_return_not_before": "作了“首年选择”（First-Year Choice）的报税表，最早要到{day}才能寄出，前提是到那时为止一直待在美国。",
   "note.joint_return_not_before.open": "作了“首年选择”（First-Year Choice）的报税表，要等第二年的天数达到要求以后才能寄出。具体哪天还不知道。",
   "note.joint_return_not_open": "这里不能合报。{reasons}",
@@ -491,13 +496,18 @@ export const checkup: Record<keyof typeof english, string> = {
   "note.investment_tax_form_of_each": "不用交净投资收入税（Net investment income tax）。但按收入，报税表仍要附上 Form 8960（{people}），而 TaxFill 不填这种情况的表。",
   "note.investment_tax_election_made": "在净投资收入税（Net investment income tax）上，你们也选择了两个人合在一起、都按税务居民处理。这项选择写在 Form 8960 上。",
   "note.investment_tax_election_goes_on": "在净投资收入税（Net investment income tax）上，你们也选择了两个人合在一起、都按税务居民处理。这项选择写在 Form 8960 上，以后的年度继续有效。",
+  "note.investment_tax_election_too_late":
+    "这里没有提供第二项选择，也就是在净投资收入税（Net investment income tax）上两个人合在一起算。按规定，它只能在是美国公民或税务居民的那一位第一次需要交这项税的年度作，而按你的回答，那是更早的一年。",
+  "note.earlier_choice_not_answered": "只有以前没有作过会妨碍这次的同类选择，这些数字才成立。你们当中有没有人作过，这里还不知道。",
   "note.joint_accounts_halved": "文件上写着两个人名字的，每笔金额一人一半。",
   "note.dependents_with_the_taxpayer": "你们的受抚养人，这里都算在你的报税表上，不在配偶那份上。",
   "note.foreign_pay_taken_as_before_the_move": "在国外工作的工资，这里当作成为税务居民之前的收入，所以没有算进来（{person}）。",
   "note.extension_payment_left_out": "申请延期时付的 {amount}，这里没有算进来，因为没有写明是替谁付的。",
   "note.choice_can_be_ended_until": "你们任何一个人都可以在{date}之前（含当天）结束今年的这项选择。这个日期来自国税局第 519 号出版物；法规写的是延期之后的截止日期，也就是{extended}。结束以后，两个人都不能再作。",
+  "note.first_year_choice_after_the_time":
+    "“首年选择”（First-Year Choice）一般只有随报税表按时寄出才有效，算上延期，最晚是{date}。按你们的天数和今天的日期，已经赶不上了。用这一栏之前，请先咨询专业报税人士。",
   "note.joint_return_can_be_changed_until":
-    "你们已经选择了合报。一般来说，只有在截止日期{date}之前（含当天）才能改成分开报税。如果当时申请了延期，期限是{extended}。要按这个较晚的日期来办，请先咨询专业报税人士。",
+    "你们已经选择了合报。一般来说，只有在截止日期{date}之前（含当天）才能改成分开报税。如果当时有更多时间（申请过延期，或者住在国外），期限是{extended}。要按这个较晚的日期来办，请先咨询专业报税人士。",
   "note.joint_return_can_be_changed_until.date": "你们已经选择了合报。一般来说，只有在截止日期{date}之前（含当天）才能改成分开报税。",
   "note.foreign_accounts_left_out": "关于国外账户的问题，这里没有写（{person}）。这不影响税额。",
   "note.foreign_accounts_not_divided": "关于国外账户，你是替两个人一起回答的，这里两份报税表都用同一个回答。这不影响税额。",

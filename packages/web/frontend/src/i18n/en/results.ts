@@ -231,7 +231,7 @@ export const results = {
   "amendment.still_open.first_year_choice_not_recorded":
     "One question is still open: did your return make the First-Year Choice? If it did, this draft does not apply.",
   "amendment.still_open.first_year_choice_day_unknown":
-    "One date is still missing, and it decides whether your First-Year Choice counts. If it does not, this draft does not apply.",
+    "One date is still missing, and it decides whether the First-Year Choice counts. If it does not, this draft does not apply.",
   "amendment.still_open.treaty_not_claimed":
     "One question is still open: whether you claim the tax treaty. This draft does not use it, and a claim would change the amounts.",
   "amendment.steps": "If you decide to amend, in this order",
@@ -285,9 +285,9 @@ export const results = {
   "head.first_year_choice_not_recorded":
     "Form 1040 fits only if this return made the First-Year Choice. That is still open.",
   "head.first_year_choice_day_unknown":
-    "The lines compared agree. Whether your First-Year Choice counts depends on a date that is still missing.",
+    "The lines compared agree. Whether the First-Year Choice counts depends on a date that is still missing.",
   "head.first_year_choice_day_needed":
-    "Whether your First-Year Choice counts depends on a date that is still missing. Without it there is nothing to compare your return with.",
+    "Whether the First-Year Choice counts depends on a date that is still missing. Without it there is nothing to compare your return with.",
   "head.married_filed_single": "Your return says “Single”. By your answers, you were married on December 31.",
   "head.filing_status_differs":
     "Your return uses the filing status “{filed}”. By your answers it would be “{expected}”.",

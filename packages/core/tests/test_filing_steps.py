@@ -1086,7 +1086,7 @@ def everything():
 
 # What only the joint return by choice has: test_packet_joint.py.
 OF_A_CHOICE = set("""wait_to_send ask_for_more_time efile_not_settled amend_later_years after_the_choice revoke_choice_by
-    joint_choice_by""".split())
+    joint_choice_by refund_claim_joint""".split())
 VALUES_OF_A_CHOICE = {"section": {"g", "h"}, "paper_only.why": {"form_w7"}, "reasons": {"too_early"}}
 
 

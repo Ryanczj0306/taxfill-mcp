@@ -6,7 +6,7 @@ import joint_cases as couples
 import pytest
 from hand_cases import DAY, TOLD, _a, _money, amounts, compare
 
-from taxfill_core.checkup import TaxPayment, amendment_draft, checkup, checkup_facts, left_after
+from taxfill_core.checkup import TaxPayment, amendment_draft, checkup, checkup_facts, days_of, left_after, return_sent
 from taxfill_core.compute import joint_choice, joint_compare
 from taxfill_core.compute.models import FactDocument
 from taxfill_core.compute_return import compare_choice, compute_return, facts_from_workspace
@@ -522,13 +522,61 @@ def test_no_second_election_where_the_resident_owes_no_such_tax(second, tmp_path
     # 26 CFR 1.1411-2(a)(2)(iii)(B)(2): it is made for the first year "in which the United States taxpayer is subject to tax under section
     # 1411 ... without regard to the effect of the section 6013(g) election". 102,500 is under 125,000, and a nonresident is not under it.
     couple = {"wages": 100000, "papers": [interest("joint")]}
-    answers = {**BOTH, "spouse.foreign_pay": 200000, "taxpayer.investment_tax_together": second}
+    answers = {**BOTH, "spouse.foreign_pay": 200000, "taxpayer.investment_tax_together": second, "taxpayer.investment_tax_together_before": second}
     done = compute_return(worked(tmp_path / "a", RR, NN, before="none", answers=answers, **couple)[0].facts)
     assert amounts(done, "f1040")["11a"] == 305000 and amounts(done, "sched_2").get("12") is None
     assert "investment_tax_election_goes_on" not in codes(done.notes)
     # One of an earlier year goes on with the choice: 3.8% of 5,000, because 305,000 is over the 250,000 of both.
     done = compute_return(worked(tmp_path / "b", RR, NN, before="g_in_force", answers=answers, **couple)[0].facts)
     assert amounts(done, "sched_2").get("12") == (190 if second else None)
+
+
+@pytest.mark.parametrize("before, made, owed, asked, tax", [
+    # A choice of this year: the year has to be the first in which the resident is under the tax, whatever came of it then.
+    ("none", None, None, "investment_tax_owed_before", None),
+    ("none", None, True, None, 190),
+    ("none", None, False, "investment_tax_together", None),
+    # One in force: the second one can be in force as well, and then nobody is asked for it again.
+    ("g_in_force", None, None, "investment_tax_together_before", None),
+    ("g_in_force", True, None, None, 1900),
+    ("g_in_force", False, None, "investment_tax_owed_before", None),
+    ("g_in_force", False, True, None, 190),
+    ("g_in_force", False, False, "investment_tax_together", None),
+])
+def test_the_second_election_only_in_its_year(before, made, owed, asked, tax, tmp_path):
+    # 26 CFR 1.1411-2(a)(2)(iii)(B)(2) and (3). The resident has 200,000 of pay and 5,000 of interest: 190 alone. With the interest of
+    # the spouse, 45,000, it is 1,900 for both together: 3.8% of 50,000 (305,000 is 55,000 over).
+    said = {**BOTH, "spouse.foreign_pay": 55000, "taxpayer.investment_tax_together_before": made, "taxpayer.investment_tax_owed_before": owed}
+    _, ws = worked(tmp_path, RR, NN, before=before, answers={k: v for k, v in said.items() if v is not None}, wages=200000,
+                   papers=[interest("taxpayer"), interest("spouse", 45000)])
+    interview = ws.load_interview()
+    for name, value in (("before", made), ("owed", owed), ("together", None)):
+        if value is None:
+            interview["return_answers"].pop({"before": "taxpayer.investment_tax_together_before", "owed": "taxpayer.investment_tax_owed_before",
+                                             "together": "taxpayer.investment_tax_together"}[name], None)
+    ws.save_answers(profile=ws.load_profile(), interview=interview, expected_revision=None)
+    found = facts_from_workspace(ws, today=TODAY)
+    assert [p.params["question"] for p in found.problems] == ([asked] if asked else [])
+    if tax is not None:
+        done = compute_return(found.facts)
+        assert amounts(done, "sched_2")["12"] == tax
+        assert ("investment_tax_election_too_late" in codes(done.notes), "investment_tax_election_goes_on" in codes(done.notes)) == (bool(owed), bool(made))
+
+
+@pytest.mark.parametrize("made", [None, False, True])
+def test_the_second_election_reaches_a_separate_return_of_the_nonresident(made, tmp_path):
+    # Example of 26 CFR 1.1411-2(a)(2)(iii): without it a nonresident is not under the tax (IRC 1411(e)(1)); with it both are residents for it.
+    answers = {"taxpayer.investment_tax_together_before": made} if made is not None else {}
+    _, ws = worked(tmp_path, NN, RR, before="g_in_force", status="married_filing_separately", answers=answers, wages=200000, papers=[interest("taxpayer")])
+    if made is None:
+        interview = ws.load_interview()
+        interview["return_answers"].pop("taxpayer.investment_tax_together_before", None)
+        ws.save_answers(profile=ws.load_profile(), interview=interview, expected_revision=None)
+    found = facts_from_workspace(ws, today=TODAY)
+    assert [(p.code, p.params.get("question")) for p in found.problems] == {
+        None: [("question_open", "investment_tax_together_before")], False: [], True: [("investment_tax_apart_not_covered", None)]}[made]
+    if made is False:
+        assert amounts(compute_return(found.facts), "sched_2").get("12") is None
 
 
 def test_pay_from_abroad_counts_for_the_tax_on_investment_income(tmp_path):
@@ -590,17 +638,18 @@ def sent(id_, root, statement, choose=True, filed_return=None, today=TODAY, **fa
     return result, amendment_draft(result, filed, history)
 
 
-def was_sent(id_, root, statement, choose=True, filed_return=None, today=TODAY, answers=None, **facts_of_the_case):
-    """The folder of the return, what the checkup is given, the return and its history."""
+def was_sent(id_, root, statement, choose=True, filed_return=None, today=TODAY, answers=None, status="married_filing_jointly", said=None,
+             **facts_of_the_case):
+    """The folder of the return, what the checkup is given, the return and its history. ``said``: what else the history has."""
     case = couples.load(id_)
     case["facts"]["answers"] |= facts_of_the_case
     facts = filed_return or case["facts"].pop("filed_return")
     ws = couples.workspace(case, root, **(answers or {}), **{f"{p}__joint_choice": "choose" if choose else "do_not_choose" for p in ("taxpayer", "spouse")})
     names = [f"{n}" for n in ("1a", "2b", "9", "11a", "12e", "14", "15", "16", "18", "22", "24", "25a", "25d", "26", "33", "34", "35a", "36", "38")]
-    record = save_filed_return(ws, {"form": "1040", "filing_status": "married_filing_jointly", "lines": {"f1040": {
-        n: {"state": "amount", "amount": str(facts["lines"][n])} if n in facts["lines"] else {"state": "blank"} for n in names}}}, revision="")
+    record = save_filed_return(ws, {"form": "1040", "filing_status": status, "lines": {"f1040": {
+        n: {"state": "amount", "amount": str(facts["lines"][n])} if n in facts["lines"] else {"state": "blank"} for n in dict.fromkeys([*names, *facts["lines"]])}}}, revision="")
     save_history(ws, {"filed_on": facts["sent_on"], "extended": False, "payments": [], "refund_received": str(facts["refund_received"]),
-                      "irs_changed": False, "amended_before": False, "spouse_filed": False, "joint_statement": statement},
+                      "irs_changed": False, "amended_before": False, "spouse_filed": False, "joint_statement": statement, **(said or {})},
                  revision=record.revision, today=today)
 
     def look(ws):
@@ -722,6 +771,142 @@ def test_a_first_year_choice_after_the_return_is_promised_to_nobody(tmp_path):
     assert early.form_check.conditions[0] == without.form_check.conditions[0] == "joint_choice_not_settled"
     assert early.form_check.joint_reasons == ["sent_before_the_day"] and without.form_check.joint_reasons == ["first_year_choice_not_made"]
     assert early.form_check.joint_choice_until is None and early.form_check.expected == "1040-NR"
+
+
+@pytest.mark.parametrize("today", [date(2026, 12, 26), date(2026, 12, 30), date(2026, 12, 31), date(2027, 1, 1), date(2028, 2, 1)])
+def test_a_joint_return_sent_too_early_never_becomes_good(today, tmp_path):
+    # The year whose days count is over on December 31, and the day the test was met stays June 2, 2026.
+    was = {"lines": couples.load("jc02")["expected"]["lines"], "sent_on": "2026-04-10", "refund_received": 8010}
+    early, _ = sent("jc02", tmp_path / "a", True, filed_return=was, today=today)
+    assert early.form_check.joint_reasons == ["sent_before_the_day"] and early.form_check.by_choice is None
+    in_time, _ = sent("jc02", tmp_path / "b", True, filed_return={**was, "sent_on": "2026-06-02"}, today=today)
+    assert in_time.form_check.by_choice == "h" and in_time.form_check.conditions == []
+
+
+def test_a_couples_first_year_choice_on_a_late_return(tmp_path):
+    # As of one person: the statement goes with a return in time (26 CFR 301.7701(b)-4(c)(3)(v)). There was no more time than April 15.
+    was = {"lines": couples.load("jc02")["expected"]["lines"], "sent_on": "2026-06-02", "refund_received": 8010}
+    result, _ = sent("jc02", tmp_path / "a", True, filed_return=was)
+    assert "first_year_choice_may_be_late" in codes(result.unable)
+    result, _ = sent("jc08", tmp_path / "b", True, choose=False)  # no First-Year Choice in it
+    assert not {"first_year_choice_late", "first_year_choice_may_be_late"} & set(codes(result.unable))
+
+
+@pytest.mark.parametrize("missing", ["the stays", "the day it was sent"])
+def test_a_couple_is_told_that_the_day_is_not_known(missing, tmp_path):
+    # Another program recorded 250 days for 2026, and nobody can say when the test was met.
+    was = {"lines": couples.load("jc02")["expected"]["lines"], "sent_on": "2026-04-10", "refund_received": 8010}
+    ws, given, filed, history = was_sent("jc02", tmp_path, True, filed_return=was, today=date(2027, 1, 1))
+    if missing == "the stays":
+        profile = ws.load_profile()
+        for person in (profile, profile["household"]["spouse"]):
+            person["residency_facts"] = {"days_in_us": {"2026": _a(250)}}
+        ws.save_answers(profile=profile, interview=ws.load_interview(), expected_revision=None)
+    else:
+        history = save_history(ws, {"extended": False, "joint_statement": True, "refund_received": "8010"}, revision=ws.filed_revision(),
+                               today=date(2027, 1, 1)).history.facts()
+
+    def look(ws):
+        given = checkup_facts(ws, today=date(2027, 1, 1))
+        return given, given.problems
+
+    given, _ = couples.quietly(ws, look, {"first_year_choice": "make"})
+    form = checkup(filed, given, history, today=date(2027, 1, 1)).form_check
+    assert (form.by_choice, form.conditions) == ("h", ["first_year_choice_day_unknown"])
+    assert form.test_met_on == (None if missing == "the stays" else date(2026, 6, 2))
+
+
+SEPARATE = {"1a": 92000, "9": 92000, "11a": 92000, "12e": 15750, "14": 15750, "15": 76250, "16": 11692, "18": 11692, "22": 11692, "24": 11692,
+            "25a": 10800, "25d": 10800, "33": 10800, "37": 892}
+
+
+def apart(root, sent_on, id_="jc01", today=TODAY, **said):
+    was = {"lines": SEPARATE, "sent_on": sent_on, "refund_received": 0}
+    return was_sent(id_, root, None, filed_return=was, today=today, status="married_filing_separately", said=said)
+
+
+@pytest.mark.parametrize("sent_on, more, today", [
+    ("2026-10-10", {"extended": True}, date(2026, 12, 22)),
+    ("2026-04-10", {"payments": [{"kind": "after_filing", "amount": "100", "paid_on": "2027-12-01"}]}, date(2028, 1, 10)),
+])
+def test_a_joint_return_after_a_separate_one_has_three_years_from_the_due_date(sent_on, more, today, tmp_path):
+    # IRC 6013(b)(2)(A): "without regard to any extension of time granted to either spouse", and no payment makes it longer.
+    _, given, filed, history = apart(tmp_path, sent_on, today=today, **more)
+    calendar, days = days_of(filed, given, history, today, compute_return(given.facts))
+    assert calendar.choice() == date(2029, 4, 15)
+    claims = [d for d in days if d.code.startswith("refund_claim")]
+    assert [(d.code, d.date, d.params["counted_from"], d.later) for d in claims] == [("refund_claim_joint", date(2029, 4, 15), "2026-04-15", [])]
+    assert calendar.claimable(calendar.latest, None) is None
+    after, _ = days_of(filed, given, history, date(2029, 4, 16), compute_return(given.facts))
+    assert after.claimable(after.latest, None) == 0
+
+
+def test_a_couple_of_two_residents_has_the_same_last_day_for_a_joint_return(tmp_path):
+    # The law speaks of every couple. This one needs no choice.
+    today = date(2026, 12, 22)
+    _, given, filed, history = apart(tmp_path, "2026-10-10", today=today, extended=True)
+    joint = compute_return(given.facts).model_copy(update={"filing_status": "married_filing_jointly"})
+    plain = given.model_copy(update={"facts": given.facts.model_copy(update={"by_choice": None}), "joint": None, "spouse": "resident"})
+    assert [d.date for d in days_of(filed, plain, history, today, joint)[1] if d.code.startswith("refund_claim")] == [date(2029, 4, 15)]
+
+
+@pytest.mark.parametrize("today, spouse_filed, reasons", [
+    (date(2026, 10, 15), False, []), (date(2026, 10, 16), False, ["first_year_choice_not_made"]), (date(2026, 10, 16), True, []),
+    (date(2026, 10, 16), None, []),
+])
+def test_the_first_year_choice_of_a_spouse_who_sent_nothing_ends_with_the_time(today, spouse_filed, reasons, tmp_path):
+    # A resident with a spouse who came on August 1, 2025. The separate return of the one says nothing about the other's choice, which
+    # goes on a return in time: 26 CFR 301.7701(b)-4(c)(3)(v) and (vi).
+    ws = pair(tmp_path, RR, "2025-08-01", before="none")
+    filed = joint_choice.Sent("1040", date(2026, 10, 10), None, True, joint=False, spouse_filed=spouse_filed)
+    joint = facts_from_workspace(ws, today=today, sent=filed).joint
+    ways = [(o.section, o.first_year_choices) for o in joint.options]
+    assert ways == [("g", []), *([] if reasons else [("h", ["spouse"])])]
+
+
+def test_the_separate_column_goes_by_the_last_day_on_record(tmp_path):
+    # Two whose joint return of April 10, 2026 had the statement, and a notice of the IRS gave until August 3, 2026.
+    ws, *_ = was_sent("jc08", tmp_path, True, today=date(2026, 5, 1), said={"disaster": True, "disaster_until": "2026-08-03"})
+    for today, ways in ((date(2026, 5, 1), 2), (date(2026, 8, 3), 2), (date(2026, 8, 4), 1)):
+        found = compare_choice(ws, today=today, sent=return_sent(ws))
+        assert len(found.ways) == ways, today
+        if ways == 2:
+            [note] = [n for n in found.ways[-1].notes if n.code == "joint_return_can_be_changed_until"]
+            assert note.params == {"date": "2026-08-03", "extended": None}
+
+
+def test_the_separate_column_stays_two_months_longer_for_who_lived_abroad(tmp_path):
+    # 26 CFR 1.6081-5(a)(5): until June 15, 2026 without Form 4868. 1.6013-1(a)(1) goes by the time for filing.
+    ws, *_ = was_sent("jc08", tmp_path, True, today=date(2026, 5, 1), said={"extended": False, "abroad": True})
+    for today, ways in ((date(2026, 4, 10), 2), (date(2026, 5, 1), 2), (date(2026, 6, 15), 2), (date(2026, 6, 16), 1)):
+        found = compare_choice(ws, today=today, sent=return_sent(ws))
+        assert len(found.ways) == ways, today
+        if ways == 2:
+            [note] = [n for n in found.ways[-1].notes if n.code == "joint_return_can_be_changed_until"]
+            assert note.params == {"date": "2026-04-15", "extended": "2026-06-15"}
+
+
+def test_the_last_day_for_a_joint_return_is_there_before_its_figures(tmp_path):
+    # Nothing can be worked out yet, so nobody knows whether the new return is a joint one: both days are said.
+    today = date(2026, 12, 22)
+    _, given, filed, history = apart(tmp_path, "2026-10-10", today=today, extended=True)
+    for married, expected in ((True, {"refund_claim": date(2029, 10, 10), "refund_claim_joint": date(2029, 4, 15)}),
+                              (False, {"refund_claim": date(2029, 10, 10)})):
+        _, days = days_of(filed, given.model_copy(update={"facts": None, "married": married}), history, today)
+        assert {d.code: d.date for d in days if d.code.startswith("refund_claim")} == expected
+
+
+def test_the_joint_figure_says_that_an_earlier_choice_can_stand_in_the_way(tmp_path):
+    for i, said in enumerate(("none", None)):
+        ws = pair(tmp_path / str(i), RR, NN, before=said)
+        joint = compare_choice(ws, today=TODAY).ways[0]
+        assert ("earlier_choice_not_answered" in codes(joint.notes)) == (said is None)
+
+
+def test_nothing_beside_the_statement_is_asked_while_it_is_not_known(tmp_path):
+    ws, *_ = was_sent("jc08", tmp_path, None, choose=False)
+    found = compare_choice(ws, today=TODAY, sent=return_sent(ws))
+    assert found.joint.state == "open" and found.ways == []
 
 
 def test_a_choice_in_force_needs_no_new_statement(tmp_path):

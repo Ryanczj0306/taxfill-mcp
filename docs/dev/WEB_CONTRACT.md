@@ -788,7 +788,8 @@ Rules
 - `first_year_choice` "make" sends a nonresident to `dual_status_wages`. Without an answer the note
   `first_year_choice_available` says it exists. The choice is never made for the person. The days of the next year come from
   the recorded stays: the choice is open once the days so far meet that year's test, because more days cannot undo it, and
-  before that the answer is `first_year_choice_waits {day}` (kind `missing`; `day` null: not known), and
+  before that the answer is `first_year_choice_waits {day, by}` (kind `missing`; `day` null: not known; `by`: the last day for Form 4868,
+  null once it is over), as long as the days that are left of that year can still be enough, and
   `first_year_choice_not_available` stands only where the days do not allow it, whatever is still to come. The Identity page, the question, the form check and the note
   go by the same rule. A total that the person typed for the next year is its count. When last year's days do not settle
   whether it was a resident year, `filed_forms {year}` is asked.
@@ -800,6 +801,9 @@ Rules
   uses (`wages_while_student`, `student_wages_on_w2`, `spouse_itemizes`; the `nonresident_period_*` questions) is
   ignored. A treaty "claim" that still stands beside the choice refuses, and so does "yes" to `first_year_choice_last_year` on
   Form 1040-NR: that choice made the person a resident last year.
+- **The day the test was met stays known after the year is over**: it is worked out from the stays, so a return sent before it is
+  too early whenever somebody looks. Only where the record has a total that is not that of the stays is there no day, and then the
+  form check says so (`first_year_choice_day_unknown`), of one person and of a couple.
 - Questions: `worked_outside_us`, `treaty_standard_deduction`, `treaty_investment_rates`, `dividends_from_us_companies`,
   `interest_from_bank_deposits`, `foreign_status_certified` (Form W-8BEN given to the payer), `royalty_type`,
   `tax_home_in_us`, `first_year_choice`, `first_year_choice_last_year`, `nonresident_period_wages`,
@@ -812,7 +816,7 @@ Rules
   `treaty_amount_over_limit`, `treaty_rate_not_covered {income}`, `treaty_gain_exemption_not_covered`,
   `state_tax_limit_not_covered`, `charity_limit_not_covered`, `dividend_source_not_covered`, `interest_not_covered
   {document_id}`, `royalty_not_covered`, `too_many_sales`, `investment_income_not_covered`, `no_investment_income`,
-  `first_year_choice_made`, `first_year_choice_not_available`, `first_year_choice_waits {day}`, `first_year_choice_year_not_covered {year}`, `excess_social_security_not_covered`,
+  `first_year_choice_made`, `first_year_choice_not_available`, `first_year_choice_waits {day, by}`, `first_year_choice_year_not_covered {year}`, `excess_social_security_not_covered`,
   `dual_status_not_covered`.
 - More note codes: `schedule_oi_open {items}`, `form_8843_goes_with_it`, `treaty_statement_for_w2_wages`,
   `treaty_student_work_is_your_position`, `state_tax_on_exempt_wages_left_out`, `treaty_rates_not_claimed`,
@@ -854,7 +858,9 @@ WithTheExtension: tax, paid, to_pay
   "such two individuals"), `choice_rests` (a (g) choice is suspended in a year in which neither is a citizen or resident),
   `spouse_died` (a choice for or after the year of a death is not worked here; one in force holds for the year of the death, 26 CFR
   1.6013-6(b)(2), which is not worked either: `joint_choice_after_death_not_covered`), `first_year_choice_closed` (resident in the year before), and about a return that was sent
-  `first_year_choice_not_made` and `sent_before_the_day`: who fails the rules of the First-Year Choice files as a nonresident, but for
+  `first_year_choice_not_made` and `sent_before_the_day`. A separate return of the taxpayer says nothing about the spouse, whose own
+  First-Year Choice stays open until the last day with Form 4868, and after it unless nobody sent a return for the spouse
+  (`history.spouse_filed` false). Who fails the rules of the First-Year Choice files as a nonresident, but for
   clear and convincing evidence of steps taken in time (26 CFR 301.7701(b)-4(c)(3)(v), (vi)). That is said, and nothing is worked.
 - **`Side.family_alone`**: the days of a family are left out only while the visa is "derived from and dependent on" that of an exempt
   individual (26 CFR 301.7701(b)-3(b)(8)). What holds for other days is not said there, so the day test stays as it is and the page
@@ -867,7 +873,7 @@ WithTheExtension: tax, paid, to_pay
   `first_year_choice_last_year`, now of the spouse too. On the return by choice only: `treaty_residence_abroad` (one of them is a
   resident of another country under a treaty), of each `foreign_pay` (money: pay for work abroad from January 1 to December 31 that
   is on no Form W-2, in dollars), `foreign_pay_taxed` (another country took tax from it) and `other_foreign_income`; and
-  `investment_tax_together` where it changes the tax. For the comparison only: `country_of_citizenship` of the spouse (words)
+  about the Net investment income tax `investment_tax_together_before`, `investment_tax_owed_before` and `investment_tax_together`. For the comparison only: `country_of_citizenship` of the spouse (words)
   and `mortgage_within_separate_limit` (is all of the interest deductible with half of the limit too?).
 - **With the choice** `facts.residency` is a resident's, `facts.by_choice` has the rest, `form` is "1040" and the scopes of residents
   work it. The box `filing_status.nra_spouse_election` of `f1040` is ticked by the calculator; the names beside it
@@ -878,28 +884,40 @@ WithTheExtension: tax, paid, to_pay
 - **While they decide** (`asked` in `facts_of`: a joint return is wanted, one of them has said "choose" or "I don't know", or both chose and
   an answer about the choice is missing) `facts.py` names what is asked about the choice, and of everything else only what the return has
   with the choice and without it (`_either_way`). No list of codes: both returns are looked at, and what only one of them would
-  ask or refuse is not known yet. Where nobody has said anything, the return without the choice stands as it is; only when
+  ask or refuse is not known yet. That holds without a filing status too, because the status comes with the decision. When every way is
+  refused, and not for the same reason, `neither_way_covered` says that none leads to a finished return. "I don't know" to
+  `earlier_joint_choice` holds back only the return by the choice. Where nobody has said anything, the return without the choice stands as it is; only when
   something refuses it that the joint return would take is the decision asked for instead. One "do not choose", or separate returns as
   the filing status, settles it, whatever the other one says. The table of every state is `test_joint_choice_states.py`.
 - Refused on the return by choice: `treaty_residence_abroad_not_covered`, `foreign_tax_on_pay_not_covered {person}` (Forms 1116 and
   2555 are not here), `other_foreign_income_not_covered {person}`, `investment_tax_of_each_not_covered {people}`.
 - **Net investment income tax**: the choice does not reach it. Each spouse counts alone with $125,000, and half of a joint account
   is a reading, not a text. `investment_tax_together` is the second election on Form 8960, and is asked only when the tax
-  differs, and for a new (g) only if one of them alone owes it (26 CFR 1.1411-2(a)(2)(iii)(B)(2)). An amount of one spouse has the op `own_share`. Notes: `investment_tax_each_alone {person}`,
+  differs. With (g) it belongs to "the first taxable year ... in which the United States taxpayer is subject to tax under section
+  1411" (26 CFR 1.1411-2(a)(2)(iii)(B)(2)) and has no effect in another ((B)(3)). So first, for a choice in force,
+  `investment_tax_together_before` (yes: it goes on, and nothing more is asked); then, where one of them alone owes the tax,
+  `investment_tax_owed_before` (yes: the note `investment_tax_election_too_late`, and no offer); only then the election itself. (h) has
+  no such condition ((B)(iv)(B)). On a separate return of a nonresident under a (g) in force that would owe the tax as a resident,
+  `investment_tax_together_before` is asked too, and yes is refused: `investment_tax_apart_not_covered`. An amount of one spouse has the op `own_share`. Notes: `investment_tax_each_alone {person}`,
   `investment_tax_form_of_each {people}` (each is over the amount, and nothing is filled in), `investment_tax_election_made` for (h),
   `investment_tax_election_goes_on` for (g).
 - Other notes: `foreign_pay_exclusion_not_checked`, `joint_choice_name_not_settled {names}` ((g) with one dual-status spouse: two
   official texts name different people), `spouse_treaty_not_checked`, `fbar_without_accounts_of {person}`: a resident by the choice of
   the couple alone is none "under 26 U.S.C. 7701(b)" (31 CFR 1010.350(b)(2)), so `foreign_accounts_over_10000` leaves out what
-  belongs to that person alone (variants `only_taxpayer`, `only_spouse`).
+  belongs to that person alone (variants `only_taxpayer`, `only_spouse`). Somebody who is a resident by the First-Year Choice reports only
+  accounts held in the period that it covers (76 FR 10234), and the help of the question says so. The joint way has
+  `earlier_choice_not_answered` while nobody has said whether an earlier choice stands in the way, and
+  `first_year_choice_after_the_time {date}` where a First-Year Choice cannot come on a return in time any more.
 - **`compare_choice`** (with `sent=checkup.return_sent(ws)`, as `known_facts` has it) works while a choice is open or in force, also before anybody has decided. `tax` is the total tax of the returns of
   a way, `back` the refunds less what is owed (below zero: to pay). A way with `problems` has neither; a return of it that
   could be worked is still there. Under a choice in force there are three ways, and "without_choice" is the year if the choice were
   revoked, which ends (g) for good; it is there only while it still can be (`choice_can_be_ended_until {date, extended}`). `extension` is the tax "as if you were a nonresident alien for the entire year" (Pub. 519 (2025)
-  p. 11), beside the total payments expected (Form 4868, line 5); null once the return is due. What the couple told together and nobody can divide is `cannot_be_divided {question, person}`.
+  p. 11), beside the total payments expected (Form 4868, line 5); null once the return is due. Every text about it says to pay that tax:
+  the time counts "provided that the individual pays with his or her extension application the amount of tax" (26 CFR
+  301.7701(b)-4(c)(3)(v)(A)). What the couple told together and nobody can divide is `cannot_be_divided {question, person}`.
   A choice made with a return that was sent (`sent.statement`) has "without_choice" only as long as a joint return can in general still
   be changed into separate ones (26 CFR 1.6013-1(a)(1); Pub. 501 (2025) p. 8), with the note `joint_return_can_be_changed_until {date,
-  extended}`: until the due date, or until the extended one where there was more time or nobody has said (`extended` null: there was none).
+  extended}`: until the due date (with a day that the IRS gave for a disaster, as the dates of the checkup have it), or until the extended one, or June 15 for who lived abroad, where there was more time or nobody has said (`extended` null: there was none).
   The notes of a way: `joint_accounts_halved`, `dependents_with_the_taxpayer`, `foreign_pay_taken_as_before_the_move {person}`,
   `extension_payment_left_out {amount}`, `foreign_accounts_left_out {person}` (no Schedule B for them; no tax rests on it) and
   `foreign_accounts_not_divided` (line 7a of Schedule B is the answer of both on each return). Show them. These returns are figures
@@ -1049,7 +1067,11 @@ WithTheExtension: tax, paid, to_pay
   `joint_return_without_statement`: both are asked `joint_choice`, the new figures are those of the way they take, and the draft of
   the joint one names the statement in its explanation. `joint_choice_until` is the last day on which the couple can, in general,
   still make the choice on an amended joint return (26 CFR 1.6013-6(a)(4); Pub. 519 (2025) pp. 12-13; three years from the day
-  the return counts as filed or two from a payment). It is not moved from a weekend, because no text says that it is. Empty while the
+  the return counts as filed or two from a payment). It is not moved from a weekend: 26 CFR 301.7503-1(a) speaks of acts "within a
+  prescribed period" and names a claim for refund, but not this choice, so the earlier day is the safe one. **After a separate return**
+  a joint one is open for three years from the due date only, "without regard to any extension of time" (IRC 6013(b)(2)(A)), so
+  that day is the last one if it is earlier. The claim for the refund of such a return has the same day, for every couple
+  (6013(b)(3)(B)): `refund_claim_joint` stands in place of `refund_claim`, and no later payment adds to it. Empty while the
   day the return was sent is not known. No choice open: `joint_return_of_two_nonresidents` (and nothing is asked),
   `joint_choice_closed` (used, ended, or a death) or `joint_choice_not_settled` (it takes a First-Year Choice that this return
   did not or could not make), with `joint_reasons`. The draft of separate returns is `joint_return_not_open`, never the rule that
@@ -1504,7 +1526,7 @@ explanation of an amendment.
   counts once, and that a difference is one reading alone.
 - `deadlines` `[{code, date, passed, unsure, later: [{why, until}], params, amount_limit, citations}]`. Each says
   `deadline.<code>.passed`, `.unsure` or `.ahead`, and below it what would make it a later day. `filed_on_time`, `fica_claim` and
-  `refund_claim_payment` hang on nothing that can be open, so they are never `unsure`.
+  `refund_claim_payment` and `refund_claim_joint` hang on nothing that can be open, so they are never `unsure`.
 - `not_compared` `[{form, line, code}]`: lines 36 and 38, when the filed return has them. One quiet sentence beside what
   could not be checked; it is not counted there and does not stand in the way of `none_found`.
 - `next` `[{code, params}]` (`NEXT_CODES`): one to four things the person can do now, in this order. While an answer, a day or a
@@ -1862,7 +1884,7 @@ Form W-7 (Rev. December 2024) pp. 5-6.
   - `revoke_choice_by {year, date, extended}` in `dates`, only for a (g) choice in force and only while that day is ahead: either of them can end it
     for the year, and it cannot be made again. The Publication says the due date, the regulation the date with an extension.
   - `joint_choice_by {date, passed}` in `dates`, of an amended return that makes the choice: the last day in general. Not moved from a
-    weekend, because no text says that it is.
+    weekend, and after a separate return never later than three years from the due date: see `joint_choice_until`.
   - `amend_later_years {year}` in `mail`, of the same: a return that one of them has sent for a year after `year` has to be
     amended too. Only once there can be one.
 
@@ -1873,7 +1895,7 @@ Nothing is picked before the couple says it, no way is recommended and no figure
 the results of a checkup; its words are `i18n/*/joint-choice.ts`.
 
 - `conclusion.joint` (`GET /interview`): null for whoever is not married or needs no choice, else `{state: "not_settled" | "not_open" |
-  "open" | "in_force", made: the return that was sent had the statement, so it is told and not offered, options: [{section, first_year_choices, names, met, day}], reasons: [code], earlier: whether an earlier choice still holds is asked first,
+  "open" | "in_force", made: the return that was sent had the statement, so it is told and not offered, statement_open: a joint return was sent and nobody has said whether it had the statement, so the section asks that alone (`ways` is empty, and there are no cards), extend_by: the last day for Form 4868 or null, options: [{section, first_year_choices, names, met, day}], reasons: [code], earlier: whether an earlier choice still holds is asked first,
   family_alone: [person]}`. A couple to whom it is not open reads
   the `reasons`, as `joint.reason.<code>`.
 - `JointChoiceView`: `{revision, year, joint, answers: {taxpayer, spouse}, question, option, ways: [{way, back, still, amounts, returns: [{person,

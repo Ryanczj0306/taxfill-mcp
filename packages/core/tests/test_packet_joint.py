@@ -10,7 +10,7 @@ from joint_cases import load, quietly, settle
 from pypdf import PdfReader
 from test_filing_steps import OF_A_CHOICE as STEPS_OF_A_CHOICE
 from test_filing_steps import VALUES_OF_A_CHOICE
-from test_joint_choice import was_sent
+from test_joint_choice import apart, was_sent
 from test_packet import (  # noqa: F401
     OF_A_CHOICE,
     _read_the_law_once,
@@ -59,14 +59,22 @@ SCHEDULES = {"jc04": ["sched_8812"], "jc05": ["sched_2", "sched_b", "f8959"], "j
 class Couple:
     """One case on its way to paper. ``today`` moves the day on which the program is used."""
 
-    def __init__(self, id_, root, today=None, choose=True):
+    def __init__(self, id_, root, today=None, choose=True, separate=None):
+        """``separate``: the taxpayer has sent a return alone, {sent_on, and what else its history has}."""
         case, self.id, self.more, self.history, self.given = load(id_), id_, {}, None, None
         self.year = case["facts"]["tax_year"]
         self.today = today or (LATE if self.year == 2025 else date(2026, 12, 24))
         self.goal = "estimate" if self.year == 2026 else "file"
         # Whoever has sent a joint return has a number.
         self.number = id_ in AMENDED or not case["facts"]["people"][1]["ssn"].startswith("none")
-        if id_ in AMENDED or not choose:
+        if separate:
+            self.goal, self.number = "amend", False
+            self.ws, self.given, filed, self.history = apart(root, id_=id_, today=self.today, **separate)
+            result = checkup(filed, self.given, self.history, today=self.today)
+            draft = amendment_draft(result, filed, self.history)
+            assert draft.missing == []
+            self.facts, self.done, self.more = self.given.facts, result.computed, {"amendment": draft, "filed": filed}
+        elif id_ in AMENDED or not choose:
             self.goal = "amend" if choose else "compare"  # nobody drafts separate returns out of a joint one
             self.ws, self.given, filed, self.history = was_sent(id_, root, False, choose, today=self.today)
             result = checkup(filed, self.given, self.history, today=self.today)
@@ -160,6 +168,8 @@ def test_every_code_of_a_choice_comes_up(couple, tmp_path):
                         name = f"{step.code}.{name}" if f"{step.code}.{name}" in values else name
                         if name in values:
                             values[name] |= set(value if isinstance(value, list) else [value])
+    separate = couple("jc01", separate={"sent_on": "2026-04-10"})
+    steps |= by_code(separate.steps(separate.answered())).keys()
     assert seen >= OF_A_CHOICE and steps >= STEPS_OF_A_CHOICE
     assert all(values[name] >= known for name, known in VALUES_OF_A_CHOICE.items())
 
@@ -396,6 +406,19 @@ def test_the_statement_that_a_sent_return_lacked(couple):
     assert found["joint_choice_by"] == {"date": "2029-04-15", "passed": False}
     assert "amend_later_years" not in found
     assert by_code(this.steps(packet, today=date(2027, 3, 1)))["amend_later_years"] == {"year": 2025}
+
+
+@pytest.mark.parametrize("today, separate", [
+    (LATE, {"sent_on": "2026-10-10", "extended": True}),
+    (date(2028, 1, 10), {"sent_on": "2026-04-10", "payments": [{"kind": "after_filing", "amount": "100", "paid_on": "2027-12-01"}]})])
+def test_the_last_day_for_a_joint_return_after_a_separate_one(today, separate, couple):
+    """IRC 6013(b)(2)(A): three years from the due date, and neither an extension nor a later payment adds to them."""
+    this = couple("jc01", today, separate=separate)
+    found = by_code(this.steps(this.answered()))
+    assert found["joint_choice_by"] == {"date": "2029-04-15", "passed": False}
+    assert found["refund_claim_joint"] == {
+        "date": "2029-04-15", "passed": False, "unsure": False, "later": [], "counted_from": "2026-04-15"}
+    assert not {"refund_claim", "refund_claim_payment"} & found.keys()
 
 
 def test_a_couple_without_the_choice(couple, tmp_path):

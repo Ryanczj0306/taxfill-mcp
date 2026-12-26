@@ -225,7 +225,7 @@ test("the W-2 is the first paper to look for, whoever it is", () => {
 
 /** Two residents at the end of the year, one of them only since July. */
 const joint: JointChoice = {
-  state: "open", reasons: [], earlier: false, made: false, family_alone: [],
+  state: "open", reasons: [], earlier: false, made: false, statement_open: false, extend_by: "2026-04-15", family_alone: [],
   options: [{ section: "h", first_year_choices: [], names: ["taxpayer"], met: true, day: null }],
 };
 const dual = {

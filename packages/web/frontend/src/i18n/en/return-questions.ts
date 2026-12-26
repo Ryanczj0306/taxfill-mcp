@@ -601,11 +601,11 @@ export const returnQuestions = {
   "q.foreign_accounts_over_10000.prompt.only_spouse":
     "Did the accounts of your spouse outside the US, with those you share, ever hold more than $10,000 together during {year}?",
   "q.foreign_accounts_over_10000.help":
-    "Add the highest balance of each account in the year, changed into US dollars. Include accounts you can only sign for.",
+    "Add the highest balance of each account in the year, changed into US dollars. Include accounts you can only sign for. If you are a tax resident only by the First-Year Choice, count only accounts held in the part of the year that the choice covers.",
   "q.foreign_accounts_over_10000.help.only_taxpayer":
-    "Add the highest balance of each account in the year, changed into US dollars. Include accounts you can only sign for. Leave out accounts that belong to your spouse alone: your spouse would be a resident only by the joint return by choice, and that does not count for this report.",
+    "Add the highest balance of each account in the year, changed into US dollars. Include accounts you can only sign for. Leave out accounts that belong to your spouse alone: your spouse would be a resident only by the joint return by choice, and that does not count for this report. If you are a tax resident only by the First-Year Choice, count only accounts held in the part of the year that the choice covers.",
   "q.foreign_accounts_over_10000.help.only_spouse":
-    "Add the highest balance of each account in the year, changed into US dollars. Include accounts your spouse can only sign for. Leave out accounts that belong to you alone: you would be a resident only by the joint return by choice, and that does not count for this report.",
+    "Add the highest balance of each account in the year, changed into US dollars. Include accounts your spouse can only sign for. Leave out accounts that belong to you alone: you would be a resident only by the joint return by choice, and that does not count for this report. If your spouse is a tax resident only by the First-Year Choice, count only accounts held in the part of the year that the choice covers.",
   "q.foreign_accounts_over_10000.why":
     "If so, a separate report called FBAR (FinCEN Form 114) is due. It is not a tax and does not go to the IRS with the return.",
   "q.foreign_trust.name": "Foreign trust",
@@ -1041,8 +1041,22 @@ export const returnQuestions = {
   "q.investment_tax_together.name": "The second choice, for investment income",
   "q.investment_tax_together.prompt": "Do you both also choose to be taken together as residents for the Net investment income tax?",
   "q.investment_tax_together.help":
-    "The joint return by choice does not reach this tax. A second choice on Form 8960 does. With it, the investment income of both counts together, with a limit of $250,000. Without it, each of you is counted alone, with $125,000, and nobody is counted for a time as a nonresident. If the choice of the joint return goes on in later years, so does this one. If you made it in an earlier year and the first choice still holds, answer yes.",
+    "The joint return by choice does not reach this tax. A second choice on Form 8960 does. With it, the investment income of both counts together, with a limit of $250,000. Without it, each of you is counted alone, with $125,000, and nobody is counted for a time as a nonresident. If the choice of the joint return goes on in later years, so does this one.",
   "q.investment_tax_together.why": "By your amounts it changes the tax. It is your choice, and TaxFill does not make it for you.",
+  "q.investment_tax_together_before.name": "The second choice in an earlier year",
+  "q.investment_tax_together_before.prompt":
+    "When you chose the joint return in an earlier year, did you both also choose to be taken together as residents for the Net investment income tax?",
+  "q.investment_tax_together_before.help":
+    "Look at Form 8960 of the earlier returns. With this choice, the box “Section 6013(g) election” at the top is checked. If there was no Form 8960, the answer is no.",
+  "q.investment_tax_together_before.why":
+    "That choice goes on as long as the first one holds, and it changes the tax.",
+  "q.investment_tax_owed_before.name": "This tax in an earlier year",
+  "q.investment_tax_owed_before.prompt":
+    "Before {year}, did the one of you who is a US citizen or tax resident already come under the Net investment income tax in any year?",
+  "q.investment_tax_owed_before.help":
+    "Count that person alone, from 2014 on. Look at Schedule 2 and Form 8960 of the earlier returns. The tax applies to someone with investment income and a high total income: over $200,000 when single, over $125,000 when married and counted alone.",
+  "q.investment_tax_owed_before.why":
+    "There is a second choice, to be taken together for this tax. By the rules it can be made only for the first year in which that person comes under it.",
   "q.country_of_citizenship.name": "Country of citizenship",
   "q.country_of_citizenship.prompt": "Which country is your spouse a citizen of?",
   "q.country_of_citizenship.why": "The figures for a return of your spouse alone can depend on it.",

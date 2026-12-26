@@ -16,7 +16,8 @@ const ROWS = ["income", "adjusted", "deductions", "taxable", "total_tax", "payme
 const MAIN = ["f1040", "f1040nr"];
 /** What the joint figures leave out or rest on, beside the notes of each way. */
 const SAID = ["foreign_pay_exclusion_not_checked", "spouse_treaty_not_checked", "treaty_not_claimed", "fbar_without_accounts_of", "credits_need_a_tax_number",
-  "investment_tax_each_alone", "investment_tax_form_of_each", "investment_tax_election_made", "investment_tax_election_goes_on"];
+  "investment_tax_each_alone", "investment_tax_form_of_each", "investment_tax_election_made", "investment_tax_election_goes_on",
+  "investment_tax_election_too_late"];
 
 const TITLE = { open: "joint.title", in_force: "joint.in_force.title", not_open: "joint.not_open.title", not_settled: "joint.not_settled.title" } as const;
 export const jointTitle = (t: T, { state }: JointChoice) => t(TITLE[state]);
@@ -55,6 +56,7 @@ function Told({ joint, year }: { joint: JointChoice; year: number }) {
         <Meaning items={[t("joint.means.income"), t("joint.means.treaty"), t("joint.in_force.ends"), t("joint.means.payroll")]} />
       </div>
     );
+  if (joint.statement_open) return <p className="max-w-[42rem]">{t("joint.statement_open", params)}</p>;
   const { options, made } = joint;
   const way = ({ section, first_year_choices: makers }: JointOption) =>
     sentences([...(makers.length > 0 ? [t(`joint.first.${makers.length > 1 ? "both" : makers[0]!}`)] : []), t(`joint.way.${section}`, params)]);
@@ -75,7 +77,8 @@ function Told({ joint, year }: { joint: JointChoice; year: number }) {
         <p>
           {sentences([
             ...days.map((day) => (day ? t("joint.wait.day", { day: formatDate(day, locale) }) : t("joint.wait.open", params))),
-            t("joint.wait.extension"),
+            ...(joint.extend_by ? [t("joint.wait.extension")] : []),
+            t("joint.wait.not_before"),
           ])}
         </p>
       )}
@@ -123,7 +126,8 @@ export function JointSection({ id, words, interview }: { id: string; words: Word
     <Section id="joint-choice" title={jointTitle(t, view.joint)}>
       <JointText joint={view.joint} year={view.year} />
       {view.joint.earlier && <GoLink go={words.questionLink("taxpayer.earlier_joint_choice")} />}
-      {view.joint.state === "open" && !view.joint.made && <Answers words={words} view={view} />}
+      {view.joint.statement_open && <GoLink go={words.link("history")} />}
+      {view.joint.state === "open" && !view.joint.made && !view.joint.statement_open && <Answers words={words} view={view} />}
       {/* One way alone is the return itself, and the page has its figures already. */}
       {view.ways.length > 1 && <Comparison words={words} view={view} inForce={view.joint.state === "in_force"} />}
     </Section>

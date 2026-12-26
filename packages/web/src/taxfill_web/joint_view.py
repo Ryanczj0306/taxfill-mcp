@@ -2,6 +2,7 @@
 the returns with the choice and without it beside each other. Nothing is chosen here, and no way is called better."""
 from __future__ import annotations
 
+from datetime import date
 from typing import Any, get_args
 
 from taxfill_core.compute.joint_choice import CHOOSE, Sent
@@ -33,7 +34,7 @@ def _way(way: Way, still: int | None) -> dict[str, Any]:
         "problems": [problem(p) for p in way.problems], "notes": [_said(n) for n in way.notes]}
 
 
-def joint_choice(joint: JointChoice | None, found: ChoiceComparison | None, asked: ReturnQuestions, year: int, *,
+def joint_choice(joint: JointChoice | None, found: ChoiceComparison | None, asked: ReturnQuestions, year: int, today: date, *,
                  sent: Sent | None = None, still: list[int | None] | None = None) -> dict[str, Any]:
     """``JointChoiceView``. ``question``: where the couple decides now. The filing status comes first: without the wish for a
     joint return nobody is asked for the choice. ``sent``: the return that was sent, if one was."""
@@ -42,7 +43,7 @@ def joint_choice(joint: JointChoice | None, found: ChoiceComparison | None, aske
     keys = [f"{p}.{CHOOSE}" for p, q in said.items() if q is not None and q.state != "answered"] + [
         key for key in (f"taxpayer.{CHOOSE}", f"spouse.{CHOOSE}", "taxpayer.filing_status") if key in questions]
     return {
-        "revision": asked.revision, "year": year, "joint": joint_view(joint, sent),
+        "revision": asked.revision, "year": year, "joint": joint_view(joint, sent, year, today),
         "answers": {p: None if q is None else q.value or ("unknown" if q.state == "unknown" else None) for p, q in said.items()},
         "question": keys[0] if keys else None,
         "option": None if found is None or found.option is None else found.option.model_dump(mode="json"),

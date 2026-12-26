@@ -387,7 +387,7 @@ export const exporting = {
   "paper_step.wait_to_send":
     "Do not send this return before {day}. With a First-Year Choice it has to wait until the day test for {next} is met: {people}. The day holds if the stay in the US goes on without a break until then.",
   "paper_step.ask_for_more_time":
-    "Until then, ask for more time with Form 4868 by {by}, including that day. The return is then due on {until}. The tax itself is still due on {by}.",
+    "Until then, ask for more time with Form 4868 by {by}, including that day. The return is then due on {until}. The tax itself is still due on {by}. Pay the tax that Form 4868 shows with it: the First-Year Choice can depend on that payment.",
   "paper_step.pay_estimated_tax":
     "By this estimate, {amount} will still be owed. You can pay all or part of it ahead, as estimated tax, until {by}. A penalty for paying too little tax during {year} is possible, and it gets smaller the earlier you pay.",
   "paper_step.wait_for_documents": "The papers themselves. This is the last day on which each of them has to be sent to you:",
@@ -411,6 +411,8 @@ export const exporting = {
   "paper_step.abroad_extension":
     "If you are a US citizen or tax resident and lived and worked outside the US and Puerto Rico on the due date: by {date}, including that day, with a statement in the envelope. Interest runs all the same. With Form 4868, asked for by then: {extended}.",
   "paper_step.refund_claim": "The last day to ask for this refund: {date}, including that day. It is counted from {counted_from}.",
+  "paper_step.refund_claim_joint":
+    "The last day to ask for this refund with a joint return in place of the separate one: {date}, including that day. It is counted from {counted_from}, the day the return was due, without any extension.",
   "paper_step.refund_claim_prepaid": "Tax that was withheld or paid ahead can come back only if you ask by {date}, including that day.",
   "paper_step.refund_claim_payment":
     "After that and until {date}, including that day, at most {amount} can come back: what you paid on {counted_from}.",

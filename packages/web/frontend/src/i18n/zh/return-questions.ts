@@ -515,9 +515,9 @@ export const returnQuestions: Record<keyof typeof english, string> = {
   "q.foreign_accounts_over_10000.prompt": "{year} 年里，你在美国以外的所有账户加起来，有没有哪一天超过 1 万美元？",
   "q.foreign_accounts_over_10000.prompt.only_taxpayer": "{year} 年里，你自己的和你们共有的美国以外账户加起来，有没有哪一天超过 1 万美元？",
   "q.foreign_accounts_over_10000.prompt.only_spouse": "{year} 年里，你配偶自己的和你们共有的美国以外账户加起来，有没有哪一天超过 1 万美元？",
-  "q.foreign_accounts_over_10000.help": "把每个账户这一年的最高余额换算成美元再相加。你只有签字权的账户也要算。",
-  "q.foreign_accounts_over_10000.help.only_taxpayer": "把每个账户这一年的最高余额换算成美元再相加。你只有签字权的账户也要算。只属于配偶的账户不要算：配偶只是因为选择合报才算税务居民，这在这份报告上不算数。",
-  "q.foreign_accounts_over_10000.help.only_spouse": "把每个账户这一年的最高余额换算成美元再相加。你配偶只有签字权的账户也要算。只属于你自己的账户不要算：你只是因为选择合报才算税务居民，这在这份报告上不算数。",
+  "q.foreign_accounts_over_10000.help": "把每个账户这一年的最高余额换算成美元再相加。你只有签字权的账户也要算。如果你只是因为“首年选择”（First-Year Choice）才算税务居民，就只算在这个选择管到的那段时间里持有的账户。",
+  "q.foreign_accounts_over_10000.help.only_taxpayer": "把每个账户这一年的最高余额换算成美元再相加。你只有签字权的账户也要算。只属于配偶的账户不要算：配偶只是因为选择合报才算税务居民，这在这份报告上不算数。如果你只是因为“首年选择”（First-Year Choice）才算税务居民，就只算在这个选择管到的那段时间里持有的账户。",
+  "q.foreign_accounts_over_10000.help.only_spouse": "把每个账户这一年的最高余额换算成美元再相加。你配偶只有签字权的账户也要算。只属于你自己的账户不要算：你只是因为选择合报才算税务居民，这在这份报告上不算数。如果你的配偶只是因为“首年选择”（First-Year Choice）才算税务居民，就只算在这个选择管到的那段时间里持有的账户。",
   "q.foreign_accounts_over_10000.why":
     "如果超过，就要另外提交一份海外账户报告，叫 FBAR（FinCEN Form 114）。它不是税，也不和报税表一起交。",
   "q.foreign_trust.name": "国外信托",
@@ -887,8 +887,19 @@ export const returnQuestions: Record<keyof typeof english, string> = {
   "q.investment_tax_together.name": "投资收入的第二项选择",
   "q.investment_tax_together.prompt": "在净投资收入税（Net investment income tax）上，你们要不要也选择两个人合在一起、都按税务居民处理？",
   "q.investment_tax_together.help":
-    "合报的选择管不到这项税，要在 Form 8960 上另作一项选择。选了，两个人的投资收入合在一起算，界限是 25 万美元。不选，就各算各的，界限是 12.5 万美元，而且非税务居民的那段时间不用交这项税。如果合报的选择在以后的年度继续有效，这一项也继续有效。如果以前已经作过这一项，而合报的选择仍然有效，请回答“是”。",
+    "合报的选择管不到这项税，要在 Form 8960 上另作一项选择。选了，两个人的投资收入合在一起算，界限是 25 万美元。不选，就各算各的，界限是 12.5 万美元，而且非税务居民的那段时间不用交这项税。如果合报的选择在以后的年度继续有效，这一项也继续有效。",
   "q.investment_tax_together.why": "按你们的金额，它会改变税额。这由你们自己决定，TaxFill 不替你们选。",
+  "q.investment_tax_together_before.name": "以前作过的第二项选择",
+  "q.investment_tax_together_before.prompt": "以前选择合报以后，你们有没有在净投资收入税（Net investment income tax）上也选择两个人合在一起、都按税务居民处理？",
+  "q.investment_tax_together_before.help":
+    "请看以前报税表里的 Form 8960。作过这项选择的话，表格上方的“Section 6013(g) election”方框是勾上的。如果没有 Form 8960，就回答“没有”。",
+  "q.investment_tax_together_before.why": "只要合报的选择仍然有效，这一项也继续有效，而它会改变税额。",
+  "q.investment_tax_owed_before.name": "以前年度的这项税",
+  "q.investment_tax_owed_before.prompt":
+    "在 {year} 年以前，你们当中是美国公民或税务居民的那一位，有没有哪一年已经需要交净投资收入税（Net investment income tax）？",
+  "q.investment_tax_owed_before.help":
+    "只看那一位自己，从 2014 年算起。请看以前报税表里的 Schedule 2 和 Form 8960。有投资收入、总收入又较高的人才需要交这项税：单身超过 20 万美元，已婚而单独计算超过 12.5 万美元。",
+  "q.investment_tax_owed_before.why": "这项税另有一项选择，可以两个人合在一起算。按规定，只能在那一位第一次需要交这项税的年度作。",
   "q.country_of_citizenship.name": "国籍",
   "q.country_of_citizenship.prompt": "你的配偶是哪个国家的公民？",
   "q.country_of_citizenship.why": "你的配偶单独报税时，数字可能和国籍有关。",

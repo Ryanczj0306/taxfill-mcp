@@ -203,8 +203,7 @@ export const results: Record<keyof typeof en, string> = {
   "amendment.open.failed": "这几行没能保存",
   "amendment.still_open.first_year_choice_not_recorded":
     "还有一个问题没有确定：你的报税表有没有作“首年选择”（First-Year Choice）？如果作了，这份草稿就不适用。",
-  "amendment.still_open.first_year_choice_day_unknown":
-    "还缺一个日期，它决定你的“首年选择”（First-Year Choice）算不算数。如果不算数，这份草稿就不适用。",
+  "amendment.still_open.first_year_choice_day_unknown": "还缺一个日期，它决定“首年选择”（First-Year Choice）算不算数。如果不算数，这份草稿就不适用。",
   "amendment.still_open.treaty_not_claimed":
     "还有一个问题没有确定：你要不要申请税收协定。这份草稿没有用协定，申请的话金额会变。",
   "amendment.steps": "如果决定更正，按这个顺序",
@@ -245,8 +244,8 @@ export const results: Record<keyof typeof en, string> = {
   "head.joint_return_of_two_nonresidents": "你们是合报的。按你的回答，你们两位当时一般不能合报。",
   "head.joint_return_without_statement": "你们的合报需要附上双方签名的声明，而你说当时没有附。",
   "head.first_year_choice_not_recorded": "只有作过“首年选择”（First-Year Choice），用 Form 1040 才说得通。这一点还没有确定。",
-  "head.first_year_choice_day_unknown": "对比过的各行一致。你的“首年选择”（First-Year Choice）算不算数，还要看一个没有填的日期。",
-  "head.first_year_choice_day_needed": "你的“首年选择”（First-Year Choice）算不算数，还要看一个没有填的日期。没有它，就没有可以对比的数字。",
+  "head.first_year_choice_day_unknown": "对比过的各行一致。“首年选择”（First-Year Choice）算不算数，还要看一个没有填的日期。",
+  "head.first_year_choice_day_needed": "“首年选择”（First-Year Choice）算不算数，还要看一个没有填的日期。没有它，就没有可以对比的数字。",
   "head.married_filed_single": "你的报税表上写的是单身（Single）。按你的回答，12 月 31 日那天你已经结婚。",
   "head.filing_status_differs": "你的报税表用的报税身份是“{filed}”。按你的回答，应该是“{expected}”。",
   "head.amounts": "{line}：报税表上是 {was}，重新计算是 {now}。",

@@ -18,7 +18,7 @@ from datetime import date, timedelta
 from types import SimpleNamespace
 from typing import Any
 
-from taxfill_core import dual_status, residency, residency_profile
+from taxfill_core import calc, dual_status, residency, residency_profile
 from taxfill_core.compute import joint_choice, residence
 from taxfill_core.compute.engine import law
 from taxfill_core.compute.models import JointChoice, Residency
@@ -556,16 +556,19 @@ def _dual_limits(profile: Profile, year: int, result: residency.ClassificationRe
     return {"tax_year": dual_status.YEAR, "within": scope.in_scope, "outside": outside, "inputs_open": len(scope.pending)}
 
 
-def joint_view(joint: JointChoice | None, sent: joint_choice.Sent | None) -> dict[str, Any] | None:
+def joint_view(joint: JointChoice | None, sent: joint_choice.Sent | None, year: int, today: date) -> dict[str, Any] | None:
     """The joint return by choice (IRC 6013(g), (h)) as the pages show it. None: not married for the year, or both are residents all
     year. ``earlier``: whether a choice of an earlier year still holds is asked first. ``made``: they made it with the return that was
-    sent, whose statement both signed, so nobody offers it to them."""
+    sent, whose statement both signed, so nobody offers it to them. ``statement_open``: whether that return had the statement is not
+    known, and nothing else is said before. ``extend_by``: the last day for Form 4868, None once it is over."""
     if joint is None or joint.state == "not_needed":
         return None
     return {**joint.model_dump(mode="json", include={"state", "options", "reasons"}),
             "family_alone": [s.person for s in joint.sides if s.family_alone],
             "earlier": any(p.params.get("question") == joint_choice.EARLIER for p in joint.problems),
-            "made": joint.state == "open" and sent is not None and bool(sent.statement)}
+            "made": joint.state == "open" and sent is not None and bool(sent.statement),
+            "statement_open": joint.state == "open" and sent is not None and sent.statement_open,
+            "extend_by": due.isoformat() if today <= (due := calc._return_due_date(year)[0]) else None}
 
 
 def _joint(f: Facts, profile: Profile) -> JointChoice | None:
@@ -596,7 +599,7 @@ def household_conclusion(f: Facts, profile: Profile) -> tuple[dict[str, Any], di
             shown = chosen
     spouse = found.get("spouse")
     return {**shown.shown(), "spouse": spouse.shown() if spouse is not None else None,
-            "joint": joint_view(_joint(f, profile), f.sent) if spouse is not None else None,
+            "joint": joint_view(_joint(f, profile), f.sent, f.year, f.today) if spouse is not None else None,
             "form_8843": _form_8843(f.year, [person for person, own in found.items() if _days_left_out(own, f.year)])}, found
 
 

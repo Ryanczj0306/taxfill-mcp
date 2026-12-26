@@ -22,7 +22,8 @@ _SUB = {"F-1": "student", "F-2": "dependent", "H-1B": "employment", "H-4": "depe
 QUIET = {**ORDINARY, "blind": False, "foreign_pay": 0, "foreign_pay_taxed": False, "other_foreign_income": False,
          "treaty_residence_abroad": False, "foreign_account_income": False, "foreign_accounts_over_10000": False,
          "has_itin_or_atin": True, "lived_with_you": True, "can_be_claimed": True, "lived_with_you_in_us": True, "unlisted_child": False,
-         "first_year_choice": "do_not_make", "separated_from_spouse": False, "apart_last_six_months": False, "investment_tax_together": False}
+         "first_year_choice": "do_not_make", "separated_from_spouse": False, "apart_last_six_months": False, "investment_tax_together": False,
+         "investment_tax_together_before": False, "investment_tax_owed_before": False}
 # Said in another place of the case, or already by the documents and the visas. None: whatever it says.
 _ELSEWHERE = {
     "digital_assets": False, "green_card": False, "itemize": None, "spouse_itemizes_separately": False,

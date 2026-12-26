@@ -455,12 +455,14 @@ def each_alone(w: Work) -> int:
         alone[p] = own, calc.niit(own["1"] + own["2"] + own["5a"], own["13"], SEPARATE, w.year)
     due = [p for p, (_, done) in alone.items() if done.niit]
     together = calc.niit(total, s.amount(f, "11a"), w.status, w.year) if w.joint else None
-    # With (g) it is made "for the first taxable year ... in which the United States taxpayer is subject to tax under section 1411 ...
-    # without regard to the effect of the section 6013(g) election", and then goes on: 26 CFR 1.1411-2(a)(2)(iii)(B)(2). Only one of an
-    # earlier year can hold where nobody owes the tax alone.
-    may = bool(due) or choice.section == "h" or choice.in_force
-    if together is not None and may and sum(done.niit for _, done in alone.values()) != together.niit:
-        elected = w.need(joint_choice.TOGETHER)
+    if not w.joint and choice.in_force and choice.own["taxpayer"].status != "resident":
+        own = _own_income(w, "taxpayer")
+        if calc.niit(own["1"] + own["2"] + own["5a"], own["13"], SEPARATE, w.year).niit and w.need(joint_choice.TOGETHER_BEFORE):
+            # With the second election nobody is a nonresident for this tax. Its effect is written for a joint return alone.
+            w.refuse("investment_tax_apart_not_covered")
+            return 0
+    if together is not None and sum(done.niit for _, done in alone.values()) != together.niit:
+        elected = _second_election(w, bool(due))
         if elected:
             w.note("investment_tax_election_goes_on" if choice.section == "g" else "investment_tax_election_made")
             tax = _fill_8960(s, together)
@@ -490,6 +492,27 @@ def each_alone(w: Work) -> int:
     s.put("f8960", "13", own["13"], "document", "own_share", [ref for name in ("1a", "1", "2", "5a") for ref in _own_boxes(w, over[0], name)])
     w.note("investment_tax_each_alone", person=over[0])
     return _finish_8960(s, done)
+
+
+def _second_election(w: Work, due: bool) -> bool | None:
+    """Whether the couple is taken together for this tax. None: something is still asked. ``due``: one of them owes it alone.
+
+    With (g) it is made "for the first taxable year ... in which the United States taxpayer is subject to tax under section 1411 ...
+    without regard to the effect of the section 6013(g) election", and then goes on: 26 CFR 1.1411-2(a)(2)(iii)(B)(2). Made for another
+    year it has "no effect" ((B)(3)). So where nobody owes the tax alone, only one of an earlier year can hold, and where the
+    resident owed it before, none can be made now."""
+    choice = w.facts.by_choice
+    if choice.in_force and (before := w.need(joint_choice.TOGETHER_BEFORE)) is not False:
+        return before
+    if choice.section == "g":
+        if not due:
+            return False
+        if (owed := w.need(joint_choice.OWED_BEFORE)) is None:
+            return None
+        if owed:
+            w.note("investment_tax_election_too_late")
+            return False
+    return w.need(joint_choice.TOGETHER)
 
 
 # By line of Form 8960, and Form 1040 line 1a: where one spouse's own income stands.

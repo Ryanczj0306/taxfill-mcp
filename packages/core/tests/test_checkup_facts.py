@@ -23,11 +23,11 @@ from test_compute_household import ALONE, APART, SEVERAL, answered, head_beside_
 
 from hand_cases import TODAY
 from taxfill_core import residency
-from taxfill_core.checkup import CheckupFacts, FicaPart, FilingHistory, Period, TaxPayment, amendment_draft, checkup_facts
+from taxfill_core.checkup import CheckupFacts, FicaPart, FilingHistory, Period, TaxPayment, amendment_draft, checkup, checkup_facts
 from taxfill_core.compute.models import Problem
 from taxfill_core.compute_return import Residency, compute_return, likely_lines
 from taxfill_core.entered_documents import create_document
-from taxfill_core.filed_return import save_filed_return, save_history
+from taxfill_core.filed_return import as_filed, load_filed_return, save_filed_return, save_history
 from taxfill_core.read_return import KEY_LINES
 from taxfill_core.return_answers import return_questions, save_return_answer
 from taxfill_core.workspace import Workspace, WorkspaceConflictError
@@ -215,6 +215,30 @@ def test_a_choice_sent_too_early_leaves_a_nonresident_and_the_figures_too():
         assert money(found) == (16128, 15200, -1353) and "first_year_choice_available" not in notes(found)
     # Days keep nobody here from the choice, so none are named.
     assert found.form_check.choice_closed is None
+
+
+@pytest.mark.parametrize("today", [date(2026, 12, 30), date(2026, 12, 31), date(2027, 1, 1), date(2028, 2, 1)])
+@pytest.mark.parametrize("sent_on, made, conditions", [
+    ("2026-04-10", "too_early", ["first_year_choice_too_early"]), ("2026-06-02", "made", [])])
+def test_a_first_year_choice_sent_too_early_stays_so_after_the_year(today, sent_on, made, conditions, tmp_path):
+    # F-1 until September 30, 2025, then H-1B: 183 - 92/3 = 153 days of 2026 are needed, June 2. On December 31 that year is over and
+    # its days are a total like any other, and "until such time as he has satisfied the substantial presence test for the year
+    # following" (26 CFR 301.7701(b)-4(c)(3)(v)(A)) still means June 2.
+    profile, interview = plain()
+    alien(profile, interview, [("F-1", "student", "2021-08-15", "2025-09-30"), ("H-1B", None, "2025-10-01", None)])
+    interview["return_answers"] |= {f"taxpayer.{k}": v for k, v in {
+        "worked_outside_us": False, "first_year_choice": "make", "first_year_choice_last_year": False, "nonresident_period_wages": "0",
+        "nonresident_period_withholding": "0", "nonresident_period_state_tax": "0"}.items()}
+    ws = Workspace.open(tmp_path, 2025)
+    ws.save_answers(profile=profile, interview=interview, expected_revision=None)
+    create_document(ws, kind="W-2", payer="Example Systems", boxes=W2)
+    kept = save_filed_return(ws, {"form": "1040", "filing_status": "single", "lines": {"f1040": {
+        "1a": {"state": "amount", "amount": "68000"}}}}, revision=ws.filed_revision())
+    save_history(ws, {"filed_on": sent_on}, revision=kept.revision, today=today)
+    given, record = checkup_facts(ws, today=today), load_filed_return(ws)
+    form = checkup(as_filed(record.filed, 2025), given, record.history.facts(), today=today).form_check
+    assert given.choice_sent == made and [c for c in form.conditions if c.startswith("first_year")] == conditions
+    assert form.expected == ("1040-NR" if conditions else "1040")
 
 
 def choice_closed(periods, stays, following=0, prior=False):

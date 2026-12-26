@@ -27,14 +27,14 @@ from taxfill_core.compute.models import ByChoice, JointChoice, JointOption, Note
 from taxfill_core.compute.questions import Question
 from taxfill_core.schemas.profile import Profile
 
-__all__ = ["ANSWERS", "CHOOSE", "EARLIER", "QUESTIONS", "REASONS", "TOGETHER", "Sent", "ask", "both_choose", "foreign_pay", "notes",
-           "possible", "settle", "taken", "terms", "turned_down", "with_choice", "without"]
+__all__ = ["ANSWERS", "CHOOSE", "EARLIER", "OWED_BEFORE", "QUESTIONS", "REASONS", "TOGETHER", "TOGETHER_BEFORE", "Sent", "ask", "both_choose",
+           "foreign_pay", "notes", "possible", "settle", "taken", "terms", "turned_down", "with_choice", "without"]
 
 PEOPLE: tuple[Person, ...] = get_args(Person)
 CHOOSE, EARLIER = "joint_choice", "earlier_joint_choice"
 FIRST_YEAR, LAST_YEAR = "first_year_choice", "first_year_choice_last_year"
 FOREIGN_PAY, PAY_TAXED, OTHER_FOREIGN = "foreign_pay", "foreign_pay_taxed", "other_foreign_income"
-TOGETHER = "investment_tax_together"
+TOGETHER, TOGETHER_BEFORE, OWED_BEFORE = "investment_tax_together", "investment_tax_together_before", "investment_tax_owed_before"
 COUNTRY, MORTGAGE = "country_of_citizenship", "mortgage_within_separate_limit"
 _ANSWERS = ("choose", "do_not_choose")
 # Of the two, in any marriage: a choice under (g) that still holds, one that ended, one under (h).
@@ -49,11 +49,13 @@ QUESTIONS = (
     Question(PAY_TAXED, "yes_no", (True, False)),        # another country took or takes tax from it
     Question(OTHER_FOREIGN, "yes_no", (True, False)),    # rent, sales, a pension, a business: whatever no document here shows
     Question(TOGETHER, "yes_no", (True, False)),         # the second election, on Form 8960
+    Question(TOGETHER_BEFORE, "yes_no", (True, False)),  # made in an earlier year of a choice under (g) that is still in force
+    Question(OWED_BEFORE, "yes_no", (True, False)),      # the resident owed that tax alone in an earlier year: then it is too late
     # Of the spouse, for a return of their own beside the joint one (joint_compare.py). The profile has the taxpayer's.
     Question(COUNTRY, "words"),
     Question(MORTGAGE, "yes_no", (True, False)),         # all of the interest would count on a separate return too, with half the limit
 )
-ANSWERS = frozenset({"treaty_residence_abroad", FOREIGN_PAY, PAY_TAXED, OTHER_FOREIGN, TOGETHER})
+ANSWERS = frozenset({"treaty_residence_abroad", FOREIGN_PAY, PAY_TAXED, OTHER_FOREIGN, TOGETHER, TOGETHER_BEFORE, OWED_BEFORE})
 
 # Why no choice is open. "nobody_a_resident": both were nonresidents on December 31, and no First-Year Choice can change that.
 # "spouse_died": not worked here, which does not say that the couple had none. The last two are about a return that was sent. Whoever
@@ -65,12 +67,27 @@ REASONS = frozenset({"nobody_a_resident", "spouse_died", "choice_ended", "choice
 
 class Sent(NamedTuple):
     """A return that was sent: the main form, the day, whether a joint one had the statement of the choice, and whether there was more
-    time to file. None: not known."""
+    time to file. None: not known. ``joint``: it was a joint one. ``spouse_filed``: beside a separate one the spouse sent one too.
+    ``due`` and ``longer``: its last day without and with Form 4868, where they are not the usual ones."""
 
     form: str
     filed_on: date | None = None
     statement: bool | None = None
     extended: bool | None = None
+    joint: bool | None = None
+    spouse_filed: bool | None = None
+    due: date | None = None
+    longer: date | None = None
+
+    @property
+    def statement_open(self) -> bool:
+        """A joint return, and nobody has said whether both signed the statement of the choice."""
+        return bool(self.joint) and self.statement is None
+
+    def last_days(self, year: int) -> tuple[date, date | None]:
+        """The day the return was due, and the one with more time, with Form 4868 or for a stay abroad. None: there was no more."""
+        due, longer, *_ = calc._return_due_date(year)
+        return self.due or due, self.longer or (None if self.extended is False else longer)
 
 
 # ── which choice is open ─────────────────────────────────────────────────────
@@ -180,11 +197,20 @@ def settle(
     keep([o for o in options if not (o.section == "h" and before in ("h_used", "g_ended_and_h_used"))], "choice_used")
     keep([o for o in options if not any(answers.get(f"{p}.{LAST_YEAR}") for p in o.first_year_choices)], "first_year_choice_closed")
     if sent is not None:
-        # The First-Year Choice is made on the return for the year (IRC 7701(b)(4)(E)). Nobody is told that it can come later.
-        keep([o for o in options if sent.form == "1040" and sent.statement is not False or not o.first_year_choices],
+        # The First-Year Choice is made on the return for the year (IRC 7701(b)(4)(E)). Nobody is told that it can come later. The
+        # separate return of the taxpayer says nothing about the spouse, whose own can still make it until its last day.
+        # What is known about more time is the taxpayer's; the spouse may have had it alone. A return of theirs is not entered here.
+        last = max(calc._return_due_date(year)[1], *(day for day in sent.last_days(year) if day))
+        spouse_can = sent.spouse_filed is not False or today <= last
+        with_it = sent.form == "1040" and sent.statement is not False
+
+        def on_it(o: JointOption) -> list[Side]:
+            return [s for s in sides if s.person in o.first_year_choices and (s.person == "taxpayer" or sent.joint is not False)]
+
+        keep([o for o in options if (with_it or not on_it(o)) and (len(on_it(o)) == len(o.first_year_choices) or spouse_can)],
              "first_year_choice_not_made")
-        keep([o for o in options if not o.first_year_choices or sent.filed_on is None or o.met and (
-            o.day is None or o.day <= sent.filed_on)], "sent_before_the_day")
+        keep([o for o in options if sent.filed_on is None or all(s.first_year.met and (
+            s.first_year.day is None or s.first_year.day <= sent.filed_on) for s in on_it(o))], "sent_before_the_day")
     # "the statement must contain the name and address of the executor, administrator, or other person making the election on behalf
     # of the deceased spouse", who signs it (26 CFR 1.6013-6(a)(4)(ii)): that is not worked here. A choice that was made stands.
     keep([o for o in options if died is None or died > year and sent is not None and sent.statement], "spouse_died")
@@ -272,8 +298,9 @@ def without(facts: ReturnFacts) -> ReturnFacts:
 
 
 def _less(facts: ReturnFacts, gone: set[str]) -> dict[str, Any]:
-    """Also less an "I don't know" to the choice itself: here it is settled or still asked, and no scope reads it."""
-    gone = gone | {f"{p}.{CHOOSE}" for p in PEOPLE if f"{p}.{CHOOSE}" in facts.unknown}
+    """Also less an "I don't know" to the choice itself or to an earlier one: here they are settled or still asked, and no scope reads
+    them."""
+    gone = gone | {*(f"{p}.{CHOOSE}" for p in PEOPLE), f"taxpayer.{EARLIER}"} & set(facts.unknown)
     return {"answers": {k: v for k, v in facts.answers.items() if k not in gone}, "unknown": [k for k in facts.unknown if k not in gone]}
 
 

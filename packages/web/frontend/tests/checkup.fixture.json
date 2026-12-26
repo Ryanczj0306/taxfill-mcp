@@ -84,6 +84,7 @@
    "first_year_choice_made": [],
    "first_year_choice_not_available": [],
    "first_year_choice_waits": [
+    "by",
     "day"
    ],
    "first_year_choice_year_not_covered": [
@@ -110,6 +111,7 @@
     "relation"
    ],
    "investment_income_not_covered": [],
+   "investment_tax_apart_not_covered": [],
    "investment_tax_of_each_not_covered": [
     "people"
    ],
@@ -129,6 +131,7 @@
     "box",
     "document_id"
    ],
+   "neither_way_covered": [],
    "no_investment_income": [],
    "nondividend_over_basis_not_covered": [],
    "other_foreign_income_not_covered": [
@@ -268,6 +271,7 @@
    "dual_status_statement_withholding": [
     "amount"
    ],
+   "earlier_choice_not_answered": [],
    "education_credit_not_open": [],
    "education_credits_income_too_high": [],
    "education_credits_need_a_joint_return": [],
@@ -295,6 +299,9 @@
    ],
    "federal_public_benefit_not_paid": [
     "amount"
+   ],
+   "first_year_choice_after_the_time": [
+    "date"
    ],
    "first_year_choice_available": [],
    "first_year_choice_closed": [],
@@ -333,6 +340,7 @@
    ],
    "investment_tax_election_goes_on": [],
    "investment_tax_election_made": [],
+   "investment_tax_election_too_late": [],
    "investment_tax_form_of_each": [
     "people"
    ],
@@ -809,6 +817,9 @@
     "counted_from"
    ],
    "refund_claim_1099": [],
+   "refund_claim_joint": [
+    "counted_from"
+   ],
    "refund_claim_payment": [
     "counted_from"
    ],
@@ -1643,7 +1654,19 @@
    "stored": true
   },
   {
+   "id": "investment_tax_owed_before",
+   "control": "yes_no",
+   "options": [],
+   "stored": true
+  },
+  {
    "id": "investment_tax_together",
+   "control": "yes_no",
+   "options": [],
+   "stored": true
+  },
+  {
+   "id": "investment_tax_together_before",
    "control": "yes_no",
    "options": [],
    "stored": true

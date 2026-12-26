@@ -300,7 +300,8 @@ def test_resident_married_to_a_nonresident(client):
     assert (shown["spouse"]["status"], shown["spouse"]["definitive"]) == ("nonresident", True)
     assert "never_in_us" in shown["spouse"]["reason_codes"]
     # The IRC 6013(g) choice is described as possible and nothing is recorded.
-    assert shown["joint"] == {"state": "open", "reasons": [], "earlier": False, "made": False, "family_alone": [], "options": [
+    assert shown["joint"] == {"state": "open", "reasons": [], "earlier": False, "made": False, "statement_open": False,
+                              "extend_by": None, "family_alone": [], "options": [
         {"section": "g", "first_year_choices": [], "names": ["spouse"], "met": True, "day": None}]}
     stored = json.loads((client.app.state.library.root / "2025" / "profile.json").read_text(encoding="utf-8"))
     assert stored["residency_facts"]["days_in_us"] and "section_6013_election" not in stored["residency_facts"]

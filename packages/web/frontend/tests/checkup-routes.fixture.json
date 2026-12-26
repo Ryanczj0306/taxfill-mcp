@@ -9308,7 +9308,9 @@
    "reasons": [],
    "family_alone": [],
    "earlier": false,
-   "made": false
+   "made": false,
+   "statement_open": false,
+   "extend_by": "2026-04-15"
   },
   "answers": {
    "taxpayer": null,
@@ -9647,7 +9649,12 @@
      }
     ],
     "problems": [],
-    "notes": []
+    "notes": [
+     {
+      "code": "earlier_choice_not_answered",
+      "params": {}
+     }
+    ]
    },
    {
     "way": "without_choice",
@@ -10026,7 +10033,9 @@
    "reasons": [],
    "family_alone": [],
    "earlier": false,
-   "made": false
+   "made": false,
+   "statement_open": false,
+   "extend_by": "2026-04-15"
   },
   "answers": {
    "taxpayer": null,
@@ -10378,7 +10387,12 @@
      }
     ],
     "problems": [],
-    "notes": []
+    "notes": [
+     {
+      "code": "earlier_choice_not_answered",
+      "params": {}
+     }
+    ]
    },
    {
     "way": "without_choice",
@@ -10692,7 +10706,9 @@
    "reasons": [],
    "family_alone": [],
    "earlier": false,
-   "made": false
+   "made": false,
+   "statement_open": false,
+   "extend_by": "2026-04-15"
   },
   "answers": {
    "taxpayer": null,
@@ -11031,7 +11047,12 @@
      }
     ],
     "problems": [],
-    "notes": []
+    "notes": [
+     {
+      "code": "earlier_choice_not_answered",
+      "params": {}
+     }
+    ]
    },
    {
     "way": "without_choice",
@@ -11376,7 +11397,9 @@
    ],
    "family_alone": [],
    "earlier": false,
-   "made": false
+   "made": false,
+   "statement_open": false,
+   "extend_by": "2026-04-15"
   },
   "answers": {
    "taxpayer": null,
@@ -29987,8 +30010,8 @@
     ]
    },
    {
-    "code": "refund_claim",
-    "date": "2029-04-17",
+    "code": "refund_claim_joint",
+    "date": "2029-04-15",
     "passed": false,
     "unsure": false,
     "later": [],
@@ -29998,8 +30021,8 @@
     "amount_limit": null,
     "citations": [
      {
-      "title": "Instructions for Form 1040-X (Rev. December 2025), When To File, p. 3; IRC 6511(a) and (b)(2), 6513(a) and (b), 7503",
-      "url": "https://www.irs.gov/pub/irs-pdf/i1040x.pdf"
+      "title": "IRC 6013(b)(2)(A): no joint return in place of a separate one \"after the expiration of 3 years from the last date prescribed by law for filing the return for such taxable year (determined without regard to any extension of time granted to either spouse)\"; (b)(3)(B) for the claim",
+      "url": "https://uscode.house.gov/us/usc/t26/s6013/"
      }
     ]
    }

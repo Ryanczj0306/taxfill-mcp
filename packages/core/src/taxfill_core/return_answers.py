@@ -222,7 +222,7 @@ class _Asked:
         # The couple can say it before anybody picks a filing status: two nonresidents of whom one can make the First-Year Choice
         # are offered no joint return without it. A statement that went with the return has said it.
         self.couple = PEOPLE if self.given.joint is not None and self.given.joint.state == "open" and not (
-            filed is not None and filed.statement) else ()
+            filed is not None and (filed.statement or filed.statement_open)) else ()
         self.statuses = list(self.given.open_statuses)  # what is offered as the filing status
         self.claimed = _claims_sent(ws) if sent else frozenset()
         self.joint: Any = {"needs_choice": "joint_return_needs_choice", "not_open": "joint_return_not_open"}.get(joint or "")

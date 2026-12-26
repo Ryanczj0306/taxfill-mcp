@@ -1967,6 +1967,7 @@
   "dependents_with_the_taxpayer",
   "drafts_used",
   "dual_status_paper_only",
+  "earlier_choice_not_answered",
   "education_credit_not_open",
   "education_credits_income_too_high",
   "education_credits_need_a_joint_return",
@@ -1981,6 +1982,7 @@
   "fbar_not_decided",
   "fbar_without_accounts_of",
   "federal_public_benefit_not_paid",
+  "first_year_choice_after_the_time",
   "first_year_choice_available",
   "first_year_choice_closed",
   "flat_local_tax_not_deducted",
@@ -2001,6 +2003,7 @@
   "investment_tax_each_alone",
   "investment_tax_election_goes_on",
   "investment_tax_election_made",
+  "investment_tax_election_too_late",
   "investment_tax_form_of_each",
   "investment_tax_limit_after_living_apart",
   "investment_tax_limit_while_married",
@@ -2336,6 +2339,13 @@
    "counted_from",
    "if_on_time",
    "weekend"
+  ],
+  "refund_claim_joint": [
+   "date",
+   "passed",
+   "unsure",
+   "later",
+   "counted_from"
   ],
   "refund_claim_prepaid": [
    "date",

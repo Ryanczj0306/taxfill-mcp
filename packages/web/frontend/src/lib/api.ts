@@ -116,6 +116,10 @@ export type JointChoice = {
   earlier: boolean;
   /** They made it with the return that was sent: the statement that both signed went with it. */
   made: boolean;
+  /** Whether the joint return that was sent had that statement is not known: it is asked before anything else is said. */
+  statement_open: boolean;
+  /** The last day for Form 4868. Null once it is over. */
+  extend_by: string | null;
   /** Whose days are left out as those of a student's or visitor's family, while the other one was none: that is in doubt. */
   family_alone: Person[];
 };

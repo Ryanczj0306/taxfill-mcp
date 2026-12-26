@@ -34,7 +34,8 @@ MORTGAGE = joint_choice.MORTGAGE
 # Asked once for the couple. The rest of the taxpayer's answers are about the taxpayer.
 _OF_BOTH = frozenset({"community_property_state", "interest_adjustments", "dividend_adjustments", "nondividend_over_basis",
                       "sales_adjustments", "sold_employer_stock", "foreign_trust", "foreign_account_income",
-                      "foreign_accounts_over_10000", "treaty_residence_abroad", MORTGAGE, joint_choice.EARLIER})
+                      "foreign_accounts_over_10000", "treaty_residence_abroad", MORTGAGE, joint_choice.EARLIER,
+                      joint_choice.TOGETHER, joint_choice.TOGETHER_BEFORE, joint_choice.OWED_BEFORE})
 # Asked once for the couple in dollars or as a list, and nobody has said whose they are.
 _TO_DIVIDE = ("other_items", "itemized_amounts", "estimated_tax_paid", "overpayment_applied")
 _WORDS = {"itemizable_items": "itemized_amounts", "estimated_payments": "estimated_tax_paid",
@@ -316,6 +317,8 @@ def compare_choice(ws: Workspace, *, today: date | None = None, sent: joint_choi
     joint = joint_choice.settle(model, interview, year, counted_to(year, today), own, open_, answers, sent)
     if joint is None or joint.state not in ("open", "in_force"):
         return None
+    if joint.state == "open" and sent is not None and sent.statement_open:
+        return ChoiceComparison(joint=joint, ways=[])  # they may have made the choice: that is said first
     files, option = _Files(profile, interview, documents), _way_taken(joint, answers)
     choose: dict[str, Any] = {f"{p}__{joint_choice.CHOOSE}": "choose" for p in _OTHER}
     refuse: dict[str, Any] = {f"{p}__{joint_choice.CHOOSE}": "do_not_choose" for p in _OTHER}
@@ -331,7 +334,12 @@ def compare_choice(ws: Workspace, *, today: date | None = None, sent: joint_choi
     if not found.problems:
         together.returns = [WayReturn(person="both", computed=compute_return(found.facts))]
         _summed(together)
+    if joint.state == "open" and answers.get(f"{ME}.{joint_choice.EARLIER}") is None:
+        together.notes.append(Note(code="earlier_choice_not_answered"))
     ways, (due, extended, *_) = [together], calc._return_due_date(year)
+    if joint.state == "open" and option.first_year_choices and sent is None and max(today, option.day or today) > extended:
+        # Made on a return in time: 26 CFR 301.7701(b)-4(c)(3)(v) and (vi), Pub. 519 (2025) p. 11.
+        together.notes.append(Note(code="first_year_choice_after_the_time", params={"date": extended.isoformat()}))
     if joint.state == "in_force":
         ways.append(_own_returns("separate_by_choice", files, joint, year, today))
         # Effective for a year "if it is filed on or before the last day prescribed by section 6072(a) and 6081(a)": 26 CFR
@@ -342,12 +350,13 @@ def compare_choice(ws: Workspace, *, today: date | None = None, sent: joint_choi
     made = joint.state == "open" and sent is not None and bool(sent.statement)
     # "Separate returns shall not be made by the spouses after the time for filing the return of either has expired": 26 CFR
     # 1.6013-1(a)(1). Pub. 501 (2025) p. 8 has "the due date of the return". Whether there was more time may not be known.
-    if made and today > (due if sent.extended is False else extended):
+    until, longer = sent.last_days(year) if made else (due, extended)
+    if made and today > (longer or until):
         return ChoiceComparison(joint=joint, option=option, ways=ways)
     ways.append(_own_returns("without_choice", files, joint, year, today, **refuse))
     if made:
         ways[-1].notes.insert(0, Note(code="joint_return_can_be_changed_until", params={
-            "date": due.isoformat(), "extended": None if sent.extended is False else extended.isoformat()}))
+            "date": until.isoformat(), "extended": longer and longer.isoformat()}))
     if joint.state == "in_force":
         ways[-1].notes.insert(0, Note(code="choice_can_be_ended_until", params={"date": due.isoformat(), "extended": extended.isoformat()}))
     return ChoiceComparison(joint=joint, option=option, ways=ways, extension=_extension(option, ways[-1]) if today <= due else None)

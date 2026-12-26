@@ -33,7 +33,7 @@ const EXTRA: Record<string, RegExp> = {
   // the sentence of one box of one form, and of a box without a number, as on a pay stub
   // the pay days of a pay stub, behind its note; a day that is not known, and a couple who did not choose
   note: /^pay_days(\.(passed|none))?$|^joint_return_not_(before\.open|open\.declined)$|^joint_return_can_be_changed_until\.date$/,
-  problem: /^(document_box_missing|box_not_readable)\.[^.]+\.\w+$|\.(named|current|ytd)$|^first_year_choice_waits\.open$/,
+  problem: /^(document_box_missing|box_not_readable)\.[^.]+\.\w+$|\.(named|current|ytd)$|^first_year_choice_waits\.(open|late|open_late)$/,
   diff: /^(other|follows\.(unchecked|too)|age_or_blindness\.hint|child_credit_used|(state_tax_limit_reduced|itemized_over_state_tax_limit)\.half|seems)$/,
 };
 
@@ -56,7 +56,7 @@ test.each(Object.keys(codes))("no text of %s is left without a code", (area) => 
 });
 
 /** These days hang on nothing that can be open, so they are over or they are not. */
-const CERTAIN = ["filed_on_time", "fica_claim", "refund_claim_payment"];
+const CERTAIN = ["refund_claim_joint", "filed_on_time", "fica_claim", "refund_claim_payment"];
 test("a date says what is still possible, before it, after it, and while it can still be a later one", () => {
   for (const code of Object.keys(codes.deadline!))
     for (const when of ["passed", "ahead", ...(CERTAIN.includes(code) ? [] : ["unsure"])]) expect(texts).toHaveProperty([`deadline.${code}.${when}`]);

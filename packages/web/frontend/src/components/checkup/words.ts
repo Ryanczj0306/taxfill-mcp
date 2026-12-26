@@ -307,7 +307,8 @@ export function makeWords(t: T, locale: string, { id, year, documents, interview
     // What is not known yet, or has no reason but the couple's own answer, has words of its own.
     const bare = note.code === "joint_return_not_before" && note.params.day === null ? "open"
       : note.code === "joint_return_can_be_changed_until" && note.params.extended === null ? "date"
-      : note.code === "first_year_choice_waits" && note.params.day === null ? "open"
+      : note.code === "first_year_choice_waits" && note.params.day === null ? (note.params.by === null ? "open_late" : "open")
+      : note.code === "first_year_choice_waits" && note.params.by === null ? "late"
       : note.code === "joint_return_not_open" && list(note.params.reasons).length === 0 ? "declined" : undefined;
     if (bare) return fill(keyOr(`${area}.${note.code}.${bare}`, general), note.params);
     // Some boxes of a form have their own sentence.

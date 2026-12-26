@@ -246,9 +246,13 @@ export const checkup = {
   "problem.first_year_choice_not_available":
     "By your days in the US, this return could not make the First-Year Choice. Look at the days again, and at your answer about that choice.",
   "problem.first_year_choice_waits":
-    "It is too early for a return with the First-Year Choice. It can be sent on {day} at the earliest, if the stay in the US goes on without a break up to that day. Until then, Form 4868 keeps the time if it is sent by the due date.",
+    "It is too early for a return with the First-Year Choice. It can be sent on {day} at the earliest, if the stay in the US goes on without a break up to that day. Until then, Form 4868 keeps the time if it is sent by the due date. Pay the tax that it shows with it: the choice can depend on that payment.",
   "problem.first_year_choice_waits.open":
-    "It is too early for a return with the First-Year Choice. It can be sent only after the day test for the following year is met, and that day is not known yet. Until then, Form 4868 keeps the time if it is sent by the due date.",
+    "It is too early for a return with the First-Year Choice. It can be sent only after the day test for the following year is met, and that day is not known yet. Until then, Form 4868 keeps the time if it is sent by the due date. Pay the tax that it shows with it: the choice can depend on that payment.",
+  "problem.first_year_choice_waits.late":
+    "It is too early for a return with the First-Year Choice. It can be sent on {day} at the earliest, if the stay in the US goes on without a break up to that day.",
+  "problem.first_year_choice_waits.open_late":
+    "It is too early for a return with the First-Year Choice. It can be sent only after the day test for the following year is met, and that day is not known yet.",
   "problem.first_year_choice_year_not_covered":
     "TaxFill does not work out a return of your own with the First-Year Choice for {year} yet. That does not mean that the choice is closed to you.",
   "problem.dual_status_not_covered":
@@ -529,6 +533,10 @@ export const checkup = {
     "Your spouse has died, and a joint return by choice would be needed. If a choice of an earlier year was in force, it still holds for the year of the death. Whoever acts for your spouse signs in your spouse’s place. TaxFill does not work out either case. Ask a tax professional.",
   "problem.investment_tax_of_each_not_covered":
     "The Net investment income tax counts each of you alone on this return. By your amounts it is due ({people}), and TaxFill does not work it out for this case.",
+  "problem.neither_way_covered":
+    "TaxFill cannot work out a finished return here either way, neither with the joint return by choice nor without it. The reasons are different for each. That does not mean that you cannot file. A tax professional can help.",
+  "problem.investment_tax_apart_not_covered":
+    "By your answers, the second choice for the Net investment income tax holds. Then that tax counts you as a US resident on a separate return too. TaxFill does not work that out.",
   "note.joint_return_not_before":
     "A return with a First-Year Choice can be sent on {day} at the earliest, if the stay in the US goes on without a break until then.",
   "note.joint_return_not_before.open":
@@ -552,6 +560,10 @@ export const checkup = {
     "You both also chose to be taken together as residents for the Net investment income tax. That choice is made on Form 8960.",
   "note.investment_tax_election_goes_on":
     "You both also chose to be taken together as residents for the Net investment income tax. That choice is made on Form 8960 and goes on in later years.",
+  "note.investment_tax_election_too_late":
+    "The second choice, to be taken together for the Net investment income tax, is not offered here. By the rules it can be made only for the first year in which the spouse who is a US citizen or resident comes under that tax, and by your answers that was an earlier year.",
+  "note.earlier_choice_not_answered":
+    "These figures hold only if no choice of this kind from an earlier year stands in the way. Whether one of you has made one is not known here.",
   "note.joint_accounts_halved": "Each amount on a document in both names is split in half between the two of you.",
   "note.dependents_with_the_taxpayer": "Your dependents are on your own return here, not on your spouse’s.",
   "note.foreign_pay_taken_as_before_the_move":
@@ -560,6 +572,8 @@ export const checkup = {
     "The {amount} paid with the extension is left out here, because nothing says which of you it belongs to.",
   "note.choice_can_be_ended_until":
     "Either of you can end the choice for this year until {date}, including that day. IRS Publication 519 names this day. The regulation speaks of the due date with an extension, which would be {extended}. Once it has ended, neither of you can make it again.",
+  "note.first_year_choice_after_the_time":
+    "In general, the First-Year Choice counts only on a return sent in time, with an extension until {date} at the latest. By your days and today’s date, that is no longer possible. Ask a tax professional before you use this column.",
   "note.joint_return_can_be_changed_until":
     "You have chosen the joint return. In general, it can be changed into separate returns only until the due date, {date}. If you had more time to file, that time ran until {extended}. Ask a tax professional before you count on that later day.",
   "note.joint_return_can_be_changed_until.date":

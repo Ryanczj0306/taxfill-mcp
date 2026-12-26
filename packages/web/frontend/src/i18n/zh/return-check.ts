@@ -322,6 +322,10 @@ export const returnCheck: Record<keyof typeof english, string> = {
     "这一天已经过了。只有符合下面某一条，而且那一条写的日期还没有过，现在申请才还来得及。如果后来又交过税，那笔钱可能还适用两年的规则。在重病、灾害等特殊情况下，时间可能更长。",
   "deadline.refund_claim.ahead":
     "要求退钱的更正申报，要在这一天之前（含当天）寄出，也就是提交后的三年内。提前交的报税表，按截止日期那天提交来算。在重病、灾害等特殊情况下，时间可能更长。寄出并不等于国税局会同意。",
+  "deadline.refund_claim_joint": "用合报代替分开报税的最后日期（从{counted_from}起算）",
+  "deadline.refund_claim_joint.passed": "这一天已经过了。一般来说，分开报税不能再改成合报，申请过延期或者后来交过税也不会多出时间。",
+  "deadline.refund_claim_joint.ahead":
+    "要用合报代替分开报的那份，并要求退税，必须在这一天之前（含当天）寄出，也就是报税截止日期后的三年内。申请过延期或者后来交过税，都不会多出时间。如果国税局给你们当中任何一位寄过欠税通知（Notice of deficiency），期限可能更早结束，请咨询专业报税人士。",
   "deadline.refund_claim_prepaid": "预扣或预缴的税，期限更早",
   "deadline.refund_claim_prepaid.passed": "这一天已经过了。按一般规则，从工资里预扣的税和预缴的税已经不能再退。后来另外交的税可能还可以申请。",
   "deadline.refund_claim_prepaid.unsure": "这一天已经过了。只有符合下面某一条，而且那一条写的日期还没有过，从工资里预扣的税和预缴的税才还能退。后来另外交的税可能还可以申请。",

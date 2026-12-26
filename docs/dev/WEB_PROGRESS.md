@@ -117,3 +117,16 @@ is invented. A phase starts only after the gate of the phase before it has passe
 - **Open from P5:** nobody has looked at the visible window, menus, dialogs, print sheet, Finder or a dropped file; opening a
   downloaded copy past Gatekeeper; another Mac, an older macOS. Windows has a build flow only: not verified. No certificate, not
   notarized.
+- **2026-12-26, the joint return by choice (IRC 6013(g) and (h)) passed.** 27 couples were worked by hand from the official texts
+  before the program was run: every amount that it gives is equal, and what it cannot work it refuses with the reason. Five rounds
+  of checks by people who had not built it. The heaviest findings, all repaired: a death in the year; reasons on the page that
+  belonged to the other way; the last day for a joint return after a separate one (April 15, three years on, without any
+  extension); the second election of Form 8960 without its condition; a joint return sent before the day test was met, which passed
+  as good from December 31 of the next year on. The last one was also on `main` for one person's First-Year Choice.
+- **Tests at that point:** 22,297 offline, 0 failed, 31 skipped; 706 Vitest; 212 Playwright in Chromium and WebKit; both golden
+  checks identical. The network tests were not run.
+- **Open from the joint choice:** a death in the year, foreign tax on pay (Forms 1116, 2555) and a treaty residence abroad are
+  refused. After April 15, 2029 the page still offers the joint return to a couple with a separate return of 2025, though the
+  dates say that it is over. The First-Year Choice of 2026 is not worked out. A notice of deficiency is not asked about.
+- **One browser test failed once on GitHub, not explained:** WebKit, "FAMILY: a draft with places left open", waiting for "Saved on
+  this computer". 176 runs here did not repeat it, the rerun passed. CI now prints what the page showed.

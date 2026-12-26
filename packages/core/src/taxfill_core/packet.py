@@ -391,7 +391,7 @@ _IN_BOTH_YEARS: dict[str, dict[str, Rules]] = {
     "f8959": _ID,
     # of its lines the calculator has those for the dividends of real estate funds: no business, and no trust
     "f8995": {**_ID, "1.*": _never("not_covered")},
-    "f8960": {**_ID, "elections.section_6013?": _calc("taxpayer.investment_tax_together"),
+    "f8960": {**_ID, "elections.section_6013?": _calc("taxpayer.investment_tax_together taxpayer.investment_tax_together_before"),
               "elections.regulations_1411_10g": _never("not_covered")},
     S8843: {
         "tax_period.*": _never("calendar_year"), "name.first": _own(".first"), "name.last": _own(".last"),

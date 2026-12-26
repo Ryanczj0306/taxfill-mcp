@@ -97,7 +97,37 @@ test.each(LANGUAGES)("in %s, a couple who has to wait reads until when, and what
   for (const key of ["joint.wait.extension", "joint.means.g", "joint.means.h", "joint.first.both", "joint.extension.title"] as const) expect(section).toHaveTextContent(say(key));
   expect(section).toHaveTextContent(say("joint.wait.day", { day: formatDate("2026-06-02", lang) }));
   expect(section).toHaveTextContent("$3,080");
+  expect(section).toHaveTextContent(say("joint.wait.not_before"));
   await clean();
+  cleanup();
+  // Once the return is due, Form 4868 gives nothing any more.
+  show({ ...WAITS, joint: { ...WAITS.joint!, extend_by: null }, extension: null });
+  await open("/calculation", "nav.calculation");
+  const later = await screen.findByRole("region", { name: say("joint.title") });
+  expect(later).toHaveTextContent(say("joint.wait.not_before"));
+  expect(later).not.toHaveTextContent("Form 4868");
+});
+
+test.each(LANGUAGES)("in %s, while nobody knows of the statement that is all the section asks", async (lang) => {
+  language = lang;
+  show({ ...SENT, joint: { ...SENT.joint!, statement_open: true }, ways: [], question: null });
+  await open("/calculation", "nav.calculation");
+  const section = await screen.findByRole("region", { name: say("joint.title") });
+  expect(section).toHaveTextContent(say("joint.statement_open"));
+  expect(within(section).getByRole("link")).toHaveAttribute("href", expect.stringContaining("/filed/history"));
+  for (const key of ["joint.open", "joint.undecided", "joint.answers", "joint.compare", "joint.means"] as const) expect(section).not.toHaveTextContent(say(key));
+  await clean();
+});
+
+test.each(LANGUAGES)("in %s, waiting without a day or without Form 4868 has words of its own", (lang) => {
+  language = lang;
+  const words = makeWords((key, params) => translate(lang, key, params), lang, { id: "r_1", year: 2025, documents: [] });
+  const said = (day: string | null, by: string | null) => words.say("problem", { code: "first_year_choice_waits", params: { day, by } });
+  for (const day of ["2026-06-02", null]) {
+    expect(said(day, "2026-04-15")).toMatch(lang === "en" ? /Form 4868.*Pay the tax/ : /Form 4868.*付清/);
+    expect(said(day, null)).not.toContain("4868");
+    expect(said(day, null).includes(formatDate("2026-06-02", lang))).toBe(day !== null);
+  }
 });
 
 test("a couple to whom the choice is not open reads why, and no figures are compared", async () => {
