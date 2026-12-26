@@ -687,6 +687,8 @@ person checks, signs and files.
   filing and asks for no SSN, address or bank account. In place of "sign and mail" there is a list of what comes next: the
   papers and the final forms to wait for, with their days, and, when $1,000 or more will be owed, how to pay estimated tax
   until January 15, 2027, which can lower a penalty (`pay_estimated_tax` in `filing_steps`).
+- **An answer no longer goes back on the page.** On a slow computer, answers that the page had asked for before a save could
+  come after it and put the old ones back on the screen, though the new one was saved. Reading and saving now take turns.
 - **The web app checks a 2025 federal return that was already filed.** The person types in its main lines, or the app
   reads the PDF a tax program saved, in memory and without keeping it. It compares them with the documents, works out the
   tax again where its rules cover the facts and otherwise says why there is no figure, gives reasons and IRS sources, and

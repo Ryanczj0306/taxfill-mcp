@@ -221,7 +221,9 @@ def test_a_return_that_is_going_while_its_forms_are_made(root, monkeypatch):
     """The files go first and meta.json last, so the forms can miss one before the return is gone. The deletion waits until
     they have ended, and says that it worked."""
     story = working(root)
+    forms(story)
     app, real = story.client.app, packet_pdf.verify_filing
+    app.state.packets._kept.clear()
     going = threading.Thread(target=lambda: seen.append(story.client.delete(story.url, headers=WRITE).status_code))
     seen, purge = [], Workspace.purge_return
 
@@ -432,7 +434,7 @@ def test_a_change_after_the_file_to_sign_is_said_wherever_the_file_is(root):
         newest = max(made, key=lambda e: e["at"])
         return {row["outdated"], view["exported"]["outdated"], newest["params"]["outdated"]}
 
-    assert story.forms()["exported"] is None
+    assert forms(story)["exported"] is None
     assert story.export(ready(story)).headers["x-taxfill-stamp"] == "none"
     assert said() == {False}
     story.document({"1": "4000"}, "1099-INT", payer="Example Bank")
@@ -459,6 +461,7 @@ def test_an_answer_for_the_paper_makes_the_file_out_of_date_and_looking_does_not
 
 def test_the_order_in_which_the_pen_was_chosen_does_not_make_a_file_out_of_date(root):
     story = student(root)
+    forms(story)
     by_pen = ["green_card_steps", "tax_residence"]
     for question in by_pen:
         assert story.reply(question, state="by_hand").status_code == 200
