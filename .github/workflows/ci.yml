@@ -136,6 +136,11 @@ jobs:
         working-directory: packages/web/frontend
         env:
           TAXFILL_BLANKS_CACHE: ${{ github.workspace }}/.cache/blanks
+      - name: What the page showed when a browser test failed
+        # The people in it are invented. Some failures come once in hundreds of runs, and only here.
+        if: failure()
+        run: find node_modules/.cache/playwright -name error-context.md -print -exec cat {} \;
+        working-directory: packages/web/frontend
 
   packaging:
     # Guards the v0.1 ship invariant: the published wheel must be self-contained —
