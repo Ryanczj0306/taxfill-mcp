@@ -640,7 +640,13 @@ Rules
   `paid_home_cost`. The two old profile answers about a home count as the whole test only in a profile that the questionnaire
   did not write.
 - **Six months apart** make somebody unmarried with any own child at home who is a dependent, a grown one too, or whom the other
-  parent claims by Form 8332 (IRC 7703(b)(1)); for the credit for care with anybody whose care counts (IRC 21(e)(4)).
+  parent claims by Form 8332 (IRC 7703(b)(1)), and with more than half of the cost of that home paid (7703(b)(2)): `paid_home_cost` is
+  asked for it, also of somebody who is head of household through a parent. For the credit for care
+  it can be the home of anybody whose care counts (IRC 21(e)(4)).
+- **A child whom several support makes somebody unmarried by the law and opens no Head of household** (IRC 7703(b), 152(d)(3),
+  2(b)(3)(B)(ii)). On a separate return the figures follow the form's box. Where that takes something away (the standard deduction
+  beside a spouse who itemizes, the higher amount for age or blindness, student loan interest, tips, overtime, seniors, education),
+  `apart_last_six_months` and `paid_home_cost` are asked and the note `unmarried_by_law_on_separate_return` names the law.
 - **Head of household beside a nonresident spouse** is still married for tips, overtime, seniors, care and education,
   and for student loan interest: `student_loan_interest_needs_a_joint_return {amount}`, what the instructions' words would leave.
 - **A married head of household deducts at most $1,500 of a capital loss**, also after living apart (IRC 1211(b)(1); Pub. 550

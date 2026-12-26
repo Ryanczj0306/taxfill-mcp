@@ -303,7 +303,7 @@ export const checkup = {
   "note.education_credits_not_on_separate_return":
     "Education credits are not allowed on a separate return of a married person.",
   "note.care_credit_needs_a_joint_return":
-    "The child care credit is only for unmarried people and for couples on a joint return. Your spouse was a nonresident. That can open the filing status Head of household, but not this credit, so it is left out.",
+    "The child care credit is only for unmarried people and for couples on a joint return. Your spouse was a nonresident. That can open the filing status Head of household, but not this credit, so it is left out. After six months apart it is open only to someone who paid more than half of the cost of the home in which the person cared for lived.",
   "note.care_costs_left_out":
     "What you paid for care brings no credit here. It counts only for a dependent child under 13 or for someone who lived with you and cannot care for themselves, and not when it was paid to your spouse, the child’s other parent, your own child under 19, or somebody who can be your dependent.",
   "note.education_credits_need_a_joint_return":
@@ -312,6 +312,8 @@ export const checkup = {
     "The deductions for tips, overtime and people aged 65 or older are 0 here. A married person gets them only on a joint return, and Head of household does not change that.",
   "note.student_loan_interest_needs_a_joint_return":
     "Student loan interest is not deducted here. The law gives this deduction to a married person only on a joint return, and Head of household does not change that. The form’s instructions name only Married filing separately. Going by those words alone, {amount} could be deducted.",
+  "note.unmarried_by_law_on_separate_return":
+    "For some rules the law counts you as unmarried: you lived apart from your spouse for the last six months and paid more than half of the cost of the home in which your child lived. The form has no place for this. Several of you support the child, so Head of household is not open. The instructions go by the box Married filing separately, and so do the figures here. By the law you could have a standard deduction also when your spouse itemizes, and deductions and credits that a separate return leaves out, for example for student loan interest. Ask a tax professional before you claim one of them.",
   "note.capital_loss_limit_while_married":
     "You are married and file without your spouse, so a loss from sales lowers your other income by at most $1,500 a year. Schedule D names this limit only for Married filing separately. Going by those words alone, you could use {amount} this year. What is not used goes on to next year.",
   "note.itemized_limits_while_married":

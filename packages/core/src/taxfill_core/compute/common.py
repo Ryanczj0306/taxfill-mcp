@@ -126,6 +126,7 @@ class Work:
         self.form = "f1040" if facts.form == "1040" else "f1040nr"  # the return itself, for a part that both forms have
         self.status = facts.filing_status
         self.home_child = False  # an own child at home, dependent or released: household.dependents
+        self.shared_child = False  # one supported by several, and nobody who opens Head of household: household.dependents
         self.joint = facts.filing_status == JOINT
         self.people: tuple[str, ...] = ("taxpayer", "spouse") if self.joint else ("taxpayer",)
         self.law = law(facts.year)

@@ -19,7 +19,7 @@ from test_checkup import (  # noqa: F401 - the fixture works by being imported
     w2,
 )
 from test_compute_facts import TOLD, W2, a, alien, plain
-from test_compute_household import ALONE, APART, answered, head_beside_a_spouse_abroad, itemizing, person
+from test_compute_household import ALONE, APART, SEVERAL, answered, head_beside_a_spouse_abroad, itemizing, person, row, through_a_parent
 
 from hand_cases import TODAY
 from taxfill_core import residency
@@ -76,6 +76,13 @@ def test_the_standard_deduction_beside_a_nonresident_spouse_on_a_return_that_was
             ("answers_differ", {"questions": questions})], name
     apart = married_head(tmp_path / "apart", wages=60000, says={"taxpayer.blind": True, **APART})
     assert compute_return(apart).forms["f1040"]["12e"].amount == 25625
+    # Six months apart, and the own home paid for by somebody else: that answer alone leaves the filer married.
+    given = answered(tmp_path / "cost", through_a_parent(2025, row("child", "1995-05-05"), says={
+        **SEVERAL, "taxpayer.spouse_itemizes": False, "taxpayer.blind": True, "taxpayer.paid_home_cost": False}))[0].facts
+    lines = {f"l{n}": x.amount for n, x in compute_return(given).forms["f1040"].items()}
+    assert lines["l12e"] == 25225
+    found = run(filed(status="hoh", **{**lines, "l12e": 25625, "l14": 25625, "l15": 34375}), given)
+    assert [r.params for d in found.line_diffs if d.line == "12e" for r in d.reasons] == [{"questions": ["taxpayer.paid_home_cost"]}]
 
 
 def test_itemized_deductions_below_the_standard_deduction_of_the_return(tmp_path):
@@ -86,11 +93,25 @@ def test_itemized_deductions_below_the_standard_deduction_of_the_return(tmp_path
                       says={**itemizes, "taxpayer.spouse_no_income_not_filing": False})
     alone = common.facts(common.w2("60000", "7000"), itemizable_items="yes", mortgage_fully_deductible=True,
                          itemized_amounts={"mortgage_interest": D(17000)})
+    own = ["taxpayer.birth_date", "taxpayer.blind"]
+
+    def older(born, folder, says):
+        # 15,750 and 1,600 for a spouse of 65 or older who had no income (IRC 63(f)(1)(B), 151(b); Pub. 501 (2025), p. 23): 17,350.
+        # Here the spouse does not count, and 16,000 of own costs are more than 15,750.
+        given = person(wages=60000, marital="married", spouse="citizen", status="married_filing_separately", spouse_born=f"{born}-03-03", says=says)
+        return answered(tmp_path / folder, itemizing(given, 16000))[0].facts
+
     for name, given, status, sent, right, code, params in (
             ("head", married_head(tmp_path / "head", 0, 6000, wages=60000, says=itemizes), "hoh", 23625, 6000,
              "answers_differ", {"questions": ["taxpayer.spouse_itemizes"]}),
             ("separate", answered(tmp_path / "separate", itemizing(separate, 6000))[0].facts, "mfs", 15750, 6000,
              "answers_differ", {"questions": ["taxpayer.spouse_itemizes"]}),
+            ("the spouse's box", older(1955, "income", {"taxpayer.spouse_no_income_not_filing": False}), "mfs", 17350, 16000,
+             "answers_differ", {"questions": [*own, "taxpayer.spouse_no_income_not_filing"]}),
+            ("a young spouse", older(1985, "young", ALONE), "mfs", 17350, 16000,
+             "answers_differ", {"questions": [*own, "taxpayer.spouse_no_income_not_filing", "spouse.birth_date", "spouse.blind"]}),
+            ("somebody's dependent", older(1955, "claimed", {**ALONE, "spouse.claimed_as_dependent": True}), "mfs", 17350, 16000,
+             "answers_differ", {"questions": [*own, "taxpayer.spouse_no_income_not_filing", "spouse.claimed_as_dependent"]}),
             ("blind", married_head(tmp_path / "blind", 0, 25400, wages=60000, says=blind), "hoh", 25625, 25400,
              "answers_differ", {"questions": ["taxpayer.marital_status", "taxpayer.apart_last_six_months"]}),
             ("more", married_head(tmp_path / "more", 0, 25700, wages=60000, says=blind), "hoh", 25625, 25700,

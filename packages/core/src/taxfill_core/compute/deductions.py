@@ -15,7 +15,10 @@ from taxfill_core import calc
 from taxfill_core.compute import lines, w2
 from taxfill_core.compute.common import SEPARATE, Work
 from taxfill_core.compute.engine import money
-from taxfill_core.compute.household import can_be_claimed, claimed_elsewhere, considered_age, filer_ssn, reached, still_married, without_spouse
+from taxfill_core.compute.household import (
+    can_be_claimed, claimed_elsewhere, considered_age, filer_ssn, note_the_law, reached, still_married, why_married,
+    without_spouse,
+)
 from taxfill_core.compute.investments import Sales
 from taxfill_core.compute.shared import (
     born_65,
@@ -64,7 +67,7 @@ def adjustments(w: Work) -> None:
             # "If a taxpayer is married as of the close of a taxable year, he or she is entitled to a deduction under this section
             # only if the taxpayer and the taxpayer's spouse file a joint return": 26 CFR 1.221-1(b)(3), by IRC 7703 (221(e)(2)
             # and (3)). The instructions refuse it to "married filing separately" alone (p. 98).
-            s.blank(one, ["21"], [answer("taxpayer.marital_status"), answer("taxpayer.apart_last_six_months")],
+            s.blank(one, ["21"], [answer(key) for key in why_married(w.facts.answers)],
                     [w.cite("student_loan_interest")])
             w.note("student_loan_interest_needs_a_joint_return", amount=done.deduction)
         elif done.deduction:
@@ -75,6 +78,7 @@ def adjustments(w: Work) -> None:
                       [*found.inputs, line("f1040", "9")], found.citations)
         elif w.status == SEPARATE and paid:
             w.note("student_loan_interest_not_on_separate_return")
+            note_the_law(w)
     if s.amount(one, "18") or s.amount(one, "21"):
         s.derive(one, "26")
         s.copy("f1040", "10", one, "26")
@@ -90,7 +94,8 @@ def _spouse_counts(w: Work, forced: bool) -> bool:
     if w.status != SEPARATE:
         born, blind = w.says("birth_date", "spouse"), w.says("blind", "spouse")
         young = born is not None and not born_65(w.year, born) and blind is False
-        if forced or young or not without_spouse(w) or w.home_child and w.says("apart_last_six_months"):
+        if forced or young or not without_spouse(w) or (
+                w.home_child and w.says("apart_last_six_months") and w.says("paid_home_cost")):
             return False
     if not w.need("spouse_no_income_not_filing"):
         return False
@@ -122,7 +127,7 @@ def deduction(w: Work, items: dict[str, Decimal], w2s: list[Any]) -> None:
     # Zero for "a married individual filing a separate return where either spouse itemizes deductions", with "marital status ...
     # determined under section 7703": IRC 63(c)(6)(A) and (g). Line 12b names married filing separately alone. Whether the couple
     # lived apart is asked only after a yes.
-    apart = w.home_child and w.says("apart_last_six_months")
+    apart = w.home_child and w.says("apart_last_six_months") and w.says("paid_home_cost")
     forced = without_spouse(w) and (w.status == SEPARATE or not apart) and bool(w.need("spouse_itemizes")) and still_married(w)
     claimed = can_be_claimed(w)
     for person in claimed:
@@ -141,6 +146,8 @@ def deduction(w: Work, items: dict[str, Decimal], w2s: list[Any]) -> None:
         standard += (reached(w, "spouse", 65) + bool(w.says("blind", "spouse"))) * extra.married
     if forced:
         s.tick(f, "12b")
+    if forced or reached(w, "taxpayer", 65) or w.says("blind"):  # 63(f)(3) has more for somebody unmarried
+        note_the_law(w)
     itemized = _itemize(w, items, w2s, 0 if forced else standard, forced)
     if w.status != SEPARATE and printed > max(s.amount(f, "12e"), 0 if forced else standard):
         w.note("standard_deduction_while_married" if forced else "age_amount_while_married", amount=printed)
@@ -355,6 +362,7 @@ def schedule_1a(w: Work, w2s: list[Any]) -> None:
             w.note("deductions_need_a_joint_return")
         elif tips or overtime:
             w.note("tips_and_overtime_not_on_separate_return")
+        note_the_law(w)
         tips, overtime, seniors = {}, {}, []
     if tips or overtime or seniors:
         valid = filer_ssn(w)
@@ -475,6 +483,7 @@ def _coded_pay(w: Work, w2s: list[Any]) -> tuple[dict[str, Decimal], dict[str, D
     if w.status == SEPARATE:
         if any(with_code[code] or shown or w.ticked(item) for code, (item, shown, *_) in signs.items()):
             w.note("tips_and_overtime_not_on_separate_return")
+            note_the_law(w)
         return {}, {}
     to_come = any(d.projected for d in w2s)  # a pay stub shows no such code
     for code, (item, shown, left_out, later) in signs.items():

@@ -955,8 +955,16 @@ person checks, signs and files.
     student (IRC 7703(b)(1); Instructions for Form 1040 (2025), p. 15). With $60,000 of wages and a child of 30 without income, Head of
     household was not offered beside a citizen spouse: $2,475 back for 2025 instead of $1,425 on a separate return. Beside a
     nonresident spouse who itemizes the standard deduction was 0, and $363 were owed.
+  - *A separate return after six months apart, with a child whom several people support:* the law counts this person as unmarried (IRC 7703(b)
+    and 152(d)(3)), but Head of household is closed to them and the form has no box. The figures follow the form: no standard deduction
+    when the spouse itemizes, and no student loan interest. A note now says what the law gives.
+  - *Who paid for the own home* is asked before six months apart count (IRC 7703(b)(2)), also where Head of household comes from a parent in
+    the parent's own home. This is about a child at home whom several people support by a written agreement. With $60,000 of wages and a
+    spouse who itemizes the page took a yes for granted: $2,975 back for 2025, and $137 after a no.
   - *Child care after six months apart* counts for any person whose care brings the credit, for example a grandchild, also beside a
     nonresident spouse (IRC 21(e)(4)). It wanted an own child: $600 more back with $60,000 of wages and $3,000 of care for 2025.
+    More than half of the cost of that home has to be paid (IRC 21(e)(4)(A)(ii)). Who is head of household through a parent got the
+    credit also after a no: $5,275 back with a child of 9, and now $4,675.
   What to do: open the check again. If your case is here, look at the line that is named, also on a return you have sent.
 - **`estimate_refund` and `intake_checklist` follow the same rules for a married head of household.** The figures now agree with the
   return calculator. Where the words of a form say something else, a sentence names both, and the range holds both.
@@ -1001,6 +1009,8 @@ person checks, signs and files.
 - **The checkup of a return that was sent gives the right reason for a deduction.** It said that itemized deductions "come to more"
   also where they are less, for example $6,000 against a standard deduction of $23,625 that is not open because the spouse itemizes
   (IRC 63(c)(6)(A)). It now names the answer or the filing status behind the difference. The figures were right.
+  On a separate return with a box ticked for a spouse of 65 or older it also names the answer about the spouse's income ($17,350 on the
+  return, $16,000 of own costs), and not only the filer's own birth date and blindness (Pub. 501 (2025), p. 23).
   Where a return itemizes more state and local tax than counts, and the standard deduction is larger with the limit, the limit is named:
   $28,000 of property tax and $90,000 of wages of a married head of household, for example. Before, a smaller deduction seemed to
   take the place of a larger one without a cause. The sentence about half of the limit names married heads of household too.

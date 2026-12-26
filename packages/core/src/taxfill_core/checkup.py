@@ -41,6 +41,7 @@ from taxfill_core.calc import fica_principal_status, irs_round
 from taxfill_core.compute import nonresident, residence
 from taxfill_core.compute.engine import compute_return, law, money
 from taxfill_core.compute.facts import CHOICE, facts_from_workspace, without_choice
+from taxfill_core.compute.household import why_married
 from taxfill_core.compute.models import (
     STATUS_OF_BOX,
     ComputedReturn,
@@ -1654,7 +1655,7 @@ class _Trace:
             # The standard deduction of the return is not open, or not as high: why comes first, and not the size.
             people = ("taxpayer", "spouse") if mine == _JOINT else ("taxpayer",)
             return self._while_married(amount) or Reason(code="answers_differ", params={
-                "questions": claimed or [f"{p}.{q}" for p in people for q in ("birth_date", "blind")]})
+                "questions": claimed or [f"{p}.{q}" for p in people for q in ("birth_date", "blind")] + self._spouse_box()})
         if node == ("f1040nr", "12") and amount not in _standard_amounts(year):
             return Reason(code="treaty_standard_deduction_not_used", params={"itemized": amount, "expected": expected})
         if self.status in (None, mine) and (limited := self._over_state_tax_limit(amount, expected)) is not None:
@@ -1669,6 +1670,16 @@ class _Trace:
         if amount in _deductions(mine, year) and not claimed:
             return Reason(code="age_or_blindness", params={"expected": self.right(node)})
         return Reason(code="standard_deduction_differs", params={"expected": self.right(node)})
+
+    def _spouse_box(self) -> list[str]:
+        """The answers behind a box on line 12d for the spouse on a separate return: "your spouse had no income, isn't filing a
+        return, and can't be claimed as a dependent on another person's return" (Instructions for Form 1040 (2025), p. 33; IRC
+        63(f)(1)(B) and 151(b))."""
+        alone = self.facts.answers.get("taxpayer.spouse_no_income_not_filing")
+        if self.computed.filing_status != "married_filing_separately" or alone is None:
+            return []
+        about = ["claimed_as_dependent"] if self.facts.answers.get("spouse.claimed_as_dependent") else ["birth_date", "blind"]
+        return ["taxpayer.spouse_no_income_not_filing", *(f"spouse.{q}" for q in about if alone)]
 
     def _over_state_tax_limit(self, amount: int, expected: int) -> Reason | None:
         """The return itemizes more state and local tax than counts (IRC 164(b)(6)), and without that the standard deduction is
@@ -1697,7 +1708,7 @@ class _Trace:
         noted = {n.code for n in self.computed.notes if n.params.get("amount") == amount}
         for there, questions in (
                 ("12b" in self.computed.boxes.get("f1040", ()), ["taxpayer.spouse_itemizes"]),
-                ("age_amount_while_married" in noted, ["taxpayer.marital_status", "taxpayer.apart_last_six_months"]),
+                ("age_amount_while_married" in noted, why_married(self.facts.answers)),
                 ("spouse_age_as_head_of_household" in noted, ["taxpayer.spouse_no_income_not_filing"])):
             if there:
                 return Reason(code="answers_differ", params={"questions": questions})

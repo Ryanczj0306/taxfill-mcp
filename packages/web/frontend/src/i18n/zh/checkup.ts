@@ -274,7 +274,7 @@ export const checkup: Record<keyof typeof english, string> = {
     "有人把你报成了受抚养人，所以你不能用教育抵免。报你的那个人可能可以用。",
   "note.education_credits_not_on_separate_return": "夫妻分报时不能用教育抵免。",
   "note.care_credit_needs_a_joint_return":
-    "照护抵免（Child and dependent care credit）只给未婚的人和合报的夫妻。你的配偶是非税务居民，这可能让你可以用“户主”身份，但不能让你用这项抵免，所以没有算进来。",
+    "照护抵免（Child and dependent care credit）只给未婚的人和合报的夫妻。你的配偶是非税务居民，这可能让你可以用“户主”身份，但不能让你用这项抵免，所以没有算进来。如果最后六个月分开住，只有承担了被照护的人所住的家一半以上开支的人才能用。",
   "note.care_costs_left_out":
     "你付的照护费在这里没有带来抵免。只有照护未满 13 岁的受抚养子女，或者和你同住、生活不能自理的人才算，而且不能是付给你的配偶、孩子的另一位家长、你自己未满 19 岁的孩子，或者你可以报成受抚养人的人的钱。",
   "note.education_credits_need_a_joint_return": "你的配偶是非税务居民，你们又没有合报，所以你不能用教育抵免。",
@@ -282,6 +282,8 @@ export const checkup: Record<keyof typeof english, string> = {
     "小费、加班费和 65 岁以上的扣除在这里是 0。已婚的人只有合报才能用，用“户主”身份也不行。",
   "note.student_loan_interest_needs_a_joint_return":
     "学生贷款利息在这里没有扣除。法律规定，已婚的人只有合报才能扣除，用“户主”身份也不行。表格说明只提到夫妻分报不能扣除，单看这句话，可以扣除 {amount}。",
+  "note.unmarried_by_law_on_separate_return":
+    "在某些规则下，法律把你当作未婚：最后六个月你和配偶分开住，而且孩子住的家一半以上的开支由你承担。但报税表上没有对应的选项。这个孩子由你们几个人一起供养，所以你不能用“户主”（Head of household）身份。表格说明只看你勾选的“夫妻分报”（Married filing separately），这里的数字也照这样算。按法律，即使配偶用分项扣除，你也可以有标准扣除，还可以用夫妻分报时不能用的一些扣除和抵免，比如学生贷款利息。想用其中任何一项，请先问专业报税人员。",
   "note.capital_loss_limit_while_married":
     "你已婚，又没有和配偶合报，所以卖出投资的亏损，每年最多只能抵减 $1,500 的其他收入。Schedule D 上只写了夫妻分报适用这个上限，单看这句话，你今年可以用 {amount}。没用完的部分留到下一年。",
   "note.itemized_limits_while_married":
