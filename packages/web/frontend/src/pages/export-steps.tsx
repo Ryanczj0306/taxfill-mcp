@@ -1,29 +1,32 @@
 import { useEffect, useId, useMemo, useState } from "react";
 import { useIsEstimate } from "@/app-context";
-import { ErrorNote, LoadingText, PageHeader, UpLink } from "@/components/common";
+import { ArrowText, ErrorNote, LoadingText, PageHeader, UpLink } from "@/components/common";
 import { NoFigures } from "@/components/calculation/no-figures";
-import { GoLink } from "@/components/checkup/parts";
+import { GoLink, Section } from "@/components/checkup/parts";
 import { makeWords, type Words } from "@/components/checkup/words";
 import { BlankForms, blanksIn } from "@/components/export/blanks";
 import { PrintButton, PrintSheet, useMade } from "@/components/export/sheet";
+import { firstOpen } from "@/components/export/open";
 import { estimateGroups, filingGroups, stepText, StepParts, type Waiting } from "@/components/export/steps";
-import { ADDRESS_STATES, stateName } from "@/components/export/typed";
+import { ABROAD, toldFor } from "@/components/export/told";
+import { ADDRESS_STATES, addressState } from "@/components/export/typed";
 import { Choices, Field, Select } from "@/components/fields";
+import { Form8843Note } from "@/components/form-8843";
 import { Alert } from "@/components/ui/alert";
+import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { Skeleton } from "@/components/ui/skeleton";
 import { useI18n } from "@/i18n";
-import { ApiError } from "@/lib/api";
-import { formsApi, isFiling, type FilingSteps, type FormsView, type Goal, type Step } from "@/lib/forms";
+import { ApiError, type Question } from "@/lib/api";
+import { formsApi, isFiling, type FilingSteps, type Form8843, type FormsView, type Goal, type Step } from "@/lib/forms";
 import { useInterview } from "@/lib/interview-store";
-import { amendPath, backTo, checkupPath, exportPath, figuresPath } from "@/lib/router";
+import { amendPath, backTo, checkupPath, exportPath, figuresPath, Link } from "@/lib/router";
 
-const ABROAD = "ABROAD";
 /** Undefined: the person has not said it. */
 type Answers = { where?: string; online?: boolean; deposit?: boolean };
 
-/** What to do with the paper, in order. Where the person lives and how they pay decide some of it; the page asks and keeps
- *  neither. */
+/** What to do with the paper, in order. Where the person lives and how they pay decide some of it; the page takes over what
+ *  the export was told, asks for the rest and keeps neither. */
 export function StepsPage({ id, goal }: { id: string; goal?: Goal }) {
   const { t, locale } = useI18n();
   const { interview } = useInterview(id);
@@ -32,7 +35,7 @@ export function StepsPage({ id, goal }: { id: string; goal?: Goal }) {
   const [none, setNone] = useState<FormsView>();
   const [error, setError] = useState<unknown>();
   const [turn, setTurn] = useState(0);
-  const [answers, setAnswers] = useState<Answers>({});
+  const [answers, setAnswers] = useState<Answers>(() => toldFor(id));
   const { where, online, deposit } = answers;
   useEffect(() => {
     let current = true;
@@ -84,9 +87,9 @@ export function StepsPage({ id, goal }: { id: string; goal?: Goal }) {
         )
       )}
       {none ? (
-        <NoFigures words={words} problems={none.problems} />
+        <NoFigures words={words} problems={none.problems} form8843={none.form_8843} />
       ) : steps ? (
-        <Body words={words} steps={steps} answers={answers} onAnswer={(more) => setAnswers((before) => ({ ...before, ...more }))} />
+        <Body words={words} steps={steps} form8843={interview?.conclusion.form_8843 ?? undefined} family={interview?.questions.some(hasFamily)} answers={answers} onAnswer={(more) => setAnswers((before) => ({ ...before, ...more }))} />
       ) : (
         error === undefined && (
           <div className="space-y-6">
@@ -100,10 +103,14 @@ export function StepsPage({ id, goal }: { id: string; goal?: Goal }) {
   );
 }
 
-function Body({ words, steps, answers, onAnswer }: { words: Words; steps: FilingSteps; answers: Answers; onAnswer: (more: Answers) => void }) {
+/** Somebody beside the person who can need a Form 8843 of their own. */
+const hasFamily = ({ id, value }: Question) => (id === "marital_status" && value === "married") || (id === "dependents" && Array.isArray(value) && value.length > 0);
+
+function Body({ words, steps, form8843, family = false, answers, onAnswer }: { words: Words; steps: FilingSteps; form8843?: Form8843; family?: boolean; answers: Answers; onAnswer: (more: Answers) => void }) {
   const { t, id } = words;
   const made = useMade();
   const { goal } = steps;
+  const packed = steps.assemble.some(({ params }) => Array.isArray(params.sheets) && params.sheets.includes("f8843"));
   const has = (...codes: string[]) => steps.pay.some(({ code }) => codes.includes(code));
   if (goal === "estimate")
     return (
@@ -125,6 +132,7 @@ function Body({ words, steps, answers, onAnswer }: { words: Words; steps: Filing
     );
   if (steps.stamp.length > 0) {
     const filing = isFiling(goal);
+    const next = filing ? firstOpen(words, goal, steps.stamp) : undefined;
     const say = (step: Step) => <p key={step.code}>{stepText(words, step)}</p>;
     return (
       <div className="space-y-8">
@@ -132,7 +140,13 @@ function Body({ words, steps, answers, onAnswer }: { words: Words; steps: Filing
           <p className="font-semibold">{t(filing ? "steps.draft.title" : "steps.compare.title")}</p>
           {steps.mail.map(say)}
         </Alert>
-        {/* Back to the export leads the link at the top. */}
+        {next && (
+          <Button asChild>
+            <Link to={next.to}>
+              <ArrowText>{next.text}</ArrowText>
+            </Link>
+          </Button>
+        )}
         {goal === "compare" && (
           <div className="flex flex-wrap gap-x-6">
             <GoLink go={{ to: checkupPath(id), text: t("steps.compare.action") }} />
@@ -155,7 +169,13 @@ function Body({ words, steps, answers, onAnswer }: { words: Words; steps: Filing
       <div className="screen-only">
         {Object.values(waiting).some(Boolean) ? <p className="text-small text-muted">{t("steps.print_waits")}</p> : <PrintButton text={t("steps.print")} />}
       </div>
-      <StepParts words={words} groups={filingGroups(words, steps, waiting)} dates={steps.dates} />
+      <StepParts words={words} groups={filingGroups(words, steps, waiting)} dates={steps.dates} money={owed ? "owed" : refund ? "refund" : undefined}>
+        {form8843 && (!packed || family) && (
+          <Section id="steps-8843" title={t("f8843.title")}>
+            <Form8843Note words={words} form={form8843} packed={packed} />
+          </Section>
+        )}
+      </StepParts>
       <p className="text-fine text-muted">{t("steps.foot", made)}</p>
     </div>
   );
@@ -169,7 +189,7 @@ function Ask({ words, answers, onAnswer, owed, refund }: { words: Words; answers
       <h2 id="steps-ask" className="text-heading font-semibold">
         {t(owed || refund ? "steps.ask.title" : "steps.ask.title_one")}
       </h2>
-      <Field label={t("steps.ask.where")} hint={t("steps.ask.where_hint")}>
+      <Field label={t("steps.ask.where")} hint={t(toldFor(words.id).where ? "steps.ask.told" : "steps.ask.where_hint")}>
         {(ids) => (
           <Select
             {...ids}
@@ -183,7 +203,7 @@ function Ask({ words, answers, onAnswer, owed, refund }: { words: Words; answers
             <optgroup label={t("steps.ask.state")}>
               {ADDRESS_STATES.map((code) => (
                 <option key={code} value={code}>
-                  {stateName(t, code)}
+                  {addressState(t, code)}
                 </option>
               ))}
             </optgroup>

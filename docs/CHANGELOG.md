@@ -447,7 +447,8 @@ person checks, signs and files.
   amounts one by one; when something behind one changes, exactly the places that rest on it ask again. It exports a PDF to
   sign and mail, or a draft with "DRAFT - NOT CHECKED - DO NOT FILE" on every page, and lists the steps: sign, put
   together, pay, mail. An amended return works the same way: Form 1040-X with the corrected return behind it. The SSN,
-  address and bank account are typed for that file and stored nowhere. In core: `packet` (which forms, and every cell with
+  address and bank account are typed for that file and stored nowhere. Whoever has to send Form 8843 is told so also where
+  the app gives no figures. In core: `packet` (which forms, and every cell with
   its source), `packet_pdf` (the checked file), `return_review` (what was confirmed), `paper_questions`, `filing_steps`.
 - **The web app estimates a 2026 federal return.** The same way as for 2025, from the questions to the forms, with a pay stub
   in place of a W-2 that has not come yet. It says what the estimate counts on, which forms rest on an IRS draft, and which

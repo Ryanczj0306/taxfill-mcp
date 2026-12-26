@@ -107,7 +107,7 @@ def test_create_takes_the_default_return_only_for_a_new_one(client, root):
         (2025, "checkup-2"): "checkup", (2025, "amend-1"): "amend"}
     assert Workspace(root, 2025).return_ids() == ["default", "amend-1", "checkup-1", "checkup-2", "new-1"]
     row = listed[2025, "default"]
-    assert set(row) == {"id", "year", "return_id", "kind", "stage", "documents", "updated"} and row["stage"] == "empty"
+    assert set(row) == {"id", "year", "return_id", "kind", "stage", "exported", "documents", "updated"} and row["stage"] == "empty"
     assert row["documents"] == 0
     assert datetime.fromisoformat(row["updated"]).tzinfo is not None
     assert row["id"].startswith("r_") and "2025" != row["id"] and len({r["id"] for r in listed.values()}) == 5
@@ -327,17 +327,28 @@ def test_stage_follows_the_disk(client, root):
     assert now() == "empty"
     (ws.documents_dir / ".DS_Store").write_text("", encoding="utf-8")
     assert now() == "empty"
-    (ws.documents_dir / "w2.pdf").write_text("x", encoding="utf-8")
-    assert now() == "documents"
     ws.save_profile({})
     assert now() == "profile"
+    (ws.documents_dir / "w2.pdf").write_text("x", encoding="utf-8")
+    assert now() == "documents"
     ws.record_position({"topic": "t", "value": "1"})
     assert now() == "positions"
     (ws.drafts_dir / "f1040.pdf").write_text("x", encoding="utf-8")
     assert now() == "drafts"
     (ws.drafts_dir / "f1040.pdf").unlink()
     ws.positions_path.write_text("{broken", encoding="utf-8")
-    assert now() == "profile"
+    assert now() == "documents"
+    looked = {"checked": {"f1040": {"1a": {"value": 1}}}}
+    ws.save_review(looked, expected_revision="")
+    assert now() == "checked"
+    drafted = {"at": "2026-03-01T10:00:00+00:00", "goal": "file", "sheets": ["f1040"], "stamp": "DRAFT", "reasons": ["not_checked"]}
+    ready = {"at": "2026-03-02T10:00:00+00:00", "goal": "file", "sheets": ["f1040"]}
+    for exports, last in ([drafted], None), ([ready, drafted], ready["at"]):
+        ws.save_review({**looked, "exports": exports}, expected_revision=ws.review_revision())
+        [row] = client.get("/api/returns").json()
+        assert (row["stage"], row["exported"]) == ("exported", last)  # a draft is no file to sign
+    ws.review_path.write_text("{broken", encoding="utf-8")
+    assert now() == "documents"
 
 
 def test_concurrent_creates_are_all_kept(client, root):
@@ -479,6 +490,19 @@ def test_a_linked_folder_is_neither_listed_nor_deleted(client, root, tmp_path, l
 
 
 @posix_only
+def test_a_delete_waits_for_what_is_still_in_use(client, root, monkeypatch):
+    """Something that was being written while the files went is there once more, and is gone at the next look."""
+    made = client.post("/api/returns", json={"year": 2025, "kind": "new"}, headers=WRITE).json()
+    left = [True, False]
+    monkeypatch.setattr("taxfill_web.library._left", lambda ws: left.pop(0))
+    assert client.delete(f"/api/returns/{made['id']}", headers=WRITE).status_code == 204 and left == []
+    made = client.post("/api/returns", json={"year": 2025, "kind": "new"}, headers=WRITE).json()
+    monkeypatch.setattr("taxfill_web.library._left", lambda ws: True)
+    monkeypatch.setattr("taxfill_web.library.time.sleep", lambda seconds: None)
+    r = client.delete(f"/api/returns/{made['id']}", headers=WRITE)
+    assert (r.status_code, code(r)) == (500, "storage_unavailable")
+
+
 def test_a_delete_that_fails_says_so(client, root):
     create(client)
     row = create(client, kind="checkup")

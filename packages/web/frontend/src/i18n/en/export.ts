@@ -21,11 +21,13 @@ export const exporting = {
   "export.open.not_checked": "There is something on these forms that TaxFill cannot check. The page of the forms says what.",
   "export.go.forms": "Look at the forms",
   "export.go.questions": "Answer the questions",
+  "export.go.hand": "What is left for you to do by hand",
   "export.notes": "Good to know before you sign",
 
   "export.hand.title": "What you write or add yourself",
   "export.hand.body": "TaxFill cannot do this for you. Tick each one if you will do it on the paper.",
   "export.hand.will": "I will do this on the paper",
+  "export.hand.sign_both": "Both of you sign and date the return, in ink. Without both signatures it does not count as filed.",
 
   "export.details.title": "Your personal details",
   "export.details.body":
@@ -63,7 +65,7 @@ export const exporting = {
   "export.bank.savings": "Savings",
   "export.bank.clear": "Clear the choice",
   "export.other.amend": "Export the amended return instead",
-  "export.other.compare": "Export the comparison with the return you sent instead",
+  "export.other.compare": "See the comparison with the return you sent",
   "export.blanks.body": "To fill in the forms, TaxFill needs the official blank forms from irs.gov. They are not on this computer yet. None of your data is sent.",
   "export.state.military": "{code} (US military mail)",
   "export.choose": "Choose",
@@ -81,14 +83,14 @@ export const exporting = {
   "export.wrong.fit": "This is too long for its place on the form. Shorten it, or leave it out and write it by hand.",
   "export.wrong.title": "{count} details need another look",
   "export.wrong.title_one": "1 detail needs another look",
-  "export.wrong.body": "Nothing was exported. The places are marked above.",
+  "export.wrong.body": "Nothing has been exported yet. Look at: {fields}.",
   "export.wrong.go": "Go to the first one",
 
   "export.make.title": "Make the file",
   "export.make.final": "Export PDF",
   "export.make.draft": "Export a draft marked as not checked",
   "export.make.compare": "Export a comparison marked as not for filing",
-  "export.make.estimate": "Export an estimate marked as not for filing",
+  "export.make.estimate": "Save the estimate as a PDF marked as not for filing",
   "export.make.final_hint": "No page is marked. It is the paper that you can sign.",
   "export.make.draft_hint": "Every page says “DRAFT - NOT CHECKED - DO NOT FILE”.",
   "export.make.draft_hand": "Something under “What you write or add yourself” is not ticked.",
@@ -148,10 +150,10 @@ export const exporting = {
 
   // ── what the person writes or adds ──
   "by_hand.signature": "Sign and date the return, in ink. Without a signature it does not count as filed.",
-  "by_hand.paper_question": "Answers that you chose to write yourself.",
-  "by_hand.not_printed": "Words that are too long for their place, or have letters the form cannot print.",
-  "by_hand.not_on_document": "Something the form asks for that is not on your document.",
-  "by_hand.statement_details": "The open lines on the statement, such as your passport number.",
+  "by_hand.paper_question": "What you chose to write yourself:",
+  "by_hand.not_printed": "Words that are too long for their place, or have letters the form cannot print:",
+  "by_hand.not_on_document": "What the form asks for and your document does not show:",
+  "by_hand.statement_details": "The open lines on the statement:",
   "by_hand.schedule_eic": "Fill in Schedule EIC for your children and put it in with number {sequence} at its upper right. TaxFill does not have this form.",
   "by_hand.care_providers": "Form 2441, Part I: who cared for your child, with address, tax ID and what you paid.",
   "by_hand.care_persons_statement": "Form 2441 has room for three people who were cared for, and you have {count}. Add a page with the others.",
@@ -161,12 +163,14 @@ export const exporting = {
   "by_hand.employer_number": "Schedule 1-A, lines 4 and 16, column (ii): the number (EIN) of the employer, from box b of its Form W-2.",
   "by_hand.tips_by_employer":
     "Schedule 1-A, line 4: a row for each employer whose tips count, with its name, its number (EIN) and the amount. Together the rows have to come to line 5.",
-  "by_hand.withholding_beside_25d": "Dual-status year: write the tax withheld that the statement shows, {amount}, beside line 25d.",
+  "by_hand.withholding_beside_25d":
+    "To the right of line 25d, write “Stmt {amount} (included)”. It is the tax withheld that stands on the statement for the other part of the year.",
   "by_hand.india_standard_deduction": "Form 1040-NR: to the left of line {line}, write “Standard Deduction Allowed Under U.S.-India Income Tax Treaty”.",
   "by_hand.spouse_without_number": "Your spouse has no tax ID and needs none: write “NRA” behind your spouse’s name.",
   "by_hand.qualifying_child_name": "The name of the child who gives you this filing status, on the line beside it.",
-  "by_hand.former_spouse_number": "Beside line 26: the tax ID of the former spouse with whom you paid estimated tax.",
-  "by_hand.surviving_spouse": "Where your spouse would sign, write “Filing as surviving spouse”.",
+  "by_hand.former_spouse_number": "If you paid estimated tax together with a former spouse: write that person’s tax ID beside line 26.",
+  "by_hand.surviving_spouse":
+    "In the area where you sign, write “Filing as surviving spouse”. If somebody else is the personal representative of your spouse, that person has to sign too.",
   "by_hand.information_on_1040nr": "Form 8843, line 1a: “Information provided on Form 1040-NR”. The words are too long to be printed there.",
   "by_hand.passport_number": "Form 8843, line 3b: your passport number.",
   "by_hand.exempt_years_statement": "Form 8843, line {lines}: you answered yes. Add a page with the facts that the form asks for.",
@@ -182,8 +186,20 @@ export const exporting = {
   "statement.foreign_accounts": "Countries of your accounts abroad",
   "statement.explanation": "Explanation of the changes",
   "statement.deductions_by_period": "Deductions for each part of the year",
+  "statement_line.foreign_tax_id": "Foreign tax ID, if you have one",
+  "statement_line.status_expires": "Day your status expires, or “DS” if it has no fixed day (9b)",
+  "statement_line.passport_number": "Passport number (7b)",
+  "statement_line.passport_country": "Country that issued your passport (7a)",
+  "statement_line.entered": "Day you entered the US (8)",
+  "statement_line.services": "Work you did for this pay (11a)",
+  "statement_line.residence": "Country of tax residence (12d)",
+  "statement_line.claimed_before": "Whether you claimed this treaty before",
+  "statement_line.school": "Your school",
+  "statement_line.employer": "Employer",
 
   "packet_note.schedules_not_changed": "These stay as they were on the return you sent, so they are not in this packet: {forms}.",
+  "packet_note.first_year_choice_late":
+    "You make the First-Year Choice. It counts only with a return sent in time, and the last day was {due}. There are few exceptions. Ask a tax professional before you send this return.",
   "packet_note.expatriation_rules":
     "You were a US citizen or green card holder before. Special rules can apply to you, and TaxFill does not check them. See Publication 519, chapter 4.",
   "packet_note.green_card_without_steps":
@@ -210,6 +226,7 @@ export const exporting = {
   "steps.ask.title_one": "One answer decides what stands here",
   "steps.ask.where": "Where do you live now?",
   "steps.ask.where_hint": "The mailing address depends on it. This is not saved.",
+  "steps.ask.told": "These are the answers you gave when you saved the PDF. You can change them here.",
   "steps.ask.state": "State",
   "steps.ask.abroad": "Outside the United States",
   "steps.ask.pay": "How do you want to pay?",
@@ -223,6 +240,8 @@ export const exporting = {
   "steps.pay_waits": "Say at the top how you want to pay.",
   "steps.refund_waits": "Say at the top whether a bank account is on the return.",
   "steps.sign": "Print and sign",
+  "steps.sign_both":
+    "Both of you sign in ink on page {page} of {form} and write the date beside it. The signatures cover all the pages behind it.",
   "steps.assemble": "Put it together",
   "steps.pay": "Pay",
   "steps.pay.refund": "The refund",
@@ -231,6 +250,9 @@ export const exporting = {
   "steps.dates": "The last days",
   "steps.if": "Only if it applies to you",
   "steps.passed": "This day has passed.",
+  "steps.passed.owed": "This day has passed. Interest has been running since then, and there can be penalties. See the part “Pay”.",
+  "steps.passed.refund":
+    "This day has passed. With a refund there is no penalty for that, because penalties are a share of the unpaid tax. The last day to ask for the refund stands here too.",
   "steps.draft.title": "This packet is still a draft",
   "steps.compare.title": "This is a comparison",
   "steps.estimate.title": "This is an estimate",
@@ -246,7 +268,9 @@ export const exporting = {
   "steps.ahead.direct_pay": "Direct Pay checks who you are by an earlier US tax return. If you have never filed one, use another way.",
   "steps.ahead.form": "Open Form {form}",
   "steps.wait": "What to wait for",
-  "steps.wait.paper": "Form {form}: by {date}",
+  "steps.wait.in": "For what you entered, no paper is missing. If another one comes, enter it too.",
+  "steps.wait.paper": "Form {form} from {payer}: by {date}",
+  "steps.wait.paper_unnamed": "Form {form}: by {date}",
   "steps.wait.passed": "That day has passed. If you do not have the form, ask the one who sends it.",
   "steps.again": "When all of it is there",
   "steps.compare.action": "See the results",
@@ -255,8 +279,8 @@ export const exporting = {
   "steps.sources": "Where this comes from",
   "steps.source": "Source {numbers}",
   "steps.copy": "Form {form} (Copy {copy})",
-  "steps.if_withheld": "And these, if tax was withheld on them: {forms}.",
-  "steps.only_changes": "Only those that belong to something you changed.",
+  "steps.if_any": "If your employer sent a corrected W-2 as well: {forms}.",
+  "steps.not_needed": "Keep at home, because nothing changed there: {forms}.",
   "steps.statement_page": "Page of its own: {name}",
   "steps.own_page": "Yours: {text}",
   "steps.with_payment": "This is the address for a return with a check in it.",
@@ -281,6 +305,8 @@ export const exporting = {
   "steps.foot": "TaxFill, version {version}, {date}",
 
   "paper_step.print_one_side": "Print every page on its own sheet, on one side only: US Letter paper, actual size (100%).",
+  "paper_step.write_by_hand": "Write these on the paper yourself:",
+  "paper_step.stays_empty": "{form}: lines {first} to {last} are empty on purpose. Your return says it already.",
   "paper_step.sign_by_hand": "Sign in ink on page {page} of {form} and write the date beside it: {people}. This signature covers all the pages behind it.",
   "paper_step.cannot_sign": "When someone cannot sign: {who}",
   "paper_step.leave_unsigned": "Leave the signature line empty on {forms}. It is part of this return and needs no signature of its own.",
@@ -335,6 +361,8 @@ export const exporting = {
   "paper_step.follow_refund": "About {weeks} weeks after mailing, the IRS website can show where your refund stands.",
   "paper_step.follow_amendment":
     "About {weeks} weeks after mailing, the IRS website can show where the amended return stands. Working on it usually takes {usual_weeks} weeks, sometimes {most_weeks}.",
+  "paper_step.first_year_choice_late":
+    "You make the First-Year Choice. It counts only with a return sent in time, and the last day was {due}. There are few exceptions. Ask a tax professional before you send this return.",
   "paper_step.return_due": "The return and the tax: by {date}, including that day.",
   "paper_step.extended_due":
     "With an extension that was asked for by {ask_by}: by {date}, including that day. That is for the return only, not for the tax.",
@@ -345,9 +373,9 @@ export const exporting = {
   "paper_step.refund_claim_payment":
     "After that and until {date}, including that day, at most {amount} can come back: what you paid on {counted_from}.",
   "paper_step.deductions_last_day":
-    "The deductions on Form 1040-NR count only if it is filed by {date}, including that day, and before the IRS writes that no return was filed. Mail it early enough to arrive by then. After that, only the tax withheld counts.",
+    "The deductions on Form 1040-NR count only if it is filed by {date}, including that day, and before the IRS writes that no return was filed. To be safe, mail it early enough to arrive by then. After that, only the tax withheld counts.",
   "paper_step.deductions_day_corrected":
-    "The deductions on Form 1040-NR count only if it is filed within 16 months of its due date: by {date}, including that day. Mail it early enough to arrive by then. The official texts do not say whether this also holds for somebody who had sent a Form 1040 in time.",
+    "The deductions on Form 1040-NR count only if it is filed within 16 months of its due date: by {date}, including that day. To be safe, mail it early enough to arrive by then. The official texts do not say whether this also holds for somebody who had sent a Form 1040 in time.",
 
   "step_value.people.taxpayer": "you",
   "step_value.people.spouse": "your spouse",

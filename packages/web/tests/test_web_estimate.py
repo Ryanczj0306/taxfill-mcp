@@ -6,7 +6,7 @@ import io
 from datetime import date
 
 import pytest
-from forms_client import Forms, items
+from forms_client import PERSONAL, SECRETS, Forms, items
 from pypdf import PdfReader
 from test_web_forms import cell, forms
 from web_client import WRITE, client_for, code
@@ -38,7 +38,7 @@ def paid(tmp_path, clock) -> Forms:
     """Hand case e20: a citizen paid 4,000 on the 15th and the last day of the month. One pay day is still to come."""
     story = Forms(tmp_path / "ws", client_for(tmp_path / "ws", today=clock), year=2026)
     story.say("us_status", "citizen")
-    story.household(birth_date="1992-07-07")
+    story.household(birth_date="1992-07-07", extension=None)
     story.document(STUB, "paystub", payer="Example Systems")
     story.finish(job_goes_on=True, pay_frequency="semimonthly", citizen_or_work_authorized=True)
     return story
@@ -54,7 +54,7 @@ def owing(tmp_path, clock) -> Forms:
     story.say("first_entry", "2022-08-10")
     story.say("presence", HERE)
     story.say("citizenship", "BR")
-    story.household(birth_date="1998-09-09")
+    story.household(birth_date="1998-09-09", extension=None)
     story.document({"1": "52000", "2": "5500", "16": "52000", "17": "2400"}, payer="Example Lakefront Software")
     story.document({"1": "31000", "2": "4700", "3": "31000", "4": "1922", "5": "31000", "6": "449.50", "16": "31000", "17": "1700"},
                    payer="Example Prairie Systems")
@@ -88,6 +88,25 @@ def test_a_pay_stub_stands_in_for_the_form_w2(paid):
         assert (r.status_code, code(r)) == (422, "goal_not_available")
 
 
+def test_nothing_personal_is_on_an_estimate(paid):
+    """Nobody files it. The page asks for none, and the server takes none."""
+    view = forms(paid)
+    r = paid.export(view, personal=PERSONAL)
+    assert (r.status_code, code(r), r.json()["error"]["params"]) == (422, "invalid_request", {"fields": ["body.personal"]})
+    made = paid.export(view, personal={})
+    assert made.status_code == 200 and "-ESTIMATE-Form-1040-20" in made.headers["content-disposition"]
+    assert not any(secret in made.content.decode("latin-1") for secret in SECRETS)
+
+
+def test_nobody_is_asked_for_more_time_before_the_year_is_over(paid, clock):
+    def asked() -> set[str]:
+        return {question["id"] for question in paid.read()["questions"]}
+
+    assert "extension" not in asked()
+    clock.day = date(2027, 1, 1)
+    assert "extension" in asked()
+
+
 def test_the_file_is_never_for_filing(paid):
     """Before anything is looked at and after everything was, and with nothing typed for it."""
     for stamp, view in (("estimate,not_checked,question_open", forms(paid)), ("estimate", None)):
@@ -111,6 +130,7 @@ def test_the_form_w2_takes_the_place_of_the_pay_stub(paid, clock):
     before = paid.check_all()
     assert before["progress"]["checked"] == before["progress"]["items"]
     clock.day = date(2027, 2, 2)
+    paid.say("extension", "none")
     # 90,000 - 16,100 = 73,900: 5,800 + 22% of (73,925 - 50,400) = 10,975.50, printed as 10,976.
     paid.document({"1": "90000", "2": "13200"})
     figures = paid.get("calculation")
@@ -128,12 +148,14 @@ def test_tax_can_be_paid_ahead_until_the_last_day(owing, clock):
     asked = {"goal": "estimate", "state": None, "foreign": False, "paid_online": False, "deposit": False}
     steps = owing.ok("POST", "filing-steps", asked)
     assert [steps[part] for part in ("sign", "assemble", "pay", "keep")] == [[]] * 4
-    assert codes(steps["mail"]) == ["not_for_filing", "pay_estimated_tax", "wait_for_documents", "wait_for_final_forms", "look_again"]
+    assert codes(steps["mail"]) == ["not_for_filing", "pay_estimated_tax", "wait_for_final_forms", "look_again"]
     offer = steps["mail"][1]
     assert not offer["needed"] and offer["params"]["by"] == "2027-01-15" and offer["params"]["form"] == "1040-ES (NR)"
     assert all(source["url"].startswith("https://www.irs.gov/") for source in offer["citations"])
 
     clock.day = date(2027, 1, 15)
+    owing.read()
+    owing.say("extension", "none")  # the one question that comes with the new year
     assert owing.get("calculation")["pay_ahead"] == "2027-01-15"
     clock.day = date(2027, 1, 16)
     assert owing.get("calculation")["pay_ahead"] is None
@@ -146,6 +168,8 @@ def test_the_end_of_the_year_alone_changes_nothing(owing, clock):
     owing.answer_the_paper(citizen_or_work_authorized=True)
     assert {at["sheet"] for at in items(owing.check_all(), "checked")} >= {"sched_oi", "f8843"}
     clock.day = date(2027, 2, 2)
+    owing.read()
+    owing.say("extension", "none")  # the one question that comes with the new year
     after = owing.forms()
     assert items(after, "changed") == [] and after["progress"]["checked"] == after["progress"]["items"]
 

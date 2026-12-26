@@ -16,8 +16,8 @@ import { api, ApiError, type DocumentInput, type DocumentKind, type DocumentList
 import { today, w2Day } from "@/lib/days";
 import { draftOf, draftsIn, dropDraft, keepDraft, newDraft, type FormDraft } from "@/lib/document-drafts";
 import { formatDate, formatMoney, safeUrl } from "@/lib/format";
-import { hasStudent, isMarried } from "@/lib/interview";
-import { checklist, kindForYear } from "@/lib/paper";
+import { hasStudent, isMarried, isWithoutWork } from "@/lib/interview";
+import { checklist, kindForYear, type Expected } from "@/lib/paper";
 import { documentsPath, filedPath, questionsPath, Link, navigate, withBack, type Back } from "@/lib/router";
 import { sentences } from "@/lib/text";
 import { BackToReturn } from "@/pages/interview";
@@ -36,17 +36,17 @@ const w2Comes = (year: number | undefined): year is number => year !== undefined
 const w2Text = ({ t, locale }: Pick<ReturnType<typeof useI18n>, "t" | "locale">, year: number, stub: boolean) =>
   w2Comes(year)
     ? t(stub ? "doc.need.w2_stub" : "doc.need.w2_coming", { year, date: formatDate(w2Day(year), locale) })
-    : t("doc.need.w2", { year, next: year + 1 });
+    : t("doc.need.w2", { year, date: formatDate(w2Day(year), locale) });
 const titleOf = (t: T, { kind, payer }: Pick<TaxDocument, "kind" | "payer">) =>
   payer ? t("doc.title", { kind: formName(t, kind), payer }) : formName(t, kind);
 
 /** The pages of the documents, each with the way back to where the person came from. */
 const useTo = (id: string, back?: Back) => (doc?: string, kind?: string) => withBack(documentsPath(id, doc, kind), back);
 
-type Loaded = { list?: DocumentList; kinds?: DocumentKind[]; married: boolean; student?: boolean; year?: number; error?: unknown };
+type Loaded = { list?: DocumentList; kinds?: DocumentKind[]; married: boolean; expected: Expected; year?: number; error?: unknown };
 
 function useDocuments(id: string) {
-  const [state, setState] = useState<Loaded>({ married: false });
+  const [state, setState] = useState<Loaded>({ married: false, expected: {} });
   const load = useCallback(async () => {
     try {
       const [list, kinds, interview] = await Promise.all([
@@ -61,7 +61,7 @@ function useDocuments(id: string) {
         list,
         kinds: interview ? kinds.map((k) => kindForYear(k, interview.year, used(k.kind))) : kinds,
         married: interview !== undefined && isMarried(interview),
-        student: interview !== undefined && hasStudent(interview),
+        expected: interview ? { student: hasStudent(interview), idle: isWithoutWork(interview) } : {},
         year: interview?.year,
       });
     } catch (error) {
@@ -76,7 +76,7 @@ function useDocuments(id: string) {
 
 export function DocumentsPage({ id, doc, kind, back }: { id: string; doc?: string; kind?: string; back?: Back }) {
   const { t } = useI18n();
-  const { list, kinds, married, student, year, error, load, add } = useDocuments(id);
+  const { list, kinds, married, expected, year, error, load, add } = useDocuments(id);
   const estimate = useIsEstimate(id);
   const to = useTo(id, back);
   // Every address has a form of its own. Only a new document keeps the one it has when the first save moves it to its own
@@ -106,8 +106,8 @@ export function DocumentsPage({ id, doc, kind, back }: { id: string; doc?: strin
         <Skeleton className="h-48 rounded-2xl" />
       </>
     );
-  else if (doc === undefined) page = <DocumentsList id={id} list={list} kinds={kinds} student={student} year={year} onDeleted={load} back={back} />;
-  else if (doc === "new" && kind === undefined) page = <Picker to={to} kinds={kinds} stubs={estimate && w2Comes(year)} />;
+  else if (doc === undefined) page = <DocumentsList id={id} list={list} kinds={kinds} expected={expected} year={year} onDeleted={load} back={back} />;
+  else if (doc === "new" && kind === undefined) page = <Picker to={to} kinds={kinds} stubs={estimate && w2Comes(year) && !expected.idle} />;
   else {
     const document = list.documents.find((d) => d.id === doc);
     const wanted = kinds.find((k) => k.kind === (document ? document.kind : doc === "new" ? kind : undefined));
@@ -117,6 +117,7 @@ export function DocumentsPage({ id, doc, kind, back }: { id: string; doc?: strin
         id={id}
         kind={wanted}
         loaded={document}
+        notCovered={document !== undefined && list.not_covered.includes(document.id)}
         married={married}
         onMade={(document) => {
           add(document);
@@ -160,7 +161,7 @@ function DocumentsList({
   id,
   list,
   kinds,
-  student,
+  expected,
   year,
   onDeleted,
   back,
@@ -168,7 +169,7 @@ function DocumentsList({
   id: string;
   list: DocumentList;
   kinds: DocumentKind[];
-  student?: boolean;
+  expected: Expected;
   year?: number;
   onDeleted: () => Promise<void>;
   back?: Back;
@@ -177,7 +178,7 @@ function DocumentsList({
   const to = useTo(id, back);
   const way = useWay(id, back);
   const estimate = useIsEstimate(id);
-  const stubs = estimate && w2Comes(year);
+  const stubs = estimate && w2Comes(year) && !expected.idle;
   const [target, setTarget] = useState<TaxDocument>();
   const [, redraw] = useState(0);
   const checkup = useIsCheckup(id);
@@ -190,7 +191,7 @@ function DocumentsList({
     <>
       <PageHeader
         title={t("nav.documents")}
-        intro={t(estimate ? "doc.intro.estimate" : "doc.intro")}
+        intro={t(stubs ? "doc.intro.estimate" : "doc.intro")}
         aside={
           documents.length > 0 && (
             <Button asChild>
@@ -244,7 +245,9 @@ function DocumentsList({
             <p className="mx-auto mt-2 max-w-[30rem] text-small text-muted">
               {stubs
                 ? t("doc.empty.stub", { year, date: formatDate(w2Day(year), locale) })
-                : sentences([t("doc.empty.body"), ...(year !== undefined ? [w2Text({ t, locale }, year, false)] : [])])}
+                : expected.idle
+                  ? t("doc.empty.idle")
+                  : sentences([t("doc.empty.body"), ...(year !== undefined ? [w2Text({ t, locale }, year, false)] : [])])}
             </p>
             <div className="mt-5 flex flex-wrap justify-center gap-3">
               {stubs && (
@@ -281,6 +284,8 @@ function DocumentsList({
                       <span>{kindName(t, doc.kind)}</span>
                       {summaryOf(t, doc) && <span className="tabular-nums">{summaryOf(t, doc)}</span>}
                     </p>
+                    {list.replaced.includes(doc.id) && <p className="text-fine">{t("doc.replaced")}</p>}
+                    {list.not_covered.includes(doc.id) && <p className="text-fine">{t("doc.not_covered")}</p>}
                     {(doc.missing.length > 0 || doc.checks.length > 0) && (
                       <p className="mt-1 flex items-center gap-1.5 text-fine">
                         <CircleAlert aria-hidden="true" className="size-4 shrink-0 text-accent" />
@@ -314,7 +319,7 @@ function DocumentsList({
             </ul>
           </section>
         )}
-        <Checklist to={to} list={list} kinds={kinds} student={student} year={year} stubs={stubs} />
+        <Checklist to={to} list={list} kinds={kinds} expected={expected} year={year} stubs={stubs} />
         {(checkup || prepared || back) && documents.length > 0 && (
           <p>
             <WayLink way={prepared ? way(questionsPath(id), "checkup.part.questions") : way(filedPath(id), "checkup.part.filed")} />
@@ -336,14 +341,14 @@ function Checklist({
   to,
   list,
   kinds,
-  student,
+  expected,
   year,
   stubs,
 }: {
   to: ReturnType<typeof useTo>;
   list: DocumentList;
   kinds: DocumentKind[];
-  student?: boolean;
+  expected: Expected;
   year?: number;
   /** A pay stub can stand in for the Form W-2 for now. */
   stubs: boolean;
@@ -357,7 +362,7 @@ function Checklist({
       <h2 className="text-heading font-semibold">{t("doc.checklist")}</h2>
       <p className="mt-1 mb-3 max-w-[42rem] text-small text-muted">{t("doc.checklist.intro")}</p>
       <ul className="divide-y divide-line rounded-2xl border border-line bg-surface">
-        {checklist(list, student).map(({ kind, status }) => {
+        {checklist(list, expected).map(({ kind, status }) => {
           const can = kinds.some((k) => k.kind === kind);
           const have = status === "have";
           const Icon = have ? CircleCheck : CircleDashed;
@@ -412,6 +417,7 @@ function Picker({ to, kinds, stubs }: { to: ReturnType<typeof useTo>; kinds: Doc
           <span className={big ? "block text-heading font-semibold" : "w-28 shrink-0 font-medium"}>{kind.kind}</span>
         )}
         <span className={big ? "block font-medium" : "min-w-0 text-small"}>{kindName(t, kind.kind)}</span>
+        {!kind.covered && <span className="text-fine text-muted sm:ml-auto">{t("doc.pick.not_covered")}</span>}
         {big && <span className="mt-1 block text-small text-muted">{t(keyOr(`kindname.${kind.kind}.who`, "kindname.other"))}</span>}
       </Link>
     </li>
@@ -435,6 +441,7 @@ function Editor({
   id,
   kind,
   loaded,
+  notCovered,
   married,
   onMade,
   reload,
@@ -444,6 +451,8 @@ function Editor({
   kind: DocumentKind;
   /** As the list has it; undefined for a new one. */
   loaded?: TaxDocument;
+  /** No return is worked out with it. Of a kind that is covered: with a scholarship that no treaty exempts. */
+  notCovered: boolean;
   married: boolean;
   /** The list has it from then on, and its own address shows it. */
   onMade: (document: TaxDocument) => void;
@@ -547,6 +556,7 @@ function Editor({
             </Alert>
           </div>
         )}
+        {!kind.covered && <Alert>{t("doc.not_covered")}</Alert>}
         <div className="flex flex-wrap items-center gap-x-6">
           <More summary={t(stub ? "doc.copy_help.paystub" : "doc.copy_help")}>
             <p>{t(stub ? "doc.copy_help.paystub.body" : "doc.copy_help.body")}</p>
@@ -586,7 +596,7 @@ function Editor({
             }
           }
         >
-          {turn > 0 && !changed && <p>{t(odd > 0 ? "doc.saved.look" : stub ? "doc.saved.paystub" : "doc.saved.none")}</p>}
+          {turn > 0 && !changed && <p>{t(kind.covered && notCovered ? "problem.taxable_scholarship_not_covered" : odd > 0 ? "doc.saved.look" : stub ? "doc.saved.paystub" : "doc.saved.none")}</p>}
         </DocumentForm>
       </div>
       <DeleteDocumentDialog

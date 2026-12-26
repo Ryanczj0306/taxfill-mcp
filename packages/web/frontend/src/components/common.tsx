@@ -58,10 +58,12 @@ export function LoadingText() {
   );
 }
 
-// Official titles can run to a paragraph. The part before the first bracket or colon names the document.
+// Official titles can run to a paragraph. What names the place stays, up to its page; a quotation behind it goes.
 export function shortTitle(title: string): string {
-  const cut = title.length > 70 ? [...title.matchAll(/,? \(|: |(?<![A-Z])\. (?=[A-Z])/g)].find((m) => m.index > 20)?.index : undefined;
-  return title.slice(0, cut);
+  if (title.length <= 70) return title;
+  const page = /^[^"'\u201c\u2018]*?\bpp?\. \d+(?:[-\u2013]\d+)?(?=: |,? ?\(?["'\u201c\u2018])/.exec(title)?.[0];
+  const cut = [...title.matchAll(/ \((?=["'\u201c\u2018])|: | \u2014 |(?<![A-Z]|\b[A-Z][a-z]{1,2})\. (?=[A-Z])/g)].find((m) => m.index > 20)?.index;
+  return page ?? title.slice(0, cut);
 }
 
 /** A page on the internet, in a tab of its own. */

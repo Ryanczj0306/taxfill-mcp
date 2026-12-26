@@ -204,8 +204,16 @@ def on_the_filing_day(save, profile, interview, today=date(2027, 2, 1)):
     return given.facts.answers.get(WORK), given.facts.answers.get(BENEFIT), WORK in given.offered
 
 
+def test_an_extension_is_a_question_once_the_year_is_over(save):
+    profile, interview = plain_2026()
+    del profile["deductions_and_payments"]["2026"]["extension"]
+    asked = [{p.params.get("question") for p in save(profile, interview, W2, year=2026, today=day).problems if p.code == "question_open"}
+             for day in (date(2026, 12, 31), date(2027, 1, 1))]
+    assert "extension" not in asked[0] and "extension" in asked[1]
+
+
 def test_a_citizen_is_asked_neither(save):
-    assert on_the_filing_day(save, *plain_2026()) == (True, True, True)
+    assert on_the_filing_day(save, *plain_2026()) == (True, True, False)
     # 2025 has no such questions, and nothing is settled there that no form asks.
     given = save(*plain(), W2)
     assert not {WORK, BENEFIT} & set(given.facts.answers) and WORK not in given.offered
@@ -224,7 +232,7 @@ def test_a_green_card_counts_from_its_first_day(save):
     alien(profile, interview, [("H-1B", None, "2020-01-10", None)])
     profile["identity"] |= {"us_person": a(True), "lpr_start": a("2026-06-01")}
     interview["us_status"] = {"taxpayer": "green_card"}
-    assert on_the_filing_day(save, profile, interview) == (True, True, True)
+    assert on_the_filing_day(save, profile, interview) == (True, True, False)
 
 
 # ── filing status ────────────────────────────────────────────────────────────

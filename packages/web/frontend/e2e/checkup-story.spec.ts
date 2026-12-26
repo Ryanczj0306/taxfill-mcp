@@ -98,14 +98,12 @@ function checkup(page: Page, words: (typeof LANGUAGES)[number][1]) {
       await page.getByRole("button", { name: t("history.save") }).click();
       await isSaved("history.saved");
     },
-    /** To the results, and from there to a draft, which is worked out only when it is asked for. */
+    /** To the results, and from there to a draft. */
     async askForDraft() {
       await page.getByRole("navigation").getByRole("link", { name: t("checkup.part.results"), exact: true }).click();
       await page.getByRole("link", { name: t("results.next.draft") }).click();
       await expect(h1(page)).toHaveText(t("amendment.title"));
-      await expect(page.locator("#amendment-draft")).toHaveCount(0);
-      await page.getByRole("button", { name: t("amendment.action") }).click();
-      await expect(page.locator("#amendment-draft")).toBeFocused();
+      await expect(page.locator("#amendment-draft")).toBeVisible();
     },
   };
 }

@@ -36,8 +36,9 @@ export function PresenceEditor({
   const ask = useId();
   const setTrip = (at: number, change: Partial<TripRow>, now = false) =>
     onChange({ ...draft, trips: draft.trips.map((row, i) => (i === at ? { ...row, ...change } : row)) }, now);
-  const add = () => {
-    focusRow(draft.trips.length);
+  const add = (from?: "choice") => {
+    // Picking the answer is not leaving it: an arrow key has to be able to go on.
+    if (!from) focusRow(draft.trips.length);
     onChange({ ...draft, left: true, trips: [...draft.trips, EMPTY_TRIP] });
   };
   const wrong = (at: number) =>
@@ -57,7 +58,7 @@ export function PresenceEditor({
           value={draft.left === null ? null : draft.left ? "left" : "stayed"}
           onPick={(value) => {
             const left = value === "left";
-            if (left && draft.trips.length === 0) add();
+            if (left && draft.trips.length === 0) add("choice");
             else onChange({ ...draft, left }, true);
           }}
           options={[
@@ -117,7 +118,7 @@ export function PresenceEditor({
               );
             })}
           </ol>
-          <Button variant="outline" data-add onClick={add}>
+          <Button variant="outline" data-add onClick={() => add()}>
             <Plus aria-hidden="true" />
             {t("presence.add_trip")}
           </Button>

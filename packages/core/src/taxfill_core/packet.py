@@ -91,8 +91,8 @@ from taxfill_core.schemas.profile import Profile
 from taxfill_core.textfit import WidgetBox, advance, fit
 
 __all__ = [
-    "BY_HAND_CODES", "CELL_RULES", "NEVER_CODES", "PACKET_NOTES", "ROOM", "SCOPE_FACTS", "SEQUENCE", "STATEMENT_CODES",
-    "Rule", "build_packet", "cell_rules",
+    "BY_HAND_CODES", "CELL_RULES", "NEVER_CODES", "ON_PAPER", "PACKET_NOTES", "ROOM", "SCOPE_FACTS", "SEQUENCE",
+    "STATEMENT_CODES", "Rule", "build_packet", "cell_rules", "spouse_died_in",
 ]
 
 BY_HAND_CODES = frozenset({
@@ -155,7 +155,7 @@ PACKET_NOTES = frozenset({
 })
 # The calculator's notes that ask for something on paper. The packet has it, as a sheet, a page, a question or a job for the
 # pen, so they are not said twice.
-_SETTLED = frozenset({
+ON_PAPER = frozenset({
     "schedule_oi_open", "form_8843_goes_with_it", "first_year_choice_statement_needed", "treaty_statement_for_w2_wages",
     "schedule_eic_needed", "care_provider_needed", "care_statement_needed", "dependents_statement_needed",
     "school_details_needed", "vehicle_number_needed", "dual_status_statement_withholding", "employer_number_needed",
@@ -530,6 +530,14 @@ _PAGES = {2025: {  # and those of Form 1040-X, which no other year has here
     "not_a_trust": "i1040nr 50", "work_only_in_us": "i1040nr 50", "on_schedule_oi": "f8843 3",
 }}
 
+# What the questionnaire and the calculator were told that a page of our own says again.
+_RESTS_ON = {
+    "first_year_choice": "taxpayer.presence taxpayer.visa_periods",
+    "treaty_wages": "taxpayer.citizenship taxpayer.visa_periods taxpayer.first_entry taxpayer.treaty_exemption",
+    "treaty_rates": "taxpayer.citizenship taxpayer.treaty_investment_rates taxpayer.birth_date",
+    "visits": "taxpayer.presence", "status_changes": "taxpayer.visa_periods taxpayer.green_card_since",
+    "visa_types": "taxpayer.visa_periods", "deductions_by_period": "taxpayer.presence taxpayer.visa_periods"}
+
 _WORDS = {"child": "Child", "stepchild": "Stepchild", "foster_child": "Foster child", "grandchild": "Grandchild",
           "sibling": "Sibling", "niece_or_nephew": "Niece or nephew", "parent": "Parent", "grandparent": "Grandparent"}
 _GREEN_CARD = "lawful permanent resident"
@@ -565,7 +573,7 @@ def _day_before(day: str) -> str:
 
 # Both measured on every letter that can be printed, as pdfium sets it in a cell. The font of the entries has no width for
 # these few, and they come out wider than the filler and ``advance`` count: points at 8 pt.
-_WIDER = {"\u0178": 2.66, "\u00b2": 1.35, "\u00b9": 1.33, "\u00b3": 1.33, "\u0153": 0.44}
+_WIDER = {"\u00b2": 1.35, "\u00b9": 1.33, "\u00b3": 1.33}
 # No line is broken before a word that begins with one of these marks (the word before it comes along to the next line), and
 # none after an opening bracket. That one can be broken at some marks inside a word is left out: it only makes room.
 _BREAK = re.compile(r"""(?<![(\[{]) (?![-'"./,;:!?)\]}\u00b4\u00b8])""")
@@ -720,6 +728,12 @@ def _article(name: str) -> str:
     return name.partition(" (")[0].removeprefix("Art. ")
 
 
+def spouse_died_in(profile: Profile | None, year: int) -> int | None:
+    """The year of a death before a joint return for ``year`` was made: then the other one signs alone (i1040 p. 12)."""
+    died = profile.household.spouse_death_year if profile and profile.household else None
+    return died.value if answered(died) and died.value in (year, year + 1) else None
+
+
 class _Running(NamedTuple):
     """A paragraph with a count that goes on every day, and ``same``, what stays: :attr:`Statement.running`."""
 
@@ -777,6 +791,8 @@ class _Builder:
             self.add(S8843)  # its p. 3: whoever leaves out days of presence "must file Form 8843"
         if self.draft is not None:
             self.amend(explanation)
+        for key, people in self.about.items():
+            self.sheets[key].people = people
         self.sheets = dict(sorted(self.sheets.items(), key=self.place))
         for key in sorted(self.sheets, key=lambda key: key == X):  # its Part I repeats rows of Form 1040
             if fill := getattr(self, self.sheets[key].pack, None):
@@ -793,7 +809,7 @@ class _Builder:
         return Packet(
             goal=self.goal, year=self.year, sheets=list(self.sheets.values()), questions=asked,
             by_hand=list(self.pen.values()), statements=self.pages, explanation=self.explanation,
-            notes=[note for note in self.computed.notes if note.code not in _SETTLED] + self.notes,
+            notes=[note for note in self.computed.notes if note.code not in ON_PAPER] + self.notes,
             facts=self.facts, computed=self.computed, filed=self.filed)
 
     def place(self, item: tuple[str, Sheet]) -> tuple[Any, ...]:
@@ -831,6 +847,11 @@ class _Builder:
     def held(self, first: str, last: str) -> list[tuple[str, str]]:
         """(start, status) of each status that reaches into these days."""
         return [(start, status) for start, end, status in self.periods if start <= last and end >= first]
+
+    def kinds(self) -> list[tuple[str, str, str]]:
+        """The periods by type of visa: time for practical training after the studies is one F-1 with them."""
+        return [(run[0][0], run[-1][1], kind) for kind, found in groupby(self.periods, lambda period: _visa(period[2]))
+                if (run := list(found))]
 
     def changes(self) -> list[tuple[str, str, str]]:
         """(before, after, day) of each change of status."""
@@ -947,13 +968,13 @@ class _Builder:
     def tick(self, key: str, line: str, source: CellSource | None = None) -> None:
         self.sheets[key].cells[line] = Cell(kind="box", value=True, source=source or self.source(key, line))
 
-    def put(self, key: str, line: str, text: str, source: CellSource, by_hand: str = "not_printed") -> None:
-        """Words, if they fit the cell. If not, they are written by hand, and never cut."""
+    def put(self, key: str, line: str, text: str, source: CellSource, by_hand: str = "not_printed", page: str | None = None) -> None:
+        """Words, if they fit the cell. If not, they are written by hand, and never cut. ``page``: where the rest stands."""
         sheet = self.sheets[key]
         sheet.cells.pop(line, None)
         sheet.blanks.pop(line, None)
         if _fits(self.year, sheet.pack, line, text):
-            sheet.cells[line] = Cell(kind="text", value=text, source=source)
+            sheet.cells[line] = Cell(kind="text", value=text, source=source, statement=page)
         else:
             self.hand(by_hand, key, line)
 
@@ -1046,7 +1067,8 @@ class _Builder:
                 item = f"{what}: {words}"
             out.append(item)
         self.pages.append(Statement(code=code, params=params, title=title, text=out, details=details, running=running,
-                                    signed=signed and not self.planning, citations=_cite(self.year, code)))
+                                    signed=signed and not self.planning, citations=_cite(self.year, code), inputs=[
+                                        Ref(question=name) for name in _RESTS_ON.get(code, "").split() if self.known(name)]))
 
     # the main forms
     def f1040(self, key: str) -> None:
@@ -1061,9 +1083,8 @@ class _Builder:
                     self.tick(key, box, _told(f"{person}.presidential_fund"))
             elif (was := self.filed_box(box)) is not None:  # "can't be changed" (i1040x p. 6)
                 self.tick(key, box, was)
-        died = self.profile.household.spouse_death_year if self.profile and self.profile.household else None
-        if self.status == JOINT and answered(died) and died.value in (self.year, self.year + 1):
-            self.spouse_died(key, died.value)
+        if self.status == JOINT and (died := spouse_died_in(self.profile, self.year)):
+            self.spouse_died(key, died)
         if "26" in cells:  # also with a new spouse on a joint return (i1040 p. 39)
             self.hand("former_spouse_number", key, "26.former_spouse_ssn", needed=False)
         if "first_year_choice_statement_needed" in self.noted:
@@ -1216,14 +1237,14 @@ class _Builder:
         if rows := self.ask("foreign_account_countries", key, "7b", "7b.continued"):
             names, pack = [row["country"] for row in rows], self.sheets[key].pack
             first = next(n for n in range(len(names), -1, -1) if _fits(self.year, pack, "7b", ", ".join(names[:n])))
-            parts = ", ".join(names[:first]), ", ".join(names[first:])
+            parts, page = (", ".join(names[:first]), ", ".join(names[first:])), None
             if not _fits(self.year, pack, "7b.continued", parts[1]):  # "Attach additional statements if you need more space"
-                parts = _SEE_PAGE, ""
+                parts, page = (_SEE_PAGE, ""), "foreign_accounts"
                 self.statement("foreign_accounts", "Schedule B (Form 1040), Line 7b: Foreign Countries of My Accounts",
                                "\n".join(names), count=len(names))
             for line, text in zip(("7b", "7b.continued"), parts, strict=True):
                 if text:
-                    self.put(key, line, text, _told(f"{ME}.foreign_account_countries"))
+                    self.put(key, line, text, _told(f"{ME}.foreign_account_countries"), page=page)
 
     def sched_nec(self, key: str) -> None:
         for line in [line for line in self.computed.forms.get(key, {}) if re.fullmatch(r"16\.row\d\.d", line)]:
@@ -1408,17 +1429,14 @@ class _Builder:
             self.note("schedules_not_changed", forms=out)
 
     def explain(self, said: str | None) -> None:
-        """Part II: the person's own words. Without them the reason, which only the person knows, and after it the calc op's
-        draft of the figures; until the reason is given that draft is only in ``explanation``. "If you need more space,
-        attach a statement" (i1040x p. 7)."""
-        result, said = self.draft.result, (said or "").strip()
+        """Part II: the person's own words. Without them the reason, which only the person knows, and after it the sentences
+        of the draft; until the reason is given they are only in ``explanation``. "If you need more space, attach a
+        statement" (i1040x p. 7)."""
+        said = (said or "").strip()
         told = [Ref(question="explanation")] if said else []
-        if self.draft.op == "form_1040x":
-            draft = "\n".join(result.explanation_points)
-            changed = [Ref(form=X, line=line) for line in self.sheets[X].cells if line.endswith(".net_change")]
-        else:
-            draft, changed = result.printable_1040x["explanation"], []
-        words = [said or draft or "The corrected return is attached."]  # none of the lines on the front changes
+        changed = [Ref(form=X, line=line) for line in self.sheets[X].cells if line.endswith(".net_change")]
+        # The last one: none of the lines on the front changes.
+        words = [said or "\n".join(self.draft.explanation) or "The corrected return is attached."]
         if not said and not self.draft.switch:  # its draft begins with the reason: "I was a nonresident alien for 2025"
             if reason := self.ask("change_reason", X, "explanation", options=self.reasons()):
                 words, told = [reason, *words], [Ref(question=f"{ME}.change_reason")]
@@ -1429,10 +1447,11 @@ class _Builder:
             return
         source = CellSource(kind="answer" if told else "calculation", inputs=[
             *told, *(changed or [Ref(form=self.main, line=line) for line in ("11a", "15", "24", "33")])])
+        page = None
         if _printable(text) and not _fits(self.year, X, "explanation", text):
             self.statement("explanation", "Form 1040-X, Part II: Explanation of Changes", *text.split("\n"))
-            text = _SEE_PAGE
-        self.put(X, "explanation", text, source)
+            text, page = _SEE_PAGE, "explanation"
+        self.put(X, "explanation", text, source, page=page)
 
     def new_status(self) -> bool:
         before, now = (self.draft.result.inputs[each]["filing_status"] for each in ("original", "corrected"))
@@ -1455,6 +1474,13 @@ class _Builder:
             return
         entry = "filing_status.spouse_or_qualifying_person_name"
         self.couple(key, entry, entry)
+        if (died := self.questions.get(f"{ME}.spouse_died_on")) is not None:
+            # "Write or type 'Deceased,' the deceased taxpayer's name, and the date of death across the top of Form 1040-X,
+            # page 1" (i1040x p. 5)
+            self.sheets[key].top = f"Deceased: {{{SPOUSE}.full}}, {_spelled(died.value) if died.value else '{}'}"
+            died.at.append(top := CellAt(sheet=key, line="top"))
+            if died.state == "by_hand":
+                self.pen["paper_question"].at.append(top)
         claimed = any(box.checked for line, box in self.filed.forms[R].boxes.items() if line.startswith("dependent"))
         if (claimed or self.facts.dependents) and self.ask("dependents_changed", key, "25", "27"):
             for line in [*self.sheets[R].cells, *self.sheets[R].blanks]:
@@ -1572,14 +1598,14 @@ class _Builder:
                 if _visa(was) != _visa(now):
                     was, now = _visa(was), _visa(now)
                 said.append(f"{was} to {now} on {self.short(day)}")
-            whole = [f"Changed status from {each}" for each in said]
+            page, whole = None, [f"Changed status from {each}" for each in said]
             text = next((each for each in ("; ".join(whole), "; ".join(said))
                          if _fits(self.year, OI, "f.details", each)), None)
             if text is None and _printable("".join(said)):
                 self.statement("status_changes", "Schedule OI (Form 1040-NR), Item F: Changes of Visa Type or Status",
                                *whole, count=len(said))
-                text = _SEE_PAGE
-            self.put(key, "f.details", text or "; ".join(whole), cells["f.yes"].source)
+                text, page = _SEE_PAGE, "status_changes"
+            self.put(key, "f.details", text or "; ".join(whole), cells["f.yes"].source, page=page)
 
     def visits(self, key: str) -> None:
         """Item G. Who was here on January 1 enters that day, and who was here on December 31 no departure (p. 45)."""
@@ -1788,8 +1814,8 @@ class _Builder:
         # (Rev. December 2025), p. 5, Line 12b): the paragraph with the limit. Schedule OI wants "the number" (i1040nr p. 46).
         name, article = self.treaty_with(), _article(
             treaty.student.compensation_limit_ref if student else treaty.employment_de_minimis.amount_text.partition(":")[0])
-        held = [_visa(status) if start < self.first_day else f"{_visa(status)} since {_spelled(start)}"
-                for start, status in self.held(self.first_day, self.last_day)]
+        held = [kind if start < self.first_day else f"{kind} since {_spelled(start)}"
+                for start, end, kind in self.kinds() if start <= self.last_day and end >= self.first_day]
         entered, began = self.given.get("first_us_entry"), min(
             (start for start, _, status in self.periods if nonresident.as_student(status.upper())), default=None)
         if not student:
@@ -1829,7 +1855,8 @@ class _Builder:
         facts = "\n".join(f"{i}. {text.format(treaty=name, limit=limit, year=self.year)}"
                           for i, text in enumerate(_TREATY_FACTS[country], 1))
         self.statement(code, "Statement of Income Tax Treaty Exemption for Wages (Form 1040-NR, Lines 1a and 1k)",
-                       *lines, f"Facts that justify the exemption (14):\n{facts}", country=self.country, article=article)
+                       *lines, f"Facts that justify the exemption (14):\n{facts}", country=self.country, article=article,
+                       limit=limit if exempt.total == limit else None)
 
     def treaty_rates(self) -> None:
         """i1040nr p. 46: who "failed to submit adequate documentation to a withholding agent" attaches what Form W-8BEN

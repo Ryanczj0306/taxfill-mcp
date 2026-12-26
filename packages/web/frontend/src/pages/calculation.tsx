@@ -64,7 +64,7 @@ export function CalculationPage({ id }: { id: string }) {
       ) : (
         <div className="space-y-10">
           <Unsaved words={words} id={id} />
-          {view.computed ? <Figures id={id} words={words} view={view} computed={view.computed} /> : <NoFigures words={words} problems={view.problems} />}
+          {view.computed ? <Figures id={id} words={words} view={view} computed={view.computed} /> : <NoFigures words={words} problems={view.problems} form8843={view.form_8843} due={view.due} />}
         </div>
       )}
     </>

@@ -61,7 +61,7 @@ from taxfill_core.packet_models import (
     StampReason,
     source_of,
 )
-from taxfill_core.packet_pdf import COMPARISON_STAMP, DRAFT_STAMP, unprintable
+from taxfill_core.packet_pdf import COMPARISON_STAMP, DRAFT_STAMP, half_width, has_plain_form, unprintable
 from taxfill_core.return_answers import questions_revision
 from taxfill_core.schemas.formpack import split_relation_guard
 from taxfill_core.verify import evaluate_expression
@@ -70,8 +70,8 @@ from taxfill_core.workspace import Workspace, WorkspaceConflictError, WorkspaceV
 __all__ = [
     "ARITHMETIC", "EXPLANATION_LETTERS", "EXPLANATION_LINES", "PAGE_TEXT", "REVIEW_CODES", "CellState", "Change",
     "CheckedCell", "Export", "FormsRevision", "Progress", "Review", "ReviewError", "ReviewRef", "Reviewed", "Worked",
-    "acknowledge", "delete_review", "forget_deleted", "forms_revision", "load_review", "mark", "note_export", "review",
-    "save_explanation",
+    "acknowledge", "delete_review", "forget_deleted", "forms_revision", "known_besides", "load_review", "mark", "note_export",
+    "review", "save_explanation",
 ]
 
 # The steps the paper itself proves. Any other one is an item: no printed calculation shows a table, a limit, a worksheet, or
@@ -85,7 +85,7 @@ REVIEW_CODES = frozenset({
     "cell_failed",         # {sheet, line}: a check found that it does not fit
     "by_hand_not_there",   # {code}
     "too_long",            # {field, lines, letters}: what one attached page holds
-    "not_printable",       # {field}: a letter that the form's font does not have
+    "not_printable",       # {field, plain}: a letter that the form's font does not have; ``plain``: it has a plain form
     "looks_like_tax_id",   # {field}
     "invalid",             # {fields}: not the shape of the request
     "review_damaged",
@@ -93,8 +93,6 @@ REVIEW_CODES = frozenset({
 # "Explain each change in Part II. If you need more space, attach a statement" (Instructions for Form 1040-X (Rev. December
 # 2025), Column B, p. 7). Part II itself holds about 17 lines of 127 letters, one attached page about 40 of 90.
 EXPLANATION_LINES, EXPLANATION_LETTERS = 40, 90
-# What a Chinese keyboard types between English words.
-_FULL_WIDTH = {**{0xFF01 + i: 0x21 + i for i in range(94)}, 0x3000: " ", 0x3001: ",", 0x3002: "."}
 _NAME = re.compile(r"[A-Za-z0-9_]+(?:\.[A-Za-z0-9_]+)*")
 
 At = tuple[str, str]  # (sheet, line)
@@ -233,7 +231,7 @@ def _who(facts: ReturnFacts, place: int) -> str | None:
     return _digest(who.model_dump(mode="json", exclude={"name": alone}))
 
 
-def _told(facts: ReturnFacts) -> dict[str, Any]:
+def known_besides(facts: ReturnFacts) -> dict[str, Any]:
     """What is known besides the answers, by the names that sources have for it (those of ``compute.residence``). classify
     ends a stay that goes on today. Here one that goes beyond the year has no end, or a page would change every night. In an
     estimate the days are counted to the end of the year, so there one that goes on to its last day has no end either: when
@@ -294,7 +292,7 @@ class _Cells:
                       for form, lines in (packet.computed.forms if packet.computed else {}).items() if form not in self.packs
                       for line, found in lines.items()} | self.cells
         self.paper = {q.key: q.value for q in packet.questions}
-        self.told = _told(packet.facts) if packet.facts else {}
+        self.told = known_besides(packet.facts) if packet.facts else {}
         self._before: dict[At, set[At]] = {}
 
     # what stands behind a cell
@@ -600,16 +598,20 @@ def _worked(cells: _Cells, proofs: Mapping[At, list[set[At]]], stored: Review,
     return {sheet: lines for sheet, lines in out.items() if lines}
 
 
-def acknowledge(ws: Workspace, packet: Packet, codes: Collection[str], *, revision: str, now: str = "") -> Review:
-    """What the person will do on the paper: the codes of this packet's ``by_hand`` entries, all of them, so one left out is
-    taken back. An entry is kept as it was read; one that asks for something else later is open again."""
-    if unknown := sorted({_name(code) for code in codes if code not in {entry.code for entry in packet.by_hand}}):
+def acknowledge(ws: Workspace, packet: Packet, said: Collection[ByHand], *, revision: str, export: Mapping[str, Any] | None = None,
+                now: str = "") -> Review:
+    """What the person will do on the paper: this packet's ``by_hand`` entries, all of them, so one left out is taken back. An
+    entry is kept as it was read; one that asks for something else later is open again. ``export``: the file that was made
+    with it, as :func:`note_export` has it, in the same write."""
+    if unknown := sorted({_name(entry.code) for entry in said if entry not in packet.by_hand}):
         raise ReviewError(*(("by_hand_not_there", {"code": code}) for code in unknown))
+    made = [] if export is None else [_export(ws, export, now)]
     asked = [entry.model_dump(mode="json") for entry in packet.by_hand]
     with ws._writing():
         stored = _opened(ws, revision)
         others = [entry for entry in stored.by_hand if entry.model_dump(mode="json") not in asked]
-        return _store(ws, stored, now, by_hand=[*others, *(entry for entry in packet.by_hand if entry.code in codes)])
+        return _store(ws, stored, now, by_hand=[*others, *(entry for entry in packet.by_hand if entry in said)],
+                      exports=[*stored.exports, *made])
 
 
 def save_explanation(ws: Workspace, text: str | None, *, revision: str, now: str = "") -> Review:
@@ -622,14 +624,14 @@ def save_explanation(ws: Workspace, text: str | None, *, revision: str, now: str
 
 
 def _printed(text: str) -> str:
-    text = "".join(c for c in text.translate(_FULL_WIDTH) if unicodedata.category(c) != "Cf")  # no zero-width characters
+    text = "".join(c for c in half_width(text) if unicodedata.category(c) != "Cf")  # no zero-width characters
     text = "\n".join(" ".join(line.split()) for line in text.splitlines()).strip()
     field = {"field": "explanation"}
     problems: list[tuple[str, dict[str, Any]]] = []
     if sum(len(line) // EXPLANATION_LETTERS + 1 for line in text.split("\n")) > EXPLANATION_LINES:
         problems.append(("too_long", {**field, "lines": EXPLANATION_LINES, "letters": EXPLANATION_LETTERS}))
     if unprintable(text):
-        problems.append(("not_printable", field))
+        problems.append(("not_printable", {**field, "plain": has_plain_form(text)}))
     if looks_like_tax_id(text):
         problems.append(("looks_like_tax_id", field))
     if problems:
@@ -640,6 +642,13 @@ def _printed(text: str) -> str:
 def note_export(ws: Workspace, entry: Mapping[str, Any], *, now: str = "") -> Review:
     """Add ``{goal, sheets, stamp, reasons}`` to the log: keys of sheets that a packet can have, and a stamp of ours. It
     takes no revision: it changes nothing that is shown. Raises :class:`ReviewError` ``invalid``."""
+    made = _export(ws, entry, now)
+    with ws._writing():
+        stored = load_review(ws)
+        return _store(ws, stored, now, exports=[*stored.exports, made])
+
+
+def _export(ws: Workspace, entry: Mapping[str, Any], now: str) -> Export:
     try:
         made = Export.model_validate({"at": now, **entry})
     except ValidationError as exc:
@@ -650,9 +659,7 @@ def note_export(ws: Workspace, entry: Mapping[str, Any], *, now: str = "") -> Re
             "stamp": made.stamp in (None, DRAFT_STAMP, COMPARISON_STAMP, PLANNING_STAMP)}
     if not all(ours.values()):
         raise ReviewError(("invalid", {"fields": [name for name, is_ours in ours.items() if not is_ours]}))
-    with ws._writing():
-        stored = load_review(ws)
-        return _store(ws, stored, now, exports=[*stored.exports, made])
+    return made
 
 
 def forget_deleted(ws: Workspace, *documents: str, filed: bool = False, now: str = "") -> None:

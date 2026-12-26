@@ -3,7 +3,7 @@ import { translate } from "../src/i18n";
 import { ApiError } from "../src/lib/api";
 import { formatDate, formatMoney, isZero, safeUrl, subtract } from "../src/lib/format";
 import { parseRoute, returnPath } from "../src/lib/router";
-import { errorText, returnTitle, stageText } from "../src/lib/text";
+import { errorText, returnTitle, stageText, stateOption } from "../src/lib/text";
 import { applyTheme, readTheme, saveTheme } from "../src/lib/theme";
 import type { MessageKey, Params } from "../src/i18n";
 
@@ -29,6 +29,11 @@ test("a difference is exact, with its sign", () => {
   expect(subtract("90071992547409931.10", "0.01")).toBe("90071992547409931.09");
   expect(subtract("5.00", "5.00")).toBe("0.00");
   expect(subtract("n/a", "1")).toBeUndefined();
+});
+
+test("typing the two letters of a state finds it in both languages", () => {
+  expect(stateOption(t, "TX")).toBe("TX Texas");
+  expect(stateOption((key, params) => translate("zh", key, params), "TX")).toBe("TX 得克萨斯（德州）");
 });
 
 test("a calendar date does not move a day", () => {
@@ -67,8 +72,9 @@ test("server codes map to text, and an unknown code is safe", () => {
   expect(errorText(t, new ApiError("brand_new", 500))).toEqual({ text: t("error.unknown"), code: "brand_new" });
   expect(errorText(t, new ApiError("/Users/x <b>", 500)).code).toBeUndefined();
   expect(errorText(t, new ApiError("constructor", 500)).text).toBe(t("error.unknown"));
-  expect(stageText(t, "drafts")).toBe("Has drafts");
-  expect(stageText(t, "something")).toBe("Saved");
+  expect(stageText(t, "en", { stage: "drafts", exported: null })).toBe("Has drafts");
+  expect(stageText(t, "en", { stage: "something", exported: null })).toBe("Saved");
+  expect(stageText(t, "en", { stage: "exported", exported: "2026-03-02T10:00:00+00:00" })).toBe("Exported on Mar 2, 2026");
 });
 
 test("the theme is kept in a cookie, because the port changes at every launch", () => {

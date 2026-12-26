@@ -58,7 +58,7 @@ def looked_at(ws, packet, checks):
     """Every item confirmed, and every entry for the pen."""
     seen = load_review(ws)
     seen = mark(ws, packet, checks, items(review(packet, checks, seen)), checked=True, revision=seen.revision)
-    return acknowledge(ws, packet, [entry.code for entry in packet.by_hand], revision=seen.revision)
+    return acknowledge(ws, packet, packet.by_hand, revision=seen.revision)
 
 
 def todo(name, packet, stamp):
@@ -123,8 +123,9 @@ def on_the_page(packet, given, data):
             else:  # the form prints the parentheses of some lines
                 shown = abs(cell.value) if line in PARENTHESES_LINES.get(sheet.pack, ()) else cell.value
                 assert (line, parse_money(said)) == (line, shown)
+        asked = {blank.field for blank in sheet.blanks.values() if blank.field}
         left = {blank.field for line, blank in sheet.blanks.items() if blank.field and line not in filled.printed}
-        assert left <= NONE_HERE, sheet.key
+        assert left == asked if packet.goal == "estimate" else left <= NONE_HERE, sheet.key  # nobody files an estimate
         assert not filled.printed.keys() & set(sheet.not_asked), sheet.key
         start += filled.pages
 
@@ -181,7 +182,7 @@ def what_to_do(packet, outcome, steps):
     empty = {sheet.pack for sheet in behind if federal_pack(sheet.pack, YEAR).signature} - {
         sheet.pack for sheet in behind if sheet.role == "return"}
     assert set(steps.get("leave_unsigned", {"forms": []})["forms"]) == empty
-    assert ("updated_return_signature" in steps) == (packet.goal == "amend") and "mark_top" not in steps
+    assert ("updated_return_signature" in steps) == (lead.pack == "f1040x" and "12" in lead.cells and "f1040" in {sheet.pack for sheet in behind if sheet.role == "return"}) and "mark_top" not in steps
     assert steps["mail_to"]["with_payment"] == (outcome.kind == "owed") and "look_up_address" not in steps
     ways = {"owed": "pay_by_check", "refund": "refund_deposit" if packet.goal == "file" else "refund_by_check",
             "even": "nothing_to_pay"}

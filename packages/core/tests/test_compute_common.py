@@ -740,6 +740,7 @@ def test_every_figure_says_where_it_came_from():
     done = compute_return(given)
     assert {"sched_1", "sched_3", "sched_b", "sched_d", "f8949", "f2441", "sched_8812"} <= set(done.forms)
     documents = {d.id: d for d in given.documents}
+    said = {*given.answers, "taxpayer.filing_status", "dependent_1.birth_date", "dependent_2.birth_date"}
     for name, lines in done.forms.items():
         for number, found in lines.items():
             source = found.source
@@ -748,7 +749,7 @@ def test_every_figure_says_where_it_came_from():
                 if ref.document_id:
                     assert ref.box in documents[ref.document_id].boxes
                 elif ref.question:
-                    assert ref.question in given.answers
+                    assert ref.question in said
                 else:
                     assert ref.line in done.forms[ref.form], (name, number, ref)
 

@@ -425,9 +425,10 @@ def _write_8959(s: Sheet, documents: list[FactDocument], done: Any) -> None:
             raise ValueError(f"Form 8959 line {name}: form_8959 and the printed arithmetic differ")
 
 
-def senior_deduction(s: Sheet, year: int, seniors: Iterable[str], part: Any, citation: Citation) -> None:
+def senior_deduction(s: Sheet, year: int, seniors: Iterable[str], part: Any) -> None:
     """Schedule 1-A Part V, from ``calc``'s own part."""
     a, rule = "sched_1a", law(year).tax.obbba_schedule_1a.senior_deduction
+    citation = Citation(source="IRC 151(d)(5)(C) (deduction for seniors)", url="https://uscode.house.gov/us/usc/t26/s151/")
     whole = rule.amount_per_qualifying_individual
     income, threshold, over, reduction, each = (f"seniors_{n}" for n in ("income", "threshold", "over", "cut", "each"))
     s.copy(a, income, a, "3")
@@ -523,3 +524,16 @@ def refund_or_owed(s: Sheet, form: str) -> Outcome:
     if refund:
         s.derive(form, "35a")
     return Outcome(kind="refund" if refund else "owed" if owed else "even", amount=refund or owed)
+
+
+def underpayment_notes(s: Sheet, form: str, outcome: Outcome) -> list[Note]:
+    """Of a penalty that nobody worked out. None can come under $1,000 owed, or when 90% of this year's tax was withheld: Form
+    2210 (2025), lines 1 to 7, and its instructions for lines 3 and 6. Last year's tax could rule it out too, and is not known
+    here."""
+    rule, excess = law(s.year).tax.estimated_tax_safe_harbor, s.amount("sched_3", "11")
+    withheld = sum(s.amount(form, line) for line in ("25d", "25e", "25f", "25g")) + excess
+    credits = s.amount(form, "credits") - s.amount("sched_3", "10") - excess
+    if outcome.kind != "owed" or outcome.amount < rule.underpayment_de_minimis or (
+            withheld >= rule.current_year_pct * (s.amount(form, "total_tax") - credits)):
+        return []
+    return [Note(code="underpayment_penalty_not_figured")]  # line 38

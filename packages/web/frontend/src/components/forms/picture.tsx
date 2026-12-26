@@ -72,12 +72,13 @@ export function Paper({ id, view, sheet, page, chosen, fit, onPick, onState, cla
     // Confirming an item gives a new view with the same pictures.
   }, [id, view.goal, view.figures, sheet, page, fit]);
 
-  const places: (Place & { left?: boolean; failed?: boolean })[] = [
-    ...(view.cells[sheet] ?? []).map((cell) => ({ ...cell, left: isLeft(cell), failed: cell.state === "failed" })),
+  const places: (Place & { left?: boolean; failed?: boolean; tick?: boolean })[] = [
+    ...(view.cells[sheet] ?? []).map((cell) => ({ ...cell, left: isLeft(cell), failed: cell.state === "failed", tick: cell.kind === "box" })),
     ...(view.blanks[sheet] ?? []),
   ].filter((one) => one.page === page);
 
-  const first = chosen.map((line) => places.find((one) => one.line === line)).find((one) => one?.rects[0])?.rects[0];
+  const start = chosen.map((line) => places.find((one) => one.line === line)).find((one) => one?.rects[0]);
+  const first = start?.rects[0];
   useEffect(() => {
     const box = scroller.current;
     const paper = canvas.current?.parentElement;
@@ -88,13 +89,14 @@ export function Paper({ id, view, sheet, page, chosen, fit, onPick, onState, cla
     const EDGE = 24;
     // Nothing moves while the place is in view.
     const outside = (from: number, to: number, start: number, size: number) => from < start + EDGE || to > start + size - EDGE;
-    const x = outside(left, right, box.scrollLeft, box.clientWidth);
+    const x = outside(left, start?.tick && fit === "strip" ? left + box.clientWidth / 2 : right, box.scrollLeft, box.clientWidth);
     const y = outside(top, bottom, box.scrollTop, box.clientHeight);
     if (x || y)
       box.scrollTo?.({
-        // The words of a line stand left of its amount, so a strip shows more of that side. A long place is read from its start.
-        left: !x ? box.scrollLeft : right - left > box.clientWidth / 2 ? left - EDGE : right - box.clientWidth + EDGE,
-        top: y ? (top + bottom - box.clientHeight) / 2 : box.scrollTop,
+        // The words of a line stand left of its amount, and those of a tick as a rule right of it, so a strip shows more of
+        // that side. A long place is read from its start, and so is one that is taller than the strip.
+        left: !x ? box.scrollLeft : start?.tick ? left - box.clientWidth / 5 : right - left > box.clientWidth / 2 ? left - EDGE : right - box.clientWidth + EDGE,
+        top: !y ? box.scrollTop : bottom - top > box.clientHeight - 2 * EDGE ? top - EDGE : (top + bottom - box.clientHeight) / 2,
         // A page that is new here opens at the place. From one place to the next the eye can follow.
         behavior: drawn?.place === place ? "auto" : "instant",
       });
@@ -120,7 +122,8 @@ export function Paper({ id, view, sheet, page, chosen, fit, onPick, onState, cla
               className={cn(
                 "absolute cursor-pointer rounded-[2px] hover:bg-accent/10",
                 chosen.includes(line)
-                  ? "bg-accent/10 outline-2 outline-offset-2 outline-accent"
+                  ? // At the size of the page the rows stand so close that a frame outside the cell would cut their digits.
+                    cn("bg-accent/10 outline-2 outline-accent", fit !== "page" && "outline-offset-2")
                   : failed ? "outline-2 outline-offset-1 outline-danger" : // Under the cell, so that no digit is crossed.
                     left && "shadow-[0_2px_0_0_var(--accent)]",
               )}

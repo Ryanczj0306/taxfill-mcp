@@ -201,8 +201,7 @@ def _compute(facts: ReturnFacts) -> ComputedReturn:
     s, notes = _work(facts, Check(facts))
     outcome = shared.refund_or_owed(s, "f1040")
     s.finish()
-    if outcome.kind == "owed" and outcome.amount >= law(facts.year).tax.estimated_tax_safe_harbor.underpayment_de_minimis:
-        notes.append(Note(code="underpayment_penalty_not_figured"))  # line 38
+    notes += shared.underpayment_notes(s, "f1040", outcome)
     if told := resident_treaty.treaty_note(facts):
         notes.append(Note(code=told))
     return ComputedReturn(
@@ -219,7 +218,7 @@ def _senior(s: Sheet) -> None:
         return s.blank(a, ["*"], [line("f1040", "11b")])
     s.copy(a, "1", "f1040", "11b")
     s.derive(a, "3")
-    shared.senior_deduction(s, s.year, (ME,), next(p for p in done.parts if p.part == "V"), done.citation)
+    shared.senior_deduction(s, s.year, (ME,), next(p for p in done.parts if p.part == "V"))
     s.derive(a, "total")
     s.copy("f1040", "schedule_1a", a, "total")
     return None

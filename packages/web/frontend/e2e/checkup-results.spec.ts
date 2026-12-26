@@ -64,7 +64,7 @@ const look = async (page: Page, name: string) => {
   expect(found.map((v) => `${name} ${v.id}: ${v.nodes[0]?.html}`)).toEqual([]);
 };
 
-for (const [language, texts] of [["en", en], ["zh", zh]] as const)
+for (const language of ["en", "zh"] as const)
   for (const [width, scheme] of [[360, "dark"], [360, "light"], [1280, "light"], [1280, "dark"]] as const) {
     test(`every result and draft fits ${width} px, ${scheme}, ${language}, and passes axe`, async ({ page }) => {
       test.setTimeout(240_000);
@@ -89,8 +89,7 @@ for (const [language, texts] of [["en", en], ["zh", zh]] as const)
       for (const draft of DRAFTS) {
         fake.draft = draft;
         await open("/returns/r_a/checkup/amend");
-        await page.getByRole("button", { name: texts["amendment.action"] }).click();
-        await expect(page.locator("#amendment-draft")).toBeFocused();
+        await expect(page.locator("#amendment-draft")).toBeVisible();
         await look(page, draft);
       }
       expect(problems).toEqual([]);
@@ -114,7 +113,6 @@ test("from the results to the cause, to the draft, and back", async ({ page }) =
   await expect(page.locator('[id="line-f1040.25a"]')).toBeInViewport();
   await page.getByRole("link", { name: en["results.next.draft"] }).click();
   await expect(page.getByRole("heading", { level: 1 })).toHaveText(en["amendment.title"]);
-  await page.getByRole("button", { name: en["amendment.action"] }).click();
   await expect(page.getByRole("heading", { name: "A refund of $600 would be claimed" })).toBeVisible();
   await page.locator("main").getByRole("link", { name: en["checkup.part.results"], exact: true }).click();
   await expect(page.getByRole("heading", { level: 1 })).toHaveText(en["checkup.part.results"]);

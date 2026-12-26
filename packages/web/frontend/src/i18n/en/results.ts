@@ -201,7 +201,6 @@ export const results = {
 
   // The amendment draft
   "amendment.none": "TaxFill cannot make this draft",
-  "amendment.busy": "Working out the draft…",
   "amendment.failed": "The draft could not be made",
   "amendment.columns": "Form 1040-X, lines 1 to 15",
   "amendment.lines": "Form 1040-X, lines 16 to 23: what was paid, and what is left",
@@ -236,7 +235,7 @@ export const results = {
   "amendment.step.check": "Check the new figures against your papers and your copy of the return.",
   "amendment.step.fill": "Open the forms: TaxFill fills in Form 1040-X with these amounts. Explain the change in your own words, look at every place, print it, and sign it.",
   "amendment.step.fill_new": "Open the forms: TaxFill fills in page 1 of Form 1040-X, without amounts, and a whole new {form} with the amounts below. Explain the change in your own words, look at every place, print it, and sign it.",
-  "amendment.to_forms": "Open the forms for amending",
+  "amendment.to_forms": "Next: the forms for amending",
   "amendment.step.both_sign": "On a joint return, both of you sign.",
   "amendment.step.attach":
     "Attach a completed {form} with the new figures, every form or schedule that is new or changes, and the papers behind the change.",

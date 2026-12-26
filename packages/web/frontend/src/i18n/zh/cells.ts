@@ -2,7 +2,7 @@ import type { cells as english } from "../en/cells";
 
 export const cells: Record<keyof typeof english, string> = {
   // Alike on the main forms
-  "line.any.special_processing.deceased": "因纳税人已去世而打勾",
+  "line.any.special_processing.deceased": "因配偶已去世而勾选“Deceased”",
   "line.any.special_processing.spouse_deceased_month": "配偶去世的月份",
   "line.any.special_processing.spouse_deceased_day": "配偶去世的日期",
   "line.any.special_processing.spouse_deceased_year": "配偶去世的年份",
@@ -10,6 +10,7 @@ export const cells: Record<keyof typeof english, string> = {
   "line.any.special_processing.other_text": "页面最上面写的报税表种类",
   "line.any.spouse.identifying_number": "配偶的税号，或者代替税号的英文",
   "line.any.main_home_in_us": "一年中一半以上的时间，主要住处在美国",
+  "line.any.1a.less_treaty": "W-2 上的工资，不含按税收协定免税的部分",
   "line.any.presidential_campaign.you": "你希望 3 美元用于总统选举基金",
   "line.any.presidential_campaign.spouse": "配偶希望 3 美元用于总统选举基金",
   "line.any.filing_status.single": "报税身份：单身（Single）",
@@ -44,7 +45,7 @@ export const cells: Record<keyof typeof english, string> = {
   "line.f1040.12d.spouse_born_before_jan_2_1961": "配偶在 1961 年 1 月 2 日之前出生",
   "line.f1040.12d.spouse_born_before_jan_2_1962": "配偶在 1962 年 1 月 2 日之前出生",
   "line.f1040.12d.spouse_blind": "配偶是盲人",
-  "line.f1040.27c": "你不想申请低收入工作者抵免（EIC）",
+  "line.f1040.27c": "这份报税表不申请低收入工作者抵免（EIC）",
   "line.f1040.26.former_spouse_ssn": "和你一起预缴过税的前配偶的税号",
 
   // Form 1040-X
@@ -92,7 +93,7 @@ export const cells: Record<keyof typeof english, string> = {
   "line.sched_b.8.ask": "从外国信托拿过钱，或给过它钱",
   "line.sched_d.qof.ask": "卖出过合格机会基金（Qualified opportunity fund）的投资",
   "line.sched_d.17.ask": "第 15 行和第 16 行都是收益",
-  "line.sched_d.20.ask": "第 18 行和第 19 行都是 0",
+  "line.sched_d.20.ask": "第 18 行和第 19 行都是 0，也不提交 Form 4952",
   "line.sched_d.22.ask": "主表上有合格股息",
   "line.sched_nec.d.rate": "其他税率是百分之几",
   "line.sched_nec.e.rate": "另一种其他税率是百分之几",
@@ -119,9 +120,9 @@ export const cells: Record<keyof typeof english, string> = {
   "line.sched_oi.j.ask": "这是一份信托的报税表（J 项）",
   "line.sched_oi.k.ask": "全年报酬达到 25 万美元（K 项）",
   "line.sched_oi.k.alt_method.ask": "用其他方法确定这些报酬来自哪里（K 项）",
-  "line.sched_oi.treaty.country": "第 {n} 条税收协定：国家（L 项）",
-  "line.sched_oi.treaty.article": "第 {n} 条税收协定：条款（L 项）",
-  "line.sched_oi.treaty.months_claimed": "第 {n} 条税收协定：以前年度用过几个月（L 项）",
+  "line.sched_oi.treaty.country": "第 {n} 行，税收协定：国家（L 项）",
+  "line.sched_oi.treaty.article": "第 {n} 行，税收协定：第几条（L 项）",
+  "line.sched_oi.treaty.months_claimed": "第 {n} 行，税收协定：以前年度用过几个月（L 项）",
   "line.sched_oi.l2.ask": "这笔免税收入在别的国家交过税（L2 项）",
   "line.sched_oi.l3.ask": "这项免税来自两国税务机关的决定（L3 项）",
 

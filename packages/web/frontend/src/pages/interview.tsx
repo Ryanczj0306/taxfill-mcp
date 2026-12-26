@@ -4,9 +4,12 @@ import { useApp, useIsEstimate, useReturns } from "@/app-context";
 import {
   ArrowText, ErrorNote, LoadingText, PageHeader, UpLink, useAfterDraw, useGoTo, useWay, WayText,
 } from "@/components/common";
+import { makeWords } from "@/components/checkup/words";
 import { ConclusionBody, OutcomeTitle } from "@/components/interview/conclusion-panel";
 import { questionAnchor, QuestionCard } from "@/components/interview/question-card";
+import { Form8843Note } from "@/components/form-8843";
 import { useIsCheckup } from "@/components/only-checkup";
+import { OutsideNote } from "@/components/outside";
 import { Alert } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
 import { Card, CardTitle } from "@/components/ui/card";
@@ -112,6 +115,9 @@ function Step({
     before.current = outcome;
     announce(t("conclusion.changed", { title: t(`conclusion.${outcome}.title`, { year: interview.year }) }));
   }, [outcome, announce, t, interview.year]);
+
+  // What was said belongs to this page and goes with it.
+  useEffect(() => () => announce(""), [announce, step]);
 
   const next = names[at + 1] ?? RESULT;
   const coming = interview.questions.filter((q) => q.step === next && q.needed && q.state === "open");
@@ -273,7 +279,7 @@ function Path({ id, step, steps: asked, back }: { id: string; step: string; step
       </ol>
       <details className="group/steps rounded-xl border border-line bg-surface sm:hidden">
         <summary className="flex list-none items-center justify-between gap-3 px-4 py-3 text-small [&::-webkit-details-marker]:hidden">
-          {t("interview.step_of", { step: at + 1, total: steps.length, title: name(step) })}
+          {step === RESULT ? name(step) : t("interview.step_of", { step: at + 1, total: asked.length, title: name(step) })}
           <ChevronDown aria-hidden="true" className="size-4 shrink-0 text-accent transition-transform group-open/steps:rotate-180" />
         </summary>
         <ol className="border-t border-line py-1">
@@ -314,7 +320,7 @@ export function SaveState({
 }
 
 function Result({ id, interview, stuck }: { id: string; interview: Interview; stuck: Question[] }) {
-  const { t } = useI18n();
+  const { t, locale } = useI18n();
   const checkup = useIsCheckup(id);
   const estimate = useIsEstimate(id);
   const later = interview.handled_later.filter((code) => !(estimate && NOT_FOR_ESTIMATE.has(code)));
@@ -330,6 +336,13 @@ function Result({ id, interview, stuck }: { id: string; interview: Interview; st
           <ConclusionBody id={id} interview={interview} stuck={stuck} />
         </div>
       </section>
+      <OutsideNote id={id} />
+      {interview.conclusion.form_8843 && outcome !== "undetermined" && (
+        <Card className="space-y-3">
+          <CardTitle>{t("f8843.title")}</CardTitle>
+          <Form8843Note words={makeWords(t, locale, { id, year: interview.year, documents: [], interview })} form={interview.conclusion.form_8843} />
+        </Card>
+      )}
       {unfinished.length > 0 && (
         <Card className="space-y-2">
           <CardTitle>{t("interview.unfinished_steps")}</CardTitle>

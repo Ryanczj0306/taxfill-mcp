@@ -5,7 +5,9 @@ export const returnQuestions: Record<keyof typeof english, string> = {
   // About you
   "q.blind.name": "视力",
   "q.blind.prompt": "{year} 年 12 月 31 日那天，你是否失明？",
+  "q.blind.prompt.running": "到 {year} 年 12 月 31 日那天，你会算失明吗？",
   "q.blind.prompt.spouse": "{year} 年 12 月 31 日那天，你的配偶是否失明？",
+  "q.blind.prompt.spouse.running": "到 {year} 年 12 月 31 日那天，你的配偶会算失明吗？",
   "q.blind.help":
     "税法上的失明也包括视力很差的情况：戴眼镜后，较好的那只眼睛不超过 20/200，或者视野不超过 20 度。需要医生的证明。",
   "q.blind.why": "失明的人，标准扣除（Standard deduction）会多一些。标准扣除就是不用交税的那部分收入。",
@@ -125,7 +127,7 @@ export const returnQuestions: Record<keyof typeof english, string> = {
   "q.separated_from_spouse.why": "夫妻分报时，有些抵免只有分开住的人才能用。",
 
   // People who depend on you
-  "q.can_be_claimed.name": "能不能把某人报成受抚养人",
+  "q.can_be_claimed.name": "能不能报成受抚养人",
   "q.can_be_claimed.prompt": "{year} 年，你能不能把{name}报成你的受抚养人（Dependent）？",
   "q.can_be_claimed.help":
     "主要条件是：{name}一半以上的开销由你负担（和你同住的孩子，只要没有自己负担一半以上就行）；{name}是美国公民或税务居民，或者住在加拿大或墨西哥；而且没有别人把{name}报成受抚养人。全部条件见 Form 1040 填表说明里的“Who Qualifies as Your Dependent”。",
@@ -485,6 +487,7 @@ export const returnQuestions: Record<keyof typeof english, string> = {
   "q.treaty_standard_deduction.option.claim": "申请标准扣除",
   "q.treaty_standard_deduction.option.claim.hint":
     "有一笔固定数额的收入不用交税，但不能再扣除州税和捐款。这表示由你声明自己符合协定的条件。",
+  "q.treaty_standard_deduction.option.claim.hint.from_2026": "有一笔固定数额的收入不用交税。不能再扣除州税，但捐给慈善机构的现金最多还可以扣除 1,000 美元。这表示由你声明自己符合协定的条件。",
   "q.treaty_standard_deduction.option.do_not_claim": "不申请",
   "q.treaty_standard_deduction.option.do_not_claim.hint":
     "按非税务居民的规则，扣除可以列出的支出，比如州所得税和给美国慈善机构的捐款。",

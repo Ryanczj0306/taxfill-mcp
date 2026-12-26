@@ -11,6 +11,7 @@ import json
 import os
 import re
 import threading
+import time
 from collections.abc import Iterator
 from datetime import datetime
 from pathlib import Path
@@ -19,6 +20,7 @@ from taxfill_core.compute.years import ESTIMATE_YEARS, RETURN_YEARS
 from taxfill_core.datadir import knowledge_dir
 from taxfill_core.knowledge import provisional_marker
 from taxfill_core.packet_pdf import clear_work
+from taxfill_core.return_review import Review
 from taxfill_core.workspace import (
     DEFAULT_RETURN,
     WEB_STATE_NAME,
@@ -30,7 +32,7 @@ from taxfill_web.errors import ApiError
 from taxfill_web.store import KINDS, YearStore, make_root
 
 _YEAR = re.compile(r"(19|20)[0-9]{2}|2100")
-WORK_FOLDER = ".work"  # in a return's folder, for as long as its forms are typeset
+WORK_FOLDER = ".work"  # in a return's folder, with the number of this app, for as long as its forms are typeset
 
 
 def goals(kind: str, year: int) -> tuple[str, ...]:
@@ -83,7 +85,17 @@ def _kind(ws: Workspace, meta: dict, kinds: dict[tuple[str, str], str]) -> str:
     return known or by_id
 
 
-def stage(ws: Workspace) -> str:
+def _reviewed(ws: Workspace) -> Review:
+    """What was looked at and exported, read without the year's lock: a list of returns waits for no other program. A damaged
+    file affects its own row only."""
+    try:
+        data = None if ws.links() else ws.load_review()
+        return Review.model_validate({key: value for key, value in (data or {}).items() if key != "schema"})
+    except (OSError, ValueError, AttributeError, TypeError, RecursionError):
+        return Review()
+
+
+def stage(ws: Workspace, stored: Review) -> str:
     """The furthest thing on disk. It says what exists, never that it is right."""
     if _has_files(ws.drafts_dir):
         return "drafts"
@@ -92,11 +104,20 @@ def stage(ws: Workspace) -> str:
             return "positions"
     except (OSError, ValueError, TypeError, RecursionError):  # a damaged file affects its own row only
         pass
+    if stored.exports:
+        return "exported"
+    if stored.checked:
+        return "checked"
     if ws.filed_path.is_file():
         return "filed"
-    if ws.profile_path.is_file():
-        return "profile"
-    return "documents" if _has_files(ws.documents_dir) else "empty"
+    if _has_files(ws.documents_dir):
+        return "documents"
+    return "profile" if ws.profile_path.is_file() else "empty"
+
+
+def _to_sign(stored: Review) -> str | None:
+    """When the last file was made that a person can sign: no page of it is marked."""
+    return max((made.at for made in stored.exports if not made.reasons), key=lambda at: _when(at) or datetime.min.astimezone(), default=None)
 
 
 class Library:
@@ -149,21 +170,23 @@ class Library:
         """What a killed export left in a return's work folder: forms with the person's details."""
         with contextlib.suppress(OSError):
             for ws, _ in self._found():
-                with contextlib.suppress(OSError, ValueError):  # one that is no work folder stays as it is
-                    clear_work(ws.root / WORK_FOLDER)
+                for folder in ws.root.glob(f"{WORK_FOLDER}*"):
+                    with contextlib.suppress(OSError, ValueError):  # one that is no work folder stays as it is
+                        clear_work(folder)
 
     def _row(self, ws: Workspace, kinds: dict[tuple[str, str], str]) -> dict:
         meta = _meta(ws)
         created = str(meta.get("created", ""))
         # `created` is in the id, so an old page cannot delete a later return that took the same place.
         digest = hashlib.sha256(f"{ws.year}\0{ws.return_id}\0{created}".encode("utf-8", "replace")).hexdigest()
-        updated = _when(meta.get("updated"))
+        updated, stored = _when(meta.get("updated")), _reviewed(ws)
         return {
             "id": f"r_{digest[:24]}",
             "year": ws.year,
             "return_id": ws.return_id,
             "kind": _kind(ws, meta, kinds),
-            "stage": stage(ws),
+            "stage": stage(ws, stored),
+            "exported": _to_sign(stored),
             "documents": len(ws.entered_ids()),
             "updated": updated.isoformat(timespec="seconds") if updated else None,
         }
@@ -227,8 +250,12 @@ class Library:
 
     def delete(self, row_id: str) -> None:
         with self._writing, self.opened(row_id) as ws:
-            ws.purge_return()
-            if _left(ws):  # the core purge skips a folder it cannot remove; do not call that deleted
+            for pause in (0, 0.05, 0.2, 0.5, 1):  # its forms may be in the making, which ends when it finds the return gone
+                time.sleep(pause)
+                ws.purge_return()
+                if not _left(ws):
+                    break
+            else:  # the core purge skips a folder it cannot remove; do not call that deleted
                 raise OSError("the return could not be removed completely")
             YearStore(ws.year_root).forget(ws.return_id)
 

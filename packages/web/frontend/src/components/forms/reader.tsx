@@ -1,7 +1,8 @@
 import { ArrowLeft } from "lucide-react";
-import { useEffect, useRef, useState, useSyncExternalStore, type KeyboardEvent, type ReactNode } from "react";
+import { useEffect, useId, useRef, useState, useSyncExternalStore, type KeyboardEvent, type ReactNode } from "react";
 import { GoLink } from "@/components/checkup/parts";
 import { ErrorNote } from "@/components/common";
+import { LeaveGuard } from "@/components/export/leave";
 import { Button } from "@/components/ui/button";
 import type { Item } from "@/lib/forms";
 import { backTo, Link, navigate, paperPath, withBack } from "@/lib/router";
@@ -9,7 +10,7 @@ import { cn } from "@/lib/utils";
 import { askAbout, Explain, WhereToCorrect } from "./explain";
 import type { Facts } from "./facts";
 import { addressOf, checkedAt, leftAt, nextLeft, PART_II, WORDS, type Stop, type Target } from "./order";
-import { blankName, BlankPanel, PartTwo, SheetList, StatementPages, StatementPanel, WordsPanel } from "./panels";
+import { blankName, BlankPanel, PartTwo, SheetList, StatementPages, StatementPanel, WordReasons, WordsPanel } from "./panels";
 import { Paper, type Fit } from "./picture";
 import { StateMark } from "./state";
 
@@ -23,6 +24,8 @@ const watch = (listener: () => void) => {
 const useWide = () => useSyncExternalStore(watch, () => window.matchMedia?.(WIDE).matches ?? false);
 /** A key or a click that was meant for the place before must not confirm the one that has just come. */
 const TOO_SOON = 300;
+/** So low is a phone held sideways, or a window at 200%: the strip is lower there and the bar does not cover the item (`low:` in styles.css). */
+const LOW = "(max-height: 32rem)";
 /** Kept while the person goes from place to place. */
 let large = false;
 
@@ -65,25 +68,39 @@ export function Reader({ f, stops, target, busy, error, back, mark, match, onCor
   const [whole, setWhole] = useState(false);
   const [state, setState] = useState<"loading" | "shown" | "failed">("loading");
   const fit: Fit = wide ? (zoomed ? "large" : "page") : whole ? (zoomed ? "large" : "page") : "strip";
+  const pageName = (n: number) => t("forms.page", { form: f.title(sheet), page: f.pageNo(sheet, n) });
   const pictured = !own && (wide || target.kind !== "sheet");
 
   // ── going on ──
   const [wrong, setWrong] = useState<string>();
+  /** The words of Part II that are being typed. */
+  const [draft, setDraft] = useState<string>();
+  const typing = draft !== undefined;
   const shown = useRef(0);
   const body = useRef<HTMLDivElement>(null);
+  const picture = useRef<HTMLDivElement>(null);
+  // Another amount at the same place is as new to the person as another place.
+  useEffect(() => void (shown.current = performance.now()), [at, view.figures]);
   useEffect(() => {
-    shown.current = performance.now();
-    body.current?.scrollTo?.({ top: 0 });
-  }, [at]);
+    setDraft(undefined);
+    const row = wide && one && !single ? [...(body.current?.querySelectorAll<HTMLElement>("[data-line]") ?? [])].find(({ dataset }) => dataset.line === one.line) : undefined;
+    if (row) row.scrollIntoView?.({ block: "nearest" });
+    else body.current?.scrollTo?.({ top: 0 });
+    if (wide || !window.matchMedia?.(LOW).matches) return;
+    // After the page itself has gone to its top.
+    const frame = requestAnimationFrame(() => picture.current?.scrollIntoView?.({ block: "start" }));
+    return () => cancelAnimationFrame(frame);
+  }, [at, wide]);
   const left = stop ? leftAt(stop) : [];
   const checked = stop ? checkedAt(stop) : [];
   const next = nextLeft(stops, stop?.at);
   const go = (to: string | undefined) => navigate(f.path(to), { replace: to !== undefined && target.kind !== "sheet" });
   const confirm = () => {
-    if (busy || !stop || performance.now() - shown.current < TOO_SOON) return;
+    if (busy || typing || !stop || performance.now() - shown.current < TOO_SOON) return;
     if (left.length > 0) match(stop);
     else go(next?.at);
   };
+  const notRight = useRef<HTMLButtonElement>(null);
   const step = (by: 1 | -1) => {
     // From a list to its first place; from an empty place to those around it on the same sheet.
     const here = stop ? stops.indexOf(stop) : stops.findIndex((one) => one.sheet === sheet) - (by === 1 ? 1 : 0);
@@ -95,55 +112,67 @@ export function Reader({ f, stops, target, busy, error, back, mark, match, onCor
     if (event.altKey || event.ctrlKey || event.metaKey || event.shiftKey || on.closest("textarea, input, select, dialog")) return;
     if (event.key === "ArrowRight" || event.key === "ArrowDown") step(1);
     else if (event.key === "ArrowLeft" || event.key === "ArrowUp") step(-1);
-    else if (event.key === "Escape") go(target.kind === "sheet" || own ? undefined : sheet);
+    else if (event.key === "Escape" && wrong === at) {
+      setWrong(undefined);
+      notRight.current?.focus();
+    } else if (event.key === "Escape") go(target.kind === "sheet" || own ? undefined : sheet);
     // Elsewhere Enter does what the link or button does that has the focus.
     else if (event.key === "Enter" && on.tagName === "H1" && stop) event.repeat || confirm();
     else return;
     event.preventDefault();
   };
 
+  const alone = wide || single ? undefined : one;
+  const wordsTitle = t("forms.words.title", { form: f.title(sheet) });
   const title =
     target.kind === "sheet" ? t("forms.lines", { form: f.title(sheet) })
     : target.kind === "blank" ? blankName(f, sheet, target.blank)
     : own ? f.title(sheet)
     : single ? f.called(sheet, single.line)
-    : t("forms.words.title", { form: f.title(sheet) });
+    // Below the strip of a phone the list is far down, so the place in the frame is named here.
+    : alone ? f.called(sheet, alone.line)
+    : wordsTitle;
   useEffect(() => {
     document.title = `${title} · ${t("app.name")}`;
   }, [title, f.locale]);
 
-  const asked = !stop || left.length === 0 ? undefined : own ? "forms.ask.statement" : single ? askAbout(single) : "forms.ask.words";
+  const id = useId();
+  const named = single ?? (target.kind === "blank" ? target.blank : alone);
+  /** What stands there, below its name. What a tick says is its name. */
+  const value = single && single.line !== PART_II.line ? single : alone && alone.kind !== "box" ? alone : undefined;
+  const asked = typing ? "forms.part2.open" : !stop || left.length === 0 ? undefined : own ? "forms.ask.statement" : single ? askAbout(single) : "forms.ask.words";
   const { progress } = view;
   return (
     <div
       onKeyDown={onKeyDown}
       className="flex flex-col gap-3 max-xl:min-h-dvh xl:-my-6 xl:mx-[max(calc(50%-50rem),calc(50%-50vw+9.75rem))] xl:h-[calc(100dvh-3rem)]"
     >
+      {typing && draft !== view.explanation?.text && <LeaveGuard active body="forms.leave.body" go="forms.leave.go" />}
       <div className="flex flex-wrap items-center justify-between gap-x-6 gap-y-1 text-small">
         <Link to={f.path(target.kind === "sheet" || own ? undefined : sheet)} className="inline-flex min-h-11 items-center gap-1.5 text-accent underline-offset-4 hover:underline">
           <ArrowLeft aria-hidden="true" className="size-4" />
           {target.kind === "sheet" || own ? t("forms.all") : t("forms.lines", { form: f.title(sheet) })}
         </Link>
-        <p className="text-muted">{t("forms.progress", { done: progress.checked, total: progress.items })}</p>
+        <p role="status" className="text-muted">{t("forms.progress", { done: progress.checked, total: progress.items })}</p>
       </div>
 
       <div className="flex min-h-0 flex-1 flex-col gap-4 xl:grid xl:grid-cols-[minmax(0,58fr)_minmax(0,42fr)] xl:grid-rows-[minmax(0,1fr)] xl:gap-6">
         {wide && own && (
           // Up and down scroll the page once it has the focus; elsewhere they go from place to place.
           <div tabIndex={0} role="group" aria-label={title} onKeyDown={(event) => /^Arrow(Up|Down)$/.test(event.key) && event.stopPropagation()} className="min-h-0 overflow-y-auto">
-            <StatementPages pages={stop.pages} />
+            <StatementPages f={f} pages={stop.pages} />
           </div>
         )}
         {pictured && (
-          <div className="flex min-h-0 flex-col gap-2">
+          <div ref={picture} className="flex min-h-0 flex-col gap-2">
             <div className="flex flex-wrap items-center justify-between gap-2">
-              <p className="text-small text-muted">{t("forms.page", { form: f.title(sheet), page })}</p>
+              <p className="text-small text-muted">{pageName(page)}</p>
               <div className="flex flex-wrap gap-2">
                 {(wide || whole) &&
                   known && known.pages > 1 &&
                   Array.from({ length: known.pages }, (_, i) => i + 1).map((n) => (
-                    <Button key={n} variant="outline" className={cn("min-h-9 min-w-9 px-2.5 py-1", n === page && "border-accent bg-accent-soft text-accent")} aria-label={t("forms.page", { form: f.title(sheet), page: n })} aria-pressed={n === page} onClick={() => setTurned({ at, page: n })}>
-                      {n}
+                    <Button key={n} variant="outline" className={cn("min-h-9 min-w-9 px-2.5 py-1", n === page && "border-accent bg-accent-soft text-accent")} aria-label={pageName(n)} aria-pressed={n === page} onClick={() => setTurned({ at, page: n })}>
+                      {f.pageNo(sheet, n)}
                     </Button>
                   ))}
                 {(wide || whole) && (
@@ -167,7 +196,7 @@ export function Reader({ f, stops, target, busy, error, back, mark, match, onCor
               fit={fit}
               onPick={(line) => go(addressOf(sheet, line))}
               onState={setState}
-              className={cn(fit === "strip" ? "h-36" : !wide && "max-h-[70dvh]", wide && "min-h-0 flex-1")}
+              className={cn(fit === "strip" ? "h-36 low:h-24" : !wide && "max-h-[70dvh]", wide && "min-h-0 flex-1")}
             />
             <p role="status" className="text-fine text-muted empty:hidden">
               {state === "failed" ? t("forms.picture.failed") : place && place.rects.length === 0 && t("forms.picture.none")}
@@ -178,16 +207,20 @@ export function Reader({ f, stops, target, busy, error, back, mark, match, onCor
         <div className="flex min-h-0 flex-1 flex-col">
           <div ref={body} className="flex-1 space-y-5 pb-6 xl:min-h-0 xl:overflow-y-auto xl:pr-3">
             <header className="space-y-1.5">
-              {(single || target.kind === "blank") && <p className="text-fine text-muted">{f.at(sheet, (single ?? place)!.line)}</p>}
-              <h1 key={at} tabIndex={-1} className="scroll-mt-4 text-heading font-semibold outline-none">
+              {named && <p className="text-fine text-muted">{f.at(sheet, named.line)}</p>}
+              <h1 key={at} tabIndex={-1} aria-describedby={[value && `${id}-value`, stop && `${id}-state`].filter(Boolean).join(" ") || undefined} className="scroll-mt-4 text-heading font-semibold outline-none">
                 {title}
               </h1>
-              {single && single.line !== PART_II.line && (
-                <p lang={single.kind === "text" ? "en" : undefined} className={cn("font-semibold tabular-nums wrap-anywhere", single.kind === "text" ? "text-lead" : "text-figure")}>
-                  {f.show(single.kind, single.value)}
+              {value && (
+                <p id={`${id}-value`} lang={value.kind === "text" ? "en" : undefined} className={cn("font-semibold tabular-nums wrap-anywhere", value.kind === "text" ? "text-lead" : "text-figure")}>
+                  {f.show(value.kind, value.value)}
                 </p>
               )}
-              {stop && <StateMark state={stop.state} />}
+              {stop && (
+                <p id={`${id}-state`}>
+                  <StateMark state={(one ?? stop).state} />
+                </p>
+              )}
             </header>
             {back}
             {/* Above the explanation: this is what the person has just asked for. */}
@@ -197,27 +230,31 @@ export function Reader({ f, stops, target, busy, error, back, mark, match, onCor
             ) : target.kind === "blank" ? (
               <>
                 <BlankPanel f={f} sheet={sheet} blank={target.blank} onGo={onCorrect} />
-                {addressOf(sheet, target.blank.line) === addressOf(PART_II.sheet, PART_II.line) && <PartTwo f={f} onSave={onExplanation} />}
+                {addressOf(sheet, target.blank.line) === addressOf(PART_II.sheet, PART_II.line) && <PartTwo f={f} draft={draft} setDraft={setDraft} onSave={onExplanation} />}
               </>
             ) : stop && own ? (
               <>
                 <StatementPanel f={f} pages={stop.pages} />
-                {!wide && <StatementPages pages={stop.pages} />}
+                {!wide && <StatementPages f={f} pages={stop.pages} />}
               </>
             ) : single ? (
               <>
-                {at === addressOf(PART_II.sheet, PART_II.line) && <PartTwo f={f} onSave={onExplanation} />}
+                {at === addressOf(PART_II.sheet, PART_II.line) && <PartTwo f={f} draft={draft} setDraft={setDraft} onSave={onExplanation} />}
                 <Explain f={f} sheet={sheet} cell={single} />
               </>
             ) : (
-              <WordsPanel f={f} sheet={sheet} cells={target.stop.cells} state={target.stop.state} chosen={one?.line} />
+              <>
+                {alone && <WordReasons f={f} sheet={sheet} cell={alone} />}
+                {title !== wordsTitle && <h2 className="font-semibold">{wordsTitle}</h2>}
+                <WordsPanel f={f} sheet={sheet} cells={target.stop.cells} state={target.stop.state} chosen={one?.line} above={alone?.line} />
+              </>
             )}
           </div>
 
-          <div className="sticky bottom-0 z-10 -mx-4 space-y-2 border-t border-line bg-bg px-4 py-3 sm:-mx-8 sm:px-8 xl:static xl:mx-0 xl:px-0">
+          <div className="sticky bottom-0 z-10 low:static -mx-4 space-y-2 border-t border-line bg-bg px-4 py-3 sm:-mx-8 sm:px-8 xl:static xl:mx-0 xl:px-0">
             {error !== undefined && <ErrorNote error={error} />}
             {asked && <p className="text-small">{t(asked)}</p>}
-            <div className="flex flex-wrap items-center gap-2">
+            {!typing && <div className="flex flex-wrap items-center gap-2">
               {stop ? (
                 <Button onClick={(event) => event.detail > 1 || confirm()} aria-disabled={busy || undefined} className="min-w-40 max-sm:flex-1">
                   {t(
@@ -233,7 +270,7 @@ export function Reader({ f, stops, target, busy, error, back, mark, match, onCor
                 </Button>
               )}
               {stop && (
-                <Button variant="outline" aria-expanded={wrong === at} onClick={() => setWrong(wrong === at ? undefined : at)}>
+                <Button ref={notRight} variant="outline" aria-expanded={wrong === at} onClick={() => setWrong(wrong === at ? undefined : at)}>
                   {t("forms.not_right")}
                 </Button>
               )}
@@ -242,8 +279,8 @@ export function Reader({ f, stops, target, busy, error, back, mark, match, onCor
                   {t("forms.undo")}
                 </Button>
               )}
-            </div>
-            <p className="hidden text-fine text-muted xl:block">{t("forms.keys")}</p>
+            </div>}
+            {stop && !typing && <p className="hidden text-fine text-muted xl:block">{t("forms.keys")}</p>}
           </div>
         </div>
       </div>

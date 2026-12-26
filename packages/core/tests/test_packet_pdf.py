@@ -48,7 +48,7 @@ from taxfill_core.packet_models import (
     Sheet,
     Statement,
 )
-from taxfill_core.packet_pdf import COMPARISON_STAMP, DRAFT_STAMP, bind, clear_work, page_png, stamp_of, unprintable
+from taxfill_core.packet_pdf import COMPARISON_STAMP, DRAFT_STAMP, bind, clear_work, has_plain_form, page_png, stamp_of, unprintable
 from taxfill_core.stamp import stamp_check
 from taxfill_core.textfit import BORDER_PT
 from taxfill_core.workspace import Workspace, WorkspaceMissingError
@@ -709,7 +709,10 @@ def test_pages_in_the_wrong_order_or_lost_are_refused(monkeypatch):
     ({"address": Address(city="Kraków", state="ł")}, "address.state"),
     ({"home_address": "Αθήνα"}, "home_address"),
     ({"phone": "555\u260e0142"}, "phone"),
-    ({"bank": Bank(account="99９")}, "bank.account"),
+    ({"bank": Bank(account="99九")}, "bank.account"),
+    # pdfium has these from a font of the computer, which the file would name and not contain.
+    ({"people": {"taxpayer": PersonLine(first="Aleš", last="Muñoz")}}, "taxpayer.first"),
+    ({"address": Address(street="5 Ÿork Row")}, "address.street"),
 ])
 def test_letters_the_form_cannot_print_are_named_before_anything_is_filled(change, field, tmp_path, monkeypatch):
     monkeypatch.setattr(packet_pdf, "fill_form", None)
@@ -730,6 +733,18 @@ def test_letters_in_the_packets_own_words(tmp_path):
     packet.statements.append(Statement(code="note", title="Note", text=["fine", "nicht schön, aber ≥ 1"]))
     assert field(packet) == "statement.note"
     assert unprintable("José “Pepe” Muñoz – Straße 5…") == [] and unprintable("李 Li ě") == ["ě", "李"]
+    assert [has_plain_form(text) for text in ("Šimek", "Œuvre", "Wałęsa", "Jose", "李", "Š 李")] == [
+        True, True, True, True, False, False]
+
+
+def test_full_width_details_are_written_plain(printed):
+    """A Chinese keyboard types them, in a name as in an address."""
+    wide = PERSONAL.model_copy(update={"people": {"taxpayer": PersonLine(first="Ａｄａ", last="Ｌｉｎ", tax_id="999-88-4501")},
+                                       "address": Address(street="１２　Ｏａｋ　Ｓｔ．")})
+    given = printed(packet_of(computed("rw01_single_68000")), wide)
+    said = given.sheets["f1040"].printed
+    assert (said["name.first"], said["name.last"], said["mailing_address.street"]) == ("Ada", "Lin", "12 Oak St.")
+    assert bind(given, stamp=None)
 
 
 def test_every_letter_that_is_allowed_is_printed(printed):
@@ -740,19 +755,46 @@ def test_every_letter_that_is_allowed_is_printed(printed):
     given = printed(packet)
     data = bind(given, stamp=None)
     assert words(data, 1, given.sheets["f1040x"].boxes["explanation"]) == letters
-    assert " ".join(PdfReader(io.BytesIO(data)).pages[2].extract_text().split()).count("ÿ Œ œ Š š Ÿ Ž ž € ™") == 1
+    assert " ".join(PdfReader(io.BytesIO(data)).pages[2].extract_text().split()).count("ý þ ÿ € ™") == 1
+    # None of them brings a font of this computer into the file.
+    plain = Packet(goal="amend", year=2025, sheets=[sheet("f1040x", {"explanation": "abc"}, role="amended_return")])
+    assert fonts(data) == fonts(bind(printed(plain), stamp=None)) | {"/Helvetica"}
 
 
-@pytest.mark.parametrize("name", ["Aleš Šimek", "Žofie Œuvre", "Šš Žž"])
-def test_a_space_between_letters_of_another_font(name, printed):
-    """pdfium takes them from the computer's font and leaves only a gap between them. Without the gap it is another name."""
+def fonts(data):
+    return {str(font.get_object()["/BaseFont"]) for page in PdfReader(io.BytesIO(data)).pages
+            for font in page["/Resources"].get("/Font", {}).values()}
+
+
+def test_an_amount_below_zero_has_parentheses(printed):
+    """Pub. 17 (2025) p. 16: "put the amount in parentheses rather than using a minus sign". Schedule D, line 21, has them on
+    the form."""
     packet = packet_of(computed("rw01_single_68000"))
-    personal = PERSONAL.model_copy(update={"people": {"taxpayer": PersonLine(first=name)}})
+    packet.sheets.append(sheet("sched_d", {"7": -5749, "16": -5749, "21": 3000}))
+    packet.sheets.append(sheet("f8949", {"short_term.2.h": -110, "short_term.2.d": 90}))
+    given = printed(packet)
+    for key, texts in {"sched_d": {"7": "(5749)", "16": "(5749)", "21": "3000"},
+                       "f8949": {"short_term.2.h": "(110)", "short_term.2.d": "90"}}.items():
+        assert texts.items() <= given.sheets[key].printed.items()
+    data = bind(given, stamp=None)
+    assert words(data, 2, given.sheets["sched_d"].boxes["7"]) == "(5749)"
+
+
+@pytest.mark.parametrize("personal, name", [(PERSONAL, "Zoë D'Arçy"), (None, "_" * 30)])
+def test_the_line_across_the_top_of_form_1040x(personal, name, printed):
+    """For a spouse who died (i1040x (Rev. December 2025) p. 5). The stamp stands beside it and not on it."""
+    amended = sheet("f1040x", {}, role="amended_return", joint=True)
+    amended.top = "Deceased: {spouse.full}, June 9, 2025"
+    packet = Packet(goal="amend", year=2025, sheets=[amended])
     given = printed(packet, personal)
-    assert bind(given, stamp=None)
-    glued = printed(packet, personal.model_copy(update={"people": {"taxpayer": PersonLine(first=name.replace(" ", ""))}}))
-    assert refused(bind, behind(given, "f1040", glued.sheets["f1040"].pdf), stamp=None) == (
-        "read_back_failed", {"form": "f1040", "line": "name.first"})
+    box = given.sheets["f1040x"].boxes["top"]
+    for stamp in (None, DRAFT_STAMP):
+        assert words(bind(given, stamp=stamp), 0, box) == f"Deceased: {name}, June 9, 2025"
+    amended.top = "Deceased: {spouse.full}, {}"
+    assert printed(packet, personal).sheets["f1040x"].printed["top"] == f"Deceased: {name}, {'_' * 30}"
+    # Another line there than the packet's is no line of the packet.
+    amended.top = ""
+    assert refused(bind, behind(printed(packet, personal), "f1040x", given.sheets["f1040x"].pdf), stamp=None)[0] == "read_back_failed"
 
 
 def test_typographic_marks_are_written_plain(printed):
@@ -889,11 +931,11 @@ def test_the_work_folder_is_private_and_gone_afterwards(tmp_path, monkeypatch):
 
     monkeypatch.setattr(packet_pdf, "verify_filing", look)
     typeset(packet, PERSONAL, folder=work)
-    assert seen == [(0o700, [("f1040.pdf", 0o600), ("sched_d.pdf", 0o600)])] and not work.exists()
+    assert seen == [(0o700, [(".lock", 0o600), ("f1040.pdf", 0o600), ("sched_d.pdf", 0o600)])] and not work.exists()
     for file in held:  # what was in the files is overwritten, not only no longer listed
         with file:
             content = file.read()
-        assert len(content) >= 11 and content[:5] not in (b"999-8", b"%PDF-")
+        assert (len(content) >= 11 or file.name.endswith(".lock")) and content[:5] not in (b"999-8", b"%PDF-")
 
 
 @pytest.mark.parametrize("step", [
@@ -1028,7 +1070,8 @@ def test_a_statement_of_several_pages(printed):
     for number, page in enumerate(pages, 1):
         assert "Statement attached to Form 1040, tax year 2025" in page and f"Page {number} of 3" in page
         assert (CHOICE.title in page) and ("(continued)" in page) == (number > 1)
-    assert sum(page.count("I choose") for page in pages) == 14 * 12
+    assert sum(page.count("choose") for page in pages) == 14 * 12
+    assert all("Address 12 Example Street, Apt. 4B, Springfield, IL 62704" in page for page in pages)
     assert [page.count("signature") for page in pages] == [0, 0, 2] and pages[2].count("Date") == 2
     for paper in given.papers:  # real widths: nothing runs past the right margin, and nothing off the page
         assert all(x + packet_pdf.text_width(text, size) <= 558.01 for x, _, size, text in paper.words)
@@ -1039,7 +1082,7 @@ def test_a_statement_without_details_has_lines_to_write_on(printed):
     given = printed(packet_of(computed("rw01_single_68000"), Statement(code="note", title="Note", text=["W" * 90])), None)
     assert bind(given, stamp=None)
     paper, = given.papers
-    assert [text for x, y, _, text in paper.words if y == 728] == ["", ""] and len(paper.rules) == 2
+    assert [text for x, y, _, text in paper.words if y == 728] == ["", ""] and len(paper.rules) == 3  # and one for the address
     assert "".join(text for _, _, _, text in paper.words if set(text) == {"W"}) == "W" * 90  # broken, not cut
 
 
@@ -1077,9 +1120,14 @@ def test_the_layout_of_a_statement():
     """Half an inch between the last words and the line to sign on, and the lines clear of each other."""
     note = Statement(code="note", title="Note", text=["One.", "Two."], signed=True)
     paper, = packet_pdf._laid_out(note, packet_of(computed("rw01_single_68000")), Personal(), False)
-    assert [(x, y, text) for x, y, _, text in paper.words[5:-1]] == [
-        (54, 676, "Note"), (54, 650, "One."), (54, 628, "Two."), (54, 560, "Your signature"), (390, 560, "Date")]
-    assert paper.rules == [(54, 723, 372), (390, 723, 558), (54, 570, 372), (390, 570, 558)]
+    assert [(x, y, text) for x, y, _, text in paper.words[7:-1]] == [
+        (54, 645, "Note"), (54, 619, "One."), (54, 597, "Two."), (54, 529, "Your signature"), (390, 529, "Date")]
+    assert paper.rules == [(54, 723, 372), (390, 723, 558), (54, 692, 558), (54, 539, 372), (390, 539, 558)]
+    # One that has the address among its lines does not say it twice.
+    note.details = {0: "address.line"}
+    paper, = packet_pdf._laid_out(note, packet_of(computed("rw01_single_68000")), Personal(), False)
+    assert [(x, y, text) for x, y, _, text in paper.words[5:6]] == [(54, 676, "Note")] and "Address" not in {
+        text for *_, text in paper.words}
 
 
 def test_a_signature_never_falls_off_its_page():
@@ -1134,7 +1182,8 @@ def test_the_stamp_keeps_clear_of_the_cells(monkeypatch):
         cells = [rect.pdf for box in filled.boxes.values() if box.page == number for rect in box.rects]
         assert cells and {tuple(map(round, cell)) for cell in cells} <= {tuple(map(round, rect)) for rect in fields}
     usual = stamp_check(bind(given, stamp=DRAFT_STAMP), DRAFT_STAMP)["pages"][0]["box"]
-    monkeypatch.setattr(packet_pdf, "_empty", lambda *_: form._replace(fields=([usual], [])))
+    assert usual[0] >= 13.5 and usual[3] <= 792 - 13.5  # an ordinary printer leaves the outer 12 pt white
+    monkeypatch.setattr(packet_pdf, "_empty", lambda *_: form._replace(fields=([*form.fields[0], usual], form.fields[1])))
     monkeypatch.setattr(packet_pdf, "_empty_stamped", packet_pdf._empty_stamped.__wrapped__)  # nothing from before
     first, second = (page["box"] for page in stamp_check(bind(given, stamp=DRAFT_STAMP), DRAFT_STAMP)["pages"])
     assert second == usual and (first[0] > usual[2] or first[3] < usual[1])

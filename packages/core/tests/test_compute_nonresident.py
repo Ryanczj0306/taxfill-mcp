@@ -476,8 +476,10 @@ def test_state_tax_limits():
 
 def test_income_codes_without_a_rule_refuse():
     paid = w2(b1="30000", b2="2000")
-    for code, exemption in (("17", "04"), ("19", "04"), ("16", "02"), ("42", ""), ("20", "")):
+    for code, exemption in (("17", "04"), ("19", "04"), ("42", ""), ("20", "")):
         assert codes(facts("Brazil", paid, slip(b1=code, b2="500", b3a=exemption))) == {"income_code_not_covered"}, code
+    for exemption in ("", "00", "02"):  # a grant that no treaty exempts
+        assert codes(facts("Brazil", paid, slip(b1="16", b2="500", b3a=exemption))) == {"taxable_scholarship_not_covered"}, exemption
 
 
 def test_alternative_minimum_tax_cannot_apply():

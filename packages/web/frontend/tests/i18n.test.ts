@@ -21,7 +21,7 @@ test("both languages use the same placeholders", () => {
 });
 
 test("no text is empty or left in the other language", () => {
-  const same = new Set(["app.name", "lang.en", "start.command", "kind.numbered", "money.sign", "list.separator", "answer.pair", "answer.separator", "line.with_column", "visa.activity.opt",
+  const same = new Set(["app.name", "lang.en", "start.command", "kind.numbered", "money.sign", "list.separator", "answer.pair", "aid.part.amount", "states.option", "answer.separator", "line.with_column", "visa.activity.opt",
     // Only brackets: the sentences around it are written without spaces.
     "results.paper", "results.line",
     // A name and an amount, both filled in.
@@ -75,7 +75,7 @@ test("an official name has one Chinese name everywhere", () => {
 
 test("one thing has one word: what an employer sends to the IRS, the return that was sent, and the pages", () => {
   for (const key of keys) {
-    expect(en[key], key).not.toMatch(/held back|two totals|identity (page|step)|\bthe export\b|tax advis/i);
+    expect(en[key], key).not.toMatch(/held back|two totals|identity (page|step)|tax advis/i);
     expect(zh[key], key).not.toMatch(/预估|合并申报|报税专业人士|说明页|无法加载|寄出的(那份)?报税表|残障|主要住所|^回到(?!美国)/);
     // A scholarship is taken off what the studies cost, which is something else.
     expect(zh[key], key).not.toMatch(/代扣|(?<!预)扣(了|掉(?!奖学金))|两个总数/);

@@ -399,13 +399,8 @@ def _attached(name):
     """A step names every kind of paper that goes to the front. Which of them there are, the documents say."""
     told = steps(name, True)["attach_income_forms"].params
     front = {entry["form"]: entry["copy"] for entry in told["front"]}
-    if_withheld = {entry["form"] for entry in told["if_withheld"]}
-    ours = {}
-    for document in person(name)[0].facts.documents:
-        withheld = float(document.boxes.get("7a" if document.kind == "1042-S" else "4") or 0) > 0
-        goes = document.kind in front or withheld and document.kind.partition("-")[0] in if_withheld
-        ours[document.kind] = told["form"] if goes else None
-    assert (front["W-2"], front["1042-S"]) == ("B", "C")
+    ours = {document.kind: told["form"] if document.kind in front else None for document in person(name)[0].facts.documents}
+    assert front.items() <= {"W-2": "B", "1042-S": "C"}.items()
     return {kind: sides for kind, sides in _differ(ours, ATTACHED[name][0]).items()}
 
 
@@ -488,10 +483,10 @@ BOTH_ALLOWED = {
     **{(name, "cells", f"f1040nr.{line}"): ZERO for name in SPLIT for line in ("1a", "1z", "9", "11a", "11b", "14", "15")},
     ("pk_nr_dividends", "cells", "f1040nr.14"): (0, "'Add lines 12 through 13c' of nothing: 0 or empty"),
     (AMENDED, "cells", "f1040x.explanation"): (
-        "Form 1040-NR attached, in place of the original Form 1040: I was a nonresident alien for 2025. Total deductions (line "
-        "14): 15,750 -> 3,900 (-11,850). Taxable income: 68,250 -> 80,100 (+11,850). Tax (line 16): 9,935 -> 12,542 (+2,607). "
-        "Total tax (line 24): 9,935 -> 12,542 (+2,607). Overpaid (line 34): 565 -> 0 (-565). Amount you owe (line 37): 0 -> "
-        "2,042 (+2,042). Counting the overpayment of 565 on the original return, I owe 2,607 with this amended return.",
+        "Form 1040-NR attached, in place of the original Form 1040: I was a nonresident alien for 2025.\nTotal deductions (line "
+        "14): 15,750 -> 3,900 (-11,850).\nTaxable income: 68,250 -> 80,100 (+11,850).\nTax (line 16): 9,935 -> 12,542 (+2,607)."
+        "\nTotal tax (line 24): 9,935 -> 12,542 (+2,607).\nOverpaid (line 34): 565 -> 0 (-565).\nAmount you owe (line 37): 0 -> "
+        "2,042 (+2,042).\nCounting the overpayment of 565 on the original return, I owe 2,607 with this amended return.",
         "a draft, which the person's own words replace; EXPLAINED holds its facts against the key's"),
     **{(name, "statements", "nonresident_part"): SPLIT_PAGE for name in SPLIT},
     **{(name, "statements", f"treaty_wages.{point}"): SELF_SAID for name in TREATY
@@ -500,8 +495,7 @@ BOTH_ALLOWED = {
     **{(name, "by_hand", "statement_details.foreign_tax_id"): (True, NO_NUMBER) for name in TREATY},
     (AMENDED, "statements", "explanation.days_not_counted"): ("missing", "'the reason you are filing' (i1040x p. 2) is there"),
     (AMENDED, "sign", "f1040nr"): (
-        "not asked for", "i1040x p. 11 asks for a signature on Form 1040-X; the key calls the second one the safe way, and a step "
-                         "names it as good to have"),
+        None, "i1040x p. 11 asks for a signature on Form 1040-X; the key calls the second one the safe way"),
 }
 
 # ── the tests ────────────────────────────────────────────────────────────────

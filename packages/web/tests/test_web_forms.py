@@ -2,19 +2,26 @@
 figures and the paper itself are right is core's to test. People and numbers are invented."""
 from __future__ import annotations
 
+import dataclasses
 import json
 from contextlib import contextmanager
 
 import pytest
-from checkup_client import GATE, SENT, TODAY, W2
+from checkup_client import GATE, SENT, TODAY, TWO_NONRESIDENTS, W2, typed
 from forms_client import Forms, filed_wrong, investing, items, student, working
 from web_client import WRITE, client_for, code
 
 from taxfill_core import packet_pdf
-from taxfill_core.packet_models import PacketError
+from taxfill_core.compute.codes import REFUSED_FOR
+from taxfill_core.compute.engine import all_questions
+from taxfill_core.compute.models import Problem
+from taxfill_core.packet_models import ByHand, CellAt, PacketError, PaperCheck
 from taxfill_core.packet_pdf import page_png
 from taxfill_web import packets
+from taxfill_web.checkup_view import problem
 from taxfill_web.countries import COUNTRIES
+from taxfill_web.questions import BY_KEY
+from taxfill_web.routes import forms as routes
 
 PNG = b"\x89PNG\r\n\x1a\n"
 
@@ -59,7 +66,8 @@ def test_a_new_return_from_the_figures_to_the_steps(root, printed):
     assert figures["due"] == {"date": "2026-04-15", "passed": True}
     view = forms(story)
     assert (view["goal"], view["goals"], view["year"], view["revision"]) == ("file", ["file"], 2025, figures["revision"])
-    assert view["sheets"] == [{"key": "f1040", "form": "f1040", "copy": 1, "role": "return", "sequence": None, "pages": 2}]
+    assert view["sheets"] == [{"key": "f1040", "form": "f1040", "copy": 1, "role": "return", "sequence": None, "pages": 2,
+                               "numbers": [1, 2], "people": {}, "top": None}]
     wages = cell(view, "f1040", "1a")
     (paper,) = view["documents"]
     assert (wages["kind"], wages["value"], wages["page"], wages["state"]) == ("amount", "68000.00", 1, "open")
@@ -72,9 +80,10 @@ def test_a_new_return_from_the_figures_to_the_steps(root, printed):
     assert {"taxpayer.first", "taxpayer.tax_id", "address.zip", "bank.routing"} <= set(view["personal"])
     why = {(b["why"], b["what"]) for b in view["blanks"]["f1040"]}
     assert {("personal", "taxpayer.tax_id"), ("question", "taxpayer.digital_assets")} <= why
-    assert [(e["code"], e["at"], e["acknowledged"]) for e in view["by_hand"]] == [
-        ("signature", [{"sheet": "f1040", "line": "signature"}], False)]
-    assert view["names"] == {"taxpayer": "Quillon Zyzzyva"}
+    assert [(e["code"], [(at["sheet"], at["line"]) for at in e["at"]], e["acknowledged"]) for e in view["by_hand"]] == [
+        ("signature", [("f1040", "signature")], False)]
+    assert view["by_hand"][0]["params"]["page"] == 2
+    assert view["names"] == {"taxpayer": "Quillon Zyzzyva"} and view["outcome"] == figures["computed"]["outcome"]
 
     story.answer_the_paper()
     view = story.check_all()
@@ -321,6 +330,120 @@ def test_an_unknown_return_and_a_link(root, tmp_path):
     assert (tmp_path / "elsewhere.json").read_text() == "{}"
 
 
+# ── what a fact, a sheet and a refusal come with ─────────────────────────────
+def test_every_fact_has_its_answer_beside_it(root):
+    """A person can confirm an answer only where they see it. A child is known by what was said about it."""
+    story = Forms(root)
+    story.say("us_status", "citizen")
+    story.household(dependents=[{"name": "Anika Zyzzyva", "relationship": "child", "born": "2017-03-03", "has_ssn": True,
+                                 "us_status": "yes"}])
+    story.document(W2)
+    story.finish(can_be_claimed=True, lived_with_you=True, lived_with_you_in_us=True, credits_disallowed_before=False)
+    forms(story)
+    story.answer_the_paper()
+    view = story.forms()
+    behind = {ref["question"] for cells in view["cells"].values() for c in cells for ref in c["source"]["inputs"] if "question" in ref}
+    assert view["answers"].items() >= {
+        "dependent_1.birth_date": "2017-03-03", "dependent_1.has_ssn": True,
+        "taxpayer.birth_date": "1995-03-01", "taxpayer.digital_assets": False, "taxpayer.filing_status": "single"}.items()
+    assert not {key for key in behind - view["answers"].keys() if key.partition(".")[2] not in ("residency",)}
+    (count,) = [c for c in view["cells"]["sched_8812"] if c["line"] == "4"]
+    assert {"question": "dependent_1.birth_date"} in count["source"]["inputs"]
+    assert view["names"]["dependent_1"] == "Anika Zyzzyva" and view["sheets"][0]["people"] == {"dependent_1": "dependent_1"}
+
+
+def test_a_refusal_leads_back_to_what_it_comes_from(root):
+    story = working(root)
+    paper = story.document({"1": "500"}, "1099-NEC", payer="Example Client")
+    for view in (story.get("calculation"), story.forms()):
+        (kind,) = [p for p in view["problems"] if p["code"] == "document_kind_not_covered"]
+        assert kind["because"] == [{"place": "documents", "document_id": paper["id"]}]
+    r = story.steps("file")
+    assert (r.status_code, code(r)) == (422, "nothing_to_export")
+    assert r.json()["error"]["params"].keys() == {"problems", "elsewhere", "form_8843"}
+    asked = {person_and_question for q in all_questions() for person_and_question in (f"taxpayer.{q}", f"spouse.{q}")}
+    for refusal, key in REFUSED_FOR.items():
+        (place,) = problem(Problem(code=refusal, params={"person": "dependent_1"}, kind="out_of_scope"))["because"]
+        assert (place["place"] == "questionnaire") is (f"{place['person']}.{place['question']}" in BY_KEY), refusal
+        assert key in asked or f"taxpayer.{key}" in asked, refusal
+    assert problem(Problem(code="item_not_covered", params={"item": "charity"}, kind="out_of_scope"))["because"] == [
+        {"place": "questions", "person": "taxpayer", "question": "itemized_amounts"}]
+    assert "because" not in problem(Problem(code="question_open", params={"question": "blind"}, kind="missing"))
+
+
+def test_who_files_a_form_8843(root):
+    """Form 8843 (2025), p. 3: alone, to Austin by June 15, 2026, for whoever files no return. An F-2 spouse has days to leave
+    out as well."""
+    story = Forms(root)
+    for key, value in TWO_NONRESIDENTS.items():
+        person, _, question = key.rpartition(".")
+        story.say(question, value, person=person or "taxpayer")
+    said = story.read()["conclusion"]["form_8843"]
+    assert (said["people"], said["alone_by"]) == (["taxpayer", "spouse"], "2026-06-15")
+    assert said["address"].endswith("Austin, TX 73301-0215") and said["form"] == "https://www.irs.gov/pub/irs-prior/f8843--2025.pdf"
+    assert story.get("calculation")["form_8843"] == said == story.forms()["form_8843"]
+    other = working(root, story.client)
+    assert other.read()["conclusion"]["form_8843"] is None
+
+
+# ── between two looks ────────────────────────────────────────────────────────
+def test_a_paper_answer_looks_again_before_it_is_stored(root, monkeypatch):
+    """The other window changes the return while the question is looked up: the answer was given to other forms."""
+    story = working(root)
+    real, view = routes.made_from, story.get("paper-questions")
+
+    def and_another_answer(*args):
+        monkeypatch.setattr(routes, "made_from", real)
+        story.say("birth_date", "1996-03-01")
+        return real(*args)
+
+    monkeypatch.setattr(routes, "made_from", and_another_answer)
+    r = story.reply("digital_assets", False, revision=view["revision"])
+    assert (r.status_code, code(r)) == (409, "changed_elsewhere")
+    assert next(q for q in story.get("paper-questions")["questions"] if q["id"] == "digital_assets")["state"] == "open"
+
+
+def test_the_page_shows_what_the_typesetting_found(root, monkeypatch):
+    """Words that turn out too long are left for the pen, and a check that was not possible is said."""
+    story, real = working(root), packet_pdf.typeset
+    late = ByHand(code="not_printed", at=[CellAt(sheet="f1040", line="1a")])
+    skipped = PaperCheck(part="relations", form="f1040", lines=["1a"], relation="1z == 1a", status="SKIPPED")
+
+    def and_more(packet, *args, **kwargs):
+        done = real(packet, *args, **kwargs)
+        return dataclasses.replace(done, packet=done.packet.model_copy(update={"by_hand": [*done.packet.by_hand, late]}),
+                                   not_checked=[skipped])
+
+    monkeypatch.setattr(packet_pdf, "typeset", and_more)
+    view = story.forms()
+    (entry,) = [e for e in view["by_hand"] if e["code"] == "not_printed"]
+    assert entry["at"] == [{"sheet": "f1040", "line": "1a", "page": 1}]
+    assert view["not_checked"] == [{"part": "relations", "form": "f1040", "lines": ["1a"], "relation": "1z == 1a", "status": "SKIPPED"}]
+
+
+def test_an_amended_return_waits_for_the_amounts_of_the_first_one(root):
+    """One that was read from a PDF and that nobody has looked at yet is no amount to change."""
+    story = filed_wrong(root, "amend")
+    lines = typed(GATE)
+    lines["f1040"]["25d"] = {"state": "amount", "amount": "6800", "how": "position", "page": 2}
+    story.ok("PUT", "filed", {"form": "1040", "filing_status": "single", "lines": lines, "revision": story.get("filed")["revision"]})
+    view = story.forms("amend")
+    assert view["sheets"] == [] and "line_not_confirmed" in {p["code"] for p in view["problems"]}
+
+
+def test_one_picture_for_each_width(root):
+    story = working(root)
+    view = forms(story)
+    sizes = [int.from_bytes(story.picture(view, "f1040", width=width).content[16:20], "big") for width in (900, 1200)]
+    assert sizes[0] < sizes[1]
+
+
+def test_a_state_that_there_is_not(root):
+    story = working(root)
+    r = story.steps("file", state="XX")
+    assert (r.status_code, code(r), r.json()["error"]["params"]) == (422, "invalid_request", {"fields": ["body.state"]})
+
+
 # ── two windows ──────────────────────────────────────────────────────────────
 def test_two_windows(root):
     story = working(root)
@@ -365,7 +488,7 @@ def test_items_that_cannot_be_checked(root):
         assert (r.status_code, code(r)) == (422, "cell_not_there") and "999-88" not in r.text
         assert r.json()["error"]["params"] == {**shown, "problems": [{"code": "cell_not_there", "params": shown}]}
     assert story.forms()["progress"]["checked"] == 0  # not even the one that was fine
-    r = story.export(view, acknowledged=["schedule_eic"])
+    r = story.export(view, acknowledged=[{"code": "schedule_eic", "params": {}}])
     assert (r.status_code, code(r)) == (422, "by_hand_not_there")
     r = story.send("PUT", "forms/checked", {"goal": "file", "items": [{"sheet": 1}], "checked": "yes", "revision": "", "x": 1})
     assert r.status_code == 422 and r.json()["error"]["params"]["fields"] == [

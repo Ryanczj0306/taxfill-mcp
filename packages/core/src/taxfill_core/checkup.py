@@ -1623,6 +1623,10 @@ class _Trace:
         """A number of dependents. The return has ``more``: those who do not count, each by the answer that decided it. It
         has fewer: what puts the others on this line, or that they are dependents at all."""
         questions = [r.question for r in source.inputs if r.question]
+        # The date of birth stands beside everybody. It decides only for whom it makes too old for the child tax credit.
+        year = self.computed.year
+        young = {f"dependent_{i}.birth_date" for i, d in enumerate(self.facts.dependents, 1) if d.born and year - d.born.year < 17}
+        questions = [q for q in questions if q not in young]
         heads = {q for q in questions if q.endswith((".can_be_claimed", ".lived_with_you"))}
         counted = {q.partition(".")[0] for q in heads}
         left_out = [q for q in questions if q.startswith("dependent_") and q.partition(".")[0] not in counted]

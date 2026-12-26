@@ -1,7 +1,7 @@
 import type { MessageKey } from "@/i18n";
-import type { Blank, Personal, PersonDetails, Place } from "@/lib/forms";
+import type { Blank, Personal, PersonDetails } from "@/lib/forms";
 import { STATES, stateKey } from "@/lib/places";
-import type { T } from "@/lib/text";
+import { stateOption, type T } from "@/lib/text";
 
 /** What was typed, by the names of `FormsView.personal`. It lives in the state of one page and nowhere else: no store, no
  *  address, no title. */
@@ -9,11 +9,7 @@ export type Typed = Readonly<Record<string, string>>;
 export type Where = "us" | "abroad";
 /** Beside the states, the three the military has in place of one. */
 export const ADDRESS_STATES = [...STATES, "AA", "AE", "AP"];
-export const stateName = (t: T, code: string) => {
-  if (stateKey(code) === "state.other") return t("export.state.military", { code });
-  const name = t(stateKey(code));
-  return name.startsWith(`${code} `) ? name : t("answer.pair", { name: code, value: name }); // the Chinese names begin with the code
-};
+export const addressState = (t: T, code: string) => (stateKey(code) === "state.other" ? t("export.state.military", { code }) : stateOption(t, code));
 
 const OF_US = ["address.state", "address.zip"];
 const ABROAD = ["address.foreign_country", "address.foreign_province", "address.foreign_postal"];
@@ -81,6 +77,3 @@ export function leftEmpty(blanks: Record<string, Blank[]>, typed: Typed, where: 
     }
   return [...pages.values()];
 }
-
-/** The page of a sheet on which one of its places stands. */
-export const pageOf = (places: Place[] | undefined, line: string) => places?.find((place) => place.line === line)?.page ?? undefined;

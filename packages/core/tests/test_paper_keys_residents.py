@@ -80,7 +80,8 @@ BOTH_ALLOWED = {
     ("pk_wash_sale", "cells", "f8949.page2_identifying_number"): ("999885001", _PAGE_2),
     (AMENDED, "cells", "f1040x.18"): (0, 'Form 1040-X line 18: "Overpayment, if any", and there was none.'),
     (AMENDED, "cells", "f1040x.explanation"): (
-        "I misread box 2 of my Form W-2.\n1040-X line 12 (Federal income tax withheld and excess social security and tier 1 RRTA "
+        "I misread box 2 of my Form W-2.\nFederal income tax withheld: $6,200 on the original return. My Form W-2 shows $6,800.\n"
+        "1040-X line 12 (Federal income tax withheld and excess social security and tier 1 RRTA "
         "tax withheld): $6,200 -> $6,800 (+$600)",
         "Part II is free text. test_the_explanation_says_what_the_key_wants holds its facts against the key's."),
 }

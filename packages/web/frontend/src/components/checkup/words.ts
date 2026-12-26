@@ -6,6 +6,7 @@ import { formatCount, formatDate, formatMoney } from "@/lib/format";
 import { isMain, lineNumber } from "@/lib/filed";
 import { type Back, checkupPath, documentsPath, filedPath, identityPath, linesPath, questionsPath, withBack } from "@/lib/router";
 import { countryName } from "@/lib/places";
+import type { Because } from "@/lib/forms";
 import { questionText, sentences, type T } from "@/lib/text";
 import type { CheckupView, Direction, LineRef, Problem, Reason, Ref } from "./types";
 
@@ -298,7 +299,20 @@ export function makeWords(t: T, locale: string, { id, year, documents, interview
   };
   /** A note about the forms: one of the paper's own, or one that came with the figures. A few of those have other words here,
    *  because the usual ones point to parts of the checkup or ask for what the forms have. */
-  const packetNote = (note: Note) => say(keyOr(`packet_note.${note.code}`, "code.other") === "code.other" ? "note" : "packet_note", note, { year });
+  const packetNote = (note: Note) => {
+    const { pay_days: ahead, ...params } = note.params;
+    const text = say(keyOr(`packet_note.${note.code}`, "code.other") === "code.other" ? "note" : "packet_note", { code: note.code, params }, { year });
+    if (!ahead) return text;
+    const stubs = Object.entries(ahead as Record<string, string[]>).map(([stub, days]) => ({ name: paper(stub), value: payDays(note.code, days) }));
+    return sentences([text, ...stubs.map((stub) => (stubs.length > 1 ? t("answer.pair", stub) : stub.value))]);
+  };
+  /** How many pay days a pay stub is carried on for, and which. */
+  const payDays = (code: string, days: string[]) =>
+    days.length === 0
+      ? t("note.pay_days.none")
+      : t(code === "newer_paystub_exists" ? "note.pay_days.passed" : "note.pay_days", {
+          count: days.length, dates: days.length <= 6 ? join(days.map(day)) : t("steps.range", { from: day(days[0]), to: day(days.at(-1)) }),
+        });
   /** Why the line `at` differs. `alone`: there is no other reason beside it. */
   const reason = (r: Reason, at: LineRef, alone = true): string => {
     if (r.code === "follows") return t(r.params.checked === false ? "diff.follows.unchecked" : alone ? "diff.follows" : "diff.follows.too");
@@ -350,7 +364,11 @@ export function makeWords(t: T, locale: string, { id, year, documents, interview
   const problemLink = ({ code, params }: Pick<Problem, "code" | "params">) => {
     if (code.startsWith("residency")) return link("identity");
     if (code === "joint_statement_unknown") return link("history");
-    if (code === "item_not_covered") return questionLink(listOf(params.item)); // it may have been ticked by mistake
+    if (code === "item_not_covered") {
+      // It may have been ticked by mistake. The question goes by its own words here: its name says little about a list.
+      const at = listOf(params.item);
+      return { to: questionLink(at).to, text: t("questions.place.named", { question: questionText(t, { id: at, person: "taxpayer" }, "prompt", year) }) };
+    }
     if (params.question !== undefined || params.questions !== undefined)
       return questionLink(list(params.question ?? params.questions)[0], typeof params.person === "string" ? params.person : undefined);
     if (typeof params.document_id === "string") return link("documents", from(documentsPath(id, params.document_id)));
@@ -359,7 +377,7 @@ export function makeWords(t: T, locale: string, { id, year, documents, interview
   };
 
   return {
-    t, id, locale, year, join, several, money, amount, size, day, span, status, person, paper, paperBox, payer, question, why, form, place, spot, short, name, number, some, places,
+    t, id, locale, year, nonresident: interview?.conclusion.return_form === "1040-NR", join, several, money, amount, size, day, span, status, person, paper, paperBox, payer, question, why, form, place, spot, short, name, number, some, places,
     relation, sentences, fill, say, packetNote, reason, link, linesLink, questionLink, problemLink, paperPath: (doc: string) => from(documentsPath(id, doc)),
     step: (op: string) => keyOr(`op.${op}`, "op.other"),
     visa: (value: string) => statusName(t, value),
@@ -449,9 +467,18 @@ export const missingList = (words: Words, notes: Note[]): Said[] =>
     return { text: words.say("amend", note), go: place && words.link(place) };
   });
 
+/** The answer or the document that TaxFill has no rule for, by name and with the way to it. */
+function behind(words: Words, because: Because[] = []): { text?: string; go?: GoTo } {
+  const [first] = because;
+  if (!first) return {};
+  if (first.place === "documents") return { go: words.link("documents", words.paperPath(first.document_id)) };
+  const names = because.flatMap((one) => (one.place === "documents" ? [] : [words.question(one.question, one.person)]));
+  return { text: words.t("calc.because", { answers: words.join(names) }), go: words.questionLink(first.question, first.person) };
+}
+
 /** Problems once each. A question that is open for several years is one problem with its years. */
-export function problemList(words: Words, problems: Problem[]): Said[] {
-  const found = new Map<string, { problem: Problem; years: number[] }>();
+export function problemList(words: Words, problems: (Problem & { because?: Because[] })[]): Said[] {
+  const found = new Map<string, { problem: (typeof problems)[number]; years: number[] }>();
   for (const problem of problems) {
     const { year, ...params } = problem.params;
     const asked = "question" in params;
@@ -473,6 +500,7 @@ export function problemList(words: Words, problems: Problem[]): Said[] {
             question: words.t("conclusion.missing_year", { name: words.question(params.question, who), years: words.join(years.map(String)) }),
           })
         : words.say("problem", problem);
-    return { text: words.sentences([text, ...why]), go: words.problemLink(problem) };
+    const from = behind(words, problem.because);
+    return { text: words.sentences([text, ...why, ...(from.text ? [from.text] : [])]), go: from.go ?? words.problemLink(problem) };
   });
 }

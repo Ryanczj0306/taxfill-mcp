@@ -3,9 +3,10 @@ memory while nothing behind them changes. No personal detail is ever in what is 
 from __future__ import annotations
 
 import contextlib
+import os
 import threading
 from collections import OrderedDict
-from collections.abc import Iterator
+from collections.abc import AsyncIterator, Iterator
 from dataclasses import dataclass, field
 from datetime import date
 from functools import partial
@@ -32,7 +33,7 @@ from taxfill_core.schemas.profile import Profile
 from taxfill_core.workspace import Workspace, WorkspaceMissingError
 from taxfill_web import checkup_view as view
 from taxfill_web.errors import ApiError
-from taxfill_web.interview import load, readable
+from taxfill_web.interview import interview, load, readable
 from taxfill_web.library import WORK_FOLDER, goals
 from taxfill_web.personal import inputs
 from taxfill_web.routes.filed import opened
@@ -58,6 +59,7 @@ class Given:
     documents: list[FactDocument]
     paper: PaperAnswers
     explanation: str | None
+    form_8843: dict[str, Any] | None = None
     record: FiledRecord | None = None  # of a checkup, as is the next
     checkup: CheckupFacts | None = None
 
@@ -73,6 +75,7 @@ class Made:
     elsewhere: list[dict[str, Any]]
     documents: list[FactDocument]
     names: dict[str, str]
+    form_8843: dict[str, Any] | None = None  # who files one, as the residency result has it
     computed: ComputedReturn | None = None
     packet: Packet | None = None
     record: FiledRecord | None = None
@@ -111,6 +114,7 @@ class Packets:
 
     def __init__(self) -> None:
         self._kept: OrderedDict[Key, Made] = OrderedDict()
+        self._gone: set[str] = set()  # deleted returns: one that was still being worked out is not kept afterwards
         self._lock = threading.Lock()
 
     def get(self, key: Key) -> Made | None:
@@ -122,6 +126,8 @@ class Packets:
     def keep(self, key: Key, made: Made) -> Made:
         """What is kept under ``key``: the first of two that were made at the same time."""
         with self._lock:
+            if key[0] in self._gone:
+                return made
             for old in [k for k in self._kept if k[0] == key[0] and k[1] != key[1]]:
                 del self._kept[old]
             made = self._kept.setdefault(key, made)
@@ -132,6 +138,7 @@ class Packets:
 
     def forget(self, row_id: str) -> None:
         with self._lock:
+            self._gone.add(row_id)
             for key in [k for k in self._kept if k[0] == row_id]:
                 del self._kept[key]
 
@@ -174,7 +181,7 @@ def state(request: Request, row_id: str, ws: Workspace, goal: str | None, *, rev
         raise ApiError(409, "changed_elsewhere")
     key = (row_id, now.figures, goal)
     made = request.app.state.packets.get(key)
-    return State(key=key, kind=kind, year=ws.year, folder=ws.root / WORK_FOLDER, revision=now.revision, stored=stored, made=made,
+    return State(key=key, kind=kind, year=ws.year, folder=ws.root / f"{WORK_FOLDER}-{os.getpid()}", revision=now.revision, stored=stored, made=made,
                  given=None if made else read(ws, kind, today, stored.explanation))
 
 
@@ -196,7 +203,7 @@ def read(ws: Workspace, kind: str, today: date, explanation: str | None = None) 
     except EnteredDocumentError:  # it is among the problems
         documents = []
     return Given(profile=profile, facts=facts, problems=problems, asked=asked, documents=documents, paper=paper,
-                 explanation=explanation, record=record, checkup=checked)
+                 explanation=explanation, form_8843=interview(ws, today)["conclusion"]["form_8843"], record=record, checkup=checked)
 
 
 # ── working out ──────────────────────────────────────────────────────────────
@@ -210,7 +217,7 @@ def _names(profile: Profile) -> dict[str, str]:
 
 def work_out(kind: str, goal: str, year: int, given: Given, today: date) -> Made:
     made = Made(kind=kind, goal=goal, year=year, problems=[], elsewhere=[], documents=given.documents, names=_names(given.profile),
-                record=given.record, given=given.checkup)
+                form_8843=given.form_8843, record=given.record, given=given.checkup)
     facts, problems, more = given.facts, given.problems, {}
     if kind == "new":
         if facts is not None:
@@ -290,5 +297,20 @@ async def typeset(request: Request, found: State) -> Made:
         stop = threading.Event()
         await in_thread(partial(work, stop), stop.set)
 
-    await request.app.state.printing.run(request, turn)
+    async with while_it_is_there(request, found):
+        await request.app.state.printing.run(request, turn)
     return made
+
+
+@contextlib.asynccontextmanager
+async def while_it_is_there(request: Request, found: State) -> AsyncIterator[None]:
+    """A file that is missing because the return is being deleted right now is 404 ``not_found``, and no failure of ours."""
+    def look() -> None:
+        with request.app.state.library.opened(found.key[0]):  # waits for the lock of a deletion
+            pass
+
+    try:
+        yield
+    except FileNotFoundError:
+        await run_in_threadpool(look)
+        raise

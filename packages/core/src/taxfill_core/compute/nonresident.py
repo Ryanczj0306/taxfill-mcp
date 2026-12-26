@@ -54,7 +54,7 @@ from pydantic import BaseModel, ConfigDict
 
 from taxfill_core import calc
 from taxfill_core.compute import common, credits, household, shared, w2
-from taxfill_core.compute.engine import ANY_BOX, Check, block, law, money, source
+from taxfill_core.compute.engine import ANY_BOX, YEARS, Check, block, law, money, source
 from taxfill_core.compute.lines import printed
 from taxfill_core.compute.models import ComputedReturn, FactDocument, Note, Outcome, Problem, Ref, ReturnFacts
 from taxfill_core.compute.questions import Question
@@ -187,9 +187,9 @@ def _rule(facts: ReturnFacts) -> dict[str, Any]:
     return block(facts.year, "nonresident_income")
 
 
-def _new_list(facts: ReturnFacts, key: str, name: str) -> list[str]:
+def _new_list(year: int, key: str, name: str) -> list[str]:
     """What a rule covers that the forms of 2025 do not have. Empty for that year."""
-    return [] if printed(F, "gifts", facts.year) is None else block(facts.year, "nonresident_new_rules")[key][name]
+    return [] if printed(F, "gifts", year) is None else block(year, "nonresident_new_rules")[key][name]
 
 
 def _new_source(year: int, key: str) -> Citation:
@@ -250,35 +250,40 @@ def _withheld_at(document: FactDocument) -> Decimal | None:
     return rate if rate.is_finite() else None
 
 
-def _exemption(facts: ReturnFacts, document: FactDocument) -> str:
+def _exemption(year: int, document: FactDocument) -> str:
     """Form 1042-S, box 3a. "" when the payment was not exempt: no code, or one that the year's form also has beside a
     reduced rate."""
     code = _two_digits(document, "3a")
-    reduced = code in _codes_beside_a_rate(facts) and (_withheld_at(document) or 0) > 0
+    reduced = code in _codes_beside_a_rate(year) and (_withheld_at(document) or 0) > 0
     return "" if code == "00" or reduced else code
 
 
-def _codes_beside_a_rate(facts: ReturnFacts) -> list[str]:
-    return _new_list(facts, "exemption_codes_beside_a_rate", "codes")
+def _codes_beside_a_rate(year: int) -> list[str]:
+    return _new_list(year, "exemption_codes_beside_a_rate", "codes") if year in YEARS else []  # an earlier year's papers are only kept
 
 
-def _exempt_or_reduced(facts: ReturnFacts, document: FactDocument) -> bool:
+def _exempt_or_reduced(year: int, document: FactDocument) -> bool:
     """Whether box 3a leaves open what the payer did, because it needs box 3b and that is blank or no number."""
-    return _two_digits(document, "1") in _NEC_CODES and _exemption(facts, document) == "04" and (
-        "04" in _codes_beside_a_rate(facts) and _withheld_at(document) is None)
+    return _two_digits(document, "1") in _NEC_CODES and _exemption(year, document) == "04" and (
+        "04" in _codes_beside_a_rate(year) and _withheld_at(document) is None)
 
 
 def slip_kind(facts: ReturnFacts, document: FactDocument) -> str | None:
     """What a Form 1042-S reports: 'wages' or 'scholarship' (exempt by treaty), 'untaxed' interest, a Schedule NEC kind, or
     None for a combination with no rule here (income connected with a U.S. business, teaching, prizes, pensions)."""
-    code, exemption = _two_digits(document, "1"), _exemption(facts, document)
+    code, exemption = _two_digits(document, "1"), _exemption(facts.year, document)
     if exemption == "04" and (code in _WAGE_CODES or code == "16"):
         return "scholarship" if code == "16" else "wages"
     if exemption in ("02", "05") and code in ("01", "29"):
         return "untaxed"
-    if exemption == "" or exemption == "04" and (code != "06" or _exempt_or_reduced(facts, document)):
+    if exemption == "" or exemption == "04" and (code != "06" or _exempt_or_reduced(facts.year, document)):
         return _NEC_CODES.get(code)
     return None
+
+
+def taxed_scholarship(year: int, document: FactDocument) -> bool:
+    """A Form 1042-S with a scholarship that no treaty exempts: no return is worked out with one."""
+    return document.kind == "1042-S" and _two_digits(document, "1") == "16" and _exemption(year, document) != "04"
 
 
 def _slips(facts: ReturnFacts, kind: str) -> list[FactDocument]:
@@ -573,7 +578,8 @@ def check(c: Check, *, investments: bool) -> None:
     _check_figures(c, items)
 
 
-_UNSETTLED = ("treaty_claim_not_covered", "treaty_status_changed", "income_code_not_covered", "facts_contradict")
+_UNSETTLED = ("treaty_claim_not_covered", "treaty_status_changed", "income_code_not_covered", "taxable_scholarship_not_covered",
+              "facts_contradict")
 
 
 def worked_abroad(c: Check) -> bool | None:
@@ -588,8 +594,11 @@ def _check_slips(c: Check, investments: bool) -> None:
         if not d.boxes.get("1"):
             c.need_box(d, "1")
         elif (kind := slip_kind(c.facts, d)) is None or not investments and kind not in ("wages", "scholarship"):
-            c.refuse("income_code_not_covered", document_id=d.id, income_code=str(d.boxes["1"]))
-        elif _exempt_or_reduced(c.facts, d):
+            if taxed_scholarship(c.facts.year, d):
+                c.refuse("taxable_scholarship_not_covered", document_id=d.id)
+            else:
+                c.refuse("income_code_not_covered", document_id=d.id, income_code=str(d.boxes["1"]))
+        elif _exempt_or_reduced(c.facts.year, d):
             if d.boxes.get("3b"):
                 c.add("missing", "box_not_readable", document_id=d.id, box="3b")
             else:
@@ -708,7 +717,7 @@ def check_investments(c: Check) -> None:
     rates = investment_rates(country)
     if any(getattr(rates, kind).rate != _statutory(facts) for kind in kinds):
         exempt = [slip_kind(facts, d) for d in _of(facts, "1042-S")
-                  if slip_kind(facts, d) in kinds and _exemption(facts, d) == "04" and not _exempt_or_reduced(facts, d)]
+                  if slip_kind(facts, d) in kinds and _exemption(facts.year, d) == "04" and not _exempt_or_reduced(facts.year, d)]
         said = (c.need if exempt else c.offer)("treaty_investment_rates")
         if said == "claim":
             for kind in kinds:
@@ -783,7 +792,7 @@ class _TreatyItem:
 
 
 def _claims_dependents(facts: ReturnFacts) -> bool:
-    return bool(facts.dependents) and _shipped(facts) in _new_list(facts, "dependents_as_on_form_1040", "countries")
+    return bool(facts.dependents) and _shipped(facts) in _new_list(facts.year, "dependents_as_on_form_1040", "countries")
 
 
 def _work(facts: ReturnFacts, check: Check) -> common.Work:
@@ -879,7 +888,8 @@ def _fill(w: common.Work) -> Outcome:
         if not set(texts) <= known:
             raise ValueError(f"{form} has no text line {sorted(set(texts) - known)}")
 
-    _more_notes(facts, outcome.amount if outcome.kind == "owed" else 0, notes)
+    notes += shared.underpayment_notes(s, F, outcome)
+    _more_notes(facts, notes)
     return outcome
 
 
@@ -1205,12 +1215,10 @@ def _schedule_oi(
     notes.append(Note(code="schedule_oi_open", params={"items": still_open}))
 
 
-def _more_notes(facts: ReturnFacts, owed: int, notes: list[Note]) -> None:
+def _more_notes(facts: ReturnFacts, notes: list[Note]) -> None:
     def add(code: str) -> None:
         notes.append(Note(code=code))
 
-    if owed >= law(facts.year).tax.estimated_tax_safe_harbor.underpayment_de_minimis:
-        add("underpayment_penalty_not_figured")
     if _exempt_kinds(facts):  # Pub. 519 (2025) ch. 1: "If you exclude days of presence"
         add("form_8843_goes_with_it")
     found = offer(facts)

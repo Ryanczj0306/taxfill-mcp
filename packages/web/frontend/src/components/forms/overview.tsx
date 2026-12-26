@@ -3,11 +3,12 @@ import { useState, type ReactNode } from "react";
 import { ArrowText, PageHeader } from "@/components/common";
 import { Disclosure, GoLink, Section } from "@/components/checkup/parts";
 import { NoFigures } from "@/components/calculation/no-figures";
-import { handList, handPlaces, handText } from "@/components/export/hand";
+import { HandEntry, sheetName } from "@/components/export/hand";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { isFiling, STATEMENT_LINE, type Goal, type Sheet } from "@/lib/forms";
-import { backTo, exportPath, formsPath, Link, paperPath, stepsPath, withBack } from "@/lib/router";
+import { formatMoney } from "@/lib/format";
+import { amendPath, backTo, exportPath, formsPath, Link, paperPath, stepsPath, withBack } from "@/lib/router";
 import type { Facts } from "./facts";
 import { addressOf, itemsAt, leftAt, nextLeft, type Stop } from "./order";
 import { StateMark } from "./state";
@@ -24,15 +25,18 @@ export function Overview({ f, stops, note }: { f: Facts; stops: Stop[]; note?: R
   const broken = view.checks.filter(({ status }) => status === "FAIL");
   const other = view.goals.find((goal): goal is "compare" | "amend" => goal !== view.goal && (goal === "compare" || goal === "amend"));
   const [unchecked, setUnchecked] = useState(false);
-  const hand = handList(view);
+  const hand = view.by_hand;
   const estimate = view.goal === "estimate";
+  // What is still open comes before what is done.
+  const open = estimate ? 0 : view.questions_open;
+  const bad = failed.length + broken.length > 0;
   const drafts = view.notes.find(({ code }) => code === "drafts_used")?.params.forms;
   const questions = { to: withBack(paperPath(f.id, undefined, f.goal), backTo("forms", f.goal)), text: t("forms.questions.go") };
   const actions = [
-    ...(view.questions_open > 0 && !estimate ? [questions] : []),
+    ...(open > 0 ? [questions] : []),
     ...(next ? [{ to: f.path(next.at), text: t(progress.checked > 0 ? "forms.go_on" : "forms.start") }] : []),
     // An estimate can be saved as it is.
-    ...(!next || progress.checked > 0 || estimate ? [{ to: exportPath(f.id, f.goal), text: t(estimate ? "nav.export.estimate" : "forms.export") }] : []),
+    ...(!next || progress.checked > 0 || estimate ? [{ to: exportPath(f.id, f.goal), text: t(estimate ? "nav.export.estimate" : view.goal === "compare" ? "forms.export.compare" : "forms.export") }] : []),
     ...(!next && estimate ? [{ to: stepsPath(f.id), text: t("steps.title.estimate") }] : []),
   ];
   return (
@@ -42,7 +46,7 @@ export function Overview({ f, stops, note }: { f: Facts; stops: Stop[]; note?: R
       {view.sheets.length === 0 ? (
         <div className="space-y-6">
           <p className="text-lead font-semibold">{t("forms.none.title")}</p>
-          <NoFigures words={f.words} problems={view.problems} />
+          <NoFigures words={f.words} problems={view.problems} form8843={view.form_8843} />
           {other && <Other id={f.id} other={other} t={t} />}
         </div>
       ) : (
@@ -52,13 +56,17 @@ export function Overview({ f, stops, note }: { f: Facts; stops: Stop[]; note?: R
               <p className="text-lead font-semibold">{t("forms.progress", { done: progress.checked, total: progress.items })}</p>
             ) : (
               <>
-                <h2 className="text-heading font-semibold">{t(failed.length + broken.length > 0 ? "forms.failed.title" : "forms.done.title")}</h2>
-                <p className="max-w-[42rem]">{t(failed.length + broken.length > 0 ? "forms.done.failed" : DONE[view.goal])}</p>
+                <h2 className="text-heading font-semibold">
+                  {bad ? t("forms.failed.title") : open === 1 ? t("forms.done.open_one") : open > 0 ? t("forms.done.open", { count: open }) : t("forms.done.title")}
+                </h2>
+                {(bad || open === 0) && <p className="max-w-[42rem]">{t(bad ? "forms.done.failed" : DONE[view.goal])}</p>}
               </>
             )}
             <div aria-hidden="true" className="h-1.5 overflow-hidden rounded-full bg-sunken">
               <div className="h-full bg-accent" style={{ width: `${progress.items === 0 ? 100 : (progress.checked / progress.items) * 100}%` }} />
             </div>
+            {progress.changed > 0 && <p>{progress.changed === 1 ? t("forms.progress.changed_one") : t("forms.progress.changed", { count: progress.changed })}</p>}
+            {view.goal === "amend" && view.outcome && <p>{t(`forms.outcome.${view.outcome.kind}`, { amount: formatMoney(view.outcome.amount) })}</p>}
             {estimate && (
               <p className="max-w-[42rem]">
                 {f.sentences([
@@ -68,7 +76,7 @@ export function Overview({ f, stops, note }: { f: Facts; stops: Stop[]; note?: R
               </p>
             )}
             {/* An answer can bring new places to look at, so the open questions come first. */}
-            {view.questions_open > 0 && !estimate && <p>{view.questions_open === 1 ? t("forms.questions.one") : t("forms.questions", { count: view.questions_open })}</p>}
+            {open > 0 && (next || bad) && <p>{view.questions_open === 1 ? t("forms.questions.one") : t("forms.questions", { count: view.questions_open })}</p>}
             <div className="flex flex-wrap gap-3">
               {actions.map(({ to, text }, i) => (
                 <Button key={to} asChild variant={i === 0 ? "primary" : "outline"}>
@@ -127,8 +135,7 @@ export function Overview({ f, stops, note }: { f: Facts; stops: Stop[]; note?: R
               <ul className="space-y-3">
                 {hand.map((entry) => (
                   <li key={entry.code} className="border-l-2 border-line pl-4">
-                    <p>{handText(f.words, entry)}</p>
-                    <p className="text-small text-muted">{f.several(handPlaces(f.words, view, entry))}</p>
+                    <HandEntry words={f.words} entry={entry} />
                   </li>
                 ))}
               </ul>
@@ -164,7 +171,7 @@ export function Overview({ f, stops, note }: { f: Facts; stops: Stop[]; note?: R
 }
 
 const Other = ({ id, other, t }: { id: string; other: Extract<Goal, "compare" | "amend">; t: Facts["t"] }) => (
-  <GoLink go={{ to: formsPath(id, undefined, other), text: t(`forms.other.${other}`) }} />
+  <GoLink go={{ to: other === "compare" ? amendPath(id) : formsPath(id, undefined, other), text: t(`forms.other.${other}`) }} />
 );
 
 function Row({ to, title, sub, children }: { to: string; title: string; sub?: string; children: ReactNode }) {
@@ -192,7 +199,7 @@ function SheetRow({ f, sheet, draft, stops }: { f: Facts; sheet: Sheet; draft: b
     : view.goal === "amend" && sheet.role === "return" ? t("forms.role.behind")
     : undefined;
   const sub = [role, draft && t("forms.role.draft")].filter(Boolean).join(" · ");
-  const title = sheet.copy > 1 ? `${f.formTitle(sheet.form)} (${sheet.copy})` : f.formTitle(sheet.form);
+  const title = f.whose(sheet.key, f.formTitle(sheet.form).replace(f.form(sheet.form), sheetName(f.words, f.view, sheet.key)));
   return (
     <Row to={f.path(sheet.key)} title={title} sub={sub}>
       {failed > 0 && <StateMark state="failed" text={t("forms.sheet.failed", { count: failed })} />}

@@ -2,14 +2,16 @@ import { useState, type ReactNode } from "react";
 import { ArrowText, ErrorNote, LoadingText, PageHeader } from "@/components/common";
 import { checkupYear } from "@/components/only-checkup";
 import { CreateReturnDialog, ReturnButton, useCreateReturn } from "@/components/return-dialogs";
-import { ReturnList, ReturnListSkeleton } from "@/components/return-list";
+import { EstimateBadge, ReturnList, ReturnListSkeleton } from "@/components/return-list";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardTitle } from "@/components/ui/card";
 import { useApp, useReturns } from "@/app-context";
 import { useI18n } from "@/i18n";
 import type { ReturnKind } from "@/lib/api";
-import { Link } from "@/lib/router";
+import { Link, returnPath } from "@/lib/router";
+import { returnTitle, stageText } from "@/lib/text";
+import { cn } from "@/lib/utils";
 
 function PracticePicture() {
   // A filed form beside its W-2: the third line is the one that does not match.
@@ -49,9 +51,11 @@ function StartCard({ title, badge, texts, action }: { title: string; badge?: str
 }
 
 export function HomePage() {
-  const { t } = useI18n();
+  const { t, locale } = useI18n();
   const { app } = useApp();
   const { rows, error, reload } = useReturns();
+  // The newest comes first. Whoever has begun something wants to go on with it.
+  const last = rows?.[0];
   const creating = useCreateReturn();
   const [choosing, setChoosing] = useState(false);
   const latest = checkupYear(app);
@@ -92,12 +96,26 @@ export function HomePage() {
           <ErrorNote error={creating.error} />
         </div>
       )}
+      {last && (
+        <section className="mb-4 rounded-2xl bg-accent-soft p-6 sm:p-8">
+          <h2 className="flex flex-wrap items-center gap-x-3 gap-y-1 text-heading font-semibold">
+            {t("home.go_on", { title: returnTitle(t, last) })}
+            <EstimateBadge year={last.year} />
+          </h2>
+          <p className="mt-2">{stageText(t, locale, last)}</p>
+          <Button asChild className="mt-5">
+            <Link to={returnPath(last.id)}>
+              <ArrowText>{t("home.continue")}</ArrowText>
+            </Link>
+          </Button>
+        </section>
+      )}
       <div className="grid gap-4 md:grid-cols-2">
-        <section className="grid items-center gap-6 rounded-2xl bg-accent-soft p-6 sm:grid-cols-[minmax(0,1fr)_auto] sm:p-8 md:col-span-2">
+        <section className={cn("grid items-center gap-6 rounded-2xl p-6 sm:grid-cols-[minmax(0,1fr)_auto] sm:p-8 md:col-span-2", last ? "border border-line bg-surface" : "bg-accent-soft")}>
           <div className="max-w-[34rem]">
             <h2 className="text-heading font-semibold">{t("home.practice.title")}</h2>
             <p className="mt-2">{t("home.practice.body")}</p>
-            <Button asChild className="mt-5">
+            <Button asChild variant={last ? "outline" : "primary"} className="mt-5">
               <Link to="/practice/1">
                 <ArrowText>{t("home.practice.action")}</ArrowText>
               </Link>

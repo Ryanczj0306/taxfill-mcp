@@ -370,6 +370,7 @@ export const interview: Record<keyof typeof english, string> = {
     "美国国税局（IRS）规定有些日子不算。TaxFill 只按一般情况计算。如果你符合下面某一条，请看国税局第 519 号出版物（Publication 519），或咨询专业人士：",
 
   "states.lived": "在哪里居住",
+  "states.option": "{code} {name}",
   "states.worked": "在哪里工作",
   "states.lived_row": "居住的第 {n} 个地方",
   "states.worked_row": "工作的第 {n} 个地方",

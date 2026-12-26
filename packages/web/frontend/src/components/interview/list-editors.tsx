@@ -19,8 +19,8 @@ import {
 } from "@/lib/answers";
 import { addDays, isDay, seams } from "@/lib/days";
 import { formatDate } from "@/lib/format";
-import { STATES, stateKey } from "@/lib/places";
-import { questionText } from "@/lib/text";
+import { STATES } from "@/lib/places";
+import { questionText, stateOption } from "@/lib/text";
 
 export function StatesEditor({ draft, onChange, showProblems, year }: EditorProps<StatesDraft>) {
   const { t } = useI18n();
@@ -237,7 +237,7 @@ function StateSelect({ value, onPick, ...ids }: { value: string; onPick: (state:
       <option value="ABROAD">{t("state.ABROAD")}</option>
       {STATES.map((code) => (
         <option key={code} value={code}>
-          {t(stateKey(code))}
+          {stateOption(t, code)}
         </option>
       ))}
     </Select>

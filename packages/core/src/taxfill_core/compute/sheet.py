@@ -39,6 +39,7 @@ OPS = (
     "state_tax_on_taxed_wages",     # state tax without the share that belongs to treaty-exempt wages
     "times_rate",                   # a treaty rate the form has no column for
     "period_share",                 # one period's part of a dual-status year
+    "no_standard_deduction",        # 0 deductions in a dual-status year, which has none without items
     # resident_common
     "count",                        # people, or a whole number of steps of $1,000
     "smaller_of", "larger_of",
@@ -132,6 +133,12 @@ class Sheet:
         if (number := printed(form, name, self.year)) is None:
             raise ValueError(f"{form} {self.year} has no line for {name!r}: ask Sheet.prints first")
         return number
+
+    def face(self, form: str, name: str) -> Citation:
+        """The line as the form itself prints it."""
+        pack = self.pack(form)
+        title = pack.form if pack.form.startswith("Schedule") else f"Form {pack.form}"
+        return Citation(source=f"{title} {self.year}, line {self.number(form, name)}", url=pack.source_url)
 
     def _refs(self, inputs: Iterable[Ref]) -> list[Ref]:
         return [r if r.form is None or (number := self.number(r.form, r.line)) == r.line else line(r.form, number) for r in inputs]

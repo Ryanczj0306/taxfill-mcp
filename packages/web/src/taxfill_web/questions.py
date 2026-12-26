@@ -895,7 +895,8 @@ def _build() -> tuple[Question, ...]:
         markers["marketplace_insurance"]("income_documents.marketplace_coverage", "documents"),
         markers["foreign_accounts"]("income_documents.foreign_accounts", "documents"),
         *(Question(name, own, "documents", "text", *_payment(name), (f"deductions_and_payments.{name}",),
-                   lambda f, p, n=name: f"deductions_and_payments.{n}" in f.relevant and not _paper_says(f, n),
+                   lambda f, p, n=name: f"deductions_and_payments.{n}" in f.relevant and not _paper_says(f, n)
+                   and not (n == "extension" and f.today.year <= f.year),  # nobody can ask for more time before the year is over
                    ("none",), words=True)
           for name in PAYMENTS),
         Question("filed_forms", own, "earlier", "filed_forms", _read_forms, _write_forms,

@@ -2,15 +2,18 @@
 and shares of a page; the only sentences are those of a page of our own, which is printed in English."""
 from __future__ import annotations
 
+import re
 from collections.abc import Mapping
 from datetime import date
+from decimal import Decimal
 from typing import Any
 
-from taxfill_core.compute.models import FactDocument
-from taxfill_core.filing_steps import FilingSteps, pay_ahead_by, return_due
-from taxfill_core.packet_models import ByHand, Cell, CellSource, Packet, PaperCheck, PaperQuestion
+from taxfill_core.compute.engine import law
+from taxfill_core.compute.models import FactDocument, Outcome
+from taxfill_core.filing_steps import FilingSteps, choice_too_late, pay_ahead_by, return_due
+from taxfill_core.packet_models import ByHand, Cell, CellAt, CellSource, Packet, PaperCheck, PaperQuestion
 from taxfill_core.packet_pdf import FilledSheet
-from taxfill_core.return_review import PAGE_TEXT, CellState, Change, Review, Reviewed, review
+from taxfill_core.return_review import PAGE_TEXT, CellState, Change, Review, Reviewed, known_besides, review
 from taxfill_web.checkup_view import _cited, _computed, _params, _refs, count_lines, money
 from taxfill_web.countries import COUNTRIES, code_of
 from taxfill_web.library import goals
@@ -72,10 +75,53 @@ def _as_filed(made: Made) -> dict[tuple[str, str], dict[str, Any]]:
                   for d in made.checked.line_diffs}
 
 
-def by_hand(entry: ByHand, stored: Review) -> dict[str, Any]:
+def asked(entry: ByHand) -> dict[str, Any]:
+    """An entry as the page has it, which sends it back when the person says that they will do it."""
+    return {"code": entry.code, "params": _about(entry.params)}
+
+
+def by_hand(entry: ByHand, stored: Review, made: Made) -> dict[str, Any]:
     said = [e.model_dump(mode="json") for e in stored.by_hand]
-    return {"code": entry.code, "params": _about(entry.params), "needed": entry.needed,
-            "at": [at.model_dump() for at in entry.at], "acknowledged": entry.model_dump(mode="json") in said}
+    return {**asked(entry), "needed": entry.needed,
+            "at": [_at(at, made) for at in entry.at], "acknowledged": entry.model_dump(mode="json") in said}
+
+
+def _at(at: CellAt, made: Made) -> dict[str, Any]:
+    """``page``: the one printed on the paper, None for a page of our own and for a line that no form has."""
+    sheet = made.typeset.sheets.get(at.sheet) if made.typeset is not None else None
+    box = sheet.boxes.get(at.line) if sheet is not None else None
+    return {"sheet": at.sheet, "line": at.line, "page": None if box is None else sheet.on_paper[box.page - 1]}
+
+
+def _answers(made: Made) -> dict[str, Any]:
+    """What was answered to each question that something on the paper rests on, by its key. A key that has no answer has no
+    entry. Countries as codes, amounts as strings."""
+    packet, facts = made.packet, made.packet.facts
+    people = {} if facts is None else {f"dependent_{n}": person for n, person in enumerate(facts.dependents, 1)}
+    told = {} if facts is None else {**known_besides(facts), **facts.answers, "taxpayer.dependents": len(facts.dependents)}
+    told |= {q.key: _said_in_codes(q, q.value) for q in packet.questions if q.value is not None}
+    sources = [*(cell.source.inputs for sheet in packet.sheets for cell in sheet.cells.values()), *(s.inputs for s in packet.statements)]
+    out = {}
+    for key in dict.fromkeys(ref.question for read in sources for ref in read if ref.question):
+        person, _, name = key.partition(".")
+        value = told.get(key)
+        if value is None and person in people:
+            value = getattr(people[person], {"birth_date": "born", "relation": "relationship"}.get(name, name), None)
+        if name == "citizenship" and value:
+            value = code_of(value) or value
+        if value is not None:
+            out[key] = _json(value)
+    return out
+
+
+def _json(value: Any) -> Any:
+    if isinstance(value, Decimal):
+        return money(value)
+    if isinstance(value, date):
+        return value.isoformat()
+    if isinstance(value, Mapping):
+        return {str(name): _json(each) for name, each in value.items()}
+    return [_json(each) for each in value] if isinstance(value, (list, tuple, set, frozenset)) else value
 
 
 def _check(check: PaperCheck) -> dict[str, Any]:
@@ -89,6 +135,7 @@ def documents(found: list[FactDocument]) -> list[dict[str, Any]]:
 def details(packet: Packet) -> list[str]:
     """What the person types for these pages, in the order of the paper: 'taxpayer.first', 'address.zip'."""
     fields = [blank.field for sheet in packet.sheets for blank in sheet.blanks.values() if blank.field]
+    fields += [name for sheet in packet.sheets for name in re.findall(r"\{(.+?)\}", sheet.top)]
     fields += [name for page in packet.statements for name in page.details.values()]
     return list(dict.fromkeys(name for field in fields for name in inputs(field)))
 
@@ -105,20 +152,25 @@ def _paper(made: Made, stored: Review, done: Reviewed) -> dict[str, Any]:
         said = filed.get((key, line)) if found.kind in ("amount", "count") else None
         return {"line": line, "kind": found.kind, "value": _value(found.kind, found.value), **_place(printed.sheets[key], line),
                 **_state(done.states[key][line], found.kind, packet), "source": _source(found.source),
+                **({"statement": found.statement} if found.statement else {}),
                 **({"filed": said} if said else {})}
 
     return {
         "sheets": [{"key": s.key, "form": s.pack, "copy": s.copy_no, "role": s.role, "sequence": s.sequence,
-                    "pages": printed.sheets[s.key].pages} for s in packet.sheets],
+                    "pages": printed.sheets[s.key].pages, "numbers": printed.sheets[s.key].on_paper, "people": s.people,
+                    "top": {"text": re.sub(r"\{.*?\}", "_____", s.top), **_place(printed.sheets[s.key], "top")} if s.top else None}
+                   for s in packet.sheets],
         "cells": {s.key: [cell(s.key, line, found) for line, found in s.cells.items()] for s in packet.sheets},
         "blanks": {s.key: [{"line": line, **_place(printed.sheets[s.key], line), "why": blank.why,
                             "what": blank.field or blank.question or blank.by_hand} for line, blank in s.blanks.items()]
                    for s in packet.sheets},
         "personal": details(packet),
         "questions_open": questions_open(packet),
-        "by_hand": [by_hand(entry, stored) for entry in packet.by_hand],
+        "by_hand": [by_hand(entry, stored, made) for entry in packet.by_hand],
+        "answers": _answers(made),
         "statements": [{"code": page.code, "params": _about(page.params), "title": page.title, "text": page.text,
-                        "signed": page.signed, "citations": _cited(page.citations), **_state(pages[page.code], "text", packet)}
+                        "signed": page.signed, "citations": _cited(page.citations), "inputs": _refs(page.inputs),
+                        **_state(pages[page.code], "text", packet)}
                        for page in packet.statements],
         "checks": [_check(c) for c in printed.checks],
         "not_checked": [_check(c) for c in printed.not_checked],
@@ -131,7 +183,8 @@ def _paper(made: Made, stored: Review, done: Reviewed) -> dict[str, Any]:
 
 
 _NOTHING: Mapping[str, Any] = {
-    "sheets": [], "cells": {}, "blanks": {}, "personal": [], "questions_open": 0, "by_hand": [], "statements": [], "checks": [],
+    "sheets": [], "cells": {}, "blanks": {}, "personal": [], "questions_open": 0, "by_hand": [],
+    "answers": {}, "statements": [], "checks": [],
     "not_checked": [], "progress": {"items": 0, "checked": 0, "changed": 0, "failed": 0}, "stamp": [], "explanation": None,
     "notes": []}
 
@@ -140,12 +193,29 @@ def reviewed(made: Made, stored: Review) -> Reviewed:
     return review(made.typeset.packet, made.typeset.checks, stored)
 
 
-def forms(found: State, made: Made) -> dict[str, Any]:
+def outcome(made: Made) -> Outcome | None:
+    """What this packet brings or costs: for an amended return beside the refund or the payment that there was already."""
+    if made.draft is None or made.draft.result is None:
+        return made.computed.outcome if made.computed is not None else None
+    line = made.draft.result.bottom_line
+    return Outcome(kind="refund" if line > 0 else "owed" if line < 0 else "even", amount=abs(line))
+
+
+def _outcome(made: Made) -> dict[str, Any] | None:
+    found = outcome(made)
+    return None if found is None else {"kind": found.kind, "amount": money(found.amount)}
+
+
+def forms(found: State, made: Made, today: date) -> dict[str, Any]:
     """``FormsView``. Without figures there is no sheet, and ``problems`` and ``elsewhere`` say why."""
     paper = _NOTHING if made.typeset is None else _paper(made, found.stored, reviewed(made, found.stored))
+    late = None if made.packet is None else choice_too_late(made.packet, today)
+    if late is not None:
+        paper = {**paper, "notes": [{"code": late.code, "params": late.params}, *paper["notes"]]}
     return {"revision": found.revision, "figures": found.figures, "year": made.year, "goal": made.goal,
-            "goals": list(goals(made.kind, made.year)), **paper, "documents": documents(made.documents), "names": made.names,
-            "problems": made.problems, "elsewhere": made.elsewhere}
+            "goals": list(goals(made.kind, made.year)), "outcome": _outcome(made), **paper,
+            "documents": documents(made.documents), "names": made.names,
+            "problems": made.problems, "elsewhere": made.elsewhere, "form_8843": made.form_8843}
 
 
 # ── the figures ──────────────────────────────────────────────────────────────
@@ -153,16 +223,17 @@ def calculation(found: State, made: Made, today: date) -> dict[str, Any]:
     """``CalculationView``."""
     due, ahead, computed = None, None, _computed(made.computed)
     if made.packet is not None:
-        due, kept = return_due(made.packet, today), {note.code for note in made.packet.notes}
-        computed["notes"] = [note for note in computed["notes"] if note["code"] in kept]  # the others the forms settle
+        due = return_due(made.packet, today)
         if made.goal == "estimate":
             ahead = pay_ahead_by(made.packet, made.computed.outcome, today)
+    usual = date.fromisoformat(law(made.year).deadlines.filing_due_date)
     return {"revision": found.revision, "year": made.year, "goal": made.goal, "computed": computed,
-            "due": None if due is None else {"date": due.date.isoformat(), "passed": due.passed or due.unsure},
+            # Without figures nobody knows more than the usual day.
+            "due": {"date": usual.isoformat(), "passed": today > usual} if due is None else {"date": due.date.isoformat(), "passed": due.passed or due.unsure},
             "pay_ahead": None if ahead is None else ahead.isoformat(),
             "questions_open": questions_open(made.packet) if made.packet is not None else 0,
             "documents": documents(made.documents), "count_lines": count_lines(made.year),
-            "problems": made.problems, "elsewhere": made.elsewhere}
+            "problems": made.problems, "elsewhere": made.elsewhere, "form_8843": made.form_8843}
 
 
 # ── the paper's own questions ────────────────────────────────────────────────
@@ -199,7 +270,7 @@ def _question(question: PaperQuestion) -> dict[str, Any]:
 def paper_questions(found: State, made: Made) -> dict[str, Any]:
     return {"revision": found.revision, "year": made.year, "goal": made.goal,
             "questions": [] if made.packet is None else [_question(q) for q in made.packet.questions],
-            "documents": documents(made.documents), "problems": made.problems, "elsewhere": made.elsewhere}
+            "documents": documents(made.documents), "problems": made.problems, "elsewhere": made.elsewhere, "form_8843": made.form_8843}
 
 
 # ── what to do with the paper ────────────────────────────────────────────────
@@ -208,7 +279,13 @@ PARTS = ("sign", "assemble", "pay", "mail", "keep", "dates")
 
 
 def steps(found: FilingSteps, stamp: list[str], made: Made) -> dict[str, Any]:
-    return {"year": made.year, "goal": made.goal, "stamp": stamp, "names": made.names, **{part: [
-        {"code": s.code, "params": {name: money(value) if name in _DOLLARS and value is not None else value for name, value in s.params.items()},
+    def param(name: str, value: Any) -> Any:
+        if name == "places":
+            return [{**place, "params": _about(place["params"]), "at": [_at(CellAt(**at), made) for at in place["at"]]} for place in value]
+        return money(value) if name in _DOLLARS and value is not None else value
+
+    return {"year": made.year, "goal": made.goal, "stamp": stamp, "names": made.names, "outcome": _outcome(made),
+            "form_8843": made.form_8843, **{part: [
+        {"code": s.code, "params": {name: param(name, value) for name, value in s.params.items()},
          "needed": s.needed, "citations": _cited(s.citations)}
         for s in getattr(found, part)] for part in PARTS}}

@@ -26,14 +26,17 @@ from taxfill_core.checkup import (
     Totals,
     Unable,
 )
+from taxfill_core.compute.codes import REFUSED_FOR
 from taxfill_core.compute.lines import count_lines as counted
 from taxfill_core.compute.models import STATUS_OF_BOX, ComputedReturn, Note, Problem, Ref, Source
+from taxfill_core.compute.questions import ITEMIZED
 from taxfill_core.compute.years import RETURN_YEARS
 from taxfill_core.filed_return import ADJUSTED_LINES, FiledRecord, SavedReturn, from_reading, to_confirm
 from taxfill_core.form_1040x import Form1040XResult
 from taxfill_core.form_1040x_nr import AmendNRResult
 from taxfill_core.knowledge import Citation
 from taxfill_core.line_boxes import federal_pack
+from taxfill_core.packet import ON_PAPER, spouse_died_in
 from taxfill_core.read_return import BLOCKING_CODES, COUNT_LINES, KEY_LINES, MAIN_FORMS, FiledReturn
 from taxfill_core.return_answers import FILING_STATUS, ReturnQuestion, ReturnQuestions
 from taxfill_core.schemas.profile import Profile
@@ -101,6 +104,9 @@ _MONEY = frozenset({
     "bill", "state_tax", "wages", "state_wages"})
 
 
+_OF_THE_LIST = frozenset({"birth_date", "has_ssn", "us_status", "relationship"})  # what the list of dependents asks itself
+
+
 # ── small pieces ─────────────────────────────────────────────────────────────
 def money(amount: int | Decimal | None) -> str | None:
     return None if amount is None else f"{amount:.2f}"
@@ -119,7 +125,29 @@ def _said(found: Note | Problem | Reason | Unable | Any) -> dict[str, Any]:
 
 
 def problem(found: Problem) -> dict[str, Any]:
-    return {**_said(found), "kind": found.kind}
+    because = _because(found) if found.kind == "out_of_scope" else []
+    return {**_said(found), "kind": found.kind, **({"because": because} if because else {})}
+
+
+def _because(found: Problem) -> list[dict[str, Any]]:
+    """The answers and the documents that TaxFill has no rule for, with where to look at them again."""
+    params, person = found.params, found.params.get("person", "taxpayer")
+    asked = [f"{person}.{q}" for q in params.get("questions") or ([params["question"]] if "question" in params else [])]
+    if not asked and (key := REFUSED_FOR.get(found.code)):
+        if params.get("item") in ITEMIZED:  # of the deductions, and not of the list of other things
+            key = "taxpayer.itemized_amounts"
+        asked = [key if "." in key else f"{person}.{key}"]
+    return [_place(*key.split(".")) for key in asked] + (
+        [{"place": "documents", "document_id": params["document_id"]}] if "document_id" in params else [])
+
+
+def _place(person: str, question: str) -> dict[str, Any]:
+    """Where a question is asked: in the questionnaire, or on the page with the calculator's own."""
+    if person.startswith("dependent_") and question in _OF_THE_LIST:
+        question, person = "dependents", "taxpayer"
+    found = BY_KEY.get(f"{person}.{question}")
+    return {"place": "questions" if found is None else "questionnaire", "question": question, "person": person,
+            **({} if found is None else {"step": found.step})}
 
 
 def _cited(citations: Iterable[Citation]) -> list[dict[str, str]]:
@@ -266,7 +294,7 @@ def _computed(done: ComputedReturn | None) -> dict[str, Any] | None:
         "outcome": {"kind": done.outcome.kind, "amount": money(done.outcome.amount)},
         "forms": {form: [{"line": name, "amount": money(line.amount), "source": _source(line.source)}
                          for name, line in lines.items()] for form, lines in done.forms.items()},
-        "notes": [_said(n) for n in done.notes]}
+        "notes": [_said(n) for n in done.notes if n.code not in ON_PAPER]}  # which the forms have
 
 
 def _diff(d: LineDiff) -> dict[str, Any]:
@@ -614,7 +642,9 @@ def amendment(draft: AmendmentDraft, checked: Checkup, saved: SavedReturn | None
         }
     if result is not None:
         result |= {"bottom_line": money(found.bottom_line), "explanation": draft.explanation, "citations": _cited(found.citations)}
-    return {"op": draft.op, "form": draft.form, "switch": draft.switch, "filed_status": draft.filed_status,
+    joint = checked.computed is not None and checked.computed.filing_status == "married_filing_jointly"
+    alone = not joint or spouse_died_in(profile, checked.year) is not None
+    return {"op": draft.op, "form": draft.form, "signers": ["taxpayer"] if alone else ["taxpayer", "spouse"], "switch": draft.switch, "filed_status": draft.filed_status,
             "expected_status": draft.expected_status, "further": draft.further, "missing": [_said(m) for m in draft.missing],
             "open_lines": _open_lines(draft, saved), "blank_fits": draft.blank_fits, "direction": totals.direction,
             "notes": [_said(n) for n in totals.notes if n.code in _DRAFT_NOTES], "totals": _totals(totals),

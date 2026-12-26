@@ -1,11 +1,11 @@
 import { useEffect, useRef, useState } from "react";
 import { Button } from "@/components/ui/button";
 import { Dialog } from "@/components/ui/dialog";
-import { useI18n } from "@/i18n";
+import { useI18n, type MessageKey } from "@/i18n";
 import { navigate } from "@/lib/router";
 
 /** Asks before the page is left while something typed is in no file yet: by a link, the back button, or the tab. */
-export function LeaveGuard({ active }: { active: boolean }) {
+export function LeaveGuard({ active, body = "export.leave.body", go = "export.leave.go" }: { active: boolean; body?: MessageKey; go?: MessageKey }) {
   const { t } = useI18n();
   const [target, setTarget] = useState<string>();
   const here = useRef(window.location.hash);
@@ -34,7 +34,7 @@ export function LeaveGuard({ active }: { active: boolean }) {
   const stay = () => setTarget(undefined);
   return (
     <Dialog open={target !== undefined} onClose={stay} title={t("export.leave.title")}>
-      <p>{t("export.leave.body")}</p>
+      <p>{t(body)}</p>
       <div className="mt-5 flex flex-wrap justify-end gap-3">
         <Button
           variant="outline"
@@ -44,7 +44,7 @@ export function LeaveGuard({ active }: { active: boolean }) {
             navigate(target || "/");
           }}
         >
-          {t("export.leave.go")}
+          {t(go)}
         </Button>
         <Button data-focus-first onClick={stay}>
           {t("export.leave.stay")}

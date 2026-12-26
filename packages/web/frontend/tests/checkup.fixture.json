@@ -163,6 +163,9 @@
    "student_or_disabled_spouse_not_covered": [
     "person"
    ],
+   "taxable_scholarship_not_covered": [
+    "document_id"
+   ],
    "tips_beyond_box_7_not_covered": [
     "person"
    ],
@@ -264,7 +267,8 @@
     "document_id"
    ],
    "newer_paystub_exists": [
-    "documents"
+    "documents",
+    "pay_days"
    ],
    "niit_state_tax_not_deducted": [],
    "no_net_gain": [],
@@ -277,7 +281,8 @@
    "payer_form_fits_now": [],
    "payer_treated_as_us_person": [],
    "projected_from_paystub": [
-    "documents"
+    "documents",
+    "pay_days"
    ],
    "sales_tax_not_considered": [],
    "schedule_eic_needed": [],
@@ -1069,6 +1074,7 @@
   "state_tax_on_taxed_wages",
   "times_rate",
   "period_share",
+  "no_standard_deduction",
   "count",
   "smaller_of",
   "larger_of",

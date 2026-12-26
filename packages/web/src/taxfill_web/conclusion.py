@@ -20,6 +20,7 @@ from typing import Any
 
 from taxfill_core import dual_status, residency, residency_profile
 from taxfill_core.compute import residence
+from taxfill_core.compute.engine import law
 from taxfill_core.compute.models import Residency
 # Private in core, imported so that the page and intake agree on when an election is in effect or not available.
 from taxfill_core.intake import (
@@ -30,6 +31,7 @@ from taxfill_core.intake import (
     _mentions_foreign_account,
 )
 from taxfill_core.knowledge import Citation
+from taxfill_core.line_boxes import federal_pack
 from taxfill_core.presence import CITATION_PRESENCE, presence_years
 from taxfill_core.schemas.profile import Immigration, Profile, ResidencyFacts
 from taxfill_web.questions import Facts, Person, following_year, green_card_since, married, us_status
@@ -594,4 +596,24 @@ def household_conclusion(f: Facts, profile: Profile) -> tuple[dict[str, Any], di
         else:
             _election_choice(f, profile, shown, found["spouse"])
     spouse = found.get("spouse")
-    return {**shown.shown(), "spouse": spouse.shown() if spouse is not None else None}, found
+    return {**shown.shown(), "spouse": spouse.shown() if spouse is not None else None,
+            "form_8843": _form_8843(f.year, [person for person, own in found.items() if _days_left_out(own, f.year)])}, found
+
+
+def _days_left_out(own: Conclusion, year: int) -> bool:
+    """On F, J, M or Q, and the days of the year do not count for that."""
+    years = own.result.exempt_years if own.result is not None else None
+    return years is not None and any(record.year == year and record.exempt for record in years.records)
+
+
+def _form_8843(year: int, people: list[Person]) -> dict[str, Any] | None:
+    """Everybody who leaves out days as an exempt individual files one: with their own return, or alone by the day a
+    nonresident without wages has for one (Form 8843 (2025), p. 3). Children are known here only by name, so the page says
+    that it is for them too. ``address``: None as long as the year's is not published."""
+    if not people:
+        return None
+    pack, rules = federal_pack("f8843", year), law(year)
+    where = getattr(rules.mailing_addresses, "f8843_standalone", None)
+    alone_by = getattr(rules.deadlines, "nonwage_1040nr_due_date", None) or rules.deadlines.filing_due_date
+    return {"people": people, "alone_by": alone_by, "address": where and where["address"],
+            "form": pack.source_url, "citations": [{"title": f"Form 8843 ({year}), When and Where To File", "url": pack.source_url}]}

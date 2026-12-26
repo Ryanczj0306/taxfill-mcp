@@ -76,6 +76,7 @@ class Cell(_Model):
     kind: Literal["amount", "count", "box", "text"]
     value: bool | int | str
     source: CellSource
+    statement: str | None = Field(default=None, description="The code of the page of our own that has what the cell has no room for.")
 
 
 class Blank(_Model):
@@ -110,6 +111,11 @@ class Sheet(_Model):
         default_factory=list, description="Lines that the form or its checks want filled, and that the instructions leave "
                                           "empty here: Part III of a teacher's Form 8843. No failed check, and a page with "
                                           "nothing else on it does not go along.")
+    people: dict[str, str] = Field(default_factory=dict, description="Row: the person it is about ('dependent_1'); '' is the "
+                                                                     "whole sheet, as a further Form 8863.")
+    top: str = Field(default="", description="Words across the top of page 1, where the form has no cell: 'Deceased', the "
+                                             "name and the day. '{spouse.full}' is that detail of :class:`Personal`, or a "
+                                             "line to write on; so is '{}'.")
 
 
 class ByHand(_Model):
@@ -139,6 +145,8 @@ class Statement(_Model):
                                           "of it stays the same: the days that are not in it. return_review goes by that, "
                                           "or the page would have to be checked again each morning.")
     signed: bool = Field(default=False, description="Needs a signature of its own.")
+    inputs: list[Ref] = Field(default_factory=list, description="The answers that it repeats, beside the paper's questions "
+                                                                "that name it in ``at``.")
     citations: list[Citation] = Field(default_factory=list)
 
 

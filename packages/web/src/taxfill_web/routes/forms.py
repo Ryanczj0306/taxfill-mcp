@@ -3,6 +3,7 @@ with it. A page that acts on what it shows names the ``revision`` it shows; anot
 from __future__ import annotations
 
 import threading
+from datetime import datetime
 from functools import partial
 from typing import Any, Literal
 
@@ -11,18 +12,17 @@ from pydantic import BaseModel, ConfigDict
 from starlette.concurrency import run_in_threadpool
 
 from taxfill_core import packet_pdf
-from taxfill_core.compute.models import Outcome
 from taxfill_core.filing_steps import filing_steps
 from taxfill_core.line_boxes import federal_pack
-from taxfill_core.packet_models import PacketError, Personal
-from taxfill_core.packet_pdf import DRAFT_STAMP, PNG_WIDTHS, page_png
+from taxfill_core.packet_models import ByHand, PacketError, Personal
+from taxfill_core.packet_pdf import COMPARISON_STAMP, DRAFT_STAMP, PNG_WIDTHS, page_png
 from taxfill_core.paper_questions import save_paper_answer
 from taxfill_core.return_answers import ReturnAnswerError, questions_revision
-from taxfill_core.return_review import Review, acknowledge, delete_review, mark, note_export, review, save_explanation
+from taxfill_core.return_review import Review, acknowledge, delete_review, mark, review, save_explanation
 from taxfill_web import forms_view as view
 from taxfill_web import personal as details
 from taxfill_web.errors import ApiError
-from taxfill_web.packets import Made, State, forms_opened, made_from, on_paper, paper_error, state, typeset
+from taxfill_web.packets import Made, State, forms_opened, made_from, on_paper, paper_error, state, typeset, while_it_is_there
 from taxfill_web.routes.filed import CHECKED_KINDS, now
 from taxfill_web.store import KINDS
 from taxfill_web.work import in_thread
@@ -61,10 +61,17 @@ class PaperAnswerIn(_Body):
     revision: str
 
 
+class EntryIn(_Body):
+    """What the person will do by hand, as the page showed it to them."""
+
+    code: str
+    params: dict[str, Any]
+
+
 class ExportIn(_Body):
     goal: GoalName
     personal: Any = None  # read by hand: a refusal of FastAPI's would carry what was typed
-    acknowledged: list[str]
+    acknowledged: list[EntryIn]
     revision: str
 
 
@@ -85,13 +92,13 @@ async def _printed(request: Request, found: State) -> Made:
     """With its forms, or 422 ``nothing_to_export`` with the reasons."""
     made = await typeset(request, found)
     if made.typeset is None:
-        raise ApiError(422, "nothing_to_export", problems=made.problems)
+        raise ApiError(422, "nothing_to_export", problems=made.problems, elsewhere=made.elsewhere, form_8843=made.form_8843)
     return made
 
 
 async def _forms(request: Request, found: State) -> dict:
     made = await typeset(request, found)
-    return await run_in_threadpool(view.forms, found, made)
+    return await run_in_threadpool(view.forms, found, made, request.app.state.today())
 
 
 # ── the figures and the forms ────────────────────────────────────────────────
@@ -195,33 +202,44 @@ async def post_export(row_id: str, body: ExportIn, request: Request) -> Response
     """One PDF, with the details that were typed for it. They are in this answer and nowhere else. A refusal stores nothing, so
     the page can ask again with the revision it has."""
     personal = details.read({} if body.personal is None else body.personal)
+    if body.goal == "estimate" and personal != Personal():  # nobody files it, so nothing of a person is on it
+        raise ApiError(422, "invalid_request", fields=[details.FIELD])
     found = await run_in_threadpool(partial(_state, request, row_id, body.goal, revision=body.revision))
     made = await _printed(request, found)
+    asked = [(view.asked(entry), entry) for entry in made.packet.by_hand]
+    said = [next((entry for shown, entry in asked if shown == read.model_dump()), ByHand(code=read.code)) for read in body.acknowledged]
 
     async def turn() -> tuple[bytes, dict[str, Any]]:
         stop = threading.Event()
-        return await in_thread(partial(_file, made, personal, found, body.acknowledged, stop), stop.set)
+        return await in_thread(partial(_file, made, personal, found, said, stop), stop.set)
 
-    data, entry = await request.app.state.printing.run(request, turn)
+    async with while_it_is_there(request, found):
+        data, entry = await request.app.state.printing.run(request, turn)
+    at = now()
 
     def note() -> str:
         """From here on the steps know what the person will do by hand."""
         with forms_opened(request, row_id) as ws:
             before = state(request, row_id, ws, body.goal, revision=body.revision)  # what is printed is what is on the screen
-            acknowledge(ws, made.typeset.packet, body.acknowledged, revision=before.stored.revision, now=now())
-            note_export(ws, entry, now=now())
+            acknowledge(ws, made.typeset.packet, said, revision=before.stored.revision, export=entry, now=at)
             return state(request, row_id, ws, body.goal).revision
 
     revision = await run_in_threadpool(note)
-    form = federal_pack(made.packet.sheets[0].pack, made.year).form
     return Response(data, media_type="application/pdf", headers={
         "X-TaxFill-Stamp": ",".join(entry["reasons"]) or "none", "X-TaxFill-Revision": revision,
-        "Content-Disposition": f'attachment; filename="TaxFill-{made.year}-Form-{form}.pdf"'})
+        "Content-Disposition": f'attachment; filename="{_name(made, entry["stamp"], at)}"'})
 
 
-def _file(made: Made, personal: Personal, found: State, acknowledged: list[str], stop: threading.Event) -> tuple[bytes, dict[str, Any]]:
+def _name(made: Made, stamp: str | None, at: str) -> str:
+    """Two files of one return have two names, and one that is not to be sent says so."""
+    form, moment = federal_pack(made.packet.sheets[0].pack, made.year).form, datetime.fromisoformat(at)
+    return "-".join(["TaxFill", str(made.year), *(["ESTIMATE"] if made.goal == "estimate" else []), "Form", form,
+                     *([stamp.split()[0]] if stamp in (DRAFT_STAMP, COMPARISON_STAMP) else []), f"{moment:%Y-%m-%d-%H%M}.pdf"])
+
+
+def _file(made: Made, personal: Personal, found: State, by_hand: list[ByHand], stop: threading.Event) -> tuple[bytes, dict[str, Any]]:
     """The bytes, and what the log of exports says about them. What the person will do by hand is what they say now."""
-    said = found.stored.model_copy(update={"by_hand": [entry for entry in made.packet.by_hand if entry.code in acknowledged]})
+    said = found.stored.model_copy(update={"by_hand": by_hand})
     refused: ApiError | None = None
     with packet_pdf.LOCK:
         done = on_paper(made.packet, personal, found.folder, stop)
@@ -248,12 +266,8 @@ async def post_steps(row_id: str, body: StepsIn, request: Request) -> dict:
 
 
 def _steps(body: StepsIn, stored: Review, made: Made, today: Any) -> dict:
-    outcome = made.computed.outcome
-    if made.draft is not None:  # what it brings beside the refund that the first return brought already
-        line = made.draft.result.bottom_line
-        outcome = Outcome(kind="refund" if line > 0 else "owed" if line < 0 else "even", amount=abs(line))
     stamp = view.reviewed(made, stored).stamp
-    found = filing_steps(made.typeset.packet, stamp=stamp, outcome=outcome, state=body.state, foreign=body.foreign,
+    found = filing_steps(made.typeset.packet, stamp=stamp, outcome=view.outcome(made), state=body.state, foreign=body.foreign,
                          paid_online=body.paid_online, deposit=body.deposit, facts=made.given,
                          history=None if made.record is None else made.record.history.facts(), today=today)
     return view.steps(found, stamp, made)

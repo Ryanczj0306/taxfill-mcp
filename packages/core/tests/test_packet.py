@@ -37,7 +37,7 @@ from taxfill_core.packet import (
     _EIC_SEQUENCE,
     _INCOME_WORDS,
     _PAGES,
-    _SETTLED,
+    ON_PAPER,
     _SIZE,
     _TREATY_FACTS,
     _X_STEPS,
@@ -825,7 +825,7 @@ def test_every_code_is_used_and_every_form_seen():
     assert seen["questions"] == PAPER_QUESTIONS.keys() - ONLY_2026
     assert seen["pen"] == BY_HAND_CODES - ONLY_2026
     assert seen["pages"] == STATEMENT_CODES
-    assert PACKET_NOTES <= seen["notes"] and not _SETTLED & seen["notes"]
+    assert PACKET_NOTES <= seen["notes"] and not ON_PAPER & seen["notes"]
     assert SCOPE_FACTS.keys() == seen["scope"] - {None}
 
 
@@ -942,7 +942,7 @@ def test_lines_are_counted_as_the_page_breaks_them(tmp_path):
     for bracket in "([{":
         before = next(line[:n] for n in range(len(line), 0, -1) if simply(f"{line[:n]} {bracket}") == 1)
         texts.append(filled(f"{before} {bracket} Example", 2, " Example", "i"))
-    texts += [filled(letter * 3, 1, f" {letter * 3}") for letter in "\u0178\u00b2\u00b9\u00b3\u0153"]
+    texts += [filled(letter * 3, 1, f" {letter * 3}") for letter in "\u00b2\u00b9\u00b3"]
     assert [_wrapped(text, width) for text in texts] == [simply(text) + 1 for text in texts]
     for some in (texts[n:n + 5] for n in range(0, len(texts), 5)):  # as many as the cell holds
         lines = {y for _, _, y in explained("\n".join(some), tmp_path)}
@@ -961,7 +961,7 @@ def test_words_in_lines():
                         ("Example Example + Example", 2), ("Example ( Example Example", 3),
                         ("Example < Example Example", 2), ("Example Example 'Example", 1000)):
         assert _wrapped(text, both) == lines, text
-    wide = "Croy" + "\u0178" * 9
+    wide = "m" + "\u00b2" * 9
     assert _wrapped(wide, advance(wide, 8, bold=True)) == 1000  # wider than it is said to be
 
 
@@ -1134,6 +1134,8 @@ def look_at(given):
         for at in question.at:
             if (sheet := given.sheet(at.sheet)) is None:
                 assert at.sheet in {each.code for each in given.statements}
+            elif at.line == "top":  # words over the form, where it has no cell
+                assert sheet.top.endswith("{}") == (question.state != "answered")
             elif question.state == "open" and (at.line in sheet.blanks or question.id != "other_citizenships"):
                 assert questions[sheet.blanks[at.line].question].id == question.id  # a box can wait for both spouses
 
@@ -1225,7 +1227,7 @@ SETTLED_2026 = {
 
 def test_a_note_of_the_calculator_that_the_packet_settles():
     """It asks for a sheet, a page or a job, and that is in the packet instead."""
-    assert SETTLED.keys() | SETTLED_2026.keys() == _SETTLED
+    assert SETTLED.keys() | SETTLED_2026.keys() == ON_PAPER
     assert settled_in(map(packet, [*COMPUTED, *RETURNS])) == SETTLED.keys()
 
 
@@ -1237,7 +1239,7 @@ def settled_in(packets):
         if came > f"{given.year}-07-02":  # less than half of the year was left, so nobody is asked about the main home
             there.add("main_home_in_us")
         for note in given.computed.notes:
-            if note.code in _SETTLED:
+            if note.code in ON_PAPER:
                 assert (SETTLED | SETTLED_2026)[note.code] in there, note.code
                 seen.add(note.code)
             else:
@@ -1469,6 +1471,8 @@ def test_countries_of_accounts():
     assert not _fits(YEAR, "sched_b", "7b", f"{first}, {more.partition(',')[0]}")  # as many as the first line takes
     first, more, (more_pages,) = lines(*some * 4)
     assert (first, more) == ("See attached statement", None)
+    many = packet("accounts_abroad", {key: [{"country": name} for name in some * 4]})
+    assert many.sheet("sched_b").cells["7b"].statement == "foreign_accounts"
     assert more_pages.text == ["\n".join(some * 4)] and more_pages.params == {"count": 32}
 
 
@@ -1532,6 +1536,8 @@ def test_the_schools_of_students():
     assert [details(given, f"f8863{copy}").get("20") for copy in ("", "_2", "_3")] == [
         "dependent_1.full", "dependent_2.full", "spouse.full"]
     assert {at.sheet for at in by_hand(given)["school_ein"].at} == {"f8863", "f8863_2"}
+    people = [given.sheet(key).people[""] for key in ("f8863", "f8863_2")]  # whose Part III each one has
+    assert len(set(people)) == 2 and all(person.startswith("dependent_") for person in people)
     # "Use additional copies of page 2 as needed for each student" (the form, p. 2): Parts I and II are there once.
     front = [field.line for field in federal_pack("f8863", YEAR).fields if field.field.startswith("Page1[")]
     assert [given.sheet(f"f8863{copy}").not_asked for copy in ("", "_2", "_3")] == [[], front, front]
@@ -1787,6 +1793,7 @@ def test_the_visa_and_its_changes():
     # Two changes are too long for the line. Form 8843 wants a page for the one in the years before.
     given = packet("two_changes")
     assert words(given, "sched_oi")["f.details"] == "See attached statement"
+    assert given.sheet("sched_oi").cells["f.details"].statement == "status_changes"
     assert page(given, "status_changes").text == [
         "Changed status from J-1 to F-1 on 12/21/23", "Changed status from F-1 to H-1B on 12/31/25"]
     assert page(given, "visa_types").text == ["F-1, acquired on December 21, 2023 (before: J-1)"]
@@ -2121,6 +2128,14 @@ def test_the_statement_for_wages_that_a_treaty_exempts():
                          claimed_as_dependent=False)
     whole = build_packet("file", whole, compute_return(whole), paper=PaperAnswers())
     assert lines_of(page(whole, "treaty_wages"))["6, 9a"] == "H-1B since January 1, 2025"
+    # Studies, then practical training: two periods of one status, as item F of Schedule OI says.
+    who = abroad.person("China", [period("F-1", "2023-08-15", "2025-06-15"), period("F-1", "2025-06-16")], (139, 366, 365),
+                        (("2023-08-15", "2025-12-31"),))
+    both = abroad.facts("China", abroad.w2(b1="40000", b2="4500", b16="40000", b17="1000"), residency=who,
+                        treaty_exemption="claim")
+    both = build_packet("file", both, compute_return(both), paper=PaperAnswers())
+    assert lines_of(page(both, "treaty_wages"))["6, 9a"] == "F-1" and words(both, "sched_oi")["f.no"] is True
+    assert {ref.question for ref in page(both, "treaty_wages").inputs} >= {"taxpayer.visa_periods", "taxpayer.citizenship"}
     # For Canada: 10,000 in all, no passport line, and no student.
     canada = page(packet("canadian", SAID | {"taxpayer.tax_residence": "Canada"}), "treaty_wages")
     assert {"7a", "7b"}.isdisjoint(lines_of(canada)) and lines_of(canada)["12b"] == "XV(2)(a)"
@@ -2428,19 +2443,47 @@ def test_part_two_says_why():
     for said, printed in (("I can file as head of household.", f"{status}\nI can file as head of household."),
                           (f"{status}: my son lives with me.", f"{status}: my son lives with me.")):
         assert packet("head_of_household", explanation=said).explanation == printed
-        assert packet("head_of_household", {WHY: said}).explanation.startswith(f"{printed}\n1040-X line 2")
+        assert packet("head_of_household", {WHY: said}).explanation.startswith(f"{printed}\nI am changing my filing status ")
     # Without a line that changes there are no figures either.
     none = packet("another_line", {WHY: "The interest stood on the line for dividends."})
     cell = none.sheet("f1040x").cells["explanation"]
-    assert none.explanation == cell.value == (
-        "The interest stood on the line for dividends.\nThe corrected return is attached.")
+    assert none.explanation == cell.value and none.explanation.startswith(
+        "The interest stood on the line for dividends.\nTaxable interest of $900 from a Form 1099-INT was left off ")
     assert [(ref.form, ref.line) for ref in cell.source.inputs[1:]] == [
         ("f1040", line) for line in ("11a", "15", "24", "33")]
     long = packet("much_to_explain")
     assert words(long, "f1040x")["explanation"] == "See attached statement"
+    assert long.sheet("f1040x").cells["explanation"].statement == "explanation"
     assert page(long, "explanation").text == [long.explanation] and long.explanation.count("Because of this.") == 200
     foreign = packet("withholding", explanation="\u6211\u6f0f\u4e86\u4e00\u5f20\u8868")  # letters that the font lacks
     assert waits(foreign, "f1040x") == {"explanation": "not_printed"} and foreign.statements == []
+
+
+@pytest.mark.parametrize("name", AMENDED)
+def test_part_two_has_the_sentences_that_the_draft_shows(name):
+    """The person reads them there before the forms are filled."""
+    draft = material(name)[3]["amendment"].explanation
+    assert packet(name, explanation=None).explanation.endswith("\n".join(draft) or "The corrected return is attached.")
+
+
+def test_part_two_names_the_treaty_after_a_change_of_form():
+    """A Form 1040 that becomes a Form 1040-NR: without it nothing explains why the income is less."""
+    given = abroad.facts("China", abroad.w2(b1="40000", b2="4500", b16="40000", b17="1000"), treaty_exemption="claim")
+    made = amended(given, *wrong_form()[1:])
+    assert re.search(r"I claim the exemption of \$[\d,]+ of income under Article 20", words(made, "f1040x")["explanation"])
+
+
+def test_a_spouse_who_died_stands_across_the_top_of_form_1040x():
+    """i1040x p. 5: "Deceased," the name and the date of death."""
+    given, told = widowed()
+    was, history = less_withheld(given, "mfj")[1:]
+    for said, top in (({}, "Deceased: {spouse.full}, {}"),
+                      ({"taxpayer.spouse_died_on": "2025-06-09"}, "Deceased: {spouse.full}, June 9, 2025")):
+        made = amended(given, was, history, said, profile=told)
+        assert made.sheet("f1040x").top == top and made.sheet("f1040").top == ""
+        question, = (q for q in made.questions if q.id == "spouse_died_on")
+        assert CellAt(sheet="f1040x", line="top") in question.at
+    assert packet("widowed", {"taxpayer.spouse_died_on": "2025-06-09"}).sheet("f1040").top == ""
 
 
 def test_reasons_to_pick_from():

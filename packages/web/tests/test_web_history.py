@@ -27,6 +27,14 @@ def test_an_empty_workspace_has_none_and_gets_no_folder(root):
     assert history(client_for(root)) == [] and not root.exists()
 
 
+def test_what_is_kept_has_a_limit(root, monkeypatch):
+    client = client_for(root)
+    for _ in range(3):
+        working(root, client)
+    monkeypatch.setattr("taxfill_web.history.MOST_KEPT", 2)
+    assert len(history(client)) == 3 and len(client.app.state.history.kept) == 2
+
+
 def test_every_kind_with_what_is_known_of_it(root):
     client = client_for(root, today=lambda: TODAY)
     story = working(root, client)

@@ -4,7 +4,7 @@ import { Amounts, GoLink, LINK, Trio } from "@/components/checkup/parts";
 import type { Ref } from "@/components/checkup/types";
 import { Alert } from "@/components/ui/alert";
 import { keyOr, type MessageKey } from "@/i18n";
-import type { Cell, CellValue, Change, Checked } from "@/lib/forms";
+import { STATEMENT_LINE, type Cell, type CellValue, type Change, type Checked } from "@/lib/forms";
 import { formatMoney, isZero } from "@/lib/format";
 import { checkupPath, Link } from "@/lib/router";
 import { cn } from "@/lib/utils";
@@ -83,12 +83,12 @@ const NOTES_AT: Record<string, string[]> = {
   child_credit_income_too_high: ["f1040.19"],
   foreign_tax_credit_not_claimed: ["f1040.20"],
   schedules_not_changed: ["f1040x.1"],
+  first_year_choice_late: [addressOf("first_year_choice", STATEMENT_LINE)],
 };
-const notesAt = (f: Facts, sheet: string, cells: Cell[]) =>
-  f.view.notes.filter(({ code }) => cells.some(({ line }) => NOTES_AT[code]?.includes(f.home(sheet, line))));
 
-export function Notes({ f, sheet, cells }: { f: Facts; sheet: string; cells: Cell[] }) {
-  const notes = notesAt(f, sheet, cells);
+/** What is to be known about these places, or about a page of our own. */
+export function Notes({ f, sheet, lines }: { f: Facts; sheet: string; lines: string[] }) {
+  const notes = f.view.notes.filter(({ code }) => lines.some((line) => NOTES_AT[code]?.includes(f.home(sheet, line))));
   if (notes.length === 0) return null;
   return (
     <Part title={f.t("forms.notes.here")}>
@@ -112,6 +112,10 @@ export function Changed({ f, kind, now, item }: { f: Facts; kind?: Cell["kind"];
     if (how === "removed") return t("forms.changed.removed", { what });
     return from && to ? t("forms.changed.value", { what, before: from, now: to }) : t("forms.changed.plain", { what });
   };
+  // What the person changed comes first, and the sums that followed from it can be opened.
+  const changes = item.changes ?? [];
+  const [own, sums] = [changes.filter(({ ref }) => ref.line === undefined), changes.filter(({ ref }) => ref.line !== undefined)];
+  const list = (some: Change[]) => <ul>{[...new Set(some.map(said))].map((text) => <li key={text}>{text}</li>)}</ul>;
   return (
     <Alert>
       <h2 className="font-semibold">{t("forms.changed.title")}</h2>
@@ -126,14 +130,16 @@ export function Changed({ f, kind, now, item }: { f: Facts; kind?: Cell["kind"];
       ) : (
         <p>{t(before === undefined ? "forms.changed.unknown" : kind === "amount" || kind === "count" ? "forms.changed.only" : "forms.changed.words")}</p>
       )}
-      {(item.changes ?? []).length > 0 && (
+      {changes.length > 0 && (
         <>
           <p className="mt-2 font-medium">{t("forms.changed.why")}</p>
-          <ul>
-            {[...new Set(item.changes!.map(said))].map((text) => (
-              <li key={text}>{text}</li>
-            ))}
-          </ul>
+          {list(own.length > 0 ? own : sums)}
+          {own.length > 0 && sums.length > 0 && (
+            <details>
+              <summary className="min-h-11 content-center">{t("forms.changed.sums", { count: sums.length })}</summary>
+              {list(sums)}
+            </details>
+          )}
         </>
       )}
     </Alert>
@@ -158,10 +164,11 @@ export function Failed({ f, sheet, cells }: { f: Facts; sheet: string; cells: Ce
   );
 }
 
-const AS_ENTERED = new Set(["", "sum_boxes", "entered", "period_share", "count"]);
+const AS_ENTERED = new Set(["", "sum_boxes", "entered", "period_share"]);
 /** The question behind the button "Matches", by what the amount rests on. */
 export function askAbout({ source }: Cell): MessageKey {
   // Something worked out of a box or an answer, such as pay less the part that a treaty exempts, stands on no paper.
+  if (source.op === "count") return "forms.ask.count";
   if (AS_ENTERED.has(source.op) && source.kind === "document") return "forms.ask.document";
   if (AS_ENTERED.has(source.op) && source.kind === "answer") return "forms.ask.answer";
   if (source.kind === "filed") return "forms.ask.filed";
@@ -179,14 +186,18 @@ export function Origin({ f, sheet, cell }: { f: Facts; sheet: string; cell: Cell
   const zero = source.inputs.filter(blank);
   // A line that only copies a blank one still names it.
   const facts = source.inputs.filter((ref) => zero.length === source.inputs.length || !blank(ref)).map((ref) => f.fact(ref, { sheet, filed }));
-  // Beside "copied from another line", a sum would be a second answer to the same question.
-  const relation = source.op === "copy" ? undefined : f.view.checks.find((check) => check.relation && check.form === sheet && check.part === "relations" && check.relation.startsWith(`${cell.line} == `))?.relation;
+  const printed = f.view.checks.flatMap(({ relation: said, form, part }) => (said && form === sheet && part === "relations" && said.startsWith(`${cell.line} == `) ? [said] : []));
+  // The calculator says "copied" or "added" where the form takes the smaller of several amounts.
+  const among = source.inputs.length > 1 ? printed.find((said) => said.includes("min(")) : undefined;
+  const step = filed && source.op === "copy" ? "op.as_filed" : among && source.op === "copy" ? "op.smaller_of" : among && source.op === "add" ? "op.calculate" : f.step(source.op);
+  // Beside "copied from another line", a sum would be a second answer to the same question. A line is not named in its own limit.
+  const relation = among?.replace(`min(${cell.line}, `, "min(") ?? (source.op === "copy" ? undefined : printed[0]);
   const cents = source.kind === "document" && facts.some(({ value: held }) => held && /\.(?!00)\d\d$/.test(held));
   const amount = kind === "amount" || kind === "count";
   return (
     <>
       {/* A single box is not added up. */}
-      {source.op && !(source.op === "sum_boxes" && facts.length === 1) && <p>{t(f.step(source.op))}</p>}
+      {source.op && !(source.op === "sum_boxes" && facts.length === 1) && <p>{t(step)}</p>}
       {filed && !source.op && <p>{t("op.as_filed")}</p>}
       {facts.length > 0 && (
         <FactList facts={facts} total={amount && (facts.length > 1 || cents) ? { name: t("forms.how.result"), value: f.show(kind, value) } : undefined} />
@@ -198,18 +209,29 @@ export function Origin({ f, sheet, cell }: { f: Facts; sheet: string; cell: Cell
   );
 }
 
+/** Where the rest is, when the form has only room for "See attached statement". */
+export function OnPage({ f, cell }: { f: Facts; cell: Cell }) {
+  if (!cell.statement) return null;
+  return (
+    <div>
+      <p>{f.t("forms.on_page")}</p>
+      <GoLink go={{ to: f.path(addressOf(cell.statement, STATEMENT_LINE)), text: f.title(cell.statement) }} />
+    </div>
+  );
+}
+
 /** One amount: what it is, what stands there, where it comes from, and what to do about it. The heading is the page's. */
 export function Explain({ f, sheet, cell }: { f: Facts; sheet: string; cell: Cell }) {
   const { t } = f;
-  // Without the part that a treaty exempts, or for a part of the year, a line is less than its sentence says.
-  const about = ["wages_less_treaty_exemption", "period_share"].includes(cell.source.op) ? undefined : f.about(sheet, cell.line, cell.source.op);
+  const about = f.about(sheet, cell);
   const waits = cell.state === "waits" ? waitsFor(f.view, cell).map((ref) => f.fact(ref, { sheet })) : [];
   const { filed, source } = cell;
   return (
     <div className="space-y-6">
       <Failed f={f} sheet={sheet} cells={[cell]} />
       <Changed f={f} kind={cell.kind} now={cell.value} item={cell} />
-      {about && <p>{t(about)}</p>}
+      {about && <p>{about}</p>}
+      <OnPage f={f} cell={cell} />
       {waits.length > 0 && (
         <Part title={t("forms.waits.title")}>
           <p>{t("forms.waits.body")}</p>
@@ -220,7 +242,7 @@ export function Explain({ f, sheet, cell }: { f: Facts; sheet: string; cell: Cel
       <Part title={t(source.kind === "calculation" || source.kind === "law" ? "forms.how.title" : cell.kind === "text" ? "forms.from.words" : "forms.from.title")}>
         <Origin f={f} sheet={sheet} cell={cell} />
       </Part>
-      <Notes f={f} sheet={sheet} cells={[cell]} />
+      <Notes f={f} sheet={sheet} lines={[cell.line]} />
       {filed && (
         <Part title={t("forms.filed.title")}>
           <Trio

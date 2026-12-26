@@ -6,12 +6,28 @@ import { Card } from "@/components/ui/card";
 import { keyOr, useI18n, type MessageKey } from "@/i18n";
 import type { FormsView } from "@/lib/forms";
 import { countries } from "@/lib/places";
+import type { T } from "@/lib/text";
 import { cn } from "@/lib/utils";
-import { ADDRESS_STATES, BANK, isAsked, splitName, stateName, type Typed, type Where } from "./typed";
+import { ADDRESS_STATES, addressState, BANK, isAsked, splitName, type Typed, type Where } from "./typed";
 
 export const detailId = (name: string) => `detail-${name}`;
 export const detailName = (name: string): MessageKey => keyOr(`detail.${name.split(".").at(-1)}`, "detail.first");
+/** With whose it is: "Your spouse: Last name". */
+export function detailWhose(t: T, names: FormsView["names"], name: string): string {
+  const who = ownerOf(name);
+  if (["", "address", "bank", "taxpayer"].includes(who)) return t(detailName(name));
+  const called = who === "spouse" ? t("export.group.spouse") : (names[who] ?? t("person.unnamed", { n: who.replace(/\D/g, "") }));
+  return t("answer.pair", { name: called, value: t(detailName(name)) });
+}
+/** The details as they stand below each other on this page: people, address, telephone, account. The paper has another order. */
+export function inPageOrder(asked: string[]): string[] {
+  const people = [...new Set(asked.map(ownerOf))].filter(isPerson);
+  const groups = [...people.flatMap((person) => [person, `${person}.ip_pin`]), "address", "home_address", "phone", "email", "bank"];
+  const group = (name: string) => groups.indexOf(ownerOf(name) === "" || name.endsWith(".ip_pin") ? name : ownerOf(name));
+  return [...asked].sort((a, b) => group(a) - group(b));
+}
 const ownerOf = (name: string) => (name.includes(".") ? name.split(".")[0]! : "");
+const isPerson = (owner: string) => !["", "address", "bank"].includes(owner);
 /** How a phone's keyboard helps: digits, an address with an @. */
 const KEYS: Record<string, "numeric" | "tel" | "email"> = { tax_id: "numeric", ip_pin: "numeric", routing: "numeric", phone: "tel", email: "email" };
 const HINTS: Record<string, MessageKey> = {
@@ -33,7 +49,7 @@ type Props = {
 export function Details({ view, typed, onType, where, onWhere, wrong }: Props) {
   const { t, locale } = useI18n();
   const asked = view.personal.filter((name) => isAsked(name, where));
-  const people = [...new Set(asked.map(ownerOf))].filter((owner) => !["", "address", "bank"].includes(owner));
+  const people = [...new Set(asked.map(ownerOf))].filter(isPerson);
   const field = (name: string) => (
     <Detail key={name} name={name} value={typed[name] ?? ""} onValue={(value) => onType({ [name]: value })} wrong={wrong[name]} />
   );
@@ -54,7 +70,10 @@ export function Details({ view, typed, onType, where, onWhere, wrong }: Props) {
             <p className="text-small text-muted">{t("export.names.hint")}</p>
             {fresh && (
               <Suggestion
-                onClick={() => onType({ [`${person}.first`]: name.first, [`${person}.last`]: name.last })}
+                onClick={() => {
+                  onType({ [`${person}.first`]: name.first, [`${person}.last`]: name.last });
+                  document.getElementById(detailId(`${person}.first`))?.focus(); // this button goes
+                }}
               >
                 {t("export.names.use", { name: `${name.first} ${name.last}` })}
               </Suggestion>
@@ -79,7 +98,7 @@ export function Details({ view, typed, onType, where, onWhere, wrong }: Props) {
                       {name === "address.state"
                         ? ADDRESS_STATES.map((code) => (
                             <option key={code} value={code}>
-                              {stateName(t, code)}
+                              {addressState(t, code)}
                             </option>
                           ))
                         : countries(locale)

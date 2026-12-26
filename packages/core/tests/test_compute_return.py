@@ -240,6 +240,12 @@ def test_other_payments():
 def test_a_large_balance_says_the_penalty_is_not_figured():
     assert noted(compute_return(facts(("68000", "5415"), main_home_in_us=True))) == [("underpayment_penalty_not_figured", {})]
     assert compute_return(facts(("68000", "5416"), main_home_in_us=True)).notes == []  # owed 999
+    # Tax on 104,250 (120,000 less 15,750): 24% less 7,153, so 17,867, and 90% of it is 16,080.30. Form 2210 (2025), lines 5, 6 and
+    # 9: no penalty when that much was withheld, though more than $1,000 is owed. Estimated tax is not withholding.
+    for withheld, estimated, told in (("16080", 0, True), ("16081", 0, False), ("15000", 1100, True)):
+        done = compute_return(facts(("120000", withheld), main_home_in_us=True, estimated_payments="yes", estimated_tax_paid=estimated))
+        assert done.outcome.amount == 17867 - int(withheld) - estimated > 1000
+        assert (noted(done) == [("underpayment_penalty_not_figured", {})]) is told and (told or done.notes == [])
 
 
 def test_the_minimum_tax_never_reaches_wages_with_the_standard_deduction():

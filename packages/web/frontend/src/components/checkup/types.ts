@@ -1,5 +1,5 @@
 // CheckupView and AmendmentView in docs/dev/WEB_CONTRACT.md. Money is a decimal string.
-import type { Citation, Note, Outcome, Owner } from "@/lib/api";
+import type { Citation, Note, Outcome, Owner, Person } from "@/lib/api";
 
 /** One input of a line: a line of a form, a box of a document, or an answer ("taxpayer.birth_date"). */
 export type Ref = { form?: string; line?: string; document_id?: string; box?: string; question?: string };
@@ -184,6 +184,8 @@ export type AmendmentView = {
   /** Another main form was filed. */
   switch: boolean;
   filed_status: string | null;
+  /** Whose signatures it takes. A spouse who died signs no more. */
+  signers: Person[];
   expected_status: string | null;
   /** A refund was paid or is on its way, so another one is a further one. */
   further: boolean;

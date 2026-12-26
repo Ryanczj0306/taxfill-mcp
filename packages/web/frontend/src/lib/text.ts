@@ -2,8 +2,12 @@ import type { MessageKey, Params } from "@/i18n";
 import { keyOr } from "@/i18n";
 import { ApiError, type Note, type Question, type ReturnRow } from "@/lib/api";
 import { formatDate, formatMoney } from "@/lib/format";
+import { stateKey } from "@/lib/places";
 
 export type T = (key: MessageKey, params?: Params) => string;
+
+/** A state in a list to choose from: its letters first in both languages, because that is what people type. */
+export const stateOption = (t: T, code: string) => t("states.option", { code, name: t(stateKey(code)).replace(`${code} `, "") }); // the Chinese names have them already
 
 /** "2025 checkup", and a number or the folder's name when a year has more than one of a kind. */
 export function returnTitle(t: T, row: Pick<ReturnRow, "kind" | "year" | "return_id">): string {
@@ -18,7 +22,9 @@ export function returnTitle(t: T, row: Pick<ReturnRow, "kind" | "year" | "return
 /** One after the other. A Chinese sentence ends without a space. */
 export const sentences = (all: string[]) => all.reduce((said, next) => said + (/[。：？]$/.test(said) ? "" : " ") + next);
 
-export const stageText = (t: T, stage: string) => t(keyOr(`stage.${stage}`, "stage.unknown"));
+/** How far a return has come. `exported`: when the file to sign was made. */
+export const stageText = (t: T, locale: string, { stage, exported }: Pick<ReturnRow, "stage" | "exported">) =>
+  stage === "exported" && exported ? t("stage.exported_on", { date: formatDate(exported, locale) }) : t(keyOr(`stage.${stage}`, "stage.unknown"));
 
 export const ERROR_CODES: Record<string, MessageKey> = {
   not_found: "error.not_found",

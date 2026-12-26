@@ -173,8 +173,7 @@ def _finish(w: Work) -> ComputedReturn:
     s, f = w.s, "f1040"
     outcome = shared.refund_or_owed(s, f)
     s.finish()
-    if outcome.kind == "owed" and outcome.amount >= w.law.tax.estimated_tax_safe_harbor.underpayment_de_minimis:
-        w.note("underpayment_penalty_not_figured")
+    w.notes += shared.underpayment_notes(s, f, outcome)
     if told := resident_treaty.treaty_note(w.facts):
         w.note(told)
     return ComputedReturn(

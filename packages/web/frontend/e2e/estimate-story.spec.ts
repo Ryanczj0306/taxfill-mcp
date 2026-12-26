@@ -94,6 +94,15 @@ for (const [language, words, locale] of LANGUAGES) {
           await go.earlierForms(form);
           await go.next("result");
         },
+        /** In the new year somebody can have asked for more time to file, so that is asked now: from the figures to it and back. */
+        async noExtension() {
+          await this.at("/calculation", t("nav.calculation"));
+          await main.getByRole("link", { name: t("questions.place.named", { question: t("q.extension.name") }) }).click();
+          await region("extension").getByRole("checkbox", { name: t("q.none.option"), exact: true }).check();
+          await go.saved();
+          await main.getByRole("button", { name: t("way.back", { place: t("nav.calculation") }) }).last().click();
+          await expect(h1(page)).toHaveText(t("nav.calculation"));
+        },
         async paper(kind: string, payer: string, boxes: Record<string, string>, owner?: "taxpayer" | "spouse") {
           const to = `${base()}/documents/new/${kind}`;
           await page.evaluate((hash) => void (location.hash = hash), to);
@@ -180,7 +189,7 @@ for (const [language, words, locale] of LANGUAGES) {
       await expect(main).toContainText(t("paper.intro.estimate"));
       await go.see("estimate-paper");
       await go.answerAll(PAPER, "0", true);
-      await main.getByRole("button", { name: t("way.back", { place: t("nav.forms") }) }).click();
+      await go.paperDone();
       await go.lookAt(1);
       await go.see("estimate-place");
       await go.toForms();
@@ -201,7 +210,7 @@ for (const [language, words, locale] of LANGUAGES) {
       await expect(h1(page)).toHaveText(t("kind.new", { year: YEAR }));
       await go.paper("W-2", "Example Harbor Software", { "1": "39,500.00", "2": "4,345.00", "15_state": "CA", "16": "39,500.00", "17": "1,580.00" });
       await go.save();
-      await go.at("/calculation", t("nav.calculation"));
+      await go.noExtension();
       await expect(main).toContainText(t("calc.head.refund.estimate", { amount: "$42", year: YEAR }));
       await expect(main).not.toContainText("$39,000");
       await go.at("/forms/f1040nr", t("forms.lines", { form: t("form.short.f1040nr") }));
@@ -248,6 +257,10 @@ for (const [language, words, locale] of LANGUAGES) {
       problems.length = 0;
       await go.open(folder, servers, "2027-01-16");
       await page.evaluate((to) => void (location.hash = to), hash);
+      await expect(h1(page)).toHaveText(t("steps.title.estimate"));
+      await go.noExtension();
+      await go.at("/export/steps", t("steps.title.estimate"));
+      await expect(main).toContainText(t("steps.wait.in"));
       await expect(go.part("steps.wait")).toBeVisible();
       await expect(go.part("steps.ahead")).toHaveCount(0);
       expect(problems).toEqual([]);

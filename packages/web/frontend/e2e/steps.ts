@@ -74,6 +74,11 @@ export function steps(page: Page, words: Words, year = 2025) {
       await expect(h1(page)).toHaveText(t("home.title"));
       return app;
     },
+    /** From the questions of the paper on to the forms. */
+    async paperDone() {
+      await main.getByRole("button", { name: t("interview.next", { title: t("nav.forms") }) }).click();
+      await expect(h1(page)).toHaveText(t("nav.forms"));
+    },
     /** On to the next step of the questionnaire, once the last answer is saved. */
     async next(step: string) {
       await saved();

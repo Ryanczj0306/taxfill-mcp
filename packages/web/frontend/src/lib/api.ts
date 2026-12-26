@@ -14,6 +14,8 @@ export type ReturnRow = {
   kind: ReturnKind;
   /** What is on disk: empty, documents, profile, filed, positions or drafts. */
   stage: string;
+  /** When the last file that can be signed was made: no page of it is marked. */
+  exported: string | null;
   /** How many are typed in. */
   documents: number;
   updated: string | null;
@@ -103,7 +105,11 @@ export type Conclusion = {
   /** For a dual-status year: what of it this engine can prepare. */
   limits: { tax_year: number; within: boolean; outside: string[]; inputs_open: number } | null;
 };
-export type HouseholdConclusion = Conclusion & { spouse: Conclusion | null };
+/** `form_8843`: whose days are left out because of an F, J, M or Q visa, and when and where to an own Form 8843 goes. */
+export type HouseholdConclusion = Conclusion & {
+  spouse: Conclusion | null;
+  form_8843: { people: Person[]; alone_by: string; address: string | null; form: string; citations: Citation[] } | null;
+};
 export type Interview = {
   revision: string;
   year: number;
@@ -128,6 +134,8 @@ export type DocumentKind = {
   title: string;
   source_url: string;
   owners: Owner[];
+  /** False: TaxFill keeps one, and works out no return with it. */
+  covered: boolean;
   more_boxes: boolean;
   boxes: BoxSpec[];
 };
@@ -144,7 +152,9 @@ export type TaxDocument = {
   checks: DocumentCheck[];
 };
 export type RequiredDocument = { kind: string; status: string };
-export type DocumentList = { documents: TaxDocument[]; required: RequiredDocument[] };
+/** `replaced`: the pay stubs that no longer count, because the Form W-2 of that employer is there. `not_covered`: the
+ *  papers that TaxFill works out no return with. */
+export type DocumentList = { documents: TaxDocument[]; required: RequiredDocument[]; replaced: string[]; not_covered: string[] };
 export type DocumentInput = { owner: Owner; payer: string; boxes: BoxValues };
 
 // ── a checkup: the return that was filed ───────────────────────────────────

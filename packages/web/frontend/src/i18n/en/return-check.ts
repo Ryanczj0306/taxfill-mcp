@@ -801,15 +801,14 @@ export const returnCheck = {
   "results.dates.later": "This day is later if one of these is true for you:",
   "results.unable.title": "What could not be checked",
   "results.unable.intro": "These parts are open. A difference could still be there.",
-  "amendment.title": "Draft of an amendment",
+  "amendment.title": "Draft of the amended return",
   "amendment.intro": "A draft to read first. It shows what an amended return (Form 1040-X) would say with these figures. The forms to print come after it.",
   "amendment.decision":
     "Whether to amend is your decision. Ask a tax professional if the amount or your status is in doubt.",
   "amendment.decision.refund":
-    "Whether to claim money back is your decision. There is a last day for it: see “Dates” on the results page. Ask a tax professional if the amount or your status is in doubt.",
+    "Whether to claim money back is your decision. There is a last day for it: see “Dates” on the results page. If a claim is too high without a good reason, the IRS can add a penalty of 20% of the part it turns down. Ask a tax professional if the amount or your status is in doubt.",
   "amendment.decision.owed":
     "IRS Publication 17 says that a return should be amended once you find that it left out income or claimed something it could not. Ask a tax professional if you are unsure.",
-  "amendment.action": "Show the draft",
   "amendment.missing": "Still missing for the draft",
   "amendment.column.original": "A. As filed or last changed",
   "amendment.column.change": "B. Change",

@@ -64,7 +64,7 @@ export const lines: Record<keyof typeof english, string> = {
   // from 2026 on
   "line.f1040.12f": "不用分项扣除也能扣的捐款",
   "line.f1040.24b": "卖出农地的分期税款，来自 Form 1062",
-  "line.f1040.24c": "全年应交税款，加上这笔分期税款",
+  "line.f1040.24c": "全年应交税款合计（第 24a 行加第 24b 行）",
   "line.f1040.32b": "不能付给你的抵免，来自 Schedule 3-A",
   "line.f1040.32c": "可以算进来的其他已交税款和可退还抵免",
 
@@ -472,7 +472,7 @@ export const lines: Record<keyof typeof english, string> = {
   "line.sched_nec.18": "减去亏损后的收益",
 
   // sched_oi
-  "line.sched_oi.treaty": "按税收协定免税的收入，第 {n} 条（L 项）",
+  "line.sched_oi.treaty": "第 {n} 行，按税收协定免税的收入（L 项）",
   "line.sched_oi.1e": "按税收协定免税的收入合计（L 项）",
 
   // sched_8812
@@ -511,10 +511,10 @@ export const lines: Record<keyof typeof english, string> = {
   "line.sched_8812.27": "可退还的子女抵免（Additional child tax credit）",
 
   // f8949
-  "line.f8949.short_term.1": "第 {n} 笔卖出，持有不超过一年",
-  "line.f8949.short_term.2": "持有不超过一年的投资合计",
-  "line.f8949.long_term.1": "第 {n} 笔卖出，持有超过一年",
-  "line.f8949.long_term.2": "持有超过一年的投资合计",
+  "line.f8949.short_term.1": "这一页第 {n} 笔卖出，持有不超过一年",
+  "line.f8949.short_term.2": "这一页的合计，持有不超过一年",
+  "line.f8949.long_term.1": "这一页第 {n} 笔卖出，持有超过一年",
+  "line.f8949.long_term.2": "这一页的合计，持有超过一年",
 
   // f8959
   "line.f8959.1": "W-2 上计入医疗保险税的工资（第 5 格）",
@@ -667,9 +667,9 @@ export const lines: Record<keyof typeof english, string> = {
   "line.f1040x.14": "低收入工作者抵免（EIC）",
   "line.f1040x.15": "其他可以退还的抵免",
   "line.f1040x.16": "申请延期时、报税时和之后付的税",
-  "line.f1040x.17": "全部已交的税",
+  "line.f1040x.17": "已交税款和可以退还的抵免合计",
   "line.f1040x.18": "最初或后来更改过的多交金额",
-  "line.f1040x.19": "国税局留下的税",
+  "line.f1040x.19": "付款合计减去之前多交的金额",
   "line.f1040x.20": "需要补交的税",
   "line.f1040x.21": "按新的数字多交的金额",
   "line.f1040x.22": "申请退回的金额",

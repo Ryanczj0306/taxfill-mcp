@@ -6,10 +6,11 @@ import { AppProvider } from "../src/app-context";
 import { makeWords } from "../src/components/checkup/words";
 import { makeFacts } from "../src/components/forms/facts";
 import { addressOf, find, leftAt, nextLeft, onPaper, stopsOf, waitsFor, WORDS } from "../src/components/forms/order";
-import { forgetPictures } from "../src/components/forms/picture";
+import { forgetPictures, Paper } from "../src/components/forms/picture";
+import { readingOf } from "../src/components/forms/reading";
 import { LanguageProvider, translate, type MessageKey, type Params } from "../src/i18n";
 import { en as catalog } from "../src/i18n/en";
-import type { Language, ReturnQuestion, TaxDocument } from "../src/lib/api";
+import type { Language } from "../src/lib/api";
 import type { CheckState, FormsView, Item } from "../src/lib/forms";
 import { parseRoute, useHash } from "../src/lib/router";
 import { FormsPage } from "../src/pages/forms";
@@ -182,6 +183,68 @@ test("the frame has the place that the server gave", async () => {
   expect(pictures[0]).toContain(`/forms/f1040/2?goal=file&figures=${forms.figures}`);
 });
 
+test("pictures are kept for one packet, as many as fit, until a return is deleted", async () => {
+  const now = view("forms_new");
+  const look = async (figures: string, page = 1) => {
+    const { unmount } = render(<Paper id="r_1" view={{ ...now, figures }} sheet="f1040" page={page} chosen={[]} fit="page" onPick={() => {}} onState={() => {}} />);
+    await act(async () => {});
+    unmount();
+    return pictures.length;
+  };
+  expect([await look("one"), await look("one")]).toEqual([1, 1]);
+  expect([await look("two"), await look("one")]).toEqual([2, 3]);
+  for (let page = 2; page <= 17; page++) await look("one", page);
+  expect([pictures.length, await look("one", 17), await look("one")]).toEqual([19, 19, 20]);
+  forgetPictures();
+  expect(await look("one")).toBe(21);
+});
+
+/** Pictures that come when the test says so, each as wide as its page number says. */
+const slowPictures = () => {
+  const usual = fetch;
+  const waiting = new Map<string, () => void>();
+  vi.stubGlobal("fetch", (path: string, init: RequestInit) => {
+    const page = /\/forms\/f1040\/(\d+)\?.*figures=(\w+)/.exec(path);
+    return page ? new Promise((done) => waiting.set(`${page[2]} ${page[1]}`, () => done(new Response(page[1])))) : usual(path, init);
+  });
+  vi.stubGlobal("createImageBitmap", async (blob: Blob) => ({ width: Number(await new Response(blob).text()) * 100, height: 1100, close() {} }));
+  const canvas = () => document.querySelector<HTMLCanvasElement>("[data-paper] canvas")!;
+  const come = async (name: string) => {
+    await waitFor(() => expect(waiting.has(name)).toBe(true));
+    await act(async () => {
+      waiting.get(name)!();
+      await new Promise((done) => setTimeout(done, 20));
+    });
+  };
+  return { canvas, come };
+};
+
+test("a picture that comes late is not drawn over the next page", async () => {
+  const { canvas, come } = slowPictures();
+  await show("forms_compare", "f1040.1a");
+  go("f1040.25a");
+  await come(`${forms.figures} 2`);
+  expect(canvas().width).toBe(200);
+  await come(`${forms.figures} 1`);
+  expect(canvas().width).toBe(200);
+  expect(document.querySelector("[data-paper]")).toHaveAttribute("data-shown", "true");
+});
+
+test("amounts that are out of date are paler until the new picture is there", async () => {
+  const { canvas, come } = slowPictures();
+  await show("forms_compare", "f1040.1a");
+  await come(`${forms.figures} 1`);
+  expect(canvas()).not.toHaveClass("opacity-50");
+  confirm = () => {
+    forms.figures = "another";
+    return refused("changed_elsewhere");
+  };
+  await settle();
+  fireEvent.click(button("forms.match"));
+  await waitFor(() => expect(document.querySelector("[data-paper]")).toHaveAttribute("data-shown", "false"));
+  expect(canvas()).toHaveClass("opacity-50");
+});
+
 test("a whole return is checked with the Enter key alone, and no picture is fetched again for it", async () => {
   const user = userEvent.setup();
   await show("forms_compare", "f1040.1a");
@@ -193,7 +256,7 @@ test("a whole return is checked with the Enter key alone, and no picture is fetc
     await settle();
   }
   expect(at()).toBe("");
-  expect(document.querySelector("main")).toHaveTextContent("You have checked every item. TaxFill found nothing that does not fit.");
+  expect(screen.getByRole("heading", { name: en("forms.done.open", { count: forms.questions_open }) })).toBeInTheDocument();
   const put = sent.filter(({ path }) => path === "/forms/checked");
   expect(put.flatMap(({ body }) => body.items as Item[])).toHaveLength(items);
   expect(put.every(({ body }) => body.checked === true && body.goal === "compare" && typeof body.revision === "string")).toBe(true);
@@ -268,6 +331,61 @@ test("something changed elsewhere: nothing is confirmed, and the page says that 
   expect(button("forms.match")).toBeInTheDocument();
 });
 
+test("after new forms, another amount at the same place counts as just come", async () => {
+  await show("forms_compare", "f1040.1a");
+  confirm = () => {
+    forms.cells.f1040!.find(({ line }) => line === "1a")!.value = "99999.00";
+    forms.figures = "another";
+    return refused("changed_elsewhere");
+  };
+  await settle();
+  fireEvent.click(button("forms.match"));
+  await screen.findByText("$99,999", { selector: "header p" });
+  expect(document.activeElement).toContainElement(screen.getByText(en("forms.changed_elsewhere")));
+  fireEvent.click(button("forms.match"));
+  expect(sent).toHaveLength(1);
+});
+
+test("a key that is held down confirms nothing", async () => {
+  await show("forms_compare", "f1040.1a");
+  await settle();
+  fireEvent.keyDown(h1(), { key: "Enter", repeat: true });
+  expect(sent).toEqual([]);
+  fireEvent.keyDown(h1(), { key: "Enter" });
+  await waitFor(() => expect(sent).toHaveLength(1));
+});
+
+test("a sheet with an amount that does not fit is not called done", async () => {
+  const all = view("forms_new_checked");
+  const broken = marked(all, [{ sheet: "f8959", line: all.cells.f8959!.find(({ state }) => state === "checked" || state === "follows")!.line }], "failed");
+  broken.progress.failed = 1;
+  await show(broken);
+  const row = screen.getByRole("link", { name: /Form 8959/ });
+  expect(row).toHaveTextContent(en("forms.sheet.failed", { count: 1 }));
+  expect(row).not.toHaveTextContent(en("forms.sheet.done"));
+  expect(row).not.toHaveTextContent(en("forms.sheet.nothing"));
+  expect(screen.queryByRole("heading", { name: en("forms.done.title") })).toBeNull();
+});
+
+test("Escape closes what was opened to correct something, and only then leaves the place", async () => {
+  await show("forms_compare", "f1040.1a");
+  fireEvent.click(button("forms.not_right"));
+  await userEvent.keyboard("{Escape}");
+  expect(screen.queryByRole("heading", { name: en("forms.wrong.title") })).toBeNull();
+  expect(button("forms.not_right")).toHaveFocus();
+  expect(at()).toBe("f1040.1a");
+});
+
+test("on a phone the place in the strip is what the page is called, with its value", async () => {
+  vi.stubGlobal("matchMedia", () => ({ matches: false, addEventListener() {}, removeEventListener() {} }));
+  await show("forms_nonresident", "sched_oi.e");
+  const cell = forms.cells.sched_oi!.find(({ line }) => line === "e")!;
+  expect(document.querySelector("header")).toHaveTextContent(String(cell.value));
+  expect(h1()).not.toHaveTextContent(en("forms.words.title", { form: "Schedule OI" }));
+  expect(screen.getByRole("heading", { level: 2, name: en("forms.words.title", { form: "Schedule OI" }) })).toBeInTheDocument();
+  expect(document.querySelector('[data-line="e"]')).toBeNull();
+});
+
 test("a refusal stays with its place, and nothing counts as looked at", async () => {
   await show("forms_compare", "f1040.1a");
   confirm = () => refused("internal", 500);
@@ -340,6 +458,63 @@ test("Part II is a text of the person, and the draft can come back", async () =>
   expect(sent[1]!.body.text).toBeNull();
 });
 
+test("words that are being typed are not confirmed, and are not lost without a question", async () => {
+  await show("forms_amend", "f1040x.explanation");
+  fireEvent.click(button("forms.part2.edit"));
+  await userEvent.type(screen.getByRole("textbox"), " More.");
+  expect(screen.queryByRole("button", { name: en("forms.match") })).toBeNull();
+  const closing = new Event("beforeunload", { cancelable: true });
+  window.dispatchEvent(closing);
+  expect(closing.defaultPrevented).toBe(true);
+  act(() => {
+    window.history.pushState(null, "", "#/returns/r_1/forms");
+    window.dispatchEvent(new PopStateEvent("popstate"));
+  });
+  expect(await screen.findByText(en("forms.leave.body"))).toBeInTheDocument();
+  expect(at()).toBe("f1040x.explanation");
+  expect((screen.getByRole("textbox", { hidden: true }) as HTMLTextAreaElement).value).toMatch(/More\.$/);
+});
+
+const facts = (language: Language, now: FormsView) => makeFacts(makeWords(say(language), language === "zh" ? "zh-CN" : "en", { id: "r_1", year: now.year, documents: [] }), now, []);
+
+test("beside the English that is printed, the Chinese page says what it means", () => {
+  for (const name of VIEWS) {
+    const now = view(name);
+    const f = facts("zh", now);
+    const lines = [...now.statements.flatMap(({ text }) => text), ...(now.explanation?.own === false ? [now.explanation.text] : [])].flatMap((text) => text.split("\n"));
+    const reason = now.answers["taxpayer.change_reason"];
+    for (const line of lines.filter((text) => text.trim() && text !== reason)) expect(readingOf(f, line), `${name}: ${line}`).toMatch(/\p{Script=Han}/u);
+  }
+});
+
+test("where the form takes the smaller of several amounts, the page does not say copied", async () => {
+  const now = view("forms_compare");
+  const cell = now.cells.f1040!.find(({ line }) => line === "16")!;
+  cell.source = { kind: "calculation", op: "copy", inputs: [{ form: "f1040", line: "14" }, { form: "f1040", line: "15" }], citations: [] } as unknown as typeof cell.source;
+  now.checks.push({ part: "relations", form: "f1040", lines: ["16"], relation: "16 == min(16, 14, 15)", status: "PASS" } as unknown as (typeof now.checks)[number]);
+  await show(now, "f1040.16");
+  expect(document.querySelector("main")).toHaveTextContent(en("op.smaller_of"));
+  expect(document.querySelector("main")).not.toHaveTextContent(en("op.copy"));
+  expect(document.querySelector("main")).not.toHaveTextContent("(16, 14, 15)");
+});
+
+test("pay that a treaty exempts is named beside the line it is missing from", () => {
+  const now = view("forms_nonresident");
+  const cell = now.cells.f1040nr!.find(({ line }) => line === "1a")!;
+  expect(facts("en", now).about("f1040nr", cell)).toContain("$5,000");
+  expect(facts("zh", now).called("f1040nr", "1a")).toBe(translate("zh", "line.any.1a.less_treaty"));
+});
+
+test("every empty place for something personal has a name of its own", () => {
+  for (const language of LANGUAGES) for (const name of VIEWS) {
+    const now = view(name);
+    const f = facts(language, now);
+    const asked = Object.values(now.blanks).flat().flatMap(({ why, what }) => (why === "personal" && what ? [what] : []));
+    const names = [...new Set(asked)].map((what) => f.detail(what));
+    expect(new Set(names).size, names.join()).toBe(names.length);
+  }
+});
+
 test("a place that is no longer on the forms is said, and leads nowhere wrong", async () => {
   await show("forms_new", "f1040.nothing");
   expect(screen.getByText(en("forms.gone"))).toBeInTheDocument();
@@ -365,7 +540,7 @@ test("every state, source and check that the server knows has words of its own",
   for (const language of LANGUAGES) {
     const t = say(language);
     const now = view("forms_new");
-    const f = makeFacts(makeWords(t, language === "zh" ? "zh-CN" : "en", { id: "r_1", year: 2025, documents: [] }), now, { documents: [] as TaxDocument[], answers: [] as ReturnQuestion[] });
+    const f = makeFacts(makeWords(t, language === "zh" ? "zh-CN" : "en", { id: "r_1", year: 2025, documents: [] }), now, []);
     for (const part of codes.checks.part) {
       expect(`check.${part}` in catalog).toBe(true);
       expect(f.check({ part, form: "f1040x", lines: ["1"], relation: part === "relations" ? "1 == 1.original + 1.net_change" : "8 == sched_1.10", status: "FAIL" }), part).not.toMatch(/original|net_change|sched_1/);

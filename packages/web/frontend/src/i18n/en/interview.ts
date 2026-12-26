@@ -377,6 +377,7 @@ export const interview = {
     "The IRS does not count some days. TaxFill counts the ordinary case only. If one of these fits you, read Publication 519 or ask a tax professional:",
 
   "states.lived": "Where you lived",
+  "states.option": "{code} {name}",
   "states.worked": "Where you did your work",
   "states.lived_row": "Place {n} where you lived",
   "states.worked_row": "Place {n} where you worked",

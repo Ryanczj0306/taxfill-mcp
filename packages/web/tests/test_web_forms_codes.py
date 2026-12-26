@@ -10,6 +10,7 @@ from __future__ import annotations
 import ast
 import json
 import sys
+from decimal import Decimal
 from pathlib import Path
 from typing import get_args
 
@@ -17,6 +18,7 @@ import pytest
 
 from taxfill_core import packet, packet_models, return_review
 from taxfill_core.compute.codes import NOTE_CODES
+from taxfill_core.compute.engine import law
 from taxfill_core.filing_steps import STEP_CODES, STEP_VALUES
 from taxfill_core.paper_questions import PAPER_QUESTIONS
 from taxfill_core.read_return import federal_pack
@@ -28,11 +30,22 @@ YEARS = sorted(packet.CELL_RULES)
 # What a call of the packet's builder is given that is no parameter of the code.
 OWN = {"hand": {"needed", "key"}, "ask": {"person", "fits", "options"}, "statement": {"signed"}, "note": set()}
 # Given as ``**`` something, or with a code in a variable, so that the search below cannot see it.
-SPREAD = {"withholding_beside_25d": {"amount"}, "treaty_wages": {"article", "country"},
+SPREAD = {"withholding_beside_25d": {"amount"}, "treaty_wages": {"article", "country", "limit"},
           **dict.fromkeys(("school", "program_director", "teaching_institution"), {"family"})}
 # The amounts of these forms are in checkup.fixture.json, for both years.
 NAMED = {"f1040", "f1040nr", "sched_1", "sched_1a", "sched_2", "sched_3", "sched_a", "sched_a_nr", "sched_b", "sched_d", "sched_nec",
          "sched_8812", "f8949", "f8959", "f8960", "f2441", "f8863"}
+
+
+def test_the_most_social_security_tax_that_a_text_names():
+    """6.2% of the year's wage base: $176,100 and $184,500 (SSA, Contribution and Benefit Base)."""
+    for year, most in ((2025, "$10,918.20"), (2026, "$11,439")):
+        rule = law(year).tax.employee_social_security
+        assert f"${Decimal(rule.ss_wage_base) * Decimal(str(rule.rate)):,.2f}".removesuffix(".00") == most
+        for language in ("en", "zh"):
+            texts = (FIXTURE.parents[1] / "src/i18n" / language / "forms.ts").read_text(encoding="utf-8")
+            (said,) = [line for line in texts.splitlines() if f'"about.sched_3.11.{year}"' in line]
+            assert most in said
 
 
 def params(kind: str, known: set[str]) -> dict[str, list[str]]:
@@ -74,9 +87,10 @@ def codes() -> dict:
         "reasons": [packet._NEW_STATUS, packet._NO_TREATY, *packet._REASONS.values()],  # to pick from for Form 1040-X, Part II
         "by_hand": params("hand", set(packet.BY_HAND_CODES)),
         "statements": params("statement", set(packet.STATEMENT_CODES)),
-        "packet_notes": params("note", set(packet.PACKET_NOTES)),
+        "packet_notes": params("note", set(packet.PACKET_NOTES)) | {
+            "first_year_choice_late": sorted(STEP_CODES["first_year_choice_late"])},  # a step that the forms say as well
         "scope": sorted(packet.SCOPE_FACTS),
-        "calculator_notes": sorted(NOTE_CODES - packet._SETTLED),  # they have words already: area ``note``
+        "calculator_notes": sorted(NOTE_CODES - packet.ON_PAPER),  # they have words already: area ``note``
         "stamp": list(packet_models.STAMP_REASONS),
         "checks": {name: list(get_args(packet_models.PaperCheck.model_fields[name].annotation)) for name in ("part", "status")},
         "sources": list(get_args(packet_models.CellSource.model_fields["kind"].annotation)),
@@ -104,7 +118,7 @@ def test_the_searches_above_still_find_something():
     found = codes()
     assert found["by_hand"]["signature"] == ["page", "people"] and found["by_hand"]["withholding_beside_25d"] == ["amount"]
     assert found["by_hand"]["paper_question"] == ["questions"] and found["by_hand"]["schedule_eic"] == ["sequence"]
-    assert found["statements"]["treaty_wages"] == ["article", "country"] and found["statements"]["explanation"] == []
+    assert found["statements"]["treaty_wages"] == ["article", "country", "limit"] and found["statements"]["explanation"] == []
     assert found["packet_notes"]["treaty_residence_differs"] == ["residence", "treaty"]
     asked = {q["id"]: q for q in found["paper_questions"]}
     assert asked["other_citizenships"]["params"] == ["year", "country"] and len(asked["last_return"]["columns"]) > 1

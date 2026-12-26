@@ -8,6 +8,7 @@ import { interview } from "./zh/interview";
 import { lines } from "./zh/lines";
 import { overview } from "./zh/overview";
 import { places } from "./zh/places";
+import { reading } from "./zh/reading";
 import { results } from "./zh/results";
 import { returnCheck } from "./zh/return-check";
 import { returnQuestions } from "./zh/return-questions";
@@ -34,6 +35,7 @@ export const zh: Messages = {
   ...calculation,
   ...exporting,
   ...forms,
+  ...reading,
   ...history,
   ...paper,
 
@@ -97,6 +99,7 @@ export const zh: Messages = {
 
   "home.title": "你想做什么？",
   "home.intro": "选一项开始。如果你从没见过美国的报税表，建议先看看练习。",
+  "home.go_on": "接着做：{title}",
   "home.practice.title": "练习一遍",
   "home.practice.body":
     "跟着虚构人物 Alex 完整检查一次：一份工资税表（W-2）、一份已经提交的报税表，还有一个对不上的数字。大约五分钟，不会保存任何内容。",
@@ -137,7 +140,7 @@ export const zh: Messages = {
 
   "kind.new": "{year} 年报税",
   "kind.checkup": "{year} 年报税检查",
-  "kind.amend": "{year} 年报税更正",
+  "kind.amend": "{year} 年更正申报",
   "kind.numbered": "{title}（{name}）",
 
   "stage.empty": "还没有填写内容",
@@ -145,6 +148,9 @@ export const zh: Messages = {
   "stage.profile": "已有税务居民身份的回答",
   "stage.filed": "已有交过的报税表",
   "stage.positions": "已有报税选择",
+  "stage.checked": "报税表已经开始核对",
+  "stage.exported": "已导出 PDF",
+  "stage.exported_on": "{date}导出了 PDF",
   "stage.drafts": "已有草稿",
   "stage.unknown": "已保存",
 

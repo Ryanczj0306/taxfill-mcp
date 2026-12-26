@@ -1,4 +1,4 @@
-import { act, render, screen, waitFor, within } from "@testing-library/react";
+import { act, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { beforeEach, expect, test, vi } from "vitest";
 import { App } from "../src/app";
@@ -6,7 +6,7 @@ import { en } from "../src/i18n/en";
 import { EXCEPTIONS } from "../src/components/interview/presence-editor";
 import { zh } from "../src/i18n/zh";
 import type { DocumentList, ReturnRow } from "../src/lib/api";
-import { checklist } from "../src/lib/paper";
+import { checklist, type Expected } from "../src/lib/paper";
 import { openSession } from "../src/lib/session";
 import backend from "./backend.fixture.json";
 import { ROUTES } from "./fake-filed";
@@ -21,7 +21,7 @@ let sent: { method: string; path: string; body: { state?: string; value?: unknow
 
 beforeEach(() => {
   fake = new FakeReturn();
-  rows = [{ id: "r_1", year: 2025, return_id: "checkup-1", kind: "checkup", stage: "empty", documents: 0, updated: null }];
+  rows = [{ id: "r_1", year: 2025, return_id: "checkup-1", kind: "checkup", stage: "empty", exported: null, documents: 0, updated: null }];
   language = "en";
   checkup = false;
   sent = [];
@@ -117,6 +117,17 @@ test("I don't know is kept, and can be taken back", async () => {
   expect(sent.at(-1)!.body.state).toBe("clear");
 });
 
+test("choosing that there were trips leaves the focus on the choice", async () => {
+  fake = studentReturn();
+  fake.write("taxpayer.presence", { trips: [], no_trips: true, day_counts: {} });
+  await open("/returns/r_1/identity/presence");
+  const days = within(await card(en["q.presence.prompt"].replace("{year}", "2025")));
+  const left = days.getByRole("radio", { name: new RegExp(`^${en["presence.left"]}`) });
+  await userEvent.click(left);
+  expect(await days.findByLabelText(en["presence.left_on"])).toBeVisible();
+  expect(left).toHaveFocus();
+});
+
 test("removing a row leaves the focus where its editor puts it", async () => {
   fake = studentReturn();
   await open("/returns/r_1/identity/status");
@@ -201,12 +212,14 @@ test("once married is said, the way to the spouse's visa stands right there", as
 
 test("the W-2 is the first paper to look for, whoever it is", () => {
   const list = (required: DocumentList["required"], kinds: string[] = []) =>
-    checklist({ documents: kinds.map((kind) => ({ ...studentReturn().documents[0]!, kind })), required }).map((r) => `${r.kind} ${r.status}`);
+    checklist({ documents: kinds.map((kind) => ({ ...studentReturn().documents[0]!, kind })), required, replaced: [], not_covered: [] }).map((r) => `${r.kind} ${r.status}`);
   const student = (["passport_id_page", "I-94", "W-2", "1098-T"] as const).map((kind) => ({ kind, status: "missing" as const }));
   expect(list(student)).toEqual(["W-2 missing", "passport_id_page missing", "I-94 missing", "1098-T missing"]);
   expect(list([])).toEqual(["W-2 missing"]);
   // A school reports a scholarship, and pay that a treaty exempts, on a form of its own.
-  expect(checklist({ documents: [], required: student }, true).map((r) => r.kind)).toEqual(["W-2", "1042-S", "passport_id_page", "I-94", "1098-T"]);
+  const papers = (expected: Expected) => checklist({ documents: [], required: student, replaced: [], not_covered: [] }, expected).map((r) => r.kind);
+  expect(papers({ student: true })).toEqual(["W-2", "1042-S", "passport_id_page", "I-94", "1098-T"]);
+  expect(papers({ student: true, idle: true })).toEqual(["1042-S", "passport_id_page", "I-94", "1098-T"]);
   expect(list([{ kind: "1095-A", status: "not_applicable" }], ["W-2"])).toEqual(["W-2 have"]);
 });
 
@@ -268,6 +281,33 @@ test("a new W-2: whose it is, unclear amounts and refused text are said before a
   await heading("Edit W-2");
   expect(sent.at(-1)!.body).toMatchObject({ kind: "W-2", owner: "spouse", boxes: { "1": "68000.00" } });
   expect(await screen.findByText(en["doc.box_missing"])).toBeVisible(); // box 2
+});
+
+test("the days of a pay stub are picked as days, and one of another year is pointed out", async () => {
+  fake.handle("POST", "/documents", { kind: "paystub", owner: "taxpayer", payer: "Example LLC", boxes: { pay_date: "2024-12-27" } });
+  fake.documents[0]!.checks = [{ code: "year_unusual", boxes: ["pay_date"], params: {} } as never];
+  await open(`/returns/r_1/documents/${fake.documents[0]!.id}`);
+  const day = await screen.findByLabelText(new RegExp(`^${en["paystub.pay_date"]}`));
+  expect(day).toHaveAttribute("type", "date");
+  expect(day).toHaveValue("2024-12-27");
+  expect(screen.getByText(en["doc.other_year"])).toBeVisible();
+  fireEvent.change(day, { target: { value: "2025-12-27" } });
+  expect(screen.queryByText(en["doc.other_year"])).toBeNull();
+});
+
+test("a pay stub that the W-2 has taken the place of says so in the list", async () => {
+  fake.handle("POST", "/documents", { kind: "paystub", owner: "taxpayer", payer: "Example LLC", boxes: { pay_date: "2025-11-28" } });
+  const handle = fake.handle.bind(fake);
+  fake.handle = (method, rest, body) => {
+    const reply = handle(method, rest, body);
+    if (method === "GET" && rest === "/documents") {
+      const list = reply!.body as { documents: { id: string }[]; replaced: string[] };
+      return { status: 200, body: { ...list, replaced: list.documents.slice(0, 1).map((d) => d.id) } };
+    }
+    return reply;
+  };
+  await open("/returns/r_1/documents");
+  expect(await screen.findByText(en["doc.replaced"])).toBeVisible();
 });
 
 test("a check stands beside its box until the box changes; a conflict keeps what is typed", async () => {

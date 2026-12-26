@@ -22,6 +22,7 @@ const row = (over: Partial<ReturnRow> = {}): ReturnRow => ({
   return_id: "checkup-1",
   kind: "checkup",
   stage: "empty",
+  exported: null,
   documents: 0,
   updated: "2026-12-20T10:00:00-05:00",
   ...over,
@@ -184,6 +185,13 @@ test("a year that can be estimated comes first, marked as an estimate", async ()
   expect(screen.queryByText(say("home.new.no_figures", { year: 2026 }))).toBeNull();
 });
 
+test("the return worked on last stands first, with what is done in it", async () => {
+  rows = [row({ kind: "new", return_id: "default", stage: "exported", exported: "2026-04-01T10:00:00Z" })];
+  await open();
+  expect(await screen.findByRole("heading", { level: 2, name: say("home.go_on", { title: "2025 return" }) })).toBeVisible();
+  expect(titles()[0]).toBe(say("home.go_on", { title: "2025 return" }));
+});
+
 test("a card with a return already started goes back to it", async () => {
   rows = [row()];
   await open();
@@ -205,7 +213,7 @@ test("amending makes a return of its own, and says when a checkup already holds 
   expect(shown.getAllByRole("option").map((o) => o.textContent)).toEqual(["2025"]);
   expect(shown.getByText(say("create.years_only", { years: "2025" }))).toBeVisible();
   await userEvent.click(shown.getByRole("button", { name: en["create.submit"] }));
-  await heading("2025 amendment");
+  await heading("2025 amended return");
   expect(calls.find((c) => c.route === "POST /api/returns")?.body).toEqual({ year: 2025, kind: "amend" });
   cleanup();
   rows = [row()];

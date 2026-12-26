@@ -4,7 +4,9 @@ export const returnQuestions = {
   // About you
   "q.blind.name": "Blindness",
   "q.blind.prompt": "Were you blind on December 31, {year}?",
+  "q.blind.prompt.running": "Will you be blind on December 31, {year}?",
   "q.blind.prompt.spouse": "Was your spouse blind on December 31, {year}?",
+  "q.blind.prompt.spouse.running": "Will your spouse be blind on December 31, {year}?",
   "q.blind.help":
     "For taxes this also covers very poor sight: 20/200 or less in the better eye with glasses, or a field of view of 20 degrees or less. A doctor’s statement is needed.",
   "q.blind.why":
@@ -145,7 +147,7 @@ export const returnQuestions = {
   "q.separated_from_spouse.why": "Someone who files separately can take some credits only when living apart.",
 
   // People who depend on you
-  "q.can_be_claimed.name": "Whether you can claim someone",
+  "q.can_be_claimed.name": "Whether the person can be your dependent",
   "q.can_be_claimed.prompt": "Can you list {name} as your dependent for {year}?",
   "q.can_be_claimed.help":
     "The main tests: you paid more than half of what {name} costs (for a child who lived with you, it is enough that the child did not pay more than half); {name} is a US citizen or resident, or lives in Canada or Mexico; and nobody else lists {name}. “Who Qualifies as Your Dependent” in the instructions for Form 1040 has all of them.",
@@ -560,6 +562,8 @@ export const returnQuestions = {
   "q.treaty_standard_deduction.option.claim": "Claim the standard deduction",
   "q.treaty_standard_deduction.option.claim.hint":
     "A fixed amount of income is not taxed. State tax and gifts cannot be deducted as well. You state that you meet the conditions of the treaty.",
+  "q.treaty_standard_deduction.option.claim.hint.from_2026":
+    "A fixed amount of income is not taxed. State tax cannot be deducted as well. Gifts of money can, up to $1,000. You state that you meet the conditions of the treaty.",
   "q.treaty_standard_deduction.option.do_not_claim": "Do not claim it",
   "q.treaty_standard_deduction.option.do_not_claim.hint":
     "You deduct what a nonresident can list, such as state income tax and gifts to US charities.",

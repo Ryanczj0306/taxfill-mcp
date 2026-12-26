@@ -129,7 +129,7 @@ function ReturnDetail({ row }: { row: ReturnRow }) {
           <dl className="flex flex-wrap items-center gap-x-8 gap-y-2">
             <div className="flex gap-2">
               <dt className="text-muted">{t("return.status")}</dt>
-              <dd>{stageText(t, row.stage)}</dd>
+              <dd>{stageText(t, locale, row)}</dd>
             </div>
             {row.updated && (
               <div className="flex gap-2">
@@ -141,8 +141,8 @@ function ReturnDetail({ row }: { row: ReturnRow }) {
           <EstimateBadge year={row.year} />
         </div>
         {estimate && <Alert>{t("return.estimate", { year: row.year })}</Alert>}
-        {row.kind === "new" && latest !== undefined && <ToCheckup year={latest} />}
         <ReturnProgress row={row} />
+        {row.kind === "new" && latest !== undefined && <ToCheckup year={latest} />}
         <p className="text-small text-muted">{t(hasFigures(app, row) ? "checkup.draft" : "return.none_yet")}</p>
       </div>
       <DeleteReturnDialog

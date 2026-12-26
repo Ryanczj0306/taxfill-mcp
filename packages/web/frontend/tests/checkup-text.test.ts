@@ -29,6 +29,7 @@ const BESIDE: Record<string, string[]> = {
 const EXTRA: Record<string, RegExp> = {
   deadline: /\.(passed|unsure|ahead)$|^interest_from\.disaster$/,
   // the sentence of one box of one form, and of a box without a number, as on a pay stub
+  note: /^pay_days(\.(passed|none))?$/, // the pay days of a pay stub, behind its note
   problem: /^(document_box_missing|box_not_readable)\.[^.]+\.\w+$|\.(named|current|ytd)$/,
   diff: /^(other|follows\.(unchecked|too)|age_or_blindness\.hint|child_credit_used|state_tax_limit_reduced\.half|seems)$/,
 };

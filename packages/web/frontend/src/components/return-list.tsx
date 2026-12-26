@@ -57,7 +57,7 @@ export function ReturnList({
                       <EstimateBadge year={row.year} />
                     </span>
                     <span className="flex flex-wrap gap-x-3 text-fine text-muted">
-                      <span>{stageText(t, row.stage)}</span>
+                      <span>{stageText(t, locale, row)}</span>
                       {row.documents > 0 && (
                         <span>{t(row.documents === 1 ? "return.documents.one" : "return.documents.count", { n: row.documents })}</span>
                       )}

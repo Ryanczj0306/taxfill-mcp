@@ -83,6 +83,14 @@ test("a long source is named by what comes before its details", () => {
     "IRS Publication 1040 (2026), final Tax Table. The numeric table entries match the draft checked against all 8,248 calculated cells.":
       "IRS Publication 1040 (2026), final Tax Table",
     "Rev. Proc. 2025-32, Section 4.14(1), standard deduction amounts for taxable years that begin in 2026": undefined,
+    'Instructions for Form 1040-NR (2025), Schedule A (Form 1040-NR), Line 1a, p. 39 ("Don\'t include state tax")':
+      "Instructions for Form 1040-NR (2025), Schedule A (Form 1040-NR), Line 1a, p. 39",
+    "DRAFT Instructions for Form 1040 (2026), Nov 24, 2026, Line 1a, p. 26: 'Enter the total amount from Form(s) W-2, box 1.'":
+      "DRAFT Instructions for Form 1040 (2026), Nov 24, 2026, Line 1a, p. 26",
+    "Instructions for Form 1040-X (Rev. December 2025), Assembling Your Return, p. 11, and Where To File, p. 12": undefined,
+    '26 CFR 1.6081-5, two more months abroad: for "United States citizens or residents", with a statement; IRS Pub. 54 (12-2025), ch. 1, p. 6':
+      "26 CFR 1.6081-5, two more months abroad",
+    "IRC 224(b) (qualified tips), 225(b) (qualified overtime), 163(h)(4) (car loan interest), 151(d)(5)(C)": undefined,
     "IRS Pub. 519 (2025), ch. 1 'Days of Presence in the United States' and 'First Year of Residency'": undefined,
   };
   for (const [title, short] of Object.entries(cut)) expect(shortTitle(title)).toBe(short ?? title);

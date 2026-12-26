@@ -100,6 +100,8 @@ export const checkup = {
     "This return needs box {box} of the W-2, and a pay stub does not have it ({document_id}). TaxFill can go on when the W-2 is entered.",
   "problem.pay_schedule_not_covered":
     "TaxFill can work out the pay still to come only with regular pay days ({document_id}). It can go on when the W-2 is entered.",
+  "problem.taxable_scholarship_not_covered":
+    "TaxFill cannot work out a return with a taxable scholarship yet. On your Form 1042-S, box 1 is 16 (scholarship), and box 3a does not say that a treaty exempts it (code 04).",
   "problem.income_code_not_covered":
     "{document_id} has income code {income_code} in box 1. TaxFill does not work out this kind of income.",
   "problem.item_not_covered":
@@ -109,8 +111,7 @@ export const checkup = {
   "problem.residency_not_settled":
     "It is not settled yet whether you were a tax resident or a nonresident. That decides the form. The page “Tax residency” shows what is still open.",
   "problem.residency_not_covered": "Your tax status for the year is: {residency}. This calculation does not cover it.",
-  "problem.pay_without_w2_not_covered":
-    "TaxFill cannot work out this return without pay from an employer that is on a Form W-2, for example when all pay is on Form 1042-S.",
+  "problem.pay_without_w2_not_covered": "TaxFill cannot work out this return without pay from an employer that is on a Form W-2.",
   "problem.pay_paper_missing":
     "You had a job in {year}, but its pay is not here yet. Enter the Form W-2. If it has not come, enter your latest pay stub.",
   "problem.left_before_year_end":
@@ -258,7 +259,10 @@ export const checkup = {
   "note.projected_from_paystub":
     "There is no W-2 yet, so the figures use {documents}: the pay and tax of the year so far, and the same again for each pay day still to come. Enter the W-2 when it arrives, and it takes the place of the pay stub.",
   "note.newer_paystub_exists":
-    "Since the pay date on {documents} there has been another pay day. With the figures of the latest pay stub, the estimate comes closer.",
+    "There have been pay days since the pay date on {documents}. With the figures of the latest pay stub, the estimate comes closer.",
+  "note.pay_days": "Pay days still to come: {count} ({dates}).",
+  "note.pay_days.passed": "Pay days since then: {count} ({dates}).",
+  "note.pay_days.none": "No pay day is left in the year.",
   "note.drafts_used":
     "The IRS has not finished all forms and instructions for this year. The figures on {forms} use drafts, so they can still change.",
   "note.work_authorization_not_answered":
@@ -266,7 +270,7 @@ export const checkup = {
   "note.main_home_not_answered":
     "Page 1 of the return has a box to check if your main home, and your spouse’s on a joint return, was in the US for more than half of the year. That is not answered here, so TaxFill left the box empty. It changes no amount here.",
   "note.federal_public_benefit_not_paid":
-    "{amount} of your credits is left out (Schedule 3-A). It is more than your income tax, and the IRS pays that part only if you, or your spouse on a joint return, are a US citizen, a US national or a “qualified alien”, such as a green card holder. What counts is the day you first claim these credits. A change of status after that day does not bring the amount back for this year. If you expect such a change, you can also leave these credits off at first and claim them later on an amended return (Form 1040-X), within the time allowed for it. A tax professional can say what is better for you.",
+    "{amount} of your credits is left out (Schedule 3-A). It is more than your income tax, and the IRS pays that part only if you, or your spouse on a joint return, are a US citizen, a US national or a “qualified alien”, such as a green card holder. What counts is the day you first claim these credits. A change of status after that day does not bring the amount back for this year. If you expect such a change, you can also leave these credits off at first and claim them later on an amended return (Form 1040-X), within the time allowed for it. Then the whole credit is left off at first, also the part that lowers your tax now. A tax professional can say what is better for you.",
   "note.treaty_exemption_not_claimed":
     "Your country has a tax treaty that may cover some of your income. The figures do not use it. Whether to claim it is your decision.",
   "note.treaty_not_checked":
@@ -341,11 +345,11 @@ export const checkup = {
   "note.vehicle_number_needed":
     "The deduction for car loan interest also needs the vehicle number (VIN) on Schedule 1-A, Part IV.",
   "note.schedule_oi_open":
-    "Schedule OI (Other Information) goes with Form 1040-NR and asks about you. TaxFill leaves these items open: {items}. Answer them yourself. An empty box does not mean “No”.",
+    "Schedule OI (Other Information) goes with Form 1040-NR and asks about you. These items change no amount, and you answer them under “Questions for the forms”: {items}. An empty box does not mean “No”.",
   "note.form_8843_goes_with_it":
     "Form 8843 goes with this return. It explains which of your days in the US do not count. It has no effect on the tax.",
   "note.treaty_statement_for_w2_wages":
-    "The treaty exemption takes out pay that your W-2 counts as taxed. Attach a statement that names the treaty article and the amount.",
+    "The treaty exemption takes out pay that your W-2 counts as taxed. A statement with the treaty article and the amount has to go with the return. TaxFill puts it behind the forms.",
   "note.treaty_student_work_is_your_position":
     "The figures treat work on OPT as a student’s work under the treaty. Neither the treaty nor IRS Publication 901 says so plainly. This is your own position, so keep papers that support it. The IRS may see it differently.",
   "note.state_tax_on_exempt_wages_left_out":
@@ -423,6 +427,7 @@ export const checkup = {
   "op.state_tax_on_taxed_wages": "State tax, only for the pay that is taxed",
   "op.times_rate": "Multiplied by the tax rate",
   "op.period_share": "The share for one part of a split year",
+  "op.no_standard_deduction": "0, because there is no standard deduction in a split year",
   "op.count": "A number of people or things, not an amount of money",
   "op.smaller_of": "The smaller of the amounts",
   "op.larger_of": "The larger of the amounts",

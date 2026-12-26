@@ -6,8 +6,9 @@ import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { isFiling, type ExportedFile, type FormsView } from "@/lib/forms";
 import { Link, stepsPath } from "@/lib/router";
-import { detailName } from "./details";
-import { handList, handPlaces, handText, sheetName, statementName } from "./hand";
+import { detailWhose } from "./details";
+import { HandEntry, sheetName, statementName } from "./hand";
+import { firstOpen } from "./open";
 import { leftEmpty, type Typed, type Where } from "./typed";
 
 export type Made = ExportedFile & { url: string; view: FormsView; typed: Typed; where: Where };
@@ -29,15 +30,12 @@ export function Done({ words, made, stale, heading }: { words: Words; made: Made
   const filing = isFiling(view.goal);
   const draft = filing && stamp.length > 0;
   const toSign = filing && !draft; // nobody is told to complete or sign a page that says DO NOT FILE
-  const owner = (name: string) => {
-    const [who = ""] = name.includes(".") ? name.split(".") : [];
-    if (["", "address", "bank", "taxpayer"].includes(who)) return t(detailName(name));
-    const called = who === "spouse" ? t("export.group.spouse") : (view.names[who] ?? t("person.unnamed", { n: who.replace(/\D/g, "") }));
-    return t("answer.pair", { name: called, value: t(detailName(name)) });
-  };
   const pages = (count: number) => (count === 1 ? t("export.done.pages_one") : t("export.done.pages", { count }));
   const empty = toSign ? leftEmpty(view.blanks, typed, where) : [];
-  const entries = toSign ? handList(view) : [];
+  const entries = toSign ? view.by_hand : [];
+  const next = draft
+    ? firstOpen(words, view.goal, stamp)
+    : view.goal !== "compare" && { to: stepsPath(words.id, filing ? view.goal : undefined), text: t(filing ? "export.done.steps" : "steps.title.estimate") };
   return (
     <Card className="space-y-5 border-accent">
       <div className="space-y-2">
@@ -68,23 +66,22 @@ export function Done({ words, made, stale, heading }: { words: Words; made: Made
             {empty.map(({ sheet, page, names }) => (
               <li key={`${sheet} ${page}`} className="border-l-2 border-line pl-4">
                 <p className="text-small text-muted">{t("export.place", { form: sheetName(words, view, sheet), page })}</p>
-                <p>{t("export.done.empty", { details: names.map(owner).join(t("answer.separator")) })}</p>
+                <p>{t("export.done.empty", { details: names.map((name) => detailWhose(t, view.names, name)).join(t("answer.separator")) })}</p>
               </li>
             ))}
             {entries.map((entry) => (
               <li key={entry.code} className="border-l-2 border-line pl-4">
-                {entry.at.length > 0 && <p className="text-small text-muted">{handPlaces(words, view, entry).join(t("answer.separator"))}</p>}
-                <p>{handText(words, entry)}</p>
+                <HandEntry words={words} entry={entry} />
               </li>
             ))}
           </ul>
         </div>
       )}
       {filing && <p>{t(draft ? "export.done.look_draft" : "export.done.look")}</p>}
-      {view.goal !== "compare" && (
-        <Button asChild variant={draft ? "outline" : "primary"}>
-          <Link to={stepsPath(words.id, filing ? view.goal : undefined)}>
-            <ArrowText>{t(filing ? "export.done.steps" : "steps.title.estimate")}</ArrowText>
+      {next && (
+        <Button asChild>
+          <Link to={next.to}>
+            <ArrowText>{next.text}</ArrowText>
           </Link>
         </Button>
       )}

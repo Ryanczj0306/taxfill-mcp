@@ -21,7 +21,7 @@ from taxfill_core.file_and_pay import FilingManifestItem, file_and_pay
 from taxfill_core.filing_steps import STEP_CODES, STEP_VALUES, FilingSteps, filing_steps, return_due
 from taxfill_core.knowledge import Citation, Provisional
 from taxfill_core.packet import build_packet
-from taxfill_core.packet_models import ByHand, Cell, CellAt, CellSource, Packet, PaperAnswers, Sheet, Statement
+from taxfill_core.packet_models import ByHand, Cell, CellAt, CellSource, Packet, PaperAnswers, PaperQuestion, Sheet, Statement
 from taxfill_core.read_return import FiledReturn
 from test_checkup import _read_the_law_once  # noqa: F401  (a fixture that every test here uses)
 
@@ -46,6 +46,15 @@ def packet(*sheets, goal=None, year=2025, signers=None, **more):
     signers = signers or (BOTH if any("filing_status.mfj" in each.cells for each in sheets) else ME)
     sign = ByHand(code="signature", params={"people": signers}, at=[CellAt(sheet=sheets[0].key, line="signature")])
     return Packet(goal=goal, year=year, sheets=list(sheets), by_hand=[sign], **more)
+
+
+def with_papers(what, *papers, **answers):
+    """The packet with these papers entered: each a kind, or a kind with its boxes."""
+    papers = [paper if isinstance(paper, tuple) else (paper, {}) for paper in papers]
+    facts = ReturnFacts(year=what.year, form="1040", filing_status="single", residency=Residency(status="resident"), answers={
+        f"taxpayer.{name}": value for name, value in answers.items()}, documents=[
+        FactDocument(id=f"d{i}", kind=kind, payer=f"Payer {i}", boxes=boxes) for i, (kind, boxes) in enumerate(papers)])
+    return what.model_copy(update={"facts": facts})
 
 
 def mark(words):
@@ -127,9 +136,41 @@ def test_who_signs_what(name, form, people, empty):
     assert codes(done.sign)[:2] == ["print_one_side", "sign_by_hand"] and done.sign[0].needed and done.sign[1].needed
     assert done.sign[1].params == {"form": form, "page": 2, "people": people}
     assert [s.params["forms"] for s in done.sign if s.code == "leave_unsigned"] == ([empty] if empty else [])
-    assert one(done, "cannot_sign").params == {"who": "spouse" if people == BOTH else "child"}
+    assert [s.params for s in done.sign if s.code == "cannot_sign"] == ([{"who": "spouse"}] if people == BOTH else [])
     behind = [(s.params["form"], s.needed) for s in done.sign if s.code == "updated_return_signature"]
-    assert behind == ([(PACKETS[name].sheets[1].pack, False)] if form == "f1040x" else [])
+    assert behind == ([("f1040", False)] if name in ("amended", "amended joint") else [])
+
+
+def test_the_parent_of_a_minor():
+    """Form 1040 instructions, p. 66, Child's Return. Not said to everybody who signs alone."""
+    for born, who in ((date(2008, 2, 1), ["child"]), (date(2008, 1, 31), []), (None, [])):
+        done = steps(with_papers(SINGLE, birth_date=born), today=date(2026, 1, 31))
+        assert [s.params["who"] for s in done.sign if s.code == "cannot_sign"] == who
+
+
+def test_what_is_left_for_the_pen():
+    at = CellAt(sheet="f1040", line="ssn")
+    pen = [ByHand(code="write_words", params={"words": "NRA"}, at=[CellAt(sheet="f1040", line="1a")]),
+           ByHand(code="add_form", params={"form": "4563"}),
+           ByHand(code="paper_question", params={"questions": ["taxpayer.ip_pin", "taxpayer.phone"]}, needed=False,
+                  at=[at, CellAt(sheet="f1040", line="phone")])]
+    questions = [PaperQuestion(id="ip_pin", control="text", state="by_hand", at=[at]),
+                 PaperQuestion(id="phone", control="text", state="by_hand", at=[CellAt(sheet="f1040", line="phone")])]
+    given = SINGLE.model_copy(update={"by_hand": SINGLE.by_hand + pen, "questions": questions})
+    done = steps(given)
+    assert codes(done.sign)[:3] == ["print_one_side", "write_by_hand", "sign_by_hand"]
+    assert one(done, "write_by_hand").params["places"] == [
+        {"code": "write_words", "params": {"words": "NRA"}, "needed": True, "at": [{"sheet": "f1040", "line": "1a"}]},
+        {"code": "paper_question", "params": {"questions": ["taxpayer.ip_pin"]}, "needed": False, "at": [{"sheet": "f1040", "line": "ssn"}]},
+        {"code": "paper_question", "params": {"questions": ["taxpayer.phone"]}, "needed": False, "at": [{"sheet": "f1040", "line": "phone"}]}]
+
+
+def test_the_lines_of_form_8843_that_stay_empty():
+    """Form 8843 (2025), p. 3: "If you are attaching Form 8843 to Form 1040-NR, you are not required to complete lines 1b through
+    4a of Form 8843 if you provide the requested information on the corresponding lines of Schedule OI"."""
+    for name in ("nonresident", "departure", "amended nonresident"):
+        assert one(steps(PACKETS[name]), "stays_empty").params == {"form": "f8843", "first": "1b", "last": "4a"}
+    assert "stays_empty" not in codes(steps(packet(sheet("f1040", "return", W2), F8843)))
 
 
 def test_the_packet_says_who_signs():
@@ -137,7 +178,7 @@ def test_the_packet_says_who_signs():
     for sheets in (JOINTLY.sheets, AMENDED_JOINTLY.sheets):
         done = steps(packet(*sheets, signers=ME, statements=[CHOICE]))
         assert [one(done, code).params["people"] for code in ("sign_by_hand", "sign_statement")] == [ME, ME]
-        assert one(done, "cannot_sign").params == {"who": "child"}
+        assert "cannot_sign" not in codes(done)
     with pytest.raises(ValueError):  # nobody is left out in silence
         steps(SINGLE.model_copy(update={"by_hand": []}))
 
@@ -177,7 +218,22 @@ def test_the_order_is_that_of_the_packet():
     added = [ByHand(code="add_form", params={"form": "4563"}),
              ByHand(code="write_words", at=[CellAt(sheet="f1040", line="1a")])]
     assert one(steps(SINGLE.model_copy(update={"by_hand": SINGLE.by_hand + added})), "stack").params["by_hand"] == [
-        {"code": "add_form", "params": {"form": "4563"}}]
+        {"code": "add_form", "params": {"form": "4563"}, "before": None}]
+
+
+def test_where_an_added_form_goes():
+    """Form 1040 instructions, p. 67: "in the order of the Attachment Sequence No."; Schedule EIC has 43, Schedule 8812 47."""
+    def order(*behind, number):
+        sheets = [each.model_copy(update={"sequence": sequence}) for each, sequence in behind]
+        entry = ByHand(code="add_form", params={"form": "EIC", "sequence": number})
+        what = packet(sheet("f1040", "return", W2), *sheets)
+        return one(steps(what.model_copy(update={"by_hand": what.by_hand + [entry]})), "stack").params["by_hand"][0]["before"]
+    dividends, child = (sheet("sched_b"), "08"), (sheet("sched_8812"), "47")
+    assert [order(dividends, child, number=n) for n in ("07", "43", "47", "55", None)] == [
+        "sched_b", "sched_8812", None, None, None]
+    # The sheets of the statement of a dual-status year are behind it.
+    statement = sheet("f1040nr", "statement", mark("Dual Status Stmt")), None
+    assert order(dividends, statement, (sheet("sched_nec"), "7B"), number="43") == "f1040nr"
 
 
 @pytest.mark.parametrize("name, words", [
@@ -197,29 +253,36 @@ def test_the_words_at_the_top(name, words):
     assert [(s.params["form"], s.params["words"]) for s in asked if s.code == "mark_top"] == words
 
 
-@pytest.mark.parametrize("name, front, if_withheld, needed", [
+W2_FORM, S1042, HELD, FREE = ("W-2", {"1": "68000", "2": "6800"}), "1042-S", ("1099-INT", {"1": "90", "4": "9"}), "1099-DIV"
+
+
+@pytest.mark.parametrize("name, papers, front", [
     # Form 1040 instructions, p. 39: W-2 always, 1099-R (and by Topic 301 any other) and 1042-S with tax withheld.
-    ("single", ["W-2 B", "W-2c B"], ["1042-S C", "1099 B"], True),
+    ("single", [W2_FORM, S1042, FREE], ["W-2 B"]),
+    ("single", [W2_FORM, ("1042-S", {"7a": "12"}), HELD], ["W-2 B", "1042-S C", "1099-INT B"]),
+    ("single", [FREE], []),
     # Form 1040-NR instructions, p. 23: "Attach a copy of Forms W-2, 1042-S ... to the front of Form 1040-NR".
-    ("nonresident", ["W-2 B", "W-2c B", "1042-S C"], ["1099 B"], True),
-    ("no wages", ["W-2 B", "W-2c B", "1042-S C"], ["1099 B"], True),
-    ("arrival", ["W-2 B", "W-2c B", "1042-S C"], ["1099 B"], True),
-    # Form 1040-X instructions, pp. 11-12: only those that support a change.
-    ("amended", ["W-2 B", "W-2c B", "1042-S C"], ["1099 B"], False),
+    ("nonresident", [W2_FORM, S1042, FREE], ["W-2 B", "1042-S C"]),
+    ("no wages", [S1042, HELD], ["1042-S C", "1099-INT B"]),
+    ("arrival", [W2_FORM, S1042], ["W-2 B", "1042-S C"]),
 ])
-def test_the_copies_that_go_to_the_front(name, front, if_withheld, needed):
-    step = one(steps(PACKETS[name]), "attach_income_forms")
-    assert [f"{f['form']} {f['copy']}" for f in step.params["front"]] == front
-    assert [f"{f['form']} {f['copy']}" for f in step.params["if_withheld"]] == if_withheld
-    assert (step.params["form"], step.params["only_changes"]) == (PACKETS[name].sheets[0].pack, name == "amended")
-    assert step.needed is needed
+def test_the_copies_that_go_to_the_front(name, papers, front):
+    step = one(steps(with_papers(PACKETS[name], *papers)), "attach_income_forms")
+    assert [f"{f['form']} {f['copy']}" for f in step.params["front"]] == front and step.needed is bool(front)
+    assert (step.params["form"], step.params["not_needed"]) == (PACKETS[name].sheets[0].pack, [])
+    assert step.params["if_any"] == [{"form": "W-2c", "copy": "B"}]
 
 
-def test_no_income_form_without_wages_or_tax():
-    interest = packet(sheet("f1040", "return", {"2b": 900}))
-    assert not one(steps(interest), "attach_income_forms").needed
-    for line in ("25a", "25b", "25c"):
-        assert one(steps(packet(sheet("f1040", "return", {"2b": 900, line: 90}))), "attach_income_forms").needed
+def test_an_amended_return_has_only_the_copies_behind_a_change():
+    """Form 1040-X instructions, pp. 11-12: a Form W-2, W-2c or 1042-S "that supports changes made on this return"."""
+    given = filed_returns.facts()
+    computed = compute_return(given)
+    for wrong, front, rest in (({"l1a": 60000, "l1z": 60000}, ["W-2"], []), ({}, [], ["W-2"])):
+        first = filed_returns.filed(**{**filed_returns.as_computed(given), **wrong})
+        what = AMENDED.model_copy(update={"facts": given, "computed": computed, "filed": first})
+        step = one(steps(what), "attach_income_forms")
+        assert [[f["form"] for f in step.params[name]] for name in ("front", "not_needed")] == [front, rest]
+        assert step.needed is bool(front)
 
 
 def test_what_stays_out_of_the_envelope():
@@ -283,6 +346,7 @@ def test_what_a_late_payment_costs():
         "since": "2026-04-15", "later": [], "disaster": True, "payment_percent": 0.5, "most_percent": 25, "days": 21}
     # A disaster is a question only while nobody has answered it.
     assert not one(steps(AMENDED, OWED, disaster=False), "amended_charges").params["disaster"]
+    assert [one(steps(AMENDED, OWED, today=date(2026, 4, day)), "amended_charges").needed for day in (15, 16)] == [False, True]
     assert "late_charges" not in codes(steps(AMENDED, OWED))
 
 
@@ -491,9 +555,13 @@ def test_the_due_date_alone_is_that_of_the_steps():
                                                              refund_claim="2029-04-17")),
 ])
 def test_the_days_of_a_first_return(name, given, expected):
+    owed = {code: day for code, day in expected.items() if code != "refund_claim"}
+    assert days(steps(PACKETS[name], OWED, **given)) == owed
+    # Who owes nothing loses nothing by being late, and has no need of Form 4868 (Form 1040 instructions, p. 86).
+    if not given.get("extended"):
+        expected.pop("extended_due", None)
     assert days(steps(PACKETS[name], **given)) == expected
-    expected = {code: day for code, day in expected.items() if code != "refund_claim"}
-    assert days(steps(PACKETS[name], OWED, **given)) == days(steps(PACKETS[name], EVEN, **given)) == expected
+    assert days(steps(PACKETS[name], EVEN, **given)) == {code: day for code, day in expected.items() if code != "refund_claim"}
 
 
 @pytest.mark.parametrize("year, due, extended_due, deductions, refund, refund_if_extended", [
@@ -531,9 +599,29 @@ def test_the_wages_of_either_part_of_a_split_year_count():
         assert days(steps(left))["return_due"] == due
 
 
+def test_a_first_year_choice_that_comes_late():
+    """Pub. 519 (2025), p. 11: "You must file Form 1040 or 1040-SR for the current year by the due date (including extensions) for
+    filing your return", else "you will be treated as a nonresident alien for all of" it."""
+    given = ARRIVAL.model_copy(update={"statements": [CHOICE]})
+
+    def late(day, what=given, **history):
+        found = [s.params for s in steps(what, today=day, **history).dates if s.code == "first_year_choice_late"]
+        return found[0] if found else None
+    april, may, december = date(2026, 4, 15), date(2026, 5, 20), date(2026, 12, 24)
+    assert late(april) is None and late(december, ARRIVAL) is None
+    assert late(may) == {"due": "2026-04-15", "sure": False}        # an extension that nobody has told of
+    assert late(may, extended=True) is None and late(date(2026, 10, 16), extended=True, disaster=False)["due"] == "2026-10-15"
+    assert late(may, extended=False, abroad=False, disaster=False) == {"due": "2026-04-15", "sure": True}
+    # What the calculator was told of Form 4868 counts too.
+    assert late(may, with_papers(given, extension="none"), abroad=False, disaster=False)["sure"]
+    assert late(may, with_papers(given, extension="$90 with Form 4868", extension_paid=90)) is None
+    # Whoever makes the choice has to be in time, refund or not: the offer of more time stands.
+    assert "extended_due" in codes(steps(given)) and "extended_due" not in codes(steps(ARRIVAL))
+
+
 def test_what_the_days_say_beside_the_date():
     done = steps(SINGLE, foreign=True)
-    asked = one(done, "extended_due").params
+    asked = one(steps(SINGLE, OWED, foreign=True), "extended_due").params
     assert [asked[name] for name in ("date", "passed", "unsure", "ask_by")] == ["2026-10-15", False, False, "2026-04-15"]
     assert one(done, "abroad_extension").params == {"date": "2026-06-15", "extended": "2026-10-15"}
     # 26 CFR 1.6081-5 and Form 4868 are more time to file, so the tax stays in reach for as much longer: IRC 6511(b)(2)(A).
@@ -548,7 +636,7 @@ def test_what_the_days_say_beside_the_date():
         due = one(done, "return_due").params
         assert ([item["why"] for item in due["later"]], due["passed"], due["unsure"]) == (left, False, True)
         assert set(codes(done.dates)) == {"return_due", "refund_claim"} | ({"abroad_extension"} if today.day == 15 else set())
-    assert [one(steps(SINGLE, extended=e), "extended_due").needed for e in (None, True)] == [False, True]
+    assert [one(steps(SINGLE, OWED, extended=e), "extended_due").needed for e in (None, True)] == [False, True]
     for what, no_wages in ((NO_WAGES, True), (NONRESIDENT, False), (ARRIVAL, False)):
         assert one(steps(what), "return_due").params["no_wages"] is no_wages
 
@@ -791,12 +879,13 @@ def test_the_same_payment(both):
 def test_the_same_papers(both):
     name, _, _, done, theirs = both
     assemble, papers = " ".join(theirs.assemble), one(done, "attach_income_forms").params
-    front, if_withheld = ({f["form"] for f in papers[k]} for k in ("front", "if_withheld"))
-    assert "W-2" in assemble and "W-2" in front and "1099" in assemble and "1099" in if_withheld
+    front = {f["form"] for f in one(steps(with_papers(PACKETS[name], W2_FORM, S1042, HELD)), "attach_income_forms").params["front"]}
+    assert "W-2" in assemble and "1099" in assemble and papers["if_any"] == [{"form": "W-2c", "copy": "B"}]
+    assert front >= {"W-2", "1099-INT"} or name in FORM_X
     # They leave it out for Form 1040-X. The rule is for every form: Pub. 1167, 6.2.6.
     assert "print_one_side" in codes(done) and ("single-sided" in assemble) == (name not in FORM_X)
     # For the statement of an arrival they do not name Form 1042-S.
-    assert ("1042-S" in assemble) == ("1042-S" in front) or name == "arrival"
+    assert ("1042-S" in assemble) == ("1042-S" in front) or name == "arrival" or name in FORM_X
     on_top, out = one(done, "stack").params["sheets"][0], one(done, "leave_out").params["what"]
     assert (on_top == "f1040x") == ("Behind the Form 1040-X put" in assemble) == (name in FORM_X)
     assert ("first_return" in out) == ("Don't attach a copy of your original return" in assemble)
@@ -810,7 +899,7 @@ def test_the_same_days_and_records(both):
     last, records, mine = " ".join(theirs.deadlines), " ".join(theirs.records), days(done)
     if name not in FORM_X:
         assert mine["return_due"] in last
-        assert "Form 4868" in last and "extended_due" in mine
+        assert "Form 4868" in last and ("extended_due" in mine) == (outcome is OWED)
     if outcome is REFUND:  # theirs is reckoned from April 15 for a June return too
         assert "2029-04-17" in last and mine["refund_claim"] == ("2029-06-15" if name == "no wages" else "2029-04-17")
     assert "at least 3 years" in records and one(done, "keep_copy").params["years"] == 3
@@ -838,7 +927,7 @@ def test_a_worked_return(id_, form, people, due, amount, last_line, tmp_path):
     assert one(done, "sign_by_hand").params == {"form": form, "page": 2, "people": people}
     assert days(done)["return_due"] == due
     assert [line for line in one(done, "mail_to").params["address"] if line != "U.S.A."][-1] == last_line
-    assert one(done, "attach_income_forms").needed
+    assert one(done, "attach_income_forms").needed is (not id_.startswith("ni02"))   # a Form 1099-DIV without tax withheld
     if amount < 0:
         assert one(done, "pay_by_check").params["amount"] == -amount
     else:
@@ -873,14 +962,14 @@ def test_an_amended_return_as_the_checkup_drafts_it():
 
 # ── the codes ────────────────────────────────────────────────────────────────
 @pytest.mark.parametrize("name, given, book, rules", [
-    ("single", {}, "Instructions for Form 1040 (2025), ",
-     "sign_by_hand cannot_sign ip_pin stack attach_income_forms leave_out refund_deposit private_delivery envelope "
+    ("single", dict(extended=True), "Instructions for Form 1040 (2025), ",
+     "sign_by_hand ip_pin stack attach_income_forms leave_out refund_deposit private_delivery envelope "
      "keep_copy follow_refund extended_due"),
     ("nonresident", {}, "Instructions for Form 1040-NR (2025), ", "sign_by_hand attach_income_forms"),
-    ("nonresident", {}, "IRS Pub. 519 (2025), ", "extended_due deductions_last_day"),
-    ("departure", {}, "IRS Pub. 519 (2025), ", "leave_unsigned paper_only extended_due deductions_last_day"),
+    ("nonresident", dict(extended=True), "IRS Pub. 519 (2025), ", "extended_due deductions_last_day"),
+    ("departure", dict(extended=True), "IRS Pub. 519 (2025), ", "leave_unsigned paper_only extended_due deductions_last_day"),
     ("amended", {}, "Instructions for Form 1040-X (Rev. December 2025), ",
-     "sign_by_hand cannot_sign updated_return_signature ip_pin stack attach_income_forms leave_out refund_by_check mail_to "
+     "sign_by_hand updated_return_signature ip_pin stack attach_income_forms leave_out refund_by_check mail_to "
      "private_delivery notice_address follow_amendment refund_claim"),
     ("amended", dict(filed_on=date(2026, 3, 1)), "Instructions for Form 1040-X (Rev. December 2025), ", "refund_claim"),
 ])
@@ -928,28 +1017,29 @@ CHECK = "IRS \u2014 Pay by check or money order: "
 ])
 def test_the_page_behind_each_step(code, outcome, given, books):
     for what, book in zip((SINGLE, NONRESIDENT, AMENDED), books, strict=True):
+        what = with_papers(what, birth_date=date(2015, 1, 1)) if code == "cannot_sign" else what
         found = [c.source for c in one(steps(what, outcome, **given), code).citations]
         assert len(found) == len(book) and all(map(str.startswith, found, book)), (what.sheets[0].key, found)
 
 
 # Steps for a case that the person may not be in, and what is good to know. What is not here has to be done.
 IF_SO = set("""cannot_sign updated_return_signature ip_pin nothing_to_pay refund_by_check cannot_pay_all no_us_bank
-    amended_charges wait_for_first_refund notice_address with_form_w7 private_delivery proof_of_mailing
+    stays_empty wait_for_first_refund notice_address with_form_w7 private_delivery proof_of_mailing
     state_return efile_possible paper_only follow_refund follow_amendment abroad_extension refund_claim_payment
     deductions_day_corrected""".split())
 
 
 def test_what_has_to_be_done_and_what_only_in_some_cases():
-    interest, seen = packet(sheet("f1040", "return", {"2b": 900})), set()
+    papers, seen = with_papers(SINGLE, W2_FORM), set()
     paid = TaxPayment(kind="after_filing", amount=9, paid_on=date(2028, 9, 1))
     for what, outcome, place, online, extended in product(
-            [*PACKETS.values(), interest, corrected("1040", AMENDED_NR.sheets)], (REFUND, OWED, EVEN),
+            [*PACKETS.values(), papers, corrected("1040", AMENDED_NR.sheets)], (REFUND, OWED, EVEN),
             (dict(state="NY"), dict(state="PR"), dict(state=None, foreign=True)), (True, False), (True, False, None)):
         for step in every(steps(what, outcome, paid_online=online, extended=extended, today=date(2028, 12, 1),
                                 filed_on=date(2026, 8, 3), payments=[paid], **place)):
             needed = {"pay_online": online, "extended_due": extended is True, "late_charges": True,
                       "look_up_address": step.params.get("why") != "territory",
-                      "attach_income_forms": what.goal == "file" and what is not interest}
+                      "attach_income_forms": what is papers}
             assert step.needed is needed.get(step.code, step.code not in IF_SO), (step.code, step.params, what.sheets[0].key)
             seen.add(step.code)
     assert seen | {"abroad_extension"} >= IF_SO and not one(steps(SINGLE, foreign=True), "abroad_extension").needed
@@ -959,18 +1049,22 @@ def corrected(form, sheets):
     return AMENDED_NR.model_copy(update={"sheets": sheets, "filed": FiledReturn(ok=True, form=form, year=2025)})
 
 
-def estimate(*papers, form="f1040", cells=W2, drafts=("f1040",), status="single"):
-    """The return of 2026 with these papers, each a kind and who sends it."""
+def estimate(*papers, form="f1040", cells=W2, drafts=("f1040",), status="single", penalty=True):
+    """The return of 2026 with these papers, each a kind and who sends it. ``penalty``: the calculator sees one that could come."""
     facts = ReturnFacts(year=2026, form={"f1040": "1040", "f1040nr": "1040-NR"}[form], filing_status=status,
                         residency=Residency(status="resident" if form == "f1040" else "nonresident"), documents=[
-                            FactDocument(id=f"d{i}", kind=paper.split()[0], payer=paper.partition(" ")[2])
+                            FactDocument(id=f"d{i}", kind=paper.split()[0].replace("paystub", "W-2"), payer=paper.partition(" ")[2],
+                                         projected={"1": []} if paper.startswith("paystub") else {})
                             for i, paper in enumerate(papers)])
     return Packet(goal="estimate", year=2026, sheets=[sheet(form, "return", cells)], facts=facts,
-                  notes=[Note(code="drafts_used", params={"forms": list(drafts)})] if drafts else [])
+                  notes=[*([Note(code="drafts_used", params={"forms": list(drafts)})] if drafts else []),
+                         *([Note(code="underpayment_penalty_not_figured")] if penalty else [])])
 
 
 def everything():
-    yield steps(estimate("W-2"), Outcome(kind="owed", amount=1000))
+    yield steps(estimate("paystub"), Outcome(kind="owed", amount=1000))
+    yield steps(with_papers(SINGLE.model_copy(update={"by_hand": [
+        *SINGLE.by_hand, ByHand(code="write_words", at=[CellAt(sheet="f1040", line="1a")])]}), birth_date=date(2015, 1, 1)))
     yield steps(corrected("1040", AMENDED_NR.sheets))
     yield steps(SINGLE, stamp=["check_failed", "not_checked", "question_open", "by_hand_open"])
     more = [SINGLE.model_copy(update={"goal": goal}) for goal in ("compare", "estimate")]
@@ -1018,28 +1112,23 @@ def test_a_packet_that_is_not_to_be_filed():
 def test_the_estimate_of_a_year_that_nobody_can_file_yet():
     """No signature, envelope or payment, but what comes next: the papers of the year, the final forms, a new look at all of
     it, and the day the return is due."""
-    done = steps(estimate("W-2 Example College", "W-2 Example Broker", "1099-B Example Broker", "1099-DIV Example Broker",
-                          "1042-S Example College", "1099-INT Example Bank", "1099-MISC Example Press", "1098-T",
-                          drafts=("f1040", "sched_a")), OWED, stamp=["estimate"], today=date(2026, 12, 24))
+    done = steps(estimate("W-2 Example College", "paystub Example Lab", "1099-INT Example Bank", drafts=("f1040", "sched_a"), penalty=False), OWED, stamp=["estimate"], today=date(2026, 12, 24))
     assert codes(done.mail) == ["not_for_filing", "wait_for_documents", "wait_for_final_forms", "look_again"]
     assert codes(done) == [*codes(done.mail), "return_due"] and all(step.needed for step in every(done))
     assert one(done, "not_for_filing").params == {"goal": "estimate"}
-    # "By February 1, 2027": General Instructions for Forms W-2 and W-3 (2026), p. 7. "By March 15 of the following calendar
-    # year": i1042s (2026) p. 3. February 15 for a Form 1099-B and "statements furnished as part of a consolidated reporting
-    # statement", January 31 for the others: Pub. 1099 (2026) pp. 2 and 29-32. In 2027 the one is Washington's Birthday and the
-    # other a Sunday, so the next business day counts.
-    assert {each["form"]: each["by"] for each in one(done, "wait_for_documents").params["documents"]} == {
-        "W-2": "2027-02-01", "1042-S": "2027-03-15", "1099-B": "2027-02-16", "1099-DIV": "2027-02-16",
-        "1099-INT": "2027-02-01", "1099-MISC": "2027-02-01", "1098-T": "2027-02-01"}
+    # Only for the job that a pay stub stands in for. "By February 1, 2027": General Instructions for Forms W-2 and W-3 (2026),
+    # p. 7.
+    assert one(done, "wait_for_documents").params["documents"] == [
+        {"form": "W-2", "payer": "Example Lab", "by": "2027-02-01", "passed": False}]
     assert one(done, "wait_for_final_forms").params == {"forms": ["f1040", "sched_a"]}
     due = one(done, "return_due").params
     assert (due["date"], due["passed"], due["unsure"], due["no_wages"]) == ("2027-04-15", False, False, False)
 
     for day, passed in ((1, False), (2, True)):
-        later = one(steps(estimate("W-2"), today=date(2027, 2, day)), "wait_for_documents").params["documents"]
-        assert later == [{"form": "W-2", "by": "2027-02-01", "passed": passed}]
-    # Nothing on paper, and every form final. A nonresident without wages has until June (i1040nr (2026) p. 8).
-    done = steps(estimate(form="f1040nr", cells={"25g": 600}, drafts=()))
+        later = one(steps(estimate("paystub A"), today=date(2027, 2, day)), "wait_for_documents").params["documents"]
+        assert later == [{"form": "W-2", "payer": "A", "by": "2027-02-01", "passed": passed}]
+    # Every paper entered, and every form final. A nonresident without wages has until June (i1040nr (2026) p. 8).
+    done = steps(estimate("1042-S", form="f1040nr", cells={"25g": 600}, drafts=()))
     assert codes(done) == ["not_for_filing", "look_again", "return_due"]
     due = one(done, "return_due").params
     assert (due["date"], due["passed"], due["unsure"], due["no_wages"]) == ("2027-06-15", False, False, True)
@@ -1052,7 +1141,7 @@ def test_a_last_payment_for_the_year_while_it_still_counts():
     status for 2026 is married filing separately", 110%. P. 4, Payment Due Dates: "4th payment ... Jan. 15, 2027", a Friday.
     Form 1040-ES (NR) (2026) says the same on pp. 1 and 3, and without wages "1/4 is due by January 15, 2027"."""
     much, day = Outcome(kind="owed", amount=1876), date(2026, 12, 24)
-    done = steps(estimate("W-2"), much, stamp=["estimate"], today=day)
+    done = steps(estimate("paystub A"), much, stamp=["estimate"], today=day)
     assert codes(done.mail) == ["not_for_filing", "pay_estimated_tax", "wait_for_documents", "wait_for_final_forms", "look_again"]
     offer = one(done, "pay_estimated_tax")
     assert not offer.needed and offer.params == {
@@ -1071,17 +1160,11 @@ def test_a_last_payment_for_the_year_while_it_still_counts():
 
     def offered(outcome, on=day):
         return "pay_estimated_tax" in codes(steps(estimate("W-2"), outcome, today=on))
-    assert offered(Outcome(kind="owed", amount=1000)) and not offered(Outcome(kind="owed", amount=999))
+    assert module.pay_ahead_by(estimate("W-2", penalty=False), much, day) is None   # compute/shared.py has the rule
     assert not offered(Outcome(kind="refund", amount=1876)) and not offered(EVEN)
     assert offered(much, date(2027, 1, 15)) and not offered(much, date(2027, 1, 16))
     assert module.pay_ahead_by(estimate("W-2"), much, day) == date(2027, 1, 15)
     assert module.pay_ahead_by(estimate("W-2"), EVEN, day) is None
-
-
-def test_every_paper_that_a_figure_can_rest_on_has_a_day():
-    """The others change nothing: Forms 1095-B and 1095-C, and a pay stub, which comes here as the Form W-2 it stands for."""
-    kinds = {kind: boxes for scope in engine.scopes() for kind, boxes in scope.documents.items() if boxes is not engine.ANY_BOX}
-    assert module._COMES.keys() == kinds.keys()
 
 
 @pytest.mark.parametrize("name", PACKETS)

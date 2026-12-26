@@ -1,14 +1,15 @@
 import { CircleAlert } from "lucide-react";
 import { useRef, useState, type ComponentProps, type FormEvent } from "react";
 import { ErrorNote, useAfterDraw } from "@/components/common";
-import { Checkbox, Choices, Field, Input, MoneyInput, More, Problem } from "@/components/fields";
+import { Checkbox, Choices, DateInput, Field, Input, MoneyInput, More, Problem } from "@/components/fields";
 import { SaveBar } from "@/components/save-bar";
 import { keyOr, useI18n } from "@/i18n";
 import { printedName } from "@/i18n/zh/printed";
 import { ApiError, type BoxSpec, type DocumentInput, type DocumentKind, type Note, type Owner, type TaxDocument } from "@/lib/api";
+import { readDay } from "@/lib/days";
 import type { FormDraft } from "@/lib/document-drafts";
 import { printMoney, readMoney } from "@/lib/money";
-import { boxNumber, isCodeAmount, layout, payerBox, splitCodeAmount, splitLabel } from "@/lib/paper";
+import { boxNumber, isCodeAmount, isDayBox, layout, payerBox, splitCodeAmount, splitLabel } from "@/lib/paper";
 import { noteText } from "@/lib/text";
 import { cn } from "@/lib/utils";
 
@@ -23,7 +24,9 @@ export function draftFrom(kind: DocumentKind, document?: TaxDocument, married = 
           ? printMoney(value)
           : isCodeAmount(kind.kind, key)
             ? printCode(value)
-            : value,
+            : isDayBox(kind.kind, key)
+              ? readDay(value) || value
+              : value,
     ]),
   );
   const named = payerBox(kind.boxes);
@@ -38,10 +41,11 @@ function printCode(text: string): string {
 
 const boxId = (key: string) => `box-${key}`;
 
+type Bad = "money" | "code_amount" | "day" | "owner";
 /** What the server takes, or the boxes that cannot be read as they are typed. */
-function read(kind: DocumentKind, draft: FormDraft): { input: DocumentInput; bad: Record<string, "money" | "code_amount" | "owner"> } {
+function read(kind: DocumentKind, draft: FormDraft): { input: DocumentInput; bad: Record<string, Bad> } {
   const boxes: DocumentInput["boxes"] = {};
-  const bad: Record<string, "money" | "code_amount" | "owner"> = {};
+  const bad: Record<string, Bad> = {};
   for (const { key, type } of kind.boxes) {
     const value = draft.boxes[key];
     if (typeof value === "boolean") {
@@ -58,6 +62,9 @@ function read(kind: DocumentKind, draft: FormDraft): { input: DocumentInput; bad
       const read = readMoney(amount);
       if (code === "" || read === undefined) bad[key] = "code_amount";
       else boxes[key] = read === "" ? code.toUpperCase() : `${code.toUpperCase()} ${read}`;
+    } else if (isDayBox(kind.kind, key)) {
+      if (readDay(value)) boxes[key] = readDay(value);
+      else bad[key] = "day";
     } else boxes[key] = value.trim();
   }
   const payer = draft.payer.trim();
@@ -148,7 +155,8 @@ export function DocumentForm({
 
   const boxProblem = (box: BoxSpec): string | undefined => {
     const wrong = bad[box.key];
-    if (wrong && (tried || touched[box.key])) return t(wrong === "money" ? "doc.bad_money" : "doc.bad_code_amount");
+    // What was saved as no day shows as an empty field.
+    if (wrong && wrong !== "owner" && (tried || touched[box.key] || (clean && wrong === "day"))) return t(`doc.bad_${wrong}`);
     const server = refused.find((p) => p.params.box === box.key);
     return server && noteText(t, server, locale);
   };
@@ -278,7 +286,7 @@ export function DocumentForm({
                 onChange={(value) => setBox(box.key, value)}
                 onBlur={() => setTouched((before) => ({ ...before, [box.key]: true }))}
                 problem={boxProblem(box)}
-                checks={checks.filter((check) => (check.boxes[0] ?? "") === box.key)}
+                checks={checks.filter((check) => (check.boxes[0] ?? "") === box.key && !(box.key in bad))}
                 missing={clean && document.missing.includes(box.key)}
               />
             ))}
@@ -325,12 +333,13 @@ function boxName(box: BoxSpec, language: string): { main: string; printed?: stri
   return chinese ? { main: chinese, printed } : { main: printed };
 }
 
-function CheckNote({ check }: { check: TaxDocument["checks"][number] }) {
+/** `day`: on a date field the one thing that can be odd is the year. */
+function CheckNote({ check, day = false }: { check: TaxDocument["checks"][number]; day?: boolean }) {
   const { t, locale } = useI18n();
   return (
     <p className="mt-2 flex gap-2 rounded-lg bg-accent-soft px-3 py-2 text-small">
       <CircleAlert aria-hidden="true" className="mt-0.5 size-4 shrink-0 text-accent" />
-      <span>{noteText(t, check, locale, "check")}</span>
+      <span>{day ? t("doc.other_year") : noteText(t, check, locale, "check")}</span>
     </p>
   );
 }
@@ -408,7 +417,7 @@ function Box({
             </p>
           )}
           {checks.map((check) => (
-            <CheckNote key={check.code} check={check} />
+            <CheckNote key={check.code} check={check} day={isDayBox(kind, box.key)} />
           ))}
         </div>
       )}
@@ -439,6 +448,8 @@ function Box({
           <CodeAmount id={id} shared={shared} text={text} onChange={onChange} name={`${number ?? ""} ${main}`} />
         ) : box.type === "money" ? (
           <MoneyInput {...shared} value={text} onValue={onChange} />
+        ) : isDayBox(kind, box.key) ? (
+          <DateInput {...shared} value={text} onValue={onChange} className="max-w-48" />
         ) : (
           <Input
             {...shared}

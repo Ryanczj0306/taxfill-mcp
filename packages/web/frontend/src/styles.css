@@ -1,5 +1,8 @@
 @import "tailwindcss";
 
+/* A phone held sideways, or a window at 200%: components/forms/reader.tsx has the same height. */
+@custom-variant low (@media (max-height: 32rem));
+
 /* Colours are pairs (light, dark). One accent; red only for deleting and failures. */
 :root {
   color-scheme: light dark;

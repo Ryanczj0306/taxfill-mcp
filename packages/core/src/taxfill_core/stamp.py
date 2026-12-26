@@ -140,7 +140,8 @@ def _cost(table, width: int, height: int, cell: tuple[int, int, int, int]) -> in
     return table[r1][c1] - table[r0][c1] - table[r1][c0] + table[r0][c0]
 
 
-def _place(pdfium_page, visible, obstacles, text: str, *, page_no: int, what: str) -> tuple[float, float, float]:
+def _place(pdfium_page, visible, obstacles, text: str, *, page_no: int, what: str,
+           margin: float = STAMP_EDGE_MARGIN) -> tuple[float, float, float]:
     """(x, baseline y, size) for the stamp on one page: clear of every obstacle, least ink, largest size, topmost."""
     from taxfill_core.overlay import text_width  # noqa: PLC0415 — the overlay's Helvetica metrics
 
@@ -151,11 +152,11 @@ def _place(pdfium_page, visible, obstacles, text: str, *, page_no: int, what: st
     for size in STAMP_SIZES:
         w = text_width(text, size)
         ascent, descent = _ASCENT * size, _DESCENT * size
-        y = top - STAMP_EDGE_MARGIN - ascent
+        y = top - margin - ascent
         step_y = 1.0 / _PLACE_SCALE
-        while y - descent >= bottom + STAMP_EDGE_MARGIN:
-            x = left + STAMP_EDGE_MARGIN
-            while x + w <= right - STAMP_EDGE_MARGIN:
+        while y - descent >= bottom + margin:
+            x = left + margin
+            while x + w <= right - margin:
                 cell = _device_rect(box, rotation, _PLACE_SCALE,
                                     (x - _PAD, y - descent - _PAD, x + w + _PAD, y + ascent + _PAD))
                 ink = _cost(table, width, height, cell)
@@ -184,13 +185,14 @@ def _place(pdfium_page, visible, obstacles, text: str, *, page_no: int, what: st
 
 def draw_stamp(writer, blank_pdf: str | Path, text: str, *,
                extra_obstacles: Sequence[Sequence[tuple[float, float, float, float]]] | None = None,
-               what: str = "the form") -> list[dict]:
+               what: str = "the form", margin: float = STAMP_EDGE_MARGIN) -> list[dict]:
     """Draw ``text`` into every page's content stream of ``writer`` (pages aligned with ``blank_pdf``'s).
 
     The place is chosen per page on a render of ``blank_pdf`` (module doc), clear of the writer page's drawable
     annotations as they stand now (call it after the fill's flag pass, so a viewer guard the fill hid does not count)
-    and of ``extra_obstacles[page_index]``. Returns ``[{"page", "rect", "size"}]`` (rect in user space). Raises
-    :class:`StampRefused` when a page has no room; nothing is drawn then on any page.
+    and of ``extra_obstacles[page_index]``, and ``margin`` points from the page's edge. Returns
+    ``[{"page", "rect", "size"}]`` (rect in user space). Raises :class:`StampRefused` when a page has no room; nothing is
+    drawn then on any page.
     """
     import pypdfium2 as pdfium  # noqa: PLC0415
 
@@ -209,7 +211,8 @@ def draw_stamp(writer, blank_pdf: str | Path, text: str, *,
             visible = (max(vx0, float(mb.left)), max(vy0, float(mb.bottom)),
                        min(vx1, float(mb.right)), min(vy1, float(mb.top)))
             obstacles = _obstacles(page) + list((extra_obstacles or [])[index] if extra_obstacles else [])
-            placements.append(_place(doc[index], visible, obstacles, text, page_no=index + 1, what=what))
+            placements.append(_place(doc[index], visible, obstacles, text, page_no=index + 1, what=what,
+                                     margin=margin))
     finally:
         doc.close()
     out = []

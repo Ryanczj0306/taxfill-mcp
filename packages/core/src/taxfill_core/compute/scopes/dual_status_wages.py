@@ -43,7 +43,7 @@ from taxfill_core.compute.models import ComputedReturn, FactDocument, Note, Outc
 from taxfill_core.compute.questions import Question
 from taxfill_core.compute.shared import PAYMENTS, boxes, check_words, entered
 from taxfill_core.compute.sheet import Sheet, answer, box, line
-from taxfill_core.dual_status import DualStatusYear, work_dual_status
+from taxfill_core.dual_status import BY_PERIOD, NO_STANDARD_DEDUCTION, DualStatusYear, work_dual_status
 from taxfill_core.first_year_choice import FirstYearChoiceResult, first_year_choice
 from taxfill_core.schedule_a import salt_limit
 
@@ -294,7 +294,7 @@ def _resident_income(facts: ReturnFacts) -> Work:
     return w
 
 
-def _name_the_split(s: Sheet, facts: ReturnFacts, cited: list[Any]) -> None:
+def _name_the_split(s: Sheet, facts: ReturnFacts) -> None:
     """A line with a part of a document's income names the documents and the answer that divides them."""
     found = _received(facts)
     for question, form, name, row in ((INTEREST, R, "2b", "interest_1.amount"), (DIVIDENDS, R, "3b", "dividend_1.amount"),
@@ -310,7 +310,7 @@ def _name_the_split(s: Sheet, facts: ReturnFacts, cited: list[Any]) -> None:
         for name in names:
             if name in s.forms.get(form, {}):
                 also = s.forms[form][name].source.citations
-                s.put(form, name, s.amount(form, name), "answer", "period_share", inputs, [*also, *cited])
+                s.put(form, name, s.amount(form, name), "answer", "period_share", inputs, [*also, BY_PERIOD])
 
 
 def _choice(c: Check) -> bool | None:
@@ -413,7 +413,6 @@ def _work(facts: ReturnFacts) -> DualStatusYear:
 def _compute(facts: ReturnFacts) -> ComputedReturn:
     done, resident, documents = _work(facts), _resident_income(facts), _w2s(facts)
     s, state, found = resident.s, _state_boxes(facts), _received(facts)
-    cited = done.citations
     entries: dict[str, dict[str, str]] = {}
     notes = [Note(code="dual_status_paper_only"), *shared.no_state_tax_notes(documents)]
 
@@ -432,13 +431,13 @@ def _compute(facts: ReturnFacts) -> ComputedReturn:
         s.tick(R, "27c")
     if state:
         _schedules_a(resident, facts, done)
-    s.derive(R, "14")
+    _deductions(s, R)
     s.derive(R, "15")
     deductions.income_tax(resident, investments.Sales(None, 0))
     s.derive(R, "22")
     nonresident.schedule_nec(s, _nonresident_part(facts), entries, notes)
     if s.amount(NR, "23a"):
-        s.put("sched_2", "nec", s.amount("sched_nec", "15"), "calculation", "copy", [line("sched_nec", "15")], cited)
+        s.put("sched_2", "nec", s.amount("sched_nec", "15"), "calculation", "copy", [line("sched_nec", "15")], [s.face("sched_2", "nec")])
         for name in ("other_additional", "21"):
             s.derive("sched_2", name)
         s.copy(R, "23", "sched_2", "21")
@@ -460,21 +459,23 @@ def _compute(facts: ReturnFacts) -> ComputedReturn:
     for name, amount, question in (("1a", period.taxable_wages, WAGES), ("deduction", period.itemized_deductions, STATE),
                                    ("25a", period.withholding, WITHHELD)):
         if amount or name == "1a":
-            s.put(NR, name, amount, "answer", "period_share", [answer(f"{ME}.{question}")], cited)
+            s.put(NR, name, amount, "answer", "period_share", [answer(f"{ME}.{question}")], [BY_PERIOD])
     if calc.irs_round(before):
         read = [box(*key) for key in boxes(_1099s(facts), "4")]
         s.put(NR, "25b", calc.irs_round(before), "answer", "period_share",
               [*read, *(answer(f"{ME}.{q}") for q in (INTEREST, DIVIDENDS, WITHHELD_1099) if _says(facts, q) is not None)],
-              cited)
-    for name in ("1z", "9", "11a", "11b", "14", "15"):
+              [BY_PERIOD])
+    for name in ("1z", "9", "11a", "11b"):
         s.derive(NR, name)
+    _deductions(s, NR)
+    s.derive(NR, "15")
     if s.amount(NR, "23a"):
         for name in ("23d", "total_tax", "tax_with_land_sale"):
             if s.prints(NR, name):
                 s.derive(NR, name)
     if period.withholding or s.amount(NR, "25b"):
         s.derive(NR, "25d")
-    _name_the_split(s, facts, cited)
+    _name_the_split(s, facts)
 
     for form, values in ((R, done.return_values), (NR, done.statement_values)):
         amounts = {}
@@ -505,30 +506,35 @@ def _compute(facts: ReturnFacts) -> ComputedReturn:
     notes += nonresident.school_notes(facts)
     if _by_choice(facts):
         notes.append(Note(code="first_year_choice_statement_needed"))
-    if s.amount(R, "37") >= law(facts.year).tax.estimated_tax_safe_harbor.underpayment_de_minimis:
-        notes.append(Note(code="underpayment_penalty_not_figured"))
+    refund, owed = s.amount(R, "34"), s.amount(R, "37")
+    outcome = Outcome(kind="refund" if refund else "owed" if owed else "even", amount=refund or owed)
+    notes += shared.underpayment_notes(s, R, outcome)
     records = ((facts.residency.result or {}).get("exempt_years") or {}).get("records") or ()
     if any(r["year"] == facts.year and r["exempt"] for r in records):
         notes.append(Note(code="form_8843_goes_with_it"))
     offered = nonresident.offer(facts)
     if offered is not None:
         notes.append(Note(code="treaty_not_checked" if offered == "unread" else "treaty_exemption_not_claimed"))
-    refund, owed = s.amount(R, "34"), s.amount(R, "37")
     return ComputedReturn(
         year=facts.year, form="1040", filing_status=facts.filing_status, scope_id=SCOPE.id, forms=s.forms, boxes=s.boxes,
-        entries=entries, not_due=s.not_due, notes=notes,
-        outcome=Outcome(kind="refund" if refund else "owed" if owed else "even", amount=refund or owed))
+        entries=entries, not_due=s.not_due, notes=notes, outcome=outcome)
+
+
+def _deductions(s: Sheet, form: str) -> None:
+    """Line 14. With nothing above it, it is 0 by a rule and no sum: such a year has no standard deduction."""
+    if not s.derive(form, "14"):
+        s.put(form, "14", 0, "law", "no_standard_deduction", (), [NO_STANDARD_DEDUCTION])
 
 
 def _schedules_a(resident: Work, facts: ReturnFacts, done: DualStatusYear) -> None:
     """State tax of each part on that part's own Schedule A, and both on Form 1040 line 12e. Schedule A (Form 1040) prints
     that its total goes there; in a dual-status year the deduction of the statement is added to it."""
-    s, cited, (first, second) = resident.s, done.citations, _itemized(facts)
+    s, (first, second) = resident.s, _itemized(facts)
     read = [*(box(*key) for key in _state_boxes(facts)), answer(f"{ME}.{STATE}")]
     if second:
-        s.put("sched_a", "5a", second, "answer", "period_share", read, cited)
+        s.put("sched_a", "5a", second, "answer", "period_share", read, [s.face("sched_a", "5a"), BY_PERIOD])
         s.derive("sched_a", "5d")
-        s.put("sched_a", "5e", second, "law", "smaller_of", [line("sched_a", "5d"), line(R, "11b")], cited)  # _check_figures
+        s.put("sched_a", "5e", second, "law", "smaller_of", [line("sched_a", "5d"), line(R, "11b")], [s.face("sched_a", "5e")])  # _check_figures
         s.derive("sched_a", "7")
         if s.prints("sched_a", "18.not_limited"):  # from 2026 on the total has a question before it: ``_check_figures``
             s.put("sched_a", "total", second, "calculation", "copy", [line("sched_a", "7")])
@@ -536,11 +542,11 @@ def _schedules_a(resident: Work, facts: ReturnFacts, done: DualStatusYear) -> No
         else:
             s.derive("sched_a", "total")
     if first:
-        s.put("sched_a_nr", "1a", first, "answer", "period_share", read, cited)
+        s.put("sched_a_nr", "1a", first, "answer", "period_share", read, [s.face("sched_a_nr", "1a"), BY_PERIOD])
         nonresident.state_tax_within_limit(s, facts.filing_status, done.nonresident.taxable_wages)
         nonresident.total_itemized(s, facts.filing_status, done.nonresident.taxable_wages)
     s.put(R, "12e", first + second, "calculation", "add",
-          [*([line("sched_a", "total")] if second else []), *([line("sched_a_nr", "total")] if first else [])], cited)
+          [*([line("sched_a", "total")] if second else []), *([line("sched_a_nr", "total")] if first else [])], [NO_STANDARD_DEDUCTION])
 
 
 SCOPE = Scope(

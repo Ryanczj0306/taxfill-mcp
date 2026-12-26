@@ -103,9 +103,9 @@ mocked("whoever has typed something is asked before the page is left, and nothin
   await expect(page.getByRole("heading", { name: t("export.done.title_draft") })).toBeFocused();
   expect(fake.sent[0]!.personal).toEqual({ people: { taxpayer: { tax_id: "999-88-4586" } } });
   expect(await traces()).not.toContain("4586");
-  await page.getByRole("link", { name: t("export.done.steps") }).click();
-  await expect(h1(page)).toHaveText(t("steps.title"));
-  await page.locator("main").getByRole("link", { name: t("nav.export"), exact: true }).click();
+  await page.locator("main").getByRole("link", { name: t("nav.forms"), exact: true }).click();
+  await expect(h1(page)).toHaveText(t("nav.forms"));
+  await page.goBack();
   await expect(taxId).toHaveValue("");
 
   // Something new: the browser asks before the tab is closed.
@@ -119,7 +119,7 @@ mocked("whoever has typed something is asked before the page is left, and nothin
   // And away without it.
   await page.locator("main").getByRole("link", { name: t("nav.forms"), exact: true }).click();
   await dialog.getByRole("button", { name: t("export.leave.go") }).click();
-  await expect(page).toHaveURL(/\/forms\?goal=file$/);
+  await expect(page).toHaveURL(/\/forms$/);
   expect(problems).toEqual([]);
   await mock.stop();
 });

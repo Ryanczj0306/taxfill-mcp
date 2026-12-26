@@ -4,6 +4,7 @@ import axe from "axe-core";
 import { beforeEach, expect, test, vi } from "vitest";
 import { App } from "../src/app";
 import { stepsOf } from "../src/components/calculation/steps";
+import { makeWords } from "../src/components/checkup/words";
 import { translate, type MessageKey, type Params } from "../src/i18n";
 import type { Language, ReturnKind } from "../src/lib/api";
 import type { PaperQuestion } from "../src/lib/forms";
@@ -18,6 +19,7 @@ let fake: FakeReturn;
 let kind: ReturnKind;
 let goal: "file" | "estimate";
 let asked: string[];
+let exported: string | null;
 let sent: Record<string, unknown>[];
 const say = (key: MessageKey, params?: Params) => translate(language, key, params);
 
@@ -28,6 +30,7 @@ beforeEach(() => {
   kind = "new";
   goal = "file";
   asked = [];
+  exported = null;
   sent = [];
   vi.stubGlobal("fetch", async (path: string, init: RequestInit) => {
     const body = init.body ? JSON.parse(init.body as string) : undefined;
@@ -36,7 +39,7 @@ beforeEach(() => {
     const plain: Record<string, unknown> = {
       "/api/app": { version: "0", workspace: "~/w", years: [{ year: 2025, status: "filing", checkup: true, goal }] },
       "/api/settings": { language },
-      "/api/returns": [{ id: "r_1", year: 2025, return_id: "default", kind, stage: "empty", documents: 1, updated: null }],
+      "/api/returns": [{ id: "r_1", year: 2025, return_id: "default", kind, stage: "empty", exported, documents: 1, updated: null }],
     };
     if (path in plain) return new Response(JSON.stringify(plain[path]));
     const reply = fake.handle(init.method!, path.replace("/api/returns/r_1", ""), body) ?? { status: 404, body: { error: { code: "not_found", params: {} } } };
@@ -114,7 +117,7 @@ test("without figures the page names what is missing, with the way to it, and wh
   const headings = async () => (await screen.findAllByRole("heading", { level: 2 })).map((h) => h.textContent);
   await screen.findByRole("heading", { name: say("results.not_covered.title") });
   expect(await headings()).toEqual([say("results.not_covered.title"), say("calc.open.also")]);
-  expect(screen.getByText(say("calc.outside.help"))).toBeVisible();
+  expect(screen.getByRole("region", { name: say("results.not_covered.title") })).toHaveTextContent(say("calc.outside.help"));
   expect(screen.queryByRole("link", { name: say("calc.open.start") })).toBeNull();
   // A tick can be a slip: from what TaxFill cannot work out to the list that has it.
   for (const [item, list] of [["self_employment", "other_items"], ["charity", "itemized_amounts"]] as const) {
@@ -122,7 +125,7 @@ test("without figures the page names what is missing, with the way to it, and wh
     act(() => void (window.location.hash = "/"));
     await screen.findByRole("heading", { level: 1, name: say("home.title") });
     act(() => void (window.location.hash = "/returns/r_1/calculation"));
-    const way = await screen.findByRole("link", { name: say("questions.place.named", { question: say(`q.${list}.name`) }) });
+    const way = await screen.findByRole("link", { name: say("questions.place.named", { question: say(`q.${list}.prompt`, { year: 2025 }) }) });
     expect(way).toHaveAttribute("href", `#/returns/r_1/questions/taxpayer.${list}?back=calculation`);
   }
 });
@@ -139,8 +142,14 @@ test("the overview of a new return leads from the figures to the forms to the pa
     rest === "/return-questions" ? { status: 200, body: { revision: "r", year: 2025, questions: [], documents: [], problems: [], elsewhere: [] } } : handle(method, rest, body))(fake.handle.bind(fake));
   for (const q of fake.interview().questions) if (q.state === "open") fake.answers.set(`${q.person}.${q.id}`, { state: "unknown", value: null });
   const { items } = fake.paper.forms.progress;
-  for (const [checked, key] of [[0, "return.next.calculation.title"], [1, "return.next.forms.title"], [items, "return.next.export.title"]] as const) {
-    fake.paper.forms.progress.checked = checked;
+  for (const [checked, key, changed, when] of [
+    [0, "return.next.calculation.title", 0, null], [1, "return.next.forms.title", 0, null], [items, "return.next.export.title", 0, null],
+    // Once the file to sign is there the way goes on to signing and mailing, and back when something changed since.
+    [items, "return.next.mail.title", 0, "2026-04-01T10:00:00Z"], [items - 2, "return.next.changed.title", 2, "2026-04-01T10:00:00Z"],
+  ] as const) {
+    Object.assign(fake.paper.forms.progress, { checked, changed });
+    fake.paper.forms.stamp = checked === items ? [] : ["unchecked"] as never;
+    exported = when;
     window.history.replaceState(null, "", "/#/returns/r_1");
     const page = render(<App opening={openSession()} />);
     expect(await screen.findByRole("heading", { level: 2, name: say(key) })).toBeVisible();
@@ -149,6 +158,38 @@ test("the overview of a new return leads from the figures to the forms to the pa
     );
     page.unmount();
   }
+});
+
+test("what TaxFill does not work out is the first thing the overview says", async () => {
+  for (const q of fake.interview().questions) if (q.state === "open") fake.answers.set(`${q.person}.${q.id}`, { state: "unknown", value: null });
+  fake.paper.figures = structuredClone(PAPER.calculation_without_figures);
+  fake.paper.figures.problems = [{ kind: "out_of_scope", code: "item_not_covered", params: { item: "self_employment" } } as never];
+  window.history.replaceState(null, "", "/#/returns/r_1");
+  render(<App opening={openSession()} />);
+  expect(await screen.findByRole("heading", { level: 2, name: say("return.next.outside.title") })).toBeVisible();
+});
+
+test("a pay stub says which pay days are added", () => {
+  const words = (locale: Language) => makeWords((key, params) => translate(locale, key, params), locale, { id: "r_1", year: 2026, documents: [{ id: "a", kind: "paystub", payer: "Example LLC" } as never], back: "calculation" });
+  const note = { code: "projected_from_paystub", params: { documents: ["a"], pay_days: { a: ["2026-12-15", "2026-12-31"] } } };
+  expect(words("en").packetNote(note)).toMatch(/Pay days still to come: 2 \(.*15.*31.*\)\.$/);
+  expect(words("zh").packetNote({ ...note, code: "newer_paystub_exists" })).toMatch(/那以后有 2 个发薪日（.*）。$/);
+});
+
+test("the income a treaty leaves untaxed has a sentence beside the income, also when all steps are 0", async () => {
+  fake.paper.figures = structuredClone(PAPER.calculation_nonresident);
+  const lines = fake.paper.figures.computed!.forms.f1040nr!;
+  const at = lines.find((l) => l.line === "1k");
+  if (at) at.amount = "5000";
+  else lines.push({ ...structuredClone(lines[0]!), line: "1k", amount: "5000" });
+  const page = await open("/calculation", "nav.calculation");
+  expect(await screen.findByText(say("calc.step.income.exempt", { amount: "$5,000" }))).toBeVisible();
+  page.unmount();
+  // A student with nothing but an exempt scholarship has no line 9, and so no step for the income.
+  fake.paper.figures.computed!.forms = { f1040nr: lines.filter((l) => ["1k", "24c", "33"].includes(l.line)) };
+  await open("/calculation", "nav.calculation");
+  expect(await screen.findByText(say("calc.step.income.exempt", { amount: "$5,000" }))).toBeVisible();
+  expect(screen.queryByText(say("calc.step.income"))).toBeNull();
 });
 
 // ── the paper's questions ────────────────────────────────────────────────────
@@ -195,6 +236,30 @@ test("an answer that does not go with the others stays in its field, with the re
   await waitFor(() => expect(region.textContent).toContain(say("pq.days_excluded.unfit").split("{")[0]!));
   expect(box).toHaveValue("3");
   expect(JSON.stringify(sent)).toContain('"value":3');
+});
+
+test("Chinese letters are refused at their own field, and the hint says English beforehand", async () => {
+  const names = ["name", "address", "phone"].map((id) => ({ id, control: "text", options: [], optional: id === "phone", most: null }));
+  fake.paper.sheet.questions = [item({ id: "school", control: "rows", most: 1, columns: names as never, value: null, state: "open" }) as never];
+  const handle = fake.paper.handle.bind(fake.paper);
+  fake.paper.handle = (method, rest, body) => (method === "PUT" ? { status: 422, body: { error: { code: "invalid_request", params: {} } } } : handle(method, rest, body));
+  await open("/paper", "paper.title");
+  const field = await screen.findByLabelText(say("pq.school.column.name"));
+  expect(field).toHaveAccessibleDescription(say("pq.school.hint.name"));
+  await userEvent.type(field, "示例大学");
+  await userEvent.type(screen.getByLabelText(say("pq.school.column.address")), "1 Example Road");
+  await userEvent.tab();
+  await waitFor(() => expect(field).toHaveAccessibleDescription(expect.stringContaining(say("paper.not_taken"))), { timeout: 4000 });
+  expect(screen.getAllByText(say("paper.not_taken"))).toHaveLength(1);
+  // What a Chinese keyboard types in full width is taken, and a letter that the forms' font lacks is not.
+  await userEvent.clear(field);
+  await userEvent.type(field, "Ｅｘａｍｐｌｅ　Ｃｏｌｌｅｇｅ");
+  const address = screen.getByLabelText(say("pq.school.column.address"));
+  await userEvent.clear(address);
+  await userEvent.type(address, "Škoda Road");
+  await userEvent.tab();
+  await waitFor(() => expect(address).toHaveAccessibleDescription(expect.stringContaining(say("paper.not_taken"))), { timeout: 4000 });
+  expect(field).not.toHaveAccessibleDescription(expect.stringContaining(say("paper.not_taken")));
 });
 
 test("rows are read back as they were sent, and what is wrong with one is named", () => {

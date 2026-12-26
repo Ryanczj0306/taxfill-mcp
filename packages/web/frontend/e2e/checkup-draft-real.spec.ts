@@ -62,9 +62,7 @@ test("whoever typed the main lines gets to a finished draft", async ({ page, app
   const askForDraft = async () => {
     await menu(t("checkup.part.results")).click();
     await page.getByRole("link", { name: t("results.next.draft") }).click();
-    await expect(page.locator("#amendment-draft")).toHaveCount(0); // never by itself
-    await page.getByRole("button", { name: t("amendment.action") }).click();
-    await expect(page.locator("#amendment-draft")).toBeFocused();
+    await expect(page.locator("#amendment-draft")).toBeVisible();
   };
   await askForDraft();
   const missing = page.locator("[aria-labelledby=amendment-draft]");

@@ -1828,7 +1828,8 @@
   ],
   "treaty_wages": [
    "article",
-   "country"
+   "country",
+   "limit"
   ],
   "visa_types": [
    "line"
@@ -1849,6 +1850,10 @@
   "treaty_residence_differs": [
    "residence",
    "treaty"
+  ],
+  "first_year_choice_late": [
+   "due",
+   "sure"
   ]
  },
  "scope": [
@@ -1970,6 +1975,14 @@
    "page",
    "people"
   ],
+  "write_by_hand": [
+   "places"
+  ],
+  "stays_empty": [
+   "form",
+   "first",
+   "last"
+  ],
   "cannot_sign": [
    "who"
   ],
@@ -1998,8 +2011,8 @@
   "attach_income_forms": [
    "form",
    "front",
-   "if_withheld",
-   "only_changes"
+   "not_needed",
+   "if_any"
   ],
   "enclose_payment": [],
   "no_staples_in_corner": [
@@ -2134,6 +2147,10 @@
    "usual_weeks",
    "most_weeks",
    "url"
+  ],
+  "first_year_choice_late": [
+   "due",
+   "sure"
   ],
   "return_due": [
    "date",

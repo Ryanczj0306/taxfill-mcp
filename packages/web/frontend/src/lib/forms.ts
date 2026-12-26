@@ -1,5 +1,5 @@
 import type { Problem, Ref, ReturnTotals, Source } from "@/components/checkup/types";
-import { at, request, send, type Citation, type Elsewhere, type Note, type Outcome, type Owner, type ReturnRow } from "@/lib/api";
+import { at, request, send, type Citation, type Elsewhere, type HouseholdConclusion, type Note, type Outcome, type Owner, type ReturnRow } from "@/lib/api";
 
 // The routes of the forms in docs/dev/WEB_CONTRACT.md, P4. Money is a decimal string, a country its ISO code. Real answers
 // are in tests/forms-routes.fixture.json, every code in tests/forms.fixture.json.
@@ -13,10 +13,16 @@ export type StampReason = "estimate" | "comparison" | "check_failed" | "not_chec
 export type DocumentName = { id: string; kind: string; payer: string | null; owner: Owner };
 
 /** Why there are no figures. `amendment`: what the draft of the amended return still needs, which its own page explains. */
-export type FormsProblem = Note & { kind: Problem["kind"] | "amendment" };
+export type FormsProblem = Note & { kind: Problem["kind"] | "amendment"; because?: Because[] };
+/** The answer or the document that TaxFill has no rule for. */
+export type Because =
+  | { place: "questions"; person: string; question: string }
+  | { place: "questionnaire"; step: string; person: string; question: string }
+  | { place: "documents"; document_id: string };
+export type Form8843 = NonNullable<HouseholdConclusion["form_8843"]>;
 /** `elsewhere` says where in the questionnaire or the documents each can be settled. A question that is a problem and not in
  *  there is asked on the page of the calculator's questions. */
-type Unsettled = { problems: FormsProblem[]; elsewhere: Elsewhere[] };
+type Unsettled = { problems: FormsProblem[]; elsewhere: Elsewhere[]; form_8843?: Form8843 | null };
 
 // ── the forms ────────────────────────────────────────────────────────────────
 /** Shares of the page, from its left and top edge. */
@@ -24,7 +30,14 @@ export type Rect = { left: number; top: number; width: number; height: number };
 /** `page` counts from 1. Null, and no rect: the place is not on the paper as a field. */
 export type Place = { line: string; page: number | null; rects: Rect[] };
 /** `copy` is 2 for a second Form 8949. */
-export type Sheet = { key: string; form: string; copy: number; role: "amended_return" | "return" | "statement" | "schedule" | "attachment"; sequence: string | null; pages: number };
+export type Sheet = { key: string; form: string; copy: number; role: "amended_return" | "return" | "statement" | "schedule" | "attachment"; sequence: string | null; pages: number;
+  /** The page number printed on each page that goes along: [2] for a further copy that is page 2 alone. */
+  numbers: number[];
+  /** Who a row is about ("dependent_1"); "" is the whole sheet. */
+  people: Record<string, string>;
+  /** Words of ours across the top, "_____" for a personal detail. */
+  top: (Omit<Place, "line"> & { text: string }) | null;
+};
 
 /** `filed`: a line of the return as it was sent. `scope`: true of every return made here, and `code` says what. */
 export type CellSource = Omit<Source, "kind"> & { kind: Source["kind"] | "filed" | "scope"; code?: string };
@@ -46,6 +59,8 @@ export type Cell = Place &
     kind: "amount" | "count" | "box" | "text";
     value: CellValue;
     source: CellSource;
+    /** The page of our own that has what the cell has no room for. */
+    statement?: string;
     /** The same line of the return that was sent. No difference: nothing was compared there. */
     filed?: { as_filed: string; difference: string | null };
   };
@@ -53,10 +68,10 @@ export type Cell = Place &
  *  ("taxpayer.digital_assets") or the code of the entry for the pen. */
 export type Blank = Place & { why: "personal" | "question" | "by_hand"; what: string };
 
-/** What the person writes or adds with the pen. `needed`: a stamp stays until it is acknowledged. */
-export type ByHand = Note & { needed: boolean; at: { sheet: string; line: string }[]; acknowledged: boolean };
+/** What the person writes or adds with the pen. `needed`: a stamp stays until it is acknowledged. `page`: as printed. */
+export type ByHand = Note & { needed: boolean; at: { sheet: string; line: string; page: number | null }[]; acknowledged: boolean };
 /** A page of our own, in English as it is printed. It is checked as a whole: `{sheet: code, line: "text"}`. */
-export type Statement = Note & Checked & { title: string; text: string[]; signed: boolean; citations: Citation[] };
+export type Statement = Note & Checked & { title: string; text: string[]; signed: boolean; citations: Citation[]; inputs: Ref[] };
 export const STATEMENT_LINE = "text";
 export type PaperCheck = { part: string; form: string; lines: string[]; relation?: string; status: "PASS" | "FAIL" | "SKIPPED" };
 
@@ -69,6 +84,8 @@ export type FormsView = Unsettled & {
   goal: Goal;
   /** What the forms of this return can be for, the usual one first. */
   goals: Goal[];
+  /** What this packet brings or costs. Of an amended return beside what was paid or refunded already. */
+  outcome: Outcome | null;
   /** Empty without figures; `problems` says why. */
   sheets: Sheet[];
   cells: Record<string, Cell[]>;
@@ -78,6 +95,8 @@ export type FormsView = Unsettled & {
   /** Questions of the paper that are open and may not stay so. */
   questions_open: number;
   by_hand: ByHand[];
+  /** What was answered, by question ("dependent_1.birth_date"): of every question that something on the paper rests on. */
+  answers: Record<string, unknown>;
   statements: Statement[];
   checks: PaperCheck[];
   /** What could not be checked here. */
@@ -179,7 +198,7 @@ export function wrongDetails(code: string, params: Record<string, unknown>): str
 }
 export type ExportedFile = {
   file: Blob;
-  /** The year and the form, no name. */
+  /** The year, the form and the time, no name. */
   name: string;
   /** Why it is stamped. Empty: it is not. */
   stamp: StampReason[];
@@ -195,6 +214,8 @@ export type FilingSteps = Record<(typeof STEP_PARTS)[number], Step[]> & {
   goal: Goal;
   stamp: StampReason[];
   names: Record<string, string>;
+  outcome: Outcome | null;
+  form_8843: Form8843 | null;
 };
 /** `state`: where the person lives now, null abroad or when not said. `deposit`: a refund goes to a bank account. */
 export type StepsAsked = { goal: Goal; state: string | null; foreign: boolean; paid_online: boolean; deposit: boolean };
@@ -251,15 +272,15 @@ export const formsApi = {
     request<FormsView>("PUT", `${at(id)}/forms/explanation`, { text, revision }),
   paperQuestions: (id: string, goal?: Goal) => request<PaperQuestions>("GET", `${at(id)}/paper-questions${query({ goal })}`),
   savePaperAnswer: (id: string, change: PaperAnswer) => request<PaperQuestions>("PUT", `${at(id)}/paper-answers`, change),
-  /** The one request that carries personal details. `acknowledged`: the codes of `by_hand` that the person will do. */
+  /** The one request that carries personal details. `acknowledged`: what of `by_hand` the person will do. */
   exportFile: async (
     id: string,
     view: Pick<FormsView, "goal" | "revision">,
     personal: Personal,
-    acknowledged: string[],
+    acknowledged: Pick<ByHand, "code" | "params">[],
     signal?: AbortSignal,
   ): Promise<ExportedFile> => {
-    const body = { goal: view.goal, personal, acknowledged, revision: view.revision };
+    const body = { goal: view.goal, personal, acknowledged: acknowledged.map(({ code, params }) => ({ code, params })), revision: view.revision };
     const response = await send("POST", `${at(id)}/export`, body, signal);
     const stamp = response.headers.get("X-TaxFill-Stamp") ?? "none";
     return {

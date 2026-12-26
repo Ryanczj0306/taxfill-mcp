@@ -9,7 +9,7 @@ return. Every difference was settled on 2026-12-24 from the official text; where
 not in it fails, and so does an entry that is no longer true. All data is invented."""
 import re
 import tempfile
-from datetime import date, datetime
+from datetime import date
 from functools import lru_cache
 from pathlib import Path
 
@@ -33,7 +33,7 @@ from taxfill_core.compute_return import compute_return, facts_from_workspace
 from taxfill_core.filing_steps import filing_steps
 from taxfill_core.filler import PLANNING_STAMP, REHEARSAL_STAMP
 from taxfill_core.packet import build_packet
-from taxfill_core.packet_models import PacketError, PaperAnswers
+from taxfill_core.packet_models import PacketError, PaperAnswers, Personal
 from taxfill_core.packet_pdf import _laid_out, bind, typeset  # _laid_out: private in core, the words of a page of our own
 from taxfill_core.paper_questions import PAPER_QUESTIONS, read_paper_answer
 from taxfill_core.schemas.profile import Profile
@@ -198,8 +198,6 @@ POINTS = {CHINA: {
     "bridge": ("42,000 less 5,000 is 37,000 on line 1a", ["37,000"]),
     "state_tax": ("The share of the state tax that is not deducted. No rule asks for this sentence either.", ["state income tax"]),
 }}
-# The days on which the papers come, in the key's words.
-COMES = {"W-2": r"provide or send Form W-2 to you no later than (\w+ \d+, \d{4})", "1042-S": r"Form 1042-S comes later than the W-2: by (\w+ \d+, \d{4})"}
 
 
 def _text(name):
@@ -276,16 +274,14 @@ def _stamped(name):
 
 
 def _steps(name):
-    """What comes before the real return: the papers and their days, the final forms, and the day it is due."""
+    """What comes before the real return: the final forms, and the day it is due. All papers are in, so none is waited for."""
     given = packet(name)
     found = filing_steps(given, stamp=["estimate"], outcome=given.computed.outcome, state=ALL[name]["contact"]["state"],
                          foreign=False, paid_online=False, deposit=True, today=date.fromisoformat(ALL[name]["written_on"]))
     steps = {step.code: step.params for _, part in found for step in part}
-    ours = {paper["form"]: paper["by"] for paper in steps["wait_for_documents"]["documents"]}
-    ours |= {"due": steps["return_due"]["date"], "drafts": "wait_for_final_forms" in steps}
-    theirs = {paper: datetime.strptime(day[1], "%B %d, %Y").date().isoformat() for paper, words in COMES.items()
-              if (day := re.search(words, _text(name)))}
-    theirs |= {"due": ALL[name]["real_return"]["due"], "drafts": any("DRAFT" in words for words in ALL[name]["documents"].values())}
+    assert "wait_for_documents" not in steps
+    ours = {"due": steps["return_due"]["date"], "drafts": "wait_for_final_forms" in steps}
+    theirs = {"due": ALL[name]["real_return"]["due"], "drafts": any("DRAFT" in words for words in ALL[name]["documents"].values())}
     return _differ(ours, theirs)
 
 
@@ -333,7 +329,6 @@ BOTH_ALLOWED = {
         True, "'If you want to receive your federal public benefit ... check Yes' (i1040 p. 124). Nobody is asked: the estimate counts "
               "what the law pays to somebody who wants it, and with No on line 8 the amount is the same after No here"),
     (ACCOUNT, "asked", "sched_b.7b.continued"): ("asked", "the second line for more countries; the key lists the first"),
-    (ACCOUNT, "steps", "1099-INT"): ("2027-02-01", "Pub. 1099 (2026) p. 30: January 31, which is a Sunday; the key names the W-2 alone"),
 }
 
 
@@ -364,10 +359,10 @@ def test_the_key_answers_what_is_asked(name):
 
 @pytest.mark.parametrize("name", ALL)
 def test_the_printed_sheets_say_what_was_compared(name):
-    """The same cells, and every check of the forms holds."""
+    """The same cells without a personal detail, as nobody files an estimate, and every check of the forms holds."""
     done = typed(name)
     assert done.packet == packet(name)
-    for key, cells in on_paper(packet(name), personal(ALL[name])).items():
+    for key, cells in on_paper(packet(name), Personal()).items():
         printed = done.sheets[key].printed
         assert printed.keys() == cells.keys()
         for line, value in cells.items():

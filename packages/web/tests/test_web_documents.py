@@ -39,7 +39,8 @@ def rows(root):
 def test_the_kinds_come_without_tax_ids(answers):
     kinds = answers.client.get("/api/document-kinds").json()
     assert [k["kind"] for k in kinds[:5]] == ["W-2", "1042-S", "1099-INT", "1099-DIV", "1099-B"]
-    assert set(kinds[0]) == {"kind", "title", "source_url", "owners", "more_boxes", "boxes"}
+    assert set(kinds[0]) == {"kind", "title", "source_url", "owners", "covered", "more_boxes", "boxes"}
+    assert {k["kind"]: k["covered"] for k in kinds}.items() >= {"W-2": True, "1098-T": True, "1099-NEC": False, "K-1": False}.items()
     # Whether the paper has boxes with amounts that the list leaves out. The W-2's second state line has its own hint.
     assert [k["more_boxes"] for k in kinds[:5]] == [False, True, True, True, True]
 
@@ -90,6 +91,24 @@ def test_an_entered_document_opens_its_question(answers):
     post(answers, boxes={**W2["boxes"], "12a": "W 1,200.00"})
     assert answers.read()["revision"] != revision  # an answer given on the old page is refused
     assert answers.question("hsa_coverage")["needed"]
+
+
+def test_a_pay_stub_gives_way_to_the_form_of_its_employer(answers):
+    stub = post(answers, kind="paystub", payer="EXAMPLE, LLC", boxes={"pay_date": "2025-11-14", "gross_ytd": "60000"}).json()
+    other = post(answers, kind="paystub", payer="Another LLC", boxes={"pay_date": "2025-11-14", "gross_ytd": "900"}).json()
+    assert listed(answers)["replaced"] == []
+    post(answers)
+    assert listed(answers)["replaced"] == [stub["id"]] and other["id"] != stub["id"]
+
+
+@pytest.mark.parametrize("year", [2024, 2025, 2026])
+def test_the_papers_that_no_return_is_worked_out_with(root, year):
+    answers = Answers(client_for(root, today=lambda: date(2027, 2, 1)), year)
+    client = post(answers, kind="1099-NEC", payer="Example Client", boxes={"1": "500"}).json()["id"]
+    grants = {code: post(answers, kind="1042-S", payer=f"Example College {code}", boxes={"1": "16", "2": "500", "3a": code}).json()["id"]
+              for code in ("04", "15")}
+    post(answers)
+    assert listed(answers)["not_covered"] == [client, grants["15"]]
 
 
 def test_the_marketplace_answer_gives_way_to_the_form(answers):

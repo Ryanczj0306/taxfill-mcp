@@ -182,6 +182,10 @@ def passed(form, *texts, part="relations", status="PASS") -> list[PaperCheck]:
     return [PaperCheck(part=part, form=form, relation=text, status=status) for text in texts]
 
 
+def entries(packet, *codes) -> list[ByHand]:
+    return [entry for entry in packet.by_hand if entry.code in codes]
+
+
 def at(*names):
     return [{"sheet": name.partition(".")[0], "line": name.partition(".")[2]} for name in names]
 
@@ -956,21 +960,42 @@ def test_why_the_paper_is_stamped(look, change, reasons):
 
 def test_what_the_person_will_do_by_hand(ws):
     packet = packet_of(filing.facts()).model_copy(update={"by_hand": [SIGN, CHILD]})
-    first = acknowledge(ws, packet, ["signature"], revision="", now=NOW)
+    first = acknowledge(ws, packet, entries(packet, "signature"), revision="", now=NOW)
     assert first.by_hand == [SIGN] and load_review(ws) == first
     assert "by_hand_open" not in review(packet, [], first).stamp
     # The same words for another place are another task.
     elsewhere = SIGN.model_copy(update={"at": [CellAt(sheet="f1040nr", line="signature")]})
     moved = packet.model_copy(update={"by_hand": [elsewhere]})
     assert "by_hand_open" in review(moved, [], first).stamp
-    both = acknowledge(ws, moved, ["signature"], revision=first.revision)
+    both = acknowledge(ws, moved, entries(moved, "signature"), revision=first.revision)
     assert both.by_hand == [SIGN, elsewhere] and "by_hand_open" not in review(moved, [], both).stamp
     # The codes are the whole list for a packet, so the signature is open again there.
-    back = acknowledge(ws, packet, ["qualifying_child_name"], revision=both.revision)
+    back = acknowledge(ws, packet, entries(packet, "qualifying_child_name"), revision=both.revision)
     assert back.by_hand == [elsewhere, CHILD] and "by_hand_open" in review(packet, [], back).stamp
     with pytest.raises(ReviewError) as caught:
-        acknowledge(ws, packet, ["signature", "schedule_eic", "999-88-1234"], revision=back.revision)
+        acknowledge(ws, packet, [*entries(packet, "signature"), ByHand(code="schedule_eic"), ByHand(code="999-88-1234")], revision=back.revision)
     assert caught.value.problems == [{"code": "by_hand_not_there", "params": {"code": c}} for c in ("?", "schedule_eic")]
+
+
+def test_an_entry_is_said_with_what_it_asks_for(ws):
+    """Not by its code: the amount that was read is another one now."""
+    read, now_ = (ByHand(code="withholding_beside_25d", params={"amount": n}, at=[CellAt(sheet="f1040", line="25d")]) for n in (500, 900))
+    packet = packet_of(filing.facts()).model_copy(update={"by_hand": [now_]})
+    with pytest.raises(ReviewError):
+        acknowledge(ws, packet, [read], revision="")
+    assert not ws.review_path.exists() and acknowledge(ws, packet, [now_], revision="").by_hand == [now_]
+
+
+def test_what_is_said_and_the_file_are_one_write(ws, monkeypatch):
+    packet = packet_of(filing.facts()).model_copy(update={"by_hand": [SIGN]})
+    file = {"goal": "file", "sheets": ["f1040"]}
+    writes, real = [], Workspace.save_review
+    monkeypatch.setattr(Workspace, "save_review", lambda self, *a, **k: writes.append(1) or real(self, *a, **k))
+    done = acknowledge(ws, packet, [SIGN], revision="", export=file, now=NOW)
+    assert (len(writes), done.by_hand, len(done.exports)) == (1, [SIGN], 1) and load_review(ws) == done
+    with pytest.raises(ReviewError):  # a file that is none of ours leaves the ticks alone too
+        acknowledge(ws, packet, [], revision=done.revision, export={**file, "sheets": ["x"]})
+    assert load_review(ws) == done
 
 
 # ── marking ──────────────────────────────────────────────────────────────────
@@ -1144,7 +1169,7 @@ def test_an_amount_that_the_person_said_they_would_write_goes_with_a_document(ws
     beside = ByHand(code="withholding_beside_25d", params={"amount": 4321}, at=[CellAt(sheet="f1040", line="25d")])
     one, two = (create_document(ws, kind="1099-INT", payer=payer, boxes={"1": "5"}).id for payer in ("One", "Two"))
     packet = packet_of(filing.facts()).model_copy(update={"by_hand": [SIGN, beside]})
-    acknowledge(ws, packet, ["signature", beside.code], revision="")
+    acknowledge(ws, packet, entries(packet, "signature", beside.code), revision="")
     delete_document(ws, one)
     assert load_review(ws).by_hand == [SIGN] and "4321" not in ws.review_path.read_text(encoding="utf-8")
     before = ws.review_revision()
@@ -1213,7 +1238,7 @@ def test_the_text_is_kept_as_it_can_be_printed(ws, typed, stored):
 def test_a_text_that_cannot_go_on_the_paper(ws, text, code):
     with pytest.raises(ReviewError) as caught:
         save_explanation(ws, text, revision="")
-    params = {"lines": 40, "letters": 90} if code == "too_long" else {}
+    params = {"too_long": {"lines": 40, "letters": 90}, "not_printable": {"plain": text == "bell \x07"}}.get(code, {})
     assert caught.value.problems == [{"code": code, "params": {"field": "explanation", **params}}]
     assert "1234" not in str(caught.value) and not ws.review_path.exists()
 
@@ -1273,7 +1298,7 @@ def test_the_revision_changes_with_everything_the_page_shows(ws):
     after(lambda: save_history(ws, {"amended_before": False}, revision=ws.filed_revision()), True)
     after(lambda: mark(ws, packet, [], at("f1040.25a"), checked=True, revision=ws.review_revision()), False)
     after(lambda: rewritten(checked={}), False)
-    after(lambda: acknowledge(ws, packet, ["signature"], revision=ws.review_revision()), False)
+    after(lambda: acknowledge(ws, packet, entries(packet, "signature"), revision=ws.review_revision()), False)
     after(lambda: rewritten(worked={"f1040": {"9": {"inputs": []}}}), False)
     after(lambda: save_explanation(ws, "A form came late.", revision=ws.review_revision()), True)
     after(lambda: delete_document(ws, document.id), True)
@@ -1506,7 +1531,7 @@ def test_every_code_is_one_of_the_list(ws):
     failed = [PaperCheck(part="read_back", form="f1040", lines=["1a"], status="FAIL")]
     for call in (lambda: mark(ws, packet, failed, at("f1040.1a", "f1040.zz"), checked=True, revision=""),
                  lambda: mark(ws, packet, [], [{}], checked=True, revision=""),
-                 lambda: acknowledge(ws, packet, ["x"], revision=""),
+                 lambda: acknowledge(ws, packet, [ByHand(code="x")], revision=""),
                  lambda: save_explanation(ws, "\u5b57 999-88-1234 " * 400, revision=""),
                  lambda: ws.review_path.write_text("{") and load_review(ws)):
         with pytest.raises(ReviewError) as caught:

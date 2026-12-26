@@ -100,6 +100,8 @@ def facts_from_workspace(
             problems += [_missing(p.code, **p.params) for p in exc.problems]
     files = {f"documents/entered/{d.id}.json" for d in documents}
     answers, unknown = _answers(profile, interview, year, problems, {d.id for d in documents})
+    if running and "taxpayer.extension" not in answers:  # nobody can ask for more time to file yet
+        answers["taxpayer.extension"], unknown = "none", [k for k in unknown if k != "taxpayer.extension"]
     if year in ESTIMATE_YEARS:
         documents, open_, more_notes = paystubs.stand_in(profile, documents, answers, unknown, year, today)
         problems += open_
@@ -122,6 +124,8 @@ def facts_from_workspace(
             and residence.spouse_residency(profile, interview, year) in ("dual_status", "nonresident")
             and not residence.choice_continues(profile, interview, year, residency)):
         answers["spouse.resident_all_year"] = False  # a joint return is asked about it, and a choice made for one still holds
+    if status == "married_filing_jointly" and residence.spouse_residency(profile, interview, year) == "resident":
+        answers.setdefault("spouse.resident_all_year", True)
     if residency is None or open_ or status is None or damaged:  # without every document no scope can be judged
         return FactsResult(problems=_unique(problems), first_year_choice=choice)
     facts = ReturnFacts(
@@ -135,7 +139,9 @@ def facts_from_workspace(
         facts = without_choice(facts, choice)
         scope, inside = checked(facts)
     problems = _unique([*problems, *(paystubs.on_the_paystub(p, documents) for p in inside.problems)])
-    return FactsResult(facts=None if problems else facts, problems=problems, scope_id=scope.id, offered=inside.offered,
+    return FactsResult(facts=None if problems else facts, problems=problems, scope_id=scope.id,
+                       # What the questionnaire settles is not asked again; an answer given to the question itself stays.
+                       offered=[key for key in inside.offered if key not in answers or key in (interview.get("return_answers") or {})],
                        first_year_choice=choice)
 
 

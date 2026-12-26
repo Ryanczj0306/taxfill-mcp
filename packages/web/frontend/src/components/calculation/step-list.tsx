@@ -4,6 +4,7 @@ import { keyOf, linesOf, Step, type Computed } from "@/components/checkup/differ
 import type { Words } from "@/components/checkup/words";
 import { Sources } from "@/components/common";
 import type { CalculationView } from "@/lib/forms";
+import { isZero } from "@/lib/format";
 import { cn } from "@/lib/utils";
 import { mainForm, stepsOf } from "./steps";
 
@@ -23,8 +24,11 @@ export function StepList({ words, computed }: { words: Words; computed: Figures 
     });
   const main = mainForm(computed);
   const { kind, amount } = computed.outcome;
+  const exempt = lines.get(`${main}.1k`)?.amount;
+  const exemption = exempt !== undefined && !isZero(exempt) && t("calc.step.income.exempt", { amount: words.money(exempt) });
   return (
     <ol className="divide-y divide-line overflow-hidden rounded-2xl border border-line bg-surface">
+      {exemption && !steps.some(({ id }) => id === "income") && <li className="px-4 py-3.5 text-small sm:px-5">{exemption}</li>}
       {steps.map((step) => {
         const open = opened.has(step.id);
         const id = `step-${step.id}`;
@@ -49,6 +53,7 @@ export function StepList({ words, computed }: { words: Words; computed: Figures 
             <p id={`${id}-about`} className="max-w-[38rem] px-4 pb-3.5 text-small text-muted sm:px-5">
               {t(step.id === "other" && main === "f1040nr" && lines.has("f1040nr.23a") ? "calc.step.other.about.nonresident" : `calc.step.${step.id}.about`)}
             </p>
+            {step.id === "income" && exemption && <p className="max-w-[38rem] px-4 pb-3.5 text-small sm:px-5">{exemption}</p>}
             {open && (
               <ul id={`${id}-panel`} className="divide-y divide-line border-t border-line bg-sunken px-4 text-small sm:px-5">
                 {step.lines.map((line) => (
@@ -75,7 +80,7 @@ function Line({ words, computed, at }: { words: Words; computed: Computed; at: {
   const text = (
     <span className="grid flex-1 grid-cols-[minmax(0,1fr)_auto] items-baseline gap-x-3">
       <span>
-        {words.name(at) ?? t("line.other")}
+        {line.source?.op === "wages_less_treaty_exemption" ? t("line.any.1a.less_treaty") : (words.name(at) ?? t("line.other"))}
         <span className="block text-fine text-muted">{words.place(at)}</span>
       </span>
       <span className="tabular-nums">{words.amount(at, line.amount)}</span>

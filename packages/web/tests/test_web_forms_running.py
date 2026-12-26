@@ -13,7 +13,18 @@ from test_web_forms import forms
 from test_web_work import answer, serving, wait_for
 
 from taxfill_core import packet_pdf
+from taxfill_web.errors import ApiError
+from taxfill_web.packets import on_paper
 from taxfill_web.work import MAX_WAITING
+
+
+def test_nothing_is_typeset_for_a_page_that_is_closed(monkeypatch, tmp_path):
+    monkeypatch.setattr(packet_pdf, "typeset", lambda *a, **k: pytest.fail("typeset"))
+    stop = threading.Event()
+    stop.set()
+    with pytest.raises(ApiError) as error:
+        on_paper(None, None, tmp_path, stop)
+    assert error.value.code == "too_busy" and MAX_WAITING == 3  # so many may wait, as the contract says
 
 
 @pytest.fixture
@@ -76,7 +87,7 @@ def test_a_page_that_is_closed_does_not_hold_the_queue(story, tmp_path, slow, ca
         # The first was made for a page that had gone, and is kept: it is what this one asked for.
         assert status == 200 and began == ["file"] and json.loads(data)["sheets"]
     assert capfd.readouterr().err == ""
-    assert not list((tmp_path / "ws").rglob(".work"))
+    assert not list((tmp_path / "ws").rglob(".work*"))
 
 
 def test_an_export_nobody_waits_for_leaves_nothing(story, tmp_path, slow, capfd):
@@ -92,7 +103,7 @@ def test_an_export_nobody_waits_for_leaves_nothing(story, tmp_path, slow, capfd)
         wait_for(lambda: not server.config.app.state.printing._jobs)
         go.set()
         with packet_pdf.LOCK:  # until the thread that nobody waits for has ended
-            assert not list((tmp_path / "ws").rglob(".work"))
+            assert not list((tmp_path / "ws").rglob(".work*"))
         events = json.loads(app.call("GET", "/api/history")[1])
         assert "exported" not in {e["code"] for row in events for e in row["events"]}
     files = [p.read_bytes() for p in (tmp_path / "ws").rglob("*") if p.is_file()]
@@ -118,7 +129,7 @@ def test_a_file_over_the_wire(story, tmp_path):
         view = json.loads(app.call("GET", path(story, "forms"))[1])
         connection = http.client.HTTPConnection("127.0.0.1", app.port, timeout=30)
         connection.request("POST", path(story, "export"), json.dumps(
-            {"goal": "file", "personal": PERSONAL, "acknowledged": ["signature"], "revision": view["revision"]}),
+            {"goal": "file", "personal": PERSONAL, "acknowledged": [{"code": "signature", "params": view["by_hand"][0]["params"]}], "revision": view["revision"]}),
             {**app.head, "Content-Type": "application/json"})
         response = connection.getresponse()
         data = response.read()

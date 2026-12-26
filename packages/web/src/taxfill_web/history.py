@@ -29,6 +29,7 @@ class History:
     def __init__(self, library: Library) -> None:
         self.library = library
         self.kept: dict[tuple[str, str], dict[str, Any]] = {}
+        self._gone: set[str] = set()  # deleted returns: one that was still being read is not kept afterwards
 
     def rows(self, today: date) -> list[dict[str, Any]]:
         out = []
@@ -40,6 +41,7 @@ class History:
         return out
 
     def forget(self, row_id: str) -> None:
+        self._gone.add(row_id)
         for key in [k for k in list(self.kept) if k[0] == row_id]:
             self.kept.pop(key, None)
 
@@ -75,10 +77,12 @@ class History:
         found = self.kept.get(key) if key else None
         if given is not None:
             found = _amounts(row["kind"], ws.year, given, today)
-            if key:
+            if key and row["id"] not in self._gone:
                 while len(self.kept) >= MOST_KEPT:
                     self.kept.pop(next(iter(self.kept)), None)
                 self.kept[key] = found
+                if row["id"] in self._gone:  # just now
+                    self.kept.pop(key, None)
         if found is not None:
             events += found["events"]
             out["amounts"] = found["amounts"]

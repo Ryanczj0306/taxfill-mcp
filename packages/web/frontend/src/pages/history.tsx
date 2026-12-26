@@ -10,6 +10,7 @@ import { keyOr, useI18n, type MessageKey } from "@/i18n";
 import { formatMoney, isZero } from "@/lib/format";
 import { formsApi, type HistoryEvent, type HistoryRow } from "@/lib/forms";
 import { Link, returnPath } from "@/lib/router";
+import { pageName } from "@/components/export/hand";
 import { returnTitle, type T } from "@/lib/text";
 
 /** Events before "show all". */
@@ -128,7 +129,8 @@ function Events({ words, events }: { words: Words; events: HistoryEvent[] }) {
   );
 }
 
-function eventText({ t, join, form }: Words, { code, params }: HistoryEvent): string {
+function eventText(words: Words, { code, params }: HistoryEvent): string {
+  const { t, join } = words;
   const key = keyOr(`past.${code}`, "code.other");
   if (key === "code.other") return t(key, { code });
   const list = (value: unknown) => (Array.isArray(value) ? (value as string[]) : []);
@@ -136,7 +138,7 @@ function eventText({ t, join, form }: Words, { code, params }: HistoryEvent): st
     case "exported": {
       const stamp = list(params.stamp);
       const kind = stamp.length === 0 ? "none" : stamp.some((reason) => reason === "comparison" || reason === "estimate") ? "not_for_filing" : "draft";
-      return t(key, { goal: t(keyOr(`past.goal.${String(params.goal)}`, "past.goal.file")), stamp: t(`past.stamp.${kind}`), sheets: join(list(params.sheets).map(form)) });
+      return t(key, { goal: t(keyOr(`past.goal.${String(params.goal)}`, "past.goal.file")), stamp: t(`past.stamp.${kind}`), sheets: join(list(params.sheets).map((sheet) => pageName(words, sheet))) });
     }
     case "paid": {
       const paid = t(key, { amount: formatMoney(String(params.amount)), kind: t(keyOr(`past.kind.${String(params.kind)}`, "past.kind.after_filing")) });

@@ -2,7 +2,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { ErrorNote, PageHeader, useAfterDraw } from "@/components/common";
 import { makeWords } from "@/components/checkup/words";
 import { BlankForms, blanksIn } from "@/components/export/blanks";
-import { makeFacts, type Known } from "@/components/forms/facts";
+import { makeFacts } from "@/components/forms/facts";
 import { find, leftAt, nextLeft, stopsOf, type Stop } from "@/components/forms/order";
 import { Overview } from "@/components/forms/overview";
 import { Reader } from "@/components/forms/reader";
@@ -10,7 +10,7 @@ import { Alert } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
 import { useI18n } from "@/i18n";
-import { api, ApiError } from "@/lib/api";
+import { api, ApiError, type TaxDocument } from "@/lib/api";
 import { formsApi, type Cell, type FormsView, type Goal, type Item } from "@/lib/forms";
 import { useInterview } from "@/lib/interview-store";
 import { afterSaving } from "@/lib/return-questions";
@@ -27,7 +27,7 @@ export function FormsPage({ id, cell: at, goal }: { id: string; cell?: string; g
   const { interview } = useInterview(id);
   const [view, setView] = useState<FormsView>();
   const [failed, setFailed] = useState<unknown>();
-  const [known, setKnown] = useState<Known>({ documents: [], answers: [] });
+  const [documents, setDocuments] = useState<TaxDocument[]>([]);
   const [busy, setBusy] = useState(false);
   /** Why something could not be confirmed, and where. */
   const [refused, setRefused] = useState<{ at?: string; error: unknown }>();
@@ -52,14 +52,11 @@ export function FormsPage({ id, cell: at, goal }: { id: string; cell?: string; g
   }, [id, goal]);
   useEffect(() => void load(), [load]);
 
-  // What stands in a box or an answer is shown beside its name. Without it the name and the link are still there.
+  // What stands in a box is shown beside its name. Without it the name and the link are still there.
   const figures = view?.figures;
   useEffect(() => {
     if (figures === undefined) return;
-    void Promise.allSettled([api.documents(id), api.returnQuestions(id)]).then(([papers, asked]) => {
-      if (!alive.current) return;
-      setKnown({ documents: papers.status === "fulfilled" ? papers.value.documents : [], answers: asked.status === "fulfilled" ? asked.value.questions : [] });
-    });
+    api.documents(id).then((papers) => alive.current && setDocuments(papers.documents), () => undefined);
   }, [id, figures]);
 
   // Back from correcting something: the same place again, once the new forms are there.
@@ -75,9 +72,9 @@ export function FormsPage({ id, cell: at, goal }: { id: string; cell?: string; g
   const f = useMemo(() => {
     if (!view) return undefined;
     const words = makeWords(t, locale, { id, year: view.year, interview, back: backTo("forms", view.goal === view.goals[0] ? undefined : view.goal), documents: view.documents.map((d) => ({ ...d, payer: d.payer ?? "" })) });
-    return makeFacts(words, view, { documents: known.documents, answers: [...(interview?.questions ?? []), ...known.answers] });
+    return makeFacts(words, view, documents);
     // t changes with the language alone
-  }, [view, locale, id, interview, known]);
+  }, [view, locale, id, interview, documents]);
   const stops = useMemo(() => (view ? stopsOf(view) : []), [view]);
 
   /** Sends a change. Gives what the server refused, or nothing once it is done. */

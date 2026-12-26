@@ -95,7 +95,9 @@ export function PaperCard({ question, store, words, problem, conflict, showProbl
         ? t("paper.not_taken")
         : noteText(t, problem, locale));
   const unfinished = editing && toValue(question, draft) === undefined;
-  const wrong = refusal ?? (showProblems && unfinished ? t(question.control === "rows" ? "interview.unfinished_rows" : "interview.unfinished") : undefined);
+  // What the paper cannot print is said at its own field.
+  const odd = problem?.code === "invalid_request" && question.control === "rows" ? misprint(draft as RowsDraft) : undefined;
+  const wrong = (odd ? undefined : refusal) ?? (showProblems && unfinished ? t(question.control === "rows" ? "interview.unfinished_rows" : "interview.unfinished") : undefined);
   const help = say("help");
   const about = {
     "aria-describedby": [help && `${id}-help`, wrong && `${id}-problem`].filter(Boolean).join(" ") || undefined,
@@ -108,7 +110,7 @@ export function PaperCard({ question, store, words, problem, conflict, showProbl
   if (question.control === "yes_no")
     control = <YesNo labelledBy={`${id}-prompt`} value={draft === null ? "" : draft ? "yes" : "no"} onPick={(value) => edit(value === "yes", true)} />;
   else if (question.control === "rows")
-    control = <Rows question={question} draft={draft as RowsDraft} onChange={edit} say={say} showProblems={showProblems} locale={locale} described={about["aria-describedby"]} />;
+    control = <Rows question={question} draft={draft as RowsDraft} onChange={edit} say={say} showProblems={showProblems} odd={odd} locale={locale} described={about["aria-describedby"]} />;
   else
     control = (
       <>
@@ -260,13 +262,23 @@ function One({ column, value, onValue, locale, ...ids }: {
   }
 }
 
+/** The field with letters that are not English ones, or with a number that looks like a tax ID. */
+function misprint({ rows }: RowsDraft): { at: number; column: string } | undefined {
+  for (const [at, row] of rows.entries()) {
+    const column = Object.keys(row).find((name) => /[^\x20-\x7e\u00a0-\u00ff\u2010-\u2015\u2018-\u201f\u2026\u20ac\u2122\u3000-\u3002\uff01-\uff5e]|\b\d{3}-?\d{2}-?\d{4}\b/.test(row[name]!));
+    if (column) return { at, column };
+  }
+  return undefined;
+}
+
 /** A list of its own rows. Some have as many as the form asks about, some just one, and the others grow. */
-function Rows({ question, draft, onChange, say, showProblems, locale, described }: {
+function Rows({ question, draft, onChange, say, showProblems, odd, locale, described }: {
   question: PaperItem;
   draft: RowsDraft;
   onChange: (draft: RowsDraft, now?: boolean) => void;
   say: (part: string) => string | undefined;
   showProblems: boolean;
+  odd?: { at: number; column: string };
   locale: string;
   described?: string;
 }) {
@@ -288,7 +300,7 @@ function Rows({ question, draft, onChange, say, showProblems, locale, described 
       <div className="grid gap-4 sm:grid-cols-2">
         {columns.map((column) => {
           const label = fixed ? t(fixed.column === "year" ? "paper.days_in" : "paper.months_for", { which: row[fixed.column]! }) : (say(`column.${column.id}`) ?? column.id);
-          const wrong = shown?.column === column.id ? t(`paper.row.${shown.what}`) : undefined;
+          const wrong = odd?.at === at && odd.column === column.id ? t("paper.not_taken") : shown?.column === column.id ? t(`paper.row.${shown.what}`) : undefined;
           const free = payers.filter((payer) => !rows.some((other) => other.name === payer));
           if (column.control === "yes_no")
             return (

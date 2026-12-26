@@ -51,8 +51,8 @@ from taxfill_core.checkup import (
     _pack,
     days_of,
 )
-from taxfill_core.compute.engine import law
-from taxfill_core.compute.models import STATUS_OF_BOX, Outcome
+from taxfill_core.compute.engine import law, money
+from taxfill_core.compute.models import STATUS_OF_BOX, FactDocument, Outcome
 from taxfill_core.compute.years import ESTIMATE_YEARS
 from taxfill_core.dual_status import RETURN_LABEL, STATEMENT_LABEL
 from taxfill_core.file_and_pay import (
@@ -72,22 +72,27 @@ from taxfill_core.knowledge import Citation
 from taxfill_core.packet_models import STAMP_REASONS, Packet, Sheet, StampReason
 from taxfill_core.read_return import FiledForm, FiledLine, FiledReturn
 
-__all__ = ["STEP_CODES", "STEP_VALUES", "FilingSteps", "Step", "filing_steps", "pay_ahead_by", "return_due"]
+__all__ = ["STEP_CODES", "STEP_VALUES", "FilingSteps", "Step", "choice_too_late", "filing_steps", "pay_ahead_by", "return_due"]
 
 # Each code with its parameters, all of them always there. Dates are ISO strings, amounts whole dollars.
 STEP_CODES: dict[str, tuple[str, ...]] = {
     # sign
     "print_one_side": (),                           # each page on its own sheet, US Letter, at the size it has
     "sign_by_hand": ("form", "page", "people"),     # in ink, with the date and the occupation; it covers all that is behind
-    "cannot_sign": ("who",),                        # how the other spouse, or a parent, signs instead
+    "write_by_hand": ("places",),                   # all that is left for the pen: [{code, params, needed, at: [{sheet, line}]}]
+    "stays_empty": ("form", "first", "last"),       # lines that are empty on purpose, because the return says it already
+    "cannot_sign": ("who",),                        # how the other spouse, or the parent of a minor, signs instead
     "leave_unsigned": ("forms",),                   # forms with a signature line that stays empty inside a return
-    "updated_return_signature": ("form",),          # the return behind Form 1040-X: nothing asks for a second signature
+    "updated_return_signature": ("form",),          # the Form 1040 behind a Form 1040-X with figures: no second signature
     "sign_statement": ("statement", "people"),      # a statement of the packet that needs a signature of its own
     "ip_pin": ("year",),                            # the number the IRS gave for the calendar year of filing, if it did
     # put together
     "mark_top": ("form", "words"),                  # tick "Other" at the top and write the words; only when not printed
-    "stack": ("sheets", "by_hand", "statements"),   # the order; by_hand: forms to add by sequence number, [{code, params}]
-    "attach_income_forms": ("form", "front", "if_withheld", "only_changes"),    # to the front of form: [{form, copy}]
+    # The order. by_hand: what the person adds, [{code, params, before}], before: the sheet that comes next, or None.
+    "stack": ("sheets", "by_hand", "statements"),
+    # To the front of form, [{form, copy}] each: those of the entered ones that belong there, the entered ones that change
+    # nothing on an amended return, and one that nobody can enter here.
+    "attach_income_forms": ("form", "front", "not_needed", "if_any"),
     "enclose_payment": (),                          # check and voucher loose in the envelope
     "no_staples_in_corner": ("forms",),             # top right: "Do not write or staple in this space"
     "leave_out": ("what",),
@@ -127,7 +132,7 @@ STEP_CODES: dict[str, tuple[str, ...]] = {
     # on the voucher.
     "pay_estimated_tax": ("amount", "by", "year", "minimum", "percent", "last_year_percent", "high_income",
                           "high_income_percent", "ways", "url", "form", "voucher_url"),
-    "wait_for_documents": ("documents",),           # the papers themselves: [{form, by, passed}], by: the last day to send it
+    "wait_for_documents": ("documents",),           # those that a pay stub stands in for: [{form, payer, by, passed}], by: the last day to send it
     "wait_for_final_forms": ("forms",),             # those with a figure that rests on a draft: the form or its instructions
     "look_again": (),                               # enter the papers, and answer again what is about the day of filing
     "finish_first": ("reasons",),                   # with nothing but the days, while the pages are stamped
@@ -135,6 +140,8 @@ STEP_CODES: dict[str, tuple[str, ...]] = {
     "keep_copy": ("what", "years", "years_from_payment"),
     "follow_refund": ("weeks", "most_months", "url"),           # most_months: with tax withheld on Form 1042-S; else None
     "follow_amendment": ("weeks", "usual_weeks", "most_weeks", "url"),
+    # A First-Year Choice counts only with a return in time. sure: with every day that nobody has answered about, too.
+    "first_year_choice_late": ("due", "sure"),
     # The last days, those of checkup.Deadline. passed: over in every reading; unsure: over, but not if one of later holds,
     # [{why, until}] with why of LATER_CODES and only those that are still ahead.
     "return_due": ("date", "passed", "unsure", "later", "no_wages"),    # no_wages: June, no wages that tax is withheld from
@@ -264,11 +271,7 @@ _CITE_CENTERS = _irs("IRS, Submission processing center street addresses for pri
 _CITE_W2_COMES = _irs(
     'General Instructions for Forms W-2 and W-3 (2026), p. 7: "Generally, you must furnish Copies B, C, and 2 of Form W-2 to '
     'your employees by February 1, 2027"', "pub/irs-prior/iw2w3--2026.pdf")
-_CITE_1042S_COMES = _irs('Instructions for Form 1042-S (2026), p. 3: "furnished to the recipient of the income by March 15 of '
-                         'the following calendar year"', "pub/irs-prior/i1042s--2026.pdf")
-_CITE_1099_COMES = _irs("IRS Pub. 1099 (2026), Guide to Information Returns, pp. 29-32, Due date to recipient; p. 2: the next "
-                        "business day after a weekend or a legal holiday, and one day for all of a consolidated statement",
-                        "pub/irs-prior/p1099--2026.pdf")
+
 # By the name that is printed on the voucher.
 _CITE_1040ES = {form: _irs(
     f'Form {form} (2026), p. 1: who must pay, and the 110%; {due}: the last payment, "Jan. 15, 2027"; {penalty}: "The penalty '
@@ -289,10 +292,9 @@ _CITE_570 = _irs("IRS Pub. 570 (2025), Tax Guide for Individuals With Income Fro
 
 _MILITARY = {"AA", "AE", "AP"}
 _TERRITORIES = {"AS", "GU", "MP", "PR", "VI"}
-# The last day, in the year after, for whoever sends a paper to the person: month and day.
-_COMES = {"W-2": (1, 31, _CITE_W2_COMES), "1042-S": (3, 15, _CITE_1042S_COMES), "1099-B": (2, 15, _CITE_1099_COMES),
-          **dict.fromkeys(("1099-INT", "1099-DIV", "1099-MISC", "1098-E", "1098-T"), (1, 31, _CITE_1099_COMES))}
-_COPIES = {"W-2": "B", "W-2c": "B", "1042-S": "C", "1099": "B"}  # the letters printed on the recipient's copies
+# Withholding on each paper of income, and the letter printed on the recipient's copy.
+_WITHHELD = {"W-2": ("2",), "1042-S": ("7a",), **dict.fromkeys(("1099-INT", "1099-DIV", "1099-B", "1099-MISC"), ("4",))}
+_COPIES = {**dict.fromkeys(_WITHHELD, "B"), "W-2c": "B", "1042-S": "C"}
 
 
 # ── the packet ───────────────────────────────────────────────────────────────
@@ -318,6 +320,11 @@ class _Case:
         return self.lead is not self.main
 
     @property
+    def with_columns(self) -> bool:
+        """A Form 1040-X with figures, which a Form 1040 in place of a Form 1040 has."""
+        return self.amended and any(cell.kind == "amount" for cell in self.lead.cells.values())
+
+    @property
     def nonresident(self) -> bool:
         return self.main.pack == "f1040nr"
 
@@ -329,6 +336,10 @@ class _Case:
     @property
     def by_check(self) -> bool:
         return self.outcome.kind == "owed" and not self.paid_online
+
+    @property
+    def documents(self) -> list[FactDocument]:
+        return self.packet.facts.documents if self.packet.facts is not None else []
 
 
 def _unsent(main: Sheet, statement: Sheet | None, year: int) -> FiledReturn:
@@ -355,7 +366,7 @@ def filing_steps(packet: Packet, *, stamp: Sequence[StampReason], outcome: Outco
     if packet.goal in ("compare", "estimate") and packet.year not in ESTIMATE_YEARS:
         return FilingSteps(mail=[_step("not_for_filing", goal=packet.goal)])
     by_role = {sheet.role: sheet for sheet in packet.sheets}
-    main, history = _returned(by_role), history or FilingHistory()
+    main, history = _returned(by_role), _with_extension(packet, history)
     calendar, days = _calendar(packet, facts, history, today)
     claims = [d for d in days if d.code.startswith("refund_claim")]
     if "amended_return" in by_role and calendar.filed_on is None:   # the last day if the first return was sent in time
@@ -376,7 +387,17 @@ def filing_steps(packet: Packet, *, stamp: Sequence[StampReason], outcome: Outco
 
 def return_due(packet: Packet, today: date) -> Deadline:
     """The day by which the return and its tax are due, of an estimate too."""
-    return next(d for d in _calendar(packet, None, FilingHistory(), today)[1] if d.code == "return_due")
+    return next(d for d in _calendar(packet, None, _with_extension(packet, None), today)[1] if d.code == "return_due")
+
+
+def _with_extension(packet: Packet, history: FilingHistory | None) -> FilingHistory:
+    """For a first return, what the calculator was told about Form 4868."""
+    history = history or FilingHistory()
+    if packet.goal == "amend" or history.extended is not None or packet.facts is None:
+        return history
+    said, paid = (packet.facts.answers.get(f"taxpayer.{name}") for name in ("extension", "extension_paid"))
+    told = True if paid else False if str(said).strip().casefold() == "none" else None
+    return history.model_copy(update={"extended": told})
 
 
 def _returned(by_role: dict[str, Sheet]) -> Sheet:
@@ -399,29 +420,22 @@ def _calendar(packet: Packet, facts: CheckupFacts | None, history: FilingHistory
 def _until_it_can_be_filed(c: _Case) -> Iterator[Step]:
     yield _step("not_for_filing", goal=c.packet.goal)
     yield from _paid_ahead(c)
-    documents, papers = c.packet.facts.documents if c.packet.facts else [], {}
-    brokers = {d.payer for d in documents if d.kind == "1099-B"}
-    for form, (month, day, cite) in _COMES.items():
-        if payers := {d.payer for d in documents if d.kind == form}:
-            if form.startswith("1099") and payers & brokers:  # a broker sends them as one statement
-                month, day, _ = _COMES["1099-B"]
-            papers[form] = _roll_7503(date(c.packet.year + 1, month, day)), cite
-    if papers:
-        yield _step("wait_for_documents", *{cite.url: cite for _, cite in papers.values()}.values(), documents=[
-            {"form": form, "by": by.isoformat(), "passed": c.today > by} for form, (by, _) in papers.items()])
+    if missing := [d for d in c.documents if d.projected]:
+        by = _roll_7503(date(c.packet.year + 1, 1, 31))
+        yield _step("wait_for_documents", _CITE_W2_COMES, documents=[
+            {"form": d.kind, "payer": d.payer, "by": by.isoformat(), "passed": c.today > by} for d in missing])
     if forms := next((note.params["forms"] for note in c.packet.notes if note.code == "drafts_used"), []):
         yield _step("wait_for_final_forms", _CITE_DRAFTS, forms=forms)
     yield _step("look_again")
 
 
 def pay_ahead_by(packet: Packet, outcome: Outcome, today: date) -> date | None:
-    """The last day to pay estimated tax for the year of an estimate. None once it has passed, and when so little will be owed
-    that there is no penalty to lower. It is the same day for everybody: a nonresident without wages that tax is withheld from
-    pays in three parts and not in four, and the last one is due on January 15 as well (Form 1040-ES (NR) (2026), p. 3)."""
-    tax = law(packet.year).tax
-    by = tax.estimated_tax_penalty.installment_due_dates[-1]
-    much = outcome.kind == "owed" and outcome.amount >= tax.estimated_tax_safe_harbor.underpayment_de_minimis
-    return by if much and today <= by else None
+    """The last day to pay estimated tax for the year of an estimate. None once it has passed, and when the calculator sees no
+    penalty to lower. It is the same day for everybody: a nonresident without wages that tax is withheld from pays in three
+    parts and not in four, and the last one is due on January 15 as well (Form 1040-ES (NR) (2026), p. 3)."""
+    by = law(packet.year).tax.estimated_tax_penalty.installment_due_dates[-1]
+    possible = outcome.kind == "owed" and any(note.code == "underpayment_penalty_not_figured" for note in packet.notes)
+    return by if possible and today <= by else None
 
 
 def _paid_ahead(c: _Case) -> Iterator[Step]:
@@ -443,14 +457,19 @@ def _sign(c: _Case) -> Iterator[Step]:
     quote, year = '"You must handwrite your signature on your return if you file it on paper"', c.packet.year
     rule = _i1040x(f"Sign Your Return, p. 11: {quote}") if c.amended else _i1040(f"Sign Your Return, pp. 65-66: {quote}")
     yield _step("print_one_side", _CITE_PRINT)
+    if places := _places(c.packet):
+        yield _step("write_by_hand", rule, places=places)
     yield _step("sign_by_hand", rule, *([_i1040nr("Sign Your Return, p. 23")] if c.lead.pack == "f1040nr" else []),
                 form=c.lead.pack, page=_pack(c.lead.pack, year).signature.page, people=c.packet.signers)
+    if c.nonresident and any(sheet.pack == "f8843" for sheet in c.packet.sheets):
+        yield _step("stays_empty", Citation(source=f"Form 8843 ({year}), p. 3", url=_pack("f8843", year).source_url),
+                    needed=False, form="f8843", first="1b", last="4a")
     if len(c.packet.signers) == 2:
         yield _step("cannot_sign", _CITE_301, needed=False, who="spouse")
-    else:
+    elif _is_minor(c):
         child = _i1040x("Signing your minor child's return, p. 5") if c.amended else _i1040("Child's Return, p. 66")
         yield _step("cannot_sign", child, needed=False, who="child")
-    if c.amended:
+    if c.with_columns and c.main.pack == "f1040":
         yield _step("updated_return_signature", rule, _CITE_ANY_SIGNATURE, needed=False, form=c.main.pack)
     unsigned = {}
     if c.statement is not None:
@@ -469,6 +488,25 @@ def _sign(c: _Case) -> Iterator[Step]:
     yield _step("ip_pin", rule if c.amended else _i1040("Identity Protection PIN, p. 66"), needed=False, year=c.today.year)
 
 
+def _places(packet: Packet) -> list[dict[str, Any]]:
+    """What the person writes into the sheets and the statements themselves, but for the signature. An answer that they give
+    with the pen is a place of its own, with the question's key."""
+    asked = {question.key: question for question in packet.questions}
+    out = []
+    for entry in packet.by_hand:
+        if entry.code == "paper_question":
+            out += [{"code": entry.code, "params": {"questions": [key]}, "needed": entry.needed, "at": asked[key].at}
+                    for key in entry.params["questions"]]
+        elif entry.at and entry.code != "signature":
+            out.append({"code": entry.code, "params": entry.params, "needed": entry.needed, "at": entry.at})
+    return [{**place, "at": [at.model_dump() for at in place["at"]]} for place in out]
+
+
+def _is_minor(c: _Case) -> bool:
+    born = c.packet.facts.answers.get("taxpayer.birth_date") if c.packet.facts is not None else None
+    return born is not None and (c.today.year - born.year, c.today.month, c.today.day) < (18, born.month, born.day)
+
+
 # ── put together ─────────────────────────────────────────────────────────────
 def _assemble(c: _Case) -> Iterator[Step]:
     for sheet, words, cite in _marks(c):
@@ -477,13 +515,24 @@ def _assemble(c: _Case) -> Iterator[Step]:
             yield _step("mark_top", cite, form=sheet.pack, words=words)
     order = _i1040x("Assembling Your Return, pp. 11-12") if c.amended else _i1040("Assemble Your Return, p. 67")
     yield _step("stack", order, sheets=[s.key for s in c.packet.sheets], statements=[s.code for s in c.packet.statements],
-                by_hand=[entry.model_dump(include={"code", "params"}) for entry in c.packet.by_hand if not entry.at])
+                by_hand=[{"code": entry.code, "params": entry.params, "before": _next_sheet(c, entry.params.get("sequence"))}
+                         for entry in c.packet.by_hand if not entry.at])
     yield _income_forms(c, order)
     if c.by_check:
         yield _step("enclose_payment", _CITE_1040V, *([order] if c.amended else []))
     yield _step("no_staples_in_corner", _CITE_CORNER, forms=[s.pack for s in (c.main, c.statement) if s is not None])
     yield _step("leave_out", order, *([_CITE_AMEND] if c.amended else []),
                 what=["first_return", "state_return", "correspondence"] if c.amended else ["correspondence"])
+
+
+def _next_sheet(c: _Case, sequence: str | None) -> str | None:
+    """The sheet before which a form with this Attachment Sequence No. goes. Those of a dual-status year's statement are
+    behind it, so the statement itself can be that sheet."""
+    def number(sheet: Sheet) -> int:
+        return int(re.match(r"\d*", sheet.sequence or "")[0] or 0)
+
+    behind = c.packet.sheets[c.packet.sheets.index(c.main) + 1:] if sequence else []
+    return next((s.key for s in behind if s is c.statement or number(s) > int(sequence)), None)
 
 
 def _marks(c: _Case) -> Iterator[tuple[Sheet, str, Citation]]:
@@ -493,38 +542,41 @@ def _marks(c: _Case) -> Iterator[tuple[Sheet, str, Citation]]:
         yield c.main, RETURN_LABEL, cite
         yield c.statement, STATEMENT_LABEL, cite
     # No amount on Form 1040-X: the paper procedure for a Form 1040-NR, or for the right form in place of the wrong one.
-    if c.amended and not any(cell.kind == "amount" for cell in c.lead.cells.values()):
+    if c.amended and not c.with_columns:
         yield c.main, "Amended", _p519(
             'ch. 7, Amended Returns and Claims for Refund, p. 51: "check the “Other” checkbox on top of the corrected '
             'return and write “Amended” on the entry line"; Instructions for Form 1040-X, p. 2')
 
 
 def _income_forms(c: _Case, order: Citation) -> Step:
-    # A resident attaches a Form 1042-S for its tax only (p. 39), a nonresident every one (p. 22); behind Form 1040-X goes
-    # what supports a change.
-    every = c.amended or c.nonresident or c.statement is not None
-    front = ["W-2", "W-2c", *(["1042-S"] if every else [])]
+    # A resident attaches a Form 1042-S for its tax only (p. 39), a nonresident every one (p. 22); to Form 1040-X goes what
+    # supports a change.
+    every = c.nonresident or c.statement is not None
+    if c.amended:
+        behind = _papers_behind_changes(c.packet)
+        front = {d.kind for d in c.documents if d.id in behind}
+    else:
+        front = {d.kind for d in c.documents if d.kind == "W-2" or d.kind == "1042-S" and every
+                 or any(money(d, box) for box in _WITHHELD.get(d.kind, ()))}
+    rest = {d.kind for d in c.documents if d.kind in ("W-2", "1042-S")} - front if c.amended else set()
     if c.amended:
         cites = [order]
     elif every:
         cites = [_i1040nr("Lines 25e through 25g, p. 22, and Assemble Your Return, p. 23"), _CITE_301]
     else:
         cites = [_i1040("Lines 25a through 25c, p. 39, and Assemble Your Return, p. 67"), _CITE_301]
-    has = every or any(c.main.cells[line].value for line in ("1a", "25a", "25b", "25c") if line in c.main.cells)
-    return _step("attach_income_forms", *cites, _CITE_W2, _CITE_1042S, form=c.lead.pack,
-                 needed=_documents_support_a_change(c.packet) if c.amended else has,
-                 front=[{"form": name, "copy": _COPIES[name]} for name in front],
-                 if_withheld=[{"form": name, "copy": _COPIES[name]} for name in ("1042-S", "1099") if name not in front],
-                 only_changes=c.amended)
+    copies = [[{"form": name, "copy": _COPIES[name]} for name in _COPIES if name in kinds] for kinds in (front, rest, {"W-2c"})]
+    return _step("attach_income_forms", *cites, _CITE_W2, *([_CITE_1042S] if "1042-S" in front else []), form=c.lead.pack,
+                 needed=bool(front), front=copies[0], not_needed=copies[1], if_any=copies[2])
 
 
-def _documents_support_a_change(packet: Packet) -> bool:
+def _papers_behind_changes(packet: Packet) -> set[str]:
     """"Attach ... a copy of any Form W-2 ... that supports changes made on this return" (Instructions for Form 1040-X, p. 11):
-    whether a changed line of the return rests on a box of a Form W-2, W-2c or 1042-S. From a changed line the way goes back
-    through what it is made of, and ends at a line that is as it was filed. False while the first return is not known."""
+    the Forms W-2 and 1042-S with a box that a changed line of the return rests on. From a changed line the way goes back
+    through what it is made of, and ends at a line that is as it was filed. Nothing while the first return is not known."""
     if packet.filed is None or packet.facts is None or packet.computed is None:
-        return False
-    papers = {d.id for d in packet.facts.documents if d.kind in ("W-2", "W-2c", "1042-S")}
+        return set()
+    papers, found = {d.id for d in packet.facts.documents if d.kind in ("W-2", "1042-S")}, set()
     was, forms = _Filed(packet.filed, packet.year), packet.computed.forms
     main, first = ("f1040nr" if form == "1040-NR" else "f1040" for form in (packet.computed.form, packet.filed.form))
 
@@ -537,13 +589,13 @@ def _documents_support_a_change(packet: Packet) -> bool:
         form, name = todo.pop()
         for ref in forms[form][name].source.inputs:
             if ref.document_id in papers:
-                return True
+                found.add(ref.document_id)
             node = (ref.form, ref.line)
             if ref.form in forms and ref.line in forms[ref.form] and node not in seen:
                 seen.add(node)
                 if filed(*node) != forms[ref.form][ref.line].amount:
                     todo.append(node)
-    return False
+    return found
 
 
 # ── pay ──────────────────────────────────────────────────────────────────────
@@ -579,7 +631,8 @@ def _balance(c: _Case) -> Iterator[Step]:
     interest = c.days["interest_from"]
     late |= {"since": interest.date.isoformat(), "later": _named(interest.later), "disaster": "disaster" in interest.params}
     if c.amended:
-        yield _step("amended_charges", _i1040x("Interest and Penalties, p. 3"), *interest.citations, needed=False, days=21, **late)
+        yield _step("amended_charges", _i1040x("Interest and Penalties, p. 3"), *interest.citations,
+                    needed=c.today > interest.date, days=21, **late)
     else:
         days, abroad = c.calendar.first, _abroad(c)
         yield _step("late_charges", _i1040("Interest and Penalties, p. 86"), _CITE_LATE, *interest.citations,
@@ -682,7 +735,24 @@ def _keep(c: _Case) -> Iterator[Step]:
 
 
 # ── the last days ────────────────────────────────────────────────────────────
+def choice_too_late(packet: Packet, today: date) -> Step | None:
+    """What the steps say of a First-Year Choice that comes too late, or may, before there are any."""
+    return _late_choice(packet, _calendar(packet, None, _with_extension(packet, None), today)[0])
+
+
+def _late_choice(packet: Packet, calendar: _Calendar) -> Step | None:
+    """For a new return with a First-Year Choice statement, once its last day is over: "If you do not follow the procedures
+    discussed here for making the first-year choice, you will be treated as a nonresident alien for all of" the year (Pub. 519
+    (2025) p. 11). Whether it still counts is not decided here."""
+    if packet.goal != "file" or not calendar.late or all(paper.code != "first_year_choice" for paper in packet.statements):
+        return None
+    return _step("first_year_choice_late", _p519("ch. 1, Making the first-year choice, p. 11"),
+                 due=calendar.first.last.isoformat(), sure=calendar.late_for_sure)
+
+
 def _dates(c: _Case) -> Iterator[Step]:
+    if (late := _late_choice(c.packet, c.calendar)) is not None:
+        yield late
     if c.amended:
         if c.outcome.kind == "refund":
             yield from _claims(c)
@@ -691,8 +761,10 @@ def _dates(c: _Case) -> Iterator[Step]:
         return
     due, asked = c.days["return_due"], c.days["extended_due"]
     yield _day(c, due, no_wages=c.calendar.known.june)
-    # Without an answer it is an offer until the return is due. After that it stands among what would make that day later.
-    if c.extended or c.extended is None and not c.late:
+    # Without an answer it is an offer until the return is due, to somebody who would lose by being late. After that it stands
+    # among what would make that day later.
+    loses = c.outcome.kind == "owed" or any(paper.code == "first_year_choice" for paper in c.packet.statements)
+    if c.extended or c.extended is None and not c.late and loses:
         cite = (_p519("ch. 7, Extensions of time to file, p. 50") if c.nonresident else
                 _i1040("What if You Can't File on Time?, p. 8"))
         yield _day(c, asked, cite, needed=bool(c.extended), ask_by=c.calendar.first.due.isoformat())

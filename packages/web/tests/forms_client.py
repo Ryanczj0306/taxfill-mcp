@@ -71,10 +71,10 @@ class Forms(Checkup):
         assert response.status_code == 200, response.text
         return response.json()
 
-    def export(self, view: dict, personal: Any = PERSONAL, acknowledged: list[str] | None = None, **more: Any):
-        codes = [entry["code"] for entry in view["by_hand"]] if acknowledged is None else acknowledged
+    def export(self, view: dict, personal: Any = PERSONAL, acknowledged: list[dict] | None = None, **more: Any):
+        said = [{name: entry[name] for name in ("code", "params")} for entry in (view["by_hand"] if acknowledged is None else acknowledged)]
         return self.send("POST", "export", {
-            "goal": view["goal"], "personal": personal, "acknowledged": codes, "revision": view["revision"], **more})
+            "goal": view["goal"], "personal": personal, "acknowledged": said, "revision": view["revision"], **more})
 
     def steps(self, goal: str, **more: Any):
         return self.send("POST", "filing-steps", {

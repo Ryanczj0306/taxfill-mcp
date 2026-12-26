@@ -217,6 +217,7 @@ def care_credit(w: Work, care: Care, w2s: list[Any]) -> None:
         s.blank(form, ["*"], [line("f1040", "1z")])
         return s.blank("sched_3", ["2"], [line("f1040", "1z")])
     s.put(form, "9a", done.credit, "law", "care_credit_rate", [line(form, "6"), line(form, "7")], [done.citation])
+    s.put(form, "9b", 0, "law", "fixed_amount", (), [s.face(form, "9b")])
     s.derive(form, "9c")
     s.put(form, "10", limit, "calculation", "credit_limit", [line("f1040", "18"), *_taken(s, "1")],
           [w.cite("dependent_care")])
@@ -399,7 +400,7 @@ def child_credit(w: Work, members: list[Member]) -> None:
     def heads(kind: str) -> list[Any]:
         """Who counts, and what keeps them out of the child tax credit."""
         mine = [m for m in members if m.credit == kind]
-        return [answer(q) for q in dict.fromkeys([f"{m.person}.{q}" for m in mine for q in ("can_be_claimed", "lived_with_you")] +
+        return [answer(q) for q in dict.fromkeys([f"{m.person}.{q}" for m in mine for q in ("birth_date", "can_be_claimed", "lived_with_you")] +
                                                  [m.decided_by for m in mine if m.decided_by])]
 
     s.copy(form, "1", w.form, "child_credit_income")
@@ -411,7 +412,7 @@ def child_credit(w: Work, members: list[Member]) -> None:
         s.put(form, "6", others, "answer", "count", [*heads("credit_for_other_dependents"), *nothing], [w.cite("child_credit")])
         s.derive(form, "7")
     s.derive(form, "8")
-    s.put(form, "9", threshold, "law", "fixed_amount", (), [done.citation])
+    s.put(form, "9", threshold, "law", "fixed_amount", [answer("taxpayer.filing_status")], [done.citation])
     over = max(0, magi - threshold)
     s.put(form, "10", -(-over // 1000) * 1000, "calculation", "subtract_not_below_zero", [line(form, "3"), line(form, "9")],
           [w.cite("child_credit")])

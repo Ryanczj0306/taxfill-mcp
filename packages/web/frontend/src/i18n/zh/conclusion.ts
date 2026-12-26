@@ -144,7 +144,7 @@ export const conclusion: Record<keyof typeof english, string> = {
 
   "later.title": "以后才会问的",
   "later.intro": "下面这些是有意先不问的，现在不用去找：",
-  "later.tax_id": "社会安全号码（SSN）或个人报税号（ITIN）：打印之前才填，TaxFill 不会保存。",
+  "later.tax_id": "社会安全号（SSN）或个人报税号（ITIN）：打印之前才填，TaxFill 不会保存。",
   "later.address": "通信地址：打印之前才填，TaxFill 不会保存。",
   "later.bank_account": "收退税用的银行账户：如果想写在表上，打印之前再填。",
   "later.filing_status": "报税身份（Filing status），比如单身或夫妻合报：计算税款时由你来选。",
@@ -152,7 +152,7 @@ export const conclusion: Record<keyof typeof english, string> = {
   "later.bank_interest": "利息属于哪一种：计算税款时会问。",
   "later.retirement_savings": "退休储蓄怎么分配：TaxFill 按你的工资单或 W-2 上的数字计算。",
   "later.last_year_figures": "去年报税表上的几个数字：TaxFill 目前还用不到。",
-  "later.estimate": "这里不会问你的社会安全号码、地址或银行账户，估算用不到这些。",
+  "later.estimate": "这里不会问你的社会安全号、地址或银行账户，估算用不到这些。",
   "later.other": "只有计算税款或填写表格时才需要的一项信息。",
 
   "code.other": "这里有个地方需要再看一下。代码：{code}",

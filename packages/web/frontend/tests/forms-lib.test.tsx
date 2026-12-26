@@ -4,7 +4,7 @@ import { App } from "../src/app";
 import { en } from "../src/i18n/en";
 import { ApiError, type ReturnKind, type ReturnRow } from "../src/lib/api";
 import {
-  formsApi, isItem, isLeft, STEP_PARTS, wrongDetails, type CalculationView, type FilingSteps, type FormsView, type HistoryRow, type PaperQuestions,
+  formsApi, isItem, isLeft, STEP_PARTS, wrongDetails, type ByHand, type CalculationView, type FilingSteps, type FormsView, type HistoryRow, type PaperQuestions,
 } from "../src/lib/forms";
 import {
   backPath, backTo, exportPath, figuresPath, formsPath, paperPath, parseRoute, questionsPath, reportPath, stepsPath, withBack, type Route,
@@ -92,12 +92,13 @@ test("a picture is asked for by the figures it shows", async () => {
 });
 
 test("a file comes with its name, its stamp and the page's next revision, and a refusal is an error", async () => {
-  const headers = { "X-TaxFill-Stamp": "not_checked,by_hand_open", "X-TaxFill-Revision": "next", "Content-Disposition": 'attachment; filename="TaxFill-2025-Form-1040.pdf"' };
+  const headers = { "X-TaxFill-Stamp": "not_checked,by_hand_open", "X-TaxFill-Revision": "next", "Content-Disposition": 'attachment; filename="TaxFill-2025-Form-1040-2026-03-01-0912.pdf"' };
   reply = () => new Response("%PDF", { headers });
   const personal = { people: { taxpayer: { first: "Quillon" } } };
-  const made = await formsApi.exportFile("r_1", { goal: "file", revision: "rev" }, personal, ["signature"]);
-  expect(made).toMatchObject({ name: "TaxFill-2025-Form-1040.pdf", stamp: ["not_checked", "by_hand_open"], revision: "next" });
-  expect(calls[0]!.body).toEqual({ goal: "file", personal, acknowledged: ["signature"], revision: "rev" });
+  const entry: ByHand = { code: "signature", params: { page: 2 }, needed: true, at: [], acknowledged: false };
+  const made = await formsApi.exportFile("r_1", { goal: "file", revision: "rev" }, personal, [entry]);
+  expect(made).toMatchObject({ name: "TaxFill-2025-Form-1040-2026-03-01-0912.pdf", stamp: ["not_checked", "by_hand_open"], revision: "next" });
+  expect(calls[0]!.body).toEqual({ goal: "file", personal, acknowledged: [{ code: "signature", params: { page: 2 } }], revision: "rev" });
   expect(calls[0]!.path).toBe("/api/returns/r_1/export"); // nothing personal in an address
   reply = () => new Response("%PDF", { headers: { "X-TaxFill-Stamp": "none" } });
   expect((await formsApi.exportFile("r_1", { goal: "file", revision: "rev" }, {}, [])).stamp).toEqual([]);
@@ -133,7 +134,7 @@ test("the types say what the server sends", () => {
 
 // ── the menu ─────────────────────────────────────────────────────────────────
 const open = async (kind: ReturnKind, year: number, path: string) => {
-  const row: ReturnRow = { id: "r_1", year, return_id: "default", kind, stage: "documents", documents: 1, updated: null };
+  const row: ReturnRow = { id: "r_1", year, return_id: "default", kind, stage: "documents", exported: null, documents: 1, updated: null };
   const years = [{ year: 2026, status: "planning_only", checkup: false, goal: null }, { year: 2025, status: "filing", checkup: true, goal: "file" }];
   reply = ({ path: to }) =>
     to === "/api/app" ? json({ version: "0.1.0", workspace: "~/w", years })
@@ -148,7 +149,9 @@ const open = async (kind: ReturnKind, year: number, path: string) => {
 const hrefs = (menu: Awaited<ReturnType<typeof open>>) => menu.getAllByRole("link").map((link) => link.getAttribute("href"));
 
 test("a new return has its questions, figures and forms in the menu, a checkup its parts and the forms", async () => {
-  expect(hrefs(await open("new", 2025, "/returns/r_1/forms/f1040.1a"))).toEqual(
+  const menu = await open("new", 2025, "/returns/r_1/forms/f1040.1a");
+  await menu.findByRole("link", { name: en["nav.calculation"] });
+  expect(hrefs(menu)).toEqual(
     expect.arrayContaining([`#${questionsPath("r_1")}`, `#${figuresPath("r_1")}`, `#${formsPath("r_1")}`, `#${exportPath("r_1")}`]));
 });
 test.each(["checkup", "amend"] as const)("the menu of a return of the kind %s", async (kind) => {

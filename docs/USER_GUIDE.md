@@ -189,7 +189,8 @@ released: it runs from a source checkout only. So far it has:
   changes, it asks again for exactly the places that rest on it;
 - a PDF of these forms to sign and mail. Your SSN or ITIN, address and bank account are typed for this file and stored
   nowhere. While something is not looked at or not answered, each page says "DRAFT - NOT CHECKED - DO NOT FILE". A list
-  of steps goes with it: sign, put together, pay, where to mail it and by when;
+  of steps goes with it: sign, put together, pay, where to mail it and by when. If you have to send Form 8843, the app
+  says so even when it can give no figures;
 - the 2026 estimate, where those rules cover your facts: what will probably come out, on the official forms. Until the
   W-2 comes, your latest pay stub stands in for it, with the pay days still to come in the year. The app says what the
   estimate counts on, which forms still rest on an IRS draft, and which credits the IRS may not pay out to you. If you

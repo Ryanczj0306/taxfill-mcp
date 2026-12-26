@@ -353,9 +353,9 @@ const NAMES: Record<string, string> = {
 
   // pay stub
   Employer: "雇主",
-  "Pay date (YYYY-MM-DD)": "发薪日期（年-月-日，如 2026-03-15）",
-  "Pay period start (YYYY-MM-DD)": "工资周期开始（年-月-日，如 2026-03-15）",
-  "Pay period end (YYYY-MM-DD)": "工资周期结束（年-月-日，如 2026-03-15）",
+  "Pay date": "发薪日期",
+  "Pay period start": "工资周期开始",
+  "Pay period end": "工资周期结束",
   "Gross pay": "税前工资总额",
   "Social security tax": "社会安全税",
   "Medicare tax": "医疗保险税",

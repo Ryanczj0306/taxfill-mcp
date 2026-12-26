@@ -165,9 +165,9 @@ for (const [language, words, locale] of LANGUAGES) {
           page.getByRole("radiogroup", { name: t(key), exact: true }).getByRole("radio", { name: t(answer), exact: true }).check(),
         /** The draft of the amended return, whose open lines are all blank on the return that was sent. */
         async draft(amount: string) {
-          await main.getByRole("button", { name: t("amendment.action") }).click();
           await expect(main).toContainText(amount);
           await main.getByRole("button", { name: t("amendment.open.blank"), exact: true }).click();
+          await expect(main.getByRole("button", { name: t("amendment.open.blank"), exact: true })).toHaveCount(0);
           await expect(main.locator("#amendment-draft")).toBeVisible();
         },
 
@@ -207,8 +207,7 @@ for (const [language, words, locale] of LANGUAGES) {
       await go.see("worker-calculation");
       await go.link("calc.paper_go").click();
       await go.answerAll({});
-      await main.getByRole("button", { name: t("way.back", { place: t("nav.calculation") }) }).click();
-      await go.on("calc.to_forms", "nav.forms");
+      await go.paperDone();
       await go.see("worker-forms");
       await go.lookAt(1);
       await go.see("worker-place");
@@ -230,9 +229,9 @@ for (const [language, words, locale] of LANGUAGES) {
       await go.see("worker-exported");
 
       await go.on("export.done.steps", "steps.title");
-      await expect(main).not.toContainText("73301"); // nothing is chosen for the person
-      await main.getByLabel(t("steps.ask.where")).selectOption("TX");
-      await main.getByRole("radio", { name: t("steps.ask.yes"), exact: true }).check();
+      await expect(main).toContainText(t("steps.ask.told")); // the state and the account of the export
+      await expect(main.getByLabel(t("steps.ask.where"))).toHaveValue("TX");
+      await expect(main.getByRole("radio", { name: t("steps.ask.yes"), exact: true })).toBeChecked();
       await expect(main.locator("address").first()).toContainText("Austin, TX 73301-0002"); // Instructions for Form 1040 (2025)
       await go.see("worker-steps");
       await go.leavesNothing(folder, servers);
@@ -261,7 +260,7 @@ for (const [language, words, locale] of LANGUAGES) {
       await go.see("student-paper");
       await go.answerAll(PAPER);
       await go.see("student-paper-done");
-      await main.getByRole("button", { name: t("way.back", { place: t("nav.calculation") }) }).click();
+      await main.getByRole("link", { name: t("way.back", { place: t("nav.calculation") }) }).last().click();
       await expect(h1(page)).toHaveText(t("nav.calculation"));
       await expect(go.link("calc.paper_go")).toHaveCount(0);
       await go.toOverview("new");
@@ -293,7 +292,7 @@ for (const [language, words, locale] of LANGUAGES) {
       await go.on("amendment.to_forms", "nav.forms");
       await go.on("forms.questions.go", "paper.title");
       await go.answerAll(PAPER);
-      await main.getByRole("button", { name: t("way.back", { place: t("nav.forms") }) }).click();
+      await go.paperDone();
       await expect(main).toContainText(t("forms.start"));
       await go.see("mistaken-forms");
       // A look at the W-2 behind an amount leads back to the same place of the amended return.
@@ -348,7 +347,7 @@ for (const [language, words, locale] of LANGUAGES) {
       await go.on("amendment.to_forms", "nav.forms");
       await go.on("forms.questions.go", "paper.title");
       await go.answerAll(PAPER);
-      await main.getByRole("button", { name: t("way.back", { place: t("nav.forms") }) }).click();
+      await go.paperDone();
       await go.lookAt();
       await go.see("amend-forms");
       await go.on("forms.export", "nav.export");
@@ -412,8 +411,7 @@ for (const [language, words, locale] of LANGUAGES) {
       await go.link("calc.paper_go").click();
       await go.see("family-paper");
       await go.answerAll({});
-      await main.getByRole("button", { name: t("way.back", { place: t("nav.calculation") }) }).click();
-      await go.on("calc.to_forms", "nav.forms");
+      await go.paperDone();
 
       // Half of the places, and a draft that says so.
       await go.lookAt(4);
@@ -424,7 +422,10 @@ for (const [language, words, locale] of LANGUAGES) {
       const pages = await go.export("export.make.draft", { tax_id: DETAILS.tax_id });
       printed(pages[0], "110000");
       await go.see("family-exported");
-      await go.on("export.done.steps", "steps.title");
+      // The way on is to what is open. The steps of a draft are not offered, and have no address.
+      await expect(go.link("export.done.steps")).toHaveCount(0);
+      await page.evaluate(() => void (location.hash += "/steps"));
+      await expect(h1(page)).toHaveText(t("steps.title"));
       await expect(main.locator("address")).toHaveCount(0);
       await go.see("family-steps");
 
@@ -462,7 +463,7 @@ for (const [language, words, locale] of LANGUAGES) {
 
     test("ARRIVING in May: a year with two parts", async ({ page, folder, servers, problems }) => {
       const go = person(page);
-      const { t, main } = go;
+      const { t } = go;
       await go.open(folder, servers);
       await go.start("new");
       await go.pick("us_status", t("q.us_status.option.neither"));
@@ -483,8 +484,7 @@ for (const [language, words, locale] of LANGUAGES) {
       await go.link("calc.paper_go").click();
       await go.answerAll(PAPER);
       await go.see("arriving-paper-done");
-      await main.getByRole("button", { name: t("way.back", { place: t("nav.calculation") }) }).click();
-      await go.on("calc.to_forms", "nav.forms");
+      await go.paperDone();
       await go.see("arriving-forms");
       await go.lookAt();
       await go.on("forms.export", "nav.export");

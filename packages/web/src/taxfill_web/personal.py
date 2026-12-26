@@ -9,7 +9,7 @@ from typing import Any
 from pydantic import ValidationError
 
 from taxfill_core.packet_models import Address, Personal
-from taxfill_core.packet_pdf import unprintable
+from taxfill_core.packet_pdf import half_width, has_plain_form, unprintable
 from taxfill_web.countries import COUNTRIES
 from taxfill_web.errors import ApiError
 from taxfill_web.questions import STATES
@@ -21,25 +21,38 @@ ADDRESS_STATES = {*STATES, "AA", "AE", "AP"} - {"ABROAD"}
 
 def read(raw: Any) -> Personal:
     """422 ``invalid_request`` with the name of every wrong detail, as ``Blank.field`` has it: "body.personal.taxpayer.tax_id"."""
+    plain: set[str] = set()  # wrong only by letters that have a plain form
     try:
-        personal = Personal.model_validate(raw)
+        personal = Personal.model_validate(_half_width(raw))
     except ValidationError as error:
         wrong = {".".join([FIELD, *(str(part) for part in e["loc"] if part != "people")]) for e in error.errors(include_input=False)}
     else:
         wrong = {f"{FIELD}.{name}" for name in _wrong(personal)}
+        plain = {f"{FIELD}.{name}" for name, text in _texts(personal).items() if unprintable(text) and has_plain_form(text)}
     if wrong:  # raised out here, so that nothing about what was typed travels along
-        raise ApiError(422, "invalid_request", fields=sorted(wrong))
+        raise ApiError(422, "invalid_request", fields=sorted(wrong), **({"plain": sorted(plain)} if plain else {}))
     if country := personal.address.foreign_country:  # the page sends a code, the paper has the English name
         personal.address.foreign_country = COUNTRIES[country]
     return personal
 
 
-def _wrong(personal: Personal) -> set[str]:
+def _half_width(raw: Any) -> Any:
+    """What a Chinese keyboard types in full width as the paper has it, as in every other text of the person."""
+    if isinstance(raw, dict):
+        return {name: _half_width(value) for name, value in raw.items()}
+    return half_width(raw) if isinstance(raw, str) else raw
+
+
+def _texts(personal: Personal) -> dict[str, str]:
     texts = {f"{person}.{name}": value for person, line in personal.people.items() for name, value in line}
     texts |= {f"address.{name}": value for name, value in personal.address}
     texts |= {"home_address": personal.home_address, "phone": personal.phone, "email": personal.email,
               "bank.routing": personal.bank.routing, "bank.account": personal.bank.account}
-    wrong = {name for name, text in texts.items() if len(text) > MOST or unprintable(text)}
+    return texts
+
+
+def _wrong(personal: Personal) -> set[str]:
+    wrong = {name for name, text in _texts(personal).items() if len(text) > MOST or unprintable(text)}
     seen: set[str] = set()
     for person, line in personal.people.items():
         number = _digits(line.tax_id)

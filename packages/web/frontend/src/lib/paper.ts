@@ -53,7 +53,8 @@ export function kindForYear(kind: DocumentKind, year: number, used: ReadonlySet<
     const { label, there, number } = labelFor(box.label, year);
     if (!used.has(box.key) && (!there || NOT_ASKED[kind.kind]?.includes(box.key))) return [];
     if (number) moved.set(box.key, number);
-    return [{ ...box, label }];
+    // A day has a field of its own, which shows how to write it.
+    return [{ ...box, label: isDayBox(kind.kind, box.key) ? label.replace(" (YYYY-MM-DD)", "") : label }];
   });
   // Boxes 6 and 8 of Form 1099-K were swapped before 2026: they stand in the order of that year's paper.
   const inOrder = boxes.filter((box) => moved.has(box.key)).sort((a, b) => moved.get(a.key)! - moved.get(b.key)!);
@@ -116,17 +117,23 @@ export function layout(kind: string, boxes: BoxSpec[]): BoxSpec[][] {
   return rows;
 }
 
-/** The papers to look for. The answers do not say who had a job, so a W-2 comes first for everyone, and for a `student`
- *  Form 1042-S after it. */
-export function checklist({ documents, required }: DocumentList, student = false): DocumentList["required"] {
-  const first = (student ? ["W-2", "1042-S"] : ["W-2"]).map((kind) => ({
+/** What the answers say of the papers. `student`: here to study or as an exchange visitor. `idle`: nobody worked in the US. */
+export type Expected = { student?: boolean; idle?: boolean };
+/** The papers to look for. A W-2 comes first for everyone who may have had a job, and for a student Form 1042-S after it. */
+export function checklist({ documents, required }: DocumentList, { student = false, idle = false }: Expected = {}): DocumentList["required"] {
+  const first = [...(idle ? [] : ["W-2"]), ...(student ? ["1042-S"] : [])].map((kind) => ({
     kind,
     status: documents.some((d) => d.kind === kind) ? ("have" as const) : ("missing" as const),
   }));
-  const rows = [...first, ...required.filter((r) => !first.some(({ kind }) => kind === r.kind) && r.status !== "not_applicable")];
+  const rows = [
+    ...first,
+    ...required.filter((r) => !first.some(({ kind }) => kind === r.kind) && r.status !== "not_applicable" && !(idle && r.kind === "W-2" && r.status === "missing")),
+  ];
   return [...new Map(rows.map((r) => [r.kind + r.status, r])).values()];
 }
 
+/** Text for the engine, a day on the paper. */
+export const isDayBox = (kind: string, key: string) => kind === "paystub" && ["pay_date", "period_start", "period_end"].includes(key);
 /** W-2 box 12 is one text for the engine, "D 5000.00", and two spaces on the paper. */
 export const isCodeAmount = (kind: string, key: string) => kind === "W-2" && /^12[a-d]$/.test(key);
 export function splitCodeAmount(text: string): { code: string; amount: string } {

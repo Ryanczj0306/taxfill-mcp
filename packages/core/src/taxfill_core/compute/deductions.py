@@ -29,6 +29,7 @@ from taxfill_core.compute.shared import (
     state_tax_boxes,
 )
 from taxfill_core.compute.sheet import Sheet, answer, box, line
+from taxfill_core.knowledge import Citation
 from taxfill_core.schedule_a import salt_limit, work_schedule_a
 
 __all__ = ["adjustments", "alternative_minimum_tax", "child_rule", "deduction", "income_tax", "itemized_limit_box",
@@ -216,15 +217,15 @@ def _itemize(w: Work, items: dict[str, Decimal], w2s: list[Any], standard: int, 
         if isinstance(amount, bool) or not isinstance(amount, int):
             continue
         if name == "5a":
-            w.add(form, "5a", withheld, {"taxpayer.itemized_amounts": state["itemized_amounts"]}, [done.citation])
+            w.add(form, "5a", withheld, {"taxpayer.itemized_amounts": state["itemized_amounts"]}, [s.face(form, "5a")])
         elif name == "2":
             s.copy(form, "2", f, "11b")
         elif name == "5e":  # the year's limit decides, whether or not it cuts anything off
             lowered = salt_limit(w.law.tax.salt_cap, agi, w.status)[1]
             s.put(form, name, amount, "law", "state_tax_limit_reduced" if lowered else "smaller_of",
-                  [line(form, "5d"), line(f, "11b")], done.citations)
+                  [line(form, "5d"), line(f, "11b")], [s.face(form, name), Citation.model_validate(w.law.tax.salt_cap["citation"])])
         elif name in entered:
-            s.put(form, name, amount, "answer", "entered", entered[name], [done.citation])
+            s.put(form, name, amount, "answer", "entered", entered[name], [s.face(form, name)])
         elif name in explained:
             s.put(form, name, amount, *explained[name], done.citations)
         else:
@@ -329,7 +330,7 @@ def schedule_1a(w: Work, w2s: list[Any]) -> None:
         _steps(s, a, parts["IV"], "car", rule.car_loan_interest.phaseout, done.citation)
         w.note("vehicle_number_needed")  # column (i), and a line for each vehicle
     if "V" in parts:
-        senior_deduction(s, w.year, seniors, parts["V"], done.citation)
+        senior_deduction(s, w.year, seniors, parts["V"])
     if employers:  # column (ii) wants each one's EIN, which is not kept here
         w.note("employer_number_needed", form=a, lines=[
             cell for name in employers for cell in (f"{name}.i", f"{name}.ii") if cell not in w.entries[a]])
@@ -370,8 +371,13 @@ def _tips(w: Work, tips: dict[str, Decimal], tipped: dict[str, list[Any]], citat
     told = {f"{p}.qualified_tips": x for p, x in tips.items()}
     if sum(len(tipped[p]) for p in tips) == 1:  # one employer
         w.add(a, "4a", {}, told, [citation])
+        if s.prints(a, "4b"):  # "If Form 4137 is not filed, enter -0-" (2025), and a return with that form is refused
+            s.put(a, "4b", 0, "law", "fixed_amount", (), [s.face(a, "4b")])
         s.copy(a, "4c", a, "4a")
     else:  # "enter -0- on lines 4a and 4b", and the total of the worksheet on p. 104 on 4c
+        for name in ("4a", "4b"):
+            if s.prints(a, name):
+                s.put(a, name, 0, "law", "fixed_amount", (), [s.face(a, name)])
         w.add(a, "4c", {}, told, [citation])
 
 

@@ -6,7 +6,9 @@ import copy
 import gc
 import io
 import logging
+import re
 import threading
+from pathlib import Path
 
 import pytest
 from forms_client import ACCOUNT, PERSONAL, SECRETS, SSN, Forms, filed_wrong, items, student, working
@@ -15,8 +17,12 @@ from test_web_forms import forms
 from web_client import WRITE, client_for, code
 
 from taxfill_core import packet_pdf
-from taxfill_core.packet_models import PacketError, Personal
+from taxfill_core.packet import build_packet
+from taxfill_core.packet_models import PacketError, PaperCheck, Personal
 from taxfill_core.packet_pdf import COMPARISON_STAMP, DRAFT_STAMP, Typeset
+from taxfill_core.return_review import load_review
+from taxfill_core.workspace import Workspace
+from taxfill_web import history
 from taxfill_web import personal as details
 from taxfill_web.errors import ApiError
 
@@ -37,6 +43,11 @@ def words(data: bytes) -> str:
     return "\n".join(page.extract_text() for page in PdfReader(io.BytesIO(data)).pages)
 
 
+def name_of(form: str, year: str = "2025") -> str:
+    """With the day and the minute, so that an older file is not taken for the new one."""
+    return rf'attachment; filename="TaxFill-{year}-{form}-20\d\d-\d\d-\d\d-\d{{4}}\.pdf"'
+
+
 def changed(**paths) -> dict:
     """PERSONAL with other details: ``taxpayer__tax_id="…"``."""
     out = copy.deepcopy(PERSONAL)
@@ -54,12 +65,12 @@ def test_a_file_without_a_stamp_only_when_nothing_is_open(root):
     story = working(root)
     draft = story.export(forms(story), acknowledged=[])
     assert (draft.status_code, draft.headers["x-taxfill-stamp"]) == (200, "not_checked,question_open,by_hand_open")
-    assert words(draft.content).count(DRAFT_STAMP) == 2
+    assert words(draft.content).count(DRAFT_STAMP) == 2 and re.fullmatch(name_of("Form-1040-DRAFT"), draft.headers["content-disposition"])
     view = ready(story)
     file = story.export(view)
     assert file.headers["x-taxfill-stamp"] == "none" and DRAFT_STAMP not in words(file.content)
     assert file.headers["content-type"] == "application/pdf" and file.headers["cache-control"] == "no-store"
-    assert file.headers["content-disposition"] == 'attachment; filename="TaxFill-2025-Form-1040.pdf"'
+    assert re.fullmatch(name_of("Form-1040"), file.headers["content-disposition"])
     assert "Zyzzyva" in words(file.content) and "Springfield" in words(file.content)
     # What is left empty is written by hand, and is no reason for a stamp.
     empty = story.export(story.forms(), {})
@@ -71,12 +82,16 @@ def test_an_amended_return_and_a_comparison(root):
     story = filed_wrong(root)
     view = ready(story, "amend")
     file = story.export(view)
-    assert file.headers["x-taxfill-stamp"] == "none" and file.headers["content-disposition"].endswith('Form-1040-X.pdf"')
+    assert file.headers["x-taxfill-stamp"] == "none" and re.fullmatch(name_of("Form-1040-X"), file.headers["content-disposition"])
     compared = story.export(story.forms("compare"))
     assert compared.headers["x-taxfill-stamp"] == "comparison" and COMPARISON_STAMP in words(compared.content)
+    assert re.fullmatch(name_of("Form-1040-COMPARISON"), compared.headers["content-disposition"])
     steps = story.steps("amend").json()
     assert steps["stamp"] == [] and "follow_amendment" in [s["code"] for s in steps["keep"]]
     events = [e["params"] for e in story.client.get("/api/history").json()[0]["events"] if e["code"] == "exported"]
+    with story.client.app.state.library.opened(story.id) as ws:
+        log = load_review(ws).exports
+    assert [(entry.goal, entry.stamp) for entry in log] == [("amend", None), ("compare", COMPARISON_STAMP)]
     assert events == [{"goal": "compare", "stamp": ["comparison"], "sheets": ["f1040"]},
                       {"goal": "amend", "stamp": [], "sheets": ["f1040x", "f1040"]}]
 
@@ -104,6 +119,59 @@ def test_a_refusal_leaves_the_page_the_version_it_has(root, monkeypatch):
     # What the person says now counts, not what they said before.
     assert story.export(after, acknowledged=[]).headers["x-taxfill-stamp"] == "by_hand_open"
     assert not story.forms()["by_hand"][0]["acknowledged"]
+
+
+REASONS = ("not_checked", "question_open", "by_hand_open", "check_failed")
+
+
+@pytest.mark.parametrize("reason", REASONS)
+def test_each_reason_alone_stamps_every_page(root, monkeypatch, reason):
+    """By the pages of the file: the header could say one thing and the paper another."""
+    story = working(root)
+    view, said = ready(story), None
+    if reason == "not_checked":
+        assert story.mark(view, items(view, "checked")[:1], checked=False).status_code == 200
+    elif reason == "question_open":
+        assert story.reply("digital_assets", state="clear").status_code == 200
+        story.check_all()
+    elif reason == "by_hand_open":
+        said = []
+    else:
+        real = packet_pdf._paper_checks
+
+        def failing(*args):
+            checks, rest = real(*args)
+            return [*checks, PaperCheck(part="identity", form="f1040", status="FAIL")], rest
+
+        monkeypatch.setattr(packet_pdf, "_paper_checks", failing)
+    file = story.export(story.forms(), acknowledged=said)
+    assert (file.status_code, file.headers["x-taxfill-stamp"]) == (200, reason)
+    pages = [page.extract_text() for page in PdfReader(io.BytesIO(file.content)).pages]
+    assert len(pages) == 2 and all(DRAFT_STAMP in page for page in pages)
+
+
+def test_a_tick_counts_for_what_was_read(root, monkeypatch):
+    """The page showed another amount than the one that is asked for now: no file, and nothing is ticked."""
+    story = working(root)
+    view = ready(story)
+    read = {"code": "signature", "params": {**view["by_hand"][0]["params"], "page": 9}}
+    r = story.export(view, acknowledged=[read])
+    assert (r.status_code, code(r)) == (422, "by_hand_not_there")
+    assert story.forms() == view
+
+
+def test_a_file_that_cannot_be_noted_changes_nothing(root, monkeypatch):
+    story = working(root)
+    view = ready(story)
+
+    def full(*args, **kwargs):
+        raise OSError(28, "No space left on device")
+
+    with monkeypatch.context() as patch:
+        patch.setattr("taxfill_core.workspace.Workspace.save_review", full)
+        r = story.export(view)
+    assert (r.status_code, code(r)) == (500, "storage_unavailable") and story.forms() == view
+    assert story.export(view).headers["x-taxfill-stamp"] == "none"
 
 
 def test_an_answer_that_changes_while_the_file_is_made(root, monkeypatch):
@@ -135,7 +203,82 @@ def test_a_return_deleted_while_its_forms_are_made(root, monkeypatch):
     monkeypatch.setattr(packet_pdf, "verify_filing", and_delete)
     r = story.export(view)
     assert (r.status_code, code(r)) == (404, "not_found")
-    assert not list(root.rglob(".work")) and not list(root.rglob("review.json"))
+    assert not list(root.rglob(".work*")) and not list(root.rglob("review.json"))
+
+
+def test_a_return_that_is_going_while_its_forms_are_made(root, monkeypatch):
+    """The files go first and meta.json last, so the forms can miss one before the return is gone. The deletion waits until
+    they have ended, and says that it worked."""
+    story = working(root)
+    app, real = story.client.app, packet_pdf.verify_filing
+    going = threading.Thread(target=lambda: seen.append(story.client.delete(story.url, headers=WRITE).status_code))
+    seen, purge = [], Workspace.purge_return
+
+    def slowly(self):
+        for path in self.root.glob(".work*/*.pdf"):
+            path.unlink()
+        started.set()
+        ended.wait(5)
+        return purge(self)
+
+    started, ended = threading.Event(), threading.Event()
+
+    def meanwhile(*args, **kwargs):
+        going.start()
+        assert started.wait(5)
+        threading.Timer(0.2, ended.set).start()
+        return real(*args, **kwargs)
+
+    monkeypatch.setattr(Workspace, "purge_return", slowly)
+    monkeypatch.setattr(packet_pdf, "verify_filing", meanwhile)
+    r = story.client.get(f"{story.url}/forms")
+    going.join(10)
+    assert (r.status_code, code(r), seen) == (404, "not_found", [204])
+    assert not app.state.packets._kept and not list(root.rglob(".work*"))
+
+
+def test_nothing_of_a_deleted_return_is_kept(root, monkeypatch):
+    """It was read before it was deleted, and worked out after."""
+    story = working(root)
+    app, real = story.client.app, build_packet
+
+    def and_delete(*args, **kwargs):
+        assert story.client.delete(story.url, headers=WRITE).status_code == 204
+        return real(*args, **kwargs)
+
+    monkeypatch.setattr("taxfill_web.packets.build_packet", and_delete)
+    assert story.client.get(f"{story.url}/calculation").status_code in (200, 404)
+    assert not app.state.packets._kept
+    monkeypatch.undo()
+    other = filed_wrong(root, client=story.client)
+    read = history.read
+
+    def and_go(*args, **kwargs):
+        found = read(*args, **kwargs)
+        app.state.history.forget(other.url.rsplit("/")[-1])
+        return found
+
+    monkeypatch.setattr(history, "read", and_go)
+    assert story.client.get("/api/history").status_code == 200 and not app.state.history.kept
+
+
+def test_a_second_app_leaves_the_forms_in_the_making_alone(root, monkeypatch):
+    """It clears at its start what a killed one left, and only that."""
+    story = working(root)
+    real, seen = packet_pdf.verify_filing, []
+    left = Path(next(root.rglob("meta.json"))).parent / ".work-1"
+    left.mkdir()
+    (left / "f1040.pdf").write_text(SSN)
+    (left / ".lock").touch()
+
+    def and_start(*args, **kwargs):
+        client_for(root)
+        seen.extend(sorted(p.name.partition("-")[0] for p in root.rglob(".work*")))
+        return real(*args, **kwargs)
+
+    monkeypatch.setattr(packet_pdf, "verify_filing", and_start)
+    assert story.export(forms(story)).status_code == 200
+    assert seen and set(seen) == {".work"} and not left.exists() and not list(root.rglob(".work*"))
 
 
 # ── the details ──────────────────────────────────────────────────────────────
@@ -161,6 +304,15 @@ def test_a_wrong_detail_is_named_and_nothing_is_printed(root, monkeypatch, wrong
         assert len(str(value)) < 3 or str(value) not in r.text
 
 
+def test_letters_that_have_a_plain_form(root):
+    """What a Chinese keyboard types in full width is taken; a letter that the form's font lacks is named, with the hint."""
+    typed = details.read({"people": {"taxpayer": {"first": "Ｑｕｉｌｌｏｎ", "tax_id": "９９９－８８－４５８６"}}, "phone": "５５５　０１４２"})
+    assert (typed.people["taxpayer"].first, typed.people["taxpayer"].tax_id, typed.phone) == ("Quillon", SSN, "555 0142")
+    r = Forms(root).export({"by_hand": [], "goal": "file", "revision": ""}, changed(taxpayer__first="Jiří Šimon", address__city="北京"))
+    assert r.json()["error"]["params"] == {"fields": ["body.personal.address.city", "body.personal.taxpayer.first"],
+                                           "plain": ["body.personal.taxpayer.first"]}
+
+
 def test_other_shapes(root):
     story = Forms(root)
     for personal in ("x", 5, ["x"], {"people": {"999-88-4586": {}}}, {"people": 5}):
@@ -172,6 +324,8 @@ def test_other_shapes(root):
 def test_what_is_a_number_of_the_right_form():
     good = [SSN, "123-45-6789", *(f"912{gap}{group}{gap}1234" for group, gap in ((50, ""), (93, " ")))]
     assert all(details._tax_id(details._digits(n)) for n in good)
+    assert not details._routing("133456787")  # 3x(1+4+7) + 7x(3+5+8) + (3+6+7) = 164; and no bank has a number from 13 to 20
+    assert not details._routing("133456783")  # 160, so the check digit is right
     assert details._routing("123456780")  # by hand: 3x(1+4+7) + 7x(2+5+8) + (3+6+0) = 150
     assert not any(map(details._routing, ("123456781", "12345678", "1234567890", "003456780", "")))
     abroad = details.read({"address": {"street": "1 Example Road", "foreign_country": "MZ", "foreign_postal": "1100"}})
@@ -214,13 +368,13 @@ def test_nothing_of_it_stays(root, caplog, capfd, monkeypatch):
     assert SSN.replace("-", "") in words(file.content).replace(" ", "").replace("\n", "")
     refused = [story.export(story.forms(), changed(taxpayer__occupation="Beekeeper " * 30)),
                story.export(story.forms(), changed(bank__routing="123456789")),
-               story.export(view), story.export(story.forms(), acknowledged=["schedule_eic"])]
+               story.export(view), story.export(story.forms(), acknowledged=[{"code": "schedule_eic", "params": {}}])]
     assert [r.status_code for r in refused] == [422, 422, 409, 422]
     said = "".join(r.text for r in refused) + "".join(
         story.send(*call).text for call in (("GET", "forms"), ("GET", "paper-questions"), ("GET", "calculation")))
     said += story.client.get("/api/history").text + str(file.headers) + caplog.text + "".join(capfd.readouterr())
     files = {p: p.read_bytes() for p in root.rglob("*") if p.is_file()}
-    assert len(files) > 5 and not list(root.rglob(".work"))
+    assert len(files) > 5 and not list(root.rglob(".work*"))
     for secret in SECRETS:
         assert secret not in said, secret
         assert not [p for p, data in files.items() if secret.encode() in data], secret

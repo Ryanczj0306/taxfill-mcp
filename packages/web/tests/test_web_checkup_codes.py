@@ -40,7 +40,7 @@ OTHER_LINES = {"f2441": ("8",), "f8863": ("6", "17")}
 FROM_VARIABLES = {
     "facts_contradict": ["places"],  # {questions} or {document_id, boxes}: the page writes either as {places}
     "possible_duplicate_document": ["documents"], "same_document_entered_twice": ["documents"],
-    "projected_from_paystub": ["documents"], "newer_paystub_exists": ["documents"],
+    "projected_from_paystub": ["documents", "pay_days"], "newer_paystub_exists": ["documents", "pay_days"],
     "document_missing": ["document_kind", "owner"], "document_not_entered": ["document_kind", "owner"],
     "residency_not_covered": ["residency"], "question_unknown": ["person", "question"], "one_document_left_out": ["documents"], "one_document_twice": ["documents"],
     "documents_differ": ["boxes", "documents"], "not_taxed_here": ["boxes", "documents"],
@@ -74,7 +74,7 @@ NUMBERS = {"children", "count", "days", "limit_mb", "needed", "others", "page", 
 WORDS = {
     "about", "answered", "because", "box", "boxes", "check", "counted_from", "document_id", "document_kind", "documents", "due", "filed", "filed_on",
     "filing_status", "form", "forms", "half", "income_code", "item", "items", "kind", "kinds", "last_day", "line", "lines", "op", "owner", "pages",
-    "paid_on", "periods", "person", "persons", "places", "question", "questions", "relation", "residency", "seems", "statuses", "until", "w2_code", "why"}
+    "paid_on", "pay_days", "periods", "person", "persons", "places", "question", "questions", "relation", "residency", "seems", "statuses", "until", "w2_code", "why"}
 
 
 def _constants(node: ast.AST | None) -> set[str]:

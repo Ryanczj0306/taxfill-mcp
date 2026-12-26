@@ -5,10 +5,12 @@ import { NoFigures } from "@/components/calculation/no-figures";
 import { goTo, GoLink, SaidList, Section } from "@/components/checkup/parts";
 import { makeWords, type Said, type Words } from "@/components/checkup/words";
 import { BlankForms, blanksIn } from "@/components/export/blanks";
-import { detailId, Details } from "@/components/export/details";
+import { detailId, Details, detailWhose, inPageOrder } from "@/components/export/details";
 import { Done, save, type Made } from "@/components/export/done";
-import { Hand, handList } from "@/components/export/hand";
+import { Hand, handKey } from "@/components/export/hand";
 import { LeaveGuard } from "@/components/export/leave";
+import { openLink } from "@/components/export/open";
+import { tell as tellSteps } from "@/components/export/told";
 import { gaps, toPersonal, whyWrong, type Typed, type Where } from "@/components/export/typed";
 import { Alert } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
@@ -17,7 +19,7 @@ import { useI18n, type MessageKey } from "@/i18n";
 import { ApiError } from "@/lib/api";
 import { formsApi, isFiling, wrongDetails, type FormsView, type Goal } from "@/lib/forms";
 import { useInterview } from "@/lib/interview-store";
-import { backTo, exportPath, formsPath, paperPath, withBack } from "@/lib/router";
+import { amendPath, backTo, exportPath, formsPath, stepsPath } from "@/lib/router";
 
 /** What is still open, the personal details, and the file. The details are typed here, go into one request and are gone with
  *  this page. */
@@ -66,8 +68,8 @@ export function ExportPage({ id, goal }: { id: string; goal?: Goal }) {
         </div>
       ) : (
         <div className="space-y-10">
-          {(other === "amend" || other === "compare") && <GoLink go={{ to: exportPath(id, other), text: t(`export.other.${other}`) }} />}
-          {view.sheets.length === 0 ? <NoFigures words={words} problems={view.problems} /> : <Make words={words} view={view} setView={setView} />}
+          {(other === "amend" || other === "compare") && <GoLink go={{ to: other === "compare" ? amendPath(id) : exportPath(id, other), text: t(`export.other.${other}`) }} />}
+          {view.sheets.length === 0 ? <NoFigures words={words} problems={view.problems} form8843={view.form_8843} /> : <Make words={words} view={view} setView={setView} />}
         </div>
       )}
     </>
@@ -78,7 +80,7 @@ function Make({ words, view, setView }: { words: Words; view: FormsView; setView
   const { t, id } = words;
   const [typed, setTyped] = useState<Typed>({});
   const [where, setWhere] = useState<Where>("us");
-  const [will, setWill] = useState<ReadonlySet<string>>(() => new Set(view.by_hand.filter((entry) => entry.acknowledged).map(({ code }) => code)));
+  const [will, setWill] = useState<ReadonlySet<string>>(() => new Set(acknowledged(view)));
   const [wrong, setWrong] = useState<Record<string, MessageKey>>({});
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<unknown>();
@@ -91,8 +93,8 @@ function Make({ words, view, setView }: { words: Words; view: FormsView; setView
   useEffect(() => () => work.current?.abort(), []);
 
   const filing = isFiling(view.goal);
-  const entries = handList(view);
-  const handOpen = entries.some((entry) => entry.needed && !will.has(entry.code));
+  const entries = view.by_hand;
+  const handOpen = entries.some((entry) => entry.needed && !will.has(handKey(entry)));
   const reasons = view.stamp.filter((reason) => reason !== "by_hand_open");
   const draft = reasons.length > 0 || handOpen;
   const anything = Object.values(typed).some((value) => value.trim() !== "");
@@ -117,12 +119,13 @@ function Make({ words, view, setView }: { words: Words; view: FormsView; setView
     setBusy(true);
     const { signal } = (work.current = new AbortController());
     try {
-      const codes = entries.filter((entry) => will.has(entry.code)).map(({ code }) => code);
-      const file = await formsApi.exportFile(id, view, filing ? toPersonal(typed, where) : {}, codes, signal);
+      const said = view.by_hand.filter((entry) => will.has(handKey(entry)));
+      const file = await formsApi.exportFile(id, view, filing ? toPersonal(typed, where) : {}, said, signal);
       if (signal.aborted) return;
       const next = { ...file, url: URL.createObjectURL(file.file), view, typed, where };
       setMade(next);
-      setView({ ...view, revision: file.revision, by_hand: view.by_hand.map((entry) => ({ ...entry, acknowledged: codes.includes(entry.code) })) });
+      tellSteps(id, typed, where, view.personal.includes("bank.account"));
+      setView({ ...view, revision: file.revision, by_hand: view.by_hand.map((entry) => ({ ...entry, acknowledged: said.includes(entry) })) });
       save(next);
       after(() => {
         heading.current?.scrollIntoView({ block: "start" });
@@ -136,6 +139,8 @@ function Make({ words, view, setView }: { words: Words; view: FormsView; setView
         try {
           const now = await formsApi.forms(id, view.goal, signal);
           setView(now);
+          // What is asked in the same words stays ticked. The rest is new to the person.
+          setWill((before) => new Set([...now.by_hand.map(handKey).filter((key) => before.has(key)), ...acknowledged(now)]));
           setChanged(true);
         } catch (again) {
           if (!signal.aborted) setError(again);
@@ -148,7 +153,8 @@ function Make({ words, view, setView }: { words: Words; view: FormsView; setView
   };
   const blanks = blanksIn(error);
   const stale = made !== undefined && (made.typed !== typed || made.where !== where);
-  const [first] = view.personal.filter((name) => name in wrong).concat(wrongs);
+  const listed = [...inPageOrder(view.personal).filter((name) => name in wrong), ...wrongs.filter((name) => !view.personal.includes(name))];
+  const [first] = listed;
 
   return (
     <>
@@ -165,11 +171,11 @@ function Make({ words, view, setView }: { words: Words; view: FormsView; setView
             words={words}
             view={view}
             done={will}
-            onDone={(code, yes) =>
+            onDone={(entry, yes) =>
               setWill((before) => {
                 const next = new Set(before);
-                if (yes) next.add(code);
-                else next.delete(code);
+                if (yes) next.add(handKey(entry));
+                else next.delete(handKey(entry));
                 return next;
               })
             }
@@ -189,7 +195,7 @@ function Make({ words, view, setView }: { words: Words; view: FormsView; setView
           {wrongs.length > 0 && (
             <Alert tone="error" role="alert">
               <p className="font-semibold">{wrongs.length === 1 ? t("export.wrong.title_one") : t("export.wrong.title", { count: wrongs.length })}</p>
-              <p>{t("export.wrong.body")}</p>
+              <p>{t("export.wrong.body", { fields: words.several(listed.map((name) => detailWhose(t, view.names, name))) })}</p>
               <Button variant="outline" className="mt-3" onClick={() => first && goTo(detailId(first))}>
                 {t("export.wrong.go")}
               </Button>
@@ -228,17 +234,22 @@ function Make({ words, view, setView }: { words: Words; view: FormsView; setView
           {busy && t("export.make.busy")}
         </p>
       </Section>
-      {made && <Done words={words} made={made} stale={stale} heading={heading} />}
+      {made ? (
+        <Done words={words} made={made} stale={stale} heading={heading} />
+      ) : (
+        filing && reasons.length === 0 && <GoLink go={{ to: stepsPath(id, view.goal), text: t("export.done.steps") }} />
+      )}
     </>
   );
 }
 
+const acknowledged = (view: FormsView) => view.by_hand.filter((entry) => entry.acknowledged).map(handKey);
+
 /** What is not finished, each with the page that finishes it. */
 function Open({ words, view, handOpen }: { words: Words; view: FormsView; handOpen: boolean }) {
-  const { t, id } = words;
+  const { t } = words;
   const { progress, questions_open, stamp } = view;
-  const forms = { to: formsPath(id, undefined, view.goal), text: t("export.go.forms") };
-  const questions = { to: withBack(paperPath(id, undefined, view.goal), backTo("export", view.goal)), text: t("export.go.questions") };
+  const [forms, questions] = [openLink(words, view.goal, "not_checked"), openLink(words, view.goal, "question_open")];
   const count = (n: number, one: MessageKey, many: MessageKey) => t(n === 1 ? one : many, { count: n, items: progress.items });
   const left = progress.items - progress.checked - progress.changed - progress.failed;
   const open: Said[] = [

@@ -5,6 +5,7 @@ import { ArrowText, ErrorNote, LoadingText } from "@/components/common";
 import { Entered } from "@/components/filed/entered";
 import { MissingFacts, OutcomeTitle, UnsavedAnswers } from "@/components/interview/conclusion-panel";
 import { canCheck, canPrepare } from "@/components/only-checkup";
+import { isOutside } from "@/components/outside";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
@@ -15,7 +16,7 @@ import { draftsIn } from "@/lib/document-drafts";
 import { DRAFT, filedDrafts, historyDrafts, isAnswered } from "@/lib/filed";
 import { formsApi, type CalculationView, type FormsView } from "@/lib/forms";
 import { formatDate, formatMoney } from "@/lib/format";
-import { openStep, outcomeNow, RESULT, stepsNow, unsettling } from "@/lib/interview";
+import { isWithoutWork, openStep, outcomeNow, RESULT, stepsNow, unsettling } from "@/lib/interview";
 import { keyOf, useInterview } from "@/lib/interview-store";
 import { checklist } from "@/lib/paper";
 import { afterSaving, openQuestions, unknownAnswers } from "@/lib/return-questions";
@@ -48,7 +49,7 @@ function useLoaded<T>(load: (id: string, signal: AbortSignal) => Promise<T>, id:
 const loadForms = (id: string, signal: AbortSignal) => formsApi.forms(id, undefined, signal);
 
 /** What is done in a return, and the one thing to do next. Its parts depend on what it is for. */
-export function ReturnProgress({ row: { id, kind, year } }: { row: ReturnRow }) {
+export function ReturnProgress({ row: { id, kind, year, exported } }: { row: ReturnRow }) {
   const { t, locale } = useI18n();
   const { app } = useApp();
   const checked = canCheck(app, { kind, year });
@@ -88,18 +89,23 @@ export function ReturnProgress({ row: { id, kind, year } }: { row: ReturnRow }) 
   const own = nextStep(id, interview, documents, stuck);
   const further = own.what === "look" || own.what === "done";
   const estimate = isEstimate(app, { kind, year });
-  const next: Next = further && checked ? nextInCheckup(id, filed.data, questions.data, kind === "amend" ? { forms: forms.data } : undefined)
-    : further && prepared ? nextInNew(id, questions.data, forms.data, estimate) : own;
+  const outside = (prepared ? isOutside(figures.data) : checked && isOutside(results.data)) && !own.what.startsWith("finish");
+  const next: Next = outside ? { what: "outside", to: prepared ? figuresPath(id) : checkupPath(id) }
+    : further && checked ? nextInCheckup(id, filed.data, questions.data, kind === "amend" ? { forms: forms.data, exported } : undefined)
+    : further && prepared ? nextInNew(id, questions.data, forms.data, estimate, exported) : own;
+  const idle = isWithoutWork(interview);
   const ahead = figures.data?.pay_ahead;
   const body =
-    estimate && next.what === "documents" ? "return.next.documents.body.estimate"
+    next.what === "documents" && idle ? "return.next.documents.body.idle"
+    : estimate && next.what === "documents" ? "return.next.documents.body.estimate"
+    : next.what === "changed" && forms.data?.progress.changed === 1 ? "return.next.changed.body.one"
     : ahead && next.what === "later" ? "return.next.later.body.pay"
     : (`return.next.${next.what}.body` as const);
   return (
     <>
       <section className="rounded-2xl bg-accent-soft p-6 sm:p-8">
         <p className="text-fine font-medium text-muted">{t("return.next")}</p>
-        {comes && further && !settled(forms) ? (
+        {comes && further && !outside && !settled(forms) ? (
           <p className="mt-1" role="status">
             {t("return.next.waiting")}
           </p>
@@ -107,7 +113,7 @@ export function ReturnProgress({ row: { id, kind, year } }: { row: ReturnRow }) 
           <>
             <h2 className="mt-1 text-heading font-semibold">{t(`return.next.${next.what}.title`)}</h2>
             <p className="mt-2 max-w-[38rem]">
-              {t(body, { step: next.step ? t(keyOr(`step.${next.step}`, "step.other")) : "", year, date: ahead ? formatDate(ahead, locale) : "" })}
+              {t(body, { step: next.step ? t(keyOr(`step.${next.step}`, "step.other")) : "", year, count: forms.data?.progress.changed ?? 0, date: next.what === "mail" ? formatDate(exported!, locale) : ahead ? formatDate(ahead, locale) : "" })}
             </p>
             <Button asChild className="mt-5">
               <Link to={next.to}>
@@ -121,7 +127,7 @@ export function ReturnProgress({ row: { id, kind, year } }: { row: ReturnRow }) 
         <h2 className="mb-3 text-heading font-semibold">{t("return.progress")}</h2>
         <ol className="divide-y divide-line rounded-2xl border border-line bg-surface [counter-reset:step]">
           <IdentityRow id={id} interview={interview} stuck={stuck} />
-          <DocumentsRow id={id} documents={documents} error={documentsError} asked={interview.questions.some((q) => q.state !== "open")} />
+          <DocumentsRow id={id} documents={documents} error={documentsError} idle={idle} asked={interview.questions.some((q) => q.state !== "open")} />
           {checked && <FiledRow id={id} {...filed} />}
           {(checked || prepared) && <QuestionsRow id={id} early={documents?.documents.length === 0} {...questions} />}
           {checked && (kind === "amend" ? <AmendedRow id={id} {...results} /> : <ResultsRow id={id} {...results} />)}
@@ -130,7 +136,7 @@ export function ReturnProgress({ row: { id, kind, year } }: { row: ReturnRow }) 
             (checked || prepared) && (
               <>
                 <FormsRow id={id} estimate={estimate} comes={comes} {...forms} />
-                <ExportRow id={id} estimate={estimate} data={forms.data} />
+                <ExportRow id={id} estimate={estimate} exported={exported} data={forms.data} />
               </>
             )
           ) : (
@@ -153,7 +159,7 @@ export function ReturnProgress({ row: { id, kind, year } }: { row: ReturnRow }) 
 
 type OwnStep = "finish" | "finish_document" | "identity" | "go_on" | "documents" | "look" | "done";
 type CheckupStep = "finish_filed" | "finish_history" | "filed" | "confirm" | "history" | "questions" | "results";
-type FormsStep = "calculation" | "amended" | "forms" | "export" | "later";
+type FormsStep = "outside" | "calculation" | "amended" | "changed" | "forms" | "export" | "mail" | "later";
 type Next = { what: OwnStep | CheckupStep | FormsStep; to: string; step?: string };
 export function nextStep(id: string, interview: Interview, list: DocumentList | undefined, stuck: Question[] = []): Next {
   const step = openStep(interview);
@@ -167,29 +173,34 @@ export function nextStep(id: string, interview: Interview, list: DocumentList | 
 }
 
 const asks = (sheet: ReturnQuestions | undefined) => sheet !== undefined && (openQuestions(sheet).length > 0 || sheet.elsewhere.length > 0);
-/** The figures first, then every place on the forms, then the paper. `figures`: what to show before anything is checked. */
-function nextOnPaper(id: string, forms: FormsView | undefined, figures: Next): Next {
-  if (!forms || forms.sheets.length === 0 || forms.progress.checked === 0) return figures;
-  return forms.progress.checked < forms.progress.items ? { what: "forms", to: formsPath(id) } : { what: "export", to: exportPath(id) };
+/** The figures first, then every place on the forms, then the paper. `figures`: what to show before anything is checked.
+ *  `exported`: when the file to sign was made. It counts while nothing on the forms is open again. */
+function nextOnPaper(id: string, forms: FormsView | undefined, figures: Next, exported?: string | null): Next {
+  if (!forms || forms.sheets.length === 0) return figures;
+  const { items, checked, changed } = forms.progress;
+  if (changed > 0) return { what: "changed", to: formsPath(id) };
+  if (checked === 0) return figures;
+  if (checked < items) return { what: "forms", to: formsPath(id) };
+  return exported && forms.stamp.length === 0 ? { what: "mail", to: stepsPath(id) } : { what: "export", to: exportPath(id) };
 }
 /** Of a new return, once the answers and documents are in: what the calculator still asks, the figures, the forms. After an
  *  estimate there is nothing to print and mail, but something to wait for. */
-export const nextInNew = (id: string, sheet: ReturnQuestions | undefined, forms: FormsView | undefined, estimate: boolean): Next => {
+export const nextInNew = (id: string, sheet: ReturnQuestions | undefined, forms: FormsView | undefined, estimate: boolean, exported?: string | null): Next => {
   if (asks(sheet)) return { what: "questions", to: questionsPath(id) };
-  const next = nextOnPaper(id, forms, { what: "calculation", to: figuresPath(id) });
+  const next = nextOnPaper(id, forms, { what: "calculation", to: figuresPath(id) }, exported);
   return estimate && next.what === "export" ? { what: "later", to: stepsPath(id) } : next;
 };
 
 /** Of a checkup, once the answers and documents are in: the filed return, what happened to it, and what the calculator still
  *  asks. `amend`: the return is about the amended one, not the comparison. */
-export function nextInCheckup(id: string, record: FiledRecord | undefined, sheet: ReturnQuestions | undefined, amend?: { forms?: FormsView }): Next {
+export function nextInCheckup(id: string, record: FiledRecord | undefined, sheet: ReturnQuestions | undefined, amend?: { forms?: FormsView; exported: string | null }): Next {
   if (filedDrafts.get(id, DRAFT)) return { what: "finish_filed", to: filedPath(id, "lines") };
   if (!record?.filed) return { what: "filed", to: filedPath(id) };
   if (record.filed.to_confirm.length > 0) return { what: "confirm", to: filedPath(id, "lines") };
   if (historyDrafts.get(id, DRAFT)) return { what: "finish_history", to: filedPath(id, "history") };
   if (!isAnswered(record.history)) return { what: "history", to: filedPath(id, "history") };
   if (asks(sheet)) return { what: "questions", to: questionsPath(id) };
-  return amend ? nextOnPaper(id, amend.forms, { what: "amended", to: amendPath(id) }) : { what: "results", to: checkupPath(id) };
+  return amend ? nextOnPaper(id, amend.forms, { what: "amended", to: amendPath(id) }, amend.exported) : { what: "results", to: checkupPath(id) };
 }
 
 function Row({
@@ -252,13 +263,13 @@ function IdentityRow({ id, interview, stuck }: { id: string; interview: Intervie
 }
 
 /** `asked`: an answer is given, so the list of papers comes from the answers. */
-function DocumentsRow({ id, documents, error, asked }: { id: string; documents?: DocumentList; error?: unknown; asked: boolean }) {
+function DocumentsRow({ id, documents, error, idle, asked }: { id: string; documents?: DocumentList; error?: unknown; idle: boolean; asked: boolean }) {
   const { t } = useI18n();
   const n = documents?.documents.length ?? 0;
   const counted: [MessageKey, Params?] =
     n === 0 ? ["return.documents.none"] : n === 1 ? ["return.documents.one"] : ["return.documents.count", { n }];
   // Papers there is nothing to copy from, a passport among them, are only on the documents page.
-  const wanted = documents && checklist(documents).filter((d) => d.status === "missing" && !(`need.${d.kind}` in en));
+  const wanted = documents && checklist(documents, { idle }).filter((d) => d.status === "missing" && !(`need.${d.kind}` in en));
   const kinds = [...new Set(wanted?.map((d) => d.kind))];
   return (
     <Row title={t("nav.documents")} to={documentsPath(id)} action="return.documents.open">
@@ -333,7 +344,7 @@ function ResultsRow({ id, data, error }: { id: string } & Loaded<CheckupView>) {
 function AmendedRow({ id, data, error }: { id: string } & Loaded<CheckupView>) {
   const { t } = useI18n();
   return (
-    <Row title={t("amendment.title")} to={amendPath(id)} action="return.amended.open">
+    <Row title={t("checkup.part.results")} to={amendPath(id)} action="return.amended.open">
       {error !== undefined ? (
         <ErrorNote error={error} title={t("results.load_failed")} />
       ) : (
@@ -349,7 +360,7 @@ function AmendedRow({ id, data, error }: { id: string } & Loaded<CheckupView>) {
 function FiguresRow({ id, data, error }: { id: string } & Loaded<CalculationView>) {
   const { t } = useI18n();
   const outcome = data?.computed?.outcome;
-  const outside = data?.problems.some((p) => p.kind === "out_of_scope");
+  const outside = isOutside(data);
   return (
     <Row title={t("nav.calculation")} badge={data?.goal === "estimate" && <Badge>{t("badge.estimate")}</Badge>} to={figuresPath(id)} action="return.calculation.open">
       {error !== undefined ? (
@@ -370,7 +381,7 @@ function FiguresRow({ id, data, error }: { id: string } & Loaded<CalculationView
 /** `comes`: there are figures to put on them. */
 function FormsRow({ id, estimate, comes, data, error }: { id: string; estimate: boolean; comes: boolean } & Loaded<FormsView>) {
   const { t } = useI18n();
-  const { checked = 0, items = 0 } = data?.progress ?? {};
+  const { checked = 0, items = 0, changed = 0 } = data?.progress ?? {};
   return (
     <Row title={t("nav.forms")} badge={estimate && <Badge>{t("badge.estimate")}</Badge>} to={comes ? formsPath(id) : undefined} action="return.forms.open">
       {error !== undefined ? (
@@ -384,13 +395,15 @@ function FormsRow({ id, estimate, comes, data, error }: { id: string; estimate: 
               : t("return.next.waiting")}
         </p>
       )}
+      {changed > 0 && <p className="text-small font-medium">{t(changed === 1 ? "return.next.changed.body.one" : "return.next.changed.body", { count: changed })}</p>}
     </Row>
   );
 }
 
-function ExportRow({ id, estimate, data }: { id: string; estimate: boolean; data?: FormsView }) {
-  const { t } = useI18n();
+function ExportRow({ id, estimate, exported, data }: { id: string; estimate: boolean; exported: string | null; data?: FormsView }) {
+  const { t, locale } = useI18n();
   const there = data !== undefined && data.sheets.length > 0;
+  const checked = there && !data.stamp.some((reason) => reason !== "by_hand_open");
   if (estimate)
     return (
       <Row title={t("nav.export.estimate")} to={there ? exportPath(id) : undefined} action="return.export.save">
@@ -404,7 +417,13 @@ function ExportRow({ id, estimate, data }: { id: string; estimate: boolean; data
     );
   return (
     <Row title={t("nav.export")} to={there ? exportPath(id) : undefined} action="return.export.open">
-      <p className="text-small text-muted">{t(there ? "return.export.body" : "return.export.later")}</p>
+      <p className="text-small text-muted">{t(!there ? "return.export.later" : checked ? "return.export.checked" : "return.export.body")}</p>
+      {exported && <p className="text-small">{t("return.export.made", { date: formatDate(exported, locale) })}</p>}
+      {checked && (
+        <Link to={stepsPath(id)} className="inline-block py-1 text-small text-accent underline underline-offset-4">
+          {t("steps.title")}
+        </Link>
+      )}
     </Row>
   );
 }

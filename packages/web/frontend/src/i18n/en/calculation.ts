@@ -26,6 +26,8 @@ export const calculation = {
   "calc.two_parts": "Your year has two parts, one as a nonresident and one as a tax resident. The steps are those of the return itself. The lines of the other part are in the list below.",
   "calc.step.income": "Income",
   "calc.step.income.about": "Pay, interest, dividends and other income that counts for federal tax.",
+  "calc.step.income.exempt":
+    "{amount} is left out: by your treaty claim it is not taxed. It stands on Form 1040-NR, line 1k, and on Schedule OI.",
   "calc.step.adjustments": "Adjustments",
   "calc.step.adjustments.about": "Some costs come off the income first, such as student loan interest.",
   "calc.step.deduction": "Deductions",
@@ -52,9 +54,21 @@ export const calculation = {
     "You can also see these numbers in their places on the official forms. Checking them one by one is up to you: the estimate does not need it.",
   "calc.to_forms": "Look at the forms",
   "calc.outside.body": "Your situation has something that TaxFill does not work out. So there is no figure here, rather than one that may be off.",
-  "calc.outside.help":
-    "A tax professional who knows this kind of return can take it from here. Ask whether they prepare Form 1040-NR if you are a nonresident. Many schools also help their international students. Your answers and documents stay here to look things up.",
+  "calc.outside.due": "If you have to file a return, that does not change: the usual last day is {date}.",
+  "calc.outside.due_passed": "If you have to file a return, that does not change. The usual last day was {date}, so do not put it off.",
+  "calc.outside.help": "A tax professional who knows this kind of return can take it from here.",
+  "calc.outside.help.nonresident": "Ask whether they prepare Form 1040-NR. Many schools also help their international students.",
+  "calc.outside.kept": "Your answers and documents stay here to look things up.",
+  "calc.because": "This comes from your answer to: {answers}.",
   "calc.open.also": "What is also open",
   "calc.open.also_body": "Answering these does not change that. Look at the point above first, in case an answer there needs correcting.",
   "calc.open.start": "Start with the first one",
+  "f8843.title": "Form 8843, with or without a return",
+  "f8843.who": "Form 8843 is due for: {people}. It says why days in the US on an F, J, M or Q visa are left out of the count.",
+  "f8843.children": "A child on such a visa needs one too.",
+  "f8843.packed": "Your own is in this packet. A husband, wife or child here on an F, J, M or Q visa needs one too, each their own.",
+  "f8843.alone": "It goes with that person’s return. Without a return, mail the form alone by {date}, including that day, to:",
+  "f8843.alone_no_address":
+    "It goes with that person’s return. Without a return, mail the form alone by {date}, including that day. The address is in its instructions.",
+  "f8843.open": "Open the blank Form 8843",
 } as const;

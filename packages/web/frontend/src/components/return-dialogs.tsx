@@ -2,6 +2,7 @@ import { useEffect, useId, useState, type ComponentProps, type FormEvent, type R
 import { useApp } from "@/app-context";
 import { BulletList, ErrorNote } from "@/components/common";
 import { Field, Select } from "@/components/fields";
+import { forgetTold } from "@/components/export/told";
 import { forgetPictures } from "@/components/forms/picture";
 import { Button } from "@/components/ui/button";
 import { Dialog } from "@/components/ui/dialog";
@@ -216,6 +217,7 @@ export function DeleteReturnDialog({
       forgetReturnQuestions(row.id);
       forgetPaper(row.id);
       forgetPictures();
+      forgetTold();
       onClose();
       onDeleted();
       announce(t("returns.deleted", { title: returnTitle(t, row) }));

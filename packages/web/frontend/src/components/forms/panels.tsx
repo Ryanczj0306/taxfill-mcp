@@ -1,49 +1,70 @@
-import { useEffect, useId, useRef, useState } from "react";
+import { useId, useRef, useState } from "react";
 import { ErrorNote, Sources, useAfterDraw } from "@/components/common";
 import { GoLink, LINK } from "@/components/checkup/parts";
 import { handText } from "@/components/export/hand";
-import { detailName } from "@/components/export/details";
 import { Button } from "@/components/ui/button";
 import { keyOr } from "@/i18n";
-import { isFiling, type Blank, type Cell, type CheckState, type Statement } from "@/lib/forms";
+import { isFiling, STATEMENT_LINE, type Blank, type Cell, type CheckState, type Statement } from "@/lib/forms";
 import { exportPath, Link } from "@/lib/router";
 import { cn } from "@/lib/utils";
-import { Changed, Failed, Notes, Origin, Part } from "./explain";
+import { Changed, Failed, Notes, OnPage, Origin, Part } from "./explain";
 import type { Facts } from "./facts";
-import { addressOf } from "./order";
+import { addressOf, cellAt, PART_II } from "./order";
+import { readingOf } from "./reading";
 import { StateMark } from "./state";
 
-/** All words and ticks of a sheet, each with what it says and where it comes from. */
-export function WordsPanel({ f, sheet, cells, state, chosen }: { f: Facts; sheet: string; cells: Cell[]; state: CheckState; chosen?: string }) {
+/** Why one word or tick stands there. */
+export function WordReasons({ f, sheet, cell }: { f: Facts; sheet: string; cell: Cell }) {
+  const about = f.about(sheet, cell);
+  return (
+    <>
+      <OnPage f={f} cell={cell} />
+      <Changed f={f} kind={cell.kind} now={cell.value} item={cell} />
+      <div className="text-small text-muted">
+        {about && <p>{about}</p>}
+        <Origin f={f} sheet={sheet} cell={cell} />
+      </div>
+    </>
+  );
+}
+
+/** All words and ticks of a sheet, page by page, each with what it says and where it comes from. A name shows its place.
+ *  `above`: the one that the head of the page already shows. */
+export function WordsPanel({ f, sheet, cells, state, chosen, above }: { f: Facts; sheet: string; cells: Cell[]; state: CheckState; chosen?: string; above?: string }) {
   const { t } = f;
-  const here = useRef<HTMLLIElement>(null);
-  useEffect(() => here.current?.scrollIntoView?.({ block: "nearest" }), [chosen]);
+  const listed = cells.filter(({ line }) => line !== above);
+  const pages = [...new Set(listed.map(({ page }) => page))];
+  const row = (cell: Cell) => (
+      <li key={cell.line} data-line={cell.line} aria-current={cell.line === chosen || undefined} className={cn("scroll-my-4 space-y-1 py-3", cell.line === chosen && "rounded-lg bg-accent-soft px-3")}>
+        <div className="flex flex-wrap items-start justify-between gap-x-4">
+          <h3 className="min-w-0 font-medium">
+            <Link to={f.path(addressOf(sheet, cell.line))} className="underline decoration-line underline-offset-4 hover:decoration-current">
+              {f.called(sheet, cell.line)}
+            </Link>
+          </h3>
+          {/* The heading says it for all of them. */}
+          {cell.state !== state && <StateMark state={cell.state} className="mt-1" />}
+        </div>
+        {/* What a tick says is its name. */}
+        {cell.kind !== "box" && (
+          <p lang="en" className="wrap-anywhere">
+            {f.show(cell.kind, cell.value)}
+          </p>
+        )}
+        <WordReasons f={f} sheet={sheet} cell={cell} />
+      </li>
+  );
   return (
     <div className="space-y-6">
       <Failed f={f} sheet={sheet} cells={cells} />
       <p>{t("forms.words.body")}</p>
-      <ul className="divide-y divide-line border-y border-line">
-        {cells.map((cell) => (
-          <li key={cell.line} ref={cell.line === chosen ? here : undefined} data-line={cell.line} className={cn("space-y-1 py-3", cell.line === chosen && "-mx-3 rounded-lg bg-accent-soft px-3")}>
-            <div className="flex flex-wrap items-start justify-between gap-x-4">
-              <h2 className="min-w-0 font-medium">{f.called(sheet, cell.line)}</h2>
-              {/* The heading says it for all of them. */}
-              {cell.state !== state && <StateMark state={cell.state} className="mt-1" />}
-            </div>
-            {/* What a tick says is its name. */}
-            {cell.kind !== "box" && (
-              <p lang="en" className="wrap-anywhere">
-                {f.show(cell.kind, cell.value)}
-              </p>
-            )}
-            <Changed f={f} kind={cell.kind} now={cell.value} item={cell} />
-            <div className="text-small text-muted">
-              <Origin f={f} sheet={sheet} cell={cell} />
-            </div>
-          </li>
-        ))}
-      </ul>
-      <Notes f={f} sheet={sheet} cells={cells} />
+      {pages.map((page) => (
+        <section key={page}>
+          <h2 className={pages.length > 1 ? "mb-1 font-semibold" : "sr-only"}>{page === null ? f.title(sheet) : t("forms.page.alone", { page: f.pageNo(sheet, page) })}</h2>
+          <ul className="divide-y divide-line border-y border-line">{listed.filter((cell) => cell.page === page).map(row)}</ul>
+        </section>
+      ))}
+      <Notes f={f} sheet={sheet} lines={cells.map(({ line }) => line)} />
       <Sources citations={[...new Map(cells.flatMap(({ source }) => source.citations).map((c) => [c.url + c.title, c])).values()]} />
     </div>
   );
@@ -61,24 +82,44 @@ export function StatementPanel({ f, pages }: { f: Facts; pages: Statement[] }) {
       ))}
       {why !== "forms.statement.body" && <p>{t(why, { year: f.year })}</p>}
       <p>{t("forms.statement.body")}</p>
+      <Notes f={f} sheet={pages[0]?.code ?? ""} lines={[STATEMENT_LINE]} />
       {filing && pages.some(({ text }) => text.some((line) => line.includes("____"))) && <p>{t("forms.statement.lines")}</p>}
       {filing && pages.some(({ signed }) => signed) && <p>{t("forms.statement.signed")}</p>}
       <Sources citations={pages.flatMap(({ citations }) => citations).filter((one, i, all) => all.findIndex(({ url, title }) => url === one.url && title === one.title) === i)} />
     </div>
   );
 }
+/** English of the paper, line by line, with what it says below where the page is in another language. */
+function OnPaper({ f, lines }: { f: Facts; lines: string[] }) {
+  const said = f.locale === "en" ? [] : lines.map((text) => text.split("\n").map((one) => readingOf(f, one)));
+  return (
+    <>
+      {said.some((all) => all.some(Boolean)) && <p className="text-muted">{f.t("forms.reading")}</p>}
+      {lines.map((text, i) => (
+        <div key={i}>
+          {text.split("\n").map((one, n) => (
+            <div key={n}>
+              <p lang="en" className="whitespace-pre-line wrap-anywhere">
+                {one.replace(/_{12,}/g, "____________")}
+              </p>
+              {said[i]?.[n] && <p className="mb-1 text-muted">{said[i][n]}</p>}
+            </div>
+          ))}
+        </div>
+      ))}
+    </>
+  );
+}
+
 /** Pages of our own, in English as they are printed. */
-export function StatementPages({ pages }: { pages: Statement[] }) {
+export function StatementPages({ f, pages }: { f: Facts; pages: Statement[] }) {
   return (
     <div className="space-y-4">
       {pages.map((page) => (
-        <article key={page.title} lang="en" aria-label={page.title} className="space-y-2 rounded-lg border border-line bg-surface p-4 text-small xl:p-8">
-          <h2 className="font-semibold">{page.title}</h2>
-          {page.text.map((line, i) => (
-            <p key={i} className="whitespace-pre-line wrap-anywhere">
-              {line.replace(/_{12,}/g, "____________")}
-            </p>
-          ))}
+        // Its title is no heading: that of the page can come after it.
+        <article key={page.title} aria-label={page.title} className="space-y-2 rounded-lg border border-line bg-surface p-4 text-small xl:p-8">
+          <p lang="en" className="font-semibold">{page.title}</p>
+          <OnPaper f={f} lines={page.text} />
         </article>
       ))}
     </div>
@@ -87,7 +128,7 @@ export function StatementPages({ pages }: { pages: Statement[] }) {
 
 /** What an empty place is called: a detail, a question, or its line. */
 export function blankName(f: Facts, sheet: string, { why, what, line }: Blank): string {
-  if (why === "personal") return f.t(detailName(what));
+  if (why === "personal") return f.detail(what);
   if (why === "question") return f.ask(what).name;
   return f.called(sheet, line);
 }
@@ -123,11 +164,10 @@ export function BlankPanel({ f, sheet, blank, onGo }: { f: Facts; sheet: string;
   );
 }
 
-/** Part II of Form 1040-X in the person's own words. */
-export function PartTwo({ f, onSave }: { f: Facts; onSave: (text: string | null) => Promise<unknown> }) {
+/** Part II of Form 1040-X in the person's own words. `draft`: what is being typed and not saved yet. */
+export function PartTwo({ f, draft, setDraft, onSave }: { f: Facts; draft?: string; setDraft: (text?: string) => void; onSave: (text: string | null) => Promise<unknown> }) {
   const { t } = f;
   const now = f.view.explanation;
-  const [draft, setDraft] = useState<string>();
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<unknown>();
   const [saved, setSaved] = useState(false);
@@ -151,9 +191,9 @@ export function PartTwo({ f, onSave }: { f: Facts; onSave: (text: string | null)
     <Part title={t("forms.part2.title")}>
       {draft === undefined ? (
         <>
-          <p lang="en" className="whitespace-pre-line rounded-xl border border-line bg-surface p-4 text-small wrap-anywhere">
-            {now.text}
-          </p>
+          <div className="space-y-1 rounded-xl border border-line bg-surface p-4 text-small">
+            <OnPaper f={f} lines={now.text.split("\n")} />
+          </div>
           {now.own && <p className="text-small text-muted">{t("forms.part2.own")}</p>}
           <p role="status" className="text-small text-muted empty:hidden">
             {saved && t("forms.part2.saved")}
@@ -220,6 +260,7 @@ export function PartTwo({ f, onSave }: { f: Facts; onSave: (text: string | null)
   );
 }
 
+const PAPER_PROCEDURE = { title: "Instructions for Form 1040-X (Rev. December 2025), p. 2", url: "https://www.irs.gov/pub/irs-pdf/i1040x.pdf" };
 const ROW = "flex min-h-11 items-center justify-between gap-4 py-2 underline-offset-4 hover:underline";
 
 /** Every place of a sheet, in the order of the paper: what is to be looked at, what follows, and what stays empty. */
@@ -237,14 +278,19 @@ export function SheetList({ f, sheet }: { f: Facts; sheet: string }) {
           {f.called(sheet, cell.line)}
           <StateMark state={cell.state} className="mt-0.5 flex" />
         </span>
-        <span lang={cell.kind === "text" ? "en" : undefined} className={cn("max-w-[45%] shrink-0 text-right tabular-nums", cell.kind === "amount" ? "font-semibold" : "text-small line-clamp-2 wrap-anywhere")}>
-          {f.show(cell.kind, cell.value)}
+        <span lang={cell.kind === "text" ? "en" : undefined} className={cn("max-w-[45%] shrink-0 text-right tabular-nums", cell.kind === "amount" ? "font-semibold" : "text-small")}>
+          {/* Cut inside a box of its own: in a row of a flex box the dots would be missing. */}
+          <span className={cn(cell.kind === "text" && "line-clamp-2 text-left wrap-anywhere")}>{f.show(cell.kind, cell.value)}</span>
         </span>
       </Link>
     </li>
   );
-  const others = blanks.filter(({ why }) => why !== "personal");
+  // The two boxes of one open question are one thing to do.
+  const others = blanks.filter((blank, i) => blank.why !== "personal" && !(blank.why === "question" && blanks.slice(0, i).some((before) => before.why === "question" && blankName(f, sheet, before) === blankName(f, sheet, blank))));
   const filing = isFiling(view.goal);
+  // To or from Form 1040-NR, page 1 of Form 1040-X takes the name and nothing else, and Part I stays empty.
+  const byPaper = sheet === PART_II.sheet && !cellAt(view, { form: sheet, line: "amended_year" });
+  const behind = view.sheets.find(({ role }) => role === "return")?.form ?? "f1040nr";
   const byHand = filing ? "forms.by_hand" : view.goal === "estimate" ? "forms.by_hand.estimate" : "forms.blank";
   return (
     <div className="space-y-6">
@@ -272,6 +318,12 @@ export function SheetList({ f, sheet }: { f: Facts; sheet: string }) {
                 </li>
               ))}
             </ul>
+          )}
+          {byPaper && (
+            <div>
+              <p>{t("forms.lines.by_paper", { form: f.form(behind) })}</p>
+              <Sources citations={[PAPER_PROCEDURE]} />
+            </div>
           )}
           {others.length < blanks.length && <p className="text-small text-muted">{t(filing ? "forms.lines.personal" : "forms.lines.not_filed")}</p>}
         </Part>

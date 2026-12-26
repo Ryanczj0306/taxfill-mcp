@@ -43,7 +43,7 @@ from taxfill_core.filing_steps import filing_steps
 from taxfill_core.filler import PLANNING_STAMP, REHEARSAL_STAMP
 from taxfill_core.line_boxes import federal_pack
 from taxfill_core.packet import (
-    _SETTLED,
+    ON_PAPER,
     BY_HAND_CODES,
     CELL_RULES,
     PACKET_NOTES,
@@ -232,10 +232,10 @@ def test_every_code_is_used_and_every_form_seen():
     # Nothing is signed, and the choice of 2026 waits for the days of 2027 (test_compute_abroad_2026.py).
     assert seen["pen"] == BY_HAND_CODES - ONLY_AMENDED - {"signature", "surviving_spouse"}
     assert seen["pages"] == STATEMENT_CODES - ONLY_AMENDED - {"first_year_choice"}
-    assert PACKET_NOTES - {"schedules_not_changed"} <= seen["notes"] and not _SETTLED & seen["notes"]
+    assert PACKET_NOTES - {"schedules_not_changed"} <= seen["notes"] and not ON_PAPER & seen["notes"]
     # The words for line 1a of Form 8843 are too long for its cell: test_form_8843_beside_schedule_oi.
     assert seen["scope"] - {None} == SCOPE_FACTS.keys() - ONLY_AMENDED - {"on_schedule_oi"}
-    assert settled_in(packets) == _SETTLED - {"first_year_choice_statement_needed"}
+    assert settled_in(packets) == ON_PAPER - {"first_year_choice_statement_needed"}
 
 
 @pytest.mark.parametrize("name, taken", [
@@ -428,7 +428,9 @@ def test_from_the_facts_to_a_stamped_file(name, tmp_path):
                          paid_online=False, deposit=True, today=date(2026, 12, 24))
     assert steps.sign == steps.assemble == steps.pay == steps.keep == []
     outcome = given.computed.outcome
-    much = outcome.kind == "owed" and outcome.amount >= 1000  # Form 1040-ES (2026), p. 1: "You expect to owe at least $1,000"
+    # Form 1040-ES (2026), p. 1: "You expect to owe at least $1,000", and what is withheld is "less than" 90% of the tax.
+    much = outcome.kind == "owed" and outcome.amount >= 1000 and "underpayment_penalty_not_figured" in {
+        note.code for note in given.computed.notes}
     assert [step.code for step in steps.mail if step.code != "wait_for_documents"] == [
         "not_for_filing", *(["pay_estimated_tax"] if much else []), "wait_for_final_forms", "look_again"]
     assert [step.code for step in steps.dates] == ["return_due"]

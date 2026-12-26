@@ -3,6 +3,7 @@ import userEvent from "@testing-library/user-event";
 import axe from "axe-core";
 import { beforeEach, expect, test, vi } from "vitest";
 import { AppProvider } from "../src/app-context";
+import { forgetTold, tell } from "../src/components/export/told";
 import { gaps, leftEmpty, splitName, toPersonal, whyWrong } from "../src/components/export/typed";
 import { LanguageProvider, translate, type MessageKey, type Params } from "../src/i18n";
 import type { Language } from "../src/lib/api";
@@ -20,7 +21,7 @@ const fixture = routes as unknown as Record<string, FormsView & FilingSteps>;
 const LANGUAGES: Language[] = ["en", "zh"];
 const say = (language: Language) => (key: MessageKey, params?: Params) => translate(language, key, params);
 const en = say("en");
-const ROW = { id: "r_1", year: 2025, return_id: "default", kind: "new", stage: "documents", documents: 1, updated: null };
+const ROW = { id: "r_1", year: 2025, return_id: "default", kind: "new", stage: "documents", exported: null, documents: 1, updated: null };
 
 type Answer = { status: number; body?: unknown; headers?: Record<string, string> };
 let forms: Answer;
@@ -40,6 +41,7 @@ beforeEach(() => {
   steps = () => ({ status: 200, body: fixture.steps_refund });
   exported = PDF;
   history = routes.history;
+  forgetTold();
   checkup = checkups.checkup_differences;
   const student = studentReturn();
   URL.createObjectURL = () => "blob:made";
@@ -87,6 +89,7 @@ const clean = async (container: HTMLElement) => {
 const readable = (container: HTMLElement, name: string) => {
   expect(container.textContent, name).not.toMatch(/\{\w+\}|undefined|\[object|NaN|Code: |代码：/);
   expect(container.textContent, name).not.toMatch(/\b[a-z]+_[a-z_]+\b/);
+  expect(container.textContent, name).not.toMatch(/(?<!read |updated |[\d-])\d{4}-\d{2}-\d{2}(?![\d-])/); // a day as the server writes it, but for those of a source
 };
 
 // ── what is typed ────────────────────────────────────────────────────────────
@@ -181,7 +184,7 @@ test("the details go into one request, and nothing of them anywhere else", async
   await waitFor(() => expect(heading).toHaveFocus());
   expect(sent).toHaveLength(1);
   expect(sent[0]!.body).toMatchObject({ personal: { people: { taxpayer: { first: "Quillon", last: "Zyzzyva", tax_id: "999-88-4586" } } }, acknowledged: [] });
-  for (const place of [location.href, document.title, JSON.stringify({ ...localStorage }), JSON.stringify({ ...sessionStorage })])
+  for (const place of [location.href, document.title, JSON.stringify({ ...localStorage }), JSON.stringify({ ...sessionStorage }), JSON.stringify(window.history.state)])
     expect(place).not.toMatch(/4586|Zyzzyva/);
   expect(HTMLAnchorElement.prototype.click).toHaveBeenCalledTimes(1);
   // The address was left out: the pen is told where.
@@ -199,6 +202,40 @@ test("a refusal marks the detail, and the way there puts the cursor in it", asyn
   await waitFor(() => expect(screen.getByLabelText(en("detail.tax_id"))).toHaveFocus());
   await userEvent.type(screen.getByLabelText(en("detail.tax_id")), "4");
   expect(screen.queryByText(en("export.wrong.tax_id"))).toBeNull();
+});
+
+test("after the file the page has the next revision, and says when the file is out of date", async () => {
+  const { unmount } = await showExport("forms_new_checked");
+  let files = 0;
+  URL.createObjectURL = () => `blob:${++files}`;
+  const revoked = vi.spyOn(URL, "revokeObjectURL");
+  const city = screen.getByLabelText(en("detail.city"));
+  fireEvent.change(city, { target: { value: "Springfield" } });
+  const make = () => userEvent.click(screen.getByRole("button", { name: en("export.make.draft") }));
+  await make();
+  await screen.findByRole("heading", { name: en("export.done.title") });
+  expect(screen.queryByText(en("export.done.stale"))).toBeNull();
+  fireEvent.change(city, { target: { value: "Riverton" } });
+  expect(screen.getByText(en("export.done.stale"))).toBeVisible();
+  await make();
+  await waitFor(() => expect(sent).toHaveLength(2));
+  expect(sent[1]!.body.revision).toBe(PDF.headers!["X-TaxFill-Revision"]);
+  await waitFor(() => expect(revoked.mock.calls).toEqual([["blob:1"]]));
+  unmount();
+  expect(revoked.mock.calls).toEqual([["blob:1"], ["blob:2"]]); // no file stays in the memory of the browser
+});
+
+test("nothing is made for a page that was left", async () => {
+  const { unmount } = await showExport("forms_new_checked");
+  let signal: AbortSignal | undefined;
+  vi.stubGlobal("fetch", (_: string, init: RequestInit) => {
+    signal = init.signal!;
+    return new Promise(() => {});
+  });
+  await userEvent.click(screen.getByRole("button", { name: en("export.make.draft") }));
+  expect(signal!.aborted).toBe(false);
+  unmount();
+  expect(signal!.aborted).toBe(true);
 });
 
 test("half an account is not sent", async () => {
@@ -259,6 +296,15 @@ for (const language of LANGUAGES)
     }
   }, 60_000);
 
+test("a First-Year Choice that comes late is said with its last day", async () => {
+  const owed = fixture.steps_owed!;
+  const late = { ...owed.dates[0]!, code: "first_year_choice_late", params: { due: "2026-04-15", sure: true } };
+  steps = () => ({ status: 200, body: { ...owed, dates: [late, ...owed.dates] } });
+  const { container } = show(<StepsPage id="r_1" goal="file" />);
+  await screen.findByText(/the last day was Apr 15, 2026/);
+  readable(container, "a late choice");
+});
+
 test("no address and no way to pay before the person has said where they live and how they pay", async () => {
   steps = () => ({ status: 200, body: fixture.steps_owed });
   show(<StepsPage id="r_1" goal="file" />);
@@ -284,6 +330,14 @@ test("a day that is over in the usual case says at once who has longer, and one 
   expect(screen.queryByText(en("steps.passed"))).toBeNull();
   expect(screen.getAllByText(en("steps.later")).length).toBeGreaterThan(0);
   expect(screen.getByText(en("steps.weekend"))).toBeVisible();
+});
+
+test("what the export was told is not asked again on the steps", async () => {
+  tell("r_1", { "address.state": "TX" }, "us", true);
+  steps = () => ({ status: 200, body: fixture.steps_owed });
+  show(<StepsPage id="r_1" goal="file" />);
+  expect(await screen.findByText(en("steps.ask.told"))).toBeVisible();
+  expect(screen.getByLabelText(en("steps.ask.where"))).toHaveValue("TX");
 });
 
 test("a packet that is stamped has no steps for signing or mailing", async () => {

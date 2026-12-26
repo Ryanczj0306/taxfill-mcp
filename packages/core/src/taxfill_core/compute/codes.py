@@ -1,7 +1,7 @@
 """Every code the calculator can say. Each needs a text; docs/dev/WEB_CONTRACT.md gives their params.
 
 A code that is not in these lists fails test_compute_codes.py, and so does a listed code nothing says."""
-__all__ = ["NOTE_CODES", "PROBLEM_CODES"]
+__all__ = ["NOTE_CODES", "PROBLEM_CODES", "REFUSED_FOR"]
 
 PROBLEM_CODES = frozenset({
     "age_65_not_covered", "alternative_minimum_tax_not_covered", "answer_not_covered", "answer_not_readable",
@@ -25,7 +25,8 @@ PROBLEM_CODES = frozenset({
     "residency_not_settled", "royalty_not_covered", "sale_in_another_year", "sales_adjustments_not_covered",
     "sales_not_covered", "same_document_entered_twice", "savers_credit_may_be_due", "schedule_b_not_covered",
     "section_6013_election_not_covered", "separated_spouse_care_not_covered", "spouse_not_resident_all_year",
-    "state_tax_limit_not_covered", "student_or_disabled_spouse_not_covered", "tips_beyond_box_7_not_covered",
+    "state_tax_limit_not_covered", "student_or_disabled_spouse_not_covered", "taxable_scholarship_not_covered",
+    "tips_beyond_box_7_not_covered",
     "tips_beyond_code_tp_not_covered", "tips_over_wage_base_not_covered", "too_many_employers_not_covered",
     "too_many_payers_not_covered", "too_many_sales",
     "trump_account_contributions_over_limit", "treaty_amount_over_limit",
@@ -60,3 +61,30 @@ NOTE_CODES = frozenset({
     "vehicle_number_needed", "voluntary_plan_not_deducted", "wa_cares_not_deducted", "work_authorization_not_answered",
     "year_not_over_yet",
 })
+
+# The answer that a refusal comes from, where its parameters do not name it: with it a page can lead back to the question.
+# "taxpayer." only where it is not about the ``person`` of the refusal.
+REFUSED_FOR = {
+    "care_for_unlisted_person_not_covered": "taxpayer.child_care",
+    "charity_limit_not_covered": "taxpayer.itemized_amounts",
+    "child_elsewhere_not_covered": "lived_with_you",
+    "claimed_as_dependent_not_covered": "taxpayer.claimed_as_dependent",
+    "community_property_not_covered": "taxpayer.community_property_state",
+    "credit_after_disallowance_not_covered": "taxpayer.credits_disallowed_before",
+    "dependent_cannot_be_claimed": "can_be_claimed",
+    "dependents_of_a_dependent_not_covered": "taxpayer.claimed_as_dependent",
+    "dividend_source_not_covered": "taxpayer.dividends_from_us_companies",
+    "eic_after_disallowance_not_covered": "taxpayer.eic_disallowed_before",
+    "foreign_account_income_not_covered": "taxpayer.foreign_account_income",
+    "foreign_trust_not_covered": "taxpayer.foreign_trust",
+    "gifts_of_property_not_covered": "taxpayer.charity_not_cash",
+    "gifts_over_limit_not_covered": "taxpayer.itemized_amounts",
+    "item_not_covered": "taxpayer.other_items",
+    "mortgage_interest_limit_not_covered": "taxpayer.mortgage_fully_deductible",
+    "other_itemized_not_covered": "taxpayer.itemized_amounts",
+    "royalty_not_covered": "taxpayer.royalty_type",
+    "separated_spouse_care_not_covered": "taxpayer.separated_from_spouse",
+    "spouse_not_resident_all_year": "spouse.resident_all_year",
+    "treaty_claim_not_covered": "taxpayer.treaty_exemption",
+    "unlisted_child_not_covered": "taxpayer.unlisted_child",
+}

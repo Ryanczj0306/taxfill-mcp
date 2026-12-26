@@ -2,7 +2,7 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { useIsEstimate } from "@/app-context";
 import { makeWords, type Words } from "@/components/checkup/words";
 import { NoFigures } from "@/components/calculation/no-figures";
-import { ArrowText, ErrorNote, LoadingText, PageHeader, UpLink, useAfterDraw, useGoTo, useWay, WayText } from "@/components/common";
+import { ArrowText, ErrorNote, LoadingText, PageHeader, UpLink, useAfterDraw, useGoTo, useWay, WayLink } from "@/components/common";
 import { questionAnchor } from "@/components/interview/question-card";
 import { PaperCard, sayPaper } from "@/components/paper-questions/card";
 import { Button } from "@/components/ui/button";
@@ -88,13 +88,15 @@ function Round({ id, goal, back, asked, sheet, state, words, interview }: {
   const { t } = useI18n();
   const store = paperStore(id, goal);
   const estimate = useIsEstimate(id);
-  const way = useWay(id, back)(formsPath(id, undefined, goal), "nav.forms");
+  const next = { to: formsPath(id, undefined, goal), text: t("interview.next", { title: t("nav.forms") }) };
+  const toBack = useWay(id, back)(next.to, "nav.forms");
   const [stopped, setStopped] = useState(false);
   const summary = useRef<HTMLDivElement>(null);
   const after = useAfterDraw();
   useGoTo(asked && questionAnchor(asked), sheet.questions.some((q) => keyOf(q) === asked), sheet);
   const { questions } = sheet;
   const open = openPaper(sheet).length;
+  const left = t(open === 1 ? "questions.open_one" : open > 0 ? "questions.open" : questions.some((q) => q.state === "open") ? "questions.optional_left" : "questions.all_answered", { count: open });
   const stuck = store.stuck();
   const citizenship = interview?.questions.find((q) => keyOf(q) === "taxpayer.citizenship")?.value;
 
@@ -112,14 +114,14 @@ function Round({ id, goal, back, asked, sheet, state, words, interview }: {
       setStopped(true);
       return after(() => summary.current?.focus());
     }
-    navigate(way.to);
+    navigate(next.to);
   };
 
   if (sheet.problems.length > 0 && questions.length === 0)
     return (
       <>
         <PageHeader title={t("paper.title")} />
-        <NoFigures words={words} problems={sheet.problems} />
+        <NoFigures words={words} problems={sheet.problems} form8843={sheet.form_8843} />
       </>
     );
   return (
@@ -153,7 +155,7 @@ function Round({ id, goal, back, asked, sheet, state, words, interview }: {
         ) : (
           <div>
             <p className="font-semibold">
-              {t(open === 1 ? "questions.open_one" : open > 0 ? "questions.open" : questions.some((q) => q.state === "open") ? "questions.optional_left" : "questions.all_answered", { count: open })}
+              {left}
             </p>
             <p className="max-w-[42rem] text-small text-muted">{t("paper.known")}</p>
           </div>
@@ -186,10 +188,14 @@ function Round({ id, goal, back, asked, sheet, state, words, interview }: {
             )
           );
         })}
-        <div className="flex border-t border-line pt-6">
-          <Button className="ml-auto" onClick={() => void goOn()}>
-            {stopped && stuck.length > 0 ? <ArrowText>{t("interview.go_anyway")}</ArrowText> : <WayText way={way} />}
-          </Button>
+        <div className="flex flex-wrap items-center gap-x-4 gap-y-3 border-t border-line pt-6">
+          {questions.length > 0 && <p className="text-small text-muted">{left}</p>}
+          <div className="ml-auto flex flex-wrap items-center gap-x-4 gap-y-3">
+            {toBack.back && back !== "forms" && <WayLink way={toBack} />}
+            <Button onClick={() => void goOn()}>
+              <ArrowText>{stopped && stuck.length > 0 ? t("interview.go_anyway") : next.text}</ArrowText>
+            </Button>
+          </div>
         </div>
       </div>
     </>

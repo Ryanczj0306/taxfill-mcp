@@ -79,7 +79,8 @@ class Checkup(Answers):
                                 "marketplace_insurance": False, "foreign_accounts": False, "itemizable_items": "none",
                                 "estimated_payments": "none", "extension": "none",
                                 "prior_year_overpayment_applied": "none", **more}.items():
-            self.say(question, value)
+            if value is not None:  # not asked
+                self.say(question, value)
 
     def stay(self, status: str, start: str, activity: str | None = None, *, country: str | None = None, trips=(), **counts: int) -> None:
         self.say("us_status", "neither")

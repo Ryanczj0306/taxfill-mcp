@@ -70,7 +70,7 @@ page and never the frontend sources (`scripts/release_check.py`).
 |---|---|
 | `POST /api/session` `{token}` | `{"key": "..."}` + cookie |
 | `GET /api/app` | version, supported years, each with `filing` or `planning_only`, workspace shown with `~` |
-| `GET /api/returns` | `[{id, year, return_id, kind, stage, documents, updated}]`, kind: new, checkup, amend |
+| `GET /api/returns` | `[{id, year, return_id, kind, stage, exported, documents, updated}]`, kind: new, checkup, amend |
 | `POST /api/returns` `{year, kind}` | the new row |
 | `DELETE /api/returns/{id}` | 204; purges that return's files only (`Workspace.purge_return`) |
 | `GET, PUT /api/settings` | `{language: "zh" or "en" or null}` (null: follow the browser) |
@@ -80,8 +80,8 @@ page and never the frontend sources (`scripts/release_check.py`).
   {"year": 2025, "status": "filing", "checkup": true, "goal": "file"}], "workspace": "~/taxfill-workspace"}`, newest year
   first. `checkup`: a filed return for that year can be entered and worked out again (`RETURN_YEARS`). `goal`: what a new
   return of that year can be for (P4); null, it cannot be worked out.
-- A return row is `{"id": "r_...", "year": 2025, "return_id": "default", "kind": "new", "stage": "empty", "documents":
-  0, "updated": "2026-12-21T10:00:00-05:00" or null}`. `POST` answers 201. The list is newest first and includes returns
+- A return row is `{"id": "r_...", "year": 2025, "return_id": "default", "kind": "new", "stage": "empty", "exported":
+  null, "documents": 0, "updated": "2026-12-21T10:00:00-05:00" or null}`. `POST` answers 201. The list is newest first and includes returns
   the CLI or an MCP agent made (kind `new`). A `new` return takes the year's `default` return, the one those programs
   open, when it is free; every other return gets an id such as `checkup-1`. A planning-only year accepts only `new`.
 - A year folder, `returns` folder or return folder that is a link is neither listed nor deleted, and nothing is created
@@ -96,8 +96,9 @@ page and never the frontend sources (`scripts/release_check.py`).
   holds the file, writes nothing behind a link, and never fails because of it. A list opens it read-only; a create replaces
   an unusable one. The journal of a write that a kill cut short is rolled back under that lock before the next read.
 - `documents` is how many papers are typed in.
-- `stage` says what is on disk, the furthest of: `empty`, `documents`, `profile`, `filed`, `positions`, `drafts`. None of them
-  means the return is right or ready.
+- `stage` says what is on disk, the furthest of: `empty`, `profile`, `documents`, `filed`, `checked` (something on the forms was
+  looked at), `exported`, `positions`, `drafts`. None of them means the return is right or ready. `exported` is when the last
+  file without a mark was made, the one a person can sign; a draft does not count.
 - Settings belong to the workspace, not to a year: `<root>/.web-settings.json`, owner-only, written atomically. Purging
   a year leaves them.
 - Error codes: 400 `bad_request`; 401 `token_invalid` (wrong or already used), `session_required`; 403 `host_forbidden`,
@@ -295,7 +296,7 @@ shows an id it does not know with a general text.
 | `presence` | `first_entry` (date), `presence`, `first_day_present` (date, when the trips do not settle it and whenever the conclusion names it as missing) |
 | `household` | `name`, `birth_date`, `marital_status` (choice: `married`, `unmarried`, `widowed`), `lived_apart`, `spouse_death_year`, `home_for_child`, `home_for_relative`, `dependents`, `child_care`, `other_filers`; for the spouse `name`, `birth_date` (where the calculator can need it: a joint return, a separate return with a spouse without income, a spouse who died in the year), then the `status` and `presence` questions in their own steps |
 | `states` | `state_periods` |
-| `documents` | `marketplace_insurance`, `foreign_accounts` (yes_no), and the text questions of deductions and payments (`itemizable_items`, `estimated_payments`, `extension`, ...) that the documents raise; the word "none" is an answer |
+| `documents` | `marketplace_insurance`, `foreign_accounts` (yes_no), and the text questions of deductions and payments (`itemizable_items`, `estimated_payments`, `extension`, ...) that the documents raise; `extension` only once the year is over, and until then the calculator takes "none"; the word "none" is an answer |
 | `earlier` | `filed_forms` |
 
 - Every question that a page can link to is in the list the questionnaire shows that person: a test follows the links of
@@ -331,7 +332,8 @@ student or scholar period count in a year that has both, and the residency start
 on days spent here. Someone whose days end before December 31 and who is no resident in the next year gets
 `left_before_year_end`: still `resident`, but the page does not call it a full year. `dual_status` is its own outcome
 with `supported` false and `limits`, the bounds of what TaxFill prepares. Codes that start with `election_` or
-`first_year_choice` describe possible choices; no answer records one.
+`first_year_choice` describe possible choices; no answer records one. `form_8843` beside `spouse` says whose days are left
+out because of a visa, by when and where to: as in `FormsView`, null when nobody's.
 
 A year's `filed_forms` of `1040_with_6013_election` is a choice that goes on (Pub. 519, ch. 1). While it stands the result
 is `undetermined` without a form, first reason `section_6013_election_continues`: both spouses count as residents, which
@@ -349,8 +351,8 @@ a checkup, where no form is filled.
 
 | Route | Result |
 |---|---|
-| `GET /api/document-kinds` | `[{"kind": "W-2", "title", "source_url", "owners": [...], "more_boxes": false, "boxes": [{"key", "label", "type", "required"}]}]` from `DOC_SPECS`, without SSN, TIN and EIN boxes. `more_boxes`: the paper has boxes with amounts that the list leaves out, and the page says so |
-| `GET /api/returns/{id}/documents` | `{"documents": [Document], "required": [{"kind": "W-2", "status": "have" or "missing" or "not_applicable"}]}`: what is entered, and what the engine still wants |
+| `GET /api/document-kinds` | `[{"kind": "W-2", "title", "source_url", "owners": [...], "covered": true, "more_boxes": false, "boxes": [{"key", "label", "type", "required"}]}]` from `DOC_SPECS`, without SSN, TIN and EIN boxes. `more_boxes`: the paper has boxes with amounts that the list leaves out, and the page says so. `covered`: false for a kind that TaxFill only keeps and works out no return with |
+| `GET /api/returns/{id}/documents` | `{"documents": [Document], "required": [{"kind": "W-2", "status": "have" or "missing" or "not_applicable"}], "replaced": ["d_..."], "not_covered": ["d_..."]}`: what is entered, what the engine still wants, the pay stubs that no longer count, because the Form W-2 of the same job is there, and the papers that TaxFill works out no return with |
 | `POST /api/returns/{id}/documents` `{kind, owner, payer, boxes}` | 201 `Document` |
 | `PUT`, `DELETE /api/returns/{id}/documents/{doc_id}` | `Document` (body has `revision`), 204 |
 
@@ -553,7 +555,7 @@ Rules
   `treaty_claim_not_covered` (a claim that no scope works, on Form 1040 or 1040-NR), `treaty_exempt_pay_not_settled {about}`
   (below), `internal_check_failed {form, relation}`. `CHECKUP_PROBLEMS` in `checkup.py` has one more,
   `joint_statement_unknown`.
-- Note codes: `underpayment_penalty_not_figured`, `one_employer_withheld_too_much_social_security {document_id}`,
+- Note codes: `underpayment_penalty_not_figured` (at least $1,000 owed and less than 90% of the year's tax withheld: Form 2210, lines 1 to 7), `one_employer_withheld_too_much_social_security {document_id}`,
   `treaty_exemption_not_claimed` (the person said so), `treaty_not_claimed {questions}` and `fbar_not_decided {questions}`
   (nobody has answered), `treaty_not_checked` (no treaty of that country is on file), `treaty_teacher_not_checked` (after a
   "yes" to `taught_or_researched`), `closer_connection_not_considered`.
@@ -733,7 +735,8 @@ Rules
   `nonresident_period_dividends`, `nonresident_period_qualified_dividends`, `nonresident_period_other_withholding`,
   `wages_while_student`, `student_wages_on_w2`; shared with `resident_common`: `spouse_itemizes`,
   `charity_not_cash`. `presence {year}` is asked when sales need the day count.
-- More problem codes: `age_65_not_covered`, `income_code_not_covered {document_id, income_code}`, `treaty_status_changed`,
+- More problem codes: `age_65_not_covered`, `income_code_not_covered {document_id, income_code}`,
+  `taxable_scholarship_not_covered {document_id}` (Form 1042-S, code 16, without a treaty exemption), `treaty_status_changed`,
   `treaty_amount_over_limit`, `treaty_rate_not_covered {income}`, `treaty_gain_exemption_not_covered`,
   `state_tax_limit_not_covered`, `charity_limit_not_covered`, `dividend_source_not_covered`, `interest_not_covered
   {document_id}`, `royalty_not_covered`, `too_many_sales`, `investment_income_not_covered`, `no_investment_income`,
@@ -760,7 +763,8 @@ Rules
   in for its Form W-2 until that one is entered: the year up to its date, and the later pay days of the year like the one on it.
   The scopes see a Form W-2 whose `FactDocument.projected` names what each box is worked from, so that a source, a problem or a
   question always names the pay stub's own box. A line that adds such boxes has the op `projected_from_paystub`. Notes:
-  `projected_from_paystub {documents}`, and `newer_paystub_exists {documents}` when a later pay day has passed.
+  `projected_from_paystub {documents, pay_days}`, and `newer_paystub_exists {documents, pay_days}` when a later pay day has
+  passed; `pay_days` is `{document id: [day]}`, the days that were added, or those that a newer pay stub would show.
   - Boxes: `<name>_current` is this pay period and `<name>_ytd` the year so far. An amount that a pay stub shows for one is needed
     for the other while pay is still to come.
   - Questions, keyed `<document id>.<question>` and each asked only when a figure hangs on it: `job_goes_on` (to December 31),
@@ -1426,10 +1430,11 @@ open the forms (`/forms?goal=amend`), attach, pay or wait, look at the state ret
 `key_lines`, so there is a box to type it in
 (tested in `test_checkup.py`, and from typed lines to a finished draft in `e2e/checkup-draft-real.spec.ts`).
 
-`AmendmentView`: `{op: "form_1040x" | "amend_1040nr" or null, form: "1040" | "1040-NR" or null, switch, filed_status,
+`AmendmentView`: `{op: "form_1040x" | "amend_1040nr" or null, form: "1040" | "1040-NR" or null, signers: [person], switch, filed_status,
 expected_status, further, missing: [{code, params}], open_lines: [{form, line, state}], blank_fits, direction, notes:
 [{code, params}], open: [{code, params}], attach: [{form, lines: [{line, amount}]}], papers: ["W-2" | "1042-S"], states: ["CA"]
 or null, count_lines, totals, interest_from: {date, passed, unsure} or null, result or null}`. `direction` is that of the totals.
+`signers` leaves out a spouse who died.
 `notes` are their `claim_time_passed`, `claim_limited`, `claim_may_be_late`, `refund_not_arrived`, `extension_payment_added` and
 `extension_payment_counted_once`, shown at the
 bottom line, whose figure knows neither the time limit nor that a refund has not come (an amended return counts it as
@@ -1506,16 +1511,16 @@ save_paper_answer(ws, *, question, person, state "answered"|"by_hand"|"clear", v
 
 # packet_pdf.py: from cells to paper and back
 typeset(packet, personal: Personal | None = None, *, folder: Path, download=False) -> Typeset   # fills, verifies the set
-Typeset:  packet, sheets {key: FilledSheet(pdf bytes, pages, boxes {line: LineBox})}, checks [PaperCheck], not_checked [PaperCheck]
+Typeset:  packet, sheets {key: FilledSheet(pdf bytes, pages, on_paper [printed page number], boxes {line: LineBox})}, checks [PaperCheck], not_checked [PaperCheck]
           # go on with Typeset.packet: words that did not fit after all are left for the pen there
 page_png(typeset, key, page, *, width) -> bytes   # of a sheet; a statement has no picture, the page shows its words
 bind(typeset, *, stamp: str | None) -> bytes      # one flat PDF, in packet order, statements last, read back before it is returned
-clear_work(folder)                                # what a killed call left there, overwritten and removed
-DRAFT_STAMP, COMPARISON_STAMP, LOCK, unprintable(text) -> [letters]
+clear_work(folder)                                # what a killed call left there, overwritten and removed; one in use stays
+DRAFT_STAMP, COMPARISON_STAMP, LOCK, unprintable(text) -> [letters], half_width(text), has_plain_form(text)
 
 # return_review.py: review.json beside filed.json, and the state of each cell
 load_review(ws) -> Review; mark(ws, packet, checks, items, *, checked, revision, now) -> Review
-acknowledge(ws, packet, codes, *, revision, now), save_explanation(ws, text | None, *, revision, now) -> Review
+acknowledge(ws, packet, entries, *, revision, export=None, now), save_explanation(ws, text | None, *, revision, now) -> Review
 note_export(ws, entry, *, now), forget_deleted(ws, *documents, filed=False, now), delete_review(ws, *, now)   # these three take no revision
 review(packet, checks, stored: Review) -> Reviewed   # states {sheet: {line: CellState}}, progress, stamp [reason]
 forms_revision(ws, *, today) -> (revision, figures)
@@ -1523,6 +1528,7 @@ forms_revision(ws, *, today) -> (revision, figures)
 # filing_steps.py: what to do with the paper, as codes
 filing_steps(packet, *, stamp: Reviewed.stamp, outcome, state, foreign, paid_online, deposit, facts: CheckupFacts=None,
              history: FilingHistory=None, today) -> FilingSteps      # STEP_CODES, STEP_VALUES
+choice_too_late(packet, today) -> Step | None      # a First-Year Choice on a return that is sent late
 return_due(packet, today) -> Deadline;  checkup.days_of(filed, facts, history, today, computed, unsent=False) -> (calendar, [Deadline])
 ```
 
@@ -1602,10 +1608,11 @@ Rules
   last two whatever it is given; the first is the caller's: `DRAFT_STAMP` whenever `Reviewed.stamp` has a reason, else None.
   `stamp_of(typeset, stamp)` gives the words that stand on the packet then, for the log and the screen.
 - **pdfium is not thread-safe.** All work with it in the server's own process holds one lock (`packet_pdf.LOCK`).
-- **Files.** `fill_form` needs a path, so the sheets pass through `<return>/.work/`, mode 0700, for as long as one call
+- **Files.** `fill_form` needs a path, so the sheets pass through `<return>/.work-<process id>/`, mode 0700, for as long as one call
   takes. At its end they are overwritten and the folder is gone. What a killed call left goes with the next one, with
-  `purge_return`, and at the start of the app, which calls `clear_work` for every return. A return that is deleted while
-  its forms are typeset does not come back: `WorkspaceMissingError`, for the server 404 `not_found`. Nothing typeset is
+  `purge_return`, and at the start of the app, which calls `clear_work` for every return. A folder that another running app
+  works in is locked and stays. A return that is deleted while
+  its forms are typeset does not come back: `WorkspaceMissingError`, for the server 404 `not_found`, and nothing of it stays in memory. Nothing typeset is
   kept.
 - **Personal details** (tax IDs, address, bank account, occupation, phone, e-mail) arrive with the request for the file,
   go into the PDF and nowhere else: not into a log, an error, `review.json` or SQLite. Names come from the profile as a
@@ -1617,6 +1624,7 @@ Rules
   that the form does not take, stops the file: `does_not_fit {form, line}`, `fill_refused {form, lines}`. An account number
   may have letters and hyphens; any other sign in it is `not_printable {field: "bank.account"}`, because only the person
   knows which to leave out (i1040 p. 63). Left empty, a detail is written by hand.
+  An estimate has none, whatever is given.
 - **Steps**: `outcome` is what this packet brings or costs: `computed.outcome`, and of an amended return the draft's
   `bottom_line`, which can differ from the refund that the corrected return prints. `filed_on`, `extended` and `payments`
   are those of the filing history. `STEP_CODES` has the parameters of each step, `STEP_VALUES` the values that need words.
@@ -1684,8 +1692,8 @@ pen with an amount go too. A `review.json` that cannot be read or opened is `rev
 | `PUT /api/returns/{id}/forms/explanation` `{text, revision}` | as GET `/forms`; `text` null brings the op's draft back |
 | `GET /api/returns/{id}/paper-questions?goal=` | `PaperQuestions`: the paper's own questions, open and answered |
 | `PUT /api/returns/{id}/paper-answers` `{question, person, state, value?, goal?, revision}` | as GET; `state` "answered", "by_hand" or "clear" |
-| `POST /api/returns/{id}/export` `{goal, personal, acknowledged, revision}` | `application/pdf`; the header `X-TaxFill-Stamp` is `none` or the reasons, `X-TaxFill-Revision` the next one of the page. `acknowledged` is all that the person will do by hand; it is stored with the file, so that the steps know it |
-| `POST /api/returns/{id}/filing-steps` `{goal, state?, foreign, paid_online, deposit}` | `FilingSteps`, with the stamp worked out from what is stored |
+| `POST /api/returns/{id}/export` `{goal, personal, acknowledged, revision}` | `application/pdf`; the header `X-TaxFill-Stamp` is `none` or the reasons, `X-TaxFill-Revision` the next one of the page. `acknowledged` is all that the person will do by hand, `[{code, params}]` as the view gave them; one that is asked otherwise now is 422 `by_hand_not_there`. It is stored with the file, in one write, so that the steps know it. An `estimate` with a personal detail is 422 `invalid_request` |
+| `POST /api/returns/{id}/filing-steps` `{goal, state?, foreign, paid_online, deposit}` | `FilingSteps`, with the stamp worked out from what is stored, `names`, `outcome` and `form_8843` as in `FormsView`. In `write_by_hand` a place is `{code, params, needed, at: [{sheet, line, page}]}` |
 | `GET /api/history` | `[{return, events: [{code, at, params}], amounts, problems}]`, newest first |
 
 - `/return-questions` and `/return-answers` now serve `new` and `amend` too; `/filed`, `/checkup` and
@@ -1695,17 +1703,35 @@ pen with an amount go too. A `review.json` that cannot be read or opened is `rev
   return: `file`, `estimate` or null, nothing is worked out.
 - `CalculationView`: `{revision, year, goal, computed: {form, filing_status, outcome, forms, notes} or null, due:
   {date, passed} or null (the day the return and its tax are due, of an estimate too; `notes` are without those that the forms settle),
-  pay_ahead: a day or null (until when tax for the year of an estimate can be paid ahead, as in the step), questions_open, documents, count_lines, problems, elsewhere}`.
-- `FormsView`: `{revision, figures, year, goal, goals, sheets: [{key, form, copy, role, sequence, pages}], cells:
-  {sheet: [{line, kind, value, page, rects, state, source, before?, filed?}]}, blanks: {sheet: [{line, page, rects,
-  why}]}, questions_open, by_hand, statements, checks, not_checked, progress: {items, checked, changed, failed}, stamp:
-  [reason], explanation?, problems, elsewhere, notes}`. Without figures `sheets` is empty and `problems` and `elsewhere`
+  pay_ahead: a day or null (until when tax for the year of an estimate can be paid ahead, as in the step), questions_open, documents, count_lines, problems, elsewhere, form_8843}`.
+- `FormsView`: `{revision, figures, year, goal, goals, outcome, sheets: [{key, form, copy, role, sequence, pages, numbers, people, top}], cells:
+  {sheet: [{line, kind, value, page, rects, state, source, statement?, before?, filed?}]}, blanks: {sheet: [{line, page, rects,
+  why}]}, questions_open, by_hand, answers, statements, checks, not_checked, progress: {items, checked, changed, failed}, stamp:
+  [reason], explanation?, problems, elsewhere, form_8843, notes}`. Without figures `sheets` is empty and `problems` and `elsewhere`
   say why, as in the checkup. `filed` is `{as_filed, difference}` in a checkup. `blanks` are places that stay empty
   until the export or for good: `personal`, `question`, `by_hand`. `rects` and `pages` count the pages that go along, from
   1; a statement comes with its words and its state. A cell that is `changed` has `changes: [{ref, how, before, now}]`, a
   blank `what` waits for it, an entry of `by_hand` `acknowledged`; `explanation` is `{text, own}`. `personal` lists the
   details to ask for, by the names of their inputs (`taxpayer.first`, `address.zip`, `bank.kind`); `documents` and `names`
   are for the words around it. A problem has the `kind` of the checkup's, or `amendment` for what the draft still needs.
+  - `outcome` `{kind, amount}`: what this packet brings or costs. Of an amended return the refund or payment that there was
+    already is counted, so lines 34 to 37 of the corrected return can say something else.
+  - `numbers`: for each page that goes along, the page number printed on it: `[2]` for a further copy that is page 2 alone.
+    `at` of `by_hand` has it as `page`, None where no form has a box for the place (a signature has it in `params`).
+  - `people`: `{row: person}`, who a sheet or a row of it is about: `{"": "dependent_1"}` for a further Form 8863.
+  - `top`: `{text, page, rects}` or null, words of ours across the top, "_____" for a personal detail.
+  - `statement`: the code of the page of our own that says what the cell has no room for.
+  - `answers`: `{key: value}` for every question that a cell or a statement rests on, so that a person confirms an answer
+    they can see. Amounts are strings, days ISO, countries codes; a question without an answer has no entry. `statements`
+    have `inputs`, the questions behind them.
+  - `notes` begin with `first_year_choice_late {due, sure}` when the return with that choice is late.
+- A **problem** of the kind `out_of_scope` has `because` where an answer or a document is the reason: `[{place: "questions",
+  person, question} | {place: "questionnaire", step, person, question} | {place: "documents", document_id}]`
+  (`REFUSED_FOR` in `compute/codes.py`).
+- `form_8843`: null, or `{people, alone_by, address, form, citations}`: whose days are left out because of an F, J, M or Q
+  visa. It goes with that person's return, or alone to `address` by `alone_by`. `people` has the taxpayer and the spouse;
+  of children TaxFill knows no visa, so the page says that it is for them too. TaxFill does not make a Form 8843 alone.
+  The residency conclusion has the same, and `nothing_to_export` too, beside `problems` and `elsewhere`.
 - `PaperQuestions`: `{revision, year, goal, questions: [{id, person, control, options, most, optional, state, params, value,
   at, columns, citations}], documents, problems, elsewhere}`. A country is its ISO code both ways, the paper has its name.
   An answer that does not go with the facts is kept and comes back with 200 and the question still `open`; the page says so.
@@ -1723,12 +1749,15 @@ pen with an amount go too. A `review.json` that cannot be read or opened is `rev
   nothing a screen reader needs: every cell is also in the list beside it.
 - `personal` is checked before anything is printed: a tax ID by its form (never by asking anyone), a routing number by
   its check digit, a ZIP code, a state, letters the form's font has. 422 `invalid_request` names the fields
-  (`body.personal.taxpayer.tax_id`), never a value; `does_not_fit` has the `field` beside form and line.
+  (`body.personal.taxpayer.tax_id`), never a value; `plain` names those of the fields
+  that have only letters with a plain form (Š as S). Full-width letters are taken as the ordinary ones. `does_not_fit` has
+  the `field` beside form and line.
   `address.foreign_country` is an ISO code.
-- The file is called `TaxFill-<year>-Form-<form>.pdf`.
+- The file is called `TaxFill-<year>-Form-<form>-<YYYY-MM-DD-HHMM>.pdf`, with the time of the export; a draft and a comparison
+  have `-DRAFT` and `-COMPARISON` behind the form, an estimate `-ESTIMATE` before it.
 - `amounts` of the history: `{as_filed, irs_adjusted, recomputed, paid, interest, refund_received, refund_offset}`, or null
   where nothing is worked out. `problems` names the files that cannot be read (`filed_damaged`); the other rows stay.
-- Errors added: `nothing_to_export` (422, with the problems), `read_back_failed` (500), `sheet_not_found` (404),
+- Errors added: `nothing_to_export` (422, with `problems`, `elsewhere` and `form_8843`), `read_back_failed` (500), `sheet_not_found` (404),
   `review_damaged` (409). `/api/blanks` covers every pack of `CELL_RULES[year]` (`year` optional). Codes and parameters of the core: `PACKET_CODES`, `REVIEW_CODES`.
 
 ### Pages
@@ -1748,15 +1777,26 @@ pen with an amount go too. A `review.json` that cannot be read or opened is `rev
   `/forms/<sheet>` is the list of a sheet, `/forms/<sheet>.words` its words and ticks, `/forms/<code>.text` a page of our
   own. `components/forms/order.ts` makes the stops, `facts.ts` the words: names of cells in `i18n/*/cells.ts` (`line.any.*`
   for all main forms, `.ask` for a pair of yes and no, `.year` for a year), steps and sources those of the checkup. A click
-  or key in the first 300 ms after a place has come counts for nothing. Whoever leaves by "Not right" comes back to the
-  same place, with the amount before and now; that amount is in memory only.
-- On a phone the list comes first, and an opened cell shows its strip of the page, large enough to read.
+  or key in the first 300 ms after a place has come counts for nothing, nor after a new amount has come to the same place.
+  Whoever leaves by "Not right" comes back to the same place, with the amount before and now; that amount is in memory
+  only. Escape closes "Not right" first, then goes to the list. While Part II is being typed nothing can be confirmed,
+  and `LeaveGuard` asks before the words are lost.
+- A copy of a form says whose it is (`whose` in `facts.ts`), a page has the number printed on it, and an answer stands in
+  words beside its name (`answer`), a birth date with the age at the end of the year.
+- What we print is English. In another language the page says below each printed sentence what it means: `aid.*` in
+  `i18n/*/reading.ts` has the sentence as it is printed, with names for what changes in it, and `components/forms/reading.ts`
+  finds it by its words. A sentence of the person's own stays as it is. Whoever changes a printed sentence changes `aid.*`
+  too (`forms-page.test.tsx`).
+- On a phone the list comes first, and an opened cell shows its strip of the page, large enough to read. The heading below
+  is the name of the place in the frame, also for a word or a tick. In a low window (`low:`, 32rem) the strip is lower and
+  the buttons do not stay at the bottom.
+- With questions still open, the page says "Every item is checked, 2 questions are still open", not the sentence below.
 - Colour is never the only sign: a cell to check, a checked one, one that changed, one that differs from the filed
   return and one that failed each have a mark and words.
 - **Export** names what is missing, then asks for the personal details, all optional: what is left empty is written by
   hand. It says that they go into the file only and are gone when the page is closed. With a stamp the button says so:
   "Export a draft marked as not checked", and beside the finished draft nothing is named to write or to sign: it is only to
-  look at. The file name has the year and the form, no name. What was typed lives in the
+  look at. The file name has no name of a person. What was typed lives in the
   state of the page alone. `LeaveGuard` asks before it is lost; it listens to `popstate`, which comes before the
   `hashchange` that the router waits for. A comparison or an estimate asks for no details.
 - **Report** is a page for printing or saving as PDF from the browser: what was compared, each difference with its
@@ -1851,17 +1891,18 @@ and `_PAGES`, the letters of the forms that are drafts now (`_SIZE`, `ROOM`), an
   | `since`; `treaty`, `residence` | a date; countries |
 
 - The words of the forms come the same way from `tests/forms.fixture.json` (`test_web_forms_codes.py`, `forms-text.test.ts`),
-  and there a word whose code nobody sends fails too. Keys, from `i18n/{en,zh}/{forms,cells,paper,export,history,overview}.ts`:
+  and there a word whose code nobody sends fails too. Keys, from `i18n/{en,zh}/{forms,cells,reading,paper,export,history,overview}.ts`:
 
   | Key | What |
   |---|---|
   | `code.<code>` | the refusals of the routes, also those of `PacketError` and `ReviewError` |
   | `by_hand.<code>`, `statement.<code>`, `packet_note.<code>` | an entry for the pen, the name of a page of our own, a note of the packet. A note of the calculator says `note.<code>`; it has a text here too where that one holds for a checkup only (`packetNote` in `components/checkup/words.ts`) |
-  | `forms.statement.<code>`, `about.<form>.<line>`, `about.main.<line>` | a sentence on what a page of our own is for, or a line; only those that matter most have one. The line is that of 2025, as in `line.<form>.<line>`; `about.paystub.<line>` stands in its place while a pay stub stands in for the Form W-2 |
+  | `forms.statement.<code>`, `about.<form>.<line>`, `about.main.<line>` | a sentence on what a page of our own is for, or a line; only those that matter most have one. The line is that of 2025, as in `line.<form>.<line>`; `about.paystub.<line>` stands in its place while a pay stub stands in for the Form W-2, `about.<form>.<line>.<year>` where the amount in it is that of one year |
   | `cell_state.<state>`, `stamp.<reason>`, `check.<part>`, `scope.<code>` | the state of a cell, why a page is stamped, what a check looked at, what is true of every return made here |
   | `line.any.<line>`; `line.<form>.<line>.ask`, `.year` | names of cells that are no amount: for all main forms; for a pair of yes and no; for a year, `{n}` |
   | `pq.<id>.name`, `.prompt`, `.why`, `.column.<column>` | the paper's own questions |
-  | `detail.<name>` | a personal detail, by the last part of its name |
+  | `detail.<name>` | a personal detail, by the last part of its name; `forms.detail.<name>` where a place on the paper takes two of them, or one of two |
+  | `aid.<page>.<sentence>`, `aid.part.<part>` | a printed sentence in the words of the page (above) |
   | `paper_step.<code>`; `step_value.<param>.<value>`, `step_value.<code>.<param>.<value>` | a step with the paper; a param of it that is a code itself |
   | `past.<code>` | an event of the history |
 

@@ -62,7 +62,7 @@ export const lines = {
   // from 2026 on
   "line.f1040.12f": "Gifts of money, without itemizing",
   "line.f1040.24b": "Installment of tax on farmland sold, from Form 1062",
-  "line.f1040.24c": "Total tax with that installment",
+  "line.f1040.24c": "Total tax, lines 24a and 24b together",
   "line.f1040.32b": "Credits that are not paid out, from Schedule 3-A",
   "line.f1040.32c": "Other payments and refundable credits that count",
 
@@ -510,10 +510,10 @@ export const lines = {
   "line.sched_8812.27": "Additional child tax credit, the refundable part",
 
   // f8949
-  "line.f8949.short_term.1": "Sale {n}, held one year or less",
-  "line.f8949.short_term.2": "Total for investments held one year or less",
-  "line.f8949.long_term.1": "Sale {n}, held more than one year",
-  "line.f8949.long_term.2": "Total for investments held more than one year",
+  "line.f8949.short_term.1": "Sale {n} on this page, held one year or less",
+  "line.f8949.short_term.2": "Total of this page, held one year or less",
+  "line.f8949.long_term.1": "Sale {n} on this page, held more than one year",
+  "line.f8949.long_term.2": "Total of this page, held more than one year",
 
   // f8959
   "line.f8959.1": "Medicare pay on Forms W-2 (box 5)",
@@ -666,9 +666,9 @@ export const lines = {
   "line.f1040x.14": "Earned income credit (EIC)",
   "line.f1040x.15": "Other refundable credits",
   "line.f1040x.16": "Paid with the extension, with the return and later",
-  "line.f1040x.17": "All tax paid",
+  "line.f1040x.17": "Total payments, with refundable credits",
   "line.f1040x.18": "Overpaid on the original return, or as changed later",
-  "line.f1040x.19": "Tax the IRS has kept",
+  "line.f1040x.19": "Payments less the earlier overpayment",
   "line.f1040x.20": "Tax to pay",
   "line.f1040x.21": "Overpaid by the new figures",
   "line.f1040x.22": "Refund to claim",

@@ -2,7 +2,7 @@
 // `line.any` is for what the main forms share. `.ask` is a pair of boxes, `.year` a cell for each year.
 export const cells = {
   // Alike on the main forms
-  "line.any.special_processing.deceased": "Checked because the taxpayer has died",
+  "line.any.special_processing.deceased": "“Deceased” checked, because your spouse has died",
   "line.any.special_processing.spouse_deceased_month": "Month your spouse died",
   "line.any.special_processing.spouse_deceased_day": "Day your spouse died",
   "line.any.special_processing.spouse_deceased_year": "Year your spouse died",
@@ -10,6 +10,7 @@ export const cells = {
   "line.any.special_processing.other_text": "What kind of return it is, at the top of the page",
   "line.any.spouse.identifying_number": "Your spouse’s tax number, or the word that stands for it",
   "line.any.main_home_in_us": "Main home in the US for more than half of the year",
+  "line.any.1a.less_treaty": "Pay on Forms W-2, without the part the treaty leaves untaxed",
   "line.any.presidential_campaign.you": "You want $3 to go to the presidential election fund",
   "line.any.presidential_campaign.spouse": "Your spouse wants $3 to go to the presidential election fund",
   "line.any.filing_status.single": "Filing status: single",
@@ -44,7 +45,7 @@ export const cells = {
   "line.f1040.12d.spouse_born_before_jan_2_1961": "Your spouse was born before January 2, 1961",
   "line.f1040.12d.spouse_born_before_jan_2_1962": "Your spouse was born before January 2, 1962",
   "line.f1040.12d.spouse_blind": "Your spouse is blind",
-  "line.f1040.27c": "You do not want to claim the Earned income credit",
+  "line.f1040.27c": "No Earned income credit on this return",
   "line.f1040.26.former_spouse_ssn": "Tax number of the former spouse you paid estimated tax with",
 
   // Form 1040-X
@@ -92,7 +93,7 @@ export const cells = {
   "line.sched_b.8.ask": "Received money from, or gave money to, a foreign trust",
   "line.sched_d.qof.ask": "Sold an investment in a Qualified opportunity fund",
   "line.sched_d.17.ask": "Lines 15 and 16 are both gains",
-  "line.sched_d.20.ask": "Lines 18 and 19 are both zero",
+  "line.sched_d.20.ask": "Lines 18 and 19 are zero, and no Form 4952 is filed",
   "line.sched_d.22.ask": "Has qualified dividends on the main form",
   "line.sched_nec.d.rate": "The other tax rate, in percent",
   "line.sched_nec.e.rate": "The second other tax rate, in percent",
@@ -119,9 +120,9 @@ export const cells = {
   "line.sched_oi.j.ask": "This return is for a trust (item J)",
   "line.sched_oi.k.ask": "Was paid $250,000 or more (item K)",
   "line.sched_oi.k.alt_method.ask": "Used another method to decide where this pay was earned (item K)",
-  "line.sched_oi.treaty.country": "Treaty {n}: country (item L)",
-  "line.sched_oi.treaty.article": "Treaty {n}: article (item L)",
-  "line.sched_oi.treaty.months_claimed": "Treaty {n}: months claimed in earlier years (item L)",
+  "line.sched_oi.treaty.country": "Row {n}, treaty: country (item L)",
+  "line.sched_oi.treaty.article": "Row {n}, treaty: article (item L)",
+  "line.sched_oi.treaty.months_claimed": "Row {n}, treaty: months claimed in earlier years (item L)",
   "line.sched_oi.l2.ask": "Another country taxed this exempt income (item L2)",
   "line.sched_oi.l3.ask": "The exemption rests on a decision by the tax authorities of both countries (item L3)",
 

@@ -92,6 +92,8 @@ export const checkup: Record<keyof typeof english, string> = {
     "这份报税表需要 W-2 第 {box} 格的内容，而工资单上没有（{document_id}）。输入 W-2 以后，TaxFill 就可以继续。",
   "problem.pay_schedule_not_covered":
     "发薪日固定时，TaxFill 才能算出还没有发的工资（{document_id}）。输入 W-2 以后就可以继续。",
+  "problem.taxable_scholarship_not_covered":
+    "TaxFill 目前还不能计算有应税奖学金的报税表。你的 Form 1042-S 第 1 格是 16（奖学金），而第 3a 格没有写明税收协定免税（代码 04）。",
   "problem.income_code_not_covered":
     "{document_id}第 1 格的收入代码（Income code）是 {income_code}，TaxFill 不计算这种收入。",
   "problem.item_not_covered": "你说这一年有这种情况：{item}。TaxFill 目前还不计算它，所以不显示数字，以免漏掉这一项。",
@@ -100,7 +102,7 @@ export const checkup: Record<keyof typeof english, string> = {
   "problem.residency_not_settled":
     "还没有确定你是税务居民还是非税务居民，而这决定了用哪种表。“税务居民身份”页面会说明还缺什么。",
   "problem.residency_not_covered": "你这一年的税务身份是：{residency}。这个计算不支持这种情况。",
-  "problem.pay_without_w2_not_covered": "没有雇主发的、写在 W-2 上的工资时（比如所有收入都在 Form 1042-S 上），TaxFill 无法计算这份报税表。",
+  "problem.pay_without_w2_not_covered": "没有雇主发的、写在 W-2 上的工资时，TaxFill 无法计算这份报税表。",
   "problem.pay_paper_missing":
     "你在 {year} 年有工作，但这里还没有工资的数字。请输入 W-2 表；如果还没收到，就输入最新一份工资单。",
   "problem.left_before_year_end":
@@ -232,15 +234,17 @@ export const checkup: Record<keyof typeof english, string> = {
     "这一年到 {until} 才结束，所以这里的数字是估算。估算时假设你填的情况不再变化。如果你今天在美国，就假设你会一直待到年底，你填写的行程除外。",
   "note.projected_from_paystub":
     "还没有 W-2，所以这里用的是{documents}：今年到现在的工资和税，再加上剩下每个发薪日同样的数字。收到 W-2 后请输入，它会代替工资单。",
-  "note.newer_paystub_exists":
-    "{documents}上的发薪日期之后，又有过发薪日。改用最新一份工资单的数字，估算会更接近实际。",
+  "note.newer_paystub_exists": "{documents}上的发薪日期之后，又发过工资。改用最新一份工资单的数字，估算会更接近实际。",
+  "note.pay_days": "还要加上 {count} 个发薪日（{dates}）。",
+  "note.pay_days.passed": "那以后有 {count} 个发薪日（{dates}）。",
+  "note.pay_days.none": "这一年没有剩下的发薪日了。",
   "note.drafts_used": "国税局这一年的表格和说明还没有全部定稿。{forms} 上的数字用到了草稿，以后还可能变化。",
   "note.work_authorization_not_answered":
     "报税表第 1 页问你是不是美国公民、美国国民，或者可以在美国合法工作。这里还没有回答，所以 TaxFill 没有勾选那一格。它不影响金额。",
   "note.main_home_not_answered":
     "报税表第 1 页有一格：如果这一年一半以上的时间，你的主要住处（合报时还有你配偶的）在美国，就要勾选。这里还没有回答，所以 TaxFill 没有勾选。它不影响这里的金额。",
   "note.federal_public_benefit_not_paid":
-    "抵免中有 {amount} 没有算进来（Schedule 3-A）。它超过了你的所得税，只有你（合报时你的配偶也可以）是美国公民、美国国民或“合格外国人”（Qualified alien，例如绿卡持有人），国税局才会付这部分。以你第一次申请这些抵免的那天为准。之后身份再改变，这一年的这笔钱也补不回来。如果你预计身份会改变，也可以先不申请这些抵免，等身份改变以后，在规定的期限内用更正申报表（Form 1040-X）再申请。哪一种对你更好，建议咨询专业人士。",
+    "抵免中有 {amount} 没有算进来（Schedule 3-A）。它超过了你的所得税，只有你（合报时你的配偶也可以）是美国公民、美国国民或“合格外国人”（Qualified alien，例如绿卡持有人），国税局才会付这部分。以你第一次申请这些抵免的那天为准。之后身份再改变，这一年的这笔钱也补不回来。如果你预计身份会改变，也可以先不申请这些抵免，等身份改变以后，在规定的期限内用更正申报表（Form 1040-X）再申请。这样做的话，整项抵免都要先不申请，包括现在就能减税的那部分。哪一种对你更好，建议咨询专业人士。",
   "note.treaty_exemption_not_claimed":
     "你的国家和美国有税收协定，可能适用于你的部分收入。这里的数字没有用到它。要不要申请，由你决定。",
   "note.treaty_not_checked":
@@ -306,11 +310,9 @@ export const checkup: Record<keyof typeof english, string> = {
   "note.employer_number_needed":
     "{form} 还要写每个雇主的名称和税号（EIN），W-2 上都有。这几处 TaxFill 没有填：{lines}。请自己补上。",
   "note.vehicle_number_needed": "扣除车贷利息，还需要在 Schedule 1-A 的 Part IV 填写车辆识别号（VIN）。",
-  "note.schedule_oi_open":
-    "Schedule OI（Other Information，其他信息）和 Form 1040-NR 一起交，问的是你个人的情况。这几项 TaxFill 没有替你填：{items}。请自己回答，空着并不等于“否”。",
+  "note.schedule_oi_open": "Schedule OI（Other Information，其他信息）和 Form 1040-NR 一起交，问的是你个人的情况。这几项不改变金额，在“报税表上的几个问题”里回答：{items}。空着并不等于“否”。",
   "note.form_8843_goes_with_it": "这份报税表要附上 Form 8843，说明在美国的哪些天不计入。它不影响税额。",
-  "note.treaty_statement_for_w2_wages":
-    "协定免税的这部分工资，在 W-2 上仍然算作要交税。请附一份说明，写明协定条款和金额。",
+  "note.treaty_statement_for_w2_wages": "协定免税的这部分工资，在 W-2 上仍然算作要交税。报税表后面要附一份说明，写明协定条款和金额。TaxFill 会把它放在报税表后面。",
   "note.treaty_student_work_is_your_position":
     "这里的数字把 OPT 期间的工作当作税收协定里的学生工作。协定和国税局第 901 号出版物（Publication 901）都没有明确这样说。这是你自己的立场，请保存能支持它的材料，国税局可能有不同看法。",
   "note.state_tax_on_exempt_wages_left_out":
@@ -384,6 +386,7 @@ export const checkup: Record<keyof typeof english, string> = {
   "op.state_tax_on_taxed_wages": "州税，只算要交税的那部分工资",
   "op.times_rate": "乘以税率",
   "op.period_share": "分成两段的年度中，其中一段的份额",
+  "op.no_standard_deduction": "0，因为分成两段的年度没有标准扣除额",
   "op.count": "人数或件数，不是金额",
   "op.smaller_of": "取较小的数",
   "op.larger_of": "取较大的数",

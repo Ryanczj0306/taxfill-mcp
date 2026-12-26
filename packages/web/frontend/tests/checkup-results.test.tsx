@@ -47,7 +47,7 @@ beforeEach(() => {
   vi.stubGlobal("fetch", async (path: string, init: RequestInit) => {
     calls.push(`${init.method} ${path}`);
     const replies: Record<string, () => Answer | Promise<Answer>> = {
-      "/api/returns": () => ({ status: 200, body: [{ id: "r_1", year: 2025, return_id: "checkup-1", kind: "checkup", stage: "filed", documents: 1, updated: null }] }),
+      "/api/returns": () => ({ status: 200, body: [{ id: "r_1", year: 2025, return_id: "checkup-1", kind: "checkup", stage: "filed", exported: null, documents: 1, updated: null }] }),
       "/api/returns/r_1/interview": () => ({ status: 200, body: student.interview() }),
       "/api/returns/r_1/answers": () => onSave(JSON.parse(String(init.body))),
       "/api/returns/r_1/filed": () => {
@@ -79,7 +79,6 @@ const results = async (view: CheckupView, language: Language = "en", line?: stri
 const draft = async (view: AmendmentView, language: Language = "en") => {
   amendment = { status: 200, body: view };
   const page = shown(<AmendmentPage id="r_1" />, language);
-  await userEvent.click(screen.getByRole("button", { name: say(language)("amendment.action") }));
   await waitFor(() => expect(document.getElementById("amendment-draft")).not.toBeNull());
   return page;
 };
@@ -444,14 +443,13 @@ test("a failure can be tried again", async () => {
   await screen.findByRole("heading", { name: en("results.summary.none_found") });
 });
 
-test("the draft is made only when asked, and first says what it is", async () => {
+test("the draft stands there at once, and first says what it is", async () => {
   amendment = { status: 200, body: drafts.amendment };
   shown(<AmendmentPage id="r_1" />, "en");
-  await act(async () => {});
   expect(screen.getByText(en("amendment.intro"))).toBeVisible();
-  expect(calls).not.toContain("POST /api/returns/r_1/checkup/amendment");
-  await userEvent.click(screen.getByRole("button", { name: en("amendment.action") }));
-  await waitFor(() => expect(screen.getByRole("heading", { name: "A refund of $600 would be claimed" })).toHaveFocus());
+  expect(await screen.findByRole("heading", { name: "A refund of $600 would be claimed" })).toBeVisible();
+  // The forms are the way on, at the top and at the end.
+  expect(screen.getAllByRole("link", { name: en("amendment.to_forms") })).toHaveLength(2);
   const table = within(screen.getByRole("table"));
   expect(table.getAllByRole("columnheader").map((h) => h.textContent)).toEqual(
     (["original", "change", "corrected"] as const).map((c) => en(`amendment.column.${c}`)));
@@ -546,7 +544,7 @@ test("every code the engine can send becomes a sentence in both languages", () =
     ...Object.fromEntries(["on_return", "child_amount", "other_amount", "used", "cut", "old", "full", "income", "over", "threshold", "lowest", "standard",
       "itemized", "each", "before", "after", "owed", "bill", "state_tax", "wages", "state_wages"].map((name) => [name, "1.00"])),
     income_code: "18", w2_code: "Q", year: 2025, op: "copy", places: "", limit: "40000.00",
-    check: "1a", kind: "dividends", usual: 30, days: 86, needed: 90, window: 120,
+    check: "1a", kind: "dividends", usual: 30, days: 86, needed: 90, window: 120, pay_days: 2,
   };
   const documents: CheckupView["documents"] = [
     { id: "d_1", kind: "1099-B", payer: "Example Broker", owner: "taxpayer" },

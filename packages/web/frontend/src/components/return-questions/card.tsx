@@ -10,6 +10,7 @@ import { Button } from "@/components/ui/button";
 import { keyOr, useI18n, type MessageKey, type Params } from "@/i18n";
 import type { ApiError, ReturnQuestion, ReturnQuestions } from "@/lib/api";
 import { useCardFocus } from "@/lib/card-focus";
+import { today } from "@/lib/days";
 import { formatDate, formatMoney } from "@/lib/format";
 import { keyOf, type AnswerStore } from "@/lib/interview-store";
 import { countries } from "@/lib/places";
@@ -33,8 +34,11 @@ export function sayQuestion(t: T, words: Words, q: ReturnQuestion) {
     ...(q.documents[0] !== undefined && { document: words.paper(q.documents[0]) }),
     ...(q.documents[1] !== undefined && { other: words.paper(q.documents[1]) }),
   };
+  // Some things are asked otherwise while the year is running, and some rules are others from 2026 on.
   const keyFor = (part: string): MessageKey | undefined => {
-    const key = keyOr(`q.${q.id}.${part}${whose}`, keyOr(`q.${q.id}.${part}`, "q.other.prompt"));
+    const base = `q.${q.id}.${part}`;
+    const plain = [base + whose, base].flatMap((key) => [...(today() <= `${words.year}-12-31` ? [`${key}.running`] : []), ...(words.year >= 2026 ? [`${key}.from_2026`] : []), key]);
+    const key = plain.map((one) => keyOr(one, "q.other.prompt")).find((one) => one !== "q.other.prompt") ?? "q.other.prompt";
     return key === "q.other.prompt" ? undefined : key;
   };
   const say = (part: string): string | undefined => {

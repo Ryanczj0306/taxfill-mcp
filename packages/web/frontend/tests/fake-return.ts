@@ -41,7 +41,7 @@ export class FakeReturn {
     if (rest === "/interview") return { status: 200, body: this.interview() };
     if (rest === "/answers" && method === "PUT") return this.answer(body as AnswerChange);
     if (rest === "/documents" && method === "GET")
-      return { status: 200, body: { documents: this.documents, required: this.required() } };
+      return { status: 200, body: { documents: this.documents, required: this.required(), replaced: [], not_covered: [] } };
     if (rest === "/documents") return this.save(undefined, body as TaxDocument);
     const found = this.documents.find((d) => rest === `/documents/${d.id}`);
     if (!found) return this.paper.handle(method, rest, body) ?? this.checkup.handle(method, rest, body);
@@ -108,7 +108,7 @@ export class FakeReturn {
       year: this.year,
       steps,
       questions,
-      conclusion: { ...this.outcome(missing), spouse: null, ...this.conclusion },
+      conclusion: { ...this.outcome(missing), spouse: null, form_8843: null, ...this.conclusion },
       handled_later: ["tax_id", "address", "bank_account"],
     };
   }

@@ -7,6 +7,7 @@ import { interview } from "./en/interview";
 import { lines } from "./en/lines";
 import { overview } from "./en/overview";
 import { places } from "./en/places";
+import { reading } from "./en/reading";
 import { results } from "./en/results";
 import { returnCheck } from "./en/return-check";
 import { returnQuestions } from "./en/return-questions";
@@ -34,6 +35,7 @@ export const en = {
   ...calculation,
   ...exporting,
   ...forms,
+  ...reading,
   ...history,
   ...paper,
 
@@ -98,6 +100,7 @@ export const en = {
 
   "home.title": "What would you like to do?",
   "home.intro": "Pick one to begin. If you have never seen a US tax return, the practice run is a good first stop.",
+  "home.go_on": "Go on with: {title}",
   "home.practice.title": "Practice run",
   "home.practice.body":
     "Follow a fictional person, Alex, through a finished check: one W-2, one filed return, and one number that does not match. About five minutes, and nothing is saved.",
@@ -139,7 +142,7 @@ export const en = {
 
   "kind.new": "{year} return",
   "kind.checkup": "{year} checkup",
-  "kind.amend": "{year} amendment",
+  "kind.amend": "{year} amended return",
   "kind.numbered": "{title} ({name})",
 
   "stage.empty": "Nothing entered yet",
@@ -147,6 +150,9 @@ export const en = {
   "stage.profile": "Has answers on tax residency",
   "stage.filed": "Has the return you filed",
   "stage.positions": "Has filing choices",
+  "stage.checked": "Has forms that were looked at",
+  "stage.exported": "Exported as a PDF",
+  "stage.exported_on": "Exported on {date}",
   "stage.drafts": "Has drafts",
   "stage.unknown": "Saved",
 

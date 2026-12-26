@@ -106,7 +106,44 @@ for (const width of [390, 1280])
     }
     expect([...places]).toHaveLength(1);
     expect(fake.view.progress.checked).toBe(fake.view.progress.items);
-    await expect(page.locator("main")).toContainText(t("export.open.none"));
+    await expect(page.getByRole("heading", { name: t("forms.done.open", { count: fake.view.questions_open }) })).toBeVisible();
+    expect(problems).toEqual([]);
+    await mock.stop();
+  });
+
+/** All of it on the screen, and inside every box that scrolls round it. */
+const inView = (page: Page, selector: string) =>
+  page.evaluate((selector) => {
+    const box = document.querySelector(selector)?.getBoundingClientRect();
+    if (!box || box.height === 0) return false;
+    let [top, bottom] = [0, window.innerHeight];
+    for (let on = document.querySelector(selector)!.parentElement; on; on = on.parentElement)
+      if (/auto|scroll/.test(getComputedStyle(on).overflowY) && on !== document.body && on !== document.documentElement) {
+        const { top: from, bottom: to } = on.getBoundingClientRect();
+        [top, bottom] = [Math.max(top, from), Math.min(bottom, to)];
+      }
+    return box.top >= top - 1 && box.bottom <= bottom + 1;
+  }, selector);
+
+// A phone, a phone held sideways, a window at 200%, and a desk.
+for (const [width, height] of [[390, 844], [740, 360], [640, 400], [1280, 800]] as const)
+  mocked(`the frame and the name of the chosen place are both in view, ${width} x ${height}`, async ({ page }) => {
+    mocked.setTimeout(120_000);
+    await page.setViewportSize({ width, height });
+    await page.emulateMedia({ reducedMotion: "reduce" });
+    const { mock, problems, open } = await begin(page);
+    await open("forms_nonresident");
+    await expect(page.getByRole("link", { name: t("forms.start") })).toBeVisible();
+    const { cells } = answers.forms_nonresident!;
+    const places = Object.entries(cells).flatMap(([sheet, all]) => all.filter(({ kind, rects }) => rects.length > 0 && kind !== "amount").map(({ line }) => [sheet, line] as const));
+    expect(places.length).toBeGreaterThan(15);
+    for (const [sheet, line] of places) {
+      await move(page, `${sheet}.${line}`);
+      await expect(h1(page)).toBeFocused();
+      const name = width < 1280 ? "main h1" : `[data-line="${line}"] h3`;
+      const frame = `[data-place="${sheet}.${line}"][data-chosen]`;
+      await expect.poll(async () => [await inView(page, name), await inView(page, frame)], { message: `${sheet}.${line}` }).toEqual([true, true]);
+    }
     expect(problems).toEqual([]);
     await mock.stop();
   });
