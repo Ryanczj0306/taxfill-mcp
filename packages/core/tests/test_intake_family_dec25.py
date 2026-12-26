@@ -159,6 +159,14 @@ def test_the_words_about_accounts_care_and_state_tax():
     assert "marked as an extension payment" in _question(couple, "deductions_and_payments.extension").prompt
 
 
+def test_a_release_settles_who_counts_a_child_who_is_no_citizen():
+    # The parent who signs Form 8332 is the one with whom the child lived (p. 20), so nobody has to say who comes first.
+    def child(**facts):
+        return _filer("single", _child("2015-05-05", **HOME, is_us_citizen_national_or_resident=False, **facts))
+    assert _asked(child()) == ["can_be_claimed"] and _asked(child(can_be_claimed=False)) == ["who_comes_first"]
+    assert _asked(child(released_to_other_parent=True)) == _asked(child(can_be_claimed=False, released_to_other_parent=True)) == []
+
+
 def test_a_child_who_pays_their_own_support_and_whom_somebody_else_claims():
     # The earned income credit leaves out who pays for the child (IRC 32(c)(3)(A)), so the child of 17 is no dependent and still
     # brings it, unless somebody else has the claim by right: that hangs on the two answers.

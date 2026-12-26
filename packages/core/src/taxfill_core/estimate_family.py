@@ -175,6 +175,11 @@ def _look(place: int, d: Dependent, year: int, filers: list[date], joint: bool, 
 
     def ask(question: str, _person: str) -> Any:
         said = getattr(d, question)
+        if question == "can_be_claimed" and d.released_to_other_parent and row.us_status is False and (
+                said is None or relation in ("child", "stepchild")):
+            # The form gives the other parent the tax credits of a dependent, which this child brings nobody. The child counts for
+            # head of household as "determined without regard to section 152(e)" (IRC 2(b)(1)(A)(i)).
+            return True
         if said is None and asked is not None:
             asked.append(question)
         if question == "can_be_claimed" and said is None and d.released_to_other_parent:

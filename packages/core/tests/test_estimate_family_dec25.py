@@ -9,7 +9,7 @@ from datetime import date
 
 import pytest
 from test_estimate_checked_dec25 import NO_TREATY, _alien, _days, _stay
-from test_estimate_facts_dec23 import SUPPORTED, US, _amount, _ans, _child, _estimate, _figures, _filer, _says, _spouse
+from test_estimate_facts_dec23 import SUPPORTED, US, _amount, _ans, _child, _estimate, _figures, _filer, _nonresident_spouse, _says, _spouse
 
 from taxfill_core.estimate import IncomeSnapshot
 from taxfill_core.schemas.profile import Dependent, ResidencyFacts, Spouse
@@ -160,6 +160,28 @@ def test_a_relative_whose_income_and_support_nobody_recorded_is_open():
         assert _says(est, "One dependent is not your qualifying child", "income_under_limit", "paid_most_support", "$925")
     # For a child of 10 at home neither is asked.
     assert _figures(_of(_kid(), status="single")) == (3_125,) * 3
+
+
+@pytest.mark.parametrize("year, back, owed, credit", [
+    # 60,000 of pay, 5,000 withheld. 2025: 36,375 at 4,025 as head of household, 44,250 at 5,075 as single. 2026: 35,850 at 3,951,
+    # 43,900 at 5,023. The credit at 20,000 of pay is the maximum: 4,328 for 2025, 4,427 for 2026.
+    (2025, 975, -75, 4_328), (2026, 1_049, -23, 4_427),
+])
+def test_form_8332_does_not_take_head_of_household_from_a_child_who_is_no_citizen(year, back, owed, credit):
+    # "A qualifying child of the individual (as defined in section 152(c), determined without regard to section 152(e))": IRC
+    # 2(b)(1)(A)(i); p. 14, Test 2, items 2 and 4. The parent who signs the form is the one with whom the child lived (p. 20).
+    def told(what="child", spouse=None, **facts):
+        lee = _person(what, "2015-05-05", released_to_other_parent=True, **(facts | {"is_us_citizen_national_or_resident": False}))
+        return _filer(None, lee, spouse=spouse, paid_home_cost=True)
+    pay = dict(wages=60_000, federal_withholding=5_000)
+    for profile in (told(), told(can_be_claimed=False), told("stepchild", can_be_claimed=False), told("grandchild"),
+                    told(can_be_claimed=False, spouse=_nonresident_spouse())):
+        est = _estimate(profile, year, **pay)
+        assert (est.point, est.filing_status_used) == (back, HOH)
+    # No parent has the claim to a grandchild by that form alone, but a recorded no stands.
+    est = _estimate(told("grandchild", can_be_claimed=False), year, **pay)
+    assert (est.point, est.filing_status_used) == (owed, "single")
+    assert _amount(_estimate(told(can_be_claimed=False), year, wages=20_000), "eitc") == -credit
 
 
 def test_the_earned_income_credit_of_a_child_who_is_no_dependent():
