@@ -16,7 +16,8 @@ from taxfill_core.compute.common import SEPARATE, Work
 from taxfill_core.compute.deductions import child_rule
 from taxfill_core.compute.engine import money
 from taxfill_core.compute.household import (
-    Member, can_be_claimed, claimed_elsewhere, dependent_taxpayer, filer_ssn, note_the_law, reached, still_married,
+    Member, as_member, can_be_claimed, claimed_elsewhere, dependent_taxpayer, filer_ssn, for_credit, note_the_law, reached,
+    still_married,
 )
 from taxfill_core.compute.shared import boxes, check_savers_credit, child_of_another, eic_age, eic_in_reach, eic_income_below_limit
 from taxfill_core.compute.sheet import Sheet, answer, box, line
@@ -570,8 +571,38 @@ def earned_income_credit(w: Work, members: list[Member], married: bool) -> dict[
     possible = [m for m in members if m.qualifying]
     listed = sum(m.has_ssn for m in possible)
     who = [m.decided_by if not m.dependent else f"{m.person}.lived_with_you" for m in members]
-    who += [f"{n.params['person']}.{n.params['question']}" for n in w.notes if n.code == "not_a_dependent"]
-    if not eic_income_below_limit(w.year, agi, listed, joint=w.joint):  # Step 1, question 1: no box
+    out = {n.params["person"]: f"{n.params['person']}.{n.params['question']}" for n in w.notes if n.code == "not_a_dependent"}
+
+    def below() -> bool:
+        return eic_income_below_limit(w.year, agi, listed, joint=w.joint)
+
+    # Step 1, question 4: "Were you or your spouse a nonresident alien for any part of 2025?", and then "Otherwise, stop; you can't
+    # take the EIC. Check the box on line 27c" (p. 44). The law asks it of the filer alone (IRC 32(c)(1)(D); Pub. 596 (2025),
+    # Rule 4), so it takes no credit away here. Nobody is asked: this uses what is known of the spouse.
+    abroad = married and not w.joint and w.says("resident_all_year", "spouse") is False
+    # A child who is no dependent can count for this credit. They are asked about once something on the return hangs on it.
+    together: list[str] = []  # the answer that leaves a married person without the credit, whoever the child is
+    if looked := for_credit(w, members, w.says):
+        most = listed + sum(p.row.has_ssn is not False for p in looked if p.open or p.unlisted)
+        if any(p.open or p.unlisted for p in looked) and eic_income_below_limit(w.year, agi, most, joint=w.joint):
+            valid = all(filer_ssn(w).values())
+            unsaid = any(w.says("ssn_valid_for_work", p) is None for p in w.people)
+            asks = valid and within(most)
+            if asks and married and not w.joint and not w.says("apart_last_six_months") and not w.need("separated_from_spouse"):
+                asks, together = False, ["taxpayer.separated_from_spouse"]
+            if asks or not below() and not unsaid and (abroad or not valid):  # else no figure, and no box, hangs on them
+                looked = for_credit(w, members)
+        for p in looked:
+            out.pop(p.key, None)
+            if p.unlisted:
+                possible.append(as_member(w, p))
+                if p.kept:
+                    w.note("claim_stays_with_you", person=p.key)
+            elif not p.open:
+                out[p.key] = p.last or f"{p.key}.relation"
+        listed = sum(m.has_ssn for m in possible)
+    who += [*out.values(), *together]
+    if not below():  # Step 1, question 1: no box
         return none(*who)
     if within(listed):
         in_us = {m.person: bool(w.need("lived_with_you_in_us", m.person)) for m in possible}
@@ -579,10 +610,6 @@ def earned_income_credit(w: Work, members: list[Member], married: bool) -> dict[
     if not all(filer_ssn(w).values()):
         s.tick(f, "27c")
         return none(*(f"{p}.ssn_valid_for_work" for p in w.people))
-    # Step 1, question 4: "Were you or your spouse a nonresident alien for any part of 2025?", and then "Otherwise, stop; you can't
-    # take the EIC. Check the box on line 27c" (p. 44). The law asks it of the filer alone (IRC 32(c)(1)(D); Pub. 596 (2025),
-    # Rule 4), so it takes no credit away here. Nobody is asked: this uses what is known of the spouse.
-    abroad = married and not w.joint and w.says("resident_all_year", "spouse") is False
 
     def stop(*questions: str, box: bool = False) -> dict[str, bool]:
         if box or abroad:
@@ -601,7 +628,7 @@ def earned_income_credit(w: Work, members: list[Member], married: bool) -> dict[
         return stop(*(f"{m.person}.lived_with_you_in_us" for m in possible))
     if not children:  # Step 4: a separate return, or an age outside its range, needs no other answer
         if married and not w.joint:
-            return stop()
+            return stop(*together)
         if not any(_eic_age(w, p) for p in w.people):
             return stop(*(f"{p}.birth_date" for p in w.people))
     apart = False
@@ -647,4 +674,7 @@ def earned_income_credit(w: Work, members: list[Member], married: bool) -> dict[
             w.note("eic_spouse_was_nonresident")
     if children:
         w.note("schedule_eic_needed")
+    for m in children:
+        if not m.dependent and not m.released:
+            w.note("eic_child_not_listed", person=m.person)
     return in_us

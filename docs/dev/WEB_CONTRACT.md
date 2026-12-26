@@ -635,10 +635,17 @@ Rules
   fails one is left out with the note `not_a_dependent {person, question}`; the rows of the form number the rest, so row 1 of
   the form can be `dependent_2`. After a no to `can_be_claimed` about an own child at home come `released_to_other_parent` and
   `who_comes_first` ("other_parent_first", "relative_first", "neither"): with "neither" the child still counts, with the note
-  `claim_stays_with_you {person}`. A no to `paid_most_support` brings `multiple_support` (Form 2120): a yes makes the person a
-  dependent who never counts for Head of household, with the note `form_2120_needed {person}`. The status Head of household and Qualifying surviving spouse follow from the same people and
-  `paid_home_cost`. The two old profile answers about a home count as the whole test only in a profile that the questionnaire
+  `claim_stays_with_you {person}`. A child whom nobody can list, because of the citizenship or their own support, can still count
+  for one person (IRC 152(c)(4)): the same two questions then come with the variants `own_child_unlisted` and
+  `other_child_unlisted`, and without Form 8332. From 16 on `married_at_year_end` is asked of such a child, because a married one
+  counts only as a dependent (IRC 2(b)(1)(A)(i), 32(c)(3)(B)).
+  A no to `paid_most_support` brings `multiple_support` (Form 2120): a yes makes the person a dependent who never
+  counts for Head of household, with the note `form_2120_needed {person}`. The status Head of household and Qualifying surviving
+  spouse follow from the same people and `paid_home_cost`. The two old profile answers about a home count as the whole test only in a profile that the questionnaire
   did not write.
+- **The earned income credit has no support test and no test of citizenship** (IRC 32(c)(3)(A)). Who is left out of the list by
+  `supports_self` or by the residency is asked about once more for it, on every filing status, and only while a figure or the box
+  on line 27c hangs on it. Whoever counts has the note `eic_child_not_listed {person}`, and no box among the dependents.
 - **Six months apart** make somebody unmarried with any own child at home who is a dependent, a grown one too, or whom the other
   parent claims by Form 8332 (IRC 7703(b)(1)), and with more than half of the cost of that home paid (7703(b)(2)): `paid_home_cost` is
   asked for it, also of somebody who is head of household through a parent. For the credit for care
@@ -671,7 +678,7 @@ Rules
   `alternative_minimum_tax_while_married {exemption, amount}`: the exemption of the law, and the one Form 6251 lists.
 - More note codes: `capital_loss_left_for_next_year {short_term, long_term}`, `care_costs_left_out`, `care_credit_needs_a_joint_return`,
   `care_provider_needed`, `credits_need_a_tax_number {person}`, `deductions_need_a_joint_return`,
-  `education_credits_need_a_joint_return`, `eic_spouse_was_nonresident`, `not_a_dependent {person, question}`,
+  `education_credits_need_a_joint_return`, `eic_child_not_listed {person}`, `eic_spouse_was_nonresident`, `not_a_dependent {person, question}`,
   `care_statement_needed`, `child_credit_income_too_high`, `dependents_statement_needed`,
   `education_credits_income_too_high`, `education_credits_not_on_separate_return`, `school_not_eligible {person}`,
   `student_needs_a_number {person}`, `fbar_due`, `form_8938_not_checked`,
@@ -1302,9 +1309,10 @@ would read is a link, and 409 `answers_damaged` when the answers or `meta.json` 
   "unknown" | "answered", value, needed, optional, documents, year?, treaty?: {country, citations}, problem?:
   "facts_contradict" | "answer_not_readable", note?: "joint_return_needs_choice" | "joint_return_not_open" |
   "head_of_household_not_open" | "used_on_return", variant?: "until_death" | "joint" | "own_child" | "other_child" |
-  "elsewhere" | "relative",
+  "elsewhere" | "relative" | "own_child_unlisted" | "other_child_unlisted",
   amount?}`. `variant` is another wording (`until_death`: `resident_all_year` and `blind` of a spouse who died in the year; `joint`: what a
-  joint return counts for both; the last four: the rule that says who can list a dependent, for `can_be_claimed`;
+  joint return counts for both; the next four: the rule that says who can list a dependent, for `can_be_claimed`;
+  the last two: a child whom nobody can list, for `can_be_claimed` and `who_comes_first`;
   `own_child` also with `lived_all_year` of a surviving spouse's child), `amount` what the question compares with (`income_under_limit`). `person` is sent
   back as it is: a person, `dependent_N`, a document id, or
   two ids joined by "+". Needed ones first, in the calculator's order; what was answered stays, to be changed.

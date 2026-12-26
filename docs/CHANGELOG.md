@@ -966,6 +966,23 @@ person checks, signs and files.
     More than half of the cost of that home has to be paid (IRC 21(e)(4)(A)(ii)). Who is head of household through a parent got the
     credit also after a no: $5,275 back with a child of 9, and now $4,675.
   What to do: open the check again. If your case is here, look at the line that is named, also on a return you have sent.
+- **A child who is nobody's dependent can still count, and for one person alone.** The return calculator tied the earned income
+  credit (EIC) to tests that it does not have. What changes, for 2025 (2026):
+  - *A child who pays for most of their own support* counts for the EIC, which has no support test (IRC 32(c)(3)(A); Instructions
+    for Form 1040 (2025), Line 27a, Step 3, p. 41). Single, $25,000 of wages, $1,000 withheld and a child of 17: $4,132 back
+    ($4,353), $72 before ($107). The filing status Head of household keeps the test.
+  - *A child who is no US citizen, national or tax resident* and has a Social Security number valid for work counts for the EIC
+    on a joint return too, and on a separate one after living apart. A couple with $25,000 of wages, $1,000 withheld and a child
+    of 10: $5,328 back ($5,427), $1,091 before ($1,137). The home still has to be in the US for more than half of the year.
+  - *Such a child of whom the other parent comes first* does not count (IRC 152(c)(4)). Nobody was asked, and an unmarried parent
+    with $60,000 of wages and $5,000 withheld was Head of household with $975 back ($1,049). It is Single, with $75 owed ($23).
+  - *A parent whose husband or wife never was in the US, with a child at home who is no US citizen or resident*, was not offered
+    Head of household. The same income gives $975 back with it ($1,049), and $75 owed on a separate return ($23).
+  - *A married child who cannot be a dependent* opens no Head of household (IRC 2(b)(1)(A)(i); Instructions, p. 14) and does not
+    count for the EIC (IRC 32(c)(3)(B)). An unmarried parent with that income has $75 owed ($23) and not $975 back ($1,049).
+
+  What to do: open the check again if you have a child like that. It asks who can count the child, and from 16 on whether the child
+  is married. The child goes on Schedule EIC and not into the list of dependents.
 - **`estimate_refund` and `intake_checklist` follow the same rules for a married head of household.** The figures now agree with the
   return calculator. Where the words of a form say something else, a sentence names both, and the range holds both.
   - *State and local taxes* count up to half the limit (IRC 164(b)(6)), also after living apart. With $150,000 of wages, a child and
