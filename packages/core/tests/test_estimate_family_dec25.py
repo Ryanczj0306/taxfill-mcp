@@ -203,6 +203,10 @@ def test_the_earned_income_credit_of_a_child_who_is_no_dependent():
     # Nor does it ask who pays for the child ("without regard to paragraph (1)(D)"; p. 41 names no such test). Single: 14,250 at 1,475.
     est = _estimate(_filer("single", _kid("2008-05-05", supports_self=True)), 2025, **pay)
     assert _figures(est) == (1_000 - 1_475 + 3_261,) * 3
+    # Somebody else counted the child without a right: the credit stays, and a sentence says so without the word "listed".
+    for facts in (dict(supports_self=True), dict(is_us_citizen_national_or_resident=False)):
+        est = _estimate(_filer("single", _kid("2008-05-05", can_be_claimed=False, who_comes_first="neither", **facts)), 2025, **pay)
+        assert est.point == 1_000 - 1_475 + 3_261 and _says(est, "Somebody else counted your child") and not _says(est, "else listed")
     # Who has no claim to the child has no such credit either (IRC 152(c)(4)).
     assert _figures(_estimate(_filer("single", _kid(can_be_claimed=False)), 2025, **pay)) == (-475,) * 3
 

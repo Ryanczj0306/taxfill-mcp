@@ -164,6 +164,8 @@ def test_a_release_settles_who_counts_a_child_who_is_no_citizen():
     def child(**facts):
         return _filer("single", _child("2015-05-05", **HOME, is_us_citizen_national_or_resident=False, **facts))
     assert _asked(child()) == ["can_be_claimed"] and _asked(child(can_be_claimed=False)) == ["who_comes_first"]
+    asked = _question(child(), "household.dependents[0].can_be_claimed")
+    assert asked.prompt == "Can you be the one for whom Kid counts as a child for 2025?" and "head of household" in asked.why
     assert _asked(child(released_to_other_parent=True)) == _asked(child(can_be_claimed=False, released_to_other_parent=True)) == []
 
 
@@ -172,15 +174,17 @@ def test_a_child_who_pays_their_own_support_and_whom_somebody_else_claims():
     # brings it, unless somebody else has the claim by right: that hangs on the two answers.
     def child(**facts):
         return _filer("single", _child("2008-05-05", **HOME, supports_self=True, **facts))
-    released, first = "released_to_other_parent", "who_comes_first"
+    first = "who_comes_first"
     assert _asked(child()) == [] and _asked(child(can_be_claimed=True)) == []
-    assert _asked(child(can_be_claimed=False)) == [released]
-    why = _question(child(can_be_claimed=False), f"household.dependents[0].{released}").why
-    assert "earned income credit" in why and "head of household" not in why
-    assert _asked(child(can_be_claimed=False, released_to_other_parent=False)) == [first]
-    assert _asked(child(can_be_claimed=False, released_to_other_parent=True)) == []
+    # Form 8332 is for a child who gets over half of the support from the parents (IRC 152(e)(1)(A); p. 20, condition 2), so nobody
+    # is asked about it, and nobody can "list" this child.
+    assert _asked(child(can_be_claimed=False, joint_return=False)) == [first]
+    asked = _question(child(can_be_claimed=False), f"household.dependents[0].{first}")
+    assert asked.prompt == "Why can Kid count for someone else for 2025?" and "list" not in asked.why + asked.disambiguation
+    assert _asked(child(can_be_claimed=False, joint_return=False, released_to_other_parent=True)) == []
+    assert _asked(child(can_be_claimed=False, joint_return=False, who_comes_first="neither")) == []
     # Not of a grandchild: Form 8332 is a matter of the parents.
-    grandchild = child(can_be_claimed=False)
+    grandchild = child(can_be_claimed=False, joint_return=False)
     grandchild.household.dependents[0].relationship = "grandchild"
     assert _asked(grandchild) == []
     # The credit that hangs on it: 20,000 of wages, one child, 2025: the maximum of 4,328 (Rev. Proc. 2024-40, 4.06), with 1,000

@@ -614,11 +614,15 @@ class FilerView:
                 "The other parent claims your child by Form 8332 (released_to_other_parent), so the child tax credit is not in this "
                 "estimate. Head of household, the earned income credit and the child care credit still go by the child who lived "
                 "with you (IRC 152(e)).")
-        if any(m.seen.kept for m in self.members):
+        if any(m.seen.kept and not m.nobodys for m in self.members):
             notes.append(
                 "Somebody else listed your child, but nothing recorded gives them the claim (who_comes_first: neither): without "
                 "Form 8332 the child stays on the return of the parent with whom the child lived longer (IRC 152(c)(4)). This "
                 "estimate counts the child for you. The IRS can write to both of you about it.")
+        if any(m.nobodys and m.row.can_be_claimed is False and m.row.who_comes_first == "neither" and not m.taken for m in self.members):
+            notes.append(
+                "Somebody else counted your child, but nothing recorded gives them the right to (who_comes_first: neither). The child "
+                "lived with you, so this estimate counts the child for you (IRC 152(c)(4)). The IRS can write to both of you about it.")
         if any(m.dependent and m.seen.shared for m in self.members):
             notes.append(
                 "Support shared under Form 2120 brings you the $500 credit for other dependents, and never head of household "

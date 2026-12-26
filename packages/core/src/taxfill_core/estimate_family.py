@@ -134,6 +134,11 @@ class Member:
         return self.seen.released and self.row.lived_with_you is not False
 
     @property
+    def nobodys(self) -> bool:
+        """Nobody can list this person: no U.S. citizen, national or resident, or somebody who pays most of their own support."""
+        return self.seen.why.endswith((".us_status", ".supports_self"))
+
+    @property
     def taken(self) -> bool:
         return _taken(self.row, joint=self.joint)
 
@@ -167,18 +172,22 @@ class Member:
         return self.seen.elsewhere and self.dependent and self.row.can_be_claimed is None
 
 
-def _look(place: int, d: Dependent, year: int, filers: list[date], joint: bool, asked: list[str] | None = None) -> Member:
+def _look(place: int, d: Dependent, year: int, filers: list[date], joint: bool, asked: list[str] | None = None, *,
+          for_credit: bool = False) -> Member:
+    """``for_credit``: the tests of the earned income credit alone, as in people.look."""
     relation = next((name for words, name in _AS if _word(d) in words), "child")
     child = relation in ("child", "stepchild", "foster_child", "sibling", "niece_or_nephew", "grandchild")
     row = Row(name=d.name, relationship=relation, us_status=d.is_us_citizen_national_or_resident is not False,
               born=d.dob or date(year - (10 if child else 40), 6, 1))
 
     def ask(question: str, _person: str) -> Any:
+        if question == "married_at_year_end":  # the profile has only the joint return
+            question = "joint_return"
         said = getattr(d, question)
-        if question == "can_be_claimed" and d.released_to_other_parent and row.us_status is False and (
+        if question == "can_be_claimed" and d.released_to_other_parent and (for_credit or row.us_status is False) and (
                 said is None or relation in ("child", "stepchild")):
             # The form gives the other parent the tax credits of a dependent, which this child brings nobody. The child counts for
-            # head of household as "determined without regard to section 152(e)" (IRC 2(b)(1)(A)(i)).
+            # head of household and the earned income credit "without regard to section 152(e)" (IRC 2(b)(1)(A)(i), 32(c)(3)(A)).
             return True
         if said is None and asked is not None:
             asked.append(question)
@@ -186,7 +195,7 @@ def _look(place: int, d: Dependent, year: int, filers: list[date], joint: bool, 
             return False
         return _LIKELY.get(question, False) if said is None else said
 
-    return Member(d, people.look(year, str(place), row, filers, ask, for_home=True, joint=joint), year, joint)
+    return Member(d, people.look(year, str(place), row, filers, ask, for_home=True, joint=joint, for_credit=for_credit), year, joint)
 
 
 def _filers(profile: Profile, year: int) -> tuple[list[date], bool]:
@@ -217,13 +226,13 @@ def open_questions(profile: Profile, year: int) -> list[list[str]]:
         asked: list[str] = []
         if d.dob is not None and d.dob.year <= year and not untold(d):
             seen = _look(i, d, year, *_filers(profile, year), asked)
-            # A child who pays most of their own support is no dependent, and the look ends there. The earned income credit
-            # does not mind who pays (IRC 32(c)(3)(A)), only whether somebody else claims the child by right.
-            if seen.seen.why.endswith(".supports_self") and is_own_child(d) and not is_foster_child(d) and d.can_be_claimed is False:
-                if d.released_to_other_parent is None:
-                    asked.append("released_to_other_parent")
-                elif seen.taken and d.who_comes_first is None:
-                    asked.append("who_comes_first")
+            # The look at a dependent ends with a child who pays most of their own support. The earned income credit does not mind
+            # who pays (IRC 32(c)(3)(A)), only whether somebody else comes first: 152(c)(4). Form 8332 has no effect on such a
+            # child, who has to get over half of the support from the parents for it (152(e)(1)(A)).
+            if seen.nobodys and d.can_be_claimed is False:
+                more: list[str] = []
+                _look(i, d, year, *_filers(profile, year), more, for_credit=True)
+                asked += [question for question in more if question not in asked]
         elif d.dob is not None and d.dob.year <= year and d.lived_with_you is None:
             asked.append("lived_with_you")
         out.append(asked)

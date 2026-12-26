@@ -664,8 +664,8 @@ def _dependent_test_questions(
                       disambiguation="canada, mexico, korea, india or other: the country where you lived before you came, not the "
                                      "one of your passport."))
     couple = married and not lived_apart(profile)
-    for i, (dep, open_) in enumerate(zip(hh.dependents, open_questions(profile, tax_year), strict=True)):
-        name = dep.name
+    for i, (member, open_) in enumerate(zip(family(profile, tax_year), open_questions(profile, tax_year), strict=True)):
+        dep, name = member.row, member.row.name
         if untold(dep):
             out.append(_q(f"household.dependents[{i}].relationship", "household",
                           f"How is {name} related to you?" + (f" \"{dep.relationship}\" does not settle it." if dep.relationship else ""),
@@ -729,7 +729,12 @@ def _dependent_test_questions(
                           f"and do the others sign that you claim {name}?",
                           "Then you can claim the person with Form 2120, for the $500 credit.",
                           f"household.dependents[{i}].multiple_support"))
-        if "can_be_claimed" in open_ and not (couple and dep.lived_with_you and is_own_child(dep)):
+        if couple and dep.lived_with_you and is_own_child(dep):  # their own, and nobody comes before the two
+            open_ = [question for question in open_ if question != "can_be_claimed"]
+        if member.nobodys:
+            _claim_to_a_child_of_nobody(i, name, member.seen.why.endswith(".us_status"), tax_year, open_, out)
+            continue
+        if "can_be_claimed" in open_:
             out.append(_q(f"household.dependents[{i}].can_be_claimed", "household",
                           f"Can you be the one who lists {name} as a dependent for {tax_year}?",
                           "Only one return can list the same person, and rules decide which.", f"household.dependents[{i}].can_be_claimed",
@@ -746,7 +751,6 @@ def _dependent_test_questions(
         if "released_to_other_parent" in open_:
             out.append(_q(f"household.dependents[{i}].released_to_other_parent", "household",
                           f"Do you let the other parent list {name} for {tax_year}, with Form 8332 or a similar signed statement?",
-                          "The earned income credit then stays with you." if dep.supports_self else
                           "The child tax credit is then theirs; head of household and the earned income credit stay with you.",
                           f"household.dependents[{i}].released_to_other_parent"))
         elif "who_comes_first" in open_:
@@ -771,6 +775,29 @@ def _dependent_test_questions(
         out.append(_q("household.paid_home_cost", "household",
                       f"Did you pay more than half the cost of keeping up your home in {tax_year}?",
                       "It is the last part of the test for head of household without your spouse.", "household.paid_home_cost"))
+
+
+def _claim_to_a_child_of_nobody(i: int, name: str, home: bool, year: int, open_: list[str], out: list[IntakeQuestion]) -> None:
+    """A child whom nobody can list still counts for one person alone (IRC 152(c)(4)), and Form 8332 decides nothing there.
+    ``home``: head of household hangs on it too, and not only the earned income credit."""
+    if "can_be_claimed" in open_:
+        out.append(_q(f"household.dependents[{i}].can_be_claimed", "household",
+                      f"Can you be the one for whom {name} counts as a child for {year}?",
+                      f"Nobody can list {name} as a dependent, but {name} can still count for the earned income credit"
+                      f"{' and for head of household' * home}, and for one person only, or one couple with a joint return.",
+                      f"household.dependents[{i}].can_be_claimed",
+                      disambiguation="Who counted the child first decides nothing. Answer no if the other parent counts the child too "
+                                     "and the child lived longer with them (after the same time: their AGI is higher), if you leave "
+                                     "the child to a relative in your home with a higher AGI, or, for somebody else's child, if a "
+                                     "parent counts the child."))
+    if "who_comes_first" in open_:
+        out.append(_q(f"household.dependents[{i}].who_comes_first", "household",
+                      f"Why can {name} count for someone else for {year}?",
+                      "Without one of two reasons the child still counts for you, even if somebody else already counted the child.",
+                      f"household.dependents[{i}].who_comes_first",
+                      disambiguation="other_parent_first: the other parent counts the child too, and the child lived longer with them, "
+                                     "or the same time and their AGI is higher. relative_first: you leave the child to a relative "
+                                     "in your home with a higher AGI. neither: no such reason."))
 
 
 def _household_questions(

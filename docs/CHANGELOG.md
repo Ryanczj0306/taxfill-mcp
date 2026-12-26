@@ -1017,9 +1017,11 @@ person checks, signs and files.
     a sentence has the $3,775 for a choice that ended. Six months apart with an own child at home still open the status. If you
     confirmed head of household all the same, the first sentence says what does not fit. `intake_checklist` asks and says the same.
   - *A choice recorded beside head of household* after six months apart is no longer passed over: the spouse counts as a resident.
-  - *A child of 16 or older who pays most of their own support* and whom somebody else lists: `intake_checklist` now asks whether
-    you let the other parent list the child, and if not, who comes first. The earned income credit hangs on it (with $20,000 of
-    wages in 2025: $4,900 back or $572), because it does not mind who pays for the child (IRC 32(c)(3)(A)).
+  - *A child of 16 or older who pays most of their own support* and whom somebody else counts: `intake_checklist` now asks why
+    the child can count for them. The earned income credit hangs on it (with $20,000 of wages in 2025: $4,900 back or $572), because
+    it does not mind who pays for the child (IRC 32(c)(3)(A)). It does not ask about Form 8332, which has no effect on a child who
+    does not get over half of the support from the parents (IRC 152(e)(1)(A)). The same words come for a child who is no US citizen,
+    national or resident: nobody can list this child either.
   - *Child care after six months apart* brings the credit also where the child at home is a grandchild or another person whose care
     counts, on the return of a head of household beside a nonresident spouse and on a separate one: IRC 21(e)(4) wants the home of
     "a qualifying individual", not of an own child. With $60,000 of wages and $3,000 of care $4,775 back in 2025, before $4,175.
