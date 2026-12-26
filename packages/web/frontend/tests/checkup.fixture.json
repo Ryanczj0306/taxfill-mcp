@@ -291,6 +291,7 @@
    "investment_tax_limit_while_married": [
     "amount"
    ],
+   "investment_tax_limit_while_married_same_tax": [],
    "itemized_larger_than_standard": [],
    "itemized_limits_while_married": [
     "amount"
@@ -299,6 +300,7 @@
    "medicare_tax_limit_while_married": [
     "amount"
    ],
+   "medicare_tax_limit_while_married_same_tax": [],
    "new_york_insurance_not_deducted": [
     "amount",
     "box",

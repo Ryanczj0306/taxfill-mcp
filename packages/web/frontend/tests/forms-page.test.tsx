@@ -4,6 +4,7 @@ import axe from "axe-core";
 import { beforeEach, expect, test, vi } from "vitest";
 import { AppProvider } from "../src/app-context";
 import { makeWords } from "../src/components/checkup/words";
+import { Notes } from "../src/components/forms/explain";
 import { makeFacts } from "../src/components/forms/facts";
 import { addressOf, find, leftAt, nextLeft, onPaper, stopsOf, waitsFor, WORDS } from "../src/components/forms/order";
 import { forgetPictures, Paper } from "../src/components/forms/picture";
@@ -476,6 +477,24 @@ test("words that are being typed are not confirmed, and are not lost without a q
 });
 
 const facts = (language: Language, now: FormsView) => makeFacts(makeWords(say(language), language === "zh" ? "zh-CN" : "en", { id: "r_1", year: now.year, documents: [] }), now, []);
+
+test.each(LANGUAGES)("the lower limit of a married head of household is explained at its line when the tax is the same (%s)", (language) => {
+  const now = view("forms_new");
+  for (const [code, sheet, line, other] of [
+    ["investment_tax_limit_while_married_same_tax", "f8960", "14", "12"],
+    ["medicare_tax_limit_while_married_same_tax", "f8959", "5", "4"],
+  ] as const) {
+    now.notes = [{ code, params: {} }];
+    const f = facts(language, now);
+    const { container, rerender, unmount } = render(<Notes f={f} sheet={sheet} lines={[line]} />);
+    expect(container).toHaveTextContent("$125,000");
+    expect(container).toHaveTextContent("$200,000");
+    expect(container).not.toHaveTextContent(/[{}]/);
+    rerender(<Notes f={f} sheet={sheet} lines={[other]} />);
+    expect(container).toBeEmptyDOMElement();
+    unmount();
+  }
+});
 
 test("beside the English that is printed, the Chinese page says what it means", () => {
   for (const name of VIEWS) {

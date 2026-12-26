@@ -4,6 +4,7 @@ import re
 from pathlib import Path
 
 import taxfill_core.compute as package
+from taxfill_core.compute.codes import REFUSED_FOR
 from taxfill_core.compute_return import NOTE_CODES, PROBLEM_CODES
 
 SAY = {"refuse", "say", "_out", "_missing", "Problem"}
@@ -42,6 +43,10 @@ def test_every_code_is_listed_and_every_listed_code_is_said():
     assert not PROBLEM_CODES & NOTE_CODES
     refusals = {w for w in everything if re.fullmatch(r"[a-z0-9_]+_not_covered", w)}
     assert refusals - PROBLEM_CODES == set()  # also the ones kept in a table
+
+
+def test_only_refusals_that_exist_lead_back_to_an_answer():
+    assert REFUSED_FOR.keys() - PROBLEM_CODES == set()
 
 
 def test_the_contract_names_every_code():

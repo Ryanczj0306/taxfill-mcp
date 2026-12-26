@@ -764,7 +764,8 @@ person checks, signs and files.
     3101(b)(2)(B)). With $150,000 of wages $225 were missing. Boxes 5 and 6 of Form W-2 are asked for from there on.
   - *Net investment income tax* (Form 8960) starts at an income of $125,000 for the same people (26 CFR 1.1411-2(a)(2)(iii)(A); the
     form's instructions, line 14). With $130,000 of wages and $20,000 of interest $760 were missing, and $45 on Form 8959. After
-    six months apart with an own child it stays at $200,000, and a note names the other limit.
+    six months apart with an own child it stays at $200,000, and a note names the other limit. Form 8960 goes along above
+    $125,000 also when no tax comes of it, and a note then explains why line 14 is not the $200,000 of the instructions.
   - *The alternative minimum tax* (Form 6251) has half of a couple's exemption for them, $68,500 for 2025 and $70,100 for 2026, and not
     the $88,100 and $90,100 that the form lists for every head of household (IRC 55(b)(1)(C) and 55(d)(1)). TaxFill does not work
     out this tax. It gave a figure without a word. Now it stops and names both exemptions: with one child and the standard deduction from

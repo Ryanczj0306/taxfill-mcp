@@ -684,7 +684,8 @@ Rules
   `itemized_limits_while_married {amount}`: the itemized deductions by the words of the instructions, where they would be more.
 - **Beside a nonresident spouse in the home a head of household has the limit of $125,000** on Form 8959 (IRC 3101(b)(2)(B)):
   `medicare_tax_limit_while_married {amount}`, the tax more than with the $200,000 the form lists. Form 8960 has the same limit for them (26 CFR 1.1411-2(a)(2)(iii)(A)):
-  `investment_tax_limit_while_married {amount}`. After six months apart with an own child it is $200,000, and beside a
+  `investment_tax_limit_while_married {amount}`. Where a form goes along with this limit and the tax is the same with either one, the
+  note is `medicare_tax_limit_while_married_same_tax` or `investment_tax_limit_while_married_same_tax`. After six months apart with an own child it is $200,000, and beside a
   nonresident spouse `investment_tax_limit_after_living_apart {amount}` has the tax more by the words of the instructions.
 - **Form 6251 is tested for them with the exemption and the 28% rate of a separate return** too (IRC 55(b)(1)(C) and (d)(1)), and with
   the rates of a head of household on a gain. Where only that adds tax it is

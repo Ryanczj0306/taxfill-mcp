@@ -150,6 +150,8 @@ def _medicare_status(w: Work, w2s: list[Any]) -> str:
     tax, printed = (form_8959(x, w.year, w2s=w2.medicare_rows(w2s)).additional_medicare_tax for x in (SEPARATE, w.status))
     if tax != printed:
         w.note("medicare_tax_limit_while_married", amount=tax - printed)
+    else:  # the form goes along above this limit, and a few dollars more round to no tax
+        w.note("medicare_tax_limit_while_married_same_tax")
     return SEPARATE
 
 

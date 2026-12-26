@@ -604,6 +604,29 @@ def test_investment_tax_beside_a_nonresident_spouse(tmp_path, year, back):
     assert not told(done, "investment_tax_limit_after_living_apart")
 
 
+@pytest.mark.parametrize("year", [2025, 2026])
+@pytest.mark.parametrize("wages,interest,tax", [(150000, 0, 0), (400000, 10000, 380)])
+def test_the_lower_limits_are_explained_when_the_tax_is_the_same(tmp_path, year, wages, interest, tax):
+    # Form 8960 goes along above $125,000 also without investment income (its instructions (2025), p. 1, Who Must File), and
+    # 3.8% of 10,000 = 380 is due above either limit. Line 14 has 125,000 where the instructions list 200,000 for the status.
+    code = "investment_tax_limit_while_married"
+    pay = {"wages": wages, "withheld": 120000, "w2": {"5": f"{wages}.00", "6": f"{wages * 0.0145 + max(0, wages - 200000) * 0.009:.2f}"}}
+    more = [("1099-INT", {"1": f"{interest}.00"})] if interest else []
+    done, *_ = worked(tmp_path / "home", head_beside_a_spouse_abroad(year, *more, **pay))
+    assert (done.forms["f8960"]["14"].amount, done.forms["f8960"]["17"].amount) == (125000, tax)
+    assert told(done, f"{code}_same_tax") == [{}] and not told(done, code)
+    done, *_ = worked(tmp_path / "apart", head_beside_a_spouse_abroad(year, *more, **pay, says=APART))
+    assert not told(done, f"{code}_same_tax") and ("f8960" not in done.forms or done.forms["f8960"]["14"].amount == 200000)
+
+
+def test_a_few_dollars_over_the_medicare_limit(tmp_path):
+    # 0.9% of 40 dollars rounds to nothing, and Form 8959 goes along with 125,000 on line 5.
+    code = "medicare_tax_limit_while_married"
+    done, *_ = worked(tmp_path, head_beside_a_spouse_abroad(2025, wages=125040, withheld=10000, w2={"5": "125040.00", "6": "1813.08"}))
+    assert (done.forms["f8959"]["5"].amount, done.forms["f8959"]["18"].amount) == (125000, 0)
+    assert told(done, f"{code}_same_tax") == [{}] and not told(done, code)
+
+
 @both(1337, 1351)
 def test_a_nonresident_spouse_who_itemizes_leaves_no_standard_deduction(tmp_path, year, back):
     # Zero for "a married individual filing a separate return where either spouse itemizes deductions", and "marital status shall be

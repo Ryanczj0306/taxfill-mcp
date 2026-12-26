@@ -391,6 +391,8 @@ def form_8960(s: Sheet, status: str, year: int, couple: Work | None = None) -> i
             done = lower
             if more:
                 couple.note("investment_tax_limit_while_married", amount=more)
+            else:  # line 14 is not what the instructions list for the status, so it is explained all the same
+                couple.note("investment_tax_limit_while_married_same_tax")
         elif more and couple.says("resident_all_year", "spouse") is False:
             couple.note("investment_tax_limit_after_living_apart", amount=more)
     if not done.niit:
