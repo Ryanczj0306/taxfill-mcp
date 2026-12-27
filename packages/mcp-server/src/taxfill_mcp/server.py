@@ -2220,6 +2220,12 @@ def workspace_save(year: int, profile: dict, root: str = WORKSPACE_ROOT) -> dict
     """Persist the intake profile to the local resumable workspace (taxfill-workspace/<year>/)."""
     ws = Workspace.open(root, year, now=_now())
     ws.save_profile(profile, now=_now())
+    try:
+        Profile.model_validate(profile)
+    except ValidationError as exc:
+        return {**ws.status(), "profile_problems": (
+            f"saved as given, but TaxFill cannot read it later — {_validation_problems(exc)}. The shape is in `example_profile` "
+            "(call intake_checklist with no profile); save the profile again in that shape.")}
     return ws.status()
 
 

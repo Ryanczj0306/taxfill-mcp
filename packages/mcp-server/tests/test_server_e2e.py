@@ -146,6 +146,18 @@ def test_workspace_persist_resume_reconcile(tmp_path):
     assert "p17" in rec["reconciliation_md"] and rec["status"]["positions"]["decided"] == 1
 
 
+def test_a_profile_that_cannot_be_read_later_is_saved_and_named(tmp_path):
+    """No value of it is repeated: the answer goes into a transcript. A profile in the right shape gets no extra field."""
+    root = str(tmp_path / "ws")
+    wrong = {"identity": {"ssn": {"value": "999-88-1234"}}, "filer": "demo"}
+    said = _data(_run(_call("workspace_save", {"year": 2025, "profile": wrong, "root": root})))
+    assert "filer" in said["profile_problems"] and "example_profile" in said["profile_problems"]
+    assert "999-88" not in said["profile_problems"]
+    assert _data(_run(_call("workspace_load", {"year": 2025, "root": root})))["profile"] == wrong
+    assert "profile_problems" not in _data(_run(_call("workspace_save", {
+        "year": 2025, "profile": {"identity": {}}, "root": root})))
+
+
 def test_workspace_reconcile_returns_utf8_text_on_any_locale(tmp_path):
     """The report is written as UTF-8 and holds an em dash; a Windows code page or a C locale must not garble it."""
     code = ("import locale, sys\nfrom taxfill_mcp import server\n"
