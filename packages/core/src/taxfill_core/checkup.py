@@ -203,6 +203,10 @@ REASON_CODES = frozenset({
     "state_tax_on_exempt_wages",    # params: state_tax, expected, and wages, state_wages: expected = state_tax x wages /
                                 # state_wages, or None. The return deducts all of the state tax, the new figures not the part
                                 # on wages that a treaty exempts. The instructions give no way to divide it: a reading
+    # Shares of an employer. Params: documents, printed (the cost on Form 1099-B), cost (the right one), pay (the part of it that is
+    # taxed as pay). The amount is just what it is with the printed cost.
+    "share_cost_as_printed",
+    "share_pay_not_on_return",  # params: amount, documents; Schedule 1 line 8k: pay in shares that no Form W-2 has
     # An entry of Form W-2 that the return deducts and compute/w2.py does not count as state income tax. Params: amount,
     # documents, boxes.
     "not_state_tax",            # also kinds: voluntary_plan, flat_local_tax
@@ -1081,6 +1085,7 @@ class _Trace:
         self._amounts: dict[_Node, int] = {}
         self._own: dict[_Node, list[Reason]] = {}
         self._claim: tuple[str, int, str] | None = None
+        self._printed: list[tuple[tuple[str, ...], ComputedReturn]] | None = None
 
     # the two amounts
     def line(self, node: _Node) -> Line | None:
@@ -1215,7 +1220,7 @@ class _Trace:
         if told := self._state_tax_causes(node):
             return told
         explained = amount == expected or rule is not None and rule.work is None and any(self.differs(i) for i in rule.inputs)
-        if not explained and (named := self._treaty_cause(node) or self._child_cause(node)) is not None:
+        if not explained and (named := self._treaty_cause(node) or self._child_cause(node) or self._share_cause(node)) is not None:
             return [named]
         if (node == ("f1040", "12e") and self.split or node == ("f1040nr", "12")) and (
                 amount in _standard_amounts(self.computed.year)):
@@ -1332,7 +1337,43 @@ class _Trace:
             return self._children(node, 0, **more)
         if node == ("sched_1", "8z") and self.line(node).source.op == "treaty_exemption":
             return Reason(code="treaty_exemption_not_on_return", params={"amount": amount, **more})
+        if node == ("sched_1", "8k"):
+            added = next(n.params for n in self.computed.notes if n.code == "share_pay_added")
+            return Reason(code="share_pay_not_on_return", params={"amount": amount, "documents": added["documents"], **more})
         return None
+
+    def _share_cause(self, node: _Node) -> Reason | None:
+        """The filed amount is what the line comes to when the cost of these shares is the one that the broker printed, for all of
+        the sales or for some. A broker may not add the pay (26 CFR 1.6045-1(d)(6)(ii)(A))."""
+        if node[0] == "sched_1" or node == (self.main, "8"):  # the pay itself
+            return None
+        for found, before in self._with_printed_costs():
+            if self._worked_on(before, node) == self.amount(node):
+                return Reason(code="share_cost_as_printed", params={"documents": list(found), **{
+                    k: sum(n.params[k] for n in self.computed.notes if n.code == "share_cost" and n.params["document_id"] in found)
+                    for k in ("printed", "cost", "pay")}})
+        return None
+
+    def _worked_on(self, done: ComputedReturn, node: _Node) -> int:
+        line = done.forms.get(node[0], {}).get(node[1])
+        return _signed(*node, line.amount) if line is not None else 0
+
+    def _with_printed_costs(self) -> list[tuple[tuple[str, ...], ComputedReturn]]:
+        """The return with the printed cost of all of the shares, or of some, and with or without the pay that no Form W-2 has:
+        first what agrees with the most lines that were sent, so that one sale is not named for another."""
+        if self._printed is None:
+            ids = [n.params["document_id"] for n in self.computed.notes if n.code == "share_cost" and n.params["cost"] != n.params["printed"]]
+            some = [c for size in (range(len(ids), 0, -1) if len(ids) < 5 else (len(ids), 1)) for c in itertools.combinations(ids, size)]
+            ways, tried = [False, True] if self.line(("sched_1", "8k")) else [False], []
+            for found, left_out in itertools.product(some, ways):
+                try:
+                    tried.append((found, compute_return(self.facts.model_copy(update={
+                        "printed_cost": list(found), "share_pay_left_out": left_out}))))
+                except OutOfScope:
+                    continue
+            sent = [(form, name) for form in self.filed.forms for name in self.filed.money_lines(form) if self.known((form, name))]
+            self._printed = sorted(tried, key=lambda t: -sum(self._worked_on(t[1], n) == self.amount(n) for n in sent))
+        return self._printed
 
     def _children(self, node: _Node, amount: int, **more: Any) -> Reason:
         """``amount`` on line 19, line 28 or Schedule 8812 line 5 against what the entered children and others give."""
@@ -1633,6 +1674,8 @@ class _Trace:
             return self._of_documents(node, source.inputs)
         if amount == 0 and source.op in ("excess_social_security", "eic_table"):
             return [Reason(code="credit_not_claimed")]
+        if amount == 0 and node == ("sched_1", "8k"):
+            return [self._missing(node)]
         return [Reason(code="amount_differs", params={"op": source.op})]
 
     def _of_documents(self, node: _Node, read: Iterable[Ref]) -> list[Reason]:
@@ -3552,6 +3595,10 @@ _WHY = {
     "treaty_rate_not_claimed": "The original return used a lower tax rate by a treaty. I do not claim that rate.",
     "state_tax_on_exempt_wages": "Of the state income tax of {state_tax}, I deduct the {expected} on wages that are taxed. The rest "
                                  "is on wages that are exempt by a treaty.",
+    "share_cost_as_printed": "I sold shares that I received from my employer. The original return used the cost shown on Form 1099-B, "
+                             "{printed}. My cost is {cost}, of which {pay} was taxed as pay.",
+    "share_pay_not_on_return": "Pay of {amount} from shares of an employer purchase or option plan is not on a Form W-2 and was left "
+                               "off the original return.",
     "not_state_tax": "The original return deducted {amount} for {kinds} as state income tax. It is not deductible.",
     "wa_cares_deducted": "The original return deducted {amount} of premiums for WA Cares as state income tax. I do not deduct them.",
     "new_york_insurance_deducted": "The original return deducted {amount} of contributions to insurance for disability or paid family "
