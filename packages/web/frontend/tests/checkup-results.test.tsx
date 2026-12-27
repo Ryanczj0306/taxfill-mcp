@@ -548,7 +548,7 @@ test("every code the engine can send becomes a sentence in both languages", () =
     income_code: "18", w2_code: "Q", year: 2025, op: "copy", places: "", limit: "40000.00",
     check: "1a", kind: "dividends", usual: 30, days: 86, needed: 90, window: 120, pay_days: 2,
     first: "2025-02-01", last: "2025-04-02", other: "d_2", shares: "10", sold: "6",
-    said: "not_sure", word: "NAV", currency: "CNY", country: "China", rate: "7.129", foreign: "4562.56", foreign_left: "1.00", average: "treasury", time: "late", provisional: false, since: "2025-10-01",
+    said: "not_sure", word: "NAV", currency: "CNY", country: "China", rate: "7.129", foreign: "4562.56", foreign_left: "1.00", average: "treasury", time: "late", at_least: true, provisional: false, since: "2025-10-01",
     counted: [{ day: "2025-12-18", amount: "12600.00" }], not_counted: [{ day: "2025-06-18", amount: "12450.00" }], accounts: [{ document_id: "d_1", amount: 28580 }],
     ...Object.fromEntries(["dollars", "taken_off", "at_most", "total", "highest", "year_end", "limit_year_end", "limit_any_day", "interest", "listed"].map((name) => [name, 1000])),
   };
@@ -605,6 +605,11 @@ test("two deposits at one bank are told apart by their last days, and a rate say
     const words = makeWords(say(language), language, { id: "r_1", year: 2025, documents });
     const both = words.say("note", { code: "fbar_accounts", params: { person: "taxpayer", total: "123750.00", accounts } });
     for (const day of ["2025-03-01", "2028-03-01"]) expect(both).toContain(formatDate(day, language));
+    // Two accounts at one bank with the same amount are two.
+    const same = words.say("note", { code: "fbar_accounts", params: { person: "taxpayer", total: "2.00", accounts: [accounts[0], accounts[0]] } });
+    expect(same.match(/\$61,875/g)).toHaveLength(2);
+    const due = { highest: "71878.00", year_end: "61875.00", limit_year_end: "50000.00", limit_any_day: "75000.00", at_least: true };
+    expect(words.say("note", { code: "form_8938_due", params: due })).not.toContain("$75,000"); // the limit it is not over
     expect(words.paper("d_1")).not.toBe(words.paper("d_2"));
     const counted = (average: string) => words.say("note", { code: "foreign_interest_counted",
       params: { document_id: "d_1", country: "VN", foreign: "9500000.00", currency: "VND", rate: "26100.75", dollars: "364.00", average } });

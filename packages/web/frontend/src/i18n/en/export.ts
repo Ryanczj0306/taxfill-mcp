@@ -362,6 +362,7 @@ export const exporting = {
   "paper_step.form_8938": "Form 8938 about your accounts abroad is still missing. TaxFill does not make this form. Fill it in and put it with the return before you mail it.",
   "steps.8938.values": "At the top, write {year} as the calendar year. By what you entered, your accounts together held {highest} at most during the year and {year_end} on December 31.",
   "steps.8938.values.open": "At the top, write {year} as the calendar year. By what you entered, your accounts together held {highest} at most during the year.",
+  "steps.8938.values.at_least": "At the top, write {year} as the calendar year. By what you entered, your accounts together held {highest} at most during the year and at least {year_end} on December 31. A balance of December 31 is not entered yet.",
   "steps.8938.asks": "The form asks for each account: the bank and its address, the account number and the highest value in dollars. The pages go in by the number {sequence} at the upper right.",
   "steps.8938.form": "Form 8938 (PDF at irs.gov)",
   "steps.8938.instructions": "Instructions for Form 8938 (PDF at irs.gov)",

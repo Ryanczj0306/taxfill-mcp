@@ -505,7 +505,9 @@ def _form_8938(w: Work, found: Abroad, complete: bool) -> None:
     if not due and most > any_day:
         due = w.need(ONE_DAY)
     if due:
-        w.note("form_8938_due", highest=most, year_end=None if open_ else last, **limits)
+        # With a balance still open, what is known is the reason only where it is over the limit by itself.
+        known = not open_ or last > at_end
+        w.note("form_8938_due", highest=most, year_end=last if known else None, at_least=bool(open_) and known, **limits)
     elif due is False and found.papers and complete:
         w.note("form_8938_under_limits", highest=most, provisional=w.year in ESTIMATE_YEARS, **limits)
     elif due is False:

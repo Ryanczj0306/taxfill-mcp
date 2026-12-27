@@ -75,18 +75,20 @@ export function makeWords(t: T, locale: string, { id, year, documents, interview
     const sale = join(whichSale(found, documents).map(([part, value]) =>
       part === "what" ? value : part === "price" ? t("results.sale.price", { price: money(value) }) : t(`results.sale.${part}`, { date: day(value) })));
     const ends = depositEnd(found);
-    if (ends) return t("results.paper", { kind, payer: ends });
+    if (ends) return t("results.paper.deposit", { kind, payer: found.payer, day: ends });
     if (sale) return found.payer ? t("results.paper.sale", { kind, payer: found.payer, sale }) : t("results.paper.sale_alone", { kind, sale });
     return found.payer ? t("results.paper", { kind, payer: found.payer }) : kind;
   };
   /** One bank can hold several deposits: their last days tell them apart. */
-  const depositEnd = ({ kind, payer, boxes }: Paper) =>
-    kind === DEPOSIT_ABROAD && payer && readDay(String(boxes?.last_day ?? "")) ? t("bank.deposit", { bank: payer, day: day(readDay(String(boxes!.last_day))) }) : undefined;
+  const depositEnd = ({ kind, payer, boxes, until }: Paper) => {
+    const last = readDay(String(until ?? boxes?.last_day ?? ""));
+    return kind === DEPOSIT_ABROAD && payer && last ? day(last) : undefined;
+  };
   /** In a note about interest abroad the name of the bank is enough. */
   const bank = (doc: unknown): string => {
     const found = documents.find((d) => d.id === doc);
     const ends = found && depositEnd(found);
-    if (ends) return ends;
+    if (ends) return t("bank.deposit", { bank: found.payer, day: ends });
     return found && isAbroad(found.kind) && found.payer ? found.payer : paper(doc);
   };
   /** Who sent it, for a sentence about them. */
@@ -307,7 +309,8 @@ export function makeWords(t: T, locale: string, { id, year, documents, interview
       case "difference":
         return size(String(value));
       case "accounts":
-        return several((value as Held[]).map((held) => t("answer.pair", { name: bank(held.document_id), value: money(String(held.amount)) })));
+        // Two accounts can hold the same amount at the same bank, and the list has to add up.
+        return (value as Held[]).map((held) => t("answer.pair", { name: bank(held.document_id), value: money(String(held.amount)) })).join(t("answer.separator"));
       case "counted":
       case "not_counted":
         return several((value as Credit[]).map((credit) => t("credits.credit", { day: day(credit.day), amount: printMoney(credit.amount) })));
@@ -369,6 +372,7 @@ export function makeWords(t: T, locale: string, { id, year, documents, interview
       : ["fbar_not_due", "form_8938_under_limits"].includes(note.code) && note.params.provisional === true ? "provisional"
       : note.code === "file_fbar" && note.params.time !== "open" ? String(note.params.time)
       : note.code === "form_8938_due" && note.params.year_end === null ? "open"
+      : note.code === "form_8938_due" && note.params.at_least === true ? "at_least"
       : note.params.paystub ? "paystub"
       : note.code === "joint_return_not_open" && list(note.params.reasons).length === 0 ? "declined" : undefined;
     if (area === "note" && note.code === "share_cost") return costOfShares(note.params);

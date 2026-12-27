@@ -103,7 +103,7 @@ STEP_CODES: dict[str, tuple[str, ...]] = {
     # nothing on an amended return, and one that nobody can enter here.
     # TaxFill does not make this form. url: the revision for the year; highest and year_end: the dollars of all accounts together,
     # year_end None while the balances of December 31 are not all known.
-    "form_8938": ("year", "url", "instructions", "sequence", "highest", "year_end"),
+    "form_8938": ("year", "url", "instructions", "sequence", "highest", "year_end", "at_least"),
     "attach_income_forms": ("form", "front", "not_needed", "if_any"),
     "enclose_payment": (),                          # check and voucher loose in the envelope
     "no_staples_in_corner": ("forms",),             # top right: "Do not write or staple in this space"
@@ -622,7 +622,7 @@ def _form_8938(c: _Case) -> Iterator[Step]:
     yield _step("form_8938", _irs(f'Instructions for Form 8938 ({revision}), When To File: "Attach Form 8938 to your annual return"',
                                   f"pub/{instructions}"),
                 year=c.packet.year, url=f"https://www.irs.gov/pub/{form}", instructions=f"https://www.irs.gov/pub/{instructions}",
-                sequence=entry.params["sequence"], highest=found["highest"], year_end=found["year_end"])
+                sequence=entry.params["sequence"], highest=found["highest"], year_end=found["year_end"], at_least=found["at_least"])
 
 
 def _next_sheet(c: _Case, sequence: str | None) -> str | None:

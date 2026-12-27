@@ -317,6 +317,14 @@ def test_one_sum_of_money_counts_once_on_a_day():
     assert "form_8938_due" in codes_[0] and "form_8938_under_limits" in codes_[1]
 
 
+def test_what_is_known_of_december_31_is_the_reason():
+    """433,000 yuan in a deposit are 61,875 dollars on December 31. Of the account nobody has said it, and all together never came to
+    75,000."""
+    given = facts(deposit("433000", interest="25980"), bank("50", "70000", balance_december_31=None), **{"d1.deposit_ended_early": False})
+    found, = notes(compute_return(given), "form_8938_due")
+    assert (found["highest"], found["year_end"], found["at_least"]) == (71878, 61875, True)
+
+
 def test_a_deposit_that_may_be_in_the_balance_of_the_account_too():
     # 62,000 yuan with the 60,000 of the deposit in them are 8,860 dollars; both entries together would be 17,434.
     given = one_bank(facts(deposit("60000", interest="4000"), bank("50", "62000"), **{"d1.deposit_ended_early": False}))

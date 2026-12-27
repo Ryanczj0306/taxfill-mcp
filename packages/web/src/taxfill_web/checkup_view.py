@@ -41,6 +41,7 @@ from taxfill_core.form_1040x_nr import AmendNRResult
 from taxfill_core.knowledge import Citation
 from taxfill_core.line_boxes import federal_pack
 from taxfill_core.filing_steps import fbar_time
+from taxfill_core.foreign_papers import DEPOSIT
 from taxfill_core.packet import ON_PAPER, reason_given, spouse_died_in
 from taxfill_core.read_return import BLOCKING_CODES, COUNT_LINES, KEY_LINES, MAIN_FORMS, FiledReturn
 from taxfill_core.return_answers import FILING_STATUS, ReturnQuestion, ReturnQuestions
@@ -137,7 +138,8 @@ def document_name(d: FactDocument) -> dict[str, Any]:
         "what": " ".join(str(d.boxes.get("1a") or "").split()) or None,
         **{name: day if (day := read_day(d.boxes.get(box))) and day[0].isdigit() else None for name, box in (("came", "1b"), ("gone", "1c"))},
         "price": money(box_money(d, "1d"))}
-    return {"id": d.id, "kind": d.kind, "payer": d.payer, "owner": d.owner, **({"sale": sale} if sale else {})}
+    return {"id": d.id, "kind": d.kind, "payer": d.payer, "owner": d.owner, **({"sale": sale} if sale else {}),
+            **({"until": read_day(d.boxes.get("last_day"))} if d.kind == DEPOSIT else {})}
 
 
 def problem(found: Problem) -> dict[str, Any]:

@@ -32,7 +32,7 @@ const EXTRA: Record<string, RegExp> = {
   deadline: /\.(passed|unsure|ahead)$|^interest_from\.disaster$/,
   // the sentence of one box of one form, and of a box without a number, as on a pay stub
   // the pay days of a pay stub, behind its note; a form that shows no cost; a day that is not known, and a couple who did not choose
-  note: /^pay_days(\.(passed|none))?$|^joint_return_not_(before\.open|open\.declined)$|^joint_return_can_be_changed_until\.date$|^share_cost\.(paid|pay|on_return|added|and|each|printed|no_cost)$|^share_pay_added\.paystub$|^wash_sale_keep\.no_days$|^foreign_interest_counted\.dollars$|^long_deposit_part\.(last|dollars)$|^foreign_bank_tax_not_credited\.no_limit$|^foreign_interest_in_two_parts\.(none|all)$|^form_8938_due\.open$|^(fbar_not_due|form_8938_under_limits)\.provisional$/,
+  note: /^pay_days(\.(passed|none))?$|^joint_return_not_(before\.open|open\.declined)$|^joint_return_can_be_changed_until\.date$|^share_cost\.(paid|pay|on_return|added|and|each|printed|no_cost)$|^share_pay_added\.paystub$|^wash_sale_keep\.no_days$|^foreign_interest_counted\.dollars$|^long_deposit_part\.(last|dollars)$|^foreign_bank_tax_not_credited\.no_limit$|^foreign_interest_in_two_parts\.(none|all)$|^form_8938_due\.(open|at_least)$|^(fbar_not_due|form_8938_under_limits)\.provisional$/,
   problem: /^(document_box_missing|box_not_readable)\.[^.]+\.\w+$|\.(named|current|ytd)$|^first_year_choice_waits\.(open|late|open_late)$|^share_pay_not_on_w2\.paystub$|^item_not_covered\.interest_or_dividends$/,
   next: /^file_fbar\.(extended|late)$/,
   diff: /^(other|follows\.(unchecked|too)|age_or_blindness\.hint|child_credit_used|(state_tax_limit_reduced|itemized_over_state_tax_limit)\.half|seems)$/,

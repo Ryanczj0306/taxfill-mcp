@@ -102,7 +102,7 @@ def test_form_8938_has_to_be_added_before_the_file_is_one_to_send(tmp_path):
     assert values(view, "sched_b")["7b"] == "China, India"
     steps = steps_of(story)
     assert steps["form_8938"] == {
-        "year": 2025, "sequence": "938", "highest": "80051.00", "year_end": "78938.00",
+        "year": 2025, "sequence": "938", "highest": "80051.00", "year_end": "78938.00", "at_least": False,
         "url": "https://www.irs.gov/pub/irs-prior/f8938--2021.pdf", "instructions": "https://www.irs.gov/pub/irs-prior/i8938--2021.pdf"}
     assert [entry["code"] for entry in steps["stack"]["by_hand"]] == ["form_8938"]
 

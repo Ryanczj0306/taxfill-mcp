@@ -345,7 +345,7 @@ function More({ words, step }: { words: Words; step: Step }) {
       const how = safeUrl(String(params.instructions));
       return (
         <>
-          <p>{t(params.year_end == null ? "steps.8938.values.open" : "steps.8938.values", said)}</p>
+          <p>{t(params.year_end == null ? "steps.8938.values.open" : params.at_least === true ? "steps.8938.values.at_least" : "steps.8938.values", said)}</p>
           <p>{t("steps.8938.asks", said)}</p>
           {how && (
             <p className="text-small">

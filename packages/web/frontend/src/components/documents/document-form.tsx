@@ -12,7 +12,7 @@ import { formatCount, formatMoney } from "@/lib/format";
 import { printMoney, readMoney } from "@/lib/money";
 import { boxNumber, isAbroad, isCodeAmount, isDayBox, layout, payerBox, splitCodeAmount, splitLabel } from "@/lib/paper";
 import { COUNTRIES, countryName, IN_THE_US } from "@/lib/places";
-import { noteText } from "@/lib/text";
+import { noteText, sentences } from "@/lib/text";
 import { cn } from "@/lib/utils";
 
 export function draftFrom(kind: DocumentKind, document?: TaxDocument, married = false): FormDraft {
@@ -420,9 +420,8 @@ function Box({
     <>
       {hint !== "doc.box" && (
         <p id={`${id}-hint`} className="mt-1.5 text-fine text-muted">
-          {t(hint)}
-          {rate && currency !== "USD" && box.key === "balance_december_31" &&
-            ` ${t("doc.limit_in_currency", { currency, single: inCurrency(50_000, rate[1]), joint: inCurrency(100_000, rate[1]) })}`}
+          {sentences([t(hint), ...(rate && currency !== "USD" && box.key === "balance_december_31"
+            ? [t("doc.limit_in_currency", { currency, single: inCurrency(50_000, rate[1]), joint: inCurrency(100_000, rate[1]) })] : [])])}
         </p>
       )}
       <Problem id={`${id}-problem`}>{problem}</Problem>

@@ -82,7 +82,7 @@ SAID_IN = {
 # The parameters that are neither an amount nor a word.
 NUMBERS = {"children", "count", "days", "limit_mb", "needed", "others", "page", "people", "percent", "rate", "shares", "sold", "usual", "window", "year"}
 WORDS = {
-    "accounts", "average", "counted", "country", "currency", "foreign", "foreign_left", "not_counted", "provisional", "said", "since", "word",
+    "accounts", "at_least", "average", "counted", "country", "currency", "foreign", "foreign_left", "not_counted", "provisional", "said", "since", "word",
     "about", "answered", "because", "box", "boxes", "by", "check", "counted_from", "date", "day", "document_id", "document_kind", "documents", "due", "extended", "filed", "filed_on", "first",
     "filing_status", "form", "forms", "half", "income_code", "item", "items", "kind", "kinds", "last", "last_day", "line", "lines", "names", "op", "other", "owner", "pages",
     "paid_on", "pay_days", "periods", "person", "persons", "places", "question", "questions", "reasons", "relation", "residency", "seems", "statuses", "time", "until", "w2_code", "why"}

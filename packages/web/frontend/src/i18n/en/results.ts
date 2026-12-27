@@ -3,6 +3,7 @@ export const results = {
   "results.go": "Go to “{place}”",
   "results.go.lines": "The lines of the return you filed",
   "results.more": "{list}, and {count} more",
+  "results.paper.deposit": "{kind} from {payer}, until {day}",
   "results.paper": "{kind} from {payer}",
   "results.paper.sale": "{kind} from {payer} ({sale})",
   "results.paper.sale_alone": "{kind} ({sale})",

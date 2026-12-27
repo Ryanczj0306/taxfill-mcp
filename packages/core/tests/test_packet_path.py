@@ -93,7 +93,7 @@ def test_form_8938_and_the_fbar_in_the_steps():
     assert steps["leave_out"] == {"what": ["fbar", "correspondence"]}
     # 600,000 yuan / 6.998 = 85,738.8, and dollars of a balance are rounded up.
     assert steps["form_8938"] == {
-        "year": 2025, "url": "https://www.irs.gov/pub/irs-prior/f8938--2021.pdf", "sequence": "938", "highest": 85739, "year_end": 85739,
+        "year": 2025, "url": "https://www.irs.gov/pub/irs-prior/f8938--2021.pdf", "sequence": "938", "highest": 85739, "year_end": 85739, "at_least": False,
         "instructions": "https://www.irs.gov/pub/irs-prior/i8938--2021.pdf"}
     report = {"year": 2025, "date": "2026-04-15", "until": "2026-10-15", "each": False, "child": False, "amended": False,
               "url": "https://bsaefiling.fincen.gov/", "accounts": [

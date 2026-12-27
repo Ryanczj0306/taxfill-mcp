@@ -4,6 +4,7 @@ export const results: Record<keyof typeof en, string> = {
   "results.go": "前往“{place}”",
   "results.go.lines": "报税表各行的数字",
   "results.more": "{list}，另外还有 {count} 项",
+  "results.paper.deposit": "{kind}（{payer}，{day}到期）",
   "results.paper": "{kind}（{payer}）",
   "results.paper.sale": "{kind}（{payer}：{sale}）",
   "results.paper.sale_alone": "{kind}（{sale}）",

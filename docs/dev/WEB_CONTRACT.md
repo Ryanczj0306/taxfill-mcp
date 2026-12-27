@@ -758,10 +758,11 @@ Rules
     `foreign_accounts_not_entered`, `foreign_money_of_others`, `deposit_taxed_at_the_end {document_id, year}` (too little interest to spread:
     26 CFR 1.1273-1(d)), and `schedule_b_added_with_cents {listed, total}` where the rounded rows do not add up to line 2. `foreign` and `foreign_left` are in `currency`, everything else in dollars.
   - Reports beside the return: `fbar_due`, `fbar_accounts {person, total, accounts: [{document_id, amount, until}]}` for each person,
-    `fbar_of_a_child` with dependents, `fbar_not_due {total, provisional}`; `form_8938_due {highest, year_end, limit_year_end, limit_any_day}` (`year_end` null when a balance is missing),
+    `fbar_of_a_child` with dependents, `fbar_not_due {total, provisional}`; `form_8938_due {highest, year_end, at_least, limit_year_end, limit_any_day}` (`year_end` null when a balance is missing;
+    `at_least`: one is missing, and the others are over the limit without it),
     `form_8938_under_limits {highest, provisional, ...}`, `form_8938_year_end_missing {documents, ...}` (of an estimate), else `form_8938_not_checked`. With `form_8938_due` the
     paper has `by_hand.form_8938 {sequence}`, and with `fbar_due` the step `leave_out` names the `fbar`.
-  - Step `form_8938 {year, url, instructions, sequence, highest, year_end}` in `assemble`, needed: TaxFill does not make this form. The page
+  - Step `form_8938 {year, url, instructions, sequence, highest, year_end, at_least}` in `assemble`, needed: TaxFill does not make this form. The page
     does not call the file ready while it is due, and says what is missing.
   - Step `fbar {year, date, until, time "open" | "extended" | "late", each, child, amended, accounts: [{person, total, accounts: [{bank, country, amount, until}]}], url}`
     in the part `beside` of `FilingSteps`, which is there with a stamp and for an estimate too: the report waits for no page of the return.
@@ -2146,7 +2147,7 @@ pen with an amount go too. A `review.json` that cannot be read or opened is `rev
     they can see. Amounts are strings, days ISO, countries codes; a question without an answer has no entry. `statements`
     have `inputs`, the questions behind them.
   - `notes` begin with `first_year_choice_late {due, sure, extended}` when the return with that choice is late.
-- `documents`, here and in the check: `[{id, kind, payer, owner, sale?}]`. `sale` is on every Form 1099-B, because a broker sends one form
+- `documents`, here and in the check: `[{id, kind, payer, owner, sale?, until?}]`. `until`: the last day of a deposit abroad. `sale` is on every Form 1099-B, because a broker sends one form
   for many sales: `{what, came, gone, price}` from boxes 1a to 1d, each null when it cannot be read.
 - A **problem** has `because` where it is `out_of_scope`, or is in `REFUSED_FOR`, and an answer or a document is the reason: `[{place: "questions",
   person, question} | {place: "questionnaire", step, person, question} | {place: "documents", document_id}]`

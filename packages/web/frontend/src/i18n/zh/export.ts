@@ -343,6 +343,7 @@ export const exporting: Record<keyof typeof english, string> = {
   "paper_step.form_8938": "还缺关于国外账户的 Form 8938。TaxFill 不生成这张表。请先填好它，和报税表放在一起，再寄出。",
   "steps.8938.values": "在表的最上面写上 {year}，表示这是哪一年的。按你填的内容，你的国外账户全年合计最高 {highest}，12 月 31 日合计 {year_end}。",
   "steps.8938.values.open": "在表的最上面写上 {year}，表示这是哪一年的。按你填的内容，你的国外账户全年合计最高 {highest}。",
+  "steps.8938.values.at_least": "在表的最上面写上 {year}，表示这是哪一年的。按你填的内容，你的国外账户全年合计最高 {highest}，12 月 31 日合计至少 {year_end}。还有账户没有填 12 月 31 日的余额。",
   "steps.8938.asks": "每个账户都要填：银行和它的地址、账号，以及全年最高金额（换算成美元）。放进去的位置，看右上角的序号 {sequence}。",
   "steps.8938.form": "Form 8938（irs.gov 上的 PDF）",
   "steps.8938.instructions": "Form 8938 的填表说明（irs.gov 上的 PDF）",
