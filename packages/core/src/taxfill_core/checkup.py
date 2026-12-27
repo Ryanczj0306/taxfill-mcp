@@ -36,9 +36,9 @@ from typing import Any, Literal, NamedTuple
 
 from pydantic import BaseModel, ConfigDict, Field
 
-from taxfill_core import calc
+from taxfill_core import calc, foreign_papers
 from taxfill_core.calc import fica_principal_status, irs_round
-from taxfill_core.compute import joint_choice, nonresident, residence
+from taxfill_core.compute import foreign_interest, joint_choice, nonresident, residence
 from taxfill_core.compute.engine import compute_return, law, money
 from taxfill_core.compute.facts import CHOICE, facts_from_workspace, without_choice
 from taxfill_core.compute.household import why_married
@@ -63,7 +63,7 @@ from taxfill_core.compute.sheet import Sheet
 from taxfill_core.compute.w2 import NEW_YORK, WA_CARES, same_name
 from taxfill_core.compute.years import RETURN_YEARS
 from taxfill_core.discovery import load_form_pack
-from taxfill_core.entered_documents import EnteredDocumentError, list_documents
+from taxfill_core.entered_documents import DOCUMENT_SPECS, EnteredDocumentError, list_documents
 from taxfill_core.extract import DOC_SPECS
 # Private in core: the last day of a refund claim, with IRC 7503's weekend rule.
 from taxfill_core.file_and_pay import _plus_years, _refund_window_anchor, _refund_window_expiry
@@ -150,6 +150,7 @@ REASON_CODES = frozenset({
     "rounding",                 # within the rounding of each document
     "answers_differ",           # params: questions
     "foreign_pay_left_out",     # params: amount, questions; pay for work abroad, which a return by the choice of a couple has too
+    "foreign_interest_left_out",    # params: amount, documents; interest of banks abroad that the return does not have
     "not_in_facts",             # an amount on the return that no document and no answer explains
     "not_taxed_here",           # params: documents, boxes; entered income that this form does not tax
     "belongs_on_form",          # params: documents, boxes, form, lines; entered income that goes there instead
@@ -366,6 +367,8 @@ AMENDMENT_CODES = frozenset({
     "line_not_given",                   # params: form, line
     "line_not_confirmed",               # params: form, line
     "original_arithmetic",              # params: form, line
+    "abroad_before_unknown",
+    "abroad_before_not_covered",        # params: said; earlier years, or a letter: which procedure fits is not decided here
     "amended_before_unknown", "irs_change_unknown", "adjusted_columns_missing", "adjusted_return_not_covered",
     "already_changed",                  # by the IRS or an amendment, to the very totals worked out here
     "joint_to_separate_not_covered",
@@ -589,6 +592,10 @@ class FilingHistory(_Model):
     irs_changed: bool | None = None
     irs_adjusted: IrsAdjusted | None = None
     amended_before: bool | None = None
+    abroad_before: Literal["no", "yes", "not_sure"] | None = Field(
+        default=None, description="Interest of accounts abroad was left out in an earlier year as a U.S. resident as well, or the "
+                                  "IRS has written about them, or it was left out on purpose. Counts where the reason "
+                                  "foreign_interest_left_out is there.")
     spouse_filed: bool | None = Field(default=None, description="The spouse filed an own return for the year.")
     joint_statement: bool | None = Field(
         default=None, description="The joint return had the signed statement that both spouses choose to be treated as U.S. "
@@ -1068,6 +1075,7 @@ _TREATY, _RATES, _INDIA = "taxpayer.treaty_exemption", "taxpayer.treaty_investme
 _NEC_CELL = re.compile(r"([123459])[abc]?\.?([a-e])")  # a row of income on Schedule NEC, and the column of its rate
 _NEC_KINDS = {"1": "dividends", "2": "interest", "3": "royalties", "4": "royalties", "5": "royalties", "9": "capital_gains"}
 _NEC_PERCENT = {"a": 10, "b": 15}
+_INTEREST_LINES = frozenset({("sched_b", "2"), ("sched_b", "4")})
 _EDUCATION = frozenset({("f1040", "29"), ("sched_3", "3")})
 
 
@@ -1219,6 +1227,8 @@ class _Trace:
             return [named]
         if told := self._state_tax_causes(node):
             return told
+        if (named := self._bank_abroad_cause(node)) is not None:
+            return [named]
         explained = amount == expected or rule is not None and rule.work is None and any(self.differs(i) for i in rule.inputs)
         if not explained and (named := self._treaty_cause(node) or self._child_cause(node) or self._share_cause(node)) is not None:
             return [named]
@@ -1335,11 +1345,27 @@ class _Trace:
                 "amount": amount, "threshold": self.right(("f8960", "14")), **more})
         if node == ("f1040", "19"):
             return self._children(node, 0, **more)
+        if node in _INTEREST_LINES or node == (self.main, "2b"):
+            return self._bank_abroad(amount, **more)
         if node == ("sched_1", "8z") and self.line(node).source.op == "treaty_exemption":
             return Reason(code="treaty_exemption_not_on_return", params={"amount": amount, **more})
         if node == ("sched_1", "8k"):
             added = next(n.params for n in self.computed.notes if n.code == "share_pay_added")
             return Reason(code="share_pay_not_on_return", params={"amount": amount, "documents": added["documents"], **more})
+        return None
+
+    def _bank_abroad_cause(self, node: _Node) -> Reason | None:
+        if node not in _INTEREST_LINES and node != (self.main, "2b"):
+            return None
+        return self._bank_abroad(self.right(node) - self.amount(node))
+
+    def _bank_abroad(self, missing: int, **more: Any) -> Reason | None:
+        """The return has just this much less than the interest of the banks abroad, or of some of them."""
+        each = {i: a for i, a in foreign_interest.dollars(self.computed.notes).items() if a}
+        for size in range(len(each), 0, -1) if len(each) < 6 else (len(each), 1):
+            for some in itertools.combinations(each, size):
+                if missing > 0 and abs(sum(each[i] for i in some) - missing) <= 1:  # both sums are rounded
+                    return Reason(code="foreign_interest_left_out", params={"amount": missing, "documents": list(some), **more})
         return None
 
     def _share_cause(self, node: _Node) -> Reason | None:
@@ -2082,6 +2108,7 @@ _SCHOLARSHIP_CODE = "16"
 _EXEMPT_BY_TREATY = "04"            # box 3a
 _NOT_EXEMPT = frozenset({"", "00"})
 # Kinds with no line of their own here and nothing a return would leave out.
+_INTEREST_ABROAD = {foreign_papers.INTEREST: "interest", foreign_papers.DEPOSIT: "interest_at_end"}  # in the currency of the account
 _SILENT_KINDS = frozenset({"paystub", "1095-B", "1095-C"})
 _WITHHELD_1099 = {"SSA-1099": "6"}  # box 4 on every other Form 1099
 _OTHER_BOXES = {
@@ -2104,7 +2131,7 @@ class _Row:
         amount = money(document, box)
         if amount is not None:
             self.boxes.append((document, box, amount))
-        elif any(b.key == box and b.required for b in DOC_SPECS[document.kind].boxes):
+        elif any(b.key == box and b.required for b in DOCUMENT_SPECS[document.kind].boxes):
             self.missing.append((document, box))
         else:
             self.blank.append((document, box))
@@ -2128,8 +2155,9 @@ def _scholarship(d: FactDocument, filed: _Filed, facts: CheckupFacts, unable: _U
 
 
 def _document_checks(filed: _Filed, form: str, status: FilingStatus | None, facts: CheckupFacts, split: bool,
-                     unable: _Unables, used: bool) -> list[DocumentCheck]:
-    """``used``: there is a recomputation. It took every kind of document that was entered, or it would have refused."""
+                     unable: _Unables, computed: ComputedReturn | None) -> list[DocumentCheck]:
+    """A recomputation took every kind of document that was entered, or it would have refused."""
+    used, dollars = computed is not None, foreign_interest.dollars(computed.notes) if computed is not None else {}
     main, abroad = _MAIN[form], form == "1040-NR"
     nec = [("sched_nec", f"{row}.{column}") for row in ("1a", "1b", "1c") for column in "abcde"]
     nec_interest = [("sched_nec", f"{row}.{column}") for row in ("2a", "2b", "2c") for column in "abcde"]
@@ -2147,7 +2175,7 @@ def _document_checks(filed: _Filed, form: str, status: FilingStatus | None, fact
     skip: set[str] = {"tax_exempt_interest", "qualified_dividends"} if abroad else set()
     if split:  # income of the nonresident part is taxed by its own rules, so a year's total is no measure
         skip |= {"tax_exempt_interest", "interest", "qualified_dividends", "dividends"}
-        if any(d.kind in ("1099-INT", "1099-DIV", "1042-S") for d in facts.documents):
+        if any(d.kind in ("1099-INT", "1099-DIV", "1042-S", *foreign_papers.KINDS) for d in facts.documents):
             unable.say("dual_status_amounts_not_compared")
     joint = status == _JOINT
     no_credit = facts.residency is not None and facts.residency.status != "resident"  # then tuition is on no line at all
@@ -2156,6 +2184,10 @@ def _document_checks(filed: _Filed, form: str, status: FilingStatus | None, fact
             continue
         if d.owner != "taxpayer" and not joint:
             unable.say("document_owner_not_compared", document_id=d.id)
+            continue
+        if d.kind in foreign_papers.KINDS and used:  # a nonresident's is on no line
+            if d.id in dollars:
+                rows["interest"].boxes.append((d, _INTEREST_ABROAD[d.kind], dollars[d.id]))
             continue
         if d.kind == nonresident.SCHOOL_FORM:
             _scholarship(d, filed, facts, unable)
@@ -3369,7 +3401,7 @@ def checkup(filed: FiledReturn, facts: ReturnFacts | CheckupFacts, history: Fili
     if form is not None:
         split = _status(given) == "dual_status" and not _both_residents(compared, given, history)
         checks = _document_checks(lines, form, status or (given.facts.filing_status if given.facts else None), given, split, unable,
-                                  computed is not None)
+                                  computed)
     diffs: list[LineDiff] = []
     trace = undecided = None
     if computed is not None and form is not None:
@@ -3470,6 +3502,11 @@ def amendment_draft(result: Checkup, filed: FiledReturn, history: FilingHistory 
         closed = {"joint_return_without_statement", "joint_return_of_two_nonresidents", "joint_choice_closed",
                   "joint_choice_not_settled"} & set(result.form_check.conditions)
         missing.say("joint_return_not_open" if closed else "joint_to_separate_not_covered")
+    # Which of the procedures for accounts abroad fits then is a question for a professional ("consult with professional tax or
+    # legal advisors": IRS, Options available for U.S. taxpayers with undisclosed foreign financial assets).
+    if history.abroad_before in ("yes", "not_sure") and any(
+            r.code == "foreign_interest_left_out" for d in result.line_diffs for r in d.reasons):
+        missing.say("abroad_before_not_covered", said=history.abroad_before)
     if missing:  # no answer and no line would change that, so nothing else is asked for
         out.missing = list(missing)
         return out
@@ -3479,6 +3516,8 @@ def amendment_draft(result: Checkup, filed: FiledReturn, history: FilingHistory 
         missing.say("amended_before_unknown")
     if history.irs_changed is None:
         missing.say("irs_change_unknown")
+    if any(r.code == "foreign_interest_left_out" for d in result.line_diffs for r in d.reasons) and history.abroad_before is None:
+        missing.say("abroad_before_unknown")
     columns = history.irs_adjusted.columns if history.irs_adjusted else None
     if adjusted and columns is None:
         missing.say("adjusted_columns_missing")
@@ -3624,10 +3663,23 @@ _STATUS_WORDS = {
 }
 
 
+def _abroad_words(computed: ComputedReturn, params: Mapping[str, Any]) -> str:
+    """The interest of banks abroad, with the amounts in their currency as far as Part II has room for them."""
+    notes = [n.params for n in computed.notes if n.code in ("foreign_interest_counted", "long_deposit_part")
+             and n.params["document_id"] in params["documents"]]
+    changed = [f"{Decimal(n['foreign']):,.2f} {n['currency']} at {n['rate']}" for n in notes if n["currency"] != "USD"]
+    shown = f" ({'; '.join(changed)})" if 0 < len(changed) == len(notes) < 4 else ""
+    countries = sorted({n["country"] for n in notes})
+    where = f" in {' and '.join(countries)}" if 0 < len(countries) < 4 else " outside the United States"
+    return f"I left out interest of {_dollars(params['amount'])}{shown} from {'a bank account' if len(notes) == 1 else 'bank accounts'}" \
+           f"{where}. The corrected return includes it, with Schedule B."
+
+
 def _why(d: LineDiff, causes: Mapping[str, dict[str, Any]], computed: ComputedReturn) -> list[str]:
     """The causes of this line that have words of their own. None of them when they do not explain all of it."""
     named = {code: params for code, params in causes.items() if code in _WHY and params.get("used", 0) is not None}
-    out = [_WHY[code].format(kinds=" and ".join(_KINDS[k] for k in params.get("kinds", ())), year=computed.year, **{
+    out = [_abroad_words(computed, params)] if (params := causes.get("foreign_interest_left_out")) else []
+    out += [_WHY[code].format(kinds=" and ".join(_KINDS[k] for k in params.get("kinds", ())), year=computed.year, **{
         "treaty": _treaty_name(computed, params.get("amount")), **{k: _dollars(v) for k, v in params.items() if isinstance(v, int)},
     }) for code, params in named.items()]
     what = _ON_PAPER.get(d.line, ("",))[0]
