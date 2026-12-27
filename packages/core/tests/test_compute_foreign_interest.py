@@ -18,8 +18,13 @@ SAID = {"foreign_accounts": True, "foreign_trust": False, "foreign_account_produ
 CHINA = {"country": "China", "currency": "CNY"}
 
 
+ENDS = {"d1.deposit_ended_early": False, "d1.deposit_money_after": "left"}
+
+
 def bank(interest="4562.56", highest="276000", owner="taxpayer", **more):
-    return (INTEREST, owner, {**CHINA, "interest": interest, "highest_balance": highest, **more})
+    """The balance of December 31 is half of the highest one where a test does not give it."""
+    return (INTEREST, owner, {k: v for k, v in {**CHINA, "interest": interest, "highest_balance": highest,
+                                                "balance_december_31": str(D(highest) / 2), **more}.items() if v is not None})
 
 
 def deposit(amount="300000", first="2025-06-18", last="2028-06-18", interest="15600", **more):
@@ -28,6 +33,13 @@ def deposit(amount="300000", first="2025-06-18", last="2028-06-18", interest="15
 
 def facts(*entries, wages="68000", **said):
     return common.facts(w2(wages, "6800"), *entries, **{**SAID, **said})
+
+
+def one_bank(given):
+    """The same with all entries at one bank."""
+    for d in given.documents[1:]:
+        d.payer = "First Example Bank"
+    return given
 
 
 def notes(done, code):
@@ -39,7 +51,7 @@ def test_the_sum_is_rounded_and_not_each_bank():
     # 1,000 / 7.129 = 140.27 twice, and 10,000 / 87.133 = 114.77: 395.31 -> 395. Rounded one by one: 140 + 140 + 115 = 395;
     # with 1,003.50 yuan (140.76) twice 281.52 + 114.77 = 396.29 -> 396, and one by one 141 + 141 + 115 = 397.
     rupees = (INTEREST, "taxpayer", {"country": "India", "currency": "INR", "interest": "10000", "highest_balance": "300000"})
-    done = compute_return(facts(bank("1003.50"), bank("1003.50"), rupees))
+    done = compute_return(facts(bank("1003.50", "30000"), bank("1003.50", "30000"), rupees))
     assert amounts(done)["2b"] == 396
     rows = amounts(done, "sched_b")
     assert [rows[f"interest_{i}.amount"] for i in (1, 2, 3)] == [141, 141, 115] and rows["2"] == rows["4"] == 396
@@ -55,9 +67,7 @@ def test_a_line_names_its_boxes_and_its_sources():
 
 
 def test_two_accounts_at_one_bank_are_one_row():
-    given = facts(bank("1000"), bank("2000"))
-    for d in given.documents[1:]:
-        d.payer = "First Example Bank"
+    given = one_bank(facts(bank("1000", "30000"), bank("2000", "30000")))
     rows = [n for n in amounts(compute_return(given), "sched_b") if n.startswith("interest_")]
     assert rows == ["interest_1.amount"]
 
@@ -76,6 +86,16 @@ def test_there_is_a_rate_for_every_currency_that_is_offered(year):
     assert rates("ARS", year) is None
 
 
+def test_a_currency_that_the_irs_does_not_list_goes_by_the_treasury():
+    # (25,565 + 26,118 + 26,425 + 26,295) / 4 = 26,100.75; (4.435 + 4.21 + 4.206 + 4.056) / 4 = 4.22675
+    assert (rates("VND", 2025).average, rates("VND", 2025).last, rates("VND", 2025).average_name) == (D("26100.75"), D("26295.0"), "treasury")
+    assert rates("MYR", 2025).average == D("4.227") and rates("CNY", 2025).average_name == "irs"
+    done = compute_return(facts((INTEREST, "taxpayer", {"country": "Vietnam", "currency": "VND", "interest": "9500000", "highest_balance": "180000000"}), bank()))
+    cited = [c.source for c in done.forms["sched_b"]["2"].source.citations] + [
+        c.source for c in done.forms["sched_b"]["interest_1.amount"].source.citations]
+    assert any("mean of March 31, June 30, September 30 and December 31, 2025" in c for c in cited) and any("Yearly average" in c for c in cited)
+
+
 def test_the_mean_of_three_quarters_stands_in_for_2026():
     # (6.902 + 6.785 + 6.705) / 3 = 6.797; the balance goes by September 30.
     assert (rates("CNY", 2026).average, rates("CNY", 2026).last) == (D("6.797"), D("6.705"))
@@ -88,6 +108,17 @@ def test_the_mean_of_three_quarters_stands_in_for_2026():
     ([bank()], {"foreign_account_products": "recurring_deposit"}, "recurring_deposit_not_covered"),
     ([bank("10")], {"foreign_interest_left_out": True}, "foreign_interest_not_entered"),
     ([], {"foreign_account_income": True}, "foreign_interest_not_entered"),
+    ([bank()], {"foreign_account_products": "long_deposit"}, "long_deposit_not_entered"),
+    ([], {"foreign_account_income": True, "foreign_account_products": "long_deposit"}, "long_deposit_not_entered"),
+    ([bank()], {"foreign_accounts_all_entered": False, "foreign_interest_left_out": True}, "foreign_interest_not_entered"),
+    ([bank("4000", "349901", balance_december_31=None)], {}, "year_end_balance_needed"),
+    ([deposit(interest="0")], {}, "deposit_interest_needed"),
+    ([deposit(interest="600")], {"d1.foreign_interest_checked": False, "d1.deposit_ended_early": False}, "facts_contradict"),
+    ([deposit(tax_withheld="15601")], {"d1.deposit_ended_early": False}, "facts_contradict"),
+    ([deposit(first="2024-06-18", last="2025-06-18", interest="4500")], {**ENDS, "d1.deposit_money_after": "long_deposit"},
+     "deposit_money_not_entered"),
+    ([deposit(first="2024-06-18", last="2025-06-18", interest="4500"), bank("5", "20000")], {**ENDS, "d1.deposit_money_after": "account"},
+     "deposit_money_not_entered"),
     ([bank("40000", "300000")], {"d1.foreign_interest_checked": False}, "facts_contradict"),
     ([bank("-5")], {}, "negative_amount"),
     ([bank("100", tax_withheld="101")], {}, "facts_contradict"),
@@ -118,13 +149,13 @@ def test_the_name_of_a_fund_stops():
 
 @pytest.mark.parametrize(("name", "word"), [
     ("余额宝", "余额宝"), ("Yu'e Bao", "Yu'e Bao"), ("Example Mutual Fund", "Mutual Fund"), ("NPS account", "NPS"),
-    ("First Example Bank", None), ("Sipsmith Bank", None), ("招商银行", None), ("Navy Savings Bank", None)])
+    ("招商份额", "份额"), ("Growth Fund", "Fund"), ("United Units Bank", "Units"), ("United Bank", None), ("First Example Bank", None), ("Sipsmith Bank", None), ("招商银行", None), ("Navy Savings Bank", None)])
 def test_words_that_no_deposit_has(name, word):
     assert fund_word(name) == word
 
 
 def test_a_box_that_is_empty_is_named():
-    given = facts((INTEREST, "taxpayer", {"country": "China", "currency": "CNY", "highest_balance": "100"}))
+    given = facts(bank(None, "100"))
     assert [p for c, p in refused(given)] == [{"document_id": "d1", "box": "interest"}]
 
 
@@ -133,7 +164,8 @@ def test_what_is_in_the_accounts_is_asked_once_they_paid_something():
     without = {"foreign_accounts": True, "foreign_trust": False}
     assert common.asked(common.facts(w2("68000", "6800"), **without)) == {("taxpayer", "foreign_account_income")}
     assert common.asked(common.facts(w2("68000", "6800"), **without, foreign_account_income=True)) == {("taxpayer", "foreign_account_products")}
-    assert common.asked(common.facts(w2("68000", "6800"), bank(), **without)) == {("taxpayer", "foreign_account_products")}
+    assert common.asked(common.facts(w2("68000", "6800"), bank(), **without)) == {
+        ("taxpayer", "foreign_account_products"), ("taxpayer", "foreign_accounts_all_entered")}
     compute_return(common.facts(w2("68000", "6800"), **without, foreign_account_income=False))
 
 
@@ -166,7 +198,7 @@ def test_the_yearly_parts_add_up_to_the_interest():
 
 def test_a_year_or_less_counts_whole_at_its_end():
     ends = deposit(first="2024-06-18", last="2025-06-18", interest="4500")
-    done = compute_return(facts(ends, **{"d1.deposit_ended_early": False}))
+    done = compute_return(facts(ends, **ENDS))
     assert amounts(done)["2b"] == 631  # 4,500 / 7.129 = 631.22
     begins = compute_return(facts(deposit(last="2026-06-18", interest="4500"), **{"d1.deposit_ended_early": False}))
     assert amounts(begins).get("2b", 0) == 0
@@ -174,7 +206,9 @@ def test_a_year_or_less_counts_whole_at_its_end():
 
 def test_very_little_interest_is_not_spread():
     # 0.25% x 2 full years x (300,000 + interest): 1,500 yuan are less than 1,507.50, 1,600 are not less than 1,508.
-    small, more = (compute_return(facts(deposit(last="2027-06-18", interest=i), **{"d1.deposit_ended_early": False})) for i in ("1500", "1600"))
+    said = {"d1.deposit_ended_early": False, "d1.foreign_interest_checked": True}  # 0.27% a year is little
+    small, more = (compute_return(facts(deposit(last="2027-06-18", interest=i), **said)) for i in ("1500", "1600"))
+    assert notes(small, "deposit_taxed_at_the_end") == [{"document_id": "d1", "year": 2027}]
     assert not notes(small, "long_deposit_part") and amounts(small).get("2b", 0) == 0
     assert notes(more, "long_deposit_part") and amounts(more)["2b"] > 0
 
@@ -185,7 +219,6 @@ def test_very_little_interest_is_not_spread():
     ("69981", "100", "fbar_accounts"),
     ("349900", "349900", "form_8938_under_limits"),   # 50,000
     ("349901", "349901", "form_8938_due"),
-    ("349901", None, "form_8938_year_end_missing"),
     ("524851", "100", "form_8938_due"),            # over 75,000 on some day
 ])
 def test_the_limits_of_the_reports(highest, last, code):
@@ -195,9 +228,106 @@ def test_the_limits_of_the_reports(highest, last, code):
 
 
 def test_while_accounts_can_be_missing_nothing_is_said_to_be_under_a_limit():
-    done = compute_return(facts(bank("500", "2000"), foreign_accounts_all_entered=None))
+    given = facts(bank("500", "2000"), foreign_accounts_all_entered=None)
+    assert common.asked(given) == {("taxpayer", "foreign_accounts_all_entered")}
+    given.unknown.append("taxpayer.foreign_accounts_all_entered")
+    assert common.asked(given) == {("taxpayer", "foreign_interest_left_out")}
+    given.answers["taxpayer.foreign_interest_left_out"] = False
+    done = compute_return(given)
     assert not {"fbar_not_due", "form_8938_under_limits"} & set(common.notes(done))
-    assert {"foreign_accounts_may_be_missing", "form_8938_not_checked"} <= set(common.notes(done))
+    assert {"foreign_accounts_may_be_missing", "form_8938_not_checked", "fbar_not_decided"} <= set(common.notes(done))
+
+
+def test_accounts_that_are_not_entered_have_to_be_without_interest():
+    # "No" to "are all accounts entered": the figure would leave out what the others paid (Pub. 525 (2025), p. 2).
+    given = facts(bank("100", "30000"), foreign_accounts_all_entered=False)
+    assert common.asked(given) == {("taxpayer", "foreign_interest_left_out")}
+    given.answers["taxpayer.foreign_interest_left_out"] = False
+    assert "foreign_accounts_not_entered" in common.notes(compute_return(given))
+
+
+def test_not_knowing_of_an_account_leaves_its_income_to_be_asked():
+    given = common.facts(w2("68000", "6800"), foreign_trust=False)
+    given.answers.pop("taxpayer.foreign_accounts", None)
+    given.unknown.append("taxpayer.foreign_accounts")
+    assert common.asked(given) == {("taxpayer", "foreign_account_income")}
+    given.answers["taxpayer.foreign_account_income"] = False
+    assert "fbar_not_decided" in common.notes(compute_return(given))
+    given.answers["taxpayer.foreign_account_income"] = True
+    assert codes(given) == {"foreign_interest_not_entered"}
+
+
+def test_interest_of_zero_is_asked_about_below_the_limit_too():
+    # A deposit of 60,000 yuan whose app shows no interest yet: 60,000 / 6.998 = 8,574 dollars.
+    assert "foreign_interest_looks_low" in common.notes(compute_return(facts(bank("0", "60000"))))
+    said = compute_return(facts(bank("0", "60000"), foreign_interest_left_out=False))
+    assert notes(said, "foreign_interest_stays_low") == [{"interest": 0, "highest": 8574}]
+    assert "foreign_interest_looks_low" not in common.notes(compute_return(facts(bank("0", "6000"))))
+    # Good interest at one bank does not hide the 0 at another.
+    assert "foreign_interest_looks_low" in common.notes(compute_return(facts(bank("3000", "150000"), bank("0", "60000"))))
+
+
+def test_after_a_stop_nothing_is_asked_about_missing_interest():
+    begun = deposit(first="2023-06-01", last="2026-06-01")
+    given = facts(begun, bank("0", "80000"), **{"d1.deposit_ended_early": False, "d1.deposit_earlier_years": "not_resident_then"})
+    assert codes(given) == {"deposit_before_residency_not_covered"}
+    assert ("taxpayer", "foreign_interest_left_out") not in common.asked(given)
+
+
+@pytest.mark.parametrize(("entry", "asked"), [
+    (deposit("60000", last="2028-06-18", interest="4680"), False),    # 2.5% a year
+    (deposit("60000", last="2028-06-18", interest="2.60"), True),     # the rate in place of the interest
+    (deposit("200000", last="2038-06-18", interest="15600"), True),   # ten years too late
+    (deposit("20000", last="2028-06-18", interest="15600"), True),    # a zero is missing
+])
+def test_a_long_deposit_whose_figures_look_odd(entry, asked):
+    given = facts(entry, **{"d1.deposit_ended_early": False})
+    if asked:
+        assert common.asked(given) == {("d1", "foreign_interest_checked")}
+    else:
+        compute_return(given)
+
+
+def test_the_yield_that_the_question_names():
+    kind, owner, boxes = deposit("200000", "2025-01-01", "2028-01-01", "15600")
+    assert foreign_interest.yield_percent(FactDocument(id="d1", kind=kind, owner=owner, boxes=boxes)) == "2.54"
+
+
+def test_where_the_money_of_a_deposit_went():
+    ended = deposit("400000", "2022-03-01", "2025-03-01", "33000")
+    said = {"d1.deposit_ended_early": False, "d1.deposit_earlier_years": "declared"}
+    assert common.asked(facts(ended, **said)) == {("d1", "deposit_money_after")}
+    # In an account that is entered, with its own balance on December 31: 433,000 yuan are 61,875 dollars, over 50,000.
+    held = bank("900", "433900", balance_december_31="433900")
+    done = compute_return(facts(ended, held, **said, **{"d1.deposit_money_after": "account"}))
+    assert notes(done, "form_8938_due")[0]["year_end"] == 62004
+
+
+def test_one_sum_of_money_counts_once_on_a_day():
+    # 300,000 yuan until March 1 and the same money, 312,000, from then on: 44,585 dollars on every day and not 89,170.
+    ended, new = deposit("300000", "2023-03-01", "2025-03-01", "12000"), deposit("312000", "2025-03-01", "2027-03-01", "12500")
+    said = {"d1.deposit_ended_early": False, "d1.deposit_earlier_years": "declared", "d1.deposit_money_after": "long_deposit",
+            "d2.deposit_ended_early": False}
+    done = compute_return(facts(ended, new, **said))
+    assert notes(done, "form_8938_under_limits")[0]["highest"] == 44585
+    # Between two accounts nobody knows the days: 280,000 yuan are 40,012 dollars in each.
+    two = [bank("3000", "280000", balance_december_31="1000")] * 2
+    assert common.asked(facts(*two)) == {("taxpayer", "foreign_accounts_over_day_limit")}
+    codes_ = [set(common.notes(compute_return(facts(*two, foreign_accounts_over_day_limit=said)))) for said in (True, False)]
+    assert "form_8938_due" in codes_[0] and "form_8938_under_limits" in codes_[1]
+
+
+def test_a_deposit_that_may_be_in_the_balance_of_the_account_too():
+    # 62,000 yuan with the 60,000 of the deposit in them are 8,860 dollars; both entries together would be 17,434.
+    given = one_bank(facts(deposit("60000", interest="4000"), bank("50", "62000"), **{"d1.deposit_ended_early": False}))
+    assert common.asked(given) == {("d2", "deposit_in_balance")}
+    given.answers["d2.deposit_in_balance"] = False
+    assert notes(compute_return(given), "fbar_accounts")[0]["total"] == 17434
+    given.answers["d2.deposit_in_balance"] = True
+    assert codes(given) == {"deposit_counted_twice"}
+    # Over the limit either way, or at another bank: nothing to ask.
+    compute_return(one_bank(facts(deposit("60000", interest="4000"), bank("2000", "162000"), **{"d1.deposit_ended_early": False})))
+    compute_return(facts(deposit("60000", interest="4000"), bank("50", "62000"), **{"d1.deposit_ended_early": False}))
 
 
 # ── what hangs on the income ─────────────────────────────────────────────────
@@ -212,6 +342,28 @@ def test_no_foreign_tax_is_credited():
     said = notes(done, "foreign_bank_tax_not_credited")[0]
     assert (said["percent"], said["taken_off"], said["at_most"]) == (10, 70, 70)  # 500 / 7.129 = 70.14; 10% of 5,000 is 500
     assert "sched_3" not in done.forms
+
+
+def test_tax_that_a_bank_took_off_a_long_deposit_is_named():
+    done = compute_return(facts(deposit(tax_withheld="800"), **{"d1.deposit_ended_early": False}))
+    assert notes(done, "foreign_bank_tax_not_credited")[0]["taken_off"] == 112  # 800 / 7.129
+
+
+def test_a_sum_that_differs_from_the_printed_rows_is_explained():
+    # 1.40 and 1.40 dollars are printed as 1 and 1, and together they are 3.
+    dollars = {"currency": "USD", "highest_balance": "500", "balance_december_31": "500"}
+    done = compute_return(facts(bank("1.40", **dollars), bank("1.40", **dollars)))
+    assert notes(done, "schedule_b_added_with_cents") == [{"listed": 2, "total": 3}]
+    assert not notes(compute_return(facts(bank())), "schedule_b_added_with_cents")
+
+
+def test_the_estimate_leaves_the_reports_open_until_december_31():
+    # 66,500 yuan are 9,918 dollars by the rate of September 30, 2026; the one of December 31 decides.
+    year = {"year": 2026}
+    given = facts(bank("2610", "66500")).model_copy(update=year)
+    assert notes(compute_return(given), "fbar_not_due") == [{"total": 9918, "provisional": True}]
+    big = facts(bank("4000", "349901", balance_december_31=None)).model_copy(update=year)
+    assert "form_8938_year_end_missing" in common.notes(compute_return(big))
 
 
 # ── a year with two residencies ──────────────────────────────────────────────

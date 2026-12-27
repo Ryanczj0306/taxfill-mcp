@@ -2,8 +2,9 @@
 person would: each bank as an entry in the currency of its account, and every question answered only once it is asked.
 
 fb01 to fb12 were worked from the official texts by someone who had not seen the calculator (ADR-0003), and a second time by
-another. ``rules.yaml`` has the rules with their sources. fb13 on are about what a person can leave out or mistype; they were
-worked from the rules R74 to R77 by the one who wrote that part."""
+another. ``rules.yaml`` has the rules with their sources. fb13 to fb17 are about what a person can leave out or mistype; they
+were worked from the rules R74 to R77 by the one who wrote that part. fb18 to fb22 are from an independent check, worked before
+it looked at the calculator; fb23 began there and was worked again from Pub. 550."""
 from __future__ import annotations
 
 import copy
@@ -34,9 +35,10 @@ _PLAIN = {"itemize": None, "what_is_in_them": "only deposits with banks", "all_t
 # What an ordinary person answers to the questions about accounts abroad; a case or a test may say something else.
 ORDINARY = {"foreign_account_income": False, "foreign_account_products": "bank_interest", "foreign_accounts_all_entered": True,
             "foreign_interest_left_out": False, "foreign_interest_checked": True, "deposit_ended_early": False,
-            "deposit_earlier_years": "declared", "any_job": False, "resident_all_year": True, "foreign_pay_for_us_work": False}
+            "deposit_earlier_years": "declared", "deposit_money_after": "left", "any_job": False, "resident_all_year": True, "foreign_pay_for_us_work": False}
 # fb05: the university's Form 1042-S has the part of the pay that the treaty exempts. fb16: the second question stays open.
-_OF_THE_CASE = {"fb05": {"treaty_exemption": "claim"}, "fb16": {"foreign_interest_left_out": None}}
+_OF_THE_CASE = {"fb05": {"treaty_exemption": "claim"}, "fb16": {"foreign_interest_left_out": None},
+                "fb23": {"deposit_money_after": "long_deposit"}}
 ABOUT_ACCOUNTS = frozenset({*ORDINARY, "interest_credits", "foreign_accounts_over_10000", "foreign_trust"}) - {
     "any_job", "resident_all_year", "foreign_pay_for_us_work"}
 

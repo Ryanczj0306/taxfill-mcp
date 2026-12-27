@@ -13,6 +13,9 @@ deposits. Funds, structured deposits, insurance and the like have rules of their
 * Balances decide two reports and no line but Schedule B's Part III: FinCEN Form 114 (31 CFR 1010.350, 1010.306(c)), a person's
   own, and Form 8938, which goes with the return (Instructions for Form 8938 (Rev. November 2021), p. 2).
 
+* A question comes again where the answers do not fit together, and what stays open stops the return: a deposit that shows no interest
+  yet, one that ended and went on somewhere, accounts that are not entered.
+
 Read 2026-12-24: the texts named here; Schedule B (2025) and its instructions; IRC 904(j)(2)(A) and (3)(A)(ii); 26 CFR 1.6049-5."""
 from __future__ import annotations
 
@@ -20,7 +23,7 @@ from collections.abc import Iterable
 from dataclasses import dataclass, field
 from datetime import date
 from decimal import ROUND_HALF_UP, Decimal
-from typing import TYPE_CHECKING
+from typing import TYPE_CHECKING, Any
 
 from taxfill_core import calc, foreign_papers
 from taxfill_core.compute import joint_choice
@@ -28,33 +31,43 @@ from taxfill_core.compute.engine import money
 from taxfill_core.compute.models import FactDocument, Note, ReturnFacts
 from taxfill_core.compute.questions import Question
 from taxfill_core.compute.w2 import same_name
+from taxfill_core.compute.years import ESTIMATE_YEARS
 from taxfill_core.foreign_papers import DEPOSIT, KINDS, Rates
 from taxfill_core.knowledge import Citation
 
 if TYPE_CHECKING:
     from taxfill_core.compute.common import Work
 
-__all__ = ["ANSWERS", "DOCUMENTS", "QUESTIONS", "Abroad", "accounts", "countries", "dollars", "income", "nonresident_notes", "papers", "payer", "yearly_parts"]
+__all__ = ["ANSWERS", "DOCUMENTS", "QUESTIONS", "Abroad", "accounts", "countries", "day_limit", "dollars", "income", "nonresident_notes",
+           "not_known", "papers", "payer", "yearly_parts", "yield_percent"]
 
 PRODUCTS, ALL_ENTERED, LEFT_OUT = "foreign_account_products", "foreign_accounts_all_entered", "foreign_interest_left_out"
 CHECKED, CREDITS, EARLY, EARLIER = "foreign_interest_checked", "interest_credits", "deposit_ended_early", "deposit_earlier_years"
+AFTER, IN_BALANCE, ONE_DAY = "deposit_money_after", "deposit_in_balance", "foreign_accounts_over_day_limit"
 _YES_NO = (True, False)
 QUESTIONS = (
     # What the income of the accounts is. "Not sure" counts as no deposit.
-    Question(PRODUCTS, "choice", ("bank_interest",), ("bank_interest", "something_else", "recurring_deposit", "not_sure")),
+    Question(PRODUCTS, "choice", ("bank_interest",), ("bank_interest", "long_deposit", "recurring_deposit", "something_else", "not_sure")),
     Question(ALL_ENTERED, "yes_no", _YES_NO, without="foreign_accounts_may_be_missing"),  # also the accounts without interest
-    # Beside much money and next to no interest: something that is not entered yet.
+    # Something that is not entered yet: beside much money and next to no interest, and where not all accounts are entered.
     Question(LEFT_OUT, "yes_no", (False,), without="foreign_interest_looks_low"),
     # Each about one entry; the person is its id.
     Question(CHECKED, "yes_no", (True,), without="foreign_interest_looks_high"),
     Question(CREDITS, "credits", ([],)),  # the interest by the day of each credit, in a year with two residencies
     Question(EARLY, "yes_no", (False,)),  # or bought from somebody, or sold
     Question(EARLIER, "choice", ("declared",), ("declared", "not_declared", "not_resident_then")),
+    # Of a deposit that ended in the year: "If you renew a CD at maturity, it is treated as a redemption and a purchase of a new
+    # certificate" (Pub. 550 (2025), p. 20).
+    Question(AFTER, "choice", ("left",), ("long_deposit", "account", "left")),
+    Question(IN_BALANCE, "yes_no", (False,)),  # of an account: its highest balance has a deposit in it that is entered by itself
+    Question(ONE_DAY, "yes_no", _YES_NO),      # more than day_limit() on one day, where the money may only have moved
 )
 ANSWERS = frozenset({"foreign_accounts", "foreign_account_income", "foreign_accounts_over_10000", *(q.id for q in QUESTIONS)})
 DOCUMENTS = {kind: frozenset(b.key for b in spec.boxes) for kind, spec in foreign_papers.SPECS.items()}
 
 FBAR_OVER = 10_000                    # "exceeding $10,000", 31 CFR 1010.306(c): exactly that much is not over
+_SMALL = 1_000                        # dollars: below it, no question about interest of 0
+_DEPOSIT_LOW, _DEPOSIT_HIGH = Decimal("0.5"), Decimal("10")  # percent a year. In no text either
 _FORM_8938 = {True: (100_000, 150_000), False: (50_000, 75_000)}  # joint return or not: on December 31, on any day
 _LOW, _HIGH = Decimal("0.001"), Decimal("0.1")   # of the highest balance. In no text: they bring up a question and change no figure
 _CHANGED = 5_000                      # dollars: a rise of 4% then makes the $200 of IRC 988(e)(2)
@@ -69,6 +82,12 @@ class _Account:
     document: FactDocument
     highest: int | None   # dollars, rounded up
     year_end: int | None
+    first: date | None = None  # of a deposit
+    last: date | None = None
+
+    @property
+    def is_deposit(self) -> bool:
+        return self.document.kind == DEPOSIT
 
 
 @dataclass
@@ -79,6 +98,7 @@ class Abroad:
     amounts: dict[tuple[str, str], Decimal] = field(default_factory=dict)
     credited: Decimal = Decimal(0)  # in the whole year, taxed or not
     held: list[_Account] = field(default_factory=list)
+    settled: bool = True  # no entry has a stop or a question of its own
     citations: list[Citation] = field(default_factory=list)
 
     @property
@@ -129,7 +149,7 @@ def dollars(notes: Iterable[Note]) -> dict[str, Decimal]:
 # ── the interest ─────────────────────────────────────────────────────────────
 def income(w: Work, since: date | None = None) -> Abroad:
     """``since``: the first day as a resident, in a year that began as a nonresident."""
-    found = Abroad(papers=papers(w.facts))
+    found, before = Abroad(papers=papers(w.facts)), len(w.check.problems)
     for d in found.papers:
         if (word := foreign_papers.fund_word(d.payer)) is not None:
             w.refuse("foreign_entry_names_a_fund", document_id=d.id, word=word)
@@ -144,12 +164,13 @@ def income(w: Work, since: date | None = None) -> Abroad:
         if missing or negative or rate is None:
             continue
         (_deposit if d.kind == DEPOSIT else _interest)(w, d, rate, since, found)
-        if currency != "USD":
-            found.citations = [foreign_papers.WORLDWIDE, foreign_papers.citations(w.year)[0]]
-    if found.amounts and not found.citations:
-        found.citations = [foreign_papers.WORLDWIDE]
+        if currency != "USD" and (source := foreign_papers.citation(w.year, currency)) not in found.citations:
+            found.citations.append(source)
+    if found.citations or found.amounts:
+        found.citations.insert(0, foreign_papers.WORLDWIDE)
     if any(a.document.kind == DEPOSIT and (a.document.id, "interest_at_end") in found.amounts for a in found.held):
         found.citations.append(_LONG)
+    found.settled = len(w.check.problems) == before
     return found
 
 
@@ -188,12 +209,18 @@ def _interest(w: Work, d: FactDocument, rate: Rates, since: date | None, found: 
     if counted:
         found.amounts[d.id, "interest"] = dollars
         w.note("foreign_interest_counted", document_id=d.id, foreign=_shown(counted), currency=str(d.boxes["currency"]),
-               rate=str(rate.average), dollars=calc.irs_round(dollars), provisional=rate.provisional, country=str(d.boxes["country"]))
-    if kept:
-        percent = _TREATY.get(str(d.boxes["country"]).casefold())
-        most = None if percent is None else min(kept, counted * percent / 100)
-        w.note("foreign_bank_tax_not_credited", document_id=d.id, taken_off=calc.irs_round(rate.income(kept)), percent=percent,
-               at_most=None if most is None else calc.irs_round(rate.income(most)))
+               rate=str(rate.average), average=rate.average_name, dollars=calc.irs_round(dollars), country=str(d.boxes["country"]))
+    _tax_kept(w, d, rate, kept, counted)
+
+
+def _tax_kept(w: Work, d: FactDocument, rate: Rates, kept: Decimal, counted: Decimal) -> None:
+    """The credit needs Form 1116 beside income that is on no U.S. form (IRC 904(j)(2)(A), (3)(A)(ii))."""
+    if not kept:
+        return
+    percent = _TREATY.get(str(d.boxes["country"]).casefold())
+    most = None if percent is None else min(kept, counted * percent / 100)
+    w.note("foreign_bank_tax_not_credited", document_id=d.id, taken_off=calc.irs_round(rate.income(kept)), percent=percent,
+           at_most=None if most is None else calc.irs_round(rate.income(most)))
 
 
 # ── a deposit for more than one year ─────────────────────────────────────────
@@ -204,15 +231,29 @@ def _anniversary(day: date, years: int) -> date:
         return date(day.year + years, 3, 1)
 
 
-def yearly_parts(amount: Decimal, interest: Decimal, first: date, last: date) -> dict[int, Decimal]:
-    """The interest by calendar year. "the rate is constant over the term" and compounded once a year; within a year of the
-    deposit it is counted by days (26 CFR 1.1272-1(b)(1)(i) to (iii)). The last part is what is left, so they add up exactly."""
+def _yield(amount: Decimal, interest: Decimal, first: date, last: date) -> tuple[Decimal, int]:
+    """(1 + the constant yield, compounded once a year; the full years of the term)."""
     full = 0
     while _anniversary(first, full + 1) <= last:
         full += 1
     rest = last - _anniversary(first, full)
     length = full + Decimal(rest.days) / Decimal((_anniversary(first, full + 1) - _anniversary(first, full)).days)
-    growth = ((amount + interest) / amount) ** (1 / length)
+    return ((amount + interest) / amount) ** (1 / length), full
+
+
+def yield_percent(d: FactDocument) -> str | None:
+    """What a deposit pays a year by its entry, as "2.54"; None while that cannot be worked out."""
+    first, last = (foreign_papers.read_day(str(d.boxes.get(name) or "")) for name in ("first_day", "last_day"))
+    amount, interest = money(d, "deposit_amount"), money(d, "interest_at_end")
+    if d.kind != DEPOSIT or first is None or last is None or last <= first or not amount or interest is None or min(amount, interest) < 0:
+        return None
+    return _shown((_yield(amount, interest, first, last)[0] - 1) * 100)
+
+
+def yearly_parts(amount: Decimal, interest: Decimal, first: date, last: date) -> dict[int, Decimal]:
+    """The interest by calendar year. "the rate is constant over the term" and compounded once a year; within a year of the
+    deposit it is counted by days (26 CFR 1.1272-1(b)(1)(i) to (iii)). The last part is what is left, so they add up exactly."""
+    growth, _ = _yield(amount, interest, first, last)
 
     def earned(day: date) -> Decimal:
         """All of the interest up to the beginning of a day."""
@@ -236,6 +277,7 @@ def yearly_parts(amount: Decimal, interest: Decimal, first: date, last: date) ->
 
 def _deposit(w: Work, d: FactDocument, rate: Rates, since: date | None, found: Abroad) -> None:
     amount, interest = money(d, "deposit_amount") or Decimal(0), money(d, "interest_at_end") or Decimal(0)
+    kept = money(d, "tax_withheld") or Decimal(0)
     days = {name: foreign_papers.read_day(str(d.boxes[name])) for name in ("first_day", "last_day")}
     for name, day in days.items():
         if day is None:
@@ -248,11 +290,19 @@ def _deposit(w: Work, d: FactDocument, rate: Rates, since: date | None, found: A
                            boxes=["first_day", "last_day"] if last <= first else ["deposit_amount"])
     if first.year > w.year or last.year < w.year:
         return w.check.add("missing", "deposit_of_another_year", document_id=d.id)
+    if not interest:
+        return w.check.add("missing", "deposit_interest_needed", document_id=d.id)
+    if kept > interest:
+        w.check.add("missing", "facts_contradict", document_id=d.id, boxes=["interest_at_end", "tax_withheld"])
     ends = last.year == w.year
-    found.held.append(_Account(d, rate.balance(amount + interest if ends else amount), rate.balance(Decimal(0) if ends else amount)))
+    found.held.append(_Account(d, rate.balance(amount + interest if ends else amount), rate.balance(Decimal(0) if ends else amount), first, last))
+    growth, full = _yield(amount, interest, first, last)
+    percent = (growth - 1) * 100
+    # The interest of one year in place of all, a rate in place of an amount, a year mistyped: the figures still look like a deposit.
+    if (not _DEPOSIT_LOW <= percent <= _DEPOSIT_HIGH or last > _anniversary(first, 6)) and w.need(CHECKED, d.id) is False:
+        w.check.add("missing", "facts_contradict", document_id=d.id, boxes=["deposit_amount", "interest_at_end", "first_day", "last_day"])
     if w.need(EARLY, d.id):
         return w.refuse("deposit_ended_early_not_covered", document_id=d.id, person=d.id)
-    full = last.year - first.year - (_anniversary(first, last.year - first.year) > last)
     # Not spread: a term of one year or less (IRC 1272(a)(2)(C)), or less than 0.25% of the end amount for each full year (1273(a)(3)).
     spread = last > _anniversary(first, 1) and interest >= (amount + interest) * full / 400
     if spread:
@@ -268,23 +318,34 @@ def _deposit(w: Work, d: FactDocument, rate: Rates, since: date | None, found: A
         part, left = parts[w.year], sum((a for year, a in parts.items() if year > w.year), Decimal(0))
     else:
         part, left = interest if ends and (since is None or last >= since) else Decimal(0), Decimal(0)
-    found.credited += rate.income(part)
+    _tax_kept(w, d, rate, kept, part)
     if not part:
+        if ends:  # credited before the first day as a resident
+            w.note("foreign_interest_in_two_parts", document_id=d.id, since=str(since), currency=str(d.boxes["currency"]), counted=[],
+                   not_counted=[{"day": last.isoformat(), "amount": _shown(interest)}])
+        else:
+            w.note("deposit_taxed_at_the_end", document_id=d.id, year=last.year)
         return
     dollars = rate.income(part)
     found.amounts[d.id, "interest_at_end"] = dollars
     currency, country = str(d.boxes["currency"]), str(d.boxes["country"])
     if spread:
         w.note("long_deposit_part", document_id=d.id, foreign=_shown(part), currency=currency, rate=str(rate.average),
-               dollars=calc.irs_round(dollars), provisional=rate.provisional, country=country, foreign_left=_shown(left))
+               average=rate.average_name, dollars=calc.irs_round(dollars), country=country, foreign_left=_shown(left))
     else:
         w.note("foreign_interest_counted", document_id=d.id, foreign=_shown(part), currency=currency, rate=str(rate.average),
-               dollars=calc.irs_round(dollars), provisional=rate.provisional, country=country)
+               average=rate.average_name, dollars=calc.irs_round(dollars), country=country)
 
 
 # ── Schedule B, Part III, and the reports beside the return ──────────────────
 def _sum(amounts: Iterable[int | None]) -> int:
     return sum(a or 0 for a in amounts)
+
+
+def not_known(w: Work) -> None:
+    """After "I don't know" to the question about accounts abroad: interest of one that turns up later would change the tax."""
+    if w.need("foreign_account_income"):
+        w.check.add("missing", "foreign_interest_not_entered")
 
 
 def accounts(w: Work, found: Abroad) -> None:
@@ -295,21 +356,24 @@ def accounts(w: Work, found: Abroad) -> None:
             w.refuse("foreign_account_income_not_covered", said=said)
         elif said == "recurring_deposit":
             w.refuse("recurring_deposit_not_covered")
+        elif said == "long_deposit" and not any(d.kind == DEPOSIT for d in found.papers):
+            w.check.add("missing", "long_deposit_not_entered")
         elif said and not found.papers:
             w.check.add("missing", "foreign_interest_not_entered")
+    _money_went_on(w, found)
     by_choice = joint_choice.only_by_choice(w.facts.by_choice) if w.facts.by_choice is not None else []
     # "The aggregate of the maximum account values", and each owner of a joint account reports all of it.
     mine = {p: [a for a in found.held if a.document.owner in (p, "joint")] for p in w.people if p not in by_choice}
     totals = {p: _sum(a.highest for a in held) for p, held in mine.items()}
     known = all(a.highest is not None for a in found.held)
-    whole = w.check.offer(ALL_ENTERED) if found.papers else None
+    whole = _all_entered(w) if found.papers else None
     if any(total > FBAR_OVER for total in totals.values()):
         over: bool | None = True
     elif found.papers and whole and known:
         over = False
-        w.note("fbar_not_due", total=max(totals.values(), default=0))
-    elif found.papers and whole is None:
-        over = None
+        w.note("fbar_not_due", total=max(totals.values(), default=0), provisional=w.year in ESTIMATE_YEARS)
+    elif found.papers and whole is None and f"taxpayer.{ALL_ENTERED}" not in w.facts.unknown:
+        over = None  # that question comes first
     else:
         over = w.check.offer("foreign_accounts_over_10000")
     if over is not None:
@@ -319,33 +383,131 @@ def accounts(w: Work, found: Abroad) -> None:
         for p, held in mine.items():
             if totals[p] > FBAR_OVER:
                 w.note("fbar_accounts", person=p, total=totals[p], accounts=[
-                    {"document_id": a.document.id, "amount": a.highest} for a in held if a.highest is not None])
+                    {"document_id": a.document.id, "amount": a.highest, "until": a.last and a.last.isoformat()}
+                    for a in held if a.highest is not None])
         # "a resident alien under 26 U.S.C. 7701(b)": 31 CFR 1010.350(b)(2). The question leaves out the accounts of who is none.
         for p in by_choice:
             w.note("fbar_without_accounts_of", person=p)
+    if w.facts.dependents:
+        w.note("fbar_of_a_child")  # "a child is responsible for filing his or her own FBAR report": FinCEN
+    _counted_twice(w, found, mine)
     _form_8938(w, found, whole is True and known)
-    highest = _sum(a.highest for a in found.held)
-    if over and found.credited < max(highest, 1) * _LOW and w.check.offer(LEFT_OUT):
-        w.check.add("missing", "foreign_interest_not_entered")
-    if highest > _CHANGED and any(d.boxes.get("currency") != "USD" for d in found.papers):
+    _left_out(w, found, whole, bool(over))
+    if found.papers:
+        w.note("foreign_money_of_others")  # whose the interest is, "is determined by local law" (Pub. 550 (2025), p. 5)
+    if _sum(a.highest for a in found.held) > _CHANGED and any(d.boxes.get("currency") != "USD" for d in found.papers):
         w.note("foreign_money_changed")
     if any(rate is not None and rate.provisional for rate in (
             foreign_papers.rates(str(d.boxes.get("currency")), w.year) for d in found.papers)):
         w.note("foreign_rates_provisional", year=w.year)
 
 
-def _form_8938(w: Work, found: Abroad, complete: bool) -> None:
-    """"more than $50,000 on the last day of the tax year or more than $75,000 at any time during the tax year", twice that on a
-    joint return, of people who live in the U.S. A spouse who is a resident by the couple's choice counts too (26 CFR 1.6038D-1(a)(2))."""
-    at_end, any_day = _FORM_8938[w.joint]
-    highest, last = _sum(a.highest for a in found.held), _sum(a.year_end for a in found.held)
-    open_ = [a.document.id for a in found.held if a.year_end is None]
-    if highest > any_day or last > at_end:
-        w.note("form_8938_due", highest=highest, year_end=None if open_ else last,
-               limit_year_end=at_end, limit_any_day=any_day)
-    elif highest > at_end and open_:
-        w.note("form_8938_year_end_missing", documents=open_, limit_year_end=at_end, limit_any_day=any_day)
-    elif found.papers and complete:
-        w.note("form_8938_under_limits", highest=highest, limit_year_end=at_end, limit_any_day=any_day)
+def _all_entered(w: Work) -> bool | None:
+    """Needed, because an account that is left out can have interest. "I don't know" leaves that to the next question."""
+    key = f"taxpayer.{ALL_ENTERED}"
+    return w.check.offer(ALL_ENTERED) if key in w.facts.unknown else w.need(ALL_ENTERED)
+
+
+def _left_out(w: Work, found: Abroad, whole: bool | None, over: bool) -> None:
+    """Whether interest is missing. The return waits for the answer where accounts are missing, and otherwise says what looks odd."""
+    plain = [a for a in found.held if not a.is_deposit]
+    highest = _sum(a.highest for a in plain)
+    credited = found.credited
+    low = over and (bool(plain) or not found.papers) and credited < max(highest, 1) * _LOW or any(
+        (a.highest or 0) > _SMALL and not money(a.document, "interest") for a in plain)
+    if found.papers and (whole is False or f"taxpayer.{ALL_ENTERED}" in w.facts.unknown):
+        said = w.need(LEFT_OUT)
+    elif low and found.settled:
+        said = w.check.offer(LEFT_OUT)
     else:
+        return
+    if said:
+        w.check.add("missing", "foreign_interest_not_entered")
+    elif said is False and low and plain:
+        w.note("foreign_interest_stays_low", interest=calc.irs_round(credited), highest=highest)
+    if whole is False:
+        w.note("foreign_accounts_not_entered")
+
+
+def _money_went_on(w: Work, found: Abroad) -> None:
+    """Where the money of a deposit is that ended in the year. It earns interest again there, and Form 8938 counts it on December 31."""
+    for a in found.held:
+        if a.last is None or a.last.year != w.year:
+            continue
+        said = w.need(AFTER, a.document.id)
+        if said == "long_deposit":
+            entered = any(b.first is not None and a.last <= b.first and b.first.year == w.year for b in found.held)
+        elif said == "account":  # all of it was there on that day; the balance may be a fair estimate
+            entered = _sum(b.highest for b in found.held if not b.is_deposit) >= (a.highest or 0) * Decimal("0.9")
+        else:
+            continue
+        if not entered:
+            w.check.add("missing", "deposit_money_not_entered", document_id=a.document.id)
+
+
+def _counted_twice(w: Work, found: Abroad, mine: dict[Any, list[_Account]]) -> None:
+    """"each account must be valued separately" (FinCEN, FBAR Line Item Filing Instructions, p. 10). A bank shows one sum for the
+    account and its deposits, so whoever enters both may count a deposit twice. Asked only where a report hangs on it."""
+    twice = {a.document.id: inside for a in found.held if not a.is_deposit and (inside := [
+        b for b in found.held if b.is_deposit and _same_bank(a.document, b.document) and (a.highest or 0) >= (b.highest or 0) > 0])}
+    deposits = {b.document.id: b for inside in twice.values() for b in inside}
+    if not deposits:
+        return
+    def hangs(sums: Iterable[int], doubled: Iterable[int], limit: int) -> bool:
+        return any(total > limit >= total - more for total, more in zip(sums, doubled, strict=True))
+
+    def of(held: list[_Account], what: str) -> tuple[int, int]:
+        return _sum(getattr(a, what) for a in held), _sum(getattr(a, what) for a in held if a.document.id in deposits)
+    each = [of(held, "highest") for held in mine.values()]
+    at_end = of(found.held, "year_end")
+    if hangs([t for t, _ in each], [m for _, m in each], FBAR_OVER) or hangs([at_end[0]], [at_end[1]], _FORM_8938[w.joint][0]):
+        for id_ in twice:
+            if w.need(IN_BALANCE, id_):
+                w.check.add("missing", "deposit_counted_twice", document_id=id_)
+
+
+def _same_bank(a: FactDocument, b: FactDocument) -> bool:
+    return same_name(a.payer) == same_name(b.payer) and a.boxes.get("country") == b.boxes.get("country") and bool(same_name(a.payer))
+
+
+def day_limit(joint: bool) -> int:
+    """Of Form 8938, for all accounts together on any one day."""
+    return _FORM_8938[joint][1]
+
+
+def _on_one_day(deposits: list[_Account]) -> int:
+    """The most that the deposits held together. One that begins on the day another ends has the same money."""
+    days = {day for d in deposits for day in (d.first, d.last) if day is not None}
+    before = (_sum(d.highest for d in deposits if d.first and d.last and d.first < day <= d.last) for day in days)
+    after = (_sum(d.highest for d in deposits if d.first and d.last and d.first <= day < d.last) for day in days)
+    return max([*before, *after], default=0)
+
+
+def _form_8938(w: Work, found: Abroad, complete: bool) -> None:
+    """"the total value ... is more than $50,000 on the last day of the tax year or more than $75,000 at any time during the tax
+    year", twice that on a joint return, of people who live in the U.S. (its instructions (Rev. November 2021), p. 4). "At any
+    time" is one day, so money that moved between accounts counts once. A spouse who is a resident by the couple's choice counts
+    too (26 CFR 1.6038D-1(a)(2))."""
+    at_end, any_day = _FORM_8938[w.joint]
+    limits = {"limit_year_end": at_end, "limit_any_day": any_day}
+    plain, deposits = [a for a in found.held if not a.is_deposit], _on_one_day([a for a in found.held if a.is_deposit])
+    most = _sum(a.highest for a in plain) + deposits
+    last = _sum(a.year_end for a in found.held)
+    surely = max([deposits, last, *(a.highest or 0 for a in plain)])
+    open_ = [a.document.id for a in found.held if a.year_end is None]
+    due: bool | None = surely > any_day or last > at_end
+    if not due and open_ and most > at_end:
+        if w.year in ESTIMATE_YEARS:  # nobody can know that balance before the year is over
+            return w.note("form_8938_year_end_missing", documents=open_, **limits)
+        for id_ in open_:
+            w.check.add("missing", "year_end_balance_needed", document_id=id_, limit=at_end)
+        return None
+    if not due and most > any_day:
+        due = w.need(ONE_DAY)
+    if due:
+        w.note("form_8938_due", highest=most, year_end=None if open_ else last, **limits)
+    elif due is False and found.papers and complete:
+        w.note("form_8938_under_limits", highest=most, provisional=w.year in ESTIMATE_YEARS, **limits)
+    elif due is False:
         w.note("form_8938_not_checked")
+    return None

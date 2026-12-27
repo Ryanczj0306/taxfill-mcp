@@ -1,0 +1,49 @@
+id: fb18_middle_year_of_a_three_year_deposit
+scope: foreign_bank_interest
+story: 'Rui put 150,000 yuan into a deposit for three years on July 1, 2024. The interest of 11,700 yuan comes on July 1, 2027. The return for 2024 had the part of that year.'
+facts:
+  tax_year: 2025
+  filing_status: single
+  people:
+  - {name: Rui, born: '1992-05-06', citizen_of: China, status: H-1B since 2021, ssn: 'valid for work, issued before the due date', blind: false}
+  residency: resident alien all of 2025
+  documents:
+  - {form: W-2, for: Rui, box_1: 71000, box_2: 7600, box_3: 71000, box_4: 4402.00, box_5: 71000, box_6: 1029.50}
+  - form: interest from a bank abroad (no U.S. form)
+    for: Rui
+    payer: First Example Bank
+    country: China
+    currency: CNY
+    interest_credited: []
+    tax_withheld_abroad: 0
+    highest_balance_in_the_year: 150000
+    time_deposit: {amount: 150000, first_day: '2024-07-01', last_day: '2027-07-01', interest_paid: '11,700 at the end'}
+  answers: {can_be_claimed_as_dependent: false, digital_assets: false, estimated_tax_paid: 0, other_income: none, itemize: standard deduction is larger, foreign_accounts: true,
+    what_is_in_them: only deposits with banks, foreign_trust: false, gifts_from_abroad_over_100000: false}
+expected:
+  form: '1040'
+  lines: {'1a': 71000, '1z': 71000, '2b': 540, '9': 71540, '11a': 71540, '11b': 71540, '12e': 15750, '14': 15750, '15': 55790, '16': 7185, '18': 7185, '22': 7185, '24': 7185, '25a': 7600, '25d': 7600, '33': 7600, '34': 415, '35a': 415}
+  schedule_b:
+    line_1:
+    - {payer: First Example Bank (China), amount: 540}
+    '2': 540
+    '4': 540
+    7a_account_abroad: 'Yes'
+    7a_fincen_form_114_required: 'Yes'
+    7b: China
+    '8': 'No'
+  refund: 415
+  beside_the_return: {highest_balances_in_dollars: 21435, fbar: due, form_8938: not due}
+  messages: [M6, M3]
+working:
+- 'Yield: (161,700 / 150,000) ^ (1/3) - 1 = 2.53519%'
+- 'First year of the deposit 150,000 x 2.53519% = 3,802.78; second year 153,802.78 x 2.53519% = 3,899.18'
+- '2025 has 181 of the 365 days of the first year (1,885.76) and 184 of the second (1,965.61): 3,851.37 yuan / 7.129 = 540.24 -> 540'
+- 'Line 15 = 71,540 - 15,750 = 55,790; Tax Table row 55,750 - 55,800, column Single = 7,185'
+- '150,000 / 6.998 = 21,434.70 -> 21,435 dollars'
+rules_used: [R17, R18, R26, R29, R56]
+refuse: []
+doubts: []
+must_not_be:
+- 'line 2b = 0, because the app shows no interest'
+- 'line 2b = 547, a third of the interest'

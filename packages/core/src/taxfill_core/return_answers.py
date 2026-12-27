@@ -26,6 +26,7 @@ from taxfill_core.checkup import CheckupFacts, claims_on, known_facts, return_se
 from taxfill_core.compute import joint_choice, people, residence
 from taxfill_core.compute.employer_stock import asked_about
 from taxfill_core.compute.facts import people_on_list
+from taxfill_core.compute.foreign_interest import day_limit, yield_percent
 from taxfill_core.compute.joint_choice import CHOOSE, PEOPLE, both_choose
 from taxfill_core.compute.models import FilingStatus, Problem
 from taxfill_core.compute.questions import ABOUT_DOCUMENTS, ABOUT_PAIRS, SHARE_ANSWERS, Question, read_answer
@@ -55,7 +56,7 @@ _WITH_DEDUCTION = ("blind", "claimed_as_dependent")  # the claim takes these too
 # expenses on one return" (Instructions for Form 1040 (2025), p. 13).
 OF_BOTH = frozenset({
     "other_items", "itemized_amounts", "estimated_tax_paid", "overpayment_applied", "extension_paid", "foreign_account_income",
-    "foreign_account_products", "foreign_accounts_all_entered", "foreign_interest_left_out",
+    "foreign_account_products", "foreign_accounts_all_entered", "foreign_interest_left_out", "foreign_accounts_over_day_limit",
     "foreign_accounts_over_10000", "foreign_trust", "capital_loss_carryover_short", "capital_loss_carryover_long",
     "loan_in_own_name", "sold_employer_stock", "incentive_shares_kept"})
 # Asked of each spouse, in words that fit a couple: who files a joint return can be claimed only where it is for a refund.
@@ -102,7 +103,7 @@ class ReturnQuestion(_Model):
                                   "third: it was the status, and the answers about the home no longer fit. used_on_return: the "
                                   "return that was sent uses this treaty claim. The last: only ``compare_choice`` needs it.")
     variant: Literal["until_death", "joint", "joint_choice", "only_taxpayer", "only_spouse", "with_form_w7", "own_child", "other_child", "elsewhere", "relative", "own_child_unlisted",
-                     "other_child_unlisted", "with_amount", "paystub", "paystub_with_amount"] | None = Field(
+                     "other_child_unlisted", "with_amount", "paystub", "paystub_with_amount", "deposit"] | None = Field(
         default=None, description="Other words: the spouse died in the year, or a joint return counts what both spouses have. "
                                   "The next four, of a dependent: which rule says who can list the person (people.CLAIMS); "
                                   "own_child also where the home of a child decides about a surviving spouse. "
@@ -111,9 +112,11 @@ class ReturnQuestion(_Model):
                                   "alone the accounts abroad count, because the other one is a resident by the couple's choice "
                                   "alone. with_form_w7: the first joint return can bring the application for a number. "
                                   "with_amount: ``amount`` is the pay in the shares, to look for on the Form W-2. paystub: on the "
-                                  "pay stub that stands in for it.")
-    amount: str | None = Field(default=None, description="The dollars the question names, as '5200.00': the year's income limit, or "
-                                                         "the pay in shares while ``taxed_as_pay`` is open.")
+                                  "pay stub that stands in for it. deposit: the entry is a deposit for more than one year.")
+    amount: str | None = Field(default=None, description="The dollars the question names, as '5200.00': the year's income limit, "
+                                                         "the limit of Form 8938 for one day, or the pay in shares while "
+                                                         "``taxed_as_pay`` is open.")
+    percent: str | None = Field(default=None, description="What a deposit pays a year by its entry, as '2.54'.")
     documents: list[str] = Field(default_factory=list, description="The documents it is about.")
     year: int | None = None
     first: str | None = Field(default=None, description="ISO day. Of a question about the days around a sale: the first of them.")
@@ -296,6 +299,11 @@ class _Asked:
             more |= {"currency": entry.boxes.get("currency"), "total": entry.boxes.get("interest")}
             sale = {"first": f"{self.year}-01-01", "last": f"{self.year}-12-31"}
         variant = self.variant(question.id, person) if pay is None else "with_amount"
+        if question.id == "foreign_interest_checked":
+            entry = next(d for d in self.given.documents if d.id == person)
+            if (percent := yield_percent(entry)) is not None:  # of a deposit: what it pays a year, and its days
+                more, variant = {**more, "percent": percent}, "deposit"
+                sale = {"first": entry.boxes["first_day"], "last": entry.boxes["last_day"]}
         if sale.get("paystub"):
             variant = "paystub" if pay is None else "paystub_with_amount"
         state = "answered" if value is not None else "unknown" if key in self.unknown else "open"
@@ -307,7 +315,8 @@ class _Asked:
             note=more.pop("note", None) or (
                 self.joint if question is FILING_STATUS and residence.married_for_year(self.profile, self.year) else None),
             variant=variant,
-            amount=f"{people.income_limit(self.year)}.00" if question.id == "income_under_limit" else None if pay is None else f"{pay}.00",
+            amount=f"{people.income_limit(self.year)}.00" if question.id == "income_under_limit" else (
+                f"{day_limit(self.together)}.00") if question.id == "foreign_accounts_over_day_limit" else None if pay is None else f"{pay}.00",
             first=sale.get("first"), last=sale.get("last"), on_papers=sale.get("on_papers", []),
             year=more.pop("year", None) or sale.get("year") or (self.arrival_year() if question.id == _ARRIVAL else None),
             **{**({} if readable else {"problem": "answer_not_readable"}), **more})

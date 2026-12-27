@@ -116,8 +116,9 @@ def test_everything_open_is_listed_at_once(save):
         ("missing", "document_not_entered", {"document_kind": "1099-DIV", "owner": "taxpayer"}),
         ("unknown", "question_unknown", {"question": "birth_date", "person": "taxpayer"}),
         ("missing", "question_open", {"question": "extension", "person": "taxpayer"}),
+        ("missing", "question_open", {"question": "foreign_account_income", "person": "taxpayer"}),
         ("out_of_scope", "item_not_covered", {"item": "gambling_or_prizes"}),
-    ], key=str)  # not among them: the accounts abroad. No tax depends on them.
+    ], key=str)  # not among them: the accounts abroad themselves. What they paid is, because tax depends on it.
 
 
 def test_accounts_abroad_that_nobody_is_sure_of_do_not_stop_the_figures(save):
@@ -126,6 +127,8 @@ def test_accounts_abroad_that_nobody_is_sure_of_do_not_stop_the_figures(save):
     result = save(profile, interview, W2)
     assert open_questions(result) == {"foreign_accounts"}  # never asked yet is something else than "I don't know"
     interview["unknown"] = ["taxpayer.foreign_accounts"]
+    assert open_questions(save(profile, interview)) == {"foreign_account_income"}
+    interview["return_answers"]["taxpayer.foreign_account_income"] = False
     result = save(profile, interview)
     assert result.problems == [] and result.offered == ["taxpayer.foreign_accounts", "taxpayer.main_home_in_us"]
     done = compute_return(result.facts)

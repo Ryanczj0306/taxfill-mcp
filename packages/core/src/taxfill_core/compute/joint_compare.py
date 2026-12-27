@@ -20,6 +20,7 @@ from taxfill_core.compute.lines import printed
 from taxfill_core.compute.models import ComputedReturn, FactDocument, FactsResult, JointChoice, JointOption, Note, Person, Problem
 from taxfill_core.compute.shared import NO_FIGURES
 from taxfill_core.entered_documents import EnteredDocumentError
+from taxfill_core.foreign_papers import INTEREST
 from taxfill_core.foreign_papers import KINDS as ABROAD
 from taxfill_core.presence import counted_to
 from taxfill_core.schemas.profile import Profile
@@ -36,7 +37,7 @@ MORTGAGE = joint_choice.MORTGAGE
 _OF_BOTH = frozenset({"community_property_state", "interest_adjustments", "dividend_adjustments", "nondividend_over_basis",
                       "sales_adjustments", "sold_employer_stock", "incentive_shares_kept", "foreign_trust", "foreign_account_income",
                       "foreign_accounts_over_10000", "foreign_account_products", "foreign_accounts_all_entered",
-                      "foreign_interest_left_out", "treaty_residence_abroad", MORTGAGE, joint_choice.EARLIER,
+                      "foreign_interest_left_out", "foreign_accounts_over_day_limit", "treaty_residence_abroad", MORTGAGE, joint_choice.EARLIER,
                       joint_choice.TOGETHER, joint_choice.TOGETHER_BEFORE, joint_choice.OWED_BEFORE})
 # Asked once for the couple in dollars or as a list, and nobody has said whose they are.
 _TO_DIVIDE = ("other_items", "itemized_amounts", "estimated_tax_paid", "overpayment_applied")
@@ -181,7 +182,9 @@ def _halves(documents: Iterable[FactDocument], person: str) -> list[FactDocument
                     mine = (amount / 2).quantize(Decimal("0.01"))
                     half[name] = str(mine if person == ME else amount - mine)
             out.append(d.model_copy(update={"owner": ME, "boxes": {**d.boxes, **half}}))
-    return out
+    # A balance that nobody asked for on the joint return changes no figure of the comparison.
+    return [d.model_copy(update={"boxes": {"balance_december_31": d.boxes["highest_balance"], **d.boxes}})
+            if d.kind == INTEREST and "highest_balance" in d.boxes else d for d in out]
 
 
 _HALVED_ABROAD = frozenset({"interest", "tax_withheld", "deposit_amount", "interest_at_end"})
@@ -197,6 +200,10 @@ def _accounts_of(files: _Files, own: list[FactDocument], person: str) -> _Files:
     without an entry has no account."""
     said = dict(files.interview.get("return_answers") or {})
     mine = {d.id for d in own if d.kind in ABROAD}
+    # The reports are no part of a comparison: no figure waits for a balance or for where money went.
+    said[f"{ME}.foreign_accounts_over_day_limit"] = False
+    said |= {f"{i}.deposit_money_after": "left" for i in mine if said.get(f"{i}.deposit_money_after")}
+    said |= {f"{i}.deposit_in_balance": False for i in mine if f"{i}.deposit_in_balance" in said}
     has = bool(mine) or not said.get(f"{ME}.foreign_accounts_all_entered")
     if has and not mine:
         said[f"{ME}.foreign_account_income"] = False  # what there was is on the entries

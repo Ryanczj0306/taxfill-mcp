@@ -15,7 +15,7 @@ from taxfill_core.compute.common import SEPARATE, Work
 from taxfill_core.compute.engine import money
 from taxfill_core.compute.household import still_married, without_spouse
 from taxfill_core.compute.models import FactDocument
-from taxfill_core.compute.shared import boxes, foreign_accounts, read_day, sale_day
+from taxfill_core.compute.shared import ME, boxes, foreign_accounts, read_day, sale_day
 from taxfill_core.compute.sheet import Sheet, answer, box, line
 from taxfill_core.compute.wash_sales import years
 from taxfill_core.form_8949 import _term_from_dates, form_8949  # private: one count of "more than 1 year"
@@ -109,6 +109,8 @@ def _schedule_b(w: Work, interest: list[FactDocument], dividends: list[FactDocum
         if not any(p.code == "negative_amount" for p in w.check.problems):  # already said
             w.refuse("schedule_b_not_covered")
         return None
+    if abroad is None and f"{ME}.foreign_accounts" in w.facts.unknown:
+        foreign_interest.not_known(w)
     if not done.schedule_b_required and not abroad:
         return None
     for d in [*interest, *dividends]:
@@ -132,6 +134,8 @@ def _schedule_b(w: Work, interest: list[FactDocument], dividends: list[FactDocum
         cents = name == "2" and bool(banks)
         s.put(form, name, calc.irs_round(exact) if cents else sum(s.amount(form, n) for n in listed), "calculation",
               "add_with_cents" if cents else "add", [line(form, n) for n in listed], [done.citation])
+        if cents and (rows_sum := sum(s.amount(form, n) for n in listed)) != s.amount(form, name):
+            w.note("schedule_b_added_with_cents", listed=rows_sum, total=s.amount(form, name))
         if name == "2":
             s.derive(form, "4")
         s.copy(f, target, form, "4" if name == "2" else "6")

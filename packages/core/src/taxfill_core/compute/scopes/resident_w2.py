@@ -88,7 +88,8 @@ def _check(check: Check) -> None:
     w2.check_w2s(check, documents, born)
     check.need("claimed_as_dependent")
     for question, said in (("marketplace_insurance", check.need("marketplace_insurance")),
-                           ("foreign_accounts", shared.foreign_accounts(check))):
+                           # Not known: what such an account paid has to be asked, which the next scope does.
+                           ("foreign_accounts", shared.foreign_accounts(check) or f"{ME}.foreign_accounts" in facts.unknown)):
         if said:
             check.refuse("answer_not_covered", question=question, person=ME)
     for item in check.need("other_items") or ():

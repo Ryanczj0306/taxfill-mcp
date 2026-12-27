@@ -357,7 +357,7 @@ a checkup, where no form is filled.
 
 | Route | Result |
 |---|---|
-| `GET /api/document-kinds` | `[{"kind": "W-2", "title", "source_url", "owners": [...], "covered": true, "more_boxes": false, "boxes": [{"key", "label", "type", "required"}]}]` from `DOCUMENT_SPECS`, without SSN, TIN and EIN boxes. The two kinds about a bank abroad also have `currencies`. `more_boxes`: the paper has boxes with amounts that the list leaves out, and the page says so. `covered`: false for a kind that TaxFill only keeps and works out no return with |
+| `GET /api/document-kinds` | `[{"kind": "W-2", "title", "source_url", "owners": [...], "covered": true, "more_boxes": false, "boxes": [{"key", "label", "type", "required"}]}]` from `DOCUMENT_SPECS`, without SSN, TIN and EIN boxes. The two kinds about a bank abroad also have `currencies` and `rates`. `more_boxes`: the paper has boxes with amounts that the list leaves out, and the page says so. `covered`: false for a kind that TaxFill only keeps and works out no return with |
 | `GET /api/returns/{id}/documents` | `{"documents": [Document], "required": [{"kind": "W-2", "status": "have" or "missing" or "not_applicable"}], "replaced": ["d_..."], "not_covered": ["d_..."]}`: what is entered, what the engine still wants, the pay stubs that no longer count, because the Form W-2 of the same job is there, and the papers that TaxFill works out no return with |
 | `POST /api/returns/{id}/documents` `{kind, owner, payer, boxes}` | 201 `Document` |
 | `PUT`, `DELETE /api/returns/{id}/documents/{doc_id}` | `Document` (body has `revision`), 204 |
@@ -722,38 +722,51 @@ Rules
 - **Interest from banks abroad** (`compute/foreign_interest.py`, `foreign_papers.py`). Nobody sends a U.S. form for it, so the person types two
   kinds of entry that only the web app has: `Foreign bank interest` (`payer_name`, `country`, `currency`, `interest`, `tax_withheld`, `highest_balance`,
   `balance_december_31`) and `Foreign bank deposit` (`payer_name`, `country`, `currency`, `deposit_amount`, `first_day`, `last_day`,
-  `interest_at_end`), for a term of more than one year with all interest at the end. Amounts are in the currency of the account.
+  `interest_at_end`, `tax_withheld`), for a term of more than one year with all interest at the end. Amounts are in the currency of the account.
   - Income is divided by the yearly average rate of the IRS, balances by the Treasury's rate of December 31, each account rounded up. For 2026 both
-    are provisional (`foreign_rates_provisional {year}`).
+    are provisional (`foreign_rates_provisional {year}`). Seven currencies are not in the table of the IRS (BDT, IDR, MYR, NPR, PHP, PKR, VND): the
+    mean of the Treasury's quarterly rates stands in. `rates` of these kinds, `{year: {currency: [for income, for balances]}}`, is only for the
+    dollars that the page shows beside a box.
   - Line 2b, Schedule B Parts I and III (a row for each bank and country, step `add_with_cents` on line 2), and all that hangs on them: the
     limits of the earned income credit, the Net investment income tax, the child tax credit.
   - Questions. `foreign_accounts` (questionnaire) comes first, and a no ends it. An entry counts as a yes. After a yes: `foreign_account_income`
-    while nothing is entered; `foreign_account_products` ("bank_interest", "something_else", "recurring_deposit", "not_sure") with an entry or a yes
-    to that; with an entry `foreign_accounts_all_entered`; `foreign_accounts_over_10000` only where the entries do not settle it;
-    `foreign_interest_left_out` where the accounts held more than $10,000 and the interest is under 0.1% of that. Of one entry (key
-    `<document id>.<question>`): `foreign_interest_checked` with interest over a tenth of the highest balance, `interest_credits` in a year of two
-    residencies, `deposit_ended_early`, and `deposit_earlier_years` ("declared", "not_declared", "not_resident_then") when the deposit began
+    while nothing is entered; `foreign_account_products` ("bank_interest", "long_deposit", "something_else", "recurring_deposit", "not_sure") with an entry or a
+    yes to that; with an entry `foreign_accounts_all_entered`, which is needed; `foreign_accounts_over_10000` only where the entries do not settle it.
+    `foreign_interest_left_out` is needed after a no or "I don't know" to `foreign_accounts_all_entered`, and offered where the accounts held more than
+    $10,000 with interest under 0.1% of that, or one held more than $1,000 with 0. `foreign_accounts_over_day_limit` (with `amount`, the limit of
+    Form 8938 for one day) is needed where only the sum of the highest balances is over it. After "I don't know" to `foreign_accounts` the question
+    `foreign_account_income` is needed. Of one entry (key `<document id>.<question>`): `foreign_interest_checked` with interest over a tenth of the
+    highest balance, and of a deposit (variant `deposit`, with `percent`, `first`, `last`) under 0.5% or over 10% a year or for more than six years;
+    `deposit_in_balance` of an account at the bank of a deposit, where a report depends on it; `interest_credits` in a year of two
+    residencies, `deposit_ended_early`, `deposit_money_after` ("long_deposit", "account", "left") when the deposit ended in the year, and `deposit_earlier_years` ("declared", "not_declared", "not_resident_then") when the deposit began
     in an earlier year.
+  - A new or changed entry drops the answers to `foreign_interest_left_out` and `foreign_accounts_over_day_limit` and a no to
+    `foreign_accounts_all_entered`; a deleted one drops a yes to it.
   - `interest_credits` has the control `credits`: `[{day, amount}]` in the currency of the account. The question carries `currency`, `total` (what the
     days have to add up to), `first` and `last`.
   - Problems: `foreign_account_income_not_covered {said}`, `recurring_deposit_not_covered`, `foreign_interest_not_entered`,
     `foreign_entry_names_a_fund {document_id, word}`, `interest_credits_differ`, `deposit_of_another_year`, `deposit_ended_early_not_covered`,
     `deposit_before_residency_not_covered` and `deposit_parts_not_declared`, each of these with `{document_id}`.
-  - Notes: `foreign_interest_counted {document_id, foreign, currency, rate, dollars, provisional, country}`, `long_deposit_part` (the same and
+    `long_deposit_not_entered`; `deposit_interest_needed` (no interest is entered), `deposit_money_not_entered` (the money went on abroad in something
+    that is not entered) and `deposit_counted_twice`, with `{document_id}`; `year_end_balance_needed {document_id, limit}` where Form 8938 depends on it.
+  - Notes: `foreign_interest_counted {document_id, foreign, currency, rate, average, dollars, country}` (`average`: "irs", "treasury", "so_far", where the rate is from), `long_deposit_part` (the same and
     `foreign_left`), `foreign_interest_in_two_parts {document_id, since, currency, counted, not_counted}` (lists of `{day, amount}`),
     `foreign_bank_tax_not_credited {document_id, taken_off, percent, at_most}` (the last two null without a known treaty limit),
     `foreign_tax_credit_needs_form_1116 {amount}` in place of the credit for the tax on Forms 1099, `foreign_interest_not_taxed_here` for a
     nonresident, `foreign_money_changed`, and beside questions that may stay open `foreign_accounts_may_be_missing`,
-    `foreign_interest_looks_low` and `foreign_interest_looks_high`. `foreign` and `foreign_left` are in `currency`, everything else in dollars.
-  - Reports beside the return: `fbar_due`, `fbar_accounts {person, total, accounts: [{document_id, amount}]}` for each person,
-    `fbar_not_due {total}`; `form_8938_due {highest, year_end, limit_year_end, limit_any_day}` (`year_end` null when a balance is missing),
-    `form_8938_under_limits {highest, ...}`, `form_8938_year_end_missing {documents, ...}`, else `form_8938_not_checked`. With `form_8938_due` the
+    `foreign_interest_looks_low` and `foreign_interest_looks_high`. `foreign_interest_stays_low {interest, highest}` once nothing is missing,
+    `foreign_accounts_not_entered`, `foreign_money_of_others`, `deposit_taxed_at_the_end {document_id, year}` (too little interest to spread:
+    26 CFR 1.1273-1(d)), and `schedule_b_added_with_cents {listed, total}` where the rounded rows do not add up to line 2. `foreign` and `foreign_left` are in `currency`, everything else in dollars.
+  - Reports beside the return: `fbar_due`, `fbar_accounts {person, total, accounts: [{document_id, amount, until}]}` for each person,
+    `fbar_of_a_child` with dependents, `fbar_not_due {total, provisional}`; `form_8938_due {highest, year_end, limit_year_end, limit_any_day}` (`year_end` null when a balance is missing),
+    `form_8938_under_limits {highest, provisional, ...}`, `form_8938_year_end_missing {documents, ...}` (of an estimate), else `form_8938_not_checked`. With `form_8938_due` the
     paper has `by_hand.form_8938 {sequence}`, and with `fbar_due` the step `leave_out` names the `fbar`.
   - Step `form_8938 {year, url, instructions, sequence, highest, year_end}` in `assemble`, needed: TaxFill does not make this form. The page
     does not call the file ready while it is due, and says what is missing.
-  - Step `fbar {year, date, until, time "open" | "extended" | "late", each, amended, accounts: [{person, total, accounts: [{bank, country, amount}]}], url}`
+  - Step `fbar {year, date, until, time "open" | "extended" | "late", each, child, amended, accounts: [{person, total, accounts: [{bank, country, amount, until}]}], url}`
     in the part `beside` of `FilingSteps`, which is there with a stamp and for an estimate too: the report waits for no page of the return.
     `each`: both of a couple send one. `amended`: it may have been sent already.
+    `child`: there are dependents. `until`: the last day of a deposit. `fbar_look_again {year, total, url}` on an estimate that is under the limit.
   - `statement.more_payers {count}`: Schedule B has 14 rows for interest and 15 for dividends. With more, the last row says "See attached
     statement" with the sum of the rest, and a page of our own lists these. Countries go on in the second line of 7b, and what
     does not fit there either is `statement.foreign_accounts`.
@@ -1133,7 +1146,7 @@ WithTheExtension: tax, paid, to_pay
 - `hand_cases_2026/r*.yaml`: 33 cases about the credits that are paid out (T.D. 10064). `test_hand_cases_2026_refunds.py` compares the 20
   that are a whole Form 1040 within reach, with every answer to `citizen_or_qualified_alien`, and shows that nine others refuse.
   `r15`, a Form 1040-NR, is in `test_compute_abroad_2026.py`.
-- `hand_cases_foreign_interest/`: the rules about interest from banks abroad with their sources (`rules.yaml`) and 17 returns.
+- `hand_cases_foreign_interest/`: the rules about interest from banks abroad with their sources (`rules.yaml`) and 23 returns.
   `test_hand_cases_foreign_interest.py` compares every line, and each case without its interest.
 
 ### Reading a filed return (`taxfill_core/read_return.py`, `line_boxes.py`)
@@ -1672,7 +1685,7 @@ explanation of an amendment.
   | `ask_employer` | Social Security or Medicare tax was withheld in exempt time and the employer has not answered yet (no entry in `fica_repaid`), or none was withheld while it was due |
   | `fica_claim` | the employer answered (an entry, 0 included), and an amount is still open that can be claimed in time |
   | `ask_professional` | TaxFill does not work out this return, a reason rules the draft out for good (also a treaty claim on the return that is not worked here, and a return of the spouse's own), the time to claim is over, or the First-Year Choice was made on a late return |
-  | `file_fbar`, `check_fbar` | accounts abroad above $10,000 together, or nobody has said how much they held: FinCEN Form 114, a duty of its own. These two are never pushed off the list by the others |
+  | `file_fbar {time}`, `check_fbar` | `time` "open", "extended" or "late" as in the step `fbar`. Accounts abroad above $10,000 together, or nobody has said how much they held: FinCEN Form 114, a duty of its own. These two are never pushed off the list by the others |
   | `keep_papers` | nothing to do: always alone |
 - While residency is open, the view has no `totals.recomputed`, no `line_diffs` and no `computed`; a test sends every
   incomplete answer set through the route and looks for a figure.

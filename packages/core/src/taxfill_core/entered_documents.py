@@ -185,7 +185,7 @@ def document_kinds() -> list[dict[str, Any]]:
         {
             "kind": k, "title": DOCUMENT_SPECS[k].title, "source_url": DOCUMENT_SPECS[k].source_url,
             "owners": list(_owners(k)), "more_boxes": DOCUMENT_SPECS[k].more_boxes,
-            **({"currencies": list(foreign_papers.CURRENCIES)} if k in foreign_papers.KINDS else {}),
+            **({"currencies": list(foreign_papers.CURRENCIES), "rates": foreign_papers.rate_table()} if k in foreign_papers.KINDS else {}),
             "boxes": [{"key": b.key, "label": b.label, "type": b.type, "required": b.required} for b in _offered(k)],
         }
         for k in order
@@ -342,6 +342,7 @@ _WITHHELD: dict[str, tuple[tuple[str, tuple[str, ...]], ...]] = {
     "1099-DIV": (("4", ("1a", "2a", "3", "12")),),
     "1099-B": (("4", ("1d", "13")),),
     foreign_papers.INTEREST: (("tax_withheld", ("interest",)),),
+    foreign_papers.DEPOSIT: (("tax_withheld", ("interest_at_end",)),),
     "paystub": (("federal_withholding_ytd", ("gross_ytd",)), ("state_withholding_ytd", ("gross_ytd",))),
 }
 _STATES = frozenset(
@@ -649,20 +650,40 @@ def _store(
 
 def _without_pairs(ws: Workspace, doc_id: str) -> dict[str, Any] | None:
     """The questionnaire file without what was said of this document and another one, that they are the same paper or about
-    the same job, nor that its large interest is right, or None when it has nothing of the kind. The answer was about the names
+    the same job, nor of the figures of a bank abroad, or None when it has nothing of the kind. The answer was about the names
     and figures of that time."""
     interview = ws.load_interview() or {}
 
     def stale(key: str) -> bool:
         about, _, question = key.partition(".")
         pair = about.split("+")
-        return doc_id in pair and (len(pair) == 2 or question == "foreign_interest_checked")
+        return doc_id in pair and (len(pair) == 2 or question in _OF_THE_FIGURES)
 
+    return _without(interview, stale)
+
+
+_OF_THE_FIGURES = frozenset({"foreign_interest_checked", "deposit_in_balance"})
+# About all the banks abroad together: another entry can settle them, or make them wrong.
+_OF_ALL_ABROAD = frozenset({"taxpayer.foreign_interest_left_out", "taxpayer.foreign_accounts_over_day_limit"})
+
+
+def _without(interview: dict[str, Any], stale: Callable[[str], bool]) -> dict[str, Any] | None:
     answers, unknown = interview.get("return_answers") or {}, interview.get("unknown") or []
     if not any(map(stale, [*answers, *unknown])):
         return None
     return {**interview, "return_answers": {k: v for k, v in answers.items() if not stale(k)},
             "unknown": [k for k in unknown if not stale(k)]}
+
+
+def _asked_again(ws: Workspace, kind: str, interview: dict[str, Any] | None, removed: bool = False) -> dict[str, Any] | None:
+    """The questionnaire file without what was said of all the banks abroad, when an entry of one is new or another than before.
+    That not all of them are entered is asked again as well, and that all are, once an entry is ``removed``."""
+    if kind not in foreign_papers.KINDS:
+        return interview
+    now = interview if interview is not None else ws.load_interview() or {}
+    missing = (now.get("return_answers") or {}).get("taxpayer.foreign_accounts_all_entered") is removed
+    changed = _without(now, lambda key: key in _OF_ALL_ABROAD or missing and key == "taxpayer.foreign_accounts_all_entered")
+    return changed if changed is not None else interview
 
 
 def create_document(
@@ -675,7 +696,7 @@ def create_document(
         others = _load_all(ws)
         data["order"] = 1 + max((d["order"] for d in others.values() if d is not None), default=0)
         doc_id = f"d_{secrets.token_hex(8)}"
-        _store(ws, doc_id, data, others, now)
+        _store(ws, doc_id, data, others, now, _asked_again(ws, kind, None))
         return _present(ws, doc_id, data)
 
 
@@ -690,7 +711,8 @@ def update_document(
         if ws.entered_revision(doc_id) != revision:
             raise WorkspaceConflictError("the document changed since it was read; reload it and apply the edit again")
         data = {**_read_input(before["kind"], owner, payer, boxes), "order": before["order"]}
-        _store(ws, doc_id, data, _load_all(ws), now, _without_pairs(ws, doc_id) if data != before else None)
+        changed = data != before
+        _store(ws, doc_id, data, _load_all(ws), now, _asked_again(ws, data["kind"], _without_pairs(ws, doc_id)) if changed else None)
         return _present(ws, doc_id, data)
 
 
@@ -703,8 +725,11 @@ def delete_document(ws: Workspace, doc_id: str, *, now: str = "") -> None:
     with ws._writing():
         _known(ws, doc_id)
         others = _load_all(ws)
-        others.pop(doc_id, None)
+        gone = others.pop(doc_id, None)
         profile = _planned_profile(ws, others)
+        interview = _asked_again(ws, gone["kind"], None, removed=True) if gone else None
+        if interview is not None:
+            ws.save_answers(interview=interview, now=now)
         forget_deleted(ws, doc_id, now=now)
         forget_documents(ws, doc_id, now=now)
         if profile is not None:

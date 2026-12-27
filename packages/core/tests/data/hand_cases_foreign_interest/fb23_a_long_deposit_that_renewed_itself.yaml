@@ -1,0 +1,60 @@
+id: fb23_a_long_deposit_that_renewed_itself
+scope: foreign_bank_interest
+story: 'A deposit of Shan over 400,000 yuan for three years ended on March 1, 2025 with 33,000 yuan of interest. The bank renewed all of it for three more years, with 25,980 yuan at the end. The returns before had their parts.'
+facts:
+  tax_year: 2025
+  filing_status: single
+  people:
+  - {name: Shan, born: '1989-12-01', citizen_of: China, status: H-1B since 2018, ssn: 'valid for work, issued before the due date', blind: false}
+  residency: resident alien all of 2025
+  documents:
+  - {form: W-2, for: Shan, box_1: 80000, box_2: 9400, box_3: 80000, box_4: 4960.00, box_5: 80000, box_6: 1160.00}
+  - form: interest from a bank abroad (no U.S. form)
+    for: Shan
+    payer: First Example Bank
+    country: China
+    currency: CNY
+    interest_credited: []
+    tax_withheld_abroad: 0
+    highest_balance_in_the_year: 433000
+    time_deposit: {amount: 400000, first_day: '2022-03-01', last_day: '2025-03-01', interest_paid: '33,000 at the end'}
+  - form: interest from a bank abroad (no U.S. form)
+    for: Shan
+    payer: First Example Bank
+    country: China
+    currency: CNY
+    interest_credited: []
+    tax_withheld_abroad: 0
+    highest_balance_in_the_year: 433000
+    time_deposit: {amount: 433000, first_day: '2025-03-01', last_day: '2028-03-01', interest_paid: '25,980 at the end'}
+  answers: {can_be_claimed_as_dependent: false, digital_assets: false, estimated_tax_paid: 0, other_income: none, itemize: standard deduction is larger, foreign_accounts: true,
+    what_is_in_them: only deposits with banks, foreign_trust: false, gifts_from_abroad_over_100000: false}
+expected:
+  form: '1040'
+  lines: {'1a': 80000, '1z': 80000, '2b': 1255, '9': 81255, '11a': 81255, '11b': 81255, '12e': 15750, '14': 15750, '15': 65505, '16': 9330, '18': 9330, '22': 9330, '24': 9330, '25a': 9400, '25d': 9400, '33': 9400, '34': 70, '35a': 70}
+  schedule_b:
+    line_1:
+    - {payer: First Example Bank (China), amount: 1255}
+    '2': 1255
+    '4': 1255
+    7a_account_abroad: 'Yes'
+    7a_fincen_form_114_required: 'Yes'
+    7b: China
+    '8': 'No'
+  refund: 70
+  beside_the_return: {highest_balances_in_dollars: [61875, 61875], fbar: due, form_8938: 'due, 61,875 dollars on December 31'}
+  messages: [M6, M3, M9]
+working:
+- '"If you renew a CD at maturity, it is treated as a redemption and a purchase of a new certificate" (Pub. 550 (2025), p. 20)'
+- 'First deposit: yield (433,000 / 400,000) ^ (1/3) - 1 = 2.67766%; third year 11,291.91 yuan, 59 of its 365 days in 2025 = 1,825.27 yuan / 7.129 = 256.03'
+- 'Second deposit: yield (458,980 / 433,000) ^ (1/3) - 1 = 1.96128%; first year 8,492.35 yuan, 306 of 365 days = 7,119.62 yuan / 7.129 = 998.68'
+- '256.03 + 998.68 = 1,254.71 -> 1,255'
+- 'Line 15 = 81,255 - 15,750 = 65,505; Tax Table row 65,500 - 65,550, column Single = 9,330'
+- '433,000 / 6.998 = 61,874.82 -> 61,875 dollars, on December 31 too: more than 50,000'
+- 'On no day was there more than that, although the two highest values add up to 123,750'
+rules_used: [R17, R18, R19, R56, R64]
+refuse: []
+doubts: []
+must_not_be:
+- 'line 2b = 256, the first deposit alone'
+- 'Form 8938 not named, because the first deposit is gone'

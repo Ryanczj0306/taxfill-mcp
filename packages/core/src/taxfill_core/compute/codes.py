@@ -42,6 +42,7 @@ PROBLEM_CODES = frozenset({
     "wash_sale_chain_not_covered",
     "year_not_covered", "year_not_over",
     "deposit_before_residency_not_covered", "deposit_ended_early_not_covered", "deposit_of_another_year", "deposit_parts_not_declared",
+    "deposit_counted_twice", "deposit_interest_needed", "deposit_money_not_entered", "long_deposit_not_entered", "year_end_balance_needed",
     "foreign_entry_names_a_fund", "foreign_interest_not_entered", "interest_credits_differ", "recurring_deposit_not_covered",
 })
 
@@ -83,7 +84,8 @@ NOTE_CODES = frozenset({
     "fbar_accounts", "fbar_not_due", "foreign_accounts_may_be_missing", "foreign_bank_tax_not_credited", "foreign_interest_counted",
     "foreign_interest_in_two_parts", "foreign_interest_looks_high", "foreign_interest_looks_low", "foreign_interest_not_taxed_here",
     "foreign_money_changed", "foreign_rates_provisional", "foreign_tax_credit_needs_form_1116", "form_8938_due", "form_8938_under_limits",
-    "form_8938_year_end_missing", "long_deposit_part",
+    "form_8938_year_end_missing", "long_deposit_part", "deposit_taxed_at_the_end", "fbar_of_a_child", "foreign_accounts_not_entered",
+    "foreign_interest_stays_low", "foreign_money_of_others", "schedule_b_added_with_cents",
 })
 
 # The answer that a refusal comes from, where its parameters do not name it: with it a page can lead back to the question.
@@ -132,5 +134,8 @@ REFUSED_FOR = {
     "unlisted_child_not_covered": "taxpayer.unlisted_child",
     "deposit_ended_early_not_covered": "deposit_ended_early",
     "deposit_parts_not_declared": "deposit_earlier_years",
+    "deposit_counted_twice": "deposit_in_balance",
+    "deposit_money_not_entered": "deposit_money_after",
+    "long_deposit_not_entered": "taxpayer.foreign_account_products",
     "recurring_deposit_not_covered": "taxpayer.foreign_account_products",
 }

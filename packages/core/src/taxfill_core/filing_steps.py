@@ -158,8 +158,11 @@ STEP_CODES: dict[str, tuple[str, ...]] = {
     # beside the return
     # FinCEN Form 114, which each person sends alone. date and until: the usual day and the later one that nobody has to ask for;
     # time: which of them is ahead. accounts: [{person, total, accounts: [{bank, country, amount}]}], the highest balance of each
-    # in dollars, to copy; empty while the accounts are not entered. each: both spouses may have to send one.
-    "fbar": ("year", "date", "until", "time", "each", "amended", "accounts", "url"),
+    # in dollars, to copy, with until, the last day of a deposit, or None; empty while the accounts are not entered. each: both
+    # spouses may have to send one. child: there are dependents, and an account of a child has a report of its own.
+    "fbar": ("year", "date", "until", "time", "each", "child", "amended", "accounts", "url"),
+    # Of an estimate, while the accounts are not above $10,000 by the last rate that is known. total: the dollars by that rate.
+    "fbar_look_again": ("year", "total", "url"),
     # keep
     "keep_copy": ("what", "years", "years_from_payment"),
     "follow_refund": ("weeks", "most_months", "url"),           # most_months: with tax withheld on Form 1042-S; else None
@@ -744,22 +747,30 @@ def _balance(c: _Case) -> Iterator[Step]:
 
 
 # ── beside the return ────────────────────────────────────────────────────────
+def fbar_time(year: int, today: date) -> str:
+    """"open" up to April 15, "extended" up to October 15, which nobody has to ask for, and "late" after it."""
+    return "open" if today <= date(year + 1, 4, 15) else "extended" if today <= date(year + 1, 10, 15) else "late"
+
+
 def _beside(c: _Case) -> Iterator[Step]:
     """A person's own report, also on a joint return: "Each United States person" (31 CFR 1010.350(a))."""
-    notes = c.packet.notes
+    notes, year = c.packet.notes, c.packet.year
+    if near := next((note.params for note in notes if note.code == "fbar_not_due" and note.params["provisional"]), None):
+        yield _step("fbar_look_again", _CITE_FBAR_DAYS, year=year, total=near["total"], url=_FBAR_SITE)
     if not any(note.code == "fbar_due" for note in notes):
         return
     papers = {d.id: d for d in c.documents}
     lists = [{"person": note.params["person"], "total": note.params["total"], "accounts": [
-        {"bank": papers[a["document_id"]].payer.strip(), "country": papers[a["document_id"]].boxes["country"], "amount": a["amount"]}
+        {"bank": papers[a["document_id"]].payer.strip(), "country": papers[a["document_id"]].boxes["country"], "amount": a["amount"],
+         "until": a["until"]}
         for a in note.params["accounts"]]} for note in notes if note.code == "fbar_accounts"]
-    year = c.packet.year
     due, until = date(year + 1, 4, 15), date(year + 1, 10, 15)
     both = c.packet.facts is not None and c.packet.facts.filing_status == "married_filing_jointly"
     alone = any(note.code == "fbar_without_accounts_of" for note in notes)  # the other one is no resident for this report
     yield _step("fbar", _CITE_FBAR_DAYS, _CITE_FBAR_KEEP, year=year, date=due.isoformat(), until=until.isoformat(),
-                time="open" if c.today <= due else "extended" if c.today <= until else "late",
-                each=both and not alone and len(lists) != 1, amended=c.amended, accounts=lists, url=_FBAR_SITE)
+                time=fbar_time(year, c.today),
+                each=both and not alone and len(lists) != 1,
+                child=any(note.code == "fbar_of_a_child" for note in notes), amended=c.amended, accounts=lists, url=_FBAR_SITE)
 
 
 # ── mail ─────────────────────────────────────────────────────────────────────

@@ -1069,6 +1069,7 @@ def estimate(*papers, form="f1040", cells=W2, drafts=("f1040",), status="single"
 
 def everything():
     yield steps(estimate("paystub"), Outcome(kind="owed", amount=1000))
+    yield steps(estimate("paystub").model_copy(update={"notes": [Note(code="fbar_not_due", params={"total": 9918, "provisional": True})]}), EVEN)
     yield steps(with_papers(SINGLE.model_copy(update={"by_hand": [
         *SINGLE.by_hand, ByHand(code="write_words", at=[CellAt(sheet="f1040", line="1a")])]}), birth_date=date(2015, 1, 1)))
     for on in (SEASON, date(2026, 6, 1), date(2027, 2, 1)):

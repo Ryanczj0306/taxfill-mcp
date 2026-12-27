@@ -1,0 +1,48 @@
+id: fb19_last_year_of_a_five_year_deposit_in_india
+scope: foreign_bank_interest
+story: 'Dev and Tara file together. A deposit of Dev over 500,000 rupees for five years ended on March 10, 2025 and paid 190,000 rupees. Their returns had the parts of the earlier years. They brought the money to the United States.'
+facts:
+  tax_year: 2025
+  filing_status: married filing jointly
+  people:
+  - {name: Dev, born: '1985-01-09', citizen_of: India, status: H-1B since 2017, ssn: 'valid for work, issued before the due date', blind: false}
+  - {name: Tara, born: '1987-04-21', citizen_of: India, status: H-1B since 2018, ssn: 'valid for work, issued before the due date', blind: false}
+  residency: both resident aliens all of 2025
+  documents:
+  - {form: W-2, for: Dev, box_1: 140000, box_2: 15000, box_3: 140000, box_4: 8680.00, box_5: 140000, box_6: 2030.00}
+  - form: interest from a bank abroad (no U.S. form)
+    for: Dev
+    payer: First Example Bank
+    country: India
+    currency: INR
+    interest_credited: []
+    tax_withheld_abroad: 0
+    highest_balance_in_the_year: 690000
+    time_deposit: {amount: 500000, first_day: '2020-03-10', last_day: '2025-03-10', interest_paid: '190,000 at the end'}
+  answers: {can_be_claimed_as_dependent: false, digital_assets: false, estimated_tax_paid: 0, other_income: none, itemize: standard deduction is larger, foreign_accounts: true,
+    what_is_in_them: only deposits with banks, foreign_trust: false, gifts_from_abroad_over_100000: false}
+expected:
+  form: '1040'
+  lines: {'1a': 140000, '1z': 140000, '2b': 92, '9': 140092, '11a': 140092, '11b': 140092, '12e': 31500, '14': 31500, '15': 108592, '16': 13718, '18': 13718, '22': 13718, '24': 13718, '25a': 15000, '25d': 15000, '33': 15000, '34': 1282, '35a': 1282}
+  schedule_b:
+    line_1:
+    - {payer: First Example Bank (India), amount: 92}
+    '2': 92
+    '4': 92
+    7a_account_abroad: 'Yes'
+    7a_fincen_form_114_required: 'No'
+    7b: null
+    '8': 'No'
+  refund: 1282
+  beside_the_return: {highest_balances_in_dollars: 7680, fbar: not due, form_8938: not due}
+  messages: [M6, M2]
+working:
+- 'Yield: (690,000 / 500,000) ^ (1/5) - 1 = 6.65367%'
+- 'Fifth year of the deposit: 690,000 - 500,000 x 1.0665367 ^ 4 = 43,046.19; 68 of its 365 days are in 2025: 8,019.56 rupees / 87.133 = 92.04 -> 92'
+- 'Line 15 = 140,092 - 31,500 = 108,592. It is over 100,000: 11,157 + 22% x (108,592 - 96,950) = 13,718.24 -> 13,718'
+- '690,000 / 89.854 = 7,679.12 -> 7,680 dollars: no FBAR'
+rules_used: [R17, R18, R19, R26, R56]
+refuse: []
+doubts: []
+must_not_be:
+- 'line 2b = 2181, all of the interest once more'
