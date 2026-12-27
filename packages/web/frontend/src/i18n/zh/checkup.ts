@@ -594,7 +594,7 @@ export const checkup: Record<keyof typeof english, string> = {
   "note.foreign_accounts_not_entered": "按你的回答，还有国外账户没有在这里填，而且它们没有利息。判断要不要申报国外账户时，这些账户也要算。",
   "note.foreign_money_of_others": "这里把每份文件上的利息全部算作你的。如果账户里有一部分是别人的钱，比如父母或兄弟姐妹的，那部分利息就是他们的，这里只填你自己的部分。钱算谁的，要看当地法律。余额仍然填整个账户的，因为申报时看的是整个账户。",
   "note.foreign_interest_stays_low": "你的国外账户最多有过 {highest}，填的利息是 {interest}，按你的回答没有漏。如果以后发现还有长期存款或基金，这里的数字会变。",
-  "note.foreign_interest_looks_low": "你的国外账户里有过超过 1 万美元，但填的利息很少。请再查一下：有没有一年以上的定期存款、自动转存的存款，或者理财、基金？如果漏了，这里算出的税就偏低。还没回答的问题：{questions}。",
+  "note.foreign_interest_looks_low": "和国外账户里的钱相比，填的利息很少，或者有账户填了 0。请再查一下：有没有一年以上的定期存款、自动转存的存款，或者理财、基金？如果漏了，这里算出的税就偏低。还没回答的问题：{questions}。",
   "note.foreign_interest_looks_high": "有一份国外银行的利息超过了它最高余额的十分之一。请对照银行的明细，核对这两个金额。还没回答的问题：{questions}。",
   "note.foreign_money_changed": "如果你把超过大约 5,000 美元的外币换成了美元，而这种货币在你得到之后升值了，汇兑收益可能要交税（单次超过 200 美元时）。TaxFill 不计算这一项。",
   "note.foreign_rates_provisional": "{year} 年的平均汇率还没有公布。国外的利息先按财政部目前已公布汇率的平均数折算，余额按其中最近的一个折算。数字以后还可能有小的变化。",
