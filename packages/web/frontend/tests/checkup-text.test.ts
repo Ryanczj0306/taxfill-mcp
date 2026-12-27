@@ -37,7 +37,7 @@ const EXTRA: Record<string, RegExp> = {
   problem: /^(document_box_missing|box_not_readable)\.[^.]+\.\w+$|\.(named|current|ytd)$|^first_year_choice_waits\.(open|late|open_late)$|^share_pay_not_on_w2\.paystub$|^item_not_covered\.interest_or_dividends$|^deposit_money_not_entered\.long_deposit$|^deposit_counted_twice\.(ended|both)$/,
   unable: /^document_kind_not_compared\.named$/,
   next: /^file_fbar\.(extended|late)$/,
-  diff: /^(share_cost_as_printed\.added|other|follows\.(unchecked|too)|age_or_blindness\.hint|child_credit_used|(state_tax_limit_reduced|itemized_over_state_tax_limit)\.half|seems)$/,
+  diff: /^(share_cost_as_printed\.added|documents_differ\.named|other|follows\.(unchecked|too)|age_or_blindness\.hint|child_credit_used|(state_tax_limit_reduced|itemized_over_state_tax_limit)\.half|seems)$/,
 };
 
 test.each(Object.keys(codes))("every code of %s has a text that uses only what is sent with it", (area) => {

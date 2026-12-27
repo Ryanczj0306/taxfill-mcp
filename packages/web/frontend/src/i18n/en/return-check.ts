@@ -223,6 +223,8 @@ export const returnCheck = {
     "This line depends on a line that differs. TaxFill did not work this step again with the filed amounts, so there may be another reason too.",
   "diff.follows.too": "A part of the difference comes from another line. See the line it starts from.",
   "diff.documents_differ": "The amount is not what your documents add up to: {documents}, box {boxes}.",
+  // An entry about a bank abroad has names and no numbers
+  "diff.documents_differ.named": "The amount is not what your documents add up to: {documents}.",
   "diff.rounding": "A difference of a dollar or so from rounding. The IRS accepts rounding to whole dollars.",
   "diff.answers_differ":
     "The amount here comes from your answers: {questions}. The return has another amount. Check which one is what happened.",

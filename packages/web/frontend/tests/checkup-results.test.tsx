@@ -681,6 +681,8 @@ test("a row of Schedule B goes by its payer, and by its number where no paper is
     view.line_diffs.forEach((diff, i) => {
       expect(cause(words, diff)).toContain(names[language][i]);
       if (i === 0) expect(cause(words, diff)).not.toMatch(/payer 3|第 3 个/);
+      // The interest of an account abroad stands in no numbered box.
+      if (i === 0) expect(words.reason(diff.reasons[0]!, diff)).not.toMatch(/box|格/);
     });
   }
 });

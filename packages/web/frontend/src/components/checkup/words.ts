@@ -384,6 +384,7 @@ export function makeWords(t: T, locale: string, { id, year, documents, interview
       : note.code === "first_year_choice_waits" && note.params.by === null ? "late"
       : note.code === "wash_sale_keep" && note.params.days === 0 ? "no_days"
       : note.code === "share_cost_as_printed" && Number(note.params.added) > 0 ? "added"
+      : note.code === "documents_differ" && list(note.params.boxes).some((one) => !/^\d/.test(String(one))) ? "named"
       : note.code === "long_deposit_part" && Number(note.params.foreign_left) === 0 ? "last"
       : ["foreign_interest_counted", "long_deposit_part"].includes(note.code) && note.params.currency === "USD" ? "dollars"
       : note.code === "foreign_bank_tax_not_credited" && note.params.at_most === null ? "no_limit"

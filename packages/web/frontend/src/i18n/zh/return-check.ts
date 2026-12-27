@@ -199,6 +199,8 @@ export const returnCheck: Record<keyof typeof english, string> = {
     "这一行依赖另一行，而那一行不同。TaxFill 没有用当时提交的数字重算这一步，所以也可能还有别的原因。",
   "diff.follows.too": "差别的一部分来自别的行。请看最先不同的那一行。",
   "diff.documents_differ": "这个金额和你的文件加起来的数字不同：{documents}，第 {boxes} 格。",
+  // An entry about a bank abroad has names and no numbers
+  "diff.documents_differ.named": "这个金额和你的文件加起来的数字不同：{documents}。",
   "diff.rounding": "差一美元左右，是四舍五入造成的。国税局接受四舍五入到整美元。",
   "diff.answers_differ": "这里的数字来自你的回答：{questions}。报税表上是另一个数字。请核对哪一个符合实际情况。",
   "diff.not_in_facts": "你在这里填的内容解释不了这个金额，可能来自还没有输入的文件或情况。",
