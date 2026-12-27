@@ -16,7 +16,7 @@ const PARTS = ["sign", "assemble", "pay", "mail", "beside", "keep"] as const;
 export type Group = { id: string; title: string; steps: Step[]; hint?: string; offer?: true };
 const strings = (value: unknown) => (Array.isArray(value) ? value : [value]).map(String);
 type Paper = { form: string; copy: string };
-type Accounts = { person: string; total: string; accounts: { bank: string; country: string; amount: string }[] };
+type Accounts = { person: string; total: string; accounts: { bank: string; country: string; amount: string; until: string | null }[] };
 
 /** What the person has not said yet, and the steps that hang on it. */
 export type Waiting = { where: boolean; pay: boolean; deposit: boolean };
@@ -146,7 +146,7 @@ function StepList({ steps, tick = false, ...show }: Show & { steps: Step[]; tick
 }
 
 /** The address behind a step, where it is more than a page to read. */
-const LINKS: Record<string, MessageKey> = { form_8938: "steps.8938.form", fbar: "steps.fbar.site" };
+const LINKS: Record<string, MessageKey> = { form_8938: "steps.8938.form", fbar: "steps.fbar.site", fbar_look_again: "steps.fbar.site" };
 
 function OneStep({ words, sources, money, step }: Show & { step: Step }) {
   const { t } = words;
@@ -362,12 +362,13 @@ function More({ words, step }: { words: Words; step: Step }) {
         <>
           <p>{t("steps.fbar.what")}</p>
           {params.each === true && <p>{t("steps.fbar.each")}</p>}
+          {params.child === true && <p>{t("steps.fbar.child")}</p>}
           {params.amended === true && <p>{t("steps.fbar.amended", { year })}</p>}
           {lists.length === 0 && <p>{t("steps.fbar.no_list")}</p>}
           {lists.map(({ person, total, accounts }) => (
             <div key={person} className="space-y-1.5 print:break-inside-avoid">
               <p>{t(several ? "steps.fbar.list_of" : "steps.fbar.list", { person: words.person(person), year, total: formatMoney(total) })}</p>
-              <BulletList items={accounts.map(({ bank, country, amount }) => t("answer.pair", { name: t("steps.fbar.account", { bank, country: countryName(words.locale, country) }), value: formatMoney(amount) }))} />
+              <BulletList items={accounts.map(({ bank, country, amount, until }) => t("answer.pair", { name: t(until ? "steps.fbar.deposit" : "steps.fbar.account", { bank, country: countryName(words.locale, country), day: until ? words.day(until) : "" }), value: formatMoney(amount) }))} />
             </div>
           ))}
           <p>{t("steps.fbar.keep")}</p>

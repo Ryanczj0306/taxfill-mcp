@@ -63,6 +63,7 @@ const STATE_TAX = ["sched_a.5a", "sched_a_nr.1a"];
 /** The notes that are about one place, by its number on the forms of 2025 (`Facts.home`). All of them stand on the page of
  *  all forms too. */
 const NOTES_AT: Record<string, string[]> = {
+  schedule_b_added_with_cents: ["sched_b.2", "f1040.2b", "f1040nr.2b"],
   digital_assets_in_figures: ["f1040.digital_assets.yes", "f1040nr.digital_assets.yes"],
   green_card_without_steps: ["f8843.13.no", "sched_oi.c.no"],
   treaty_residence_differs: ["sched_oi.b"],
@@ -113,7 +114,7 @@ const NOTES_AT: Record<string, string[]> = {
 };
 
 /** Said beside the row of Schedule B that rests on the same account: they name the rate. */
-const OF_THE_ACCOUNT = new Set(["foreign_interest_counted", "foreign_interest_in_two_parts", "long_deposit_part"]);
+const OF_THE_ACCOUNT = new Set(["foreign_interest_counted", "foreign_interest_in_two_parts", "long_deposit_part", "deposit_taxed_at_the_end"]);
 const COST_OF_SHARES = new Set(["share_cost", "share_cost_adjustment"]);
 
 /** What is to be known about these places, or about a page of our own. */

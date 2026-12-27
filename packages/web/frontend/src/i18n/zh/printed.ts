@@ -29,6 +29,7 @@ const NAMES: Record<string, string> = {
   "Currency of the account": "账户的货币",
   "Interest credited in the year, before tax": "全年入账的税前利息",
   "Tax the bank took off": "银行扣下的税",
+  "Tax the bank took off in the year": "银行在这一年扣下的税",
   "Highest balance in the year": "全年最高余额",
   "Balance on December 31": "12 月 31 日的余额",
   "Amount paid in": "存入金额",

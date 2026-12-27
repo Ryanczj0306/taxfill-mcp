@@ -18,7 +18,7 @@ import { draftOf, draftsIn, dropDraft, keepDraft, newDraft, type FormDraft } fro
 import { formatDate, formatMoney, safeUrl } from "@/lib/format";
 import { printMoney } from "@/lib/money";
 import { hasStudent, isMarried, isWithoutWork } from "@/lib/interview";
-import { checklist, isAbroad, kindForYear, type Expected } from "@/lib/paper";
+import { checklist, INTEREST_ABROAD, isAbroad, kindForYear, type Expected } from "@/lib/paper";
 import { documentsPath, filedPath, questionsPath, Link, navigate, withBack, type Back } from "@/lib/router";
 import { saysNoPay } from "@/lib/return-questions";
 import { sentences } from "@/lib/text";
@@ -123,6 +123,7 @@ export function DocumentsPage({ id, doc, kind, back }: { id: string; doc?: strin
         loaded={document}
         notCovered={document !== undefined && list.not_covered.includes(document.id)}
         married={married}
+        year={year}
         onMade={(document) => {
           add(document);
           setMade(document.id);
@@ -388,6 +389,13 @@ function Checklist({
                     {have ? t("doc.need.have") : when(kind, can)}
                   </p>
                 </div>
+                {!have && !can && kind === "foreign account statement" && kinds.some((k) => k.kind === INTEREST_ABROAD) && (
+                  <Button asChild variant="outline">
+                    <Link to={to("new", INTEREST_ABROAD)} aria-label={t("doc.enter_label", { kind: kindName(t, INTEREST_ABROAD) })}>
+                      {t("doc.enter")}
+                    </Link>
+                  </Button>
+                )}
                 {!have && can && (
                   <div className="flex shrink-0 flex-wrap gap-2">
                     {kind === "W-2" && stubs && !entered && (
@@ -454,6 +462,7 @@ function Editor({
   loaded,
   notCovered,
   married,
+  year,
   onMade,
   reload,
   back,
@@ -465,6 +474,7 @@ function Editor({
   /** No return is worked out with it. Of a kind that is covered: with a scholarship that no treaty exempts. */
   notCovered: boolean;
   married: boolean;
+  year?: number;
   /** The list has it from then on, and its own address shows it. */
   onMade: (document: TaxDocument) => void;
   reload: () => Promise<void>;
@@ -589,6 +599,7 @@ function Editor({
           kind={kind}
           document={document}
           married={married}
+          year={year}
           draft={draft}
           onDraft={setDraft}
           unsaved={changed}

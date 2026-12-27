@@ -40,6 +40,7 @@ from taxfill_core.form_1040x import Form1040XResult
 from taxfill_core.form_1040x_nr import AmendNRResult
 from taxfill_core.knowledge import Citation
 from taxfill_core.line_boxes import federal_pack
+from taxfill_core.filing_steps import fbar_time
 from taxfill_core.packet import ON_PAPER, reason_given, spouse_died_in
 from taxfill_core.read_return import BLOCKING_CODES, COUNT_LINES, KEY_LINES, MAIN_FORMS, FiledReturn
 from taxfill_core.return_answers import FILING_STATUS, ReturnQuestion, ReturnQuestions
@@ -74,7 +75,7 @@ NEXT_CODES: dict[str, tuple[str, ...]] = {
     "ask_employer": (),             # Social Security and Medicare tax: held back without need, or not held back at all
     "fica_claim": (),               # the same amount from the IRS, once the employer was asked
     "ask_professional": (),         # what TaxFill does not work out for this person
-    "file_fbar": (),                # accounts abroad above $10,000: a duty of its own, so nothing pushes it off the list
+    "file_fbar": ("time",),         # accounts abroad above $10,000: a duty of its own, so nothing pushes it off the list
     "check_fbar": (),               # the same while nobody has said how much they held
     "keep_papers": (),              # nothing to do: always alone
 }
@@ -106,7 +107,7 @@ _MONEY = frozenset({
     "expected", "amount", "limit", "paid", "refund", "short_term", "long_term", "owed", "before", "after", "old", "full", "income",
     "exemption", "threshold", "over", "cut", "lowest", "standard", "itemized", "each", "on_return", "child_amount", "other_amount", "used",
     "bill", "state_tax", "wages", "state_wages", "added", "adjusted", "cost", "pay", "price", "printed", "room", "value", "worked",
-    "dollars", "taken_off", "at_most", "total", "highest", "year_end", "limit_year_end", "limit_any_day"})
+    "dollars", "taken_off", "at_most", "total", "highest", "year_end", "limit_year_end", "limit_any_day", "interest", "listed"})
 
 
 _OF_THE_LIST = frozenset({"birth_date", "has_ssn", "us_status", "relationship"})  # what the list of dependents asks itself
@@ -322,7 +323,7 @@ def _computed(done: ComputedReturn | None) -> dict[str, Any] | None:
         "outcome": {"kind": done.outcome.kind, "amount": money(done.outcome.amount)},
         "forms": {form: [{"line": name, "amount": money(line.amount), "source": _source(line.source)}
                          for name, line in lines.items()] for form, lines in done.forms.items()},
-        "notes": [_said(n) for n in done.notes if n.code not in ON_PAPER]}  # which the forms have
+        "notes": [_said(n) for n in done.notes if n.code not in ON_PAPER or n.code == "form_8938_due"]}  # the forms have the others
 
 
 def _diff(d: LineDiff) -> dict[str, Any]:
@@ -459,7 +460,7 @@ def _treaty_open(result: Checkup) -> list[str]:
 
 
 def _next(result: Checkup, record: FiledRecord, facts: CheckupFacts, draft: AmendmentDraft, summary: str,
-          lines_wait: bool) -> list[dict[str, Any]]:
+          lines_wait: bool, today: date | None = None) -> list[dict[str, Any]]:
     """What the person can do now: the first few of ``NEXT_CODES``. What an open question or line would still change is not
     offered yet, but for a payment while a treaty claim is open: something may be due either way. A schedule that was not
     entered shows where a difference starts and changes no amount, so it holds nothing back. ``draft`` says whether there can
@@ -524,7 +525,7 @@ def _next(result: Checkup, record: FiledRecord, facts: CheckupFacts, draft: Amen
                              or wrong and settled and bool(
                                  blocked.keys() & _NO_DRAFT or "treaty_claim_left_out" in blocked and not treaty)
                              or too_late or "first_year_choice_late" in unable),
-        "file_fbar": "fbar_due" in of_computed,
+        "file_fbar": "fbar_due" in of_computed and {"time": fbar_time(result.year, today or date.today())},
         "check_fbar": "fbar_not_decided" in of_computed,
     }
     out = [{"code": code, "params": _params(found if isinstance(found, dict) else {})}
@@ -536,7 +537,8 @@ def _next(result: Checkup, record: FiledRecord, facts: CheckupFacts, draft: Amen
     return rest[:MOST_STEPS - len(apart)] + apart or [{"code": alone, "params": {}}]
 
 
-def checkup(result: Checkup, record: FiledRecord, given: FiledReturn, facts: CheckupFacts, draft: AmendmentDraft) -> dict[str, Any]:
+def checkup(result: Checkup, record: FiledRecord, given: FiledReturn, facts: CheckupFacts, draft: AmendmentDraft,
+            today: date | None = None) -> dict[str, Any]:
     """``CheckupView``. ``given`` is what was compared: the return in ``record`` without the lines nobody confirmed."""
     if result.residency is None and (result.computed or result.line_diffs or result.totals.recomputed):
         raise RuntimeError("figures without a settled residency")  # ADR-0003; the engine gives none
@@ -550,7 +552,7 @@ def checkup(result: Checkup, record: FiledRecord, given: FiledReturn, facts: Che
     return {
         "year": result.year,
         "summary": {"income_tax": summary, "fica": _fica_summary(result)},
-        "next": _next(result, record, facts, draft, summary, bool(waiting or unread)),
+        "next": _next(result, record, facts, draft, summary, bool(waiting or unread), today),
         "checked": checked,
         "filed": None if saved is None else {"form": saved.form, "filing_status": saved.filing_status},
         "to_confirm": [{"form": f, "line": n} for f, n in waiting],

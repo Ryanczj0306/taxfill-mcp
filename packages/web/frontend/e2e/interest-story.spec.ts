@@ -42,6 +42,8 @@ for (const [language, words, locale] of LANGUAGES) {
       await main.locator('select[id$="currency"]').selectOption("CNY");
       await main.locator('input[id$="interest"]').fill("4,562.56");
       await main.locator('input[id$="highest_balance"]').fill("276,000");
+      // The dollars stand beside what is typed, so a slip of the decimal point shows at once.
+      for (const amount of ["$640", "$39,440"]) await expect(main).toContainText(t("doc.in_dollars", { amount }));
       await go.see("interest-entry");
       await page.getByRole("button", { name: t("doc.save") }).click();
       await expect(page.getByText(t("doc.saved.none"))).toBeVisible();
@@ -61,7 +63,7 @@ for (const [language, words, locale] of LANGUAGES) {
       await page.getByRole("button", { name: t("interview.next", { title: t("checkup.part.results") }) }).click();
       await expect(main).toContainText("$640"); // the reason: this bank
       await expect(main).toContainText("$132");
-      await expect(main).toContainText(t("next.file_fbar"));
+      await expect(main).toContainText(t("next.file_fbar.extended")); // August 3 is after April 15
       await go.see("interest-results");
 
       // Whether an earlier year has the same gap decides whether TaxFill makes a draft at all.

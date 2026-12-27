@@ -82,7 +82,7 @@ def test_a_bank_abroad_on_the_forms_and_the_report_beside_them(tmp_path):
     steps = steps_of(story)
     assert "form_8938" not in steps and "fbar" in steps["leave_out"]["what"]
     assert steps["fbar"]["accounts"] == [{"person": "taxpayer", "total": "39440.00", "accounts": [
-        {"bank": "Example Bank of Hangzhou", "country": "CN", "amount": "39440.00"}]}]
+        {"bank": "Example Bank of Hangzhou", "country": "CN", "amount": "39440.00", "until": None}]}]
     assert (steps["fbar"]["date"], steps["fbar"]["until"], steps["fbar"]["each"]) == ("2026-04-15", "2026-10-15", False)
 
 
@@ -92,6 +92,9 @@ def test_form_8938_has_to_be_added_before_the_file_is_one_to_send(tmp_path):
     story = banks_abroad(tmp_path, SAVINGS)
     story.answer_the_paper()
     view = story.check_all()
+    # The page of the figures names it too, long before the paper.
+    due = [n["params"] for n in story.get("calculation")["computed"]["notes"] if n["code"] == "form_8938_due"]
+    assert [(d["year_end"], d["highest"]) for d in due] == [("78938.00", "80051.00")]
     # Whoever does not say that the form will be added has a draft.
     assert story.export(view, acknowledged=[]).headers["X-TaxFill-Stamp"] == "by_hand_open"
     view, _ = read_back(story)

@@ -162,6 +162,8 @@ export type DocumentKind = {
   more_boxes: boolean;
   /** Of an entry about a bank abroad: the currencies there is a rate for. */
   currencies?: string[];
+  /** By year and currency, units for one dollar: for the income of the year, and for balances. */
+  rates?: Record<string, Record<string, [string, string]>>;
   boxes: BoxSpec[];
 };
 export type BoxValues = Record<string, string | boolean>;
@@ -288,7 +290,9 @@ export type ReturnQuestion = {
   variant?: string;
   /** The amount that the question compares with, or that it asks to look for. */
   amount?: string;
-  /** ISO days: the first and the last that a question about the time around a sale is about. */
+  /** What a deposit pays a year by its entry, as "2.54". */
+  percent?: string;
+  /** ISO days: the first and the last that a question about the time around a sale is about, or those of a deposit. */
   first?: string;
   last?: string;
   /** Of these days, what the papers show and the calculator counts already. */

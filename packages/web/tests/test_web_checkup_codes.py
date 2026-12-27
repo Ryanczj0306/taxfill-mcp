@@ -62,6 +62,7 @@ FROM_VARIABLES = {
     **dict.fromkeys(("wa_cares_deducted", "new_york_insurance_deducted"), ["amount", "boxes", "documents"]),
     "not_state_tax": ["amount", "boxes", "documents", "kinds"],
     **dict.fromkeys(("foreign_accounts_may_be_missing", "foreign_interest_looks_low", "foreign_interest_looks_high"), ["questions"]),
+    **dict.fromkeys(("form_8938_due", "form_8938_under_limits", "form_8938_year_end_missing"), ["limit_any_day", "limit_year_end"]),
     "treaty_not_claimed": ["questions"], "fbar_not_decided": ["questions"], "work_visa": ["statuses"],
     "payment_interest_unknown": ["amount"],  # those of the note about the same payment
     "days_in_a_row": ["days", "needed"], "days_to_year_end": ["days", "needed", "window"],
@@ -81,10 +82,10 @@ SAID_IN = {
 # The parameters that are neither an amount nor a word.
 NUMBERS = {"children", "count", "days", "limit_mb", "needed", "others", "page", "people", "percent", "rate", "shares", "sold", "usual", "window", "year"}
 WORDS = {
-    "accounts", "counted", "country", "currency", "foreign", "foreign_left", "not_counted", "provisional", "said", "since", "word",
+    "accounts", "average", "counted", "country", "currency", "foreign", "foreign_left", "not_counted", "provisional", "said", "since", "word",
     "about", "answered", "because", "box", "boxes", "by", "check", "counted_from", "date", "day", "document_id", "document_kind", "documents", "due", "extended", "filed", "filed_on", "first",
     "filing_status", "form", "forms", "half", "income_code", "item", "items", "kind", "kinds", "last", "last_day", "line", "lines", "names", "op", "other", "owner", "pages",
-    "paid_on", "pay_days", "periods", "person", "persons", "places", "question", "questions", "reasons", "relation", "residency", "seems", "statuses", "until", "w2_code", "why"}
+    "paid_on", "pay_days", "periods", "person", "persons", "places", "question", "questions", "reasons", "relation", "residency", "seems", "statuses", "time", "until", "w2_code", "why"}
 
 
 def _constants(node: ast.AST | None) -> set[str]:

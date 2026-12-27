@@ -3,7 +3,7 @@ sent without it. All data is invented."""
 from __future__ import annotations
 
 from checkup_client import SENT as HISTORY
-from checkup_client import Checkup
+from checkup_client import WRITE, Checkup
 
 BANK = {"country": "CN", "currency": "CNY", "interest": "4562.56", "highest_balance": "276000"}
 KIND = "Foreign bank interest"
@@ -25,7 +25,8 @@ def test_the_entry_has_its_own_boxes_and_refuses_what_it_cannot_use(tmp_path):
     story = started(tmp_path)
     kinds = {k["kind"]: k for k in story.client.get("/api/document-kinds").json()}
     assert kinds[KIND]["covered"] and kinds["Foreign bank deposit"]["covered"] and "CNY" in kinds[KIND]["currencies"]
-    assert "currencies" not in kinds["1099-INT"]
+    assert "currencies" not in kinds["1099-INT"] and "rates" not in kinds["1099-INT"]
+    assert kinds[KIND]["rates"]["2025"]["CNY"] == ["7.129", "6.998"]  # for the dollars beside what is typed
     for boxes, code in (({"currency": "ZZZ"}, "currency_not_offered"), ({"country": "US"}, "country_not_readable"),
                         ({"highest_balance": "123456789"}, "amount_needs_commas")):
         sent = story.send("POST", "documents", {"kind": KIND, "owner": "taxpayer", "payer": "Example Bank", "boxes": {**BANK, **boxes}})
@@ -76,3 +77,37 @@ def test_in_a_year_of_two_parts_the_days_of_the_credits_decide(tmp_path):
     saved = story.answer("interest_credits", days, person=entry).json()
     assert next(q for q in saved["questions"] if q["id"] == "interest_credits")["value"] == [
         {"day": "2025-03-18", "amount": "12450.00"}, {"day": "2025-12-18", "amount": "12600.00"}]
+
+
+DEPOSIT = {"country": "CN", "currency": "CNY", "deposit_amount": "60000", "first_day": "2025-06-18", "last_day": "2028-06-18", "interest_at_end": "4680"}
+
+
+def test_a_long_deposit_that_shows_no_interest_yet(tmp_path):
+    """The person types 0, because the app shows none. The answer about what is in the account brings the entry that is missing."""
+    story = started(tmp_path, kind="new")
+    account = story.document({**BANK, "interest": "0", "highest_balance": "60000"}, kind=KIND, payer="Example Bank")["id"]
+    page = story.settle(**{**SAID, "foreign_account_products": "long_deposit"})
+    assert "long_deposit_not_entered" in [p["code"] for p in page["problems"]]
+    story.document(DEPOSIT, kind="Foreign bank deposit", payer="Example Bank")
+    page = story.settle(deposit_ended_early=False, foreign_interest_left_out=False, deposit_in_balance=None, foreign_accounts_all_entered=True)
+    # 60,000 yuan are 8,574 dollars. In both entries they would be over the $10,000 of the FBAR.
+    assert (account, "deposit_in_balance") in [(q["person"], q["id"]) for q in page["questions"]]
+
+
+def test_what_was_said_of_all_accounts_is_asked_again_with_another_entry(tmp_path):
+    story = started(tmp_path, kind="new")
+    story.document(BANK, kind=KIND, payer="Example Bank")
+
+    def state():
+        page = story.settle(foreign_accounts_all_entered=None, foreign_interest_left_out=None)
+        return {q["id"]: q["state"] for q in page["questions"]}
+
+    story.settle(foreign_account_products="bank_interest", foreign_accounts_all_entered=False, foreign_interest_left_out=False)
+    assert (state()["foreign_accounts_all_entered"], state()["foreign_interest_left_out"]) == ("answered", "answered")
+    second = story.document({**BANK, "interest": "300"}, kind=KIND, payer="Another Bank")["id"]
+    assert state()["foreign_accounts_all_entered"] == "open"
+    story.settle(foreign_accounts_all_entered=True)
+    assert state()["foreign_accounts_all_entered"] == "answered"
+    # Without an entry, a yes from before says nothing any more.
+    assert story.client.delete(f"{story.url}/documents/{second}", headers=WRITE).status_code == 204
+    assert state()["foreign_accounts_all_entered"] == "open"

@@ -2,6 +2,7 @@ import { act, fireEvent, render, screen, waitFor, within } from "@testing-librar
 import userEvent from "@testing-library/user-event";
 import { beforeEach, expect, test, vi } from "vitest";
 import { App } from "../src/app";
+import { translate } from "../src/i18n";
 import { en } from "../src/i18n/en";
 import { EXCEPTIONS } from "../src/components/interview/presence-editor";
 import { zh } from "../src/i18n/zh";
@@ -311,11 +312,34 @@ test("interest from a bank abroad is typed in its own currency, with a country o
   for (const name of ["United States", "Puerto Rico"]) expect(within(country).queryByRole("option", { name })).toBeNull();
   await userEvent.selectOptions(country, "CN");
   await userEvent.selectOptions(screen.getByRole("combobox", { name: /Currency/ }), "CNY");
-  await userEvent.type(screen.getByRole("textbox", { name: /Interest credited/ }), "271.45");
+  // 100,000 yuan are 14,027 dollars of interest, but 14,290 dollars of a balance.
+  const interest = screen.getByRole("textbox", { name: /Interest credited/ });
+  await userEvent.type(interest, "100000");
+  await userEvent.type(screen.getByRole("textbox", { name: /Highest balance/ }), "100,000");
+  expect(interest).toHaveAccessibleDescription(/14,027/);
+  expect(form).toHaveTextContent(translate("en", "doc.in_dollars", { amount: "$14,290" }));
+  expect(form).toHaveTextContent(translate("en", "doc.limit_in_currency", { currency: "CNY", single: "349,900", joint: "699,800" }));
+  await userEvent.clear(interest);
+  await userEvent.type(interest, "271.45");
   await userEvent.click(screen.getByRole("button", { name: en["doc.save"] }));
   await waitFor(() => expect(sent).toHaveLength(1));
   expect(sent[0]!.body).toMatchObject({ kind: "Foreign bank interest", payer: "Example Bank", boxes: { country: "CN", currency: "CNY", interest: "271.45" } });
   await waitFor(() => expect(screen.getByRole("combobox", { name: /Country or region/ })).toHaveValue("CN"));
+});
+
+test("the row about statements of accounts abroad leads to an entry, and is settled with one", async () => {
+  const kind = "foreign account statement";
+  const handle = fake.handle.bind(fake);
+  fake.handle = (method, rest, body) => {
+    const reply = handle(method, rest, body);
+    return reply && method === "GET" && rest === "/documents" ? { ...reply, body: { ...(reply.body as DocumentList), required: [{ kind, status: "missing" }] } } : reply;
+  };
+  await open("/returns/r_1/documents");
+  const name = en["doc.enter_label"].replace("{kind}", en["kindname.Foreign bank interest"]);
+  expect(await screen.findByRole("link", { name })).toHaveAttribute("href", expect.stringContaining("/documents/new/Foreign%20bank%20interest"));
+  const entry = { ...studentReturn().documents[0]!, kind: "Foreign bank interest" };
+  const rows = checklist({ documents: [entry], required: [{ kind, status: "missing" }], replaced: [], not_covered: [] });
+  expect(rows).toContainEqual({ kind, status: "have" });
 });
 
 test("a pay stub that the W-2 has taken the place of says so in the list", async () => {

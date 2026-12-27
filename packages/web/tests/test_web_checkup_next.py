@@ -45,7 +45,7 @@ def lines(**changed) -> dict:
 
 def result_of(*, filed=lines(), history=(), problems=(), notes=(), form="same_form", conditions=(), met_on=None, unable=(),
               totals=(), said=None, reasons=(), findings=(), claim_over=False, facts=(), unknown=None, draft=("line_not_given",),
-              connection=(), treaty=None) -> dict:
+              connection=(), treaty=None, today=date(2026, 8, 3)) -> dict:
     """The view of a return that agrees in everything, but for what is given. ``reasons``: why line 8 differs. ``draft`` is
     what the draft misses. ``treaty``: the outcome with a claim, and whether the return fits then."""
     record = FiledRecord(revision="", history=History(**dict(history)), filed=None if filed is None else read_filed(
@@ -70,7 +70,7 @@ def result_of(*, filed=lines(), history=(), problems=(), notes=(), form="same_fo
         year=2025, form="1040", filing_status="single", residency=Residency(status="resident"), unknown=unknown))
     params = {"extension_payment_differs": {"on_return": 0, "expected": 909}}
     return view.checkup(result, record, as_filed(record.filed, 2025), known, AmendmentDraft(missing=[Unable(
-        code=code, params={"form": "f1040", "line": "2b"} if code.startswith("line_") else params.get(code, {})) for code in draft]))
+        code=code, params={"form": "f1040", "line": "2b"} if code.startswith("line_") else params.get(code, {})) for code in draft]), today)
 
 
 def steps(**given) -> list[tuple]:
@@ -237,10 +237,12 @@ def test_accounts_abroad():
     """Instructions for Schedule B (2025), p. 3, line 7a: above $10,000 a report of its own, "Do not attach". So three
     other steps leave room for it."""
     due, open_ = Note(code="fbar_due"), Note(code="fbar_not_decided", params={"questions": ["taxpayer.foreign_accounts_over_10000"]})
-    assert (steps(notes=[due]), steps(notes=[open_])) == ([("file_fbar",)], [("check_fbar",)])
+    assert (steps(notes=[due]), steps(notes=[open_])) == ([("file_fbar", "extended")], [("check_fbar",)])
     busy = {"unable": ["form_not_given", "refund_received_unknown"], "totals": owed(765)}
     assert steps(**busy) == [("confirm_lines",), ("add_history",), ("check_entries",), ("read_draft",)]
-    assert steps(**busy, notes=[due]) == [("confirm_lines",), ("add_history",), ("check_entries",), ("file_fbar",)]
+    assert steps(**busy, notes=[due]) == [("confirm_lines",), ("add_history",), ("check_entries",), ("file_fbar", "extended")]
+    for on, time in ((date(2026, 4, 15), "open"), (date(2026, 10, 15), "extended"), (date(2026, 10, 16), "late")):
+        assert steps(notes=[due], today=on) == [("file_fbar", time)]
 
 
 def test_the_day_that_the_first_year_choice_waits_for():

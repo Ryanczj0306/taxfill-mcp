@@ -38,6 +38,7 @@ export function sayQuestion(t: T, words: Words, q: ReturnQuestion) {
     ...(q.documents[1] !== undefined && { other: words.paper(q.documents[1]) }),
     ...(q.first !== undefined && { first: words.day(q.first) }),
     ...(q.last !== undefined && { last: words.day(q.last) }),
+    ...(q.percent !== undefined && { percent: q.percent }),
     ...(q.amount !== undefined && { limit: formatMoney(q.amount) }),
   };
   // Some things are asked otherwise while the year is running, and some rules are others from 2026 on.

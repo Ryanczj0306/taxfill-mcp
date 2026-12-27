@@ -8,6 +8,7 @@ import { printedName } from "@/i18n/zh/printed";
 import { ApiError, type BoxSpec, type DocumentInput, type DocumentKind, type Note, type Owner, type TaxDocument } from "@/lib/api";
 import { readDay } from "@/lib/days";
 import type { FormDraft } from "@/lib/document-drafts";
+import { formatCount, formatMoney } from "@/lib/format";
 import { printMoney, readMoney } from "@/lib/money";
 import { boxNumber, isAbroad, isCodeAmount, isDayBox, layout, payerBox, splitCodeAmount, splitLabel } from "@/lib/paper";
 import { COUNTRIES, countryName, IN_THE_US } from "@/lib/places";
@@ -122,6 +123,7 @@ export function DocumentForm({
   kind,
   document,
   married,
+  year,
   draft,
   onDraft,
   unsaved,
@@ -131,6 +133,7 @@ export function DocumentForm({
   kind: DocumentKind;
   document?: TaxDocument;
   married: boolean;
+  year?: number;
   draft: FormDraft;
   onDraft: (draft: FormDraft) => void;
   /** Something here differs from what is saved. */
@@ -283,6 +286,8 @@ export function DocumentForm({
                 key={box.key}
                 kind={kind.kind}
                 currencies={kind.currencies}
+                rate={kind.rates?.[String(year)]?.[String(draft.boxes.currency ?? "")]}
+                currency={String(draft.boxes.currency ?? "")}
                 box={box}
                 value={draft.boxes[box.key]}
                 onChange={(value) => setBox(box.key, value)}
@@ -351,6 +356,8 @@ function CheckNote({ check, day = false }: { check: TaxDocument["checks"][number
 function Box({
   kind,
   currencies = [],
+  rate,
+  currency = "",
   box,
   value,
   onChange,
@@ -361,6 +368,9 @@ function Box({
 }: {
   kind: string;
   currencies?: string[];
+  /** Of an entry about a bank abroad: the two rates of its currency in the year, and the currency. */
+  rate?: [string, string];
+  currency?: string;
   box: BoxSpec;
   value: string | boolean | undefined;
   onChange: (value: string | boolean) => void;
@@ -411,6 +421,8 @@ function Box({
       {hint !== "doc.box" && (
         <p id={`${id}-hint`} className="mt-1.5 text-fine text-muted">
           {t(hint)}
+          {rate && currency !== "USD" && box.key === "balance_december_31" &&
+            ` ${t("doc.limit_in_currency", { currency, single: inCurrency(50_000, rate[1]), joint: inCurrency(100_000, rate[1]) })}`}
         </p>
       )}
       <Problem id={`${id}-problem`}>{problem}</Problem>
@@ -443,7 +455,8 @@ function Box({
       </div>
     );
   const text = typeof value === "string" ? value : "";
-  const shared = { id, "aria-describedby": described, "aria-invalid": problem ? (true as const) : undefined, onBlur };
+  const dollars = rate && currency !== "USD" && box.type === "money" ? inDollars(text, rate[OF_THE_YEAR.has(box.key) ? 0 : 1]) : undefined;
+  const shared = { id, "aria-describedby": [described, dollars && `${id}-dollars`].filter(Boolean).join(" ") || undefined, "aria-invalid": problem ? (true as const) : undefined, onBlur };
   return (
     <div className="flex min-w-0 flex-col p-4">
       <label htmlFor={id} className="mb-2 block text-small">
@@ -453,7 +466,10 @@ function Box({
         {isCodeAmount(kind, box.key) ? (
           <CodeAmount id={id} shared={shared} text={text} onChange={onChange} name={`${number ?? ""} ${main}`} />
         ) : box.type === "money" ? (
-          <MoneyInput {...shared} dollars={!isAbroad(kind)} value={text} onValue={onChange} />
+          <>
+            <MoneyInput {...shared} dollars={!isAbroad(kind)} value={text} onValue={onChange} />
+            {dollars && <p id={`${id}-dollars`} className="mt-1.5 text-small tabular-nums">{t("doc.in_dollars", { amount: dollars })}</p>}
+          </>
         ) : isAbroad(kind) && box.key === "country" ? (
           <CountrySelect
             {...shared}
@@ -491,6 +507,15 @@ function Box({
     </div>
   );
 }
+
+/** Income goes by the average rate of the year, a balance by the last one. */
+const OF_THE_YEAR = new Set(["interest", "interest_at_end", "tax_withheld"]);
+/** To see a slip of the decimal point. The calculator works the figures out by itself, to the cent. */
+function inDollars(typed: string, rate: string): string | undefined {
+  const amount = Number(readMoney(typed) || "0") / Number(rate);
+  return amount > 0 ? formatMoney(amount < 100 ? amount.toFixed(2) : String(Math.round(amount))) : undefined;
+}
+const inCurrency = (dollars: number, rate: string) => formatCount(String(Math.floor(dollars * Number(rate))));
 
 function CodeAmount({
   shared,

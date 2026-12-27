@@ -5,7 +5,8 @@ import { statusName } from "@/lib/describe";
 import { printMoney } from "@/lib/money";
 import { formatCount, formatDate, formatMoney } from "@/lib/format";
 import { isMain, lineNumber } from "@/lib/filed";
-import { isAbroad } from "@/lib/paper";
+import { DEPOSIT_ABROAD, isAbroad } from "@/lib/paper";
+import { readDay } from "@/lib/days";
 import { type Back, checkupPath, documentsPath, filedPath, identityPath, linesPath, questionsPath, withBack } from "@/lib/router";
 import { countryName } from "@/lib/places";
 import type { Because } from "@/lib/forms";
@@ -23,7 +24,7 @@ const DATES = new Set(["last_day", "counted_from", "test_met_on", "paid_on", "fi
 const MONEY = new Set(["amount", "limit", "short_term", "long_term", "expected", "amount_limit", "exemption", "refund", "paid", "owed",
   "before", "after", "old", "full", "threshold", "over", "cut", "lowest", "standard", "itemized", "each", "on_return", "child_amount",
   "other_amount", "used", "education_credit", "bill", "state_tax", "wages", "state_wages", "added", "adjusted", "cost", "pay", "price", "printed", "room", "value", "worked",
-  "dollars", "taken_off", "at_most", "total", "highest", "year_end", "limit_year_end", "limit_any_day"]);
+  "dollars", "taken_off", "at_most", "total", "highest", "year_end", "limit_year_end", "limit_any_day", "interest", "listed"]);
 /** What a bank abroad added on one day, and what one account counts for a report. */
 type Credit = { day: string; amount: string };
 type Held = { document_id: string; amount: string | number };
@@ -73,12 +74,19 @@ export function makeWords(t: T, locale: string, { id, year, documents, interview
     const kind = /\d/.test(found.kind) ? found.kind : t(keyOr(`kindname.${found.kind}`, "kindname.other"));
     const sale = join(whichSale(found, documents).map(([part, value]) =>
       part === "what" ? value : part === "price" ? t("results.sale.price", { price: money(value) }) : t(`results.sale.${part}`, { date: day(value) })));
+    const ends = depositEnd(found);
+    if (ends) return t("results.paper", { kind, payer: ends });
     if (sale) return found.payer ? t("results.paper.sale", { kind, payer: found.payer, sale }) : t("results.paper.sale_alone", { kind, sale });
     return found.payer ? t("results.paper", { kind, payer: found.payer }) : kind;
   };
+  /** One bank can hold several deposits: their last days tell them apart. */
+  const depositEnd = ({ kind, payer, boxes }: Paper) =>
+    kind === DEPOSIT_ABROAD && payer && readDay(String(boxes?.last_day ?? "")) ? t("bank.deposit", { bank: payer, day: day(readDay(String(boxes!.last_day))) }) : undefined;
   /** In a note about interest abroad the name of the bank is enough. */
   const bank = (doc: unknown): string => {
     const found = documents.find((d) => d.id === doc);
+    const ends = found && depositEnd(found);
+    if (ends) return ends;
     return found && isAbroad(found.kind) && found.payer ? found.payer : paper(doc);
   };
   /** Who sent it, for a sentence about them. */
@@ -303,6 +311,8 @@ export function makeWords(t: T, locale: string, { id, year, documents, interview
       case "counted":
       case "not_counted":
         return several((value as Credit[]).map((credit) => t("credits.credit", { day: day(credit.day), amount: printMoney(credit.amount) })));
+      case "average":
+        return t(keyOr(`rate.${String(value)}`, "rate.irs"), { rate: String(all.rate) });
       case "foreign":
       case "foreign_left":
         return printMoney(String(value));
@@ -355,6 +365,9 @@ export function makeWords(t: T, locale: string, { id, year, documents, interview
       : note.code === "foreign_bank_tax_not_credited" && note.params.at_most === null ? "no_limit"
       : note.code === "foreign_interest_in_two_parts" && list(note.params.counted).length === 0 ? "none"
       : note.code === "foreign_interest_in_two_parts" && list(note.params.not_counted).length === 0 ? "all"
+      : note.code === "item_not_covered" && note.params.item === "interest_or_dividends" ? "interest_or_dividends"
+      : ["fbar_not_due", "form_8938_under_limits"].includes(note.code) && note.params.provisional === true ? "provisional"
+      : note.code === "file_fbar" && note.params.time !== "open" ? String(note.params.time)
       : note.code === "form_8938_due" && note.params.year_end === null ? "open"
       : note.params.paystub ? "paystub"
       : note.code === "joint_return_not_open" && list(note.params.reasons).length === 0 ? "declined" : undefined;
@@ -438,7 +451,7 @@ export function makeWords(t: T, locale: string, { id, year, documents, interview
   const problemLink = ({ code, params }: Pick<Problem, "code" | "params">) => {
     if (code.startsWith("residency")) return link("identity");
     if (code === "joint_statement_unknown") return link("history");
-    if (["foreign_interest_not_entered", "foreign_accounts_may_be_missing"].includes(code)) return link("documents");
+    if (["foreign_interest_not_entered", "foreign_accounts_may_be_missing", "long_deposit_not_entered"].includes(code)) return link("documents");
     if (code === "item_not_covered") {
       // It may have been ticked by mistake. The question goes by its own words here: its name says little about a list.
       const at = listOf(params.item);

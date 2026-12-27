@@ -921,8 +921,9 @@ export const returnCheck = {
     "Compare your payments with your account on irs.gov. By your entries, you paid {amount} more than your return asks for.",
   "next.check_repayment":
     "Look again at what your employer paid back. By your entries, it is more Social Security and Medicare tax than was withheld.",
-  "next.file_fbar":
-    "File the FBAR (FinCEN Form 114) online, apart from the return: your accounts outside the US came to more than $10,000. It is due on April 15 after the year; whoever misses that has until October 15 without asking. Part III of Schedule B belongs to the return too.",
+  "next.file_fbar": "File the FBAR (FinCEN Form 114) online, apart from the return: your accounts outside the US came to more than $10,000. It is due on April 15 after the year. Part III of Schedule B belongs to the return too.",
+  "next.file_fbar.extended": "File the FBAR (FinCEN Form 114) online, apart from the return: your accounts outside the US came to more than $10,000. April 15 has passed, and you have until October 15 without asking for it. Part III of Schedule B belongs to the return too.",
+  "next.file_fbar.late": "Your accounts outside the US came to more than $10,000, so an FBAR (FinCEN Form 114) was due, and its last day, October 15 after the year, has passed. If you have not sent it, send it online as soon as you can and choose on the form why it is late. If the IRS or FinCEN has written to you about it, talk to a tax professional first. Part III of Schedule B belongs to the return too.",
   "next.check_fbar":
     "Find out whether your accounts outside the US came to more than $10,000 together at any time in the year. If they did, the FBAR (FinCEN Form 114) is due online, apart from the return.",
   "next.keep_papers": "Nothing to do now. Keep your W-2 and a copy of the return for at least three years.",

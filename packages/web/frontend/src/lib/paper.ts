@@ -78,7 +78,7 @@ const LAYOUTS: Record<string, string[][]> = {
     ["18", "19", "20"],
   ],
   "Foreign bank interest": [["country", "currency"], ["interest", "tax_withheld"], ["highest_balance", "balance_december_31"]],
-  "Foreign bank deposit": [["country", "currency"], ["deposit_amount", "interest_at_end"], ["first_day", "last_day"]],
+  "Foreign bank deposit": [["country", "currency"], ["deposit_amount", "interest_at_end"], ["first_day", "last_day"], ["tax_withheld"]],
   "1042-S": [["1", "2"], ["3a", "3b"], ["4a", "7a"], ["10"]],
   "1099-INT": [["1", "2"], ["3", "4"], ["8"]],
   "1099-DIV": [["1a", "1b"], ["2a", "3"], ["4", "5"], ["7", "12"]],
@@ -128,9 +128,10 @@ export function checklist({ documents, required }: DocumentList, { student = fal
     kind,
     status: documents.some((d) => d.kind === kind) ? ("have" as const) : ("missing" as const),
   }));
+  const abroad = documents.some((d) => isAbroad(d.kind));
   const rows = [
     ...first,
-    ...required.filter((r) => !first.some(({ kind }) => kind === r.kind) && r.status !== "not_applicable" && !(idle && r.kind === "W-2" && r.status === "missing")),
+    ...required.map((r) => (abroad && r.kind === "foreign account statement" && r.status === "missing" ? { ...r, status: "have" as const } : r)).filter((r) => !first.some(({ kind }) => kind === r.kind) && r.status !== "not_applicable" && !(idle && r.kind === "W-2" && r.status === "missing")),
   ];
   return [...new Map(rows.map((r) => [r.kind + r.status, r])).values()];
 }
@@ -139,6 +140,8 @@ export function checklist({ documents, required }: DocumentList, { student = fal
 export const isDayBox = (kind: string, key: string) => DAYS[kind]?.includes(key) ?? false;
 const DAYS: Record<string, string[]> = { paystub: ["pay_date", "period_start", "period_end"], "Foreign bank deposit": ["first_day", "last_day"] };
 /** An entry about a bank abroad. Its amounts are in the currency of the account. */
+export const INTEREST_ABROAD = "Foreign bank interest";
+export const DEPOSIT_ABROAD = "Foreign bank deposit";
 export const isAbroad = (kind: string) => kind.startsWith("Foreign bank ");
 /** W-2 box 12 is one text for the engine, "D 5000.00", and two spaces on the paper. */
 export const isCodeAmount = (kind: string, key: string) => kind === "W-2" && /^12[a-d]$/.test(key);
