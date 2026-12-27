@@ -712,6 +712,10 @@ person checks, signs and files.
   - The cost is what was paid and what was taxed as pay, from Forms 3921 and 3922, box 14 of the W-2 and the broker's extra pages.
     A question comes only where no paper settles it. An answer that a paper contradicts is not used, and the app says so.
   - The sale stands on Form 8949 with its codes (B, W, T, M), or on Schedule NEC with the cost as it should be.
+  - A page for the IRS goes with the return and explains the cost sale by sale: what was paid, what was taxed as pay and where, and
+    why less of a loss is disallowed than the broker shows. In core: `share_pages.py`.
+  - Where the broker gives one total for many lots, the forms, the export and the steps say that a list of every sale has to be
+    attached. The person adds it: TaxFill knows only the totals.
   - Pay from an ESPP or an incentive option that is on no W-2 goes on Schedule 1, line 8k.
   - A loss does not count for as many shares as came in the 61 days around the sale. It moves into the cost of the new shares.
   - The check of a sent return finds the printed cost, or a 0, that was taken over, and the draft of the amended one explains it.

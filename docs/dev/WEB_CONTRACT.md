@@ -34,9 +34,10 @@ packages/web/frontend/e2e/             Playwright, every spec in Chromium and in
                                        itself: real, filed-real (a checkup typed in, a PDF read), checkup-draft-real,
                                        story.spec.ts (a return from the first question on, server killed twice),
                                        checkup-story.spec.ts (two whole checkups in zh and en, one with the server killed
-                                       on the way, one from a PDF) and forms-story.spec.ts (seven people from the home
-                                       card to the paper, in zh on a phone and in en on a desk). The figures of the
-                                       stories are worked out by hand in the files. steps.ts: what a person does, shared
+                                       on the way, one from a PDF), forms-story.spec.ts (eight people from the home
+                                       card to the paper, in zh on a phone and in en on a desk) and shares-story.spec.ts
+                                       (a cost of 0 on a return that was sent, up to Form 1040-X). The figures of the
+                                       stories are worked out by hand in the files. steps.ts and person.ts: what a person does, shared
                                        by the stories; look.ts: one page fits its window, and axe finds nothing
 packages/web/tests/                    pytest
 ```
@@ -698,6 +699,17 @@ Rules
   `share_pay_may_be_on_w2 {document_id, amount}`, `share_loss_rests_on_answer` and `share_pay_rests_on_answer`
   `{document_id, amount, first, last}`, `wash_sale_keep {document_id, amount, shares, days}`,
   `wash_sale_smaller_than_box_1g {document_id, amount, printed}`. Steps: `share_cost`, `share_cost_adjustment`, `share_pay`.
+- **Those shares on the paper** (`share_pages.py`). Column (e) is the broker's cost with code B and the difference in (g) where the
+  IRS has it (box 12 of Form 1099-B), else the cost worked out here, B and 0; code W adds the loss that does not count.
+  - `statement.share_cost`, one page of our own, last of all: each sale that stands on a row of Form 8949 or on Schedule NEC line 16,
+    with its place, plan, what was paid, what was taxed as pay and where that stands, an earlier wash sale, the cost, box 1e, and why a
+    wash sale is smaller than box 1g (Instructions for Form 8949, pp. 6 and 10). Of a couple the sales are under the name of each.
+    What was paid and taxed is one amount where no paper tells them apart. A sale that is only in the sums of Schedule D line 1a or 8a has none.
+  - `by_hand.list_of_lots {forms, boxes}`, needed: the person adds the list behind each row with code M, one for each letter, or behind
+    a row of Schedule NEC (`boxes` empty). TaxFill has only the totals. Column (a) refers to it, (b) and (c) are empty.
+  - Step `efile_lots {url}`, not needed: who files electronically with the totals of Form 8949 mails the lists with Form 8453.
+  - An amended return whose only reason is this cost or this pay asks no `change_reason`: the draft of Part II says it, with the page.
+    The Form W-2 that holds the pay in a changed cost is among the papers to attach.
 - **People on the list** (`compute/people.py`): each is a qualifying child, a qualifying relative or no dependent, by the tests of
   the Instructions for Form 1040 (2025), pp. 17-21. The tests are asked one by one, and only of those whom they can concern. Who
   fails one is left out with the note `not_a_dependent {person, question}`; the rows of the form number the rest, so row 1 of
