@@ -26,6 +26,7 @@ The app says so and gives the reason. Nothing of it is guessed.
   partnerships and trusts, money put into a traditional IRA or an HSA, and insurance from the Marketplace.
 - Alternative minimum tax, a child's investment income (Form 8615), community property, and Forms 1116 and 2555.
 - State returns.
+- **A sale of shares in a split year.** Forms such as 1099-B, 1099-G, 1098-E and 1042-S are worked out only in a year with one residency.
 - **Accounts abroad:** funds, wealth management products, shares and insurance. A deposit with a payment every month for more than a year, a long
   deposit that ended early, and one that began before the person was a tax resident.
 - **Shares from an employer:** incentive option shares kept past the end of the year, pay for work abroad, shares replaced in an IRA, a total

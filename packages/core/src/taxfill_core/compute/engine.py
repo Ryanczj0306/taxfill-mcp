@@ -22,7 +22,7 @@ from taxfill_core.discovery import load_form_pack
 from taxfill_core.knowledge import Citation, KnowledgePack, load_knowledge
 
 __all__ = ["YEARS", "ANY_BOX", "Check", "Scope", "all_questions", "block", "checked", "compute_return", "law", "money",
-           "scopes", "source"]
+           "scopes", "source", "worked_kinds"]
 
 YEARS = (*RETURN_YEARS, *ESTIMATE_YEARS)
 ANY_BOX: frozenset[str] | None = None  # every box of the kind may be filled
@@ -128,6 +128,12 @@ def scopes() -> tuple[Scope, ...]:
 
 
 @functools.cache
+def worked_kinds() -> frozenset[str]:
+    """The kinds of documents that some scope works with."""
+    return frozenset(kind for scope in scopes() for kind in scope.documents)
+
+
+@functools.cache
 def all_questions() -> dict[str, Question]:
     out = {q.id: q for q in QUESTIONS}
     for scope in scopes():
@@ -150,7 +156,8 @@ def _coverage(scope: Scope, check: Check) -> None:
     """Every document kind, every filled box and every answer that says something: used by the scope, or a refusal."""
     for document in check.facts.documents:
         if document.kind not in scope.documents:
-            check.refuse("document_kind_not_covered", document_id=document.id, document_kind=document.kind)
+            split = check.facts.residency.status == "dual_status" and document.kind in worked_kinds()
+            check.refuse("document_kind_not_covered", document_id=document.id, document_kind=document.kind, **({"split_year": True} if split else {}))
             continue
         allowed = scope.documents[document.kind]
         if allowed is not None:

@@ -541,6 +541,8 @@ export const returnCheck = {
     "{document_id} was not compared with the return. TaxFill has no rule for Form {document_kind} here.",
   "unable.document_kind_not_compared.named":
     "{document_id} was not compared with the return. TaxFill has no rule for “{document_kind}” here.",
+  "unable.document_kind_not_compared.waits":
+    "{document_id} was not compared with the return, because TaxFill could not work out the return again yet.",
   "unable.income_code_not_compared":
     "{document_id} was not compared, because of its income code {income_code}. Look for it on the return yourself.",
   "unable.statutory_wages_not_compared":

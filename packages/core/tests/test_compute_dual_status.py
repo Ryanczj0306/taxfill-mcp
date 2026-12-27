@@ -18,7 +18,7 @@ from taxfill_core.compute import nonresident
 from taxfill_core.compute.deductions import tentative_minimum_tax
 from taxfill_core.compute.engine import law
 from taxfill_core.compute.scopes.dual_status_wages import QUESTIONS
-from taxfill_core.compute_return import FactDocument, Residency, ReturnFacts, compute_return
+from taxfill_core.compute_return import FactDocument, OutOfScope, Residency, ReturnFacts, compute_return
 
 ANSWERS = {
     "birth_date": date(1998, 3, 1), "other_items": [], "marketplace_insurance": False, "foreign_accounts": False,
@@ -312,6 +312,14 @@ def test_schedule_b_of_the_resident_part():
 ])
 def test_what_refuses(document, said, code):
     assert code in codes(facts(PAID, document, **{**ORDINARY, **said}))
+
+
+def test_a_sale_is_refused_because_of_the_two_residencies():
+    """Form 1099-B is worked out in a year with one residency. Form 1099-R is not worked out in any."""
+    for kind, why in (("1099-B", {"split_year": True}), ("1099-R", {})):
+        with pytest.raises(OutOfScope) as stop:
+            compute_return(facts(PAID, FactDocument(id="s", kind=kind, boxes={"1d": "10"}), **ORDINARY))
+        assert [p.params for p in stop.value.problems if p.code == "document_kind_not_covered"] == [{"document_id": "s", "document_kind": kind, **why}]
 
 
 def test_the_tax_on_investment_income_covers_the_resident_part_only():

@@ -39,7 +39,7 @@ from pydantic import BaseModel, ConfigDict, Field
 from taxfill_core import calc, filed_interest, foreign_papers
 from taxfill_core.calc import fica_principal_status, irs_round
 from taxfill_core.compute import foreign_interest, joint_choice, nonresident, residence
-from taxfill_core.compute.engine import compute_return, law, money
+from taxfill_core.compute.engine import compute_return, law, money, worked_kinds
 from taxfill_core.compute.facts import CHOICE, facts_from_workspace, whole_accounts, without_choice
 from taxfill_core.compute.household import why_married
 from taxfill_core.compute.investments import PAYERS
@@ -341,7 +341,7 @@ UNABLE_CODES = frozenset({
     "form_not_recomputed",              # params: form; filed, and not in the recomputation
     "several_copies",                   # params: form
     "documents_incomplete",             # a document is missing, not entered or damaged
-    "document_kind_not_compared",       # params: document_id, document_kind; and no recomputation that used it
+    "document_kind_not_compared",       # params: document_id, document_kind, and waits: True where only the recomputation is missing
     "document_line_not_read",           # params: check, lines; documents were entered for them, and nobody typed the lines
     "scholarship_above_tuition",        # params: document_id, amount: box 5 of Form 1098-T is so much more than box 1. What
                                         # paid for living costs is income, and the return shows none
@@ -2361,7 +2361,8 @@ def _place(d: FactDocument, rows: dict[str, _Row], skip: set[str], abroad: bool,
             if any(b.key == box for b in DOC_SPECS[d.kind].boxes):
                 rows["withheld_1099"].add(d, box)
         if not used:
-            unable.say("document_kind_not_compared", document_id=d.id, document_kind=d.kind)
+            waits = {"waits": True} if d.kind in worked_kinds() else {}  # it has a rule, and only the calculation is missing
+            unable.say("document_kind_not_compared", document_id=d.id, document_kind=d.kind, **waits)
 
 
 def _compare(row: _Row, filed: _Filed, documents: list[FactDocument], cite: Citation) -> DocumentCheck | None:

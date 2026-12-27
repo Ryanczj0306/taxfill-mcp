@@ -425,6 +425,8 @@ export const returnCheck: Record<keyof typeof english, string> = {
     "{document_id}没有和报税表对比，TaxFill 在这里没有 {document_kind} 表的对比规则。",
   "unable.document_kind_not_compared.named":
     "{document_id}没有和报税表对比，TaxFill 在这里没有“{document_kind}”的对比规则。",
+  "unable.document_kind_not_compared.waits":
+    "{document_id}没有和报税表对比，因为 TaxFill 还没能重新计算这份报税表。",
   "unable.income_code_not_compared":
     "{document_id}没有对比，因为它的收入代码是 {income_code}。请自己在报税表上找这笔收入。",
   "unable.statutory_wages_not_compared":

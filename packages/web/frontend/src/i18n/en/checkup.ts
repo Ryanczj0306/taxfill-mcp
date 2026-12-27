@@ -79,6 +79,8 @@ export const checkup = {
   // Why there is no figure: TaxFill does not cover it
   "problem.document_kind_not_covered":
     "TaxFill can keep Form {document_kind}, but it cannot work out a return with it yet.",
+  "problem.document_kind_not_covered.split_year":
+    "You were a nonresident for one part of the year and a resident for the other. In such a split year, TaxFill cannot work out a return with Form {document_kind} yet. A tax professional can help.",
   "problem.box_not_covered":
     "Box {box} of {document_id} has an amount that TaxFill does not work out. Check that it is in the same box on the paper.",
   "problem.box_not_covered.named":

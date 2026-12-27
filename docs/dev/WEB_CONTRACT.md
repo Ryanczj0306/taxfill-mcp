@@ -556,7 +556,7 @@ Rules
   `taught_or_researched` (H-1B or O-1, from a country whose treaty can exempt the pay of a teacher or researcher).
 - Problem params hold ids, years, positions, codes and the row kind of the profile, never a typed amount or answer.
 - `PROBLEM_CODES` and `NOTE_CODES` (`compute/codes.py`) list every code; `test_compute_codes.py` holds them to the source and
-  to this file. `document_kind_not_covered` has `{document_id, document_kind}` for an entered document and
+  to this file. `document_kind_not_covered` has `{document_id, document_kind}` for an entered document, with `split_year: true` where only a year of two residencies stops it, and
   `{document_kind, owner}` for a listed form that cannot be typed in here (1099-LTC, 1098). The figures of a Form 1098 are
   answers: `itemized_amounts`.
 - Other problem codes: `document_missing` / `document_not_entered {document_kind, owner}` (the person said that there is
@@ -1317,7 +1317,8 @@ WithTheExtension: tax, paid, to_pay
   never taken as zero: the relation is skipped, or the difference gets `lines_not_given`.
 - Document checks allow 50 cents for each amount added. Hints are possibilities, all that fit. A nonresident's Forms
   1099-INT, the interest and dividends of a dual-status year, a spouse's documents on a separate return and kinds
-  without a rule here are not compared and are listed in `unable`. A Form 1098-T is not listed in a year with a nonresident
+  without a rule here are not compared and are listed in `unable` (`document_kind_not_compared`, with `waits: true` for a kind that
+  has a rule while the return is not worked out yet). A Form 1098-T is not listed in a year with a nonresident
   part, where it has no use. A line that documents were entered for and nobody typed is `document_line_not_read {check, lines}`,
   with `lines` as `{form, line}`. `scholarship_above_tuition {document_id, amount}`: box 5 of a Form 1098-T is so much more than
   box 1, and the return shows no scholarship as income. What paid for living costs is income (Pub. 970 (2025) p. 5).

@@ -74,6 +74,8 @@ export const checkup: Record<keyof typeof english, string> = {
 
   // Why there is no figure: TaxFill does not cover it
   "problem.document_kind_not_covered": "TaxFill 可以保存 {document_kind} 表，但目前还不能用它来计算报税表。",
+  "problem.document_kind_not_covered.split_year":
+    "你这一年分成两段：一段是非税务居民，一段是税务居民。对这样的年度，TaxFill 目前还不能用 {document_kind} 表来计算报税表。可以请专业报税人士帮忙。",
   "problem.box_not_covered":
     "{document_id}第 {box} 格有金额，而 TaxFill 不计算这一项。请核对原件上是不是也写在这一格。",
   "problem.box_not_covered.named":

@@ -593,8 +593,11 @@ def test_a_kind_without_a_line_is_named_only_when_nothing_was_worked_out():
     # Income 100,000 is above the 90,000 where the credits end, so no question is open.
     given = common.facts(common.w2("100000", "15000"), common.form("1098-T", b1="9000", b5="0"))
     assert "document_kind_not_compared" not in unable(run(filed(l1a=100000), given))
-    without = CheckupFacts(year=2025, residency=Residency(status="resident"), documents=given.documents)
-    assert "document_kind_not_compared" in unable(run(filed(l1a=100000), without))
+    # Without new figures it is only not compared yet. For Form 1099-R there is no rule at all.
+    papers = [*given.documents, w2("r", "Example Fund", "1099-R", b1="10")]
+    without = CheckupFacts(year=2025, residency=Residency(status="resident"), documents=papers)
+    said = [u.params for u in run(filed(l1a=100000), without).unable if u.code == "document_kind_not_compared"]
+    assert [(p["document_kind"], p.get("waits")) for p in said] == [("1098-T", True), ("1099-R", None)]
 
 
 def test_head_of_household_is_not_for_a_nonresident():

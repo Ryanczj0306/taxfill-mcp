@@ -616,6 +616,18 @@ test("the papers of banks abroad and their boxes go by the names that stand on t
   expect(accounts(["d_1", "d_1"])).not.toContain("各算一次");
 });
 
+test("a form that TaxFill has a rule for is not said to have none", () => {
+  const documents = [{ id: "d_1", kind: "1099-B", payer: "Example Broker", owner: "taxpayer" as const, boxes: {} }] as CheckupView["documents"];
+  const params = { document_id: "d_1", document_kind: "1099-B" };
+  for (const [language, rule, split] of [["en", /no rule/, /split year/], ["zh", /对比规则/, /分成两段/]] as const) {
+    const words = makeWords(say(language), language, { id: "r_1", year: 2025, documents });
+    expect(words.say("unable", { code: "document_kind_not_compared", params })).toMatch(rule);
+    expect(words.say("unable", { code: "document_kind_not_compared", params: { ...params, waits: true } })).not.toMatch(rule);
+    expect(words.say("problem", { code: "document_kind_not_covered", params })).not.toMatch(split);
+    expect(words.say("problem", { code: "document_kind_not_covered", params: { ...params, split_year: true } })).toMatch(split);
+  }
+});
+
 test("two deposits at one bank are told apart by their last days, and a rate says where it is from", () => {
   const deposit = (id: string, last_day: string) => ({ id, kind: "Foreign bank deposit", payer: "Example Bank", owner: "taxpayer" as const, boxes: { last_day } });
   const documents = [deposit("d_1", "2025-03-01"), deposit("d_2", "2028-03-01")] as CheckupView["documents"];

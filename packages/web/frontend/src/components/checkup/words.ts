@@ -401,6 +401,8 @@ export function makeWords(t: T, locale: string, { id, year, documents, interview
       : note.code === "file_fbar" && note.params.time !== "open" ? String(note.params.time)
       : note.code === "form_8938_due" && note.params.year_end === null ? "open"
       : note.code === "form_8938_due" && note.params.at_least === true ? "at_least"
+      : note.code === "document_kind_not_covered" && note.params.split_year === true ? "split_year"
+      : note.code === "document_kind_not_compared" && note.params.waits === true ? "waits"
       : note.code === "document_kind_not_compared" && !/\d/.test(String(note.params.document_kind)) ? "named"
       // One sum went from one of these into another, and each still counts with its highest value.
       : note.code === "fbar_accounts" && (note.params.accounts as Held[]).length > 1 && (note.params.accounts as Held[]).some((held) => documents.some((d) => d.id === held.document_id && d.kind === DEPOSIT_ABROAD)) ? "deposits"
