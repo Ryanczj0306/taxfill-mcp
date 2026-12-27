@@ -423,7 +423,7 @@ function Box({
   const notes = (
     <>
       {hint !== "doc.box" && (
-        <p id={`${id}-hint`} className="mt-1.5 text-fine text-muted">
+        <p id={`${id}-hint`} className="mt-1.5 whitespace-pre-line text-fine text-muted">
           {sentences([t(hint), ...(rate && currency !== "USD" && box.key === "balance_december_31"
             ? [t("doc.limit_in_currency", { currency, single: inCurrency(50_000, rate[1]), joint: inCurrency(100_000, rate[1]) })] : [])])}
         </p>
