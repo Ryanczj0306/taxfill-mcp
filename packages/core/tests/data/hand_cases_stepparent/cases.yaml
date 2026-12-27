@@ -1,0 +1,89 @@
+# A child at home whom somebody else lists, on the return of a person who is no parent, and the cases beside it. Worked from the text:
+# - Instructions for Form 1040 (2025), pp. 20-21: with Form 8332 "only the noncustodial parent can claim the child for purposes of the
+#   child tax credit and credit for other dependents"; "The custodial parent or another taxpayer, if eligible, can claim the child for
+#   the earned income credit and these other benefits".
+# - p. 21: "the term 'parent' means a biological or adoptive parent of an individual. It doesn't include a stepparent or foster parent
+#   unless that person has adopted the individual". "If only one of the persons is the child's parent, the child is treated as the
+#   qualifying child of the parent." "If a parent can claim the child as a qualifying child but no parent does so claim the child, the
+#   child is treated as the qualifying child of the person who had the highest AGI for 2025, but only if that person's AGI is higher
+#   than the highest AGI of any parent of the child who can claim the child." IRC 152(c)(4)(A) to (C), the same for 2026.
+# - Instructions for Form 2441 (2025), p. 1: the cost of care of such a child counts if "You were the child's custodial parent".
+#
+# Figures, wages of 20,000 and nothing withheld:
+#   2025  head of household: 20,000 - 23,625 < 0, no tax. The earned income credit with one child is at its maximum up to
+#         23,350: 4,328.
+#         single or separate: 20,000 - 15,750 = 4,250; table row 4,250-4,300: 10% of 4,275 = 427.50 -> 428. No credit without a child
+#         above 19,104.
+#   2026  head of household: 20,000 - 24,150 < 0. The maximum up to 23,890: 4,427 (Rev. Proc. 2025-32).
+#         single or separate: 20,000 - 16,100 = 3,900; row 3,900-3,950: 392.50 -> 393. No credit without a child above 19,540.
+#   additional child tax credit: 15% x (20,000 - 2,500) = 2,625, at most 1,700 in both years.
+# "asked": whether who_comes_first is asked. "back": above 0 a refund, below 0 owed.
+- id: st01_stepparent_and_nobody_first
+  child: stepchild
+  says: {can_be_claimed: false, released_to_other_parent: true, who_comes_first: neither}
+  status: head_of_household
+  asked: true
+  back: {2025: 4328, 2026: 4427}
+- id: st02_stepparent_and_a_parent_first
+  child: stepchild
+  says: {can_be_claimed: false, released_to_other_parent: true, who_comes_first: other_parent_first}
+  status: single
+  asked: true
+  back: {2025: -428, 2026: -393}
+- id: st03_stepparent_and_a_grandparent_with_a_higher_agi
+  child: stepchild
+  says: {can_be_claimed: false, released_to_other_parent: true, who_comes_first: relative_first}
+  status: single
+  asked: true
+  back: {2025: -428, 2026: -393}
+- id: st04_stepparent_without_the_form
+  child: stepchild
+  says: {can_be_claimed: false, released_to_other_parent: false}
+  status: single
+  asked: false
+  back: {2025: -428, 2026: -393}
+- id: st05_stepchild_who_can_be_listed      # 4,328 + 1,700; 4,427 + 1,700
+  child: stepchild
+  says: {can_be_claimed: true}
+  status: head_of_household
+  asked: false
+  back: {2025: 6028, 2026: 6127}
+- id: st06_own_child_released
+  child: child
+  says: {can_be_claimed: false, released_to_other_parent: true}
+  status: head_of_household
+  asked: false
+  back: {2025: 4328, 2026: 4427}
+- id: st07_grandchild_whom_a_parent_claims
+  child: grandchild
+  says: {can_be_claimed: false}
+  status: single
+  asked: false
+  back: {2025: -428, 2026: -393}
+- id: st08_foster_child_whom_a_parent_claims
+  child: foster_child
+  says: {can_be_claimed: false, placed_by_agency: true}
+  status: single
+  asked: false
+  back: {2025: -428, 2026: -393}
+- id: st09_joint_return_of_the_stepparent_and_the_parent      # one of the two is a parent: 20,000 is under the deduction
+  child: stepchild
+  joint: true
+  says: {can_be_claimed: false, released_to_other_parent: true}
+  status: married_filing_jointly
+  asked: false
+  back: {2025: 4328, 2026: 4427}
+- id: st10_apart_for_six_months_and_nobody_first      # IRC 7703(b): head of household beside a spouse
+  child: stepchild
+  apart: true
+  says: {can_be_claimed: false, released_to_other_parent: true, who_comes_first: neither}
+  status: head_of_household
+  asked: true
+  back: {2025: 4328, 2026: 4427}
+- id: st11_apart_for_six_months_and_the_spouse_first      # "entitled to a deduction ... but for section 152(e)" is then the parent alone
+  child: stepchild
+  apart: true
+  says: {can_be_claimed: false, released_to_other_parent: true, who_comes_first: other_parent_first}
+  status: married_filing_separately
+  asked: true
+  back: {2025: -428, 2026: -393}

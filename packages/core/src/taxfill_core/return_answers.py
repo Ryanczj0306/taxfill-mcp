@@ -103,11 +103,12 @@ class ReturnQuestion(_Model):
                                   "third: it was the status, and the answers about the home no longer fit. used_on_return: the "
                                   "return that was sent uses this treaty claim. The last: only ``compare_choice`` needs it.")
     variant: Literal["until_death", "joint", "joint_choice", "only_taxpayer", "only_spouse", "with_form_w7", "own_child", "other_child", "elsewhere", "relative", "own_child_unlisted",
-                     "other_child_unlisted", "with_amount", "paystub", "paystub_with_amount", "deposit", "ended", "both"] | None = Field(
+                     "other_child_unlisted", "not_a_parent", "with_amount", "paystub", "paystub_with_amount", "deposit", "ended", "both"] | None = Field(
         default=None, description="Other words: the spouse died in the year, or a joint return counts what both spouses have. "
                                   "The next four, of a dependent: which rule says who can list the person (people.CLAIMS); "
                                   "own_child also where the home of a child decides about a surviving spouse. "
                                   "The two unlisted: a child who is nobody's dependent and still counts for one person. "
+                                  "not_a_parent: a stepchild, on the return of the stepparent alone. "
                                   "joint_choice: a First-Year Choice that comes before a joint return by choice. only_: of whom "
                                   "alone the accounts abroad count, because the other one is a resident by the couple's choice "
                                   "alone. with_form_w7: the first joint return can bring the application for a number. "
@@ -364,6 +365,8 @@ class _Asked:
         found = next((p for p in self.listed if p.key == person), None)
         if found is not None and id_ == "can_be_claimed":
             return found.claim or None
+        if found is not None and id_ in ("who_comes_first", "released_to_other_parent") and found.claim == "other_child":
+            return "not_a_parent"
         if found is not None and id_ == "who_comes_first":
             return found.claim if found.claim in people.UNLISTED.values() else None
         if found is not None and id_ == "lived_all_year" and found.relation in ("child", "stepchild"):

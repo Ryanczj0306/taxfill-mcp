@@ -110,7 +110,8 @@ def care_benefits(w: Work, members: list[Member], w2s: list[Any]) -> Care:
         young = m.age < 13 or m.age == 13 and (m.born.month, m.born.day) != (1, 1)
         # "Your qualifying child who is your dependent and who was under age 13", or whom the other parent claims by Form 8332;
         # at any other age or as another relative only somebody unable to care for themselves (Instructions for Form 2441, p. 1).
-        if m.lived_with_you and (m.dependent or m.released) and (
+        # The second only on the return of a parent: "You were the child's custodial parent" (the same page; IRC 21(e)(5)).
+        if m.lived_with_you and (m.dependent or m.released and m.of_a_parent) and (
                 young and m.qualifying or w.need("unable_to_care_for_self", m.person)):
             care.people.append(m)
             cost = w.need("care_expenses", m.person) or Decimal(0)

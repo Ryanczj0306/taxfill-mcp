@@ -77,3 +77,9 @@ The app says so and gives the reason. Nothing of it is guessed.
 When one person has both parts, Part II of Form 1040-X names every reason. Where the form itself changes, from 1040-NR to 1040 or back, no line is compared:
 Part II then says what the new return has about the shares and the interest, not what the old one had. The pages behind the return explain the shares and the banks each on
 their own.
+
+## Known limits: children whom somebody else lists
+
+- **A grandparent, a brother or sister, an aunt or uncle, or a foster parent** of a child whom one parent let the other claim by Form 8332 can still have
+  Head of household and the earned income credit, if no parent comes first and nobody else has a higher income (AGI). The app asks for that only of a
+  stepparent. For the others the answer that they cannot list the child ends it, and the child brings nothing. The tax can then be too high, never too low.

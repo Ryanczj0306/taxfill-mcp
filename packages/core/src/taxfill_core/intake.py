@@ -753,6 +753,16 @@ def _dependent_test_questions(
                           f"Do you let the other parent list {name} for {tax_year}, with Form 8332 or a similar signed statement?",
                           "The child tax credit is then theirs; head of household and the earned income credit stay with you.",
                           f"household.dependents[{i}].released_to_other_parent"))
+        elif "who_comes_first" in open_ and member.stepparent_open:
+            out.append(_q(f"household.dependents[{i}].who_comes_first", "household",
+                          f"Does a parent of {name}, or somebody else, come before you for {tax_year}?",
+                          "Form 8332 gives the other parent the child tax credit only. Head of household and the earned income credit "
+                          "can be yours, but a stepparent comes after the child's parents.",
+                          f"household.dependents[{i}].who_comes_first",
+                          disambiguation="other_parent_first: a parent with whom the child lived for more than half of the year claims "
+                                         "the child for one of the two, or could and has the same AGI as you or a higher one. "
+                                         "relative_first: somebody else lived with the child that long and has a higher AGI than you. "
+                                         "neither: there is no such person."))
         elif "who_comes_first" in open_:
             out.append(_q(f"household.dependents[{i}].who_comes_first", "household",
                           f"Why can someone else list {name} for {tax_year}?",

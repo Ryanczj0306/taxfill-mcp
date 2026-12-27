@@ -199,7 +199,7 @@ export const returnQuestions = {
   "q.can_be_claimed.help.own_child":
     "Usually yes, because {name} lived with you for more than half of {year}. It does not decide anything that someone else listed {name}. Answer no only if you signed Form 8332 for the other parent, if the other parent comes first, or if you leave {name} to a relative in your home. The other parent comes first only when both of you list {name}, and {name} lived longer with them, or the same time and their income (AGI) is higher.",
   "q.can_be_claimed.help.other_child":
-    "A parent comes first if {name} lived with that parent for more than half of {year} and the parent lists {name}. If no such parent lists {name}, you can, when your income (AGI) is higher than that parent’s. It also has to be higher than that of any other relative with whom {name} lived for so long. If there is nobody else like that, answer yes.",
+    "A parent comes first if {name} lived with that parent for more than half of {year} and the parent lists {name}. If no such parent lists {name}, you can, when your income (AGI) is higher than that parent’s. It also has to be higher than that of any other relative with whom {name} lived for so long. Answer no if one parent let the other parent list {name} with Form 8332. If there is nobody else like that, answer yes.",
   "q.can_be_claimed.help.elsewhere":
     "Answer yes if the parent with whom {name} lived signed Form 8332 for you. Also answer yes if {name} lived for most of the year with nobody who files a US return, and you paid for more than half of {name}’s support. Otherwise answer no.",
   "q.can_be_claimed.help.relative":
@@ -262,6 +262,10 @@ export const returnQuestions = {
     "This is for parents who are divorced or separated, or who lived apart for the last six months of the year.",
   "q.released_to_other_parent.why":
     "You then lose the child tax credit, but the child can still count for your filing status and for other credits.",
+  "q.released_to_other_parent.prompt.not_a_parent":
+    "Did one parent of {name} let the other parent list {name} for {year}, with Form 8332 or a similar signed statement?",
+  "q.released_to_other_parent.why.not_a_parent":
+    "The child tax credit then goes to the other parent, but {name} can still count for your filing status and for the earned income credit (EIC).",
   "q.who_comes_first.name": "Who comes first for the child",
   "q.who_comes_first.prompt": "Why can someone else list {name} for {year}?",
   "q.who_comes_first.help":
@@ -283,6 +287,17 @@ export const returnQuestions = {
   "q.who_comes_first.option.relative_first.hint":
     "You do not list {name}. The relative lived with {name} for more than half of the year, and their income (AGI) is higher than yours",
   "q.who_comes_first.option.neither": "Neither of these",
+  "q.who_comes_first.prompt.not_a_parent": "Does a parent of {name}, or someone else, come before you for {year}?",
+  "q.who_comes_first.help.not_a_parent":
+    "Form 8332 gives the other parent only the child tax credit. The filing status Head of household and the earned income credit (EIC) can still be yours. But only one person can use the same child for them, and a stepparent comes after the parents, by birth or adoption.",
+  "q.who_comes_first.why.not_a_parent":
+    "If neither case fits, {name} can count for you. If one of them does, you get neither the filing status nor the credit through {name}.",
+  "q.who_comes_first.option.other_parent_first.not_a_parent": "A parent comes first",
+  "q.who_comes_first.option.other_parent_first.hint.not_a_parent":
+    "{name} lived with a parent for more than half of the year. That parent uses {name} for Head of household or the EIC, or could, and has the same income (AGI) as you or a higher one",
+  "q.who_comes_first.option.relative_first.not_a_parent": "Someone else comes first",
+  "q.who_comes_first.option.relative_first.hint.not_a_parent":
+    "{name} also lived with another relative for more than half of the year, for example a grandparent, and their income (AGI) is higher than yours",
   "q.relation.name": "Relationship",
   "q.relation.prompt": "How is {name} related to you?",
   "q.relation.why": "Some credits are only for children and close relatives.",

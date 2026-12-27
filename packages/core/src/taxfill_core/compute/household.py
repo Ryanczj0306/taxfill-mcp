@@ -42,6 +42,7 @@ class Member:
     decided_by: str | None = None  # the answer that keeps the person out of the child tax credit
     dependent: bool = True
     released: bool = False  # to the other parent, by Form 8332
+    of_a_parent: bool = False  # on the return of a parent of this child
 
 
 def considered_age(born: date, year: int) -> int:
@@ -243,7 +244,7 @@ def _member(w: Work, p: people.Person, row: int) -> Member:
     d, person = p.row, p.key
     age = w.year - d.born.year
     m = Member(person, row, age, d.born, bool(d.has_ssn), bool(p.lived), qualifying=bool(p.qualifying), student=p.student,
-               disabled=p.disabled, dependent=bool(p.dependent), released=p.released)
+               disabled=p.disabled, dependent=bool(p.dependent), released=p.released, of_a_parent=p.of_a_parent)
     if not m.dependent:
         m.decided_by = p.why
         return m

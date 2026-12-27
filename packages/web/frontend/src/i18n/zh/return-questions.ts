@@ -171,7 +171,7 @@ export const returnQuestions: Record<keyof typeof english, string> = {
   "q.can_be_claimed.help.own_child":
     "通常选“是”，因为{name}在 {year} 年有一半以上的时间和你同住。别人已经报了{name}，并不能决定什么。只有下面几种情况才选“否”：你给另一位家长签了 Form 8332；另一位家长优先；或者你把{name}让给同住的亲属来报。只有两个人都报了{name}，而且{name}和对方同住的时间更长，或者时间一样长但对方的收入（AGI）更高，另一位家长才优先。",
   "q.can_be_claimed.help.other_child":
-    "如果{name}在 {year} 年有一半以上的时间和自己的父亲或母亲同住，而且这位家长报了{name}，就由这位家长优先。如果这样的家长没有报{name}，而你的收入（AGI）比这位家长高，就可以由你来报。如果还有别的亲属也和{name}同住了这么久，你的收入也要比他们高。没有这样的人，就选“是”。",
+    "如果{name}在 {year} 年有一半以上的时间和自己的父亲或母亲同住，而且这位家长报了{name}，就由这位家长优先。如果这样的家长没有报{name}，而你的收入（AGI）比这位家长高，就可以由你来报。如果还有别的亲属也和{name}同住了这么久，你的收入也要比他们高。如果一位家长签了 Form 8332，让另一位家长来报{name}，请选“否”。没有这些情况，就选“是”。",
   "q.can_be_claimed.help.elsewhere":
     "如果和{name}同住的那位家长给你签了 Form 8332，请选“是”。如果这一年的大部分时间里，和{name}同住的人都不在美国报税，而且{name}一半以上的开销由你负担，也选“是”。其他情况选“否”。",
   "q.can_be_claimed.help.relative":
@@ -225,6 +225,10 @@ export const returnQuestions: Record<keyof typeof english, string> = {
   "q.released_to_other_parent.prompt": "{year} 年，你是不是用 Form 8332 或类似的签字声明，让另一位家长申报{name}？",
   "q.released_to_other_parent.help": "适用于已经离婚、分居，或者在这一年最后六个月一直分开住的父母。",
   "q.released_to_other_parent.why": "这样你就不能用子女税收抵免，但孩子仍然可能算进你的报税身份和其他抵免。",
+  "q.released_to_other_parent.prompt.not_a_parent":
+    "{year} 年，{name}的一位家长是不是用 Form 8332 或类似的签字声明，让另一位家长申报{name}？",
+  "q.released_to_other_parent.why.not_a_parent":
+    "这样子女税收抵免就归另一位家长，但{name}仍然可能算进你的报税身份和低收入工作者抵免（EIC）。",
   "q.who_comes_first.name": "孩子该由谁优先来报",
   "q.who_comes_first.prompt": "{year} 年，为什么可以由别人来报{name}？",
   "q.who_comes_first.help": "你没有签 Form 8332。这样的话，和你同住了半年以上的孩子，只有在下面两种情况下才能由别人来报。",
@@ -241,6 +245,16 @@ export const returnQuestions: Record<keyof typeof english, string> = {
   "q.who_comes_first.option.relative_first": "我把{name}让给亲属来报",
   "q.who_comes_first.option.relative_first.hint": "你自己不报{name}。这位亲属和{name}同住了半年以上，收入（AGI）也比你高",
   "q.who_comes_first.option.neither": "都不是",
+  "q.who_comes_first.prompt.not_a_parent": "{year} 年，{name}的家长或其他人是不是比你优先？",
+  "q.who_comes_first.help.not_a_parent":
+    "Form 8332 只把子女税收抵免给了另一位家长。“户主”（Head of household）身份和低收入工作者抵免（EIC）仍然可能归你。但同一个孩子只能让一个人用这两项，而继父母排在亲生父母或养父母之后。",
+  "q.who_comes_first.why.not_a_parent": "如果两种情况都不是，{name}可以算在你这边。只要有一种符合，你就不能靠{name}得到这个报税身份和这项抵免。",
+  "q.who_comes_first.option.other_parent_first.not_a_parent": "家长优先",
+  "q.who_comes_first.option.other_parent_first.hint.not_a_parent":
+    "{name}和一位家长同住了半年以上，而且这位家长用{name}来申请“户主”身份或 EIC；或者没有申请但可以申请，收入（AGI）和你一样或比你高",
+  "q.who_comes_first.option.relative_first.not_a_parent": "其他人优先",
+  "q.who_comes_first.option.relative_first.hint.not_a_parent":
+    "{name}也和另一位亲属同住了半年以上，比如祖父母或外祖父母，而且这位亲属的收入（AGI）比你高",
   "q.relation.name": "关系",
   "q.relation.prompt": "{name}和你是什么关系？",
   "q.relation.why": "有些抵免只适用于孩子和近亲。",

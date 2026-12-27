@@ -317,7 +317,7 @@ class FilerView:
 
     @staticmethod
     def _at_home(m: Member) -> bool:
-        return (m.dependent or m.released) and m.row.lived_with_you is not False
+        return (m.dependent or m.released_by_you) and m.row.lived_with_you is not False
 
     def _needs_care(self, m: Member) -> bool:
         """Under 13 for a part of the year, disabled, or a relative who may be."""

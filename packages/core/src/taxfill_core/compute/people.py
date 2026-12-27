@@ -61,7 +61,8 @@ class Person:
     disabled: bool = False
     qualifying: bool | None = None  # Step 1's qualifying child, citizenship and other claimants aside
     dependent: bool | None = None
-    released: bool = False  # the other parent claims this child, by Form 8332
+    released: bool = False  # the other parent claims this child, by Form 8332, and the rest stays with the filer
+    of_a_parent: bool = False  # the filer, or one of the couple, is a parent of this child
     taken: bool = False  # somebody else claims this person, and by right
     shared: bool = False  # supported by several, none above half, who agreed in writing: a dependent, and no home for the status
     kept: bool = False  # somebody else listed this child, and not by right: it stays the filer's
@@ -189,7 +190,7 @@ def _look(p: Person, year: int, filers: Sequence[date], ask: Ask, unlisted: bool
         if relation not in _RELATED and not p.lived:
             return no("lived_with_you")
     # "The term 'parent' means a biological or adoptive parent": a stepparent alone comes after the child's own (p. 21).
-    own = relation == "child" or joint and relation == "stepchild"
+    own = p.of_a_parent = relation == "child" or joint and relation == "stepchild"
     p.claim = "relative" if not p.qualifying else "own_child" if own else "other_child"
     if p.dependent is False:  # nobody can list this child, so no Form 8332 matters. Who comes first does: IRC 152(c)(4)
         p.claim = UNLISTED[p.claim]
@@ -208,6 +209,14 @@ def _look(p: Person, year: int, filers: Sequence[date], ask: Ask, unlisted: bool
         released = ask("released_to_other_parent", key)
         if released is None:
             return p
+        if released and not own:
+            # Form 8332 gives the other parent the credits of a dependent alone. "The custodial parent or another taxpayer, if
+            # eligible, can claim the child for the earned income credit and these other benefits" (p. 21), and between the two
+            # a parent comes first, and without a parent's claim the higher AGI: IRC 152(c)(4), which only 152(e) sets aside.
+            first = ask("who_comes_first", key)
+            if first is None:
+                return p
+            released = first == "neither"
         p.released = p.unlisted = bool(released)
         if own and not released:
             first = ask("who_comes_first", key)

@@ -65,7 +65,8 @@ QUESTIONS: tuple[Question, ...] = (
     _q("paid_most_support"),
     _q("multiple_support"),                     # after a no: Form 2120, the others agreed in writing
     _q("released_to_other_parent"),             # Form 8332, or the like
-    Question("who_comes_first", "choice", people.FIRST, people.FIRST),  # of an own child at home, after two times no
+    # Of an own child at home after two times no, and of a stepchild whom a parent released to the other one by Form 8332.
+    Question("who_comes_first", "choice", people.FIRST, people.FIRST),
     _q("permanently_disabled"),
     _q("has_itin_or_atin"),                     # any number for taxes by the due date; also of a filer
     _q("unlisted_child", (False,)),             # a child who lived there and is not among the dependents

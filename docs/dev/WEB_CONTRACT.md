@@ -830,6 +830,11 @@ Rules
   for one person (IRC 152(c)(4)): the same two questions then come with the variants `own_child_unlisted` and
   `other_child_unlisted`, and without Form 8332. From 16 on `married_at_year_end` is asked of such a child, because a married one
   counts only as a dependent (IRC 2(b)(1)(A)(i), 32(c)(3)(B)).
+  A stepchild at home on the return of the stepparent alone: `released_to_other_parent` and, only after a yes there, `who_comes_first` come
+  with the variant `not_a_parent`, and no figure before the answer. "neither": Head of household and the earned income credit stay, as with
+  the form of an own child, but the cost of care does not count (IRC 21(e)(5)). Any other answer: the child brings nothing, because every
+  parent who claims the child comes first, and then a higher AGI (IRC 152(c)(4)). Of a grandchild, a brother or sister or a foster child
+  the no to `can_be_claimed` already ends it, and that question asks for the parents.
   A no to `paid_most_support` brings `multiple_support` (Form 2120): a yes makes the person a dependent who never
   counts for Head of household, with the note `form_2120_needed {person}`. The status Head of household and Qualifying surviving
   spouse follow from the same people and `paid_home_cost`. The two old profile answers about a home count as the whole test only in a profile that the questionnaire
@@ -1653,11 +1658,11 @@ would read is a link, and 409 `answers_damaged` when the answers or `meta.json` 
   "unknown" | "answered", value, needed, optional, documents, year?, treaty?: {country, citations}, problem?:
   "facts_contradict" | "answer_not_readable", note?: "joint_return_needs_choice" | "joint_return_not_open" | "joint_return_too_late" |
   "joint_return_safe_day_over" | "head_of_household_not_open" | "used_on_return" | "for_the_comparison", variant?: "until_death" | "joint" | "own_child" | "other_child" |
-  "elsewhere" | "relative" | "own_child_unlisted" | "other_child_unlisted" | "joint_choice" |
+  "elsewhere" | "relative" | "own_child_unlisted" | "other_child_unlisted" | "not_a_parent" | "joint_choice" |
   "only_taxpayer" | "only_spouse" | "with_form_w7" | "with_amount",
   amount?, first?, last?}`. `variant` is another wording (`until_death`: `resident_all_year` and `blind` of a spouse who died in the year; `joint`: what a
   joint return counts for both; `joint_choice`: `first_year_choice` of a couple that has chosen the joint return; `only_…`: of whom alone the accounts abroad count for the FBAR; `with_form_w7`: the number of a spouse can be applied for with the joint return; the next four: the rule that says who can list a dependent, for `can_be_claimed`;
-  the last two: a child whom nobody can list, for `can_be_claimed` and `who_comes_first`;
+  then two of a child whom nobody can list, for `can_be_claimed` and `who_comes_first`; `not_a_parent`: a stepchild on the return of the stepparent alone, for `released_to_other_parent` and `who_comes_first`;
   `own_child` also with `lived_all_year` of a surviving spouse's child; `with_amount`: `taxed_as_pay` with the pay to look for),
   `amount` what the question compares with (`income_under_limit`) or that pay, `first` and `last` the days it asks about. `person` is sent
   back as it is: a person, `dependent_N`, a document id, or

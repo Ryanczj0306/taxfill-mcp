@@ -106,11 +106,14 @@ def _taken(d: Dependent, *, joint: bool = False, nobodys: bool = False) -> bool:
     """Somebody else claims this person, and by right. Of your own child alone two more answers count: the other parent has them by
     Form 8332, which is another matter, or nobody comes first. The second is a parent's: a stepparent alone comes after the
     child's parents (Instructions for Form 1040 (2025), p. 21), and on a ``joint`` return one of the two is a parent.
-    Form 8332 is a parent's too, and explains no stepparent's no about a child who is ``nobodys`` dependent anyway."""
+    Form 8332 is a parent's too, and explains no stepparent's no about a child who is ``nobodys`` dependent anyway. Of any other
+    stepchild it leaves the stepparent the rest only where nobody comes first (IRC 152(c)(4))."""
     own = is_own_child(d) and not is_foster_child(d)
     parent = own and (joint or _word(d) not in _STEP)
-    released = (parent if nobodys else own) and d.released_to_other_parent
-    return d.can_be_claimed is False and not (released or parent and d.who_comes_first == "neither")
+    released = (parent or own and not nobodys and d.who_comes_first == "neither") and d.released_to_other_parent
+    # A form for the other parent says no by itself where nobody recorded the answer.
+    no = d.can_be_claimed is False or d.can_be_claimed is None and own and not nobodys and bool(d.released_to_other_parent)
+    return no and not (released or parent and d.who_comes_first == "neither")
 
 
 @dataclass(frozen=True)
@@ -134,6 +137,19 @@ class Member:
     def released(self) -> bool:
         """The other parent has the child tax credit by Form 8332, and the rest stays with you, where the child lived."""
         return self.seen.released and self.row.lived_with_you is not False
+
+    @property
+    def released_by_you(self) -> bool:
+        """The same of a parent, who alone keeps the credit for care (IRC 21(e)(5), the custodial parent)."""
+        return self.released and self.seen.of_a_parent
+
+    @property
+    def stepparent_open(self) -> bool:
+        """A stepchild whom one parent released to the other, on the return of the stepparent alone, and nobody recorded whether
+        a parent or somebody else comes first (IRC 152(c)(4)). Until then the child brings nothing."""
+        d, seen = self.row, self.seen
+        return (seen.claim == "other_child" and is_own_child(d) and not is_foster_child(d) and seen.dependent is False
+                and not self.unborn and bool(d.released_to_other_parent) and d.who_comes_first is None)
 
     @property
     def nobodys(self) -> bool:

@@ -67,7 +67,7 @@ from typing import Annotated, Any, Literal, NamedTuple
 
 from pydantic import BaseModel, BeforeValidator, ConfigDict, Field, PrivateAttr, model_validator
 
-from taxfill_core import dual_status, past_years, residency, residency_profile
+from taxfill_core import dual_status, estimate_stepparent, past_years, residency, residency_profile
 from taxfill_core.benefit_status import BenefitStatus, benefit_answer, benefit_people, benefit_view, refunded_part
 from taxfill_core.calc import (
     FICA_STATUS_CHANGE,
@@ -5457,7 +5457,9 @@ def _status_conflict(profile: Profile, year: int) -> str | None:
                     "considered married if you choose to treat your spouse as a resident alien\"). Only the last six months of the "
                     "year apart, with your own child at home, open it, and that is not recorded (household.apart_last_six_months). If the choice "
                     "ended, record residency_facts.section_6013_election as false")
-        return (f"{nobody} a child or a relative who opens that status" if opens_head(profile, year) is False else None)
+        return (f"{nobody} a child or a relative who opens that status"
+                + ", as long as it is not recorded whether a parent comes first for your stepchild (who_comes_first)" * bool(
+                    estimate_stepparent.open_places(profile, year)) if opens_head(profile, year) is False else None)
     if marital not in (None, "widowed"):
         return f"you are recorded as {marital}, not as widowed (household.marital_status)"
     if died is not None and not _qss_window_open(household, year):
@@ -7732,6 +7734,15 @@ def estimate_refund(
             update={"section_6013_election": Answer(value=False, provenance=Provenance.computed())})}),
             year, entered, knowledge_dir=knowledge_dir, today=today)
         low, high = min(low, ended.low), max(high, ended.high)
+    # A stepchild released by Form 8332, and nobody recorded whether a parent comes first: the range holds both cases.
+    nobody_first: RefundEstimate | None = None
+    if stepchildren := estimate_stepparent.open_places(profile, year):
+        nobody_first = estimate_refund(estimate_stepparent.as_nobody_first(profile, stepchildren), year, entered,
+                                       knowledge_dir=knowledge_dir, today=today)
+        for other in (nobody_first, *([estimate_refund(unsaid, year, entered, knowledge_dir=knowledge_dir, today=today)]
+                                      if (unsaid := estimate_stepparent.without_the_status(profile)) is not None else [])):
+            filer_open |= not low <= other.low <= other.high <= high
+            low, high = min(low, other.low), max(high, other.high)
     public_benefit_bracketed = any(r.public_benefit_open or r.public_benefit_possible for r in figures)
     # A fact that nobody recorded: of a nonresident's return (estimate_nra) or of any other (_OPEN_FACTS).
     facts_bracketed = filer_open or any(r.low < r.bottom - r.public_benefit_open or r.high > r.bottom + r.public_benefit_possible
@@ -7897,6 +7908,11 @@ def estimate_refund(
         about = view.notes(s, outcomes[s], partial(_with_facts, s), _phrase)
         assumptions.extend(about)
         range_notes.extend(filter(view.opens, about))
+    if nobody_first is not None and {nobody_first.low, nobody_first.point, nobody_first.high} != {point}:
+        first = nobody_first.point if nobody_first.point != point else nobody_first.high
+        assumptions.append(estimate_stepparent.note(len(stepchildren), year, _phrase(first) + (
+            f" as {nobody_first.filing_status_used.replace('_', ' ')}" if first == nobody_first.point else "")))
+        range_notes.append(assumptions[-1])
     if salt_comparison is not None:
         assumptions.append(salt_comparison.message)   # JW2a: never a silent standard deduction beside known state tax
         if salt_comparison.verdict == "not_estimated":

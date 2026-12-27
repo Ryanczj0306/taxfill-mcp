@@ -467,7 +467,11 @@ class Dependent(BaseModel):
             "Beside can_be_claimed=False, for your own child who lived with you, without Form 8332: 'other_parent_first' (both of you list the "
             "child, who lived longer with the other parent, or the same time and that parent's AGI is higher), 'relative_first' "
             "(you leave the child to a relative in your home with a higher AGI), 'neither' (somebody else listed the child "
-            "without such a reason: the child stays yours)."
+            "without such a reason: the child stays yours). For a stepchild who lived with you, on your return without the child's "
+            "parent, beside released_to_other_parent=True: whether a parent comes first ('other_parent_first': one with whom the child "
+            "lived for more than half of the year claims the child for head of household or the earned income credit, or could and has "
+            "the same AGI or a higher one), another person with a higher AGI ('relative_first'), or nobody ('neither'). A stepparent "
+            "is no parent for that rule (IRC 152(c)(4))."
         ),
     )
     joint_return: bool | None = Field(
