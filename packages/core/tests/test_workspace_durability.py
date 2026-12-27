@@ -303,6 +303,50 @@ def test_a_folder_being_removed_is_tried_again(tmp_path, monkeypatch):
     assert ws.load_profile() == {"a": 1} and len(refused) == 2
 
 
+@pytest.mark.parametrize("error", [FileNotFoundError, FileExistsError])
+def test_a_folder_that_another_program_makes_or_removes_meanwhile_is_tried_again(tmp_path, monkeypatch, error):
+    """Two programs create the same workspace at once, or one of them deletes it."""
+    real, refused = wsmod.Path.mkdir, []
+
+    def mkdir(path, *args, **kwargs):
+        if path.name == "2025" and len(refused) < 2:
+            refused.append(path)
+            raise error(errno.ENOENT, "gone")
+        return real(path, *args, **kwargs)
+
+    monkeypatch.setattr(wsmod.Path, "mkdir", mkdir)
+    Workspace.open(tmp_path / "new", 2025).save_profile({"a": 1})
+    assert Workspace(tmp_path / "new", 2025).load_profile() == {"a": 1} and len(refused) == 2
+
+
+@pytest.mark.parametrize("dead_link", [False, True])
+def test_a_file_or_a_dead_link_in_the_place_of_the_folder_is_said_at_once(tmp_path, monkeypatch, dead_link):
+    place = tmp_path / "2025"
+    if dead_link:
+        place.symlink_to(tmp_path / "nowhere")
+    else:
+        place.write_text("mine", encoding="utf-8")
+    monkeypatch.setattr(wsmod.time, "sleep", lambda _s: pytest.fail("no second try can help"))
+    with pytest.raises(FileExistsError):
+        Workspace.open(tmp_path, 2025)
+
+
+def test_programs_that_create_the_same_workspace_at_once_all_get_it(tmp_path):
+    code = ("import sys, time\nfrom taxfill_core.workspace import Workspace\n"
+            "print('ready', flush=True); sys.stdin.readline()\n"
+            "for n in range(60): Workspace.open(sys.argv[1] + f'/{n}', 2025).save_profile({'n': n})\n")
+    running = [subprocess.Popen([sys.executable, "-c", code, str(tmp_path)], stdin=subprocess.PIPE, stdout=subprocess.PIPE,
+                                text=True) for _ in range(3)]
+    for p in running:
+        assert p.stdout.readline() == "ready\n"
+    for p in running:
+        p.stdin.write("go\n")
+        p.stdin.flush()
+    assert [p.communicate(timeout=60)[0] for p in running] == ["", "", ""]
+    assert [p.returncode for p in running] == [0, 0, 0]
+    assert all(Workspace(tmp_path / str(n), 2025).load_profile() == {"n": n} for n in range(60))
+
+
 def test_windows_retries_a_replace_that_a_reader_blocks(tmp_path, monkeypatch):
     ws = Workspace.open(tmp_path, 2025)
     real, refused = os.replace, []

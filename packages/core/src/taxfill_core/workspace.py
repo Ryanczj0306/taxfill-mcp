@@ -338,15 +338,23 @@ class Workspace:
         ws = cls(Path(base), year, return_id)
         deadline = time.monotonic() + _LOCK_TIMEOUT_S
         while True:
-            ws.year_root.parent.mkdir(parents=True, exist_ok=True)
-            ws.year_root.mkdir(mode=0o700, exist_ok=True)
             try:
+                ws.year_root.parent.mkdir(parents=True, exist_ok=True)
+                ws.year_root.mkdir(mode=0o700, exist_ok=True)
                 with ws.locked():
                     ws._create(now, kind)
                 return ws
-            except WorkspaceMissingError:  # another program purged the year in between: start again
-                if time.monotonic() >= deadline:
+            except (FileNotFoundError, FileExistsError):
+                # Another program made or removed one of the folders in between: start again. mkdir(exist_ok=True) answers
+                # FileExistsError for a folder that was there and is gone when it looks.
+                if ws._cannot_be_made() or time.monotonic() >= deadline:
                     raise
+                time.sleep(0.01)
+
+    def _cannot_be_made(self) -> bool:
+        """What no second try changes: a file or a dead link where a folder is to be, or a drive that is not there."""
+        return not Path(self.year_root.anchor).exists() or any(
+            p.is_file() or (p.is_symlink() and not p.exists()) for p in (self.year_root, *self.year_root.parents))
 
     def _create(self, now: str, kind: str | None = None) -> None:
         """The layout, where it is missing. The caller holds the lock, so no purge is half done."""
