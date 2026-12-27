@@ -1,0 +1,49 @@
+id: cs75_a_loss_of_this_year_in_the_adjusted_cost_and_no_box_1g
+scope: employer_stock_resident
+story: '40 RSU shares of February 18 (at 80) are sold on May 6 for 2,800, and the 40 of May 19 (at 80) take over the loss of 400. The shares are not covered, so the broker leaves box 1g empty. It adds the loss to the adjusted cost of the new ones, 3,600. Alma sells them on September 8 for 3,000. The Form W-2 has 3,200 for each lot.'
+facts:
+  tax_year: 2025
+  filing_status: single
+  people:
+  - name: Alma
+    born: '1990-03-03'
+    status: U.S. citizen
+    ssn: valid
+    blind: false
+  documents:
+  - form: W-2
+    for: Alma
+    from: Exemplar Employer
+    boxes: {'1': '100000.00', '2': '14000.00', '3': '100000.00', '4': '6200.00', '5': '100000.00', '6': '1450.00'}
+  - form: 1099-B
+    for: Alma
+    from: Sample Brokerage LLC
+    boxes: {1a: 40 sh Exemplar Robotics Inc., 1b: 02/18/2025, 1c: 05/06/2025, 1d: '2800.00', 1e: '0.00', '5': true, 2_short_term: true}
+  - form: 1099-B
+    for: Alma
+    from: Sample Brokerage LLC
+    boxes: {1a: 40 sh Exemplar Robotics Inc., 1b: 05/19/2025, 1c: 09/08/2025, 1d: '3000.00', 1e: '0.00', '5': true, 2_short_term: true}
+  about_the_sales:
+  - {share_source: rsu, adjusted_cost: 3200, taxed_as_pay: 3200, replacement_shares: 0, split_in_the_year: false}
+  - {share_source: rsu, adjusted_cost: 3600, taxed_as_pay: 3200, wash_sale_in_cost: 400, replacement_shares: 0}
+  answers: {}
+expected:
+  form: '1040'
+  some_lines: {1a: 100000, 7a: -600, '9': 99400, 12e: 15750, '15': 83650, '16': 13323, '24': 13323, 25a: 14000, '34': 677}
+  variants:
+  - why: 'the adjusted cost is without the loss'
+    about_the_sales: [{}, {adjusted_cost: 3200, wash_sale_in_cost: 0}]
+    some_lines: {7a: -600, '24': 13323}
+  - why: 'the loss is told as pay as well'
+    about_the_sales: [{}, {taxed_as_pay: 3600}]
+    stop: facts_contradict
+  - why: 'the loss is not told: then 400 of pay is on no Form W-2'
+    about_the_sales: [{}, {wash_sale_in_cost: 0}]
+    stop: share_pay_not_on_w2
+working:
+- 'May: 2,800 - 3,200 = -400, into the 40 shares of May 19 (13 days later). September: 3,000 - (3,200 + 400) = -600'
+- 'Both sales together: 5,800 for shares that were worth 6,400 as pay'
+- 'Tax from the table for 83,650: 5,578.50 + 22% x (83,675 - 48,475) = 13,322.50, rounded up 13,323'
+rules_used: [R02, R14, R31, R34]
+must_not_be:
+- line 7a = -1000 (the 400 counted twice)

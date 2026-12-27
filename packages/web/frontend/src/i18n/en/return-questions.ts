@@ -575,7 +575,7 @@ export const returnQuestions = {
   "q.adjusted_cost.name": "Adjusted cost",
   "q.adjusted_cost.prompt": "What is the adjusted cost of the shares on {document}?",
   "q.adjusted_cost.help":
-    "Look at the broker’s extra pages after Form 1099-B, called “Supplemental Information”, “Stock Plan” or “Adjusted Cost Basis”. Enter the total for this sale. If you cannot find it, choose “I don’t know”. A loss that moved into these shares from a sale before {year} (wash sale) belongs in this cost too. Add it if the broker’s number does not have it.",
+    "Look at the broker’s extra pages after Form 1099-B, called “Supplemental Information”, “Stock Plan” or “Adjusted Cost Basis”. Enter the total for this sale. If you cannot find it, choose “I don’t know”. A loss that moved into these shares from a sale before {year} (wash sale) belongs in this cost too. Add it if the broker’s number does not have it. If the number holds a loss from a sale in {year}, enter it as it is. TaxFill asks about that loss where it counts.",
   "q.adjusted_cost.why": "Box 1e leaves out what was already taxed as pay. Without that part, the same money would be taxed twice.",
   "q.share_value.name": "Value of one share",
   "q.share_value.prompt": "What was one share worth on the day you got the shares on {document}?",
@@ -656,7 +656,7 @@ export const returnQuestions = {
   "q.wash_sale_in_cost.name": "Loss already in the broker’s cost",
   "q.wash_sale_in_cost.prompt": "How much of the loss from another sale is in the adjusted cost you entered for {document}, or in box 1e if you entered none?",
   "q.wash_sale_in_cost.help":
-    "Another sale of this company has a wash sale in box 1g. The broker adds such a loss to the cost of the new shares: to box 1e, and often to the adjusted cost too. If you bought the shares yourself, compare box 1e with what the confirmation of the purchase says you paid. If they came from an employer, compare the adjusted cost you entered, and not box 1e, with what the shares were worth on the day you got them. Enter how much higher the cost is, and 0 if it is the same.",
+    "You sold shares of this company at a loss, and these came within 30 days before or after that sale. The broker may have added the loss to their cost already (wash sale): to box 1e, and often to the adjusted cost too. Box 1g of the other sale can still be empty, above all for shares from an employer. If you bought the shares yourself, compare box 1e with what the confirmation of the purchase says you paid. If they came from an employer, compare the adjusted cost you entered, and not box 1e, with what the shares were worth on the day you got them. Enter how much higher the cost is, and 0 if it is the same. Leave out a loss from a sale before {year}.",
   "q.wash_sale_in_cost.why": "TaxFill works that loss out again and adds it to the cost itself. Counted twice, it would make the tax too low.",
   "q.earlier_wash_sale.name": "Loss from a sale in an earlier year",
   "q.earlier_wash_sale.prompt": "How much of the cost on {document} is a loss from a sale before {year} (wash sale)?",

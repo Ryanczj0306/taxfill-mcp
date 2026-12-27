@@ -79,6 +79,7 @@ class Sale:
     start: date | None = None  # the holding period counts from there, and that makes it another term: days of shares sold at a loss
     rows: tuple[Row, ...] = ()  # where not all shares have the same term, or some have a gain and some a loss that does not count
     inputs: tuple[Ref, ...] = ()
+    unasked: bool = False  # ``pay`` can hold the loss of a sale of an earlier year: a label of the Form W-2 covers it all, and nobody was asked
 
     @property
     def shown(self) -> Decimal | None:
@@ -220,6 +221,7 @@ class _Reader:
         self.out = Shares()
         self.of_a_plan: set[str] = set()  # the sales whose shares came from an employer
         self.options: dict[str, _Option] = {}
+        self.cost_open: set[str] = set()  # sales whose cost waits for ``wash_sale_in_cost``
 
     # what is asked of one sale
     def said(self, d: FactDocument, question: str) -> Any:
@@ -405,13 +407,15 @@ class _Reader:
                 and (sold := _day(x, "1c")) and around(sold)[0] <= days[0] <= around(sold)[1] and self.one_company(_company(d), _company(x))]
 
     def without_wash(self, d: FactDocument, cost: Decimal) -> Decimal | None:
-        """A cost of the broker's without that amount: wash_sales.py adds the loss as it is with the right cost."""
-        if not (others := self.passed_on(d)):
+        """A cost of the broker's without that amount: wash_sales.py adds the loss as it is with the right cost. Without a box 1g it asks
+        for the amount itself, once it has a loss for these shares."""
+        others = self.passed_on(d)
+        if not others and not self.said(d, "wash_sale_in_cost"):
             return cost
         if (inside := self.need(d, "wash_sale_in_cost")) is None:
             return None
-        if inside > sum((money(x, "1g") for x in others), _ZERO) + _SURE or inside >= cost:
-            self.check.add("missing", "facts_contradict", document_id=others[0].id, person=d.id, questions=["wash_sale_in_cost"], boxes=["1g"])
+        if inside >= cost or others and not self.loss_without_box_1g(d) and inside > sum((money(x, "1g") for x in others), _ZERO) + _SURE:
+            self.too_much(d)
             return None
         if inside > _SURE and self.said(d, "adjusted_cost") is not None:  # box 1e can have the loss where the adjusted cost has none
             if abs(printed(d) - inside - cost) <= _SURE:
@@ -422,6 +426,28 @@ class _Reader:
                 return None
             self.note("broker_loss_taken_out", document_id=d.id, amount=_dollars(inside), cost=_dollars(cost - inside))
         return cost - inside
+
+    def loss_without_box_1g(self, d: FactDocument) -> bool:
+        """Whether another sale could have raised this cost too: of "noncovered securities ... boxes 1b, 1e, 1f, 1g, and 2 may be blank"
+        (Form 1099-B (2025), Box 5). What its loss is comes out in wash_sales.py."""
+        came = _days(d)[0]
+        return any(x.id != d.id and not money(x, "1g") and (sold := _day(x, "1c")) and around(sold)[0] <= came <= around(sold)[1]
+                   for x in self.of_company(d))
+
+    def too_much(self, d: FactDocument) -> None:
+        """No loss of this year is as large as the amount that the answer takes out of the cost."""
+        if others := self.passed_on(d):
+            self.check.add("missing", "facts_contradict", document_id=others[0].id, person=d.id, questions=["wash_sale_in_cost"], boxes=["1g"])
+        elif self.said(d, "adjusted_cost") is not None:
+            self.against(d, ["wash_sale_in_cost", "adjusted_cost"])
+        else:
+            self.against(d, ["wash_sale_in_cost"], ["1e"])
+
+    def cost_can_hold_a_loss(self, d: FactDocument) -> bool:
+        """The cost is one that the broker worked out, and no box 1g has led to the question about it. The price on Form 3921 or 3922 and
+        the value of a share have no loss in them."""
+        return not self.passed_on(d) and (
+            self.said(d, "adjusted_cost") is not None and self.paper_of(d) is None or self.said(d, "share_source") in (OWN, OWN_TOO))
 
     def too_little(self, d: FactDocument) -> None:
         """Less was told than box 1g has, though the broker has to add it: for covered shares of one account (26 CFR
@@ -581,7 +607,7 @@ class _Reader:
         if found is None:
             return None
         cost, told = found
-        shown = None if self.passed_on(d) else money(d, "1e")  # it is no price paid while a loss can be in it
+        shown = None if self.passed_on(d) or self.said(d, "wash_sale_in_cost") else money(d, "1e")  # it is no price paid while a loss can be in it
         if shown and shown < cost - _SURE and not (plan == RSU and shown * 100 > cost and not many and self.early(_day(d, "1b"))):
             paid = shown
         elif plan == RSU:  # more than a par value is no price: a loss of last year can be in box 1e
@@ -627,7 +653,7 @@ class _Reader:
                 self.need(d, "adjusted_cost")
             return None
         shown = money(d, "1e")
-        if not shown or self.passed_on(d):  # the price paid is on neither paper, and the pay of the year hangs on it
+        if not shown or self.passed_on(d) or self.said(d, "wash_sale_in_cost"):  # the price paid is on neither paper, and the pay of the year hangs on it
             self.lack("share_lots_apart", d)
             return None
         self.below_box_1e(d, cost)
@@ -781,7 +807,8 @@ class _Reader:
         """The cost holds the pay only where the pay is taxed. For shares of a section 423 plan and incentive options what is on no
         Form W-2 goes on Schedule 1 line 8k (Pub. 525 (2025), p. 12); for the others the form is wrong and the employer has to
         correct it."""
-        out = []
+        out = [s for s in found if s.document.id in self.cost_open]
+        found = [s for s in found if s not in out]
         for owner in dict.fromkeys(s.document.owner for s in found):
             mine = [s for s in found if s.document.owner == owner]
             forms = _of_owner(self.facts, mine[0].document, "W-2")
@@ -814,6 +841,34 @@ class _Reader:
             return None
         return said
 
+    def label_has_just_these(self, s: Sale, found: Iterable[Sale]) -> bool:
+        """The Form W-2 shows as much pay as all costs of the year have, to the dollar: then none of them has a loss in it."""
+        code, year = s.plan == OPTION, self.facts.year
+        these = [x for x in found if x.document.owner == s.document.owner and x.plan not in (OWN, ESPP, ISO) and (x.plan == OPTION) is code
+                 and ((day := _day(x.document, "1b")) is None or day.year == year)]
+        forms = _of_owner(self.facts, s.document, "W-2")
+        shown = sum(w2.box12_amounts(forms, frozenset({"V"})).values(), _ZERO) if code else _labels(forms, "rsu")
+        return s in these and abs(shown - sum((x.pay for x in these), _ZERO)) <= _SURE
+
+    def unasked(self, s: Sale) -> Sale:
+        """The Form W-2 has pay for all of the cost, which is no proof: box 14 has the shares that were kept too. So a loss of an earlier
+        year can be in an adjusted cost (IRC 1091(d)). The sum is the same, but its days count too (IRC 1223(3)), and it can be in some of
+        the shares alone. That matters where new shares came around the sale."""
+        d, days = s.document, _days(s.document)
+        if self.said(d, "adjusted_cost") is None or self.paper_of(d) is not None or not self.early(_day(d, "1b")):
+            return s
+        if days is not None:
+            same = [(x, _days(x)) for x in self.facts.documents if x.kind == "1099-B" and _days(x) and self.one_company(
+                _company(d), _company(x), ask=False)]
+            taken = next((t for x, _ in same if (t := self.said(x, "taken_last_year")) is not None), None)
+            told = taken is not None and days[0] >= around(min(gone for _, (_, gone) in same))[0]
+            if told and days[0].isoformat() not in {lot["day"] for lot in taken}:
+                return s
+            if not told and (s.replaced or any(gone > days[1] and came <= around(days[1])[1] and came >= around(days[1])[0] and x is not d
+                                               for x, (came, gone) in same)):
+                self.note("earlier_loss_not_asked", document_id=d.id)
+        return replace(s, unasked=True)
+
     def of_the_day(self, mine: list[Sale], forms: list[FactDocument]) -> list[Sale]:
         year, five = self.facts.year, [a for d in forms if not d.projected and (a := money(d, "5"))]
         shown = {"V": sum(w2.box12_amounts(forms, frozenset({"V"})).values(), _ZERO), "rsu": _labels(forms, "rsu")}
@@ -827,6 +882,8 @@ class _Reader:
             for s in these:
                 d = s.document
                 if s in dated and covered:
+                    if not self.label_has_just_these(s, mine):
+                        mine[mine.index(s)] = self.unasked(s)
                     continue
                 paid = self.need_pay(s)
                 if paid is None or paid >= s.pay - _SURE:
@@ -860,6 +917,7 @@ class _Reader:
             room = sum((max(_ZERO, (money(d, "1") or _ZERO) + sum(w2.box12_amounts([d], _IN_BOX_5_ALONE).values()) - money(d, "5"))
                         for d in forms), _ZERO)
         on_form: dict[str, Decimal] = {}
+        by_label: set[str] = set()
         for plan, sure, bare in ((ESPP, "espp_sold", "espp"), (ISO, "iso_sold", "iso")):
             these = [s for s in due if s.plan == plan]
             pay, label = sum((s.pay for s in these), _ZERO), _labels(forms, sure)
@@ -871,6 +929,7 @@ class _Reader:
                 if label > 0 or _labels(forms, sure):
                     on_form[s.document.id] = min(s.pay, label)
                     label -= on_form[s.document.id]
+                    by_label.add(s.document.id)
                 elif (said := self.need_pay(s)) is not None:
                     on_form[s.document.id] = min(s.pay, said)
         if len(on_form) < len(due):
@@ -885,8 +944,10 @@ class _Reader:
             for s in due:  # a label that the amounts of the same form contradict
                 if (said := self.need_pay(s)) is not None:
                     on_form[s.document.id] = min(s.pay, said)
+            by_label.clear()
         elif room and not there and abs(room - total) <= Decimal("0.01"):
             self.note("share_pay_may_be_on_w2", document_id=due[0].document.id, amount=_dollars(total))
+        mine = [self.unasked(s) if s.document.id in by_label else s for s in mine]
         out = [replace(s, off_w2=s.pay - on_form[s.document.id]) if s.pay > 0 else s for s in mine]
         left = [s for s in out if s.off_w2 >= Decimal("0.5")]
         if left:
@@ -978,7 +1039,7 @@ class _Reader:
                 count = None if s.many else self.shares(s.document)
                 self.note("share_cost", document_id=s.document.id, printed=None if s.shown is None else _dollars(s.shown), cost=_dollars(s.cost),
                           paid=_dollars(s.paid), pay=_dollars(s.pay), added=_dollars(s.cost - s.paid - s.pay), on_return=_dollars(s.off_w2),
-                          each=f"{s.cost / count:.2f}" if count else None)
+                          each=f"{s.cost / count:.2f}" if count else None, **({"unasked": True} if s.unasked else {}))
             if s.many and not (s.shown is not None and abs(s.shown - s.cost) < _cent and s.document.boxes.get("12")):
                 self.note("list_of_lots_needed", document_id=s.document.id)
         # Whatever came of the questions: no sale of these shares goes on with the broker's cost and without a word.

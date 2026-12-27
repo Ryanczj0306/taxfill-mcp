@@ -182,8 +182,8 @@ export const checkup: Record<keyof typeof english, string> = {
   "problem.incentive_shares_kept_not_covered":
     "你行使了激励性股票期权（ISO），得到的股票过了那年年底还没有卖。这可能要交替代性最低税（Alternative minimum tax，Form 6251），而 TaxFill 不为这类股票计算。可以请专业人士帮忙。",
   "problem.share_pay_from_abroad_not_covered": "{document_id}上的股票，有一部分是在美国以外工作得到的。这时成本怎么算，规定并不清楚，所以 TaxFill 不计算这笔卖出。可以请专业人士帮忙。",
-  "problem.share_pay_not_on_w2": "按填写的内容，{document_id}上的股票有 {amount} 的股票收入不在任何 W-2 上。这笔钱应该由雇主写进 W-2。请再找一找，确实没有的话，请雇主出更正的表（W-2c）。",
-  "problem.share_pay_not_on_w2.paystub": "按填写的内容，{document_id}上的股票有 {amount} 的股票收入不在工资单上。这笔钱应该由雇主写进那一年的 W-2。请看更新的工资单，或者问雇主什么时候会加上。",
+  "problem.share_pay_not_on_w2": "按填写的内容，{document_id}上的股票有 {amount} 的股票收入不在任何 W-2 上。这笔钱应该由雇主写进 W-2。请再找一找。也可能是调整后的成本里有同一年另一笔卖出因为洗售（Wash sale）转来的亏损，那不是工资。这时请填不含这笔亏损的成本，TaxFill 会自己加上。确实少了工资的话，再请雇主出更正的表（W-2c）。",
+  "problem.share_pay_not_on_w2.paystub": "按填写的内容，{document_id}上的股票有 {amount} 的股票收入不在工资单上。这笔钱应该由雇主写进那一年的 W-2。也可能是调整后的成本里有同一年另一笔卖出因为洗售（Wash sale）转来的亏损，那不是工资。这时请填不含这笔亏损的成本，TaxFill 会自己加上。确实少了工资的话，请看更新的工资单，或者问雇主什么时候会加上。",
   "problem.share_pay_over_w2": "按你的回答，{document_id}上的股票有 {amount} 的股票收入算进了 W-2 的第 1 格。这种收入不会写进第 5 格，而从这几格的金额看，最多只有 {room}。请再看一遍 W-2，改掉有错的地方。",
   "problem.loss_replaced_in_ira_not_covered": "{document_id}上的股票是亏本卖出的，又在 IRA 里买了新的。TaxFill 不计算这种情况，可以请专业人士帮忙。",
   "problem.wash_sale_chain_not_covered": "{document_id}上的亏损要转到{other}上的股票里。只看这些卖出的日期，还不能确定这笔亏损怎么算、什么时候算，TaxFill 不会去猜。可以请专业人士帮忙。",
@@ -327,6 +327,7 @@ export const checkup: Record<keyof typeof english, string> = {
   "note.broker_loss_not_in_cost": "{other}的第 1g 格写着洗售（Wash sale）亏损。按你的回答，其中 {amount} 不在{document_id}上的股票成本里。如果券商其实加进去了，这里就算了两次，税会少算。请再核对一次成本。",
   "note.broker_loss_taken_out": "按你的回答，TaxFill 从{document_id}的调整后的成本里减去了另一笔卖出的亏损 {amount}，剩下 {cost}。这应该是得到股票那天，这些股票一共值多少钱。如果当时值得更多，说明调整后的成本里没有这笔亏损，税就会多算。这时请把回答改成 0。",
   "note.adjusted_cost_below_box_1e": "{document_id}调整后的成本是 {adjusted}，第 1e 格却更多，是 {printed}。第 1e 格里可能有另一笔卖出因为洗售（Wash sale）转来的亏损，而调整后的成本里没有。这样税就会多算。是这种情况的话，请把那笔亏损加进调整后的成本。",
+  "note.earlier_loss_not_asked": "{document_id}调整后的成本里，可能有往年卖出因为洗售（Wash sale）转来的亏损。如果你在得到这批股票前后 30 天内，亏损卖出过同一家公司的股票，就有这种可能。W-2 上的股票收入足够抵上全部成本，所以 TaxFill 没有问，把成本都当作工资。如果有这样的亏损，当时卖出的股票持有的天数也要算进来，这里的长期或短期就可能不对。如果只有一部分股票接收了亏损，税还可能少算。请看一下卖出那一年的 Form 1099-B 第 1g 格。",
   "note.days_of_an_earlier_year_missing": "转到{document_id}上的股票里的亏损，本身已经包括往年卖出因为洗售（Wash sale）转来的亏损。往年卖出的股票持有的天数也要算进来，但这里的文件上都没有。TaxFill 按持有一年或更短处理。不管算长期还是短期，今年的税都一样。如果有亏损留到明年，它可能属于长期。",
   "note.wash_sale_smaller_than_box_1g": "{document_id}的第 1g 格写的洗售（Wash sale）亏损是 {printed}，按调整后的成本是 {amount}。报税表后面要附一份说明，解释为什么不同，TaxFill 会写好。",
   "note.care_provider_needed":

@@ -17,6 +17,7 @@ from typing import TYPE_CHECKING, NamedTuple
 from taxfill_core.compute.engine import money
 from taxfill_core.compute.models import FactDocument
 from taxfill_core.compute.sheet import box
+from taxfill_core.compute.w2 import same_name
 
 if TYPE_CHECKING:
     from taxfill_core.compute.employer_stock import Sale, _Reader
@@ -25,6 +26,7 @@ __all__ = ["CENT", "Lot", "Row", "WashSales", "around", "cents", "dollars", "yea
 
 _WINDOW = timedelta(days=30)
 _ZERO = Decimal(0)
+_SURE = Decimal(1)  # a loss that a question is worth, and the rounding of two papers
 CENT = Decimal("0.005")
 
 
@@ -331,6 +333,8 @@ class WashSales:
             lots = self.lots(d) or []
             if any(x.sold_on is None or self.r.days(x.sold_on)[1] != self.r.days(d)[1] for x in self.free(lots)):
                 self.r.refuse("wash_sale_chain_not_covered", d, other=next(x.key for x in lots if x.sold_on is not None))
+        for s in by_id.values():
+            self.more_than_the_losses(s.document, by_id)
         if self.r.check.problems or self.split_between():
             return list(by_id.values())
         self.say_if_the_order_matters(by_id)
@@ -402,6 +406,8 @@ class WashSales:
             if (worked := self.r.option_sale(d, self.r.options[d.id], replaced)) is None:
                 return
             by_id[d.id] = worked
+        if not self.costs_are_known(d, losing, lots, chosen, by_id):
+            return
         self.settled.add(d.id)
         asked = [*self.r.refs(self.asked(d), "replacement_shares"), *self.r.refs(
             self.asked_once(d, "split_in_the_year"), "split_in_the_year", "split_day")]
@@ -437,6 +443,52 @@ class WashSales:
         totals = [x.id for x in self.r.of_company(d) if not self.r.days(x)]
         if totals and any(x.key.startswith("told") for x in lots):
             self.r.note("new_shares_in_a_total", document_id=d.id, documents=totals)
+
+    def costs_are_known(self, d: FactDocument, losing: list[_Part], lots: list[Lot], chosen: list[Lot], by_id: dict[str, Sale]) -> bool:
+        """The broker can have put this loss into the cost of the new shares already, and box 1g "may be blank" where the sold ones
+        are not covered (Form 1099-B (2025), Box 5). Asked of all shares of the day of those that take it here, for its rows need not
+        be in this order. It sees its own account alone: where the loss goes to shares that can be in another one, asked of all."""
+        def account(x: FactDocument) -> tuple[str, str, str]:  # each plan can have one of its own
+            return x.owner, same_name(x.payer), by_id[x.id].plan if x.id in by_id else "own_money"
+
+        if sum((p.shares * self.loss(d, by_id[d.id], p, True) for p in losing), _ZERO) <= _SURE:
+            return True
+        days, known = {x.day for x in chosen}, True
+        apart = any(x.sold_on is None or account(x.sold_on) != account(d) for x in chosen)
+        for x in lots:
+            if (other := x.sold_on) is None or not (apart or x.day in days):
+                continue
+            if not self.r.cost_can_hold_a_loss(other) or self.r.said(other, "wash_sale_in_cost") is not None or self.costs_as_much(d, other, by_id):
+                continue
+            if other.id in by_id and self.r.label_has_just_these(by_id[other.id], by_id.values()):
+                continue
+            self.r.need(other, "wash_sale_in_cost")
+            self.r.cost_open.add(other.id)
+            known = False
+        return known
+
+    def costs_as_much(self, d: FactDocument, other: FactDocument, by_id: dict[str, Sale]) -> bool:
+        """Shares of one lot, and a share of either sale costs the same: the loss on the one is not in the other."""
+        one, two, n, m = by_id[d.id], by_id.get(other.id), self.r.shares(d), self.r.shares(other)
+        return bool(two is not None and one.plan == two.plan and self.r.days(d)[0] == self.r.days(other)[0] and n and m
+                    and abs(one.cost / n * m - two.cost) <= _SURE)
+
+    def more_than_the_losses(self, d: FactDocument, by_id: dict[str, Sale]) -> None:
+        """An answer above all losses that can have moved into these shares."""
+        if not self.r.said(d, "wash_sale_in_cost") or not self.r.days(d):
+            return
+        limit = _ZERO
+        for x in self.of_company(d):
+            if x.id == d.id or abs(self.r.days(d)[0] - self.r.days(x)[1]) > _WINDOW:
+                continue
+            s, price = by_id.get(x.id), money(x, "1d") or _ZERO
+            if x.id in self.parts and s is not None:
+                loss = sum((p.shares * max(_ZERO, self.loss(x, s, p, True)) for p in self.parts[x.id]), _ZERO)
+            else:
+                loss = max(_ZERO, s.cost - price if s is not None else _ZERO)
+            limit += max(money(x, "1g") or _ZERO, loss, (money(x, "1e") or _ZERO) - price)  # by the cost of the broker too
+        if self.r.said(d, "wash_sale_in_cost") > limit + _SURE:
+            self.r.too_much(d)
 
     def give(self, d: FactDocument, lot: Lot, part: _Part, by_id: dict[str, Sale], done: set[str]) -> bool:
         """The loss into the cost of shares that were sold on this return too."""

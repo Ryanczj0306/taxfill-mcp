@@ -396,6 +396,9 @@
     "other",
     "printed"
    ],
+   "earlier_loss_not_asked": [
+    "document_id"
+   ],
    "education_credit_not_open": [],
    "education_credits_income_too_high": [],
    "education_credits_need_a_joint_return": [],

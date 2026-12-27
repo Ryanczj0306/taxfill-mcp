@@ -331,6 +331,7 @@ def test_the_lines_that_the_shares_move(id_, tmp_path):
     done = compute_return(result.facts)
     assert done.form == expected["form"]
     held(done, expected["some_lines"])
+    assert set(expected.get("notes", ())) <= {n.code for n in done.notes}
     if "rows" in expected:
         by_day = sorted(rows(done), key=lambda row: str(row))
         assert by_day == sorted(expected["rows"], key=lambda row: str({c: row[c] for c in "defgh"}))

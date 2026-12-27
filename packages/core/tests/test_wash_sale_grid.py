@@ -133,7 +133,7 @@ def after_december(new, sold_later, taken, day="2024-12-20"):
         paid = {"rsu": 0, "espp_with_form": 1530, "own_money": 1800}[new]
         papers.append(("1099-B", "taxpayer", sold(price="2000", cost=str(paid), came=us, gone="07/10/2025", what=f"40 sh {NAME}", b12=True, b5=False)[2]))
         said |= {f"{id_}.share_source": {"espp_with_form": "espp", "own_money": "own_money_beside_plan"}.get(new, new), f"{id_}.share_split": D(1),
-                 f"{id_}.adjusted_cost": D(1800), f"{id_}.taxed_as_pay": D(1800) if new == "rsu" else D(0), f"{id_}.replacement_shares": []}
+                 f"{id_}.adjusted_cost": D(1800), f"{id_}.taxed_as_pay": D(1800) if new == "rsu" else D(0), f"{id_}.replacement_shares": [], f"{id_}.wash_sale_in_cost": D(0)}
         if new != "rsu":
             del said[f"{id_}.adjusted_cost"]
     found = facts(*papers, sales_adjustments=False, foreign_trust=False, sold_employer_stock=True, incentive_shares_kept=False, **NUMBERS)

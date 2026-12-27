@@ -1,0 +1,40 @@
+id: cs76_box_14_has_more_pay_than_the_shares_that_were_sold
+scope: employer_stock_resident
+story: '40 RSU shares of January 17 (at 80) took over a loss of 80 from a sale of December, and the broker prints an adjusted cost of 3,280. They go on February 3 for 2,800. The 40 of February 17 (at 75) go on September 8 for 3,300. Box 14 has the pay of more shares, which came in the summer and are kept, but none within 30 days of the sale in September.'
+facts:
+  tax_year: 2025
+  filing_status: single
+  people:
+  - name: Alma
+    born: '1990-03-03'
+    status: U.S. citizen
+    ssn: valid
+    blind: false
+  documents:
+  - form: W-2
+    for: Alma
+    from: Exemplar Employer
+    boxes: {'1': '100000.00', '2': '14000.00', '3': '100000.00', '4': '6200.00', '5': '100000.00', '6': '1450.00', 14a: 'RSU 12000.00'}
+  - form: 1099-B
+    for: Alma
+    from: Sample Brokerage LLC
+    boxes: {1a: 40 sh Exemplar Robotics Inc., 1b: 01/17/2025, 1c: 02/03/2025, 1d: '2800.00', 1e: '0.00', '5': true, 2_short_term: true}
+  - form: 1099-B
+    for: Alma
+    from: Sample Brokerage LLC
+    boxes: {1a: 40 sh Exemplar Robotics Inc., 1b: 02/17/2025, 1c: 09/08/2025, 1d: '3300.00', 1e: '0.00', '5': true, 2_short_term: true}
+  about_the_sales:
+  - {share_source: rsu, adjusted_cost: 3280, replacement_shares: 0, split_in_the_year: false}
+  - {share_source: rsu, adjusted_cost: 3000, wash_sale_in_cost: 0, replacement_shares: 0}
+  answers: {}
+expected:
+  form: '1040'
+  some_lines: {1a: 100000, 7a: -180, '9': 99820, 12e: 15750, '15': 84070, '16': 13411, '24': 13411, 25a: 14000, '34': 589}
+  notes: [earlier_loss_not_asked]
+working:
+- 'February: 2,800 - (3,200 + 80) = -480, into the 40 shares of February 17 (14 days later). September: 3,300 - (3,000 + 480) = -180'
+- 'Box 14 covers the 3,280, though 80 of it is no pay. The sum does not depend on that; the days of the shares sold in December do count (section 1223(3)), and nobody was asked'
+- 'Tax from the table for 84,070: 5,578.50 + 22% x (84,075 - 48,475) = 13,410.50, rounded up 13,411'
+rules_used: [R02, R31, R34]
+must_not_be:
+- line 7a = -100 (the loss of December left out)

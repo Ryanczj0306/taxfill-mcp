@@ -369,10 +369,10 @@ def test_the_boxes_worked_out_from_a_pay_stub_contradict_nothing():
 
 # ── a wash sale and what the new shares have taken already ───────────────────
 def several(*sales, **answers):
-    """RSU sales d1, d2 ... whose cost and pay are the third of each; ``answers``: d1__replacement_shares=5."""
+    """RSU sales d1, d2 ... whose cost and pay are the second of each, with no loss in it; ``answers``: d1__replacement_shares=5."""
     found = given(*(s for s, _ in sales))
     for n, (_, cost) in enumerate(sales, 1):
-        found.answers |= {f"d{n}.share_source": "rsu", f"d{n}.adjusted_cost": D(cost), f"d{n}.taxed_as_pay": D(cost)}
+        found.answers |= {f"d{n}.share_source": "rsu", f"d{n}.adjusted_cost": D(cost), f"d{n}.taxed_as_pay": D(cost), f"d{n}.wash_sale_in_cost": D(0)}
     found.answers |= {k.replace("__", "."): D(v) if type(v) is int else v for k, v in answers.items()}
     return found
 
@@ -569,6 +569,8 @@ def test_bought_shares_that_a_loss_went_to_are_looked_at_again():
     bought = sold(price="11500", cost="11200", came="05/20/2025", gone="09/30/2025", b12=True, b5=False)
     found = given(sold(**LOSS), bought, **RSU)
     found.answers |= {"d2.share_source": "own_money", "d1.replacement_shares": []}
+    assert codes(found) == {"wash_sale_in_cost"}
+    found.answers["d2.wash_sale_in_cost"] = D(0)
     assert [p.params["person"] for p in problems(found)] == ["d2"]  # 11,200 + 1,000 is a loss now
     found.answers["d2.replacement_shares"] = []
     assert amounts(compute_return(found))["7a"] == -700
@@ -637,7 +639,7 @@ def test_a_loss_goes_into_the_lot_that_was_sold_later_in_the_year():
     later = sold(price="13500", cost="0", came="05/20/2025", gone="09/30/2025")
     found = given(sold(price="11000"), later, **RSU)
     found.answers |= {"d2.share_source": "rsu", "d2.adjusted_cost": D(12000), "d2.taxed_as_pay": D(12000)}
-    found.answers |= {"d1.replacement_shares": []}
+    found.answers |= {"d1.replacement_shares": [], "d2.wash_sale_in_cost": D(0)}
     done = compute_return(found)
     lines = amounts(done, "f8949")
     assert (lines["short_term.1.row01.g"], lines["short_term.1.row01.h"]) == (1000, 0)
@@ -673,7 +675,7 @@ def test_a_loss_that_the_broker_put_into_the_new_cost_counts_once():
     old = sold(price="4000", cost="4250", came="01/10/2025", gone="05/20/2025", b1g="250", b12=True, b5=False)
     new = sold(price="4500", cost="4350", came="06/02/2025", gone="11/03/2025", b12=True, b5=False)
     found = several((old, 5000), (new, 0), d1__replacement_shares=[], d2__share_source="own_money", d2__replacement_shares=[])
-    del found.answers["d2.adjusted_cost"], found.answers["d2.taxed_as_pay"]
+    del found.answers["d2.adjusted_cost"], found.answers["d2.taxed_as_pay"], found.answers["d2.wash_sale_in_cost"]
     assert codes(found) == {"wash_sale_in_cost"}
     for inside, gain in ((250, -600), (0, -850)):
         found.answers["d2.wash_sale_in_cost"] = D(inside)
@@ -816,10 +818,130 @@ def test_when_two_names_are_one_company(one, other, same):
         assert amounts(compute_return(found))["7a"] == -1000
 
 
-def test_no_box_1g_near_the_new_shares_and_nothing_is_asked_about_their_cost():
-    old = sold(price="4000", came="01/10/2025", gone="05/20/2025"), 5000
-    new = sold(price="4500", came="06/02/2025", gone="11/03/2025"), 4100
-    assert amounts(compute_return(several(old, new, d1__replacement_shares=[], d2__replacement_shares=[])))["7a"] == -600
+def test_a_loss_of_this_year_in_an_adjusted_cost_without_any_box_1g():
+    """40 shares worth 3,200 go for 2,800, and 40 of May 19, worth 3,200 too, take the 400. The adjusted cost has 3,600 or 3,200, and they
+    are sold for 3,000: 600 are lost in all."""
+    old = sold(what="40 sh Example Corp", price="2800", came="02/18/2025", gone="05/06/2025"), 3200
+    new = sold(what="40 sh Example Corp", price="3000", came="05/19/2025", gone="09/08/2025"), 3600
+    found = several(old, new, d1__replacement_shares=[], d2__replacement_shares=[], d2__taxed_as_pay=3200)
+    del found.answers["d2.wash_sale_in_cost"]
+    # Nothing about pay that is missing on the Form W-2 while that is open.
+    assert [(p.params["question"], p.params["person"]) for p in problems(found)] == [("wash_sale_in_cost", "d2")]
+    found.answers["d2.wash_sale_in_cost"] = D(400)
+    done = compute_return(found)
+    assert amounts(done)["7a"] == -600
+    assert noted(done)["broker_loss_taken_out"] == {"document_id": "d2", "amount": 400, "cost": 3200}
+    assert {k: noted(done)["share_cost"][k] for k in ("cost", "pay", "added")} == {"cost": 3600, "pay": 3200, "added": 400}
+    found.answers |= {"d2.wash_sale_in_cost": D(500), "d2.taxed_as_pay": D(3100)}  # no sale lost so much
+    assert ("facts_contradict", "wash_sale_in_cost", "adjusted_cost") in contradicted(found)
+    found.answers |= {"d2.wash_sale_in_cost": D(400), "d2.taxed_as_pay": D(3600)}  # the loss was told as pay
+    assert ("facts_contradict", "wash_sale_in_cost", "adjusted_cost", "taxed_as_pay") in contradicted(found)
+    found.answers["d2.wash_sale_in_cost"] = D(0)
+    assert amounts(compute_return(found))["7a"] == -1000  # with a value of 3,600 that is right
+    found.answers["d2.taxed_as_pay"] = D(3200)
+    assert codes(found) == {"share_pay_not_on_w2"}
+
+
+def test_when_no_paper_or_cost_can_hide_a_loss_of_this_year():
+    old = sold(what="40 sh Example Corp", price="2800", came="02/18/2025", gone="05/06/2025"), 3200
+    new = sold(what="40 sh Example Corp", price="3000", came="05/19/2025", gone="09/08/2025"), 3200
+    # The Form W-2 has the pay of just these 80 shares. With a loss in a cost there would be more in the costs.
+    found = several(old, new, d1__replacement_shares=[], d2__replacement_shares=[])
+    del found.answers["d2.wash_sale_in_cost"]
+    assert codes(found) == {"wash_sale_in_cost"}
+    found.documents[0].boxes["14a"] = "RSU 6400.00"
+    assert amounts(compute_return(found))["7a"] == -600
+    found.documents[0].boxes["14a"] = "RSU 9000.00"  # and the pay of shares that were kept
+    assert codes(found) == {"wash_sale_in_cost"}
+    # The value of the day has no loss in it.
+    del found.answers["d2.adjusted_cost"]
+    found = found.model_copy(update={"unknown": ["d2.adjusted_cost"], "answers": {**found.answers, "d2.share_value": D(80), "d2.share_split": D(1)}})
+    assert amounts(compute_return(found))["7a"] == -600
+    # Two sales of one lot: a share costs 80 in both, so the loss on the one is not in the other.
+    rest = sold(what="60 sh Example Corp", price="5000", came="02/18/2025", gone="09/08/2025"), 4800  # 80 a share
+    found = several((sold(what="40 sh Example Corp", price="2800", came="02/18/2025", gone="02/19/2025"), 3200), rest, d1__replacement_shares=[], d2__replacement_shares=[])
+    del found.answers["d2.wash_sale_in_cost"]
+    assert amounts(compute_return(found))["7a"] == -200
+
+
+def test_the_row_of_the_broker_that_holds_the_loss_can_be_another_one():
+    """20 shares lose 120. 50 came on May 1 and are sold together, and the broker shows the 20 with the loss on a row of their own, behind
+    the 30 others. All 50 bring 23 each and were worth 20: 150 less the 120."""
+    old = sold(what="20 sh Example Corp", price="380", came="01/31/2025", gone="04/10/2025"), 500
+    rest, those = [(sold(what=f"{n} sh Example Corp", price=str(23 * n), came="05/01/2025", gone="11/05/2025"), cost) for n, cost in ((30, 600), (20, 520))]
+    said = {f"d{n}__replacement_shares": [] for n in (1, 2, 3)}
+    for order, id_ in (((rest, those), "d3"), ((those, rest), "d2")):
+        found = several(old, *order, **said)
+        del found.answers["d2.wash_sale_in_cost"], found.answers["d3.wash_sale_in_cost"]
+        assert {p.params["person"] for p in problems(found) if p.params.get("question") == "wash_sale_in_cost"} == {"d2", "d3"}
+        found.answers |= {"d2.wash_sale_in_cost": D(0), "d3.wash_sale_in_cost": D(0), f"{id_}.wash_sale_in_cost": D(120), f"{id_}.taxed_as_pay": D(400)}
+        assert amounts(compute_return(found))["7a"] == 30
+
+
+def test_a_broker_that_does_not_know_the_shares_that_took_the_loss():
+    """100 shares lose 1,000. 100 of the other broker came first and take it. The own broker has put it into those of June 2."""
+    old = sold(price="4000", came="01/31/2025", gone="05/20/2025"), 5000
+    first, second = (sold(price="4500", came="05/01/2025", gone="11/03/2025"), 4100), (sold(price="4500", came="06/02/2025", gone="11/04/2025"), 5100)
+    found = several(old, first, second, **{f"d{n}__replacement_shares": [] for n in (1, 2, 3)}, d3__taxed_as_pay=4100)
+    found.documents = [d.model_copy(update={"payer": "Another Broker" if d.id == "d2" else "One Broker"}) if d.kind == "1099-B" else d for d in found.documents]
+    del found.answers["d3.wash_sale_in_cost"]
+    assert "wash_sale_in_cost" in codes(found)
+    found.answers["d3.wash_sale_in_cost"] = D(1000)
+    assert amounts(compute_return(found))["7a"] == -200  # 12,900 + 100 less 13,200: 13,000 - 5,000 - 4,100 - 4,100
+
+
+def test_own_shares_at_the_same_broker_can_be_in_another_account():
+    """As above, but the shares that take the loss were bought with own money. The account of the plan does not see them."""
+    old = sold(price="4000", came="01/31/2025", gone="05/20/2025"), 5000
+    own = sold(price="4500", came="05/01/2025", gone="11/03/2025", b1e="4100"), 4100
+    found = several(old, own, (sold(price="4500", came="06/02/2025", gone="11/04/2025"), 5100), **{f"d{n}__replacement_shares": [] for n in (1, 2, 3)},
+                    d3__taxed_as_pay=4100)
+    for name in ("adjusted_cost", "taxed_as_pay"):
+        del found.answers[f"d2.{name}"]
+    found.answers["d2.share_source"] = "own_money_beside_plan"
+    del found.answers["d3.wash_sale_in_cost"]
+    assert [p.params["person"] for p in problems(found) if p.params.get("question") == "wash_sale_in_cost"] == ["d3"]
+    found.answers["d3.wash_sale_in_cost"] = D(1000)
+    assert amounts(compute_return(found))["7a"] == -200
+
+
+def test_the_broker_can_have_moved_more_than_was_lost():
+    """Its cost of the old shares is 3,000, and it moved a loss of 100. Without a loss inside, the cost is 2,800, and nothing was lost."""
+    old = sold(what="40 sh Example Corp", price="2900", came="02/18/2025", gone="05/06/2025", b1e="3000"), 2800
+    new = sold(what="40 sh Example Corp", price="3000", came="05/19/2025", gone="09/08/2025"), 3300
+    found = several(old, new, d1__replacement_shares=[], d2__replacement_shares=[], d2__taxed_as_pay=3200, d2__wash_sale_in_cost=100)
+    assert amounts(compute_return(found))["7a"] == -100  # 5,900 - 2,800 - 3,200
+    found.answers |= {"d2.wash_sale_in_cost": D(200), "d2.taxed_as_pay": D(3100)}
+    assert ("facts_contradict", "wash_sale_in_cost", "adjusted_cost") in contradicted(found)
+
+
+def test_one_sale_with_box_1g_and_one_without():
+    """Both losses are in the cost of the new shares: 1,000 with box 1g, and 500 of shares that are not covered."""
+    one = sold(what="50 sh Example Corp", price="1500", came="02/03/2025", gone="05/20/2025", b1g="1000"), 2500
+    two = sold(what="50 sh Example Corp", price="2000", came="02/04/2025", gone="05/21/2025"), 2500
+    new = sold(price="4500", came="06/02/2025", gone="11/03/2025"), 5600
+    found = several(one, two, new, **{f"d{n}__replacement_shares": [] for n in (1, 2, 3)}, d3__wash_sale_in_cost=1500, d3__taxed_as_pay=4100)
+    assert amounts(compute_return(found))["7a"] == -1100  # 8,000 - 5,000 - 4,100
+    found.answers |= {"d3.wash_sale_in_cost": D(1600), "d3.taxed_as_pay": D(4000)}
+    assert ("facts_contradict", "wash_sale_in_cost", "1g") in contradicted(found)
+
+
+def test_a_loss_of_an_earlier_year_that_nobody_was_asked_about():
+    """The Form W-2 shows more pay than the shares cost, for it has the shares that were kept too."""
+    lot = sold(what="40 sh Example Corp", price="2800", came="01/17/2025", gone="02/03/2025")
+    new = sold(what="40 sh Example Corp", price="3300", came="02/17/2025", gone="09/08/2025")
+    wages = labelled_w2()
+    said = {"share_source": "rsu", "adjusted_cost": D(3280), "replacement_shares": []}
+    found = given(lot, new, wages=wages, **said)
+    found.answers |= {**{f"d2.{k}": v for k, v in said.items()}, "d2.adjusted_cost": D(3200), "d2.wash_sale_in_cost": D(0)}
+    assert noted(compute_return(found))["earlier_loss_not_asked"] == {"document_id": "d1"}
+    wages[2]["14a"] = "RSU 6480.00"  # just these shares: there is no loss in their cost
+    assert "earlier_loss_not_asked" not in noted(compute_return(given(lot, new, wages=wages).model_copy(update={"answers": found.answers})))
+    alone = given(lot, wages=labelled_w2(), **said)  # no new shares: the sum is all that counts
+    done = compute_return(alone)
+    assert "earlier_loss_not_asked" not in noted(done) and noted(done)["share_cost"]["unasked"] is True
+    lot[2]["1b"] = "01/31/2025"
+    assert "unasked" not in noted(compute_return(given(lot, wages=labelled_w2(), **said)))["share_cost"]
 
 
 # ── shares bought with own money beside those of the employer ────────────────

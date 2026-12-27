@@ -498,7 +498,7 @@ export const returnQuestions: Record<keyof typeof english, string> = {
   "q.share_source.option.other": "别的方式，或者几种都有",
   "q.adjusted_cost.name": "调整后的成本",
   "q.adjusted_cost.prompt": "{document}上的股票，调整后的成本是多少？",
-  "q.adjusted_cost.help": "请看券商文件里 Form 1099-B 后面的几页，标题是“Supplemental Information”“Stock Plan”或“Adjusted Cost Basis”。填这笔卖出的合计。找不到就选“我不知道”。{year} 年以前的卖出因为洗售（Wash sale）转到这批股票里的亏损，也属于这个成本。券商的数字里没有的话，请加进去。",
+  "q.adjusted_cost.help": "请看券商文件里 Form 1099-B 后面的几页，标题是“Supplemental Information”“Stock Plan”或“Adjusted Cost Basis”。填这笔卖出的合计。找不到就选“我不知道”。{year} 年以前的卖出因为洗售（Wash sale）转到这批股票里的亏损，也属于这个成本。券商的数字里没有的话，请加进去。如果这个数字里有 {year} 年的卖出转来的亏损，请照原样填，需要时 TaxFill 会再问这笔亏损。",
   "q.adjusted_cost.why": "第 1e 格没有包括已经当作工资交过税的部分。不加上它，同一笔钱会被征两次税。",
   "q.share_value.name": "每股的价值",
   "q.share_value.prompt": "得到 {document}上的股票那天，每股值多少钱？",
@@ -570,7 +570,7 @@ export const returnQuestions: Record<keyof typeof english, string> = {
   "q.wash_sale_in_cost.name": "券商已经加进成本的亏损",
   "q.wash_sale_in_cost.prompt": "你为{document}填的调整后的成本里，已经包括了多少另一笔卖出的亏损？没有填过的话，第 1e 格里包括了多少？",
   "q.wash_sale_in_cost.help":
-    "同一家公司的另一笔卖出，第 1g 格写着洗售（Wash sale）亏损。券商会把这笔亏损加到新股票的成本里：第 1e 格会加，调整后的成本里也常常有。如果是自己买的，请拿第 1e 格和买入确认单上你付的钱比一比。如果是雇主给的，请拿你填的调整后的成本（不是第 1e 格）和得到股票那天的价值比一比。成本高出多少就填多少，一样就填 0。",
+    "你亏损卖出过同一家公司的股票，而这批股票是在那次卖出前后 30 天内得到的。券商可能已经把那笔亏损加进了这批股票的成本（洗售，Wash sale）：第 1e 格会加，调整后的成本里也常常有。即使加了，那笔卖出的第 1g 格也可能是空的，雇主给的股票尤其常见。如果是自己买的，请拿第 1e 格和买入确认单上你付的钱比一比。如果是雇主给的，请拿你填的调整后的成本（不是第 1e 格）和得到股票那天的价值比一比。成本高出多少就填多少，一样就填 0。{year} 年以前的卖出转来的亏损不要算进来。",
   "q.wash_sale_in_cost.why": "TaxFill 会重新计算这笔亏损，并自己加进成本。加两次的话，税就会少算。",
   "q.earlier_wash_sale.name": "往年卖出转来的亏损",
   "q.earlier_wash_sale.prompt": "{document}上的成本里，有多少是 {year} 年以前的卖出因为洗售（Wash sale）转来的亏损？",

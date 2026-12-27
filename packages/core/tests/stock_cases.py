@@ -3,7 +3,7 @@ the answer (the broker's supplement, the list of vestings).
 
 They were worked from the official texts by someone who had not seen the calculator (ADR-0003). ``rules.yaml`` has the rules with
 their sources. cs01 to cs12 have every line of the return and the papers in words; from cs13 on the papers stand box by box, with
-the answers about each sale in ``about_the_sales``, and only the lines that the shares move. cs61 to cs74 were worked by hand from
+the answers about each sale in ``about_the_sales``, and only the lines that the shares move. cs61 to cs76 were worked by hand from
 the same texts too, but by somebody who knew the calculator."""
 from __future__ import annotations
 
@@ -194,7 +194,7 @@ def settle(
                for i, ((kind, owner, boxes), payer) in enumerate(zip(read.documents, read.payers), 1)]
     sales = [id_ for id_, (kind, *_) in zip(entered, read.documents) if kind == "1099-B"]
     answers = {f"{id_}.{q}": lots(v) if q in ("replacement_shares", "taken_last_year") and v is not None else v for id_, given in zip(sales, read.answers_of)
-               for q, v in {"split_in_the_year": False, "taken_last_year": 0, **given, **(instead or {})}.items()}
+               for q, v in {"split_in_the_year": False, "taken_last_year": 0, "wash_sale_in_cost": 0, **given, **(instead or {})}.items()}
     about_all = {**hand_cases.ORDINARY, "sold_employer_stock": True, "tax_home_in_us": True, "stay_over_a_year": True,
                  "incentive_shares_kept": case["facts"]["answers"].get("incentive_shares_kept", False), **(instead or {})}
     asked_of_shares: set[str] = set()
