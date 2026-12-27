@@ -1,0 +1,46 @@
+id: cs80_two_losses_in_a_row_that_are_both_in_the_cost
+scope: employer_stock_resident
+story: '30 RSU shares of March 3 (at 70) are sold on April 10 for 1,740, a loss of 360. The broker adds it to the 30 shares of April 15 (at 60). They go on May 20 for 1,700, a loss of 460 with the 360 in it, and the broker adds that to the 30 shares of June 2 (at 60). Those go on July 21 for 2,500. Box 1g is empty. Alma has no other shares, and tells of the 360 and the 460 where she is asked.'
+facts:
+  tax_year: 2025
+  filing_status: single
+  people:
+  - name: Alma
+    born: '1990-03-03'
+    status: U.S. citizen
+    ssn: valid
+    blind: false
+  documents:
+  - form: W-2
+    for: Alma
+    from: Exemplar Employer
+    boxes: {'1': '100000.00', '2': '14000.00', '3': '100000.00', '4': '6200.00', '5': '100000.00', '6': '1450.00'}
+  - form: 1099-B
+    for: Alma
+    from: Sample Brokerage LLC
+    boxes: {1a: 30 sh Exemplar Robotics Inc., 1b: 03/03/2025, 1c: 04/10/2025, 1d: '1740.00', 1e: '0.00', '5': true, 2_short_term: true}
+  - form: 1099-B
+    for: Alma
+    from: Sample Brokerage LLC
+    boxes: {1a: 30 sh Exemplar Robotics Inc., 1b: 04/15/2025, 1c: 05/20/2025, 1d: '1700.00', 1e: '0.00', '5': true, 2_short_term: true}
+  - form: 1099-B
+    for: Alma
+    from: Sample Brokerage LLC
+    boxes: {1a: 30 sh Exemplar Robotics Inc., 1b: 06/02/2025, 1c: 07/21/2025, 1d: '2500.00', 1e: '0.00', '5': true, 2_short_term: true}
+  about_the_sales:
+  - {share_source: rsu, adjusted_cost: 2100, taxed_as_pay: 2100, replacement_shares: 0, split_in_the_year: false}
+  - {share_source: rsu, adjusted_cost: 2160, taxed_as_pay: 1800, replacement_shares: 0, wash_sale_in_cost: 360}
+  - {share_source: rsu, adjusted_cost: 2260, taxed_as_pay: 1800, replacement_shares: 0, wash_sale_in_cost: 460}
+  answers: {}
+expected:
+  form: '1040'
+  some_lines: {1a: 100000, 7a: 240, '9': 100240, 12e: 15750, '15': 84490, '16': 13499, '24': 13499, 25a: 14000, '34': 501}
+  no_notes: [loss_told_not_in_cost]
+working:
+- 'April: 1,740 - 2,100 = -360. It does not count now and goes into the shares of April 15: 1,800 + 360 = 2,160'
+- 'May: 1,700 - 2,160 = -460. The 360 are in it. It goes into the shares of June 2: 1,800 + 460 = 2,260. The adjusted costs of the broker are the same'
+- 'July: 2,500 - 2,260 = 240'
+- 'Check: 5,940 for all sales - 5,700 of pay = 240, for no loss is left in shares that she still has'
+- 'Every loss is in a cost once, so nothing is missing there: 460 for the last shares, and not 360 + 460'
+- 'Tax from the table for 84,490: 5,578.50 + 22% x (84,475 - 48,475) = 13,498.50, rounded up 13,499'
+rules_used: [R02, R31, R34]

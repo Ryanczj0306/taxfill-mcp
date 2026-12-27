@@ -478,17 +478,19 @@ class WashSales:
             self.r.need(other, "wash_sale_in_cost")
             self.r.cost_open.add(other.id)
             known = False
-        if known and told and not money(d, "1g"):
+        if known and told and lost > _SURE and not money(d, "1g"):
             self.unprinted.append((lost, told))
         return known
 
     def passed_on_again(self, s: Sale, by_id: dict[str, Sale]) -> None:
         """A loss that the broker has put into these shares makes a loss of its own when they are sold, and it goes on into the next ones
-        there. By the law it can have stopped at shares that the broker does not see."""
+        there. By the law it can have stopped at shares that the broker does not see. What went on by the law too holds the loss that came
+        in (IRC 1091(d)) and is listed with the loss of this sale, so only the rest can be missing in the next cost."""
         d = s.document
         if (inside := self.r.said(d, "wash_sale_in_cost") or _ZERO) > _SURE and self.r.days(d) and (
-                lost := min(inside, s.cost + inside - (money(d, "1d") or _ZERO))) > _SURE:
-            self.cost_is_known(d, self.on_papers(d, ask=False) or [], lost, by_id)
+                lost := min(inside, theirs := s.cost + inside - (money(d, "1d") or _ZERO))) > _SURE:
+            by_law = sum((p.replaced * p.lost for p in self.parts.get(d.id, ())), _ZERO)
+            self.cost_is_known(d, self.on_papers(d, ask=False) or [], min(lost, theirs - by_law), by_id)
 
     def say_what_is_not_in_the_cost(self) -> None:
         """With a box 1g, :meth:`_Reader.too_little` does this. Without one nothing on paper tells that a 0 is wrong, and then the loss

@@ -952,6 +952,28 @@ def test_the_part_of_a_loss_that_is_not_in_the_cost_by_the_answers():
     assert "loss_told_not_in_cost" not in way(0, d3="Another Broker")  # it does not know of the sales
 
 
+def test_losses_in_a_row_are_each_in_the_next_cost_once():
+    """Lots of 30 shares, the first worth 2,100 and the others 1,800, the last sold for 2,500. Each loss holds the one before: 360, 460, 510."""
+    days = [("03/03/2025", "04/10/2025"), ("04/15/2025", "05/20/2025"), ("06/02/2025", "07/01/2025"), ("07/15/2025", "11/03/2025")]
+
+    def way(count, *inside):
+        costs = [2100, 2160, 2260, 2310][:count]
+        lots = [sold(what="30 sh Example Corp", price=price, came=day, gone=gone)
+                for price, (day, gone) in zip([*("1740", "1700", "1750")[:count - 1], "2500"], days)]
+        found = several(*zip(lots, costs), **{f"d{n}__replacement_shares": [] for n in range(1, count + 1)})
+        for n, (cost, amount) in enumerate(zip(costs[1:], inside), 2):
+            found.answers |= {f"d{n}.wash_sale_in_cost": D(amount), f"d{n}.taxed_as_pay": D(cost - amount)}
+        done = compute_return(at_brokers(found))
+        return amounts(done)["7a"], noted(done).get("loss_told_not_in_cost")
+
+    assert way(3, 360, 460) == (240, None)       # 5,940 - 5,700
+    assert way(4, 360, 460, 510) == (190, None)  # 7,690 - 7,500
+    # The third cost holds 460, and the answer has 100 of it: 360 count twice.
+    assert way(3, 360, 100) == (-120, {"documents": ["d3"], "amount": 360})
+    # The loss of the second sale is then 820 here, and 460 of it are in the third cost: the note has an upper limit.
+    assert way(3, 0, 460) == (-120, {"documents": ["d2", "d3"], "amount": 720})
+
+
 def test_the_broker_can_have_moved_more_than_was_lost():
     """Its cost of the old shares is 3,000, and it moved a loss of 100. Without a loss inside, the cost is 2,800, and nothing was lost."""
     old = sold(what="40 sh Example Corp", price="2900", came="02/18/2025", gone="05/06/2025", b1e="3000"), 2800
