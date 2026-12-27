@@ -363,6 +363,24 @@ def test_on_a_joint_return_the_account_can_be_the_spouses():
     assert ("d2", "deposit_interest_in_account") in common.asked(given)
 
 
+def test_a_deposit_that_began_on_december_31_has_one_day():
+    """(315,600 / 300,000) ^ (1/3) - 1 = 1.70413%: 5,112.4 yuan in the first year, 14.01 on one of its 365 days, 1.96 dollars."""
+    done = compute_return(facts(deposit("300000", "2025-12-31", "2028-12-31", "15600"), **{"d1.deposit_ended_early": False}))
+    assert amounts(done)["2b"] == 2
+
+
+def test_the_sum_was_renewed_and_the_interest_went_into_the_account():
+    """The old one: 1.078 ^ (1/3) - 1 = 2.5352%, 1,599.2 yuan in the third year, 168 of 365 days: 736.1. The new one: 1.05 ^ (1/3) - 1 =
+    1.6396%, 983.8 yuan in the first year, 197 days: 531.0. With 30 of the account 1,297.1 yuan / 7.129 = 181.9."""
+    said = {**INTO_ACCOUNT, "d1.deposit_money_after": "long_deposit", "d2.deposit_ended_early": False}
+    renewed = deposit("60000", "2025-06-18", "2028-06-18", "3000")
+    assert amounts(compute_return(one_bank(facts(matured(), renewed, bank("30", "10000"), **said))))["2b"] == 182
+    given = one_bank(facts(matured(), renewed, bank("4700", "10000"), **said))
+    assert common.asked(given) == {("d3", "deposit_interest_in_account")}
+    given.answers["d3.deposit_interest_in_account"] = True
+    assert refused(given) == [("deposit_interest_counted_twice", {"document_id": "d3"})]
+
+
 def test_the_note_about_little_interest_leaves_out_the_deposits():
     # 64,700 / 6.998 = 9,245.5: the account alone, while the FBAR has 18,489.
     done = compute_return(facts(matured(), bank("20", "64700"), **INTO_ACCOUNT, foreign_interest_left_out=False))
