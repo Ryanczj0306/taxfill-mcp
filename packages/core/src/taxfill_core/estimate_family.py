@@ -111,8 +111,8 @@ def _taken(d: Dependent, *, joint: bool = False, nobodys: bool = False) -> bool:
     own = is_own_child(d) and not is_foster_child(d)
     parent = own and (joint or _word(d) not in _STEP)
     released = (parent or own and not nobodys and d.who_comes_first == "neither") and d.released_to_other_parent
-    # A form for the other parent says no by itself where nobody recorded the answer.
-    no = d.can_be_claimed is False or d.can_be_claimed is None and own and not nobodys and bool(d.released_to_other_parent)
+    # A form for the other parent says no by itself where nobody recorded the answer, as in _look: of a grandchild too.
+    no = d.can_be_claimed is False or d.can_be_claimed is None and not nobodys and bool(d.released_to_other_parent)
     return no and not (released or parent and d.who_comes_first == "neither")
 
 

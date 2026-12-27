@@ -1177,7 +1177,8 @@ person checks, signs and files.
     higher one, or anybody else with a higher AGI who lived with the child as long (IRC 152(c)(4)). The web app now asks this one question, only
     there, and shows no figure before the answer. In the estimate it goes into `who_comes_first`; while it is open, the child brings
     nothing and the range holds both cases: with $20,000 of wages in 2025 $4,328 back or $428 owed (2026: $4,427 or $393). The
-    credit for child care stays with the parent (IRC 21(e)(5)).
+    credit for child care stays with the parent (IRC 21(e)(5)). For a grandchild, a brother or sister, a niece or nephew or a foster child
+    with nothing but such a form recorded, the estimate gives no earned income credit any more: a parent claims the child.
   What to do: if this is you, ask for the estimate again.
 - **The checkup of a return that was sent gives the right reason for a deduction.** It said that itemized deductions "come to more"
   also where they are less, for example $6,000 against a standard deduction of $23,625 that is not open because the spouse itemizes

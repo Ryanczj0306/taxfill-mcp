@@ -87,6 +87,15 @@ def test_the_estimate_gives_nothing_until_it_is_recorded_who_comes_first(year, o
     assert est.point == back and not _says(est, "a parent comes before a stepparent")
 
 
+@pytest.mark.parametrize("what", ["grandchild", "sister", "nephew", "foster child"])
+@pytest.mark.parametrize("year, owed", [(2025, -428), (2026, -393)])
+def test_the_form_alone_gives_no_other_relative_the_credit(year, owed, what):
+    # Nobody recorded whether the filer can claim the child. The form says that a parent does, and the earned income credit was given.
+    case = CASES["st07"] | {"child": what}
+    est = _estimate(_told(case, year, can_be_claimed=None, released_to_other_parent=True), year, wages=20_000, federal_withholding=0)
+    assert (_figures(est), est.filing_status_used) == ((owed,) * 3, "single") and _says(est, "somebody else has the claim")
+
+
 def test_the_intake_asks_it_in_words_for_a_stepparent():
     def asked(case, **facts):
         place = "household.dependents[0].who_comes_first"
