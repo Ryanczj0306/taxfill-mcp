@@ -82,7 +82,6 @@ const NOTES_AT: Record<string, string[]> = {
   capital_loss_left_for_next_year: ["f1040.7a", "f1040nr.7a", "sched_d.21"],
   share_loss_rests_on_answer: ["f1040.7a", "sched_d.21"],
   share_price_fell_or_split: ["f1040.7a"],
-  list_of_lots_needed: ["f1040.7a"],
   share_pay_added: ["f1040.8", "f1040nr.8", "sched_1.8k"],
   share_pay_may_be_on_w2: ["f1040.8", "f1040nr.8", "sched_1.8k"],
   share_pay_rests_on_answer: ["f1040.8", "f1040nr.8", "sched_1.8k"],
@@ -104,9 +103,14 @@ const NOTES_AT: Record<string, string[]> = {
   first_year_choice_late: [addressOf("first_year_choice", STATEMENT_LINE)],
 };
 
+const COST_OF_SHARES = new Set(["share_cost", "share_cost_adjustment"]);
+
 /** What is to be known about these places, or about a page of our own. */
 export function Notes({ f, sheet, lines }: { f: Facts; sheet: string; lines: string[] }) {
-  const notes = f.view.notes.filter(({ code }) => lines.some((line) => NOTES_AT[code]?.includes(f.home(sheet, line))));
+  // The cost of shares from an employer is said beside its own row, which rests on the same Form 1099-B.
+  const costs = f.view.cells[sheet]?.filter(({ line, source }) => lines.includes(line) && COST_OF_SHARES.has(source.op)) ?? [];
+  const behind = (id: unknown) => costs.some(({ source }) => source.inputs.some((ref) => ref.document_id === id || ref.question?.startsWith(`${String(id)}.`)));
+  const notes = f.view.notes.filter(({ code, params }) => (code === "share_cost" ? behind(params.document_id) : lines.some((line) => NOTES_AT[code]?.includes(f.home(sheet, line)))));
   if (notes.length === 0) return null;
   return (
     <Part title={f.t("forms.notes.here")}>

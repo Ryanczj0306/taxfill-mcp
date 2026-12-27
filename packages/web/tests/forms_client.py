@@ -114,6 +114,29 @@ def investing(root: Path, client=None) -> Forms:
     return story
 
 
+RSU_LOTS = {"1a": "Example Systems", "1b": "VARIOUS", "1c": "VARIOUS", "1d": "23000", "1e": "0", "2_short_term": True, "5": True}
+LOSS = {"1a": "10 sh Example Systems", "1b": "02/14/2025", "1c": "06/03/2025", "1d": "1960", "1e": "2005", "1g": "45", "2_short_term": True, "12": True}
+
+
+def shares_from_an_employer(root: Path, client=None) -> Forms:
+    """A total of many lots of RSU, 23,000 with a cost of 21,000, and 10 restricted shares, bought for 2,005 and sold at a loss:
+    1,960 - 2,010 = -50. One of the ten was replaced, so 5 of the loss does not count. The broker took the price for the cost, and
+    has 45 in box 1g."""
+    story = Forms(root, client)
+    story.say("us_status", "citizen")
+    story.household()
+    story.document({"1": "110000", "2": "15000", "14a": "RSU 23010"})
+    lots, loss = (story.document(boxes, "1099-B", payer="Example Broker")["id"] for boxes in (RSU_LOTS, LOSS))
+    story.answer("sold_employer_stock", True)
+    for sale, plan, cost in ((lots, "rsu", "21000"), (loss, "restricted_stock", "2010")):
+        story.answer("share_source", plan, person=sale)
+        story.answer("adjusted_cost", cost, person=sale)
+    story.answer("replacement_shares", "1", person=loss)
+    story.answer("replacement_in_ira", False, person=loss)
+    story.finish(loss_in_a_lot=False, section_83b_copy="no")
+    return story
+
+
 def student(root: Path, client=None) -> Forms:
     """On F-1 since 2023: Form 1040-NR with Schedule OI and Form 8843."""
     story = Forms(root, client)

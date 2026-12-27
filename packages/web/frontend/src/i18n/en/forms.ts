@@ -153,6 +153,8 @@ export const forms = {
   "forms.statement.explanation": "Your explanation is longer than Part II of Form 1040-X, so it goes on here.",
   "forms.statement.deductions_by_period":
     "You were a nonresident for one part of the year and a resident for the other. This page shows which deductions belong to which part.",
+  "forms.statement.share_cost":
+    "Here the IRS sees how the cost of the shares from an employer was worked out. Compare the amounts with the broker’s pages and with Form W-2.",
   "forms.statement.signed": "You sign this page too.",
   "forms.statement.signed_both": "Both of you sign this page too.",
   "forms.statement.signed_spouse": "Your spouse signs this page too.",

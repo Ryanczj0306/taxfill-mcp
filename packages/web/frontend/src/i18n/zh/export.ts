@@ -35,6 +35,7 @@ export const exporting: Record<keyof typeof english, string> = {
   "export.hand.sign_both": "你们两人都要用墨水笔在报税表上签名，并写上日期。少一个签名，就不算提交了报税表。",
   "export.hand.passport": "Form 8843 第 3b 行：这张表是谁的，就写谁的护照号码。",
   "export.hand.exempt_years": "Form 8843 第 {lines} 行：回答了“是”（{people}）。请附一页，写明表格要求说明的事实。",
+  "export.hand.lots_nec": "Schedule NEC 第 16 行里写着“see attached statement”的每一行，都要附一份明细。每一笔卖出都要写明股数、日期、卖出金额、成本和盈亏，合计要和那一行一致。TaxFill 只有合计。",
 
   "export.details.title": "你的个人信息",
   "export.details.body":
@@ -186,6 +187,7 @@ export const exporting: Record<keyof typeof english, string> = {
   "by_hand.information_on_1040nr": "Form 8843 第 1a 行：写“Information provided on Form 1040-NR”。这句话太长，格子里印不下。",
   "by_hand.passport_number": "Form 8843 第 3b 行：你的护照号码。",
   "by_hand.exempt_years_statement": "Form 8843 第 {lines} 行：你回答了“是”。请附一页，写明表格要求说明的事实。",
+  "by_hand.list_of_lots": "Form 8949 上带代码 M 的每一行，都要附一份明细，每个方格一份：{boxes}。每一笔卖出都要写明 (a) 到 (h) 栏的内容，合计要和那一行一致。券商的明细如果包括这些内容，也可以用。TaxFill 只有合计。",
   "by_hand.competent_authority_letter": "附上主管当局（Competent authority）来信的复印件。",
   "by_hand.dependent_counts": "Form 1040-X 第 25 行和第 27 行：如果受抚养人的人数有变化，请填写。",
 
@@ -199,6 +201,7 @@ export const exporting: Record<keyof typeof english, string> = {
   "statement.foreign_accounts": "海外账户所在的国家或地区",
   "statement.explanation": "更正原因的说明",
   "statement.deductions_by_period": "一年里两段时间各自的扣除",
+  "statement.share_cost": "股票成本的说明",
   "statement_line.foreign_tax_id": "外国税号，没有就不填（第 3 项）",
   "statement_line.treaty_rates.foreign_tax_id": "外国税号，没有就不填（第 6a 项）",
   "statement_line.status_expires": "身份到期的日期；没有固定日期的写“DS”（第 9b 项）",
@@ -357,6 +360,7 @@ export const exporting: Record<keyof typeof english, string> = {
   "paper_step.private_delivery": "如果用快递：只有 DHL、FedEx 和 UPS 的某些服务才算数，而且要用 {center} 国税局中心的街道地址。",
   "paper_step.state_return": "州税报税表是另外一份，寄给州里，不要放进这个信封。TaxFill 不制作州税报税表。",
   "paper_step.efile_possible": "{form} 也能用其他软件在网上提交。TaxFill 不提交报税表。",
+  "paper_step.efile_lots": "如果在网上提交，而带代码 M 的那几行只填了合计，就要把每一笔卖出的明细和 Form 8453 一起寄给国税局。",
   "paper_step.efile_not_settled": "请邮寄纸质的 {form}。附有两个人签名的声明时能不能在网上提交，TaxFill 查过的官方文件都没有写明。",
   "paper_step.amend_later_years": "如果你们当中有人已经提交过 {year} 年以后的报税表，那份报税表也要更正，和这项选择保持一致。",
   "paper_step.paper_only": "只能用纸质表格：{why}",

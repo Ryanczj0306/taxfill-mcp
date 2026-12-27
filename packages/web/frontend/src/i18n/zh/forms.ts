@@ -136,6 +136,7 @@ export const forms: Record<keyof typeof english, string> = {
   "forms.statement.foreign_accounts": "表上写不下你所有账户所在的国家，所以列在这里。",
   "forms.statement.explanation": "你的说明在 Form 1040-X 的 Part II 里写不下，所以接在这里。",
   "forms.statement.deductions_by_period": "这一年里你有一段时间是非税务居民，另一段是税务居民。这一页说明哪些扣除属于哪一段。",
+  "forms.statement.share_cost": "这里向国税局说明，公司给的股票的成本是怎么算出来的。请把金额和券商的明细以及 W-2 对一下。",
   "forms.statement.signed": "这一页也要签名。",
   "forms.statement.signed_both": "这一页也要两个人都签名。",
   "forms.statement.signed_spouse": "这一页也要由你的配偶签名。",

@@ -16,7 +16,19 @@ from pathlib import Path
 
 import pytest
 from checkup_client import BILL, BILL_PAID, SENT, TODAY, W2, with_a_w2_left_out
-from forms_client import SECRETS, Forms, both_from_october, filed_wrong, investing, items, spouse_abroad, student, treaty_student, working
+from forms_client import (
+    SECRETS,
+    Forms,
+    both_from_october,
+    filed_wrong,
+    investing,
+    items,
+    shares_from_an_employer,
+    spouse_abroad,
+    student,
+    treaty_student,
+    working,
+)
 from test_web_forms import forms
 from web_client import WRITE, client_for
 
@@ -78,6 +90,11 @@ def forms_both_from_october(root: Path) -> dict:
     story = both_from_october(root)
     story.answer_the_paper(spouse_has_tax_id=False)
     return story.check_all()
+
+
+def forms_shares(root: Path) -> dict:
+    """Shares from an employer: a page about their cost, and a row with totals that needs a list."""
+    return shares_from_an_employer(root).forms()
 
 
 def forms_without_figures(root: Path) -> dict:
@@ -186,6 +203,10 @@ def history(root: Path) -> list:
     return sorted(rows, key=lambda row: (-row["return"]["year"], row["return"]["return_id"]))
 
 
+def steps_shares(root: Path) -> dict:
+    return _finished(shares_from_an_employer(root), "file")
+
+
 def _finished(story: Forms, goal: str, **said) -> dict:
     story.answer_the_paper(goal)
     view = story.check_all(goal)
@@ -195,11 +216,11 @@ def _finished(story: Forms, goal: str, **said) -> dict:
 
 STORIES = (
     forms_new, forms_new_checked, forms_new_changed, forms_compare, forms_amend, forms_nonresident, forms_nonresident_checked,
-    forms_spouse_abroad, forms_both_from_october,
+    forms_spouse_abroad, forms_both_from_october, forms_shares,
     forms_without_figures, forms_amend_missing, calculation, calculation_nonresident,
     calculation_without_figures, paper_questions, paper_questions_answered,
-    paper_questions_couple, paper_questions_new, paper_questions_amend, steps_refund, steps_owed, steps_nonresident, steps_amend, steps_with_form_w7, steps_too_early, steps_stamped,
-    steps_compare, history)
+    paper_questions_couple, paper_questions_new, paper_questions_amend, steps_refund, steps_shares, steps_owed,
+    steps_nonresident, steps_amend, steps_with_form_w7, steps_too_early, steps_stamped, steps_compare, history)
 
 
 def answer(story, folder: Path) -> dict:
@@ -247,6 +268,8 @@ def test_the_fixtures_show_what_their_names_say():
              for name, view in saved.items() if name.startswith("steps_")}
     assert "refund_deposit" in parts["steps_refund"] and "pay_online" in parts["steps_owed"]
     assert "follow_amendment" in parts["steps_amend"] and "finish_first" in parts["steps_stamped"]
+    assert "efile_lots" in parts["steps_shares"] and [s["code"] for s in saved["forms_shares"]["statements"]] == ["share_cost"]
+    assert "list_of_lots" in {entry["code"] for entry in saved["forms_shares"]["by_hand"]}
     assert parts["steps_compare"] == {"not_for_filing"}
     rows = {row["return"]["return_id"]: row for row in saved["history"] if row["return"]["year"] == 2025}
     assert {row["return"]["kind"] for row in saved["history"]} == {"new", "checkup", "amend"}

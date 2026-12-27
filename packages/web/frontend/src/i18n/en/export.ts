@@ -36,6 +36,8 @@ export const exporting = {
   "export.hand.sign_both": "Both of you sign and date the return, in ink. Without both signatures it does not count as filed.",
   "export.hand.passport": "Form 8843, line 3b: the passport number of the person whose form it is.",
   "export.hand.exempt_years": "Form 8843, line {lines}: the answer was yes ({people}). Add a page with the facts that the form asks for.",
+  "export.hand.lots_nec":
+    "Add a list of all sales behind each row of Schedule NEC, line 16, that says “see attached statement”. For every sale it shows the shares, the days, the sales price, the cost, and the gain or loss, and the sums match the row. TaxFill knows only the totals.",
 
   "export.details.title": "Your personal details",
   "export.details.body":
@@ -194,6 +196,8 @@ export const exporting = {
   "by_hand.information_on_1040nr": "Form 8843, line 1a: “Information provided on Form 1040-NR”. The words are too long to be printed there.",
   "by_hand.passport_number": "Form 8843, line 3b: your passport number.",
   "by_hand.exempt_years_statement": "Form 8843, line {lines}: you answered yes. Add a page with the facts that the form asks for.",
+  "by_hand.list_of_lots":
+    "Add a list of all sales behind each row with code M on Form 8949, one list for each box: {boxes}. For every sale it shows what columns (a) to (h) show, and the sums match the row. The broker’s pages can serve if they show the same. TaxFill knows only the totals.",
   "by_hand.competent_authority_letter": "Add a copy of the letter from the competent authority.",
   "by_hand.dependent_counts": "Form 1040-X, lines 25 and 27: the numbers of dependents, if they change.",
 
@@ -207,6 +211,7 @@ export const exporting = {
   "statement.foreign_accounts": "Countries of your accounts abroad",
   "statement.explanation": "Explanation of the changes",
   "statement.deductions_by_period": "Deductions for each part of the year",
+  "statement.share_cost": "How the cost of the shares was worked out",
   "statement_line.foreign_tax_id": "Foreign tax ID, if you have one (3)",
   "statement_line.treaty_rates.foreign_tax_id": "Foreign tax ID, if you have one (6a)",
   "statement_line.status_expires": "Day your status expires, or “DS” if it has no fixed day (9b)",
@@ -377,6 +382,8 @@ export const exporting = {
     "By courier: only certain services of DHL, FedEx and UPS count, and they need the street address of the IRS center in {center}.",
   "paper_step.state_return": "A state return is separate. It goes to the state and not into this envelope. TaxFill does not make it.",
   "paper_step.efile_possible": "{form} can also be filed electronically, with other software. TaxFill never files.",
+  "paper_step.efile_lots":
+    "If you file electronically with only the totals of the rows with code M, mail the lists of the sales to the IRS with Form 8453.",
   "paper_step.efile_not_settled":
     "Send {form} on paper. No official text that TaxFill has read says whether it can be filed electronically with the statement that both of you sign.",
   "paper_step.amend_later_years":

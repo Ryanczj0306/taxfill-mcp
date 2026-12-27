@@ -350,7 +350,7 @@ export const checkup = {
   "note.wash_sale_keep":
     "A loss of {amount} on {document_id} does not count now. It moves into the cost of {shares} other shares, and those count as held {days} days longer. Keep a note of it for the day you sell them.",
   "note.wash_sale_smaller_than_box_1g":
-    "Box 1g of {document_id} shows a wash sale loss of {printed}, and with the adjusted cost it is {amount}. A statement that explains the difference has to go with the return.",
+    "Box 1g of {document_id} shows a wash sale loss of {printed}, and with the adjusted cost it is {amount}. A statement that explains the difference goes with the return. TaxFill writes it.",
   "note.care_provider_needed":
     "The care credit also needs the name, address and tax ID of whoever gave the care (Form 2441, Part I). Without them the IRS can turn it down.",
   "note.care_statement_needed": "Form 2441 has room for three people. The others go on a statement you attach.",

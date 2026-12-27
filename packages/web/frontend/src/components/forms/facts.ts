@@ -23,6 +23,8 @@ const COLUMNS = /^(1|2|3|4a|4b|5|6|7|8|1[0-5]|25|27)$/;
 
 /** The parts of an answer that are a visa or a status. */
 const STATUS = new Set(["status", "visa", "before", "after", "visa_on_last_day"]);
+/** Numbers of shares, which are saved like amounts. */
+const NUMBERS = new Set(["share_count", "share_split", "replacement_shares"]);
 
 /** The words for the places of one packet, and what stands behind each. */
 export function makeFacts(words: Words, view: FormsView, documents: TaxDocument[]) {
@@ -96,6 +98,7 @@ export function makeFacts(words: Words, view: FormsView, documents: TaxDocument[
     if (chosen) return t(chosen, { year: view.year, next: view.year + 1 });
     if (STATUS.has(asked)) return words.visa(text);
     if (/^[A-Z]{2}$/.test(text)) return countryName(words.locale, text);
+    if (NUMBERS.has(asked)) return text.replace(/\.0+$/, "");
     if (/^-?\d+\.\d\d$/.test(text)) return formatMoney(text);
     if (!/^\d{4}-\d\d-\d\d$/.test(text)) return text;
     return asked === "birth_date" ? t("forms.age", { date: words.day(text), age: view.year - Number(text.slice(0, 4)), year: view.year }) : words.day(text);

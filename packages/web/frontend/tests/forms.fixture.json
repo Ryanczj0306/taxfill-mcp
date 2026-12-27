@@ -1867,6 +1867,10 @@
   "former_spouse_number": [],
   "india_standard_deduction": [],
   "information_on_1040nr": [],
+  "list_of_lots": [
+   "boxes",
+   "forms"
+  ],
   "not_on_document": [],
   "not_printed": [],
   "paper_question": [
@@ -1904,6 +1908,9 @@
   "joint_choice": [
    "section",
    "year"
+  ],
+  "share_cost": [
+   "inputs"
   ],
   "status_changes": [
    "count"
@@ -2016,7 +2023,6 @@
   "joint_return_can_be_changed_until",
   "joint_return_not_before",
   "joint_return_not_open",
-  "list_of_lots_needed",
   "medicare_tax_limit_while_married",
   "medicare_tax_limit_while_married_same_tax",
   "new_york_insurance_not_deducted",
@@ -2072,7 +2078,6 @@
   "voluntary_plan_not_deducted",
   "wa_cares_not_deducted",
   "wash_sale_keep",
-  "wash_sale_smaller_than_box_1g",
   "year_not_over_yet"
  ],
  "stamp": [
@@ -2261,6 +2266,9 @@
   ],
   "efile_possible": [
    "form"
+  ],
+  "efile_lots": [
+   "url"
   ],
   "paper_only": [
    "why"

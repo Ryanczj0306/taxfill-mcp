@@ -389,6 +389,23 @@ test("on a phone the place in the strip is what the page is called, with its val
   expect(document.querySelector('[data-line="e"]')).toBeNull();
 });
 
+test("the parts of a cost stand beside the row of its own sale, and the page says that a list has to go with it", async () => {
+  for (const [place, cost] of [["f8949.short_term.1.row01.g", "$2,010"], ["f8949_2.short_term.1.row01.e", "$21,000"]] as const) {
+    const { unmount } = await show("forms_shares", place);
+    const main = screen.getByRole("main").textContent!;
+    expect(main).toContain(`is ${cost} here`);
+    expect(main).not.toContain(`is ${cost === "$2,010" ? "$21,000" : "$2,010"} here`);
+    unmount();
+  }
+  // The number of shares is no money.
+  const { unmount } = await show("forms_shares", "f8949.short_term.1.row01.g");
+  const asked = screen.getByRole("link", { name: new RegExp(en("q.replacement_shares.name")) });
+  expect(asked.parentElement!.parentElement!.textContent!.endsWith(`${en("q.replacement_shares.name")}1`)).toBe(true);
+  unmount();
+  await show("forms_shares");
+  expect(screen.getByRole("main")).toHaveTextContent(en("by_hand.list_of_lots", { boxes: "B" }));
+});
+
 test("a refusal stays with its place, and nothing counts as looked at", async () => {
   await show("forms_compare", "f1040.1a");
   confirm = () => refused("internal", 500);
@@ -510,7 +527,7 @@ test("beside the English that is printed, the Chinese page says what it means", 
 
 test("why the return of somebody with shares from an employer changes, in the words of the page", () => {
   const f = facts("zh", view("forms_compare"));
-  expect(readingOf(f, "I sold shares that I received from my employer. The original return used the cost shown on Form 1099-B, $0. My cost is $12,000, of which $12,000 was taxed as pay."))
+  expect(readingOf(f, "I sold shares that I received from my employer. The original return used the cost shown on Form 1099-B, $0. My cost is $12,000, of which $12,000 was taxed as pay. The attached statement explains it sale by sale."))
     .toBe(translate("zh", "aid.why.share_cost", { before: "$0", after: "$12,000", amount: "$12,000" }));
   expect(readingOf(f, "Pay of $900 from shares of an employer purchase or option plan is not on a Form W-2 and was left off the original return."))
     .toBe(translate("zh", "aid.why.share_pay", { amount: "$900" }));

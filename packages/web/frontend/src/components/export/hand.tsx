@@ -34,6 +34,7 @@ export function handText(words: Words, { code, params, at, people }: Entry): str
   if (code === "signature" && Array.isArray(params.people) && params.people.length > 1) return words.t("export.hand.sign_both");
   if (code === "passport_number" && people?.includes("spouse")) return words.t("export.hand.passport");
   if (code === "exempt_years_statement" && Array.isArray(params.people)) return words.t("export.hand.exempt_years", { lines: words.join((params.lines as unknown[]).map(String)), people: words.join(params.people.map((who) => words.person(String(who)))) });
+  if (code === "list_of_lots" && Array.isArray(params.boxes)) return params.boxes.length > 0 ? words.t("by_hand.list_of_lots", { boxes: words.join([...params.boxes].map(String).sort()) }) : words.t("export.hand.lots_nec");
   const amount = typeof params.amount === "string" ? { amount: formatMoney(params.amount) } : {};
   const [place] = at ?? [];
   return words.say("by_hand", { code, params: { ...params, ...amount, ...(place && { line: place.line }) } });

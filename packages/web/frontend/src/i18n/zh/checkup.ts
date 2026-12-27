@@ -295,7 +295,7 @@ export const checkup: Record<keyof typeof english, string> = {
   "note.share_loss_rests_on_answer": "{document_id}上 {amount} 的亏损，只有在 {first} 到 {last} 之间没有得到同一家公司的其他股票时才能算。这期间归属的 RSU 也要算在内。",
   "note.share_pay_rests_on_answer": "{document_id}上的期权股票，卖出价低于得到时的价值，所以这里算作工资的部分少了 {amount}。只有在 {first} 到 {last} 之间没有得到同一家公司的其他股票时才是这样。",
   "note.wash_sale_keep": "{document_id}上有 {amount} 的亏损现在不能算。它转到另外 {shares} 股的成本里，这些股票的持有时间也多算 {days} 天。请记下来，以后卖出时会用到。",
-  "note.wash_sale_smaller_than_box_1g": "{document_id}的第 1g 格写的 wash sale 亏损是 {printed}，按调整后的成本是 {amount}。报税表后面要附一份说明，解释为什么不同。",
+  "note.wash_sale_smaller_than_box_1g": "{document_id}的第 1g 格写的 wash sale 亏损是 {printed}，按调整后的成本是 {amount}。报税表后面要附一份说明，解释为什么不同，TaxFill 会写好。",
   "note.care_provider_needed":
     "照护抵免还需要照护者的姓名、地址和税号（Form 2441 第一部分）。缺少这些，国税局可以拒绝。",
   "note.care_statement_needed": "Form 2441 只能写三个人，其他人要写在另附的说明里。",
