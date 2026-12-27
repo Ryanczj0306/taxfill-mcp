@@ -139,6 +139,14 @@ test("a couple to whom the choice is not open reads why, and no figures are comp
   await clean();
 });
 
+test.each(["not_open", "in_force"] as const)("after the last day for a joint return the page says that the time is over (%s)", async (state) => {
+  show({ ...CLOSED, joint: { ...CLOSED.joint!, state, reasons: ["too_late_after_separate"] } });
+  await open("/calculation", "nav.calculation");
+  const section = await screen.findByRole("region", { name: say(`joint.${state}.title`) });
+  expect(section).toHaveTextContent(say("joint.reason.too_late_after_separate"));
+  expect(within(section).queryByRole("table")).toBeNull();
+});
+
 test("a way without figures says what is missing for it", async () => {
   view.ways[0] = { ...view.ways[0]!, amounts: null, back: null, returns: [], problems: [
     { code: "question_open", kind: "missing", params: { question: "foreign_pay", person: "spouse" } }] };
