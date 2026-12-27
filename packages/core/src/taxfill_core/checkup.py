@@ -3880,6 +3880,12 @@ def _abroad_words(computed: ComputedReturn, params: Mapping[str, Any]) -> str:
            f"{where}. The corrected return includes it, with Schedule B."
 
 
+# Shares from an employer and interest left out come with several reasons at once. None of them may be missing in Part II, whose
+# text goes on a page of its own where it is long.
+_ALWAYS_TOLD = frozenset({"share_cost_as_printed", "share_pay_not_on_return", "wash_sale_not_on_return", "foreign_interest_left_out",
+                          "other_interest_left_out"})
+
+
 def _why(d: LineDiff, causes: Mapping[str, dict[str, Any]], computed: ComputedReturn) -> list[str]:
     """The causes of this line that have words of their own. None of them when they do not explain all of it."""
     def of_shares(code: str, params: dict[str, Any]) -> dict[str, str]:
@@ -3943,7 +3949,7 @@ def _reasons(result: Checkup, was: FilingStatus, is_: FilingStatus, adjusted: bo
                        f"{'a bank account' if len(notes) == 1 else 'bank accounts'}{where}.")
         return [*out, *(_CLAIMED.format(amount=_dollars(a), treaty=_treaty_name(result.computed, a)) for a in claimed)]
     left_out: dict[tuple[str, ...], tuple[list[str], list[str]]] = {}
-    others, diffs = [], result.line_diffs
+    others, diffs, always = [], result.line_diffs, set()
     if any(n.code in ("share_cost", "wash_sales_worked_out") for n in result.computed.notes):
         # A corrected sale can stand on another row than before: two rows of one number are then two sales, and only the gain compares.
         gain = [d for d in diffs if (d.form, d.line) in ((main, "7a") for main in _MAIN.values())]
@@ -3977,15 +3983,20 @@ def _reasons(result: Checkup, was: FilingStatus, is_: FilingStatus, adjusted: bo
             others.append(f"{_capital(what)}: {_dollars(d.as_filed)} on the original return. My {shown} {_dollars(d.recomputed)}.")
         else:
             shown = str if d.line in COUNT_LINES.get(d.form, ()) else _dollars
-            others += [t for t in _why(d, causes, result.computed) or [
+            why = _why(d, causes, result.computed) or [
                 f"{_payer_row(result, d) or _line_words(d.form, d.line, result.year)}: {shown(d.as_filed)} on the original return. It should be "
-                f"{shown(d.recomputed)}."] if t not in others]
+                f"{shown(d.recomputed)}."]
+            others += [t for t in why if t not in others]
+            if causes.keys() & _ALWAYS_TOLD:
+                always.update(why)
     for papers, (amounts, names) in left_out.items():
         what = " and ".join([", ".join(amounts[:-1]), amounts[-1]] if amounts[1:] else amounts)
         paper = max(names, key=len)  # of Form 1099 and Form 1099-INT, the second
         source = f"a {paper}" if len(papers) == 1 else paper.replace("Form", "Forms")
         out.append(f"{_capital(what)} from {source} {'were' if amounts[1:] else 'was'} left off the original return.")
-    return [*out, *others][:4]
+    told = [*out, *others]
+    first = [t for t in told if t not in always][:4]
+    return [t for t in told if t in always or t in first]
 
 
 def _status_reason(was: FilingStatus, is_: FilingStatus, year: int) -> str:
