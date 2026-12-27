@@ -37,7 +37,7 @@ ON_1040X = ["withholding", "state_tax_limit", "applied", "adjusted", "gain_and_w
             "credits_taken_away", "with_an_extension", "much_to_explain", "children_before", "students_before",
             "nonresident_return", "wrong_form", "back_to_form_1040"]
 MORE = ["care_and_more", "three_students", "not_the_first_credit", "high_income", "sales_of_two_kinds", "twelve_sales",
-        "wages_and_dividends", "widowed", "spouse_abroad", "child_of_the_other_parent", "accounts_abroad", "savings_abroad",
+        "wages_and_dividends", "widowed", "spouse_abroad", "child_of_the_other_parent", "accounts_abroad", "savings_abroad", "many_payers",
         "paid_by_somebody_long", "scholar", "scholar_before", "two_residencies", "green_card", "dual_treaty_rate",
         "many_visits", "beyond_the_limits", "supported_by_several", "not_every_one_a_dependent", "child_released", "lower_limits",
         "older_spouse", "spouse_abroad_itemizes", "real_estate_fund", "shares_from_the_employer", "lots_and_a_smaller_wash_sale",
@@ -91,6 +91,28 @@ def test_form_8938_and_the_fbar_in_the_steps():
     steps = by_code(todo("savings_abroad", answered("savings_abroad")[0], [])[1])
     assert [(entry["code"], entry["params"], entry["before"]) for entry in steps["stack"]["by_hand"]] == [("form_8938", {"sequence": "938"}, None)]
     assert steps["leave_out"] == {"what": ["fbar", "correspondence"]}
+    # 600,000 yuan / 6.998 = 85,738.8, and dollars of a balance are rounded up.
+    assert steps["form_8938"] == {
+        "year": 2025, "url": "https://www.irs.gov/pub/irs-prior/f8938--2021.pdf", "sequence": "938", "highest": 85739, "year_end": 85739,
+        "instructions": "https://www.irs.gov/pub/irs-prior/i8938--2021.pdf"}
+    report = {"year": 2025, "date": "2026-04-15", "until": "2026-10-15", "each": False, "amended": False,
+              "url": "https://bsaefiling.fincen.gov/", "accounts": [
+                  {"person": "taxpayer", "total": 85739, "accounts": [{"bank": "Payer 1", "country": "China", "amount": 85739}]}]}
+    assert {name: value for name, value in steps["fbar"].items() if name != "time"} == report
+    # The report is no part of the return, so it waits for no page of it.
+    stamped = todo("savings_abroad", answered("savings_abroad")[0], ["not_checked"])[1]
+    assert [step.code for step in stamped.beside] == ["fbar"] and stamped.assemble == []
+    # The balance is over the limit by what was answered, and no account is entered: nothing to copy.
+    assert by_code(todo("accounts_abroad", answered("accounts_abroad")[0], [])[1])["fbar"]["accounts"] == []
+
+
+@pytest.mark.parametrize(("today", "time"), [
+    (date(2026, 4, 15), "open"), (date(2026, 4, 16), "extended"), (date(2026, 10, 15), "extended"), (date(2026, 10, 16), "late")])
+def test_the_day_of_the_fbar(today, time):
+    packet, _ = answered("savings_abroad")
+    steps = filing_steps(packet, stamp=[], outcome=packet.computed.outcome, state="NY", foreign=False, paid_online=False, deposit=True,
+                         today=today)
+    assert by_code(steps)["fbar"]["time"] == time
     source = answered("savings_abroad")[0].sheet("sched_b").cells["7a.fincen.yes"].source
     assert [(ref.box, ref.question) for ref in source.inputs] == [("highest_balance", None), (None, "taxpayer.foreign_accounts_all_entered")]
 
@@ -115,7 +137,7 @@ def test_from_the_facts_to_the_envelope(name, tmp_path):
     draft = bind(given, stamp=DRAFT_STAMP)
     assert [problem.code for problem in read_return_bytes(draft).problems] == ["draft"]
     _, steps = todo(name, packet, before.stamp)
-    assert by_code(steps.model_copy(update={"dates": []})) == {"finish_first": {"reasons": before.stamp}}
+    assert by_code(steps.model_copy(update={"dates": [], "beside": []})) == {"finish_first": {"reasons": before.stamp}}
 
     # The person has looked at each item. There is no reason left, so no stamp.
     after = review(packet, given.checks, looked_at(ws, packet, given.checks))

@@ -1071,7 +1071,8 @@ def everything():
     yield steps(estimate("paystub"), Outcome(kind="owed", amount=1000))
     yield steps(with_papers(SINGLE.model_copy(update={"by_hand": [
         *SINGLE.by_hand, ByHand(code="write_words", at=[CellAt(sheet="f1040", line="1a")])]}), birth_date=date(2015, 1, 1)))
-    yield steps(SINGLE.model_copy(update={"notes": [Note(code="form_3520_due"), Note(code="fbar_due")]}))
+    for on in (SEASON, date(2026, 6, 1), date(2027, 2, 1)):
+        yield steps(SINGLE.model_copy(update={"notes": [Note(code="form_3520_due"), Note(code="fbar_due")]}), today=on)
     yield steps(SINGLE.model_copy(update={"by_hand": [
         *SINGLE.by_hand, ByHand(code="list_of_lots", params={"forms": ["f8949"], "boxes": ["B"]})]}))
     yield steps(corrected("1040", AMENDED_NR.sheets))
@@ -1101,7 +1102,7 @@ def test_every_code_comes_up_as_declared():
         for step in every(done):
             seen.add(step.code)
             assert set(step.params) == set(STEP_CODES[step.code]), step.code
-            assert all(c.url.startswith(("https://www.irs.gov/", "https://www.ecfr.gov/", "https://www.govinfo.gov/", "https://uscode.house.gov/")) for c in step.citations), step.citations
+            assert all(c.url.startswith(("https://www.irs.gov/", "https://www.ecfr.gov/", "https://www.govinfo.gov/", "https://uscode.house.gov/", "https://www.fincen.gov/")) for c in step.citations), step.citations
             assert step.citations or step.code in ("not_for_filing", "finish_first", "look_again"), step.code
             for name, value in step.params.items():
                 name = f"{step.code}.{name}" if f"{step.code}.{name}" in STEP_VALUES else name
@@ -1113,7 +1114,7 @@ def test_every_code_comes_up_as_declared():
         if not {"not_for_filing", "finish_first"} & set(found):
             instead = [s for s in done.mail if s.code == "look_up_address" and s.params["why"] != "territory"]
             assert ("mail_to" in found) + len(instead) == 1
-    assert seen == STEP_CODES.keys() - OF_A_CHOICE
+    assert seen == STEP_CODES.keys() - OF_A_CHOICE - {"form_8938"}  # that one is in test_packet_path.py
     assert values == {name: set(known) - VALUES_OF_A_CHOICE.get(name, set()) for name, known in STEP_VALUES.items()}
 
 
