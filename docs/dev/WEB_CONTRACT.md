@@ -1297,7 +1297,8 @@ WithTheExtension: tax, paid, to_pay
   | `share_cost_as_printed` | `documents`, `printed`, `cost`, `pay`, `added` (loss of another sale in the cost): the line is what it comes to with the broker's cost of these sales |
   | `wash_sale_not_on_return` | `documents`, `amount`, `printed`: the line is what it comes to with no more of a wash sale than box 1g has |
   | `foreign_interest_left_out` | `amount`, `documents`: interest of banks abroad that is not on line 2b |
-  | `same_number_in_dollars` | `amount`, `currency`, `documents`: the return has the number of these entries in their currency as dollars, or somebody typed dollars as that currency. Before the usual reason of the line, which stays |
+  | `same_number_in_dollars` | `amount`, `currency`, `documents`: the return has the number of these entries in their currency as dollars, or somebody typed dollars as that currency. Before the usual reason of the line, which stays. Also where the line is just that number and another paper is missing |
+  | `half_of_joint_account` | `amount`, `documents`: a separate return has half of the interest of these accounts in both names, which can be right. Before the usual reason too |
   | `other_interest_left_out` | `amount`, `documents`: the same of U.S. forms, where banks abroad are entered too. Where several papers would fit, neither is there |
   | `share_pay_not_on_return` | `amount`, `documents`: pay that is on no Form W-2, missing on Schedule 1 line 8k |
   | `line_left_out` | `form`, `line`, `amount`, `documents`, `boxes`, `questions`, `about` |

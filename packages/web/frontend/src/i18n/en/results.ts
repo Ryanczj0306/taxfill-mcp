@@ -378,6 +378,7 @@ export const results = {
     "Of the losses on shares, {amount} does not count now because of wash sales. Your return seems to have {printed} of it: {documents}.",
   "head.other_interest_left_out": "Your return leaves out {amount} of interest from a US form: {documents}.",
   "head.same_number_in_dollars": "Your return has the same number in dollars ({amount}) as the interest entered here in {currency}: {documents}. Was the interest typed here in dollars, or was it not converted on the return? If it was typed here in dollars, change the entry first.",
+  "head.half_of_joint_account": "Your return has half of the interest from an account in both names: {documents}. TaxFill counts all of it, which adds {amount}. Half can be enough, because local law decides whose interest it is. Please ask a tax professional before you change it.",
   "head.foreign_interest_left_out": "Your return leaves out {amount} of interest from a bank abroad: {documents}.",
   "head.interest_open": "Interest on line 2b: {was} on your return, {now} worked out again. That can come from another exchange rate alone, or from interest that is missing or was copied wrongly. One more answer is needed to tell.",
   "head.interest_left_out": "Your return leaves out {amount} of interest: {abroad} from abroad, and {us} that is on US forms.",

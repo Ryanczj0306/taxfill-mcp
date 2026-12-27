@@ -954,6 +954,7 @@ export const returnCheck = {
   "credits.sum": "Together: {sum} {currency}. The entry has {total} {currency} for the year. Both have to be the same.",
   "credits.sum_same": "Together: {sum} {currency}, the same as the {total} {currency} of the entry.",
   "diff.same_number_in_dollars": "The return has the same number in dollars ({amount}) as the interest entered here in {currency}: {documents}. Was the interest typed here in dollars, or was it not converted on the return? If it was typed here in dollars, change the entry first. If it was not converted on the return, the new amount takes its place.",
+  "diff.half_of_joint_account": "The return is short by {amount}, which is half of the interest from an account in both names: {documents}. TaxFill counts all of it, to be on the safe side. Local law decides whose interest it is, so half can be enough. Please ask a tax professional before you change this line.",
   "diff.foreign_interest_left_out": "Interest of {amount} from a bank abroad is not on the return: {documents}. A US tax resident declares interest from the whole world, also small amounts.",
   "diff.other_interest_left_out": "Interest of {amount} from a US form is not on the return: {documents}.",
   "amend.abroad_before_unknown": "Say whether interest from accounts abroad was left out in earlier years too, or whether the IRS wrote to you about it.",

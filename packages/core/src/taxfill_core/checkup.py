@@ -153,6 +153,7 @@ REASON_CODES = frozenset({
     "foreign_pay_left_out",     # params: amount, questions; pay for work abroad, which a return by the choice of a couple has too
     "foreign_interest_left_out",    # params: amount, documents; interest of banks abroad that the return does not have
     "same_number_in_dollars",   # params: amount, currency, documents; the return has the foreign number of an entry abroad as dollars
+    "half_of_joint_account",    # params: amount, documents; the return has half of the interest of these accounts in both names
     "other_interest_left_out",  # the same of U.S. forms, where interest of banks abroad was entered too
     "not_in_facts",             # an amount on the return that no document and no answer explains
     "not_taxed_here",           # params: documents, boxes; entered income that this form does not tax
@@ -528,6 +529,7 @@ class CheckupFacts(_Model):
     residency_problems: list[Problem] = Field(default_factory=list)
     documents: list[FactDocument] = Field(default_factory=list)
     documents_damaged: bool = False
+    shared_accounts: list[str] = Field(default_factory=list, description="Accounts abroad in both names that count in full on a separate return.")
     statuses: list[Period] = Field(default_factory=list)
     jobs: list[Period] = Field(default_factory=list)
     spouse: Literal["resident", "dual_status", "nonresident"] | None = Field(
@@ -901,7 +903,8 @@ def known_facts(ws: Workspace, *, today: date | None = None) -> CheckupFacts:
         except EnteredDocumentError:
             out.documents_damaged = True
         if out.facts is not None:
-            out.documents = whole_accounts(out.documents, out.facts.filing_status)
+            before, out.documents = out.documents, whole_accounts(out.documents, out.facts.filing_status)
+            out.shared_accounts = [d.id for d, now in zip(before, out.documents, strict=True) if d.owner != now.owner]
     if profile.immigration is not None:
         out.statuses = [Period(start=p.start, end=p.end, name=p.status, student=nonresident.as_student(p.status.strip().upper())
                                and p.sub_status in (None, "student")) for p in profile.immigration.visa_timeline]
@@ -1111,11 +1114,13 @@ class _Trace:
     ``split``: a dual-status year."""
 
     def __init__(self, filed: _Filed, computed: ComputedReturn, status: FilingStatus | None,
-                 checks: list[DocumentCheck], facts: ReturnFacts, split: bool, rows: filed_interest.Rows | None = None, rate_open: bool = False):
+                 checks: list[DocumentCheck], facts: ReturnFacts, split: bool, rows: filed_interest.Rows | None = None, rate_open: bool = False,
+                 shared: Iterable[str] = ()):
         self.filed, self.computed, self.status, self.facts, self.split = filed, computed, status, facts, split
         self.checks = {(r.form, r.line): c for c in checks if len(c.lines) == 1 for r in c.lines}
         self.rows = rows  # those of interest on the Schedule B that was sent
         self.rate_open = rate_open  # another exchange rate would explain the interest too, and nobody has said which it is
+        self.shared = list(shared)  # accounts abroad in both names, on a separate return
         self.main = _MAIN[computed.form]
         self._rules: dict[_Node, _Rule | None] = {}
         self._amounts: dict[_Node, int] = {}
@@ -1246,7 +1251,7 @@ class _Trace:
     def own(self, node: _Node) -> list[Reason]:
         if node not in self._own:
             found = self._find_own(node) if self.known(node) and self.differs(node) else []
-            self._own[node] = [*self._same_number(node), *found] if found else []
+            self._own[node] = [*self._same_number(node), *self._half_of_joint(node), *found] if found else []
         return self._own[node]
 
     def _find_own(self, node: _Node) -> list[Reason]:
@@ -1401,6 +1406,18 @@ class _Trace:
         behind = {r.document_id for r in self.line(node).source.inputs} if row and self.line(node) is not None else None
         return [(n.params["document_id"], Decimal(n.params["foreign"]), n.params["currency"]) for n in self.computed.notes
                 if n.code in ("foreign_interest_counted", "long_deposit_part") and (behind is None or n.params["document_id"] in behind)]
+
+    def _half_of_joint(self, node: _Node) -> list[Reason]:
+        """Of an account in both names the return has half. That can be right: whose the interest is "is determined by local law"
+        (Pub. 550 (2025), p. 5). One account decides, or all of them."""
+        if not self.shared or (missing := self.right(node) - self.amount(node)) <= 2:  # any small amount would fit
+            return []
+        worth = foreign_interest.dollars(self.computed.notes)
+        ids = [e[0] for e in self._abroad_behind(node) if e[0] in self.shared]
+        fits = [some for some in ([i] for i in ids) if abs(worth[some[0]] / 2 - missing) <= 1]
+        if len(ids) > 1 and abs(sum((worth[i] for i in ids), Decimal(0)) / 2 - missing) <= 1:
+            fits.append(ids)
+        return [Reason(code="half_of_joint_account", params={"amount": missing, "documents": fits[0]})] if len(fits) == 1 else []
 
     def _same_number(self, node: _Node) -> list[Reason]:
         """The return has the number of a foreign currency as dollars, or the person typed dollars here as that currency. Nobody but the
@@ -3529,7 +3546,7 @@ def checkup(filed: FiledReturn, facts: ReturnFacts | CheckupFacts, history: Fili
     trace = undecided = None
     if computed is not None and form is not None:
         trace = _Trace(aligned, computed, status, checks, given.facts, _status(given) == "dual_status",
-                       rows, other_rate == "asked")
+                       rows, other_rate == "asked", given.shared_accounts)
         if computed.form != form:
             unable.say("other_form_not_compared")
         else:

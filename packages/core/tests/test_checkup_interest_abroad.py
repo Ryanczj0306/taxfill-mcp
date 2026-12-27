@@ -27,9 +27,9 @@ def us(amount):
     return ("1099-INT", "taxpayer", {"1": amount})
 
 
-def sent(reported, *entries, rows=None, **said):
+def sent(reported, *entries, rows=None, shared=(), **said):
     """(the checkup, the draft) of a return with this interest on line 2b, from whatever paper. ``rows``: the amounts on line 1 of its
-    Schedule B, in this order; None: it had none."""
+    Schedule B, in this order; None: it had none. ``shared``: the accounts in both names, which count in full here."""
     facts = common.facts(w2("68000", "6800"), *entries, **{**SAID, **said})
     first = compute_return(common.facts(w2("68000", "6800"), *([us(str(reported))] if reported else []), foreign_accounts=False, foreign_trust=False,
                                         interest_adjustments=False))
@@ -40,7 +40,8 @@ def sent(reported, *entries, rows=None, **said):
         paper.append(filed_from_entries("sched_b", blank | {f"interest_{n}.amount": a for n, a in enumerate(rows, 1)} | {"2": reported, "4": reported}))
     paper = combine(paper)
     assert paper.ok and amounts(first).get("2b", 0) == reported
-    given = CheckupFacts(year=2025, facts=facts, residency=facts.residency, documents=facts.documents, married=False)
+    given = CheckupFacts(year=2025, facts=facts, residency=facts.residency, documents=facts.documents, married=False,
+                         shared_accounts=list(shared))
     refund = amounts(first).get("34", 0)
 
     def draft(**more):
@@ -76,6 +77,19 @@ def test_the_same_number_where_other_interest_is_missing_too():
     for other in (us("500"), bank("3000")):
         found, _ = sent(9000, bank("9000"), other)
         assert named(found)["same_number_in_dollars"] == {"amount": 9000, "currency": "CNY", "documents": ["d1"]}
+
+
+def test_half_of_an_account_in_both_names():
+    """9,000 yuan are 1,262.45 dollars, and 3,000 are 420.81: halves of 631.23 and 210.41, 841.63 together. The first case has an own
+    account of 3,000 yuan beside the joint one, in full. The row of Schedule B is short, and not the lines that add it up."""
+    joint = {"amount": 631, "documents": ["d1"]}
+    for reported, rows, shared, said in (
+            (1052, None, ["d1"], joint), (1052, [631, 421], ["d1"], joint),
+            (842, None, ["d1", "d2"], {"amount": 841, "documents": ["d1", "d2"]}), (1052, None, [], None), (900, None, ["d1"], None)):
+        found, _ = sent(reported, bank("9000"), bank("3000"), rows=rows, shared=shared)
+        assert named(found).get("half_of_joint_account") == said, (reported, rows)
+        if said:
+            assert [d.line for d in found.line_diffs for r in d.reasons if r.code == "half_of_joint_account"] == ["interest_1.amount" if rows else "2b"]
 
 
 def test_what_is_no_number_of_another_currency():

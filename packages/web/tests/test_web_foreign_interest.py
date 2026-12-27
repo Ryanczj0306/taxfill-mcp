@@ -257,6 +257,19 @@ def test_a_separate_return_that_was_sent_without_the_joint_account(tmp_path):
     assert "document_owner_not_compared" not in [u["code"] for u in view["unable"]]
 
 
+def test_a_separate_return_that_was_sent_with_half_of_the_joint_account(tmp_path):
+    """Half of 1,262.45 is 631. 68,631 - 15,750 = 52,881: 5,578.50 + 22% x (52,875 - 48,475) = 6,546.50, rounded up. In full it is 6,690."""
+    story = filing_alone(tmp_path, ("joint", "9000", "80000"), kind="checkup")
+    entry = story.get("documents")["documents"][-1]["id"]
+    story.file({**SENT, "2b": "631", **dict.fromkeys(("9", "11a", "11b"), "68,631"), "15": "52,881", **dict.fromkeys(("16", "18", "22", "24"), "6,547"),
+                **dict.fromkeys(("34", "35a"), "253")}, status="married_filing_separately")
+    assert story.settle(**ALONE)["problems"] == []
+    view = story.get("checkup")
+    assert view["totals"]["difference"] == "-143.00"
+    said = [(d["line"], r["params"]) for d in view["line_diffs"] for r in d["reasons"] if r["code"] == "half_of_joint_account"]
+    assert said == [("2b", {"amount": "631.00", "documents": [entry]})]
+
+
 def test_a_us_bank_and_a_bank_abroad_were_both_left_out(tmp_path):
     """9,000 / 7.129 = 1,262.45, and 500 of a bank in the U.S. The question about earlier years is there, whatever was sent."""
     story = started(tmp_path)

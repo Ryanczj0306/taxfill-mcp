@@ -60,6 +60,7 @@ The app says so and gives the reason. Nothing of it is guessed.
 
 - **Whose interest it is.** An account in both names counts in full on a separate return, also when a part of the money is the spouse's or the parents'.
   The tax can be too high, never too low, and a note says so. Only the comparison of a couple's returns gives each half of the interest.
+  A separate return that was sent with half of it is shown as too low, and the app says at that line that half can be right.
 - **The rate.** For 2025 the app takes the yearly average of the IRS. A sent return with another posted rate is left as it is. Where two
   banks share one row of Schedule B, or the return had no Schedule B, the app can take a missing few dollars for another rate, or
   another rate for missing interest.

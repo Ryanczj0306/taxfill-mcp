@@ -977,6 +977,10 @@
     "amount",
     "questions"
    ],
+   "half_of_joint_account": [
+    "amount",
+    "documents"
+   ],
    "itemized_deduction_larger": [
     "expected",
     "standard"
