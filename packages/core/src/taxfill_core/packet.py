@@ -142,6 +142,7 @@ STATEMENT_CODES = frozenset({
     "visa_types",         # {line}: Form 8843, line 7 or 11
     "share_cost",         # {}: how the cost of shares from an employer was worked out; Form 8949, column (e), or Schedule NEC, line 16
     "foreign_accounts",   # {count}: Schedule B, line 7b
+    "more_payers",        # {count}: Schedule B, lines 1 and 5: the payers from the last row on
     "explanation",        # {}: Form 1040-X, Part II
     "deductions_by_period",  # {}: Form 1040, line 12e, of a dual-status year with a Schedule A (Form 1040-NR)
 })
@@ -549,7 +550,7 @@ _PAGES = {2025: {  # and those of Form 1040-X, which no other year has here
     "services_described": "i1040nr 18",
     "joint_choice": "p519 12; p519 13; reg6013", "share_cost": "i8949 6; i8949 10; reg83; reg421; reg6045",
     "first_year_choice": "p519 11; reg", "treaty_wages": "i1040nr 18", "treaty_rates": "i1040nr 46",
-    "status_changes": "i1040nr 45", "visa_types": "f8843 1", "foreign_accounts": "i1040sb 3", "explanation": "i1040x 7",
+    "status_changes": "i1040nr 45", "visa_types": "f8843 1", "foreign_accounts": "i1040sb 3", "more_payers": "i1040sb 1", "explanation": "i1040x 7",
     "deductions_by_period": "p519 46",
     "not_a_trust": "i1040nr 45", "work_only_in_us": "i1040nr 45", "amended_return": "i1040x 2", "tax_year": "i1040x 6",
     "on_schedule_oi": "f8843 3",
@@ -568,7 +569,7 @@ _PAGES = {2025: {  # and those of Form 1040-X, which no other year has here
     "services_described": "i1040nr 19",
     "joint_choice": "p519 12; p519 13; reg6013", "share_cost": "i8949 6; i8949 10; reg83; reg421; reg6045",
     "first_year_choice": "p519 11; reg", "treaty_wages": "i1040nr 19", "treaty_rates": "i1040nr 51",
-    "status_changes": "i1040nr 49", "visa_types": "f8843 1", "foreign_accounts": "i1040sb 3", "deductions_by_period": "p519 46",
+    "status_changes": "i1040nr 49", "visa_types": "f8843 1", "foreign_accounts": "i1040sb 3", "more_payers": "i1040sb 1", "deductions_by_period": "p519 46",
     "not_a_trust": "i1040nr 50", "work_only_in_us": "i1040nr 50", "on_schedule_oi": "f8843 3",
 }}
 
@@ -1403,7 +1404,9 @@ class _Builder:
 
     def sched_b(self, key: str) -> None:
         for line in [line for line in self.computed.forms.get(key, {}) if line.endswith(".amount")]:
-            self.from_document(key, f"{line.removesuffix('.amount')}.payer")
+            if (row := f"{line.removesuffix('.amount')}.payer") not in self.words(key):
+                self.from_document(key, row)
+        self.more_payers(key)
         if "7a.fincen.yes" not in self.sheets[key].cells:
             return
         names, told = foreign_interest.countries(self.facts), f"{ME}.{foreign_interest.ALL_ENTERED}"
@@ -1421,6 +1424,29 @@ class _Builder:
             for line, text in zip(("7b", "7b.continued"), parts, strict=True):
                 if text:
                     self.put(key, line, text, _told(told), page=page)
+
+    def more_payers(self, key: str) -> None:
+        """"attach separate statements using the same format as lines 1 and 5, but show your totals on Schedule B" (its
+        instructions, p. 1): with cents, and the sum that the last row has in whole dollars."""
+        dollars, text, count = foreign_interest.dollars(self.computed.notes), [], 0
+        for row in self.words(key):
+            paid: dict[str, Decimal] = {}
+            for ref in self.computed.forms[key][f"{row.removesuffix('.payer')}.amount"].source.inputs:
+                d = next(d for d in self.facts.documents if d.id == ref.document_id)
+                abroad = d.kind in foreign_papers.KINDS
+                name = foreign_interest.payer(d) if abroad else d.payer.strip()
+                paid[name] = paid.get(name, Decimal(0)) + (dollars[d.id] if abroad else money(d, ref.box) or Decimal(0))
+            text.append("Line 1, interest:" if row.startswith("interest") else "Line 5, ordinary dividends:")
+            for name, amount in paid.items():
+                count += 1
+                if not _printable(name):
+                    self.hand("statement_details", "more_payers", "payer")
+                    name = _PEN_LINE
+                text.append(f"{name}: ${amount:,.2f}")
+            text.append(f"Total: ${sum(paid.values()):,.2f}")
+            self.put(key, row, _SEE_PAGE, self.source(key, row), page="more_payers")
+        if text:
+            self.statement("more_payers", "Schedule B (Form 1040): Payers That Are Not Listed on the Form", *text, count=count)
 
     def shares(self) -> None:
         """Beside the first form with a sale of shares from an employer: the page about the cost of all of them, and the lists that

@@ -34,7 +34,7 @@ PROBLEM_CODES = frozenset({
     "state_tax_limit_not_covered", "stay_under_a_year_not_covered", "student_or_disabled_spouse_not_covered", "taxable_scholarship_not_covered",
     "tips_beyond_box_7_not_covered",
     "tips_beyond_code_tp_not_covered", "tips_over_wage_base_not_covered", "too_many_employers_not_covered",
-    "too_many_payers_not_covered", "too_many_sales", "foreign_tax_on_pay_not_covered", "investment_tax_of_each_not_covered",
+    "too_many_sales", "foreign_tax_on_pay_not_covered", "investment_tax_of_each_not_covered",
     "other_foreign_income_not_covered", "treaty_residence_abroad_not_covered",
     "trump_account_contributions_over_limit", "treaty_amount_over_limit",
     "treaty_claim_not_covered", "treaty_exempt_pay_not_settled", "treaty_gain_exemption_not_covered", "treaty_rate_not_covered",

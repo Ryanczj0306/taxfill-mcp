@@ -76,24 +76,34 @@ def interest_and_dividends(w: Work, since: date | None = None) -> None:
     _schedule_b(w, interest, dividends, taxable, ordinary, abroad)
 
 
+PAYERS = {"interest": 14, "dividend": 15}  # the rows of lines 1 and 5, the same in 2025 and 2026
+MORE = "See attached statement"
+_Row = tuple[str, dict[tuple[str, str], Decimal]]  # the payer, and the boxes with what it paid
+
+
+def _as_printed(part: str, found: list[_Row]) -> list[_Row]:
+    """"If you still need more space, attach separate statements using the same format as lines 1 and 5, but show your totals on
+    Schedule B" (its instructions (2025), p. 1): the last row then has the sum of that page."""
+    if len(found) <= PAYERS[part]:
+        return found
+    kept = PAYERS[part] - 1
+    return [*found[:kept], (MORE, {key: a for _, mine in found[kept:] for key, a in mine.items()})]
+
+
 def _schedule_b(w: Work, interest: list[FactDocument], dividends: list[FactDocument], taxable: int, ordinary: int,
                 entries: foreign_interest.Abroad) -> None:
     abroad = foreign_accounts(w.check)
     form = "sched_b"
 
-    def rows(documents: list[FactDocument], *names: str) -> list[dict[str, Any]]:
-        out = []
-        for d in documents:
-            amount = sum(boxes([d], *names).values(), Decimal(0))
-            if amount:
-                out.append({"payer": d.payer.strip() or d.id, "amount": str(amount), "source": d.id})
-        return out
+    def rows(documents: list[FactDocument], *names: str) -> list[_Row]:
+        return [(d.payer.strip() or d.id, mine) for d in documents if any((mine := boxes([d], *names)).values())]
 
-    first, second = rows(interest, "1", "3"), rows(dividends, "1a")
-    banks = [mine for _, mine in entries.rows]
-    first += [{"payer": foreign_interest.payer(d), "amount": str(sum(mine.values())), "source": d.id} for d, mine in entries.rows]
+    banks = [(foreign_interest.payer(d), mine) for d, mine in entries.rows]
+    parts = {"interest": _as_printed("interest", [*rows(interest, "1", "3"), *banks]), "dividend": _as_printed("dividend", rows(dividends, "1a"))}
+    given = {part: [{"payer": name, "amount": str(sum(mine.values(), Decimal(0))), "source": next(iter(mine))[0]}
+                    for name, mine in found] for part, found in parts.items()}
     try:
-        done = schedule_b(w.year, w.status, interest=first, dividends=second, foreign_trust=False,
+        done = schedule_b(w.year, w.status, interest=given["interest"], dividends=given["dividend"], foreign_trust=False,
                           foreign_accounts={"has_interest_or_signature_authority": False})
     except ValueError:
         if not any(p.code == "negative_amount" for p in w.check.problems):  # already said
@@ -101,23 +111,22 @@ def _schedule_b(w: Work, interest: list[FactDocument], dividends: list[FactDocum
         return None
     if not done.schedule_b_required and not abroad:
         return None
-    if len(first) > 14 or len(second) > 15:
-        return w.refuse("too_many_payers_not_covered")  # a statement in place of the lines
     for d in [*interest, *dividends]:
         if not d.payer.strip() and (taxable or ordinary):
             w.check.need_box(d, "payer_name")
-    for part, found, names in (("interest", first[:len(first) - len(banks)], (interest, "1", "3")), ("dividend", second, (dividends, "1a"))):
-        for i, row in enumerate(found, 1):
-            w.add(form, f"{part}_{i}.amount", {k: a for k, a in boxes(*names).items() if k[0] == row["source"]})
-    for i, mine in enumerate(banks, 1 + len(first) - len(banks)):
-        w.add(form, f"interest_{i}.amount", mine, citations=entries.citations)
+    for part, found in parts.items():
+        for i, (name, mine) in enumerate(found, 1):
+            w.add(form, f"{part}_{i}.amount", mine, citations=entries.citations if entries.amounts.keys() & mine.keys() else ())
+            if name == MORE:
+                w.entries.setdefault(form, {})[f"{part}_{i}.payer"] = MORE
     # "Add the amounts on line 1": the rows as printed, each in whole dollars. Lines 2b and 3b then follow the schedule.
     s, f = w.s, "f1040"
-    for name, part, found, target in (("2", "interest", first, "2b"), ("6", "dividend", second, "3b")):
+    for name, part, target in (("2", "interest", "2b"), ("6", "dividend", "3b")):
+        found = parts[part]
         listed = [n for i in range(1, len(found) + 1) if (n := f"{part}_{i}.amount") in s.forms.get(form, {})]
         if not listed:
             continue
-        exact = sum((Decimal(row["amount"]) for row in found), Decimal(0))
+        exact = sum((a for _, mine in found for a in mine.values()), Decimal(0))
         # With amounts from other currencies: "include cents when adding the amounts and round off only the total" (Instructions
         # for Form 1040 (2025), p. 23). The lines above can then seem to be off by a dollar.
         cents = name == "2" and bool(banks)
