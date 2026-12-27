@@ -759,8 +759,9 @@ def _dependent_test_questions(
                           "Form 8332 gives the other parent the child tax credit only. Head of household and the earned income credit "
                           "can be yours, but a stepparent comes after the child's parents.",
                           f"household.dependents[{i}].who_comes_first",
-                          disambiguation="other_parent_first: a parent with whom the child lived for more than half of the year claims "
-                                         "the child for one of the two, or could and has the same AGI as you or a higher one. "
+                          disambiguation="other_parent_first: a parent with whom the child lived for more than half of the year uses "
+                                         "the child for one of the two or the credit for care, or does not but has the same AGI as you "
+                                         "or a higher one; whether that parent would get any of these does not matter. "
                                          "relative_first: somebody else lived with the child that long and has a higher AGI than you. "
                                          "neither: there is no such person."))
         elif "who_comes_first" in open_:

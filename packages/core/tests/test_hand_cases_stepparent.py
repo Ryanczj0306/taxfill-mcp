@@ -124,6 +124,9 @@ def test_the_intake_asks_it_in_words_for_a_stepparent():
 
     question, = asked("st01", who_comes_first=None)
     assert "come before you" in question.prompt and "same AGI as you or a higher one" in question.disambiguation
+    # Pub. 596 (2025), Example 7: a parent whose own income is too high for the credit still comes first.
+    assert "whether that parent would get any of these does not matter" in question.disambiguation
+    assert "or could" not in question.disambiguation
     assert not asked("st01") and not asked("st06") and not asked("st07") and not asked("st09")
 
 
@@ -139,3 +142,10 @@ def test_a_stepparent_has_no_credit_for_the_care_of_a_released_child(tmp_path, y
     lee.household.dependents[0] = lee.household.dependents[0].model_copy(update=young)
     care = dict(wages=70_000, federal_withholding=6_000, dependent_care_expenses=3_000, dependent_care_persons=1)
     assert _estimate(lee, year, **care).point == back
+
+
+def test_a_parent_who_would_get_nothing_still_comes_first_in_the_words_of_the_estimate():
+    est = _estimate(_told(CASES["st01"], 2025, who_comes_first=None), 2025, wages=20_000, federal_withholding=0)
+    assert _says(est, "Whether that parent would get any of these does not matter") and not _says(est, "or who could")
+    words = Dependent.model_fields["who_comes_first"].description
+    assert "whether that parent would get any of these does not matter" in words and "or could" not in words

@@ -251,7 +251,7 @@ export const returnQuestions: Record<keyof typeof english, string> = {
   "q.who_comes_first.why.not_a_parent": "如果两种情况都不是，{name}可以算在你这边。只要有一种符合，你就不能靠{name}得到这个报税身份和这项抵免。",
   "q.who_comes_first.option.other_parent_first.not_a_parent": "家长优先",
   "q.who_comes_first.option.other_parent_first.hint.not_a_parent":
-    "{name}和一位家长同住了半年以上，而且这位家长用{name}来申请“户主”身份或 EIC；或者没有申请但可以申请，收入（AGI）和你一样或比你高",
+    "{name}和一位家长同住了半年以上，而且这位家长用{name}来申请“户主”身份、EIC 或照护抵免；或者虽然没有申请，但收入（AGI）和你一样或比你高。这位家长自己能不能拿到这些并不重要",
   "q.who_comes_first.option.relative_first.not_a_parent": "其他人优先",
   "q.who_comes_first.option.relative_first.hint.not_a_parent":
     "{name}也和另一位亲属同住了半年以上，比如祖父母或外祖父母，而且这位亲属的收入（AGI）比你高",

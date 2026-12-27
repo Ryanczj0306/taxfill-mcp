@@ -97,6 +97,15 @@ test("every calculation step has a text", () => {
 
 const ASKED_OF_DEPENDENTS = /^q\.(can_be_claimed|relation|lived_with_you|lived_with_you_in_us|permanently_disabled|has_itin_or_atin|has_ssn|care_expenses|care_paid_to_family|lived_all_year|placed_by_agency|supports_self|joint_return|income_under_limit|paid_most_support|released_to_other_parent|who_comes_first|multiple_support)\./;
 
+// Pub. 596 (2025), Example 7: a parent whose own income is too high for the credit still comes before a person with a lower AGI.
+test("a parent comes first for a stepchild also where that parent would get nothing", () => {
+  const hint = "q.who_comes_first.option.other_parent_first.hint.not_a_parent";
+  expect(texts[hint]).toContain("It does not matter whether that parent would get any of these");
+  expect(texts[hint]).not.toContain("or could");
+  expect(chinese[hint]).toContain("能不能拿到这些并不重要");
+  expect(chinese[hint]).not.toContain("可以申请");
+});
+
 test("every question has its words", () => {
   for (const q of fixture.questions) {
     for (const part of ["name", "prompt", "why"]) expect(texts, q.id).toHaveProperty([`q.${q.id}.${part}`]);

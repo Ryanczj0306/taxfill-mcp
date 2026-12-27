@@ -41,7 +41,8 @@ def note(count: int, year: int, result: str) -> str:
     who = "your stepchild" if count == 1 else f"{count} of your stepchildren"
     return (f"A parent let the other parent claim {who} by Form 8332 (released_to_other_parent). The child tax credit is then the other "
             "parent's. Head of household and the earned income credit can still be yours, but a parent comes before a stepparent (IRC "
-            f"152(c)(4)): one who lived with the child for more than half of {year} and claims the child for them, or who could and has the "
-            "same AGI as you or a higher one. So does anybody else who lived with the child that long and has a higher AGI. Whether there "
+            f"152(c)(4)): one who lived with the child for more than half of {year} and uses the child for one of them or the credit for "
+            "care, or does not but has the same AGI as you or a higher one. Whether that parent would get any of these does not matter (Pub. "
+            "596, Example 7). So does anybody else who lived with the child that long and has a higher AGI. Whether there "
             "is such a person is not recorded (household.dependents, who_comes_first), so this estimate counts nothing for the child. If "
             f"there is none ('neither'), it comes to {result}. The range holds that figure.")

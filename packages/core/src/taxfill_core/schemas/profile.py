@@ -469,8 +469,8 @@ class Dependent(BaseModel):
             "(you leave the child to a relative in your home with a higher AGI), 'neither' (somebody else listed the child "
             "without such a reason: the child stays yours). For a stepchild who lived with you, on your return without the child's "
             "parent, beside released_to_other_parent=True: whether a parent comes first ('other_parent_first': one with whom the child "
-            "lived for more than half of the year claims the child for head of household or the earned income credit, or could and has "
-            "the same AGI or a higher one), another person with a higher AGI ('relative_first'), or nobody ('neither'). A stepparent "
+            "lived for more than half of the year uses the child for head of household, the earned income credit or the credit for care, "
+            "or does not but has the same AGI or a higher one; whether that parent would get any of these does not matter), another person with a higher AGI ('relative_first'), or nobody ('neither'). A stepparent "
             "is no parent for that rule (IRC 152(c)(4))."
         ),
     )

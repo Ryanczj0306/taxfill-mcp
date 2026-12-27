@@ -294,7 +294,7 @@ export const returnQuestions = {
     "If neither case fits, {name} can count for you. If one of them does, you get neither the filing status nor the credit through {name}.",
   "q.who_comes_first.option.other_parent_first.not_a_parent": "A parent comes first",
   "q.who_comes_first.option.other_parent_first.hint.not_a_parent":
-    "{name} lived with a parent for more than half of the year. That parent uses {name} for Head of household or the EIC, or could, and has the same income (AGI) as you or a higher one",
+    "{name} lived with a parent for more than half of the year. That parent uses {name} for Head of household, the EIC or the care credit, or does not but has the same income (AGI) as you or a higher one. It does not matter whether that parent would get any of these",
   "q.who_comes_first.option.relative_first.not_a_parent": "Someone else comes first",
   "q.who_comes_first.option.relative_first.hint.not_a_parent":
     "{name} also lived with another relative for more than half of the year, for example a grandparent, and their income (AGI) is higher than yours",
