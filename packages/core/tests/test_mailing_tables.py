@@ -95,6 +95,10 @@ def test_the_form_4868_rows_that_are_no_state(year):
     for (paid, unpaid), more in cases:
         assert _one("4868", year, -500, **more).mailing_address == paid, more
         assert _one("4868", year, 0, **more).mailing_address == unpaid, more
+    # A dual-status alien with a Form 1040-NR: the row that names the person comes before "All other Form 1040-NR ... filers".
+    for more in ({"attached_forms": ["1040-NR"]}, {"attached_forms": ["1040", "1040-NR"], "state": "TX"}):
+        assert _one("4868", year, -500, dual_status=True, **more).mailing_address == foreign[0]
+        assert _one("4868", year, 0, dual_status=True, **more).mailing_address == foreign[1]
     assert _one("4868 (1040-NR)", year, 0, state="TX").mailing_address == nr[1]
     ss = _one("4868 (1040-SS)", year, 0, state="PR")
     assert ss.mailing_address == nr[1] and not any("Schedule 3" in line for line in ss.records)
