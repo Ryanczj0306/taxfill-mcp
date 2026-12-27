@@ -152,6 +152,10 @@ export type CheckupView = {
   /** The amounts with a treaty claim that nobody has decided on, where it would change them. */
   with_treaty: { questions: string[]; recomputed: ReturnTotals; difference: string | null; code: string | null; still_open: string | null } | null;
   line_diffs: LineDiff[];
+  /** The return that was sent may lack interest of a bank abroad: then the history asks about earlier years. */
+  interest_abroad_in_doubt: boolean;
+  /** Line 2b fits another published exchange rate. "asked": interest that is missing would explain it too, and the history asks. */
+  other_rate: "used" | "asked" | null;
   /** Lines nobody can work out here, taken over from the filed return. */
   not_compared: (LineRef & { code: string })[];
   arithmetic: (LineRef & { as_filed: string; expected: string; relation: string; confirm: boolean })[];

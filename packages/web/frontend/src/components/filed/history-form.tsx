@@ -51,7 +51,7 @@ export function HistoryForm({ id, year, record, onRecord, reload, back }: HalfPr
   const top = useRef<HTMLDivElement>(null);
   const after = useAfterDraw();
   const way = useWay(id, back);
-  const { married, view } = useAbout(id);
+  const { married, view, refresh } = useAbout(id);
   const words = useMemo(() => makeWords(t, locale, { id, year, documents: view?.documents ?? [] }), [locale, id, year, view]);
 
   const changed = !sameHistory(draft, saved);
@@ -126,6 +126,8 @@ export function HistoryForm({ id, year, record, onRecord, reload, back }: HalfPr
     try {
       const next = await saveHalf(record, halfOf, halfOf(record), (revision) => api.saveHistory(id, revision, history), reload);
       if (next) {
+        // This answer can bring a question. It is there before the page says that all is saved.
+        if (draft.interest_in_full !== saved.interest_in_full) await refresh();
         onRecord(next);
         const fresh = historyDraft(next.history);
         // What was typed while the answer was on its way stays, and is not saved yet.
@@ -156,7 +158,7 @@ export function HistoryForm({ id, year, record, onRecord, reload, back }: HalfPr
     <MoneyField key={field} field={field} label={label} hint={hint} value={value} onValue={onValue} problem={problem(field)} />
   );
   const yesNo = (
-    field: "extended" | "abroad" | "disaster" | "irs_changed" | "amended_before" | "spouse_filed" | "joint_statement",
+    field: "extended" | "abroad" | "disaster" | "irs_changed" | "amended_before" | "spouse_filed" | "joint_statement" | "interest_in_full",
     label: string,
     help?: string,
   ) => (
@@ -165,6 +167,10 @@ export function HistoryForm({ id, year, record, onRecord, reload, back }: HalfPr
     </Asked>
   );
   const papers = (view?.fica.findings ?? []).filter((f) => f.code.startsWith("split_") || f.code === "withheld_while_exempt");
+  // The interest from abroad may be missing for more than this year.
+  const askBefore = view?.interest_abroad_in_doubt || draft.abroad_before !== null;
+  const ask8938 = (view?.interest_abroad_in_doubt && view.computed?.notes.some(({ code }) => code === "form_8938_due")) || draft.form_8938_sent !== null;
+  const open = turn === 0 || saved.interest_in_full === null ? undefined : askBefore && !saved.abroad_before ? "abroad_before" : ask8938 && !saved.form_8938_sent ? "form_8938_sent" : undefined;
   const ficaIds = [...new Set([...papers.map((f) => f.document_id), ...Object.keys(fica)])];
 
   return (
@@ -377,6 +383,40 @@ export function HistoryForm({ id, year, record, onRecord, reload, back }: HalfPr
           )}
         </Card>
 
+        {(view?.other_rate || draft.interest_in_full !== null) && (
+          <Card>{yesNo("interest_in_full", t("history.interest_in_full"), t("history.interest_in_full_help"))}</Card>
+        )}
+
+        {askBefore && (
+          <Card id={fieldId("abroad_before")}>
+            <Asked label={t("history.abroad_before")} help={t("history.abroad_before_help")}>
+              {(labelledBy) => (
+                <Choices
+                  labelledBy={labelledBy}
+                  value={draft.abroad_before}
+                  onPick={(said) => set({ abroad_before: said as HistoryDraft["abroad_before"] })}
+                  options={(["no", "yes", "not_sure"] as const).map((said) => ({ value: said, text: t(`history.abroad_before.${said}`) }))}
+                />
+              )}
+            </Asked>
+          </Card>
+        )}
+
+        {ask8938 && (
+          <Card id={fieldId("form_8938_sent")}>
+            <Asked label={t("history.form_8938_sent")} help={t("history.form_8938_sent_help")}>
+              {(labelledBy) => (
+                <Choices
+                  labelledBy={labelledBy}
+                  value={draft.form_8938_sent}
+                  onPick={(said) => set({ form_8938_sent: said as HistoryDraft["form_8938_sent"] })}
+                  options={(["yes", "no", "not_sure"] as const).map((said) => ({ value: said, text: t(`history.form_8938_sent.${said}`) }))}
+                />
+              )}
+            </Asked>
+          </Card>
+        )}
+
         {/* A joint return is the return of both. */}
         {((married && record.filed?.filing_status !== "married_filing_jointly") || draft.spouse_filed !== null) && <Card>{yesNo("spouse_filed", t("history.spouse_filed", { year }), t("history.spouse_filed_help"))}</Card>}
 
@@ -410,6 +450,11 @@ export function HistoryForm({ id, year, record, onRecord, reload, back }: HalfPr
           save={t("history.save")}
           onDiscard={discard}
           turn={turn}
+          first={
+            open && !changed
+              ? { text: t("history.asked_now"), beside: true, onClick: () => document.querySelector<HTMLElement>(`#${fieldId(open)} input`)?.focus() }
+              : undefined
+          }
           saved={
             turn > 0 || isAnswered(record.history)
               ? {
@@ -437,7 +482,8 @@ function useAbout(id: string) {
       current = false;
     };
   }, [id]);
-  return { married, view };
+  const refresh = () => loadView(id).then(setView, () => undefined);
+  return { married, view, refresh };
 }
 
 /** A line of the main form as it was filed; undefined while nobody has looked at it or it could not be read. */
@@ -527,6 +573,13 @@ function OtherHistory({ draft, saved, year, due }: { draft: HistoryDraft; saved:
       ? ADJUSTED.map((name) => [t(`history.adjusted.${name}`), amount(theirs.irs_adjusted?.[name] ?? null)] as [string, string])
       : []),
     ...(differs("joint_statement") ? [[t("history.joint_statement_short"), yes(theirs.joint_statement)] as [string, string]] : []),
+    ...(differs("abroad_before")
+      ? [[t("history.abroad_before_short"), t(theirs.abroad_before ? `history.abroad_before.${theirs.abroad_before}` : "history.not_answered")] as [string, string]]
+      : []),
+    ...(differs("interest_in_full") ? [[t("history.interest_in_full_short"), yes(theirs.interest_in_full)] as [string, string]] : []),
+    ...(differs("form_8938_sent")
+      ? [[t("history.form_8938_sent_short"), t(theirs.form_8938_sent ? `history.form_8938_sent.${theirs.form_8938_sent}` : "history.not_answered")] as [string, string]]
+      : []),
     ...(differs("spouse_filed") ? [[t("history.spouse_filed_short"), yes(theirs.spouse_filed)] as [string, string]] : []),
     ...(differs("fica_parts") || differs("fica_repaid") ? [[t("results.fica.title"), t("history.conflict.fica")] as [string, string]] : []),
   ];

@@ -1,4 +1,4 @@
-import { api, type Interview, type ReturnQuestion, type ReturnQuestions, type ShareLot } from "@/lib/api";
+import { api, type Interview, type ReturnQuestion, type InterestCredit, type ReturnQuestions, type ShareLot } from "@/lib/api";
 import { isDay } from "@/lib/days";
 import { isMarried } from "@/lib/interview";
 import { AnswerStore, interviewStore, keyOf } from "@/lib/interview-store";
@@ -12,6 +12,10 @@ export type AmountsDraft = { typed: Record<string, string>; done: boolean };
 /** `none`: null while neither side is picked. */
 export type LotsDraft = { none: boolean | null; rows: ShareLot[]; done: boolean };
 export const EMPTY_LOT: ShareLot = { day: "", shares: "" };
+
+/** Interest day by day. A year without any is typed in the entry, so there is no "none" here. */
+export type CreditsDraft = { rows: InterestCredit[]; done: boolean };
+export const EMPTY_CREDIT: InterestCredit = { day: "", amount: "" };
 
 const record = (value: unknown): Record<string, unknown> =>
   typeof value === "object" && value !== null && !Array.isArray(value) ? (value as Record<string, unknown>) : {};
@@ -31,6 +35,10 @@ export function toDraft({ control, value }: ReturnQuestion): unknown {
     case "lots": {
       const rows = Array.isArray(value) ? (value as ShareLot[]) : [];
       return { none: Array.isArray(value) ? rows.length === 0 : null, rows, done: value !== null } satisfies LotsDraft;
+    }
+    case "credits": {
+      const rows = Array.isArray(value) ? (value as InterestCredit[]) : [];
+      return { rows: rows.length > 0 ? rows.map(({ day, amount }) => ({ day, amount: printMoney(amount) })) : [EMPTY_CREDIT], done: value !== null } satisfies CreditsDraft;
     }
     case "items": {
       const picked = Array.isArray(value) ? (value as string[]) : [];
@@ -61,6 +69,26 @@ export function lotProblem({ first, last }: Pick<ReturnQuestion, "first" | "last
   return Number(number) === 0 ? "zero" : undefined;
 }
 
+/** What is wrong with one day of interest. */
+export function creditProblem({ first, last }: Pick<ReturnQuestion, "first" | "last">, { day, amount }: InterestCredit) {
+  if (!isDay(day)) return "day";
+  if ((first && day < first) || (last && day > last)) return "outside";
+  const money = positive(amount);
+  if (!money) return "amount";
+  return Number(money) === 0 ? "zero" : undefined;
+}
+/** What the days add up to, as "12450.00"; undefined while an amount cannot be read. */
+export function sumOfCredits(rows: InterestCredit[]): string | undefined {
+  let cents = 0n;
+  for (const { amount } of rows) {
+    const money = positive(amount);
+    if (money === undefined) return undefined;
+    cents += BigInt(money.replace(".", "") || "0");
+  }
+  const digits = String(cents).padStart(3, "0");
+  return `${digits.slice(0, -2)}.${digits.slice(-2)}`;
+}
+
 /** The answer to send; null for one taken back; undefined while it is unfinished or cannot be read. */
 export function toValue(question: ReturnQuestion, draft: unknown): unknown {
   switch (question.control) {
@@ -85,6 +113,11 @@ export function toValue(question: ReturnQuestion, draft: unknown): unknown {
       if (none !== false) return none ? [] : null;
       if (rows.length === 0 || rows.some((row, at) => lotProblem(question, row, rows.slice(0, at)))) return undefined;
       return rows.map(({ day, shares }) => ({ day, shares: readNumber(shares) }));
+    }
+    case "credits": {
+      const { rows, done } = draft as CreditsDraft;
+      if (!done || rows.some((row) => creditProblem(question, row))) return undefined;
+      return rows.length === 0 ? null : rows.map(({ day, amount }) => ({ day, amount: positive(amount) }));
     }
     case "items": {
       const { picked, none, done } = draft as ItemsDraft;

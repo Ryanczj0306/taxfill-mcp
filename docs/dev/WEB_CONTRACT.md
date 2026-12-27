@@ -35,8 +35,9 @@ packages/web/frontend/e2e/             Playwright, every spec in Chromium and in
                                        story.spec.ts (a return from the first question on, server killed twice),
                                        checkup-story.spec.ts (two whole checkups in zh and en, one with the server killed
                                        on the way, one from a PDF), forms-story.spec.ts (eight people from the home
-                                       card to the paper, in zh on a phone and in en on a desk) and shares-story.spec.ts
-                                       (a cost of 0 on a return that was sent, up to Form 1040-X). The figures of the
+                                       card to the paper, in zh on a phone and in en on a desk), shares-story.spec.ts
+                                       (a cost of 0 on a return that was sent, up to Form 1040-X) and
+                                       interest-story.spec.ts (a bank in China left out of such a return). The figures of the
                                        stories are worked out by hand in the files. steps.ts and person.ts: what a person does, shared
                                        by the stories; look.ts: one page fits its window, and axe finds nothing
 packages/web/tests/                    pytest
@@ -356,7 +357,7 @@ a checkup, where no form is filled.
 
 | Route | Result |
 |---|---|
-| `GET /api/document-kinds` | `[{"kind": "W-2", "title", "source_url", "owners": [...], "covered": true, "more_boxes": false, "boxes": [{"key", "label", "type", "required"}]}]` from `DOC_SPECS`, without SSN, TIN and EIN boxes. `more_boxes`: the paper has boxes with amounts that the list leaves out, and the page says so. `covered`: false for a kind that TaxFill only keeps and works out no return with |
+| `GET /api/document-kinds` | `[{"kind": "W-2", "title", "source_url", "owners": [...], "covered": true, "more_boxes": false, "boxes": [{"key", "label", "type", "required"}]}]` from `DOCUMENT_SPECS`, without SSN, TIN and EIN boxes. The two kinds about a bank abroad also have `currencies` and `rates`. `more_boxes`: the paper has boxes with amounts that the list leaves out, and the page says so. `covered`: false for a kind that TaxFill only keeps and works out no return with |
 | `GET /api/returns/{id}/documents` | `{"documents": [Document], "required": [{"kind": "W-2", "status": "have" or "missing" or "not_applicable"}], "replaced": ["d_..."], "not_covered": ["d_..."]}`: what is entered, what the engine still wants, the pay stubs that no longer count, because the Form W-2 of the same job is there, and the papers that TaxFill works out no return with |
 | `POST /api/returns/{id}/documents` `{kind, owner, payer, boxes}` | 201 `Document` |
 | `PUT`, `DELETE /api/returns/{id}/documents/{doc_id}` | `Document` (body has `revision`), 204 |
@@ -367,12 +368,16 @@ Document = {"id": "d_...", "kind": "W-2", "owner": "taxpayer" | "spouse" | "join
   "checks": [{"code": "...", "boxes": ["4"], "params": {}}]}
 ```
 
+The box `country` of a bank abroad is an ISO code of two letters ("CN") in these calls and in every note and step that goes to the
+page. The workspace holds the English name, which Schedule B prints: browsers do not agree on English names. The U.S. and its
+territories are no country abroad (31 CFR 1010.350(d) and 1010.100(hhh)): `country_not_readable`.
+
 `PUT` replaces owner, payer and all boxes; the kind cannot change. Amounts are strings: `6,800.00` is read, `6800,00` is
 refused. `owners` has no `joint` for one person's documents (W-2, IRA and HSA forms). Text that looks like an SSN, TIN
 or EIN (nine digits, alone or grouped 3-2-4, 2-7, 3-6 or 3-3-3 with spaces, dots or dashes) is refused in every box,
 name and answer. One exception: in 1099-B box 1a, what was sold, nine digits with a valid CUSIP check digit are kept. An
 amount therefore has at most eight digits before the point: nine are `looks_like_tax_id {box}` in a money box,
-`amount_too_large` on a line of the filed return, `invalid_request` in an answer or the history.
+`amount_too_large` on a line of the filed return, `amount_needs_commas {box}` in an entry about a bank abroad (won and yen reach nine digits), `invalid_request` in an answer or the history.
 Codes: `PROBLEM_CODES` (422) and `CHECK_CODES` in `entered_documents.py`; one damaged file makes the list answer
 `document_damaged` with its id, and it can be deleted.
 
@@ -450,7 +455,7 @@ FilingHistory: filed_on, extended, abroad, disaster, disaster_until, payments [T
                "after_filing", amount, paid_on, interest: of the amount, interest and penalties, None = not answered; .tax
                is the rest)],
                refund_received, refund_difference, irs_changed, irs_adjusted, amended_before, spouse_filed,
-               joint_statement, fica_parts {document_id: FicaPart(social_security, medicare)}, fica_repaid {document_id:
+               joint_statement, abroad_before "no"|"yes"|"not_sure"|None, fica_parts {document_id: FicaPart(social_security, medicare)}, fica_repaid {document_id:
                amount}
 Checkup:       year, form_check, document_checks [DocumentCheck], arithmetic [ArithmeticCheck], line_diffs [LineDiff],
                not_compared [NotCompared(form, line, code)], fica, deadlines [Deadline], totals,
@@ -650,7 +655,7 @@ Rules
   `other_itemized_not_covered`, `sale_in_another_year {document_id}`, `sales_adjustments_not_covered`,
   `sales_not_covered {documents}`, `schedule_b_not_covered`, `separated_spouse_care_not_covered`,
   `spouse_not_resident_all_year`, `student_or_disabled_spouse_not_covered {person}`, `tips_beyond_box_7_not_covered
-  {person}`, `tips_over_wage_base_not_covered {person}`, `too_many_payers_not_covered`, `unlisted_child_not_covered`.
+  {person}`, `tips_over_wage_base_not_covered {person}`, `unlisted_child_not_covered`.
 - **Ticked items that do not stop**: `state_tax_refund` (or Form 1099-G box 2) asks `itemized_refund_year`, and a no leaves it out
   with the note `state_refund_not_taxed`. `roth_ira_contribution` and `gift_from_abroad` bring the notes
   `roth_ira_changes_nothing` and `form_3520_due` (the last on Form 1040 only). On Form 1040-NR `foreign_income` asks
@@ -741,6 +746,68 @@ Rules
   and new shares came around the sale), `days_of_an_earlier_year_missing {document_id}` (the days are not known, and the tax is the same with either term). Steps: `share_cost`, `share_cost_adjustment`, `share_pay`, `share_part`.
   A loss goes share by share into the new shares, with the days the old ones were held (`compute/wash_sales.py`). A sale whose shares then
   have two terms, or a gain beside a loss that does not count, stands on two rows of Form 8949.
+- **Interest from banks abroad** (`compute/foreign_interest.py`, `foreign_papers.py`). Nobody sends a U.S. form for it, so the person types two
+  kinds of entry that only the web app has: `Foreign bank interest` (`payer_name`, `country`, `currency`, `interest`, `tax_withheld`, `highest_balance`,
+  `balance_december_31`) and `Foreign bank deposit` (`payer_name`, `country`, `currency`, `deposit_amount`, `first_day`, `last_day`,
+  `interest_at_end`, `tax_withheld`), for a term of more than one year with all interest at the end. Amounts are in the currency of the account.
+  - Income is divided by the yearly average rate of the IRS, balances by the Treasury's rate of December 31, each account rounded up. For 2026 both
+    are provisional (`foreign_rates_provisional {year}`): the mean of the ends of the quarters, and the newest rate. Seven currencies are not in the table of the IRS (BDT, IDR, MYR, NPR, PHP, PKR, VND): the
+    mean of the Treasury's quarterly rates stands in. `rates` of these kinds, `{year: {currency: [for income, for balances]}}`, is only for the
+    dollars that the page shows beside a box.
+  - Line 2b, Schedule B Parts I and III (a row for each bank and country, step `add_with_cents` on line 2), and all that hangs on them: the
+    limits of the earned income credit, the Net investment income tax, the child tax credit.
+  - Questions. `foreign_accounts` (questionnaire) comes first, and a no ends it. An entry counts as a yes. After a yes: `foreign_account_income`
+    while nothing is entered; `foreign_account_products` ("bank_interest", "long_deposit", "something_else", "recurring_deposit", "not_sure") with an entry or a
+    yes to that; with an entry `foreign_accounts_all_entered`, which is needed; `foreign_accounts_over_10000` only where the entries do not settle it.
+    `foreign_interest_left_out` is needed after a no or "I don't know" to `foreign_accounts_all_entered`, and offered where the accounts held more than
+    $10,000 with interest under 0.1% of that, or one held more than $1,000 with 0. `foreign_accounts_over_day_limit` (with `amount`, the limit of
+    Form 8938 for one day) is needed where only the sum of the highest balances is over it. After "I don't know" to `foreign_accounts` the question
+    `foreign_account_income` is needed. Of one entry (key `<document id>.<question>`): `foreign_interest_checked` with interest over a tenth of the
+    highest balance, and of a deposit (variant `deposit`, with `percent`, `first`, `last`) under 1% (in rupees 4%) or over 10% a year or for more than six years;
+    `deposit_in_balance` of an account at the bank of a deposit: needed where a report depends on it, and offered where one is due anyway, because the amounts
+    to copy do. Never about a deposit whose money went into an account when it ended: each of the two counts it. Where Form 8938
+    depends on it, it is also asked about one that ended on December 31, whatever the bank of the account in that currency (variant `ended`; `both` with a running one beside it).
+    `interest_credits` in a year of two
+    residencies, `deposit_ended_early`, `deposit_money_after` ("long_deposit", "account", "left") when the deposit ended in the year before December 31, and `deposit_earlier_years` ("declared", "not_declared", "not_resident_then") when the deposit began
+    in an earlier year.
+  - A deposit that ended on December 31 counts in full for that day, once together with one that begins on it. In a year of two parts the highest
+    balance does not decide Form 8938 alone: only the days as a resident count, so `foreign_accounts_over_day_limit` is asked.
+  - `deposit_interest_in_account` of an account in the country and the currency of a deposit that ended in the year, with interest that is at least 95% as
+    much (60% if the bank took tax off), on a joint return of either spouse: the bank writes the interest of the deposit into the list of the account too. Needed; a yes is `deposit_interest_counted_twice {document_id}` until
+    it is taken out. No question and no tax where the deposit ended before the first day as a resident.
+  - All interest of an account in the person's name is counted, also on money of the parents (`foreign_money_of_others`).
+  - A new or changed entry drops the answers to `foreign_interest_left_out`, `foreign_accounts_over_day_limit` and every `deposit_in_balance` and `deposit_interest_in_account` and a no to
+    `foreign_accounts_all_entered`; a deleted one drops a yes to it.
+  - `interest_credits` has the control `credits`: `[{day, amount}]` in the currency of the account. The question carries `currency`, `total` (what the
+    days have to add up to), `first` and `last`.
+  - Problems: `foreign_account_income_not_covered {said}`, `recurring_deposit_not_covered`, `foreign_interest_not_entered`,
+    `foreign_entry_names_a_fund {document_id, word}`, `interest_credits_differ`, `deposit_of_another_year`, `deposit_ended_early_not_covered`,
+    `deposit_before_residency_not_covered` and `deposit_parts_not_declared`, each of these with `{document_id}`.
+    `long_deposit_not_entered`; `deposit_interest_needed` (no interest is entered), `deposit_money_not_entered {document_id, said, foreign, currency}` (the money went on abroad
+    in something that is not entered; `said`: the answer) and `deposit_counted_twice {document_id, which}` (`which`: "running", "ended" on December 31, so that only the balance of that day has it too, or "both", as the variant
+    of the question); `year_end_balance_needed {document_id, limit}` where Form 8938 depends on it.
+  - Notes: `foreign_interest_counted {document_id, foreign, currency, rate, average, dollars, country}` (`average`: "irs", "treasury", "so_far", or "filed", the rate of a return that was sent: where the rate is from), `long_deposit_part` (the same and
+    `foreign_left` and `percent`, what the deposit pays a year), `foreign_interest_in_two_parts {document_id, since, currency, counted, not_counted}` (lists of `{day, amount}`),
+    `foreign_bank_tax_not_credited {document_id, taken_off, percent, at_most}` (the last two null without a known treaty limit),
+    `foreign_tax_credit_needs_form_1116 {amount}` in place of the credit for the tax on Forms 1099, `foreign_interest_not_taxed_here` for a
+    nonresident, `foreign_money_changed`, and beside questions that may stay open `foreign_accounts_may_be_missing`,
+    `foreign_interest_looks_low`, `foreign_interest_looks_high` and `deposit_may_count_twice`. `foreign_interest_stays_low {interest, highest, deposits}` (without the deposits that have an entry, if there are any: `deposits`) once nothing is missing,
+    `foreign_accounts_not_entered`, `foreign_money_of_others`, `deposit_taxed_at_the_end {document_id, year, short}` (`short`: a term of one year or less; else too little interest to
+    spread: 26 CFR 1.1273-1(d)), and `schedule_b_added_with_cents {listed, total}` where the rounded rows do not add up to line 2. `foreign` and `foreign_left` are in `currency`, everything else in dollars.
+  - Reports beside the return: `fbar_due`, `fbar_accounts {person, total, accounts: [{document_id, amount, until}]}` for each person,
+    `fbar_of_a_child` with dependents, `fbar_not_due {total, provisional}`; `form_8938_due {highest, year_end, at_least, limit_year_end, limit_any_day}` (`year_end` null when a balance is missing;
+    `at_least`: one is missing, and the others are over the limit without it),
+    `form_8938_under_limits {highest, provisional, ...}`, `form_8938_year_end_missing {documents, ...}` (of an estimate), else `form_8938_not_checked`. With `form_8938_due` the
+    paper has `by_hand.form_8938 {sequence}`, and with `fbar_due` the step `leave_out` names the `fbar`.
+  - Step `form_8938 {year, url, instructions, sequence, highest, year_end, at_least}` in `assemble`, needed: TaxFill does not make this form. The page
+    does not call the file ready while it is due, and says what is missing.
+  - Step `fbar {year, date, until, time "open" | "extended" | "late", each, child, amended, accounts: [{person, total, accounts: [{bank, country, amount, until}]}], url}`
+    in the part `beside` of `FilingSteps`, which is there with a stamp and for an estimate too: the report waits for no page of the return.
+    `each`: both of a couple send one. `amended`: it may have been sent already.
+    `child`: there are dependents. `until`: the last day of a deposit. `fbar_look_again {year, total, url}` on an estimate that is under the limit.
+  - `statement.more_payers {count}`: Schedule B has 14 rows for interest and 15 for dividends. With more, the last row says "See attached
+    statement" with the sum of the rest, and a page of our own lists these. Countries go on in the second line of 7b, and what
+    does not fit there either is `statement.foreign_accounts`.
 - **Those shares on the paper** (`share_pages.py`). Column (e) is the broker's cost with code B and the difference in (g) where the
   IRS has it (box 12 of Form 1099-B), else the cost worked out here, B and 0; code W adds the loss that does not count.
   - `statement.share_cost`, one page of our own, last of all: each sale that stands on a row of Form 8949 or on Schedule NEC line 16,
@@ -751,7 +818,7 @@ Rules
   - `by_hand.list_of_lots {forms, boxes}`, needed: the person adds the list behind each row with code M, one for each letter, or behind
     a row of Schedule NEC (`boxes` empty). TaxFill has only the totals. Column (a) refers to it, (b) and (c) are empty.
   - Step `efile_lots {url}`, not needed: who files electronically with the totals of Form 8949 mails the lists with Form 8453.
-  - An amended return whose only reason is this cost or this pay asks no `change_reason`: the draft of Part II says it, with the page.
+  - An amended return whose only reason is this cost or this pay asks no `change_reason`: the draft of Part II says it, with the page. So does the draft for interest abroad that was left out.
     The Form W-2 that holds the pay in a changed cost is among the papers to attach.
 - **People on the list** (`compute/people.py`): each is a qualifying child, a qualifying relative or no dependent, by the tests of
   the Instructions for Form 1040 (2025), pp. 17-21. The tests are asked one by one, and only of those whom they can concern. Who
@@ -1118,6 +1185,8 @@ WithTheExtension: tax, paid, to_pay
 - `hand_cases_2026/r*.yaml`: 33 cases about the credits that are paid out (T.D. 10064). `test_hand_cases_2026_refunds.py` compares the 20
   that are a whole Form 1040 within reach, with every answer to `citizen_or_qualified_alien`, and shows that nine others refuse.
   `r15`, a Form 1040-NR, is in `test_compute_abroad_2026.py`.
+- `hand_cases_foreign_interest/`: the rules about interest from banks abroad with their sources (`rules.yaml`) and 25 returns.
+  `test_hand_cases_foreign_interest.py` compares every line, and each case without its interest.
 
 ### Reading a filed return (`taxfill_core/read_return.py`, `line_boxes.py`)
 
@@ -1227,6 +1296,8 @@ WithTheExtension: tax, paid, to_pay
   | `new_york_insurance_deducted` | `amount`, `documents`, `boxes`. It depends on the insurer, whom the form does not name: open too |
   | `share_cost_as_printed` | `documents`, `printed`, `cost`, `pay`, `added` (loss of another sale in the cost): the line is what it comes to with the broker's cost of these sales |
   | `wash_sale_not_on_return` | `documents`, `amount`, `printed`: the line is what it comes to with no more of a wash sale than box 1g has |
+  | `foreign_interest_left_out` | `amount`, `documents`: interest of banks abroad that is not on line 2b |
+  | `other_interest_left_out` | `amount`, `documents`: the same of U.S. forms, where banks abroad are entered too. Where several papers would fit, neither is there |
   | `share_pay_not_on_return` | `amount`, `documents`: pay that is on no Form W-2, missing on Schedule 1 line 8k |
   | `line_left_out` | `form`, `line`, `amount`, `documents`, `boxes`, `questions`, `about` |
 
@@ -1381,6 +1452,22 @@ WithTheExtension: tax, paid, to_pay
   (`return_not_covered`; `not_recomputed` is for figures that an answer can still bring), a dual-status year (by the days or by
   the First-Year Choice, here and in the document checks alike), a second change of a Form 1040-NR, a joint return turned into
   separate ones, or a change to a joint return when the spouse sent a return too (`spouse_return_left_out`).
+  - Where `interest_abroad_in_doubt` of the view is true (line 2b is another than the new one, interest from abroad is entered, and U.S. forms
+    alone do not explain the difference; or Form 1040-NR was sent in place of Form 1040) it asks whether earlier years lack such interest too, or the IRS wrote about it
+    (`history.abroad_before`: "no", "yes", "not_sure"): `abroad_before_unknown` while open, and any other answer than "no" is
+    `abroad_before_not_covered {said}`, because which procedure fits is not for a program to say.
+    Where Form 8938 was due with the return as well, it asks whether that form was there (`history.form_8938_sent`: "yes", "no", "not_sure"): `form_8938_unknown`
+    while open, and any other answer than "yes" stops the draft with `form_8938_left_out {said}`.
+  - The IRS "accepts any posted exchange rate that is used consistently". Where line 2b fits a rate that was posted in the year (`filed_interest.py`, with 1% for what a
+    bank adds), `other_rate` of the view is "used": the new figures keep the interest of the return, the note `other_rate_used {on_return, expected}` stands in `totals.notes`,
+    and there is no difference and no doubt for that. Where Schedule B was typed, its rows decide: rows at the yearly
+    average leave no other rate, and only the rows of banks abroad show one. Where every row has its papers, those without one are what was left out,
+    also beside a row at another rate; a row that could hold such a paper too is nobody's for certain. It is "asked" where the rows leave it open, and without them where a U.S. form is entered (a wrong
+    amount of it looks the same) or a missing paper would explain the line to the dollar: then `interest_in_full_unknown`, alone, until `history.interest_in_full` (true or false) is there. False always counts more than a rate.
+    While it is "asked", no paper is named as left out. The answer can bring the question about earlier years, so the page loads the view again after saving it.
+  - Schedule B lists payers in any order and in as many rows as one likes, so its rows are compared by amount, also several that add up to one. A bank abroad with a row is
+    in no doubt. Where several are left on both sides, or the
+    rows that differ do not make up the whole difference, line 2 or 6 has it.
   - For a citizen, or someone with a green card all year, Form 1040 is settled without a result of the residency tool. Of a
     citizen Part II says "U.S. citizen or resident", where the op would say "resident alien".
   - Column A is the return as it stands now, so after a change the lines "as adjusted" (`irs_adjusted.columns`) are asked
@@ -1542,7 +1629,7 @@ would read is a link, and 409 `answers_damaged` when the answers or `meta.json` 
   as it is. `form` is null when the file holds schedules only.
 - `History`: `{filed_on, extended, abroad, disaster, disaster_until, payments: [{kind: "with_return" | "after_filing", amount,
   paid_on, interest}], refund_received, refund_difference: "treasury_offset" | "not_yet_issued", irs_changed, irs_adjusted:
-  {total_tax, total_payments, overpaid, owed, columns}, amended_before, spouse_filed, joint_statement, fica_parts: {document id:
+  {total_tax, total_payments, overpaid, owed, columns}, amended_before, spouse_filed, joint_statement, abroad_before: "no" | "yes" | "not_sure", interest_in_full, form_8938_sent: "yes" | "no" | "not_sure", fica_parts: {document id:
   {social_security, medicare}}, fica_repaid: {document id: amount}}`. Money is a string; null is "not answered", an empty `payments` is "none". It can be
   saved before the lines. `interest` is the part of a payment that was interest and penalties, never more than its amount;
   the page asks for it of one after filing, and of one with a late return. `columns` counts only with all of `ADJUSTED_LINES` (column A of Form
@@ -1601,7 +1688,7 @@ explanation of an amendment.
 - Beside the engine's parts: `summary` `{income_tax: differences_found | already_changed | balance_unpaid | none_found |
   not_finished, fica: found | possible | none_found | not_checked}`, `next` (below), `checked` (what was looked at: `form`,
   `documents` with `checks`, `arithmetic` and `lines` with `count`, `fica`), `filed`, `to_confirm`, `unread`, `documents`,
-  `count_lines` as in GET `/filed`, and `root` on each line difference (root causes come first). `none_found` needs every
+  `count_lines` as in GET `/filed`, `interest_abroad_in_doubt` (the draft and the history ask about earlier years), `other_rate` (null, "used" or "asked"), and `root` on each line difference (root causes come first). `none_found` needs every
   part: each line worked again, none waiting or unread, no form, copy or document left out, and the same total.
   `already_changed`: the lines as first sent differ, and the totals after the change of the IRS or an own amendment are the
   recomputed ones. `balance_unpaid`: either of these two, and tax is still unpaid, which is then the headline.
@@ -1651,7 +1738,7 @@ explanation of an amendment.
   | `ask_employer` | Social Security or Medicare tax was withheld in exempt time and the employer has not answered yet (no entry in `fica_repaid`), or none was withheld while it was due |
   | `fica_claim` | the employer answered (an entry, 0 included), and an amount is still open that can be claimed in time |
   | `ask_professional` | TaxFill does not work out this return, a reason rules the draft out for good (also a treaty claim on the return that is not worked here, and a return of the spouse's own), the time to claim is over, or the First-Year Choice was made on a late return |
-  | `file_fbar`, `check_fbar` | accounts abroad above $10,000 together, or nobody has said how much they held: FinCEN Form 114, a duty of its own. These two are never pushed off the list by the others |
+  | `file_fbar {time}`, `check_fbar` | `time` "open", "extended" or "late" as in the step `fbar`. Accounts abroad above $10,000 together, or nobody has said how much they held: FinCEN Form 114, a duty of its own. These two are never pushed off the list by the others |
   | `keep_papers` | nothing to do: always alone |
 - While residency is open, the view has no `totals.recomputed`, no `line_diffs` and no `computed`; a test sends every
   incomplete answer set through the route and looks for a figure.
@@ -1859,7 +1946,7 @@ Rules
   a total of many lots, `T` for the other term, `W` for a wash sale. For shares from an employer the calculator gives them in
   `entries["f8949"]`, with the name of the broker and "see attached statement" in column (a) of a total, whose columns (b) and
   (c) stay empty. The cost in (e) has the step `share_cost`, and the adjustment in (g) `share_cost_adjustment`.
-- **Form 3520** never goes into the envelope: with the note `form_3520_due` the step `leave_out` names it.
+- **Form 3520** never goes into the envelope: with the note `form_3520_due` the step `leave_out` names it. The same for the FBAR (`fbar_due`).
 - **Work authorization** (`citizen_or_work_authorized`) is new on the main forms of 2026 and goes to each filer: a citizen,
   a national, or lawfully authorized to work on the day the return is filed, or was due (draft i1040 (2026) p. 19). What
   was told in the questionnaire counts; if nothing was, it is asked, and never taken for a "No". Both main forms of a
@@ -2112,7 +2199,7 @@ pen with an amount go too. A `review.json` that cannot be read or opened is `rev
     they can see. Amounts are strings, days ISO, countries codes; a question without an answer has no entry. `statements`
     have `inputs`, the questions behind them.
   - `notes` begin with `first_year_choice_late {due, sure, extended}` when the return with that choice is late.
-- `documents`, here and in the check: `[{id, kind, payer, owner, sale?}]`. `sale` is on every Form 1099-B, because a broker sends one form
+- `documents`, here and in the check: `[{id, kind, payer, owner, sale?, until?}]`. `until`: the last day of a deposit abroad. `sale` is on every Form 1099-B, because a broker sends one form
   for many sales: `{what, came, gone, price}` from boxes 1a to 1d, each null when it cannot be read.
 - A **problem** has `because` where it is `out_of_scope`, or is in `REFUSED_FOR`, and an answer or a document is the reason: `[{place: "questions",
   person, question} | {place: "questionnaire", step, person, question} | {place: "documents", document_id}]`

@@ -7,14 +7,16 @@ import { More as Folded } from "@/components/fields";
 import { keyOr, type MessageKey, type Params } from "@/i18n";
 import type { Citation } from "@/lib/api";
 import { formatMoney, safeUrl } from "@/lib/format";
+import { countryName } from "@/lib/places";
 import type { ByHand, FilingSteps, Step } from "@/lib/forms";
 import { HandEntry, handKey, handText, pageName, statementName, statementNames } from "./hand";
 
-const PARTS = ["sign", "assemble", "pay", "mail", "keep"] as const;
+const PARTS = ["sign", "assemble", "pay", "mail", "beside", "keep"] as const;
 /** The steps under one heading. `offer`: nobody has to, so there is nothing to tick off. */
 export type Group = { id: string; title: string; steps: Step[]; hint?: string; offer?: true };
 const strings = (value: unknown) => (Array.isArray(value) ? value : [value]).map(String);
 type Paper = { form: string; copy: string };
+type Accounts = { person: string; total: string; accounts: { bank: string; country: string; amount: string; until: string | null }[] };
 
 /** What the person has not said yet, and the steps that hang on it. */
 export type Waiting = { where: boolean; pay: boolean; deposit: boolean };
@@ -45,6 +47,9 @@ export function filingGroups({ t }: Words, steps: FilingSteps, waiting: Waiting)
 const EARLY = ["wait_to_send", "ask_for_more_time"];
 export const earlyGroup = ({ t }: Words, { mail }: FilingSteps): Group => ({ id: "early", title: t("steps.early"), steps: mail.filter(({ code }) => EARLY.includes(code)) });
 
+/** The report about accounts abroad. It waits for no page of the return. */
+export const besideGroup = ({ t }: Words, { beside }: FilingSteps): Group => ({ id: "beside", title: t("steps.beside"), steps: beside });
+
 /** Of an estimate: what can still be done for the year, what to wait for, and what then. Day by day, so the last days are last. */
 export function estimateGroups(words: Words, view: FilingSteps): Group[] {
   const { t } = words;
@@ -56,6 +61,7 @@ export function estimateGroups(words: Words, view: FilingSteps): Group[] {
     { id: "wait", title: t("steps.wait"), steps: wait, hint: wait.some(({ code }) => code === "wait_for_documents") ? undefined : t("steps.wait.in") },
     { id: "again", title: t("steps.again"), steps: mail.filter((step) => step.code !== "not_for_filing" && ![ahead, wait, early.steps].some((group) => group.includes(step))) },
     early,
+    besideGroup(words, view),
     { id: "dates", title: t("steps.dates"), steps: dates },
   ];
   return groups.filter(({ steps, hint }) => steps.length > 0 || hint);
@@ -139,6 +145,9 @@ function StepList({ steps, tick = false, ...show }: Show & { steps: Step[]; tick
   );
 }
 
+/** The address behind a step, where it is more than a page to read. */
+const LINKS: Record<string, MessageKey> = { form_8938: "steps.8938.form", fbar: "steps.fbar.site", fbar_look_again: "steps.fbar.site" };
+
 function OneStep({ words, sources, money, step }: Show & { step: Step }) {
   const { t } = words;
   const { params, citations } = step;
@@ -161,7 +170,7 @@ function OneStep({ words, sources, money, step }: Show & { step: Step }) {
       <MoreTime words={words} step={step} />
       {url && (
         <p className="text-small">
-          <OutsideLink url={url}>{t("steps.link")}</OutsideLink>
+          <OutsideLink url={url}>{t(LINKS[step.code] ?? "steps.link")}</OutsideLink>
         </p>
       )}
       {numbers.length > 0 && (
@@ -218,7 +227,7 @@ function remarks({ code, params }: Step, money: Money): [MessageKey, Params?][] 
 }
 
 const DATES = new Set(["date", "by", "ask_by", "extended", "abroad", "due", "counted_from", "since", "pay_by", "file_by", "day", "until"]);
-const AMOUNTS = new Set(["amount", "minimum", "high_income", "tax", "paid", "to_pay"]);
+const AMOUNTS = new Set(["amount", "minimum", "high_income", "tax", "paid", "to_pay", "highest", "year_end", "total"]);
 
 /** What comes with a step, its codes, days and amounts in words. */
 function inWords(words: Words, { code, params }: Step): Params {
@@ -331,6 +340,41 @@ function More({ words, step }: { words: Words; step: Step }) {
           ))}
         </ul>
       );
+    case "form_8938": {
+      const said = inWords(words, step);
+      const how = safeUrl(String(params.instructions));
+      return (
+        <>
+          <p>{t(params.year_end == null ? "steps.8938.values.open" : params.at_least === true ? "steps.8938.values.at_least" : "steps.8938.values", said)}</p>
+          <p>{t("steps.8938.asks", said)}</p>
+          {how && (
+            <p className="text-small">
+              <OutsideLink url={how}>{t("steps.8938.instructions")}</OutsideLink>
+            </p>
+          )}
+        </>
+      );
+    }
+    case "fbar": {
+      const lists = params.accounts as Accounts[];
+      const several = params.each === true || lists.some(({ person }) => person !== "taxpayer");
+      return (
+        <>
+          <p>{t("steps.fbar.what")}</p>
+          {params.each === true && <p>{t("steps.fbar.each")}</p>}
+          {params.child === true && <p>{t("steps.fbar.child")}</p>}
+          {params.amended === true && <p>{t("steps.fbar.amended", { year })}</p>}
+          {lists.length === 0 && <p>{t("steps.fbar.no_list")}</p>}
+          {lists.map(({ person, total, accounts }) => (
+            <div key={person} className="space-y-1.5 print:break-inside-avoid">
+              <p>{t(several ? "steps.fbar.list_of" : "steps.fbar.list", { person: words.person(person), year, total: formatMoney(total) })}</p>
+              <BulletList items={accounts.map(({ bank, country, amount, until }) => t("answer.pair", { name: t(until ? "steps.fbar.deposit" : "steps.fbar.account", { bank, country: countryName(words.locale, country), day: until ? words.day(until) : "" }), value: formatMoney(amount) }))} />
+            </div>
+          ))}
+          <p>{t("steps.fbar.keep")}</p>
+        </>
+      );
+    }
     case "keep_copy":
       return <BulletList items={strings(params.what).map((what) => t(keyOr(`step_value.keep_copy.what.${what}`, "code.other"), { code: what }))} />;
     default:

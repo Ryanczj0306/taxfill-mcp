@@ -201,4 +201,10 @@ export const conclusion: Record<keyof typeof english, string> = {
   "code.exception.nato_visa": "持北约（NATO）签证的部分日子",
   "code.exception.us_territory_days": "在波多黎各、关岛等属地的日子：计算天数时不算在美国",
   "code.exception.start_date_up_to_10_days": "确定税务居民身份从哪天开始时，和另一个国家联系更密切期间、在美国的最多 10 天",
+
+  // Interest from banks abroad
+  "code.amount_needs_commas": "请给这个金额加上逗号，比如 123,456,789。连续九位数字可能是税号，TaxFill 不保存税号。",
+  "code.currency_not_offered": "这里没有这种货币的汇率。请选美元，并填美元金额。",
+  "code.country_not_readable": "请从列表里选择国家或地区。在美国（包括波多黎各等属地）的银行不算国外账户。",
+  "code.day_not_readable": "这个日期看不清楚，请选择日期。",
 };

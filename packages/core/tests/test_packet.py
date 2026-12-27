@@ -55,6 +55,7 @@ from taxfill_core.packet import (
     build_packet,
     cell_rules,
 )
+from taxfill_core.foreign_papers import INTEREST
 from taxfill_core.packet_models import (
     Address,
     Cell,
@@ -171,6 +172,25 @@ def five_children():
 def accounts_abroad():
     return common.facts(common.w2("68000", "7000"), foreign_accounts=True, foreign_accounts_over_10000=True,
                         foreign_trust=False, foreign_account_income=False)
+
+
+def savings_abroad():
+    """600,000 yuan are more than $75,000, so Form 8938 goes along, which has no pack."""
+    return common.facts(common.w2("68000", "7000"), (INTEREST, "taxpayer", {
+        "country": "China", "currency": "CNY", "interest": "7129", "highest_balance": "600000", "balance_december_31": "600000"}),
+        foreign_accounts=True, foreign_trust=False, foreign_account_products="bank_interest", foreign_accounts_all_entered=True)
+
+
+def many_payers():
+    """Sixteen that paid interest, three of them banks abroad, and seventeen that paid dividends. 7,129 yuan / 7.129 = 1,000.00;
+    8,713.30 rupees / 87.133 = 100.00; 77.96 Hong Kong dollars / 7.796 = 10.00."""
+    banks = [(INTEREST, "taxpayer", {"country": country, "currency": currency, "interest": interest, "highest_balance": "700"})
+             for country, currency, interest in (("China", "CNY", "7129"), ("India", "INR", "8713.30"), ("Hong Kong", "HKD", "77.96"))]
+    return common.facts(
+        common.w2("68000", "7000"), *[common.form("1099-INT", b1="100.40")] * 13, *banks, *[common.form("1099-DIV", b1a="50.30")] * 17,
+        foreign_accounts=True, foreign_trust=False, foreign_account_products="bank_interest", foreign_accounts_all_entered=True,
+        foreign_interest_checked=True, interest_adjustments=False, dividend_adjustments=False,
+        **{f"d{i}.foreign_interest_checked": True for i in (14, 15, 16)})
 
 
 def long_words():
@@ -538,7 +558,7 @@ def gift_from_abroad():  # Form 3520, in an envelope of its own
 
 
 RETURNS = {make.__name__: make for make in (
-    care_and_more, three_students, own_studies, high_income, five_children, accounts_abroad, long_words,
+    care_and_more, three_students, own_studies, high_income, five_children, accounts_abroad, savings_abroad, many_payers, long_words,
     paid_by_somebody_long, head_and_married, alone, spouse_abroad, widowed, child_of_the_other_parent, scholar, trainee,
     beyond_the_limits, many_visits, scholar_before, two_changes, days_only, days_unknown, another_status, visa_waiver,
     well_paid, here_before, never_here, canadian, korean, two_treaty_rows, two_residencies, green_card, spouse_itemizes,
@@ -1337,7 +1357,7 @@ SETTLED = {
     "first_year_choice_statement_needed": "first_year_choice", "treaty_statement_for_w2_wages": "treaty_wages",
     "schedule_eic_needed": "schedule_eic",
     "care_provider_needed": "care_providers", "care_statement_needed": "care_persons_statement",
-    "dependents_statement_needed": "dependents_statement", "form_2120_needed": "form_2120", "school_details_needed": "schools",
+    "dependents_statement_needed": "dependents_statement", "form_2120_needed": "form_2120", "form_8938_due": "form_8938", "school_details_needed": "schools",
     "vehicle_number_needed": "vehicle_number", "dual_status_statement_withholding": "withholding_beside_25d",
     "main_home_not_answered": "main_home_in_us", "list_of_lots_needed": "list_of_lots",
     "wash_sale_smaller_than_box_1g": "share_cost"}
@@ -1693,6 +1713,34 @@ def test_countries_of_accounts():
     many = packet("accounts_abroad", {key: [{"country": name} for name in some * 4]})
     assert many.sheet("sched_b").cells["7b"].statement == "foreign_accounts"
     assert more_pages.text == ["\n".join(some * 4)] and more_pages.params == {"count": 32}
+
+
+def test_more_payers_than_rows():
+    """The last row stands for a page of our own, which has them with cents. 1,000.00 + 100.00 + 10.00 = 1,110.00, and
+    3 x 50.30 = 150.90. Line 2: 13 x 100.40 + 1,110.00 = 2,415.20. Line 6: 14 x 50 + 151 = 851, the rows as printed."""
+    given = packet("many_payers")
+    cells = given.sheet("sched_b").cells
+    assert [cells[line].value for line in ("interest_13.payer", "interest_13.amount", "interest_14.payer", "interest_14.amount", "2",
+                                           "dividend_14.amount", "dividend_15.payer", "dividend_15.amount", "6")] == [
+        "Payer 13", 100, "See attached statement", 1110, 2415, 50, "See attached statement", 151, 851]
+    assert {line for line, cell in cells.items() if cell.statement} == {"interest_14.payer", "dividend_15.payer"}
+    (page,) = given.statements
+    assert (page.code, page.params, page.signed) == ("more_payers", {"count": 6}, False)
+    assert page.text == [
+        "Line 1, interest:", "Payer 14 (China): $1,000.00", "Payer 15 (India): $100.00", "Payer 16 (Hong Kong): $10.00", "Total: $1,110.00",
+        "Line 5, ordinary dividends:", "Payer 31: $50.30", "Payer 32: $50.30", "Payer 33: $50.30", "Total: $150.90"]
+    assert waits(given, "sched_b") == {}
+
+
+def test_a_bank_whose_name_the_forms_cannot_print():
+    """The font of the forms has no Chinese letters: the row waits for the pen, on the page of our own as well."""
+    facts = many_payers()
+    facts = facts.model_copy(update={"documents": [
+        d.model_copy(update={"payer": "中国示例银行"}) if d.id == "d14" else d for d in facts.documents]})
+    computed = compute_return(facts)
+    given = build_packet("file", facts, computed, paper=PaperAnswers())
+    assert by_hand(given)["statement_details"].at == [CellAt(sheet="more_payers", line="payer")]
+    assert given.statements[0].text[1].endswith("___: $1,000.00")
 
 
 def test_care_for_children():

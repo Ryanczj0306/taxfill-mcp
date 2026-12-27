@@ -1,0 +1,70 @@
+id: fb08_interest_ends_the_earned_income_credit
+scope: foreign_bank_interest
+story: Fang has a green card and lives with her daughter Mia (9). Pay 28,400 dollars, 10,400 dollars of interest from a bank in the United States (money from her divorce).
+  Her savings in China paid 12,119.30 yuan = 1,700 dollars; with them the investment income is 12,100 dollars, over the limit of 11,950.
+facts:
+  tax_year: 2025
+  filing_status: head of household
+  people:
+  - {name: Fang, born: '1986-10-08', citizen_of: China, status: 'green card since 2019, in the U.S. all of 2025', ssn: 'valid for work, issued before the due date', blind: false}
+  - {name: Mia, born: '2016-03-15', relationship: 'child, dependent, lived with the filer(s) in the U.S. 12 months, U.S. citizen, SSN valid for work', income: 0}
+  residency: resident alien all of 2025
+  documents:
+  - {form: W-2, for: Fang, box_1: 28400, box_2: 900, box_3: 28400, box_4: 1760.8, box_5: 28400, box_6: 411.8}
+  - {form: 1099-INT, for: Fang, payer: Example Savings Bank, box_1: 10400}
+  - form: interest from a bank abroad (no U.S. form)
+    for: Fang
+    payer: First Example Bank
+    country: China
+    currency: CNY
+    interest_credited:
+    - {'on': '2025-04-22', amount: 5600.0, what: 'one-year deposit of 320,000 yuan at 1.75%'}
+    - {'on': '2025-10-15', amount: 6300.0, what: 'one-year deposit of 360,000 yuan at 1.75%'}
+    - {'on': '2025-12-21', amount: 219.3, what: 'current account, sum of the four quarters'}
+    tax_withheld_abroad: 0
+    highest_balance_in_the_year: 695000
+    balance_on_december_31: 692000
+  answers: {can_be_claimed_as_dependent: false, digital_assets: false, estimated_tax_paid: 0, other_income: none, itemize: standard deduction is larger, foreign_accounts: true,
+    what_is_in_them: only deposits with banks, all_the_money_is_theirs: true, foreign_trust: false, gifts_from_abroad_over_100000: false, main_home_in_us_more_than_half_of_2025: true,
+    paid_over_half_of_home_costs: true, wants_eic: true, return_already_sent: false}
+expected:
+  form: '1040'
+  lines: {1a: 28400, 1z: 28400, 2b: 12100, '9': 40500, 11a: 40500, 11b: 40500, 12e: 23625, '14': 23625, '15': 16875, '16': 1688, '18': 1688, '19': 1688, '21': 1688, '22': 0,
+    '24': 0, 25a: 900, 25d: 900, 27a: 0, '28': 512, '32': 512, '33': 1412, '34': 1412, 35a: 1412}
+  schedule_b:
+    line_1:
+    - {payer: Example Savings Bank, amount: 10400}
+    - {payer: First Example Bank (China), amount: 1700}
+    '2': 12100
+    '4': 12100
+    7a_account_abroad: 'Yes'
+    7a_fincen_form_114_required: 'Yes'
+    7b: China
+    '8': 'No'
+  schedule_8812: {'1': 40500, '3': 40500, '4': 1, '5': 2200, '8': 2200, '9': 200000, '10': 0, '11': 0, '12': 2200, '13': 1688, '14': 1688, 16a: 512, 16b: 1700, '17': 512, 18a: 28400,
+    '19': 25900, '20': 3885, '27': 512}
+  investment_income_for_the_eic: 12100
+  refund: 1412
+  beside_the_return: {highest_balances_in_dollars: 99315, balance_on_december_31_in_dollars: 98886, fbar: 'due: April 15, 2026, automatically October 15, 2026', form_8938: 'due,
+      attached to the return: 98,886 is more than 50,000 on December 31 (also more than 75,000 on one day)'}
+  without_the_interest_from_china: {2b: 10400, 11a: 38800, '15': 15175, '16': 1518, '19': 1518, 27a: 1855, '28': 682, '34': 3437}
+  messages: [M1, M3, M9]
+working:
+- 5,600.00 + 6,300.00 + 219.30 = 12,119.30 yuan / 7.129 = 1,700.00; line 2b = 10,400 + 1,700 = 12,100
+- 'Investment income 12,100 is more than 11,950: no earned income credit (p596_2025 p. 6; i1040_2025 p. 40)'
+- Line 15 = 40,500 - 23,625 (Form 1040 p. 2, head of household) = 16,875; Tax Table row 16,850 - 16,900, column Head of household = 1,688 (i1040_2025 p. 70)
+- 'Child tax credit 2,200: 1,688 on line 19, the rest 2,200 - 1,688 = 512 on line 28 (below 1,700 and below 15% x (28,400 - 2,500) = 3,885)'
+- Line 33 = 900 + 512 = 1,412, all of it refunded
+- 'Without the 1,700 dollars: investment income 10,400; credit = the smaller of 3,517 (earned income 28,400) and 1,855 (line 11a 38,800), one child (EIC Table, i1040_2025 pp.
+  53 and 55); refund 900 + 682 + 1,855 = 3,437. Leaving the interest out would bring 2,025 dollars too much'
+- 'Balances: 695,000 / 6.998 = 99,314.09 -> 99,315; December 31: 692,000 / 6.998 = 98,885.40 -> 98,886 dollars'
+rules_used: [R01, R11, R12, R15, R26, R29, R32, R33, R34, R38, R39, R47, R49, R54, R56, R57, R60, R64]
+refuse: []
+stops_if:
+- only the file for sending is marked as not complete as long as Form 8938 is not attached (R64); the figures are shown
+doubts: []
+must_not_be:
+- earned income credit of 1,855 dollars
+- investment income 10,400 (only the U.S. form counted)
+- only the FBAR named, Form 8938 forgotten
+- refund 3,437

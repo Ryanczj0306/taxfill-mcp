@@ -774,11 +774,15 @@
   "start_date_up_to_10_days"
  ],
  "notes": [
+  "amount_needs_commas",
   "bad_date",
   "bad_day_count",
   "box_given_twice",
   "box_invalid",
   "box_not_stored",
+  "country_not_readable",
+  "currency_not_offered",
+  "day_not_readable",
   "document_damaged",
   "entry_after_tax_year",
   "exceptions_not_applied",
@@ -864,6 +868,8 @@
   "basis_reported_without_term",
   "loss_not_allowed",
   "form_8949_box_disagrees",
+  "balance_over_highest",
+  "days_in_wrong_order",
   "form_is_void",
   "engine_finding"
  ],
@@ -6114,6 +6120,534 @@
      "key": "14",
      "label": "Box 14 — Other information (code and amount; * or STMT: see the attached statement)",
      "type": "text",
+     "required": false
+    }
+   ]
+  },
+  {
+   "kind": "Foreign bank interest",
+   "title": "Interest from a bank abroad",
+   "source_url": "https://www.irs.gov/individuals/international-taxpayers/yearly-average-currency-exchange-rates",
+   "owners": [
+    "taxpayer",
+    "spouse",
+    "joint"
+   ],
+   "more_boxes": false,
+   "currencies": [
+    "USD",
+    "CNY",
+    "INR",
+    "HKD",
+    "TWD",
+    "JPY",
+    "KRW",
+    "CAD",
+    "GBP",
+    "EUR",
+    "SGD",
+    "AUD",
+    "BRL",
+    "MXN",
+    "THB",
+    "BDT",
+    "IDR",
+    "MYR",
+    "NPR",
+    "PHP",
+    "PKR",
+    "VND"
+   ],
+   "rates": {
+    "2025": {
+     "USD": [
+      "1",
+      "1"
+     ],
+     "CNY": [
+      "7.129",
+      "6.998"
+     ],
+     "INR": [
+      "87.133",
+      "89.854"
+     ],
+     "HKD": [
+      "7.796",
+      "7.784"
+     ],
+     "TWD": [
+      "31.167",
+      "31.324"
+     ],
+     "JPY": [
+      "149.632",
+      "156.61"
+     ],
+     "KRW": [
+      "1421.779",
+      "1443.75"
+     ],
+     "CAD": [
+      "1.398",
+      "1.369"
+     ],
+     "GBP": [
+      "0.759",
+      "0.743"
+     ],
+     "EUR": [
+      "0.886",
+      "0.851"
+     ],
+     "SGD": [
+      "1.307",
+      "1.285"
+     ],
+     "AUD": [
+      "1.551",
+      "1.495"
+     ],
+     "BRL": [
+      "5.593",
+      "5.477"
+     ],
+     "MXN": [
+      "19.212",
+      "17.956"
+     ],
+     "THB": [
+      "32.870",
+      "31.66"
+     ],
+     "BDT": [
+      "122.500",
+      "123.0"
+     ],
+     "IDR": [
+      "16504.908",
+      "16649.99"
+     ],
+     "MYR": [
+      "4.227",
+      "4.056"
+     ],
+     "NPR": [
+      "139.953",
+      "143.79"
+     ],
+     "PHP": [
+      "57.703",
+      "58.911"
+     ],
+     "PKR": [
+      "281.695",
+      "279.8"
+     ],
+     "VND": [
+      "26100.750",
+      "26295.0"
+     ]
+    },
+    "2026": {
+     "USD": [
+      "1",
+      "1"
+     ],
+     "CNY": [
+      "6.797",
+      "6.705"
+     ],
+     "INR": [
+      "94.805",
+      "95.83"
+     ],
+     "HKD": [
+      "7.842",
+      "7.846"
+     ],
+     "TWD": [
+      "31.900",
+      "31.864"
+     ],
+     "JPY": [
+      "159.627",
+      "157.09"
+     ],
+     "KRW": [
+      "1476.797",
+      "1355.01"
+     ],
+     "CAD": [
+      "1.412",
+      "1.418"
+     ],
+     "GBP": [
+      "0.755",
+      "0.752"
+     ],
+     "EUR": [
+      "0.876",
+      "0.881"
+     ],
+     "SGD": [
+      "1.287",
+      "1.277"
+     ],
+     "AUD": [
+      "1.446",
+      "1.435"
+     ],
+     "BRL": [
+      "5.211",
+      "5.781"
+     ],
+     "MXN": [
+      "17.872",
+      "18.134"
+     ],
+     "THB": [
+      "33.190",
+      "33.58"
+     ],
+     "BDT": [
+      "123.333",
+      "124.0"
+     ],
+     "IDR": [
+      "17563.070",
+      "17865.69"
+     ],
+     "MYR": [
+      "4.067",
+      "4.074"
+     ],
+     "NPR": [
+      "152.173",
+      "153.33"
+     ],
+     "PHP": [
+      "61.560",
+      "62.658"
+     ],
+     "PKR": [
+      "277.867",
+      "276.9"
+     ],
+     "VND": [
+      "26179.000",
+      "25959.0"
+     ]
+    }
+   },
+   "boxes": [
+    {
+     "key": "payer_name",
+     "label": "Name of the bank",
+     "type": "text",
+     "required": false
+    },
+    {
+     "key": "country",
+     "label": "Country or region of the account",
+     "type": "text",
+     "required": true
+    },
+    {
+     "key": "currency",
+     "label": "Currency of the account",
+     "type": "text",
+     "required": true
+    },
+    {
+     "key": "interest",
+     "label": "Interest credited in the year, before tax",
+     "type": "money",
+     "required": true
+    },
+    {
+     "key": "tax_withheld",
+     "label": "Tax the bank took off",
+     "type": "money",
+     "required": false
+    },
+    {
+     "key": "highest_balance",
+     "label": "Highest balance in the year",
+     "type": "money",
+     "required": true
+    },
+    {
+     "key": "balance_december_31",
+     "label": "Balance on December 31",
+     "type": "money",
+     "required": false
+    }
+   ]
+  },
+  {
+   "kind": "Foreign bank deposit",
+   "title": "Deposit abroad for more than one year, interest at the end",
+   "source_url": "https://www.irs.gov/individuals/international-taxpayers/yearly-average-currency-exchange-rates",
+   "owners": [
+    "taxpayer",
+    "spouse",
+    "joint"
+   ],
+   "more_boxes": false,
+   "currencies": [
+    "USD",
+    "CNY",
+    "INR",
+    "HKD",
+    "TWD",
+    "JPY",
+    "KRW",
+    "CAD",
+    "GBP",
+    "EUR",
+    "SGD",
+    "AUD",
+    "BRL",
+    "MXN",
+    "THB",
+    "BDT",
+    "IDR",
+    "MYR",
+    "NPR",
+    "PHP",
+    "PKR",
+    "VND"
+   ],
+   "rates": {
+    "2025": {
+     "USD": [
+      "1",
+      "1"
+     ],
+     "CNY": [
+      "7.129",
+      "6.998"
+     ],
+     "INR": [
+      "87.133",
+      "89.854"
+     ],
+     "HKD": [
+      "7.796",
+      "7.784"
+     ],
+     "TWD": [
+      "31.167",
+      "31.324"
+     ],
+     "JPY": [
+      "149.632",
+      "156.61"
+     ],
+     "KRW": [
+      "1421.779",
+      "1443.75"
+     ],
+     "CAD": [
+      "1.398",
+      "1.369"
+     ],
+     "GBP": [
+      "0.759",
+      "0.743"
+     ],
+     "EUR": [
+      "0.886",
+      "0.851"
+     ],
+     "SGD": [
+      "1.307",
+      "1.285"
+     ],
+     "AUD": [
+      "1.551",
+      "1.495"
+     ],
+     "BRL": [
+      "5.593",
+      "5.477"
+     ],
+     "MXN": [
+      "19.212",
+      "17.956"
+     ],
+     "THB": [
+      "32.870",
+      "31.66"
+     ],
+     "BDT": [
+      "122.500",
+      "123.0"
+     ],
+     "IDR": [
+      "16504.908",
+      "16649.99"
+     ],
+     "MYR": [
+      "4.227",
+      "4.056"
+     ],
+     "NPR": [
+      "139.953",
+      "143.79"
+     ],
+     "PHP": [
+      "57.703",
+      "58.911"
+     ],
+     "PKR": [
+      "281.695",
+      "279.8"
+     ],
+     "VND": [
+      "26100.750",
+      "26295.0"
+     ]
+    },
+    "2026": {
+     "USD": [
+      "1",
+      "1"
+     ],
+     "CNY": [
+      "6.797",
+      "6.705"
+     ],
+     "INR": [
+      "94.805",
+      "95.83"
+     ],
+     "HKD": [
+      "7.842",
+      "7.846"
+     ],
+     "TWD": [
+      "31.900",
+      "31.864"
+     ],
+     "JPY": [
+      "159.627",
+      "157.09"
+     ],
+     "KRW": [
+      "1476.797",
+      "1355.01"
+     ],
+     "CAD": [
+      "1.412",
+      "1.418"
+     ],
+     "GBP": [
+      "0.755",
+      "0.752"
+     ],
+     "EUR": [
+      "0.876",
+      "0.881"
+     ],
+     "SGD": [
+      "1.287",
+      "1.277"
+     ],
+     "AUD": [
+      "1.446",
+      "1.435"
+     ],
+     "BRL": [
+      "5.211",
+      "5.781"
+     ],
+     "MXN": [
+      "17.872",
+      "18.134"
+     ],
+     "THB": [
+      "33.190",
+      "33.58"
+     ],
+     "BDT": [
+      "123.333",
+      "124.0"
+     ],
+     "IDR": [
+      "17563.070",
+      "17865.69"
+     ],
+     "MYR": [
+      "4.067",
+      "4.074"
+     ],
+     "NPR": [
+      "152.173",
+      "153.33"
+     ],
+     "PHP": [
+      "61.560",
+      "62.658"
+     ],
+     "PKR": [
+      "277.867",
+      "276.9"
+     ],
+     "VND": [
+      "26179.000",
+      "25959.0"
+     ]
+    }
+   },
+   "boxes": [
+    {
+     "key": "payer_name",
+     "label": "Name of the bank",
+     "type": "text",
+     "required": false
+    },
+    {
+     "key": "country",
+     "label": "Country or region of the account",
+     "type": "text",
+     "required": true
+    },
+    {
+     "key": "currency",
+     "label": "Currency of the account",
+     "type": "text",
+     "required": true
+    },
+    {
+     "key": "deposit_amount",
+     "label": "Amount paid in",
+     "type": "money",
+     "required": true
+    },
+    {
+     "key": "first_day",
+     "label": "First day",
+     "type": "text",
+     "required": true
+    },
+    {
+     "key": "last_day",
+     "label": "Last day",
+     "type": "text",
+     "required": true
+    },
+    {
+     "key": "interest_at_end",
+     "label": "Interest paid at the end, before tax",
+     "type": "money",
+     "required": true
+    },
+    {
+     "key": "tax_withheld",
+     "label": "Tax the bank took off in the year",
+     "type": "money",
      "required": false
     }
    ]

@@ -12,6 +12,7 @@ import { en as texts } from "../src/i18n/en";
 import { zh as zhTexts } from "../src/i18n/zh";
 import type { DocumentKind, Interview, Language } from "../src/lib/api";
 import { DRAFT, filedDrafts, type FiledDraft } from "../src/lib/filed";
+import { formatDate } from "../src/lib/format";
 import { interviewStore } from "../src/lib/interview-store";
 import { boxNumber, kindForYear, splitLabel } from "../src/lib/paper";
 import { AmendmentPage } from "../src/pages/checkup-amend";
@@ -547,6 +548,9 @@ test("every code the engine can send becomes a sentence in both languages", () =
     income_code: "18", w2_code: "Q", year: 2025, op: "copy", places: "", limit: "40000.00",
     check: "1a", kind: "dividends", usual: 30, days: 86, needed: 90, window: 120, pay_days: 2,
     first: "2025-02-01", last: "2025-04-02", other: "d_2", shares: "10", came: "40", sold: "6",
+    said: "not_sure", word: "NAV", currency: "CNY", country: "China", rate: "7.129", foreign: "4562.56", foreign_left: "1.00", average: "treasury", time: "late", at_least: true, short: true, which: "ended", deposits: true, provisional: false, since: "2025-10-01",
+    counted: [{ day: "2025-12-18", amount: "12600.00" }], not_counted: [{ day: "2025-06-18", amount: "12450.00" }], accounts: [{ document_id: "d_1", amount: 28580 }],
+    ...Object.fromEntries(["dollars", "taken_off", "at_most", "total", "highest", "year_end", "limit_year_end", "limit_any_day", "interest", "listed"].map((name) => [name, 1000])),
   };
   const documents: CheckupView["documents"] = [
     { id: "d_1", kind: "1099-B", payer: "Example Broker", owner: "taxpayer" },
@@ -590,6 +594,90 @@ test("a box that the paper may leave blank has a sentence that never says to ent
     }
     // Every other box, and the same number on another form, keeps the general sentence.
     for (const [paper, box] of [["d_1", "1d"], ["d_2", "12"], ["d_2", "2"], ["d_3", "2"]] as const) expect(asks(paper, box), box).toMatch(zero[language]);
+  }
+});
+
+test("the papers of banks abroad and their boxes go by the names that stand on their pages", () => {
+  const entry = (id: string, kind: string) => ({ id, kind, payer: "Example Bank", owner: "taxpayer" as const, boxes: {} });
+  const documents = [entry("d_1", "Foreign bank interest"), entry("d_2", "Foreign bank deposit")] as CheckupView["documents"];
+  const boxes = { d_1: ["interest", "highest_balance"], d_2: ["interest_at_end", "tax_withheld"] };
+  const zhNames = { d_1: ["利息", "最高余额"], d_2: ["到期利息", "银行扣下的税"] };
+  const words = makeWords(say("zh"), "zh", { id: "r_1", year: 2025, documents });
+  for (const { id, kind } of documents) {
+    const contradict = words.say("problem", { code: "facts_contradict", params: { document_id: id, boxes: boxes[id as "d_1"] } });
+    for (const name of zhNames[id as "d_1"]) expect(contradict).toContain(name);
+    expect(contradict).not.toMatch(/interest|balance|withheld/);
+    const compared = words.say("unable", { code: "document_kind_not_compared", params: { document_id: id, document_kind: kind } });
+    expect(compared).not.toContain("Foreign bank");
+  }
+  // The highest value of each account is added, although one sum of money was in both.
+  const accounts = (ids: string[]) => words.say("note", { code: "fbar_accounts", params: { person: "taxpayer", total: "17868.00", accounts: ids.map((document_id) => ({ document_id, amount: "8934.00" })) } });
+  expect(accounts(["d_1", "d_2"])).toContain("各算一次");
+  expect(accounts(["d_1", "d_1"])).not.toContain("各算一次");
+});
+
+test("two deposits at one bank are told apart by their last days, and a rate says where it is from", () => {
+  const deposit = (id: string, last_day: string) => ({ id, kind: "Foreign bank deposit", payer: "Example Bank", owner: "taxpayer" as const, boxes: { last_day } });
+  const documents = [deposit("d_1", "2025-03-01"), deposit("d_2", "2028-03-01")] as CheckupView["documents"];
+  const accounts = [{ document_id: "d_1", amount: "61875.00" }, { document_id: "d_2", amount: "61875.00" }];
+  for (const language of ["en", "zh"] as const) {
+    const words = makeWords(say(language), language, { id: "r_1", year: 2025, documents });
+    const both = words.say("note", { code: "fbar_accounts", params: { person: "taxpayer", total: "123750.00", accounts } });
+    for (const day of ["2025-03-01", "2028-03-01"]) expect(both).toContain(formatDate(day, language));
+    // Two accounts at one bank with the same amount are two.
+    const same = words.say("note", { code: "fbar_accounts", params: { person: "taxpayer", total: "2.00", accounts: [accounts[0], accounts[0]] } });
+    expect(same.match(/\$61,875/g)).toHaveLength(2);
+    const due = { highest: "71878.00", year_end: "61875.00", limit_year_end: "50000.00", limit_any_day: "75000.00", at_least: true };
+    expect(words.say("note", { code: "form_8938_due", params: due })).not.toContain("$75,000"); // the limit it is not over
+    expect(words.paper("d_1")).not.toBe(words.paper("d_2"));
+    const counted = (average: string) => words.say("note", { code: "foreign_interest_counted",
+      params: { document_id: "d_1", country: "VN", foreign: "9500000.00", currency: "VND", rate: "26100.75", dollars: "364.00", average } });
+    expect(counted("treasury")).toContain("26100.75");
+    expect(new Set(["irs", "treasury", "so_far"].map(counted)).size).toBe(3);
+    // The sum of the highest balances is over the limit, and by the answer no day was. The page does not say "at most" of the sum.
+    const under = (highest: string, provisional: boolean) => words.say("note", { code: "form_8938_under_limits", params: { ...due, highest, provisional } });
+    expect(new Set([under("74000.00", false), under("74000.00", true), under("89241.00", false), under("89241.00", true)]).size).toBe(4);
+    expect(under("89241.00", false)).toContain("$89,241");
+    const late = (short: boolean) => words.say("note", { code: "deposit_taxed_at_the_end", params: { document_id: "d_1", year: 2026, short } });
+    expect(late(true)).not.toBe(late(false));
+    const gone = (said: string) => words.say("problem", { code: "deposit_money_not_entered", params: { document_id: "d_1", said, foreign: "64680.00", currency: "CNY" } });
+    expect(gone("account")).not.toBe(gone("long_deposit"));
+    expect(gone("account")).toContain("64,680");
+    const twice = ["running", "ended", "both"].map((which) => words.say("problem", { code: "deposit_counted_twice", params: { document_id: "d_1", which } }));
+    expect(new Set(twice).size).toBe(3);
+    const low = (deposits: boolean) => words.say("note", { code: "foreign_interest_stays_low", params: { interest: "5.00", highest: "31024.00", deposits } });
+    expect(low(true)).not.toBe(low(false));
+    // By the last known rate it is not over: the page does not say that no report is due.
+    const near = (provisional: boolean) => words.say("note", { code: "fbar_not_due", params: { total: "9918.00", provisional } });
+    expect(near(true)).not.toBe(near(false));
+  }
+});
+
+test("the headline names interest from abroad and from US forms where both are missing", () => {
+  const reason = (code: string, amount: string) => ({ code, params: { amount, documents: ["d_1"] }, caused_by: [] });
+  const [abroad, us] = [reason("foreign_interest_left_out", "1262.00"), reason("other_interest_left_out", "500.00")];
+  for (const language of ["en", "zh"] as const) {
+    const words = inWords(fixture.checkup_differences!, language);
+    const said = (reasons: unknown[], difference: string) =>
+      cause(words, { form: "f1040", line: "2b", as_filed: "0.00", recomputed: difference, difference, root: true, reasons } as unknown as LineDiff);
+    for (const amount of ["1,762", "1,262", "500"]) expect(said([abroad, us], "1762.00")).toContain(amount);
+    expect(said([abroad], "1262.00")).not.toBe(said([abroad, us], "1262.00"));
+    // The row of another bank went down by $42: the line moved by less than what is missing.
+    expect(said([abroad, us], "1720.00")).toContain("1,762");
+  }
+});
+
+test("where another exchange rate can explain the interest, the page says so and names the one question", () => {
+  const view = structuredClone(fixture.checkup_differences!);
+  const line = (form: string, name: string, was: string, now: string) =>
+    ({ form, line: name, as_filed: was, recomputed: now, difference: "44.00", root: true, reasons: [{ code: "amount_differs", params: {}, caused_by: [] }] }) as unknown as LineDiff;
+  view.line_diffs = [line("sched_b", "2", "2707.00", "2744.00"), line("f1040", "2b", "2707.00", "2744.00")];
+  view.form_check.conditions = [];
+  view.unable = [];
+  for (const language of ["en", "zh"] as const) {
+    const said = (other_rate: CheckupView["other_rate"]) => { const { first, more } = headline(inWords(view, language), { ...view, other_rate }); return [first, ...more]; };
+    expect(said("asked")).toEqual([say(language)("head.interest_open", { was: "$2,707", now: "$2,744" })]);
+    expect(said(null)).not.toContain(said("asked")[0]);
   }
 });
 

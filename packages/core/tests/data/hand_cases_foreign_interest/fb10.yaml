@@ -1,0 +1,67 @@
+id: fb10_three_year_deposit_that_pays_at_the_end
+scope: foreign_bank_interest
+story: On January 1, 2025 Jing put 200,000 yuan into a deposit for three years at 2.60% in the app of her bank. The interest of 15,600 yuan comes on January 1, 2028. The app
+  shows no interest for 2025.
+facts:
+  tax_year: 2025
+  filing_status: single
+  people:
+  - {name: Jing, born: '1995-08-19', citizen_of: China, status: H-1B since 2022, ssn: 'valid for work, issued before the due date', blind: false}
+  residency: resident alien all of 2025
+  documents:
+  - {form: W-2, for: Jing, box_1: 88000, box_2: 11000, box_3: 88000, box_4: 5456.0, box_5: 88000, box_6: 1276.0}
+  - form: interest from a bank abroad (no U.S. form)
+    for: Jing
+    payer: First Example Bank
+    country: China
+    currency: CNY
+    interest_credited: []
+    tax_withheld_abroad: 0
+    highest_balance_in_the_year: 200000
+    time_deposit: {amount: 200000, yearly_rate: '2.60%, simple', first_day: '2025-01-01', last_day: '2028-01-01', interest_paid: '15,600 at the end'}
+  answers: {can_be_claimed_as_dependent: false, digital_assets: false, estimated_tax_paid: 0, other_income: none, itemize: standard deduction is larger, foreign_accounts: true,
+    what_is_in_them: only deposits with banks, all_the_money_is_theirs: true, foreign_trust: false, gifts_from_abroad_over_100000: false, resident_when_the_deposit_began: true,
+    return_already_sent: false}
+expected:
+  form: '1040'
+  lines: {1a: 88000, 1z: 88000, 2b: 711, '9': 88711, 11a: 88711, 11b: 88711, 12e: 15750, '14': 15750, '15': 72961, '16': 10969, '18': 10969, '22': 10969, '24': 10969, 25a: 11000,
+    25d: 11000, '33': 11000, '34': 31, 35a: 31}
+  deposit:
+    yield_per_year: 2.5352%
+    income_in_yuan: {'2025': '5,070.37', '2026': '5,198.91', '2027': '5,330.72'}
+    2025_in_dollars: 711
+    left_for_the_last_day: 0
+  schedule_b:
+    line_1:
+    - {payer: 'First Example Bank (China), interest of 2025 on a three-year deposit', amount: 711}
+    '2': 711
+    '4': 711
+    7a_account_abroad: 'Yes'
+    7a_fincen_form_114_required: 'Yes'
+    7b: China
+    '8': 'No'
+  refund: 31
+  beside_the_return: {highest_balances_in_dollars: 28580, fbar: 'due: April 15, 2026, automatically October 15, 2026', form_8938: not due}
+  without_the_interest: {'15': 72250, '16': 10815}
+  messages: [M6, M3]
+working:
+- 'Term over one year, interest only at the end: a part is income every year (p550_2025 p. 20; irc_1272 (a)(1))'
+- 'Small enough to ignore? 0.25% x 215,600 x 3 years = 1,617 yuan; 15,600 is more: no'
+- 'Yield: (215,600 / 200,000) ^ (1/3) - 1 = 2.53519%. 2025: 200,000 x 2.53519% = 5,070.37; 2026: 205,070.37 x 2.53519% = 5,198.91; 2027: 210,269.28 x 2.53519% = 5,330.72; together
+  15,600.00'
+- 5,070.37 / 7.129 = 711.23 -> 711 dollars (average rate of the year, reg_988_2 (b)(2)(ii)(C))
+- Line 15 = 88,711 - 15,750 = 72,961; Tax Table row 72,950 - 73,000, column Single = 10,969 (i1040_2025 p. 76); line 34 = 31; without the interest row 72,250 - 72,300 = 10,815
+- Highest balance 200,000 / 6.998 = 28,579.59 -> 28,580 dollars; for the FBAR the deposit counts in full on every day of the year
+variant_begun_on_march_1: 'The same deposit from March 1, 2025 to March 1, 2028: the first year of the deposit is worth 5,070.37 yuan; 2025 holds 306 of its 365 days = 4,250.78
+  yuan = 596 dollars, or with months of 30 days 300 of 360 = 4,225.31 yuan = 593 dollars. Both ways of counting are allowed (reg_1272_1 (b)(1)(ii)); the program keeps to one. The text wants the average rate of
+  the days from March 1 to December 31 (reg_988_2 (b)(2)(ii)(C)); the dollars here use the yearly average, D20'
+rules_used: [R01, R17, R18, R26, R32, R33, R38, R39, R56, R60]
+refuse: []
+stops_if:
+- the program does not work out R18; then no result may be shown
+doubts: [D05, D10, 'the yield rounded to 2.54% (two decimal places are enough by reg_1272_1) would give 5,080 yuan = 713 dollars; not rounded here']
+must_not_be:
+- 0 because the app shows nothing
+- 2,188 dollars (15,600 yuan at once)
+- 729 dollars (a third of 15,600 yuan)
+- 15,600 yuan once more in 2028

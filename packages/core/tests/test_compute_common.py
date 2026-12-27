@@ -221,12 +221,12 @@ def test_schedule_b_adds_the_rows_as_printed():
 
 
 def test_a_foreign_account_brings_schedule_b_at_any_amount():
-    said = {"foreign_accounts": True, "foreign_trust": False, "foreign_account_income": False}
+    said = {"foreign_accounts": True, "foreign_trust": False, "foreign_account_income": False, "foreign_interest_left_out": False}
     done = compute_return(facts(w2("68000", "6800"), **said, foreign_accounts_over_10000=True))
     assert set(done.boxes["sched_b"]) == {"7a.yes", "7a.fincen.yes", "8.no"}
     assert notes(done) == ["fbar_due", "form_8938_not_checked"]
     assert codes(facts(w2("68000", "6800"), **{**said, "foreign_account_income": True},
-                       foreign_accounts_over_10000=False)) == {"foreign_account_income_not_covered"}
+                       foreign_account_products="something_else", foreign_accounts_over_10000=False)) == {"foreign_account_income_not_covered"}
 
 
 # ── sales ────────────────────────────────────────────────────────────────────

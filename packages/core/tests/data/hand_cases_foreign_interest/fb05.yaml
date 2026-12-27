@@ -1,0 +1,57 @@
+id: fb05_nonresident_student_with_a_chinese_account
+scope: foreign_bank_interest
+story: Yu studies on F-1 since August 2023 and is a nonresident. He has 130,000 yuan with a bank in China, which paid 1,960 yuan in 2025. The university put 5,000 dollars on
+  Form 1042-S (treaty) and the rest on Form W-2.
+facts:
+  tax_year: 2025
+  filing_status: single
+  people:
+  - name: Yu
+    born: '2001-06-21'
+    citizen_and_resident_of: China
+    visa_timeline: [F-1 from 2023-08-18 through 2025-12-31]
+    days_in_us: {'2025': 365}
+    exempt_days_2025: 365
+    days_counted_2025: 0
+    blind: false
+  residency: nonresident alien all of 2025 (third calendar year as a student)
+  documents:
+  - {form: W-2, for: Yu, box_1: 24300, box_2: 1900, box_16: 24300, box_17: 900}
+  - {form: 1042-S, for: Yu, box_1_income_code: 20, box_2: 5000, exemption: 'treaty, China', box_7a: 0, box_10: 0}
+  - form: interest from a bank abroad (no U.S. form)
+    for: Yu
+    payer: First Example Bank
+    country: China
+    currency: CNY
+    interest_credited:
+    - {'on': '2025-10-09', amount: 1960.0, what: 'one-year deposit of 120,000 yuan and current account'}
+    tax_withheld_abroad: 0
+    highest_balance_in_the_year: 130000
+  answers: {green_card: false, took_steps_for_green_card: false, digital_assets: false, estimated_tax_paid: 0, other_income: none, resident_of_china_just_before_coming: true,
+    present_solely_for_study: true}
+expected:
+  form: 1040-NR
+  lines: {1a: 24300, 1k: 5000, 1z: 24300, 2b: null, '9': 24300, 11a: 24300, 11b: 24300, '12': 900, '14': 900, '15': 23400, '16': 2573, '18': 2573, '22': 2573, '24': 2573, 25a: 1900,
+    25d: 1900, '33': 1900, '37': 673}
+  schedule_oi: {L.1(e): 5000}
+  schedule_a_1040nr: {1a: 900, 1b: 900, '8': 900}
+  schedule_b: none
+  amount_owed: 673
+  beside_the_return: {highest_balances_in_dollars: 18577, fbar: 'not due: a nonresident sends none, whatever the balance', form_8938: not due,
+    form_8843: 'due with the return: he is a student whose days do not count (p519_2025 p. 7)'}
+  messages: [M10]
+working:
+- 'F-1 days are not counted for the first five calendar years (2023 to 2027): no day counts, nonresident for all of 2025 (p519_2025 pp. 6 and 7)'
+- 'Interest from a bank in China is not from sources in the United States (irc_862 (a)(1)) and so no income of a nonresident (irc_872 (a)): 1,960 yuan = 275 dollars appear
+  nowhere'
+- 'Line 12: state income tax 900 from Schedule A (Form 1040-NR); no standard deduction; line 15 = 24,300 - 900 = 23,400'
+- 'Line 16: Tax Table row 23,400 - 23,450, column Single = 2,573 (i1040_2025 p. 71); line 37 = 2,573 - 1,900 = 673'
+- '130,000 / 6.998 = 18,576.74 -> 18,577 dollars: over 10,000, but he is no United States person in the sense of 31 CFR 1010.350(b)'
+rules_used: [R02, R03, R04, R55]
+refuse: []
+doubts: []
+must_not_be:
+- 275 dollars on line 2b or on Schedule NEC
+- Schedule B behind Form 1040-NR
+- '"You have to send an FBAR"'
+- a question about the amount of the interest

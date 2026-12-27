@@ -103,7 +103,8 @@ def _draft(result: Checkup, record: FiledRecord) -> AmendmentDraft:
 def get_checkup(row_id: str, request: Request) -> dict:
     """Only whether a draft is possible goes into the answer (``next``). Its figures wait until the person asks."""
     result, record, facts, _ = _compare(request, row_id)
-    return view.checkup(result, record, as_filed(record.filed, result.year), facts, _draft(result, record))
+    return view.checkup(result, record, as_filed(record.filed, result.year), facts, _draft(result, record),
+                         request.app.state.today())
 
 
 @router.post("/api/returns/{row_id}/checkup/amendment")

@@ -2,8 +2,11 @@ import { keyOr, type MessageKey, type Params } from "@/i18n";
 import { formKey, lineName } from "@/i18n/lines";
 import type { Interview, Note } from "@/lib/api";
 import { statusName } from "@/lib/describe";
+import { printMoney } from "@/lib/money";
 import { formatCount, formatDate, formatMoney } from "@/lib/format";
 import { isMain, lineNumber } from "@/lib/filed";
+import { DEPOSIT_ABROAD, isAbroad } from "@/lib/paper";
+import { readDay } from "@/lib/days";
 import { type Back, checkupPath, documentsPath, filedPath, identityPath, linesPath, questionsPath, withBack } from "@/lib/router";
 import { countryName } from "@/lib/places";
 import type { Because } from "@/lib/forms";
@@ -20,7 +23,11 @@ const list = (value: unknown): unknown[] => (Array.isArray(value) ? value : [val
 const DATES = new Set(["last_day", "counted_from", "test_met_on", "paid_on", "filed_on", "due", "joint_choice_until", "until", "extended", "date", "since", "day", "first", "last"]);
 const MONEY = new Set(["amount", "limit", "short_term", "long_term", "expected", "amount_limit", "exemption", "refund", "paid", "owed",
   "before", "after", "old", "full", "threshold", "over", "cut", "lowest", "standard", "itemized", "each", "on_return", "child_amount",
-  "other_amount", "used", "education_credit", "bill", "state_tax", "wages", "state_wages", "added", "adjusted", "cost", "pay", "price", "printed", "room", "value", "worked"]);
+  "other_amount", "used", "education_credit", "bill", "state_tax", "wages", "state_wages", "added", "adjusted", "cost", "pay", "price", "printed", "room", "value", "worked",
+  "dollars", "taken_off", "at_most", "total", "highest", "year_end", "limit_year_end", "limit_any_day", "interest", "listed"]);
+/** What a bank abroad added on one day, and what one account counts for a report. */
+type Credit = { day: string; amount: string };
+type Held = { document_id: string; amount: string | number };
 /** Names in a sentence before "and N more". */
 const SHOWN = 5;
 /** What the list of dependents says of each person. */
@@ -60,15 +67,30 @@ export function makeWords(t: T, locale: string, { id, year, documents, interview
     if (name === "joint") return join([t("person.taxpayer"), t("person.spouse")]);
     return join(name.split("+").map(paper));
   };
+  /** A form goes by its number, a pay stub by its name. */
+  const kindName = (kind: unknown) => (/\d/.test(String(kind)) ? String(kind) : t(keyOr(`kindname.${String(kind)}`, "kindname.other")));
   const paper = (doc: unknown): string => {
     const found = documents.find((d) => d.id === doc);
     if (!found) return t("doc.damaged.name");
-    // A form goes by its number, a pay stub by its name.
-    const kind = /\d/.test(found.kind) ? found.kind : t(keyOr(`kindname.${found.kind}`, "kindname.other"));
+    const kind = kindName(found.kind);
     const sale = join(whichSale(found, documents).map(([part, value]) =>
       part === "what" ? value : part === "price" ? t("results.sale.price", { price: money(value) }) : t(`results.sale.${part}`, { date: day(value) })));
+    const ends = depositEnd(found);
+    if (ends) return t("results.paper.deposit", { kind, payer: found.payer, day: ends });
     if (sale) return found.payer ? t("results.paper.sale", { kind, payer: found.payer, sale }) : t("results.paper.sale_alone", { kind, sale });
     return found.payer ? t("results.paper", { kind, payer: found.payer }) : kind;
+  };
+  /** One bank can hold several deposits: their last days tell them apart. */
+  const depositEnd = ({ kind, payer, boxes, until }: Paper) => {
+    const last = readDay(String(until ?? boxes?.last_day ?? ""));
+    return kind === DEPOSIT_ABROAD && payer && last ? day(last) : undefined;
+  };
+  /** In a note about interest abroad the name of the bank is enough. */
+  const bank = (doc: unknown): string => {
+    const found = documents.find((d) => d.id === doc);
+    const ends = found && depositEnd(found);
+    if (ends) return t("bank.deposit", { bank: found.payer, day: ends });
+    return found && isAbroad(found.kind) && found.payer ? found.payer : paper(doc);
   };
   /** Who sent it, for a sentence about them. */
   const payer = (doc: unknown): string | undefined => documents.find((d) => d.id === doc)?.payer || undefined;
@@ -79,6 +101,8 @@ export function makeWords(t: T, locale: string, { id, year, documents, interview
     const [, what = text, when] = /^(\w+)_(current|ytd)$/.exec(text) ?? [];
     const called = keyOr(`paystub.${what}`, "form.other");
     if (called !== "form.other") return when ? t(when === "ytd" ? "paystub.ytd" : "paystub.current", { name: t(called) }) : t(called);
+    const own = isAbroad(documents.find((d) => d.id === doc)?.kind ?? "") ? keyOr(`abroad_box.${text}`, "form.other") : "form.other";
+    if (own !== "form.other") return t(own);
     const number = /^\d+[a-z]?(?=_|$)/.exec(text)?.[0] ?? text.replaceAll("_", " ");
     const kind = documents.find((d) => d.id === doc)?.kind ?? "W-2";
     if (number === "11" && year >= 2026 && kind === "1099-G") return "12";
@@ -211,7 +235,7 @@ export function makeWords(t: T, locale: string, { id, year, documents, interview
   /** What the amount of a schedule is for, and the boxes or answers it comes from. */
   const origin = ({ about, documents: from, boxes, questions }: Record<string, unknown>) => {
     const papers = (Array.isArray(from) ? from : []).map((doc) =>
-      t(boxed("results.box", boxes), { document: paper(doc), box: join(list(boxes).map(box)) }),
+      t(boxed("results.box", boxes), { document: paper(doc), box: join(list(boxes).map((one) => box(one, doc))) }),
     );
     const answers = papers.length > 0 || !Array.isArray(questions) ? [] : questions.map((q) => question(q));
     return several([...(typeof about === "string" ? [t(keyOr(`about.${about}`, "form.other"))] : []), ...papers, ...answers]);
@@ -239,10 +263,12 @@ export function makeWords(t: T, locale: string, { id, year, documents, interview
       case "document":
       case "documents":
       case "other":
-        return names(paper);
+        return names(key.startsWith("note.") ? bank : paper);
+      case "document_kind":
+        return names(kindName);
       case "box":
       case "boxes":
-        return names(box);
+        return names((one) => box(one, all.document_id ?? list(all.documents)[0]));
       case "line":
         return number(value, all.form);
       case "lines":
@@ -285,6 +311,18 @@ export function makeWords(t: T, locale: string, { id, year, documents, interview
         return relation(value, all.form);
       case "difference":
         return size(String(value));
+      case "accounts":
+        // Two accounts can hold the same amount at the same bank, and the list has to add up.
+        return (value as Held[]).map((held) => t("answer.pair", { name: bank(held.document_id), value: money(String(held.amount)) })).join(t("answer.separator"));
+      case "counted":
+      case "not_counted":
+        return several((value as Credit[]).map((credit) => t("credits.credit", { day: day(credit.day), amount: printMoney(credit.amount) })));
+      case "average":
+        return t(keyOr(`rate.${String(value)}`, "rate.irs"), { rate: String(all.rate) });
+      case "foreign":
+      case "foreign_left":
+        return printMoney(String(value));
+      case "country":
       case "treaty":
       case "residence":
         return countryName(locale, value);
@@ -298,11 +336,12 @@ export function makeWords(t: T, locale: string, { id, year, documents, interview
     const out: Params = {};
     for (const [param, value] of Object.entries(params)) if (value != null && !(param in ready)) out[param] = one(key, param, value, params);
     Object.assign(out, ready);
+    const boxes = join(list(params.boxes).map((one) => box(one, params.document_id)));
     if (key === "problem.facts_contradict" && params.boxes && params.questions)
-      out.places = t("place.boxes_and_answers", { document_id: paper(params.document_id), boxes: join(list(params.boxes).map(box)), questions: String(out.questions ?? "") });
+      out.places = t("place.boxes_and_answers", { document_id: paper(params.document_id), boxes, questions: String(out.questions ?? "") });
     else if (key === "problem.facts_contradict")
       out.places = params.boxes
-        ? t(boxed("place.boxes", params.boxes), { document_id: paper(params.document_id), boxes: join(list(params.boxes).map(box)) })
+        ? t(boxed("place.boxes", params.boxes), { document_id: paper(params.document_id), boxes })
         : t("place.answers", { questions: String(out.questions ?? "") });
     return t(params.box === undefined ? key : boxed(key, params.box), out);
   };
@@ -329,6 +368,25 @@ export function makeWords(t: T, locale: string, { id, year, documents, interview
       : note.code === "first_year_choice_waits" && note.params.by === null ? "late"
       : note.code === "wash_sale_keep" && note.params.days === 0 ? "no_days"
       : note.code === "share_cost_as_printed" && Number(note.params.added) > 0 ? "added"
+      : note.code === "long_deposit_part" && Number(note.params.foreign_left) === 0 ? "last"
+      : ["foreign_interest_counted", "long_deposit_part"].includes(note.code) && note.params.currency === "USD" ? "dollars"
+      : note.code === "foreign_bank_tax_not_credited" && note.params.at_most === null ? "no_limit"
+      : note.code === "foreign_interest_in_two_parts" && list(note.params.counted).length === 0 ? "none"
+      : note.code === "foreign_interest_in_two_parts" && list(note.params.not_counted).length === 0 ? "all"
+      : note.code === "item_not_covered" && note.params.item === "interest_or_dividends" ? "interest_or_dividends"
+      : note.code === "deposit_taxed_at_the_end" && note.params.short === true ? "short"
+      : note.code === "deposit_counted_twice" && note.params.which !== "running" ? String(note.params.which)
+      : note.code === "foreign_interest_stays_low" && note.params.deposits === true ? "beside_deposits"
+      : note.code === "deposit_money_not_entered" && note.params.said === "long_deposit" ? "long_deposit"
+      // The sum of the highest balances is over the limit, and the person has said that no single day was.
+      : note.code === "form_8938_under_limits" && Number(note.params.highest) > Number(note.params.limit_any_day) ? (note.params.provisional === true ? "by_answer_provisional" : "by_answer")
+      : ["fbar_not_due", "form_8938_under_limits"].includes(note.code) && note.params.provisional === true ? "provisional"
+      : note.code === "file_fbar" && note.params.time !== "open" ? String(note.params.time)
+      : note.code === "form_8938_due" && note.params.year_end === null ? "open"
+      : note.code === "form_8938_due" && note.params.at_least === true ? "at_least"
+      : note.code === "document_kind_not_compared" && !/\d/.test(String(note.params.document_kind)) ? "named"
+      // One sum went from one of these into another, and each still counts with its highest value.
+      : note.code === "fbar_accounts" && (note.params.accounts as Held[]).length > 1 && (note.params.accounts as Held[]).some((held) => documents.some((d) => d.id === held.document_id && d.kind === DEPOSIT_ABROAD)) ? "deposits"
       : note.params.paystub ? "paystub"
       : note.code === "joint_return_not_open" && list(note.params.reasons).length === 0 ? "declined" : undefined;
     if (area === "note" && note.code === "share_cost") return costOfShares(note.params);
@@ -411,6 +469,7 @@ export function makeWords(t: T, locale: string, { id, year, documents, interview
   const problemLink = ({ code, params }: Pick<Problem, "code" | "params">) => {
     if (code.startsWith("residency")) return link("identity");
     if (code === "joint_statement_unknown") return link("history");
+    if (["foreign_interest_not_entered", "foreign_accounts_may_be_missing", "long_deposit_not_entered"].includes(code)) return link("documents");
     if (code === "item_not_covered") {
       // It may have been ticked by mistake. The question goes by its own words here: its name says little about a list.
       const at = listOf(params.item);
@@ -443,7 +502,7 @@ const PLACES: Record<Place, readonly string[]> = {
     "disaster_unknown", "payment_with_return_unknown",
     "refund_received_unknown", "refund_difference_unexplained", "refund_offset_unclear", "adjusted_figures_missing",
     "later_changes_unknown", "amended_before_unknown", "irs_change_unknown", "adjusted_columns_missing", "spouse_return_unknown",
-    "filed_just_after_due", "payment_date_impossible", "payment_interest_unknown", "first_year_choice_late",
+    "filed_just_after_due", "payment_date_impossible", "payment_interest_unknown", "abroad_before_unknown", "interest_in_full_unknown", "form_8938_unknown", "first_year_choice_late",
     "first_year_choice_may_be_late"],
   documents: ["documents_incomplete", "scholarship_above_tuition"],
   identity: ["fica_not_settled"],
@@ -454,8 +513,8 @@ const PLACES: Record<Place, readonly string[]> = {
 export const placeOf = (code: string): Place | undefined =>
   (Object.keys(PLACES) as Place[]).find((place) => PLACES[place].includes(code));
 /** Why there can be no draft, whatever a person adds. */
-const NO_DRAFT = new Set(["adjusted_return_not_covered", "already_changed", "applied_overpayment_over", "dual_status_not_covered",
-  "engine_refused", "extension_payment_differs", "joint_return_not_open", "joint_to_separate_not_covered", "nothing_to_correct",
+const NO_DRAFT = new Set(["abroad_before_not_covered", "adjusted_return_not_covered", "already_changed", "applied_overpayment_over", "dual_status_not_covered",
+  "engine_refused", "extension_payment_differs", "form_8938_left_out", "joint_return_not_open", "joint_to_separate_not_covered", "nothing_to_correct",
   "only_a_reading", "return_not_covered", "spouse_return_left_out", "treaty_claim_left_out"]);
 export const rulesOut = (code: string) => NO_DRAFT.has(code);
 

@@ -1,0 +1,44 @@
+id: fb15_no_income_and_still_an_fbar
+scope: foreign_bank_interest
+story: 'Hui lived on her savings in 2025 and had no pay. An account in China held up to 100,000 yuan and paid 356.45 yuan. No tax is due, the FBAR is.'
+facts:
+  tax_year: 2025
+  filing_status: single
+  people:
+  - {name: Hui, born: '1990-01-15', citizen_of: China, status: 'green card since 2020', ssn: 'valid for work, issued before the due date', blind: false}
+  residency: resident alien all of 2025
+  documents:
+  - form: interest from a bank abroad (no U.S. form)
+    for: Hui
+    payer: First Example Bank
+    country: China
+    currency: CNY
+    interest_credited:
+    - {'on': '2025-12-21', amount: 356.45, what: current account}
+    tax_withheld_abroad: 0
+    highest_balance_in_the_year: 100000
+  answers: {can_be_claimed_as_dependent: false, digital_assets: false, estimated_tax_paid: 0, other_income: none, itemize: standard deduction is larger, foreign_accounts: true,
+    what_is_in_them: only deposits with banks, foreign_trust: false, gifts_from_abroad_over_100000: false, return_already_sent: false}
+expected:
+  form: '1040'
+  lines: {1a: null, 2b: 50, '9': 50, 11a: 50, 11b: 50, 12e: 15750, '14': 15750, '15': 0, '16': 0}
+  schedule_b:
+    line_1:
+    - {payer: First Example Bank (China), amount: 50}
+    '2': 50
+    '4': 50
+    7a_account_abroad: 'Yes'
+    7a_fincen_form_114_required: 'Yes'
+    7b: China
+    '8': 'No'
+  refund: 0
+  beside_the_return: {highest_balances_in_dollars: 14290, fbar: due although no return has to be sent, form_8938: not due}
+working:
+- '356.45 / 7.129 = 50.00'
+- '100,000 / 6.998 = 14,289.80 -> 14,290 dollars, over 10,000'
+- 'Whether or not an account produces income does not matter for the FBAR (p5569 p. 3)'
+rules_used: [R01, R26, R56, R76]
+refuse: []
+doubts: []
+must_not_be:
+- 'no word about the FBAR because no tax is due'

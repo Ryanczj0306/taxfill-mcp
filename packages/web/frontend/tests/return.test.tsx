@@ -2,10 +2,12 @@ import { act, fireEvent, render, screen, waitFor, within } from "@testing-librar
 import userEvent from "@testing-library/user-event";
 import { beforeEach, expect, test, vi } from "vitest";
 import { App } from "../src/app";
+import { translate } from "../src/i18n";
 import { en } from "../src/i18n/en";
 import { EXCEPTIONS } from "../src/components/interview/presence-editor";
 import { zh } from "../src/i18n/zh";
 import type { DocumentList, JointChoice, ReturnRow } from "../src/lib/api";
+import { percentAYear } from "../src/lib/days";
 import { checklist, type Expected } from "../src/lib/paper";
 import { openSession } from "../src/lib/session";
 import backend from "./backend.fixture.json";
@@ -299,6 +301,64 @@ test("the days of a pay stub are picked as days, and one of another year is poin
   expect(screen.getByText(en["doc.other_year"])).toBeVisible();
   fireEvent.change(day, { target: { value: "2025-12-27" } });
   expect(screen.queryByText(en["doc.other_year"])).toBeNull();
+});
+
+test("interest from a bank abroad is typed in its own currency, with a country outside the US", async () => {
+  await open("/returns/r_1/documents/new/Foreign%20bank%20interest");
+  await screen.findByRole("button", { name: en["doc.save"] });
+  const form = window.document.querySelector("form")!;
+  expect(form).not.toHaveTextContent("$ ");
+  await userEvent.type(screen.getByRole("textbox", { name: en["doc.payer.Foreign bank interest"] }), "Example Bank");
+  const country = screen.getByRole("combobox", { name: /Country or region/ });
+  for (const name of ["United States", "Puerto Rico"]) expect(within(country).queryByRole("option", { name })).toBeNull();
+  await userEvent.selectOptions(country, "CN");
+  await userEvent.selectOptions(screen.getByRole("combobox", { name: /Currency/ }), "CNY");
+  // 100,000 yuan are 14,027 dollars of interest, but 14,290 dollars of a balance.
+  const interest = screen.getByRole("textbox", { name: /Interest credited/ });
+  await userEvent.type(interest, "100000");
+  await userEvent.type(screen.getByRole("textbox", { name: /Highest balance/ }), "100,000");
+  expect(interest).toHaveAccessibleDescription(/14,027/);
+  expect(form).toHaveTextContent(translate("en", "doc.in_dollars", { amount: "$14,290" }));
+  expect(form).toHaveTextContent(translate("en", "doc.limit_in_currency", { currency: "CNY", single: "349,900", joint: "699,800" }));
+  await userEvent.clear(interest);
+  await userEvent.type(interest, "271.45");
+  await userEvent.click(screen.getByRole("button", { name: en["doc.save"] }));
+  await waitFor(() => expect(sent).toHaveLength(1));
+  expect(sent[0]!.body).toMatchObject({ kind: "Foreign bank interest", payer: "Example Bank", boxes: { country: "CN", currency: "CNY", interest: "271.45" } });
+  await waitFor(() => expect(screen.getByRole("combobox", { name: /Country or region/ })).toHaveValue("CN"));
+});
+
+test("beside the interest of a long deposit stands what it pays a year, so the interest of one year is seen to be too little", async () => {
+  await open("/returns/r_1/documents/new/Foreign%20bank%20deposit");
+  await screen.findByRole("button", { name: en["doc.save"] });
+  const interest = screen.getByRole("textbox", { name: /Interest paid at the end/ });
+  await userEvent.type(screen.getByRole("textbox", { name: /Amount paid in/ }), "60,000");
+  await userEvent.type(interest, "1560");
+  expect(interest).not.toHaveAccessibleDescription(/% a year/);
+  for (const [name, day] of [["First day", "2022-06-18"], ["Last day", "2025-06-18"]] as const)
+    fireEvent.change(screen.getByLabelText(new RegExp(`^${name}`)), { target: { value: day } });
+  // (61,560 / 60,000) ^ (1/3) = 1.00859, and with the interest of all three years (64,680 / 60,000) ^ (1/3) = 1.02535.
+  expect(interest).toHaveAccessibleDescription(/0\.86% a year/);
+  await userEvent.clear(interest);
+  await userEvent.type(interest, "4680");
+  expect(interest).toHaveAccessibleDescription(/2\.54% a year/);
+  expect(percentAYear(100, 5, "2024-02-29", "2025-03-01")).toBe("5.00"); // a leap day has its anniversary on March 1
+  expect(percentAYear(100, 5, "2025-06-18", "2025-06-18")).toBeUndefined();
+});
+
+test("the row about statements of accounts abroad leads to an entry, and is settled with one", async () => {
+  const kind = "foreign account statement";
+  const handle = fake.handle.bind(fake);
+  fake.handle = (method, rest, body) => {
+    const reply = handle(method, rest, body);
+    return reply && method === "GET" && rest === "/documents" ? { ...reply, body: { ...(reply.body as DocumentList), required: [{ kind, status: "missing" }] } } : reply;
+  };
+  await open("/returns/r_1/documents");
+  const name = en["doc.enter_label"].replace("{kind}", en["kindname.Foreign bank interest"]);
+  expect(await screen.findByRole("link", { name })).toHaveAttribute("href", expect.stringContaining("/documents/new/Foreign%20bank%20interest"));
+  const entry = { ...studentReturn().documents[0]!, kind: "Foreign bank interest" };
+  const rows = checklist({ documents: [entry], required: [{ kind, status: "missing" }], replaced: [], not_covered: [] });
+  expect(rows).toContainEqual({ kind, status: "have" });
 });
 
 test("a pay stub that the W-2 has taken the place of says so in the list", async () => {

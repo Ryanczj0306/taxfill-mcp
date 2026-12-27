@@ -25,6 +25,7 @@ __all__ = ["OPS", "Sheet", "answer", "box", "line"]
 OPS = (
     "copy", "add", "subtract", "subtract_not_below_zero", "multiply", "calculate",  # the form's own arithmetic
     "sum_boxes",                    # document boxes added with their cents, then rounded
+    "add_with_cents",               # Schedule B line 2 with amounts from other currencies: the lines above before their rounding
     "projected_from_paystub",       # the same with a pay stub in place of a Form W-2 (engine._from_paystubs)
     "entered",                      # an amount the person gave
     "as_filed",                     # checkup.py: taken over from the return that was sent

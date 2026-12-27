@@ -1,0 +1,56 @@
+id: fb20_interest_just_under_the_limit_of_the_earned_income_credit
+scope: foreign_bank_interest
+story: 'Ying has a green card and two children. With 84,700 yuan from China her investment income is 11,941 dollars, nine dollars under the limit of 11,950.'
+facts:
+  tax_year: 2025
+  filing_status: head of household
+  people:
+  - {name: Ying, born: '1988-03-12', citizen_of: China, status: 'green card since 2018, in the U.S. all of 2025', ssn: 'valid for work, issued before the due date', blind: false}
+  - {name: Le, born: '2014-02-03', relationship: 'child, dependent, lived with the filer(s) in the U.S. 12 months, U.S. citizen, SSN valid for work', income: 0}
+  - {name: An, born: '2017-06-07', relationship: 'child, dependent, lived with the filer(s) in the U.S. 12 months, U.S. citizen, SSN valid for work', income: 0}
+  residency: resident alien all of 2025
+  documents:
+  - {form: W-2, for: Ying, box_1: 40000, box_2: 1500, box_3: 40000, box_4: 2480.00, box_5: 40000, box_6: 580.00}
+  - {form: 1099-INT, for: Ying, payer: Example Savings Bank, box_1: 60}
+  - form: interest from a bank abroad (no U.S. form)
+    for: Ying
+    payer: First Example Bank
+    country: China
+    currency: CNY
+    interest_credited: [{'on': '2025-08-18', amount: 84700.0, what: 'deposits of three years, interest paid every year'}]
+    tax_withheld_abroad: 0
+    highest_balance_in_the_year: 3000000
+    balance_on_december_31: 3000000
+  answers: {can_be_claimed_as_dependent: false, digital_assets: false, estimated_tax_paid: 0, other_income: none, itemize: standard deduction is larger, foreign_accounts: true,
+    what_is_in_them: only deposits with banks, foreign_trust: false, gifts_from_abroad_over_100000: false, main_home_in_us_more_than_half_of_2025: true,
+    paid_over_half_of_home_costs: true, wants_eic: true}
+expected:
+  form: '1040'
+  lines: {'1a': 40000, '1z': 40000, '2b': 11941, '9': 51941, '11a': 51941, '11b': 51941, '12e': 23625, '14': 23625, '15': 28316, '16': 3059, '18': 3059, '19': 3059, '21': 3059, '22': 0, '24': 0, '25a': 1500, '25d': 1500, '27a': 1134, '28': 1341, '32': 2475, '33': 3975, '34': 3975, '35a': 3975}
+  schedule_b:
+    line_1:
+    - {payer: Example Savings Bank, amount: 60}
+    - {payer: First Example Bank (China), amount: 11881}
+    '2': 11941
+    '4': 11941
+    7a_account_abroad: 'Yes'
+    7a_fincen_form_114_required: 'Yes'
+    7b: China
+    '8': 'No'
+  schedule_8812: {'1': 51941, '3': 51941, '4': 2, '5': 4400, '8': 4400, '9': 200000, '10': 0, '11': 0, '12': 4400, '13': 3059, '14': 3059, 16a: 1341, 16b: 3400, '17': 1341, 18a: 40000,
+    '19': 37500, '20': 5625, '27': 1341}
+  refund: 3975
+  beside_the_return: {highest_balances_in_dollars: 428694, fbar: due, form_8938: 'due, 428,694 dollars on December 31'}
+  messages: [M1, M3, M9]
+working:
+- '3,000,000 / 6.998 = 428,693.91 -> 428,694 dollars'
+- '84,700 / 7.129 = 11,881.05; with 60 dollars 11,941.05 -> 11,941. That is not more than 11,950, so the credit stays (i1040_2025 p. 40)'
+- 'Line 15 = 51,941 - 23,625 = 28,316; Tax Table row 28,300 - 28,350, column Head of household = 3,059'
+- 'Child tax credit 2 x 2,200 = 4,400: 3,059 on line 19, the rest 1,341 on line 28 (below 3,400 and below 15% x (40,000 - 2,500) = 5,625)'
+- 'Earned income credit: earned 40,000 gives 3,640 and line 11a 51,941 gives 1,134 (EIC Table, two children): the smaller'
+- '100 yuan more would be 11,955 dollars of investment income and no credit at all'
+rules_used: [R01, R26, R47, R49]
+refuse: []
+doubts: []
+must_not_be:
+- 'line 27a = 0'

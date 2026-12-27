@@ -14,6 +14,9 @@
    "irs_changed": null,
    "irs_adjusted": null,
    "amended_before": null,
+   "abroad_before": null,
+   "interest_in_full": null,
+   "form_8938_sent": null,
    "spouse_filed": null,
    "joint_statement": null,
    "fica_parts": {},
@@ -1109,6 +1112,9 @@
    "irs_changed": false,
    "irs_adjusted": null,
    "amended_before": false,
+   "abroad_before": null,
+   "interest_in_full": null,
+   "form_8938_sent": null,
    "spouse_filed": null,
    "joint_statement": null,
    "fica_parts": {},
@@ -3244,9 +3250,12 @@
     "value": null,
     "needed": true,
     "optional": false,
+    "percent": null,
     "documents": [],
     "on_papers": [],
-    "companies": []
+    "companies": [],
+    "currency": null,
+    "total": null
    },
    {
     "id": "worked_outside_us",
@@ -3257,9 +3266,12 @@
     "value": null,
     "needed": true,
     "optional": false,
+    "percent": null,
     "documents": [],
     "on_papers": [],
-    "companies": []
+    "companies": [],
+    "currency": null,
+    "total": null
    },
    {
     "id": "treaty_exemption",
@@ -3273,9 +3285,12 @@
     "value": null,
     "needed": false,
     "optional": true,
+    "percent": null,
     "documents": [],
     "on_papers": [],
     "companies": [],
+    "currency": null,
+    "total": null,
     "treaty": {
      "country": "CN",
      "citations": [
@@ -3442,9 +3457,12 @@
     "value": null,
     "needed": true,
     "optional": false,
+    "percent": null,
     "documents": [],
     "on_papers": [],
-    "companies": []
+    "companies": [],
+    "currency": null,
+    "total": null
    },
    {
     "id": "worked_outside_us",
@@ -3455,9 +3473,12 @@
     "value": null,
     "needed": true,
     "optional": false,
+    "percent": null,
     "documents": [],
     "on_papers": [],
-    "companies": []
+    "companies": [],
+    "currency": null,
+    "total": null
    },
    {
     "id": "first_year_choice",
@@ -3468,9 +3489,12 @@
     "value": null,
     "needed": false,
     "optional": true,
+    "percent": null,
     "documents": [],
     "on_papers": [],
-    "companies": []
+    "companies": [],
+    "currency": null,
+    "total": null
    }
   ],
   "elsewhere": [],
@@ -3505,9 +3529,12 @@
     "value": null,
     "needed": false,
     "optional": true,
+    "percent": null,
     "documents": [],
     "on_papers": [],
-    "companies": []
+    "companies": [],
+    "currency": null,
+    "total": null
    },
    {
     "id": "blind",
@@ -3518,9 +3545,12 @@
     "value": false,
     "needed": false,
     "optional": false,
+    "percent": null,
     "documents": [],
     "on_papers": [],
-    "companies": []
+    "companies": [],
+    "currency": null,
+    "total": null
    },
    {
     "id": "claimed_as_dependent",
@@ -3531,9 +3561,12 @@
     "value": false,
     "needed": false,
     "optional": false,
+    "percent": null,
     "documents": [],
     "on_papers": [],
-    "companies": []
+    "companies": [],
+    "currency": null,
+    "total": null
    },
    {
     "id": "other_items",
@@ -3593,9 +3626,12 @@
     "value": [],
     "needed": false,
     "optional": false,
+    "percent": null,
     "documents": [],
     "on_papers": [],
-    "companies": []
+    "companies": [],
+    "currency": null,
+    "total": null
    }
   ],
   "elsewhere": [],
@@ -3994,6 +4030,8 @@
     "confirm": false
    }
   ],
+  "interest_abroad_in_doubt": false,
+  "other_rate": null,
   "not_compared": [],
   "arithmetic": [],
   "fica": {
@@ -4541,6 +4579,8 @@
   },
   "with_treaty": null,
   "line_diffs": [],
+  "interest_abroad_in_doubt": false,
+  "other_rate": null,
   "not_compared": [],
   "arithmetic": [],
   "fica": {
@@ -5093,6 +5133,8 @@
   },
   "with_treaty": null,
   "line_diffs": [],
+  "interest_abroad_in_doubt": false,
+  "other_rate": null,
   "not_compared": [],
   "arithmetic": [],
   "fica": {
@@ -5589,6 +5631,8 @@
     "confirm": false
    }
   ],
+  "interest_abroad_in_doubt": false,
+  "other_rate": null,
   "not_compared": [],
   "arithmetic": [],
   "fica": {
@@ -6223,6 +6267,8 @@
    "still_open": null
   },
   "line_diffs": [],
+  "interest_abroad_in_doubt": false,
+  "other_rate": null,
   "not_compared": [],
   "arithmetic": [],
   "fica": {
@@ -6823,6 +6869,8 @@
    "still_open": null
   },
   "line_diffs": [],
+  "interest_abroad_in_doubt": false,
+  "other_rate": null,
   "not_compared": [],
   "arithmetic": [],
   "fica": {
@@ -7419,6 +7467,8 @@
   },
   "with_treaty": null,
   "line_diffs": [],
+  "interest_abroad_in_doubt": false,
+  "other_rate": null,
   "not_compared": [],
   "arithmetic": [],
   "fica": {
@@ -8843,9 +8893,12 @@
     "value": null,
     "needed": true,
     "optional": false,
+    "percent": null,
     "documents": [],
     "on_papers": [],
     "companies": [],
+    "currency": null,
+    "total": null,
     "note": "joint_return_needs_choice"
    },
    {
@@ -8860,9 +8913,12 @@
     "value": null,
     "needed": false,
     "optional": true,
+    "percent": null,
     "documents": [],
     "on_papers": [],
-    "companies": []
+    "companies": [],
+    "currency": null,
+    "total": null
    },
    {
     "id": "joint_choice",
@@ -8876,9 +8932,12 @@
     "value": null,
     "needed": false,
     "optional": true,
+    "percent": null,
     "documents": [],
     "on_papers": [],
-    "companies": []
+    "companies": [],
+    "currency": null,
+    "total": null
    },
    {
     "id": "blind",
@@ -8889,9 +8948,12 @@
     "value": null,
     "needed": false,
     "optional": false,
+    "percent": null,
     "documents": [],
     "on_papers": [],
     "companies": [],
+    "currency": null,
+    "total": null,
     "note": "for_the_comparison"
    },
    {
@@ -8903,9 +8965,12 @@
     "value": null,
     "needed": false,
     "optional": false,
+    "percent": null,
     "documents": [],
     "on_papers": [],
     "companies": [],
+    "currency": null,
+    "total": null,
     "note": "for_the_comparison"
    },
    {
@@ -8917,9 +8982,12 @@
     "value": null,
     "needed": false,
     "optional": false,
+    "percent": null,
     "documents": [],
     "on_papers": [],
     "companies": [],
+    "currency": null,
+    "total": null,
     "note": "for_the_comparison"
    },
    {
@@ -8931,9 +8999,12 @@
     "value": null,
     "needed": false,
     "optional": false,
+    "percent": null,
     "documents": [],
     "on_papers": [],
     "companies": [],
+    "currency": null,
+    "total": null,
     "note": "for_the_comparison"
    },
    {
@@ -8945,9 +9016,12 @@
     "value": null,
     "needed": false,
     "optional": false,
+    "percent": null,
     "documents": [],
     "on_papers": [],
     "companies": [],
+    "currency": null,
+    "total": null,
     "note": "for_the_comparison"
    },
    {
@@ -8959,9 +9033,12 @@
     "value": null,
     "needed": false,
     "optional": false,
+    "percent": null,
     "documents": [],
     "on_papers": [],
     "companies": [],
+    "currency": null,
+    "total": null,
     "note": "for_the_comparison"
    },
    {
@@ -8973,9 +9050,12 @@
     "value": null,
     "needed": false,
     "optional": false,
+    "percent": null,
     "documents": [],
     "on_papers": [],
     "companies": [],
+    "currency": null,
+    "total": null,
     "note": "for_the_comparison"
    },
    {
@@ -8987,9 +9067,12 @@
     "value": null,
     "needed": false,
     "optional": false,
+    "percent": null,
     "documents": [],
     "on_papers": [],
     "companies": [],
+    "currency": null,
+    "total": null,
     "note": "for_the_comparison"
    },
    {
@@ -9001,9 +9084,12 @@
     "value": null,
     "needed": false,
     "optional": false,
+    "percent": null,
     "documents": [],
     "on_papers": [],
     "companies": [],
+    "currency": null,
+    "total": null,
     "note": "for_the_comparison"
    },
    {
@@ -9064,9 +9150,12 @@
     "value": null,
     "needed": false,
     "optional": false,
+    "percent": null,
     "documents": [],
     "on_papers": [],
     "companies": [],
+    "currency": null,
+    "total": null,
     "note": "for_the_comparison"
    },
    {
@@ -9078,9 +9167,12 @@
     "value": null,
     "needed": false,
     "optional": false,
+    "percent": null,
     "documents": [],
     "on_papers": [],
     "companies": [],
+    "currency": null,
+    "total": null,
     "note": "for_the_comparison"
    }
   ],
@@ -9127,9 +9219,12 @@
     "value": null,
     "needed": true,
     "optional": false,
+    "percent": null,
     "documents": [],
     "on_papers": [],
     "companies": [],
+    "currency": null,
+    "total": null,
     "note": "joint_return_needs_choice"
    },
    {
@@ -9144,9 +9239,12 @@
     "value": null,
     "needed": false,
     "optional": true,
+    "percent": null,
     "documents": [],
     "on_papers": [],
-    "companies": []
+    "companies": [],
+    "currency": null,
+    "total": null
    },
    {
     "id": "joint_choice",
@@ -9160,9 +9258,12 @@
     "value": null,
     "needed": false,
     "optional": true,
+    "percent": null,
     "documents": [],
     "on_papers": [],
-    "companies": []
+    "companies": [],
+    "currency": null,
+    "total": null
    },
    {
     "id": "blind",
@@ -9173,9 +9274,12 @@
     "value": false,
     "needed": false,
     "optional": false,
+    "percent": null,
     "documents": [],
     "on_papers": [],
-    "companies": []
+    "companies": [],
+    "currency": null,
+    "total": null
    },
    {
     "id": "claimed_as_dependent",
@@ -9186,9 +9290,12 @@
     "value": false,
     "needed": false,
     "optional": false,
+    "percent": null,
     "documents": [],
     "on_papers": [],
-    "companies": []
+    "companies": [],
+    "currency": null,
+    "total": null
    },
    {
     "id": "blind",
@@ -9199,9 +9306,12 @@
     "value": false,
     "needed": false,
     "optional": false,
+    "percent": null,
     "documents": [],
     "on_papers": [],
-    "companies": []
+    "companies": [],
+    "currency": null,
+    "total": null
    },
    {
     "id": "claimed_as_dependent",
@@ -9212,9 +9322,12 @@
     "value": false,
     "needed": false,
     "optional": false,
+    "percent": null,
     "documents": [],
     "on_papers": [],
-    "companies": []
+    "companies": [],
+    "currency": null,
+    "total": null
    },
    {
     "id": "treaty_residence_abroad",
@@ -9225,9 +9338,12 @@
     "value": false,
     "needed": false,
     "optional": false,
+    "percent": null,
     "documents": [],
     "on_papers": [],
-    "companies": []
+    "companies": [],
+    "currency": null,
+    "total": null
    },
    {
     "id": "foreign_pay",
@@ -9238,9 +9354,12 @@
     "value": "0.00",
     "needed": false,
     "optional": false,
+    "percent": null,
     "documents": [],
     "on_papers": [],
-    "companies": []
+    "companies": [],
+    "currency": null,
+    "total": null
    },
    {
     "id": "other_foreign_income",
@@ -9251,9 +9370,12 @@
     "value": false,
     "needed": false,
     "optional": false,
+    "percent": null,
     "documents": [],
     "on_papers": [],
-    "companies": []
+    "companies": [],
+    "currency": null,
+    "total": null
    },
    {
     "id": "foreign_pay",
@@ -9264,9 +9386,12 @@
     "value": "0.00",
     "needed": false,
     "optional": false,
+    "percent": null,
     "documents": [],
     "on_papers": [],
-    "companies": []
+    "companies": [],
+    "currency": null,
+    "total": null
    },
    {
     "id": "other_foreign_income",
@@ -9277,9 +9402,12 @@
     "value": false,
     "needed": false,
     "optional": false,
+    "percent": null,
     "documents": [],
     "on_papers": [],
-    "companies": []
+    "companies": [],
+    "currency": null,
+    "total": null
    },
    {
     "id": "other_items",
@@ -9339,9 +9467,12 @@
     "value": [],
     "needed": false,
     "optional": false,
+    "percent": null,
     "documents": [],
     "on_papers": [],
-    "companies": []
+    "companies": [],
+    "currency": null,
+    "total": null
    },
    {
     "id": "spouse_no_income_not_filing",
@@ -9352,9 +9483,12 @@
     "value": true,
     "needed": false,
     "optional": false,
+    "percent": null,
     "documents": [],
     "on_papers": [],
-    "companies": []
+    "companies": [],
+    "currency": null,
+    "total": null
    }
   ],
   "elsewhere": [],
@@ -11502,9 +11636,12 @@
     "value": null,
     "needed": true,
     "optional": false,
+    "percent": null,
     "documents": [],
     "on_papers": [],
     "companies": [],
+    "currency": null,
+    "total": null,
     "variant": "own_child"
    },
    {
@@ -11516,9 +11653,12 @@
     "value": null,
     "needed": true,
     "optional": false,
+    "percent": null,
     "documents": [],
     "on_papers": [],
     "companies": [],
+    "currency": null,
+    "total": null,
     "amount": "5200.00"
    },
    {
@@ -11530,9 +11670,12 @@
     "value": null,
     "needed": true,
     "optional": false,
+    "percent": null,
     "documents": [],
     "on_papers": [],
     "companies": [],
+    "currency": null,
+    "total": null,
     "amount": "5200.00"
    },
    {
@@ -11544,9 +11687,12 @@
     "value": true,
     "needed": false,
     "optional": false,
+    "percent": null,
     "documents": [],
     "on_papers": [],
-    "companies": []
+    "companies": [],
+    "currency": null,
+    "total": null
    },
    {
     "id": "lived_with_you",
@@ -11557,9 +11703,12 @@
     "value": true,
     "needed": false,
     "optional": false,
+    "percent": null,
     "documents": [],
     "on_papers": [],
-    "companies": []
+    "companies": [],
+    "currency": null,
+    "total": null
    },
    {
     "id": "full_time_student",
@@ -11570,9 +11719,12 @@
     "value": false,
     "needed": false,
     "optional": false,
+    "percent": null,
     "documents": [],
     "on_papers": [],
-    "companies": []
+    "companies": [],
+    "currency": null,
+    "total": null
    },
    {
     "id": "permanently_disabled",
@@ -11583,9 +11735,12 @@
     "value": false,
     "needed": false,
     "optional": false,
+    "percent": null,
     "documents": [],
     "on_papers": [],
-    "companies": []
+    "companies": [],
+    "currency": null,
+    "total": null
    },
    {
     "id": "lived_with_you",
@@ -11596,9 +11751,12 @@
     "value": true,
     "needed": false,
     "optional": false,
+    "percent": null,
     "documents": [],
     "on_papers": [],
-    "companies": []
+    "companies": [],
+    "currency": null,
+    "total": null
    }
   ],
   "elsewhere": [],
@@ -11641,9 +11799,12 @@
     "value": null,
     "needed": true,
     "optional": false,
+    "percent": null,
     "documents": [],
     "on_papers": [],
-    "companies": []
+    "companies": [],
+    "currency": null,
+    "total": null
    },
    {
     "id": "any_w2",
@@ -11654,9 +11815,12 @@
     "value": null,
     "needed": true,
     "optional": false,
+    "percent": null,
     "documents": [],
     "on_papers": [],
-    "companies": []
+    "companies": [],
+    "currency": null,
+    "total": null
    },
    {
     "id": "claimed_as_dependent",
@@ -11667,9 +11831,12 @@
     "value": null,
     "needed": true,
     "optional": false,
+    "percent": null,
     "documents": [],
     "on_papers": [],
-    "companies": []
+    "companies": [],
+    "currency": null,
+    "total": null
    },
    {
     "id": "other_items",
@@ -11729,9 +11896,12 @@
     "value": null,
     "needed": true,
     "optional": false,
+    "percent": null,
     "documents": [],
     "on_papers": [],
-    "companies": []
+    "companies": [],
+    "currency": null,
+    "total": null
    },
    {
     "id": "main_home_in_us",
@@ -11742,9 +11912,12 @@
     "value": null,
     "needed": false,
     "optional": true,
+    "percent": null,
     "documents": [],
     "on_papers": [],
-    "companies": []
+    "companies": [],
+    "currency": null,
+    "total": null
    }
   ],
   "elsewhere": [],
@@ -11955,6 +12128,8 @@
   },
   "with_treaty": null,
   "line_diffs": [],
+  "interest_abroad_in_doubt": false,
+  "other_rate": null,
   "not_compared": [],
   "arithmetic": [],
   "fica": {
@@ -12303,6 +12478,8 @@
    "still_open": "-2365.00"
   },
   "line_diffs": [],
+  "interest_abroad_in_doubt": false,
+  "other_rate": null,
   "not_compared": [],
   "arithmetic": [],
   "fica": {
@@ -13575,6 +13752,8 @@
     "confirm": false
    }
   ],
+  "interest_abroad_in_doubt": false,
+  "other_rate": null,
   "not_compared": [],
   "arithmetic": [],
   "fica": {
@@ -15000,6 +15179,8 @@
     "confirm": false
    }
   ],
+  "interest_abroad_in_doubt": false,
+  "other_rate": null,
   "not_compared": [],
   "arithmetic": [],
   "fica": {
@@ -15851,6 +16032,8 @@
     "confirm": false
    }
   ],
+  "interest_abroad_in_doubt": false,
+  "other_rate": null,
   "not_compared": [],
   "arithmetic": [],
   "fica": {
@@ -16885,6 +17068,8 @@
     "confirm": false
    }
   ],
+  "interest_abroad_in_doubt": false,
+  "other_rate": null,
   "not_compared": [],
   "arithmetic": [],
   "fica": {
@@ -18122,6 +18307,8 @@
     "confirm": false
    }
   ],
+  "interest_abroad_in_doubt": false,
+  "other_rate": null,
   "not_compared": [],
   "arithmetic": [],
   "fica": {
@@ -19452,6 +19639,8 @@
     "confirm": false
    }
   ],
+  "interest_abroad_in_doubt": false,
+  "other_rate": null,
   "not_compared": [],
   "arithmetic": [],
   "fica": {
@@ -20965,6 +21154,8 @@
     "confirm": false
    }
   ],
+  "interest_abroad_in_doubt": false,
+  "other_rate": null,
   "not_compared": [],
   "arithmetic": [],
   "fica": {
@@ -21955,6 +22146,8 @@
    "still_open": "-1980.00"
   },
   "line_diffs": [],
+  "interest_abroad_in_doubt": false,
+  "other_rate": null,
   "not_compared": [],
   "arithmetic": [],
   "fica": {
@@ -22407,6 +22600,8 @@
   },
   "with_treaty": null,
   "line_diffs": [],
+  "interest_abroad_in_doubt": false,
+  "other_rate": null,
   "not_compared": [],
   "arithmetic": [],
   "fica": {
@@ -23333,6 +23528,8 @@
     "confirm": false
    }
   ],
+  "interest_abroad_in_doubt": false,
+  "other_rate": null,
   "not_compared": [],
   "arithmetic": [],
   "fica": {
@@ -24493,6 +24690,8 @@
     "confirm": false
    }
   ],
+  "interest_abroad_in_doubt": false,
+  "other_rate": null,
   "not_compared": [],
   "arithmetic": [],
   "fica": {
@@ -25021,6 +25220,8 @@
   },
   "with_treaty": null,
   "line_diffs": [],
+  "interest_abroad_in_doubt": false,
+  "other_rate": null,
   "not_compared": [
    {
     "form": "f1040",
@@ -25827,6 +26028,8 @@
     "confirm": false
    }
   ],
+  "interest_abroad_in_doubt": false,
+  "other_rate": null,
   "not_compared": [],
   "arithmetic": [
    {
@@ -26864,6 +27067,8 @@
     "confirm": false
    }
   ],
+  "interest_abroad_in_doubt": false,
+  "other_rate": null,
   "not_compared": [],
   "arithmetic": [],
   "fica": {
@@ -27681,6 +27886,8 @@
     "confirm": false
    }
   ],
+  "interest_abroad_in_doubt": false,
+  "other_rate": null,
   "not_compared": [],
   "arithmetic": [],
   "fica": {
@@ -28506,6 +28713,8 @@
   },
   "with_treaty": null,
   "line_diffs": [],
+  "interest_abroad_in_doubt": false,
+  "other_rate": null,
   "not_compared": [],
   "arithmetic": [],
   "fica": {
@@ -30089,6 +30298,8 @@
     "confirm": false
    }
   ],
+  "interest_abroad_in_doubt": false,
+  "other_rate": null,
   "not_compared": [],
   "arithmetic": [],
   "fica": {

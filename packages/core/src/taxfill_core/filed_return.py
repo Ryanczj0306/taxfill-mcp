@@ -348,6 +348,9 @@ class History(_Model):
     irs_changed: bool | None = None
     irs_adjusted: _Adjusted | None = None
     amended_before: bool | None = None
+    abroad_before: Literal["no", "yes", "not_sure"] | None = None
+    interest_in_full: bool | None = None
+    form_8938_sent: Literal["yes", "no", "not_sure"] | None = None
     spouse_filed: bool | None = None
     joint_statement: bool | None = None
     fica_parts: dict[_DocumentId, _Fica] = Field(default_factory=dict)
@@ -375,7 +378,9 @@ class History(_Model):
                 total_tax=whole(changed.total_tax), total_payments=whole(changed.total_payments),
                 overpaid=whole(changed.overpaid), owed=whole(changed.owed),
                 columns={k: whole(v) for k, v in columns.items()} if columns and set(columns) == set(ADJUSTED_LINES) else None),
-            amended_before=self.amended_before, spouse_filed=self.spouse_filed, joint_statement=self.joint_statement,
+            amended_before=self.amended_before, abroad_before=self.abroad_before,
+            interest_in_full=self.interest_in_full, form_8938_sent=self.form_8938_sent,
+            spouse_filed=self.spouse_filed, joint_statement=self.joint_statement,
             fica_parts={k: FicaPart(social_security=Decimal(v.social_security), medicare=Decimal(v.medicare))
                         for k, v in self.fica_parts.items()},
             fica_repaid={k: Decimal(v) for k, v in self.fica_repaid.items()})

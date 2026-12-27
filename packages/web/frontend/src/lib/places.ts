@@ -17,6 +17,8 @@ export const COUNTRIES =
 /** The name of a country in the page's language; one that is no code stays as it is. */
 export const countryName = (locale: string, code: unknown): string =>
   COUNTRIES.includes(String(code)) ? (new Intl.DisplayNames([locale], { type: "region" }).of(String(code)) ?? String(code)) : String(code);
+/** The United States and its territories, where no account is one abroad (31 CFR 1010.350(d), 1010.100(hhh)). */
+export const IN_THE_US = ["AS", "GU", "MP", "PR", "UM", "US", "VI"];
 export function countries(locale: string): { code: string; name: string }[] {
   const names = new Intl.DisplayNames([locale], { type: "region" });
   return COUNTRIES.map((code) => ({ code, name: names.of(code) ?? code })).sort((a, b) => a.name.localeCompare(b.name, locale));

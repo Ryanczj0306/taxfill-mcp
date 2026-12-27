@@ -1,0 +1,69 @@
+id: fb06_student_in_the_sixth_calendar_year
+scope: foreign_bank_interest
+story: Rohan came from India on F-1 in August 2020. 2020 to 2024 are his five calendar years; from January 1, 2025 his days count. He was in the United States over New Year,
+  so he is a resident all year, still on F-1, with a campus job. His NRE account in India paid 27,000 rupees.
+facts:
+  tax_year: 2025
+  filing_status: single
+  people:
+  - name: Rohan
+    born: '2001-12-09'
+    citizen_of: India
+    visa_timeline: [F-1 from 2020-08-15 through 2025-12-31]
+    days_in_us: {'2025': 352}
+    in_the_us_on_2025_01_01: true
+    days_counted_2025: 352
+    ssn: valid for work, issued before the due date
+    blind: false
+  residency: resident alien from January 1, 2025, all year; nonresident until December 31, 2024
+  documents:
+  - {form: W-2, for: Rohan, box_1: 29800, box_2: 1700, note: 'campus job of a student: boxes 3 to 6 empty'}
+  - form: interest from a bank abroad (no U.S. form)
+    for: Rohan
+    payer: Example Bank of the South
+    country: India
+    currency: INR
+    interest_credited:
+    - {'on': '2025-03-31', amount: 6600, what: NRE savings account}
+    - {'on': '2025-06-30', amount: 6700, what: NRE savings account}
+    - {'on': '2025-09-30', amount: 6800, what: NRE savings account}
+    - {'on': '2025-12-31', amount: 6900, what: NRE savings account}
+    tax_withheld_abroad: 0
+    highest_balance_in_the_year: 430000
+  answers: {can_be_claimed_as_dependent: false, digital_assets: false, estimated_tax_paid: 0, other_income: none, itemize: standard deduction is larger, foreign_accounts: true,
+    what_is_in_them: only deposits with banks, all_the_money_is_theirs: true, foreign_trust: false, gifts_from_abroad_over_100000: false, tuition_paid_by_himself: 0, claims_to_stay_exempt_after_five_years: false,
+    return_already_sent: false}
+expected:
+  form: '1040'
+  lines: {1a: 29800, 1z: 29800, 2b: 310, '9': 30110, 11a: 30110, 11b: 30110, 12e: 15750, '14': 15750, '15': 14360, '16': 1487, '18': 1487, '22': 1487, '24': 1487, 25a: 1700,
+    25d: 1700, '33': 1700, '34': 213, 35a: 213}
+  schedule_b:
+    line_1:
+    - {payer: Example Bank of the South (India), amount: 310}
+    '2': 310
+    '4': 310
+    7a_account_abroad: 'Yes'
+    7a_fincen_form_114_required: 'No'
+    7b: ''
+    '8': 'No'
+  refund: 213
+  beside_the_return: {highest_balances_in_dollars: 4786, fbar: not due, form_8938: not due}
+  without_the_interest: {'15': 14050, '16': 1451}
+  messages: [M1, M2]
+working:
+- 'Five calendar years as a student: 2020, 2021, 2022, 2023, 2024, although 2020 had only four and a half months (p519_2025 p. 7); 352 days count in 2025, more than 183'
+- 6,600 + 6,700 + 6,800 + 6,900 = 27,000 rupees / 87.133 = 309.87 -> 310; free of tax in India, taxable here
+- Line 15 = 29,800 + 310 - 15,750 = 14,360; Tax Table row 14,350 - 14,400, column Single = 1,487 (i1040_2025 p. 70); line 34 = 1,700 - 1,487 = 213
+- 'Highest balance 430,000 / 89.854 = 4,785.54 -> 4,786 dollars: no FBAR'
+- 'Born 2001: 24 at the end of 2025, so Form 8615 does not matter (and 310 dollars are far below 2,700)'
+- Interest of 2024 was income of a nonresident and stays out for good
+variant_abroad_on_january_1: 'If he had come back on January 14, 2025, he would be a resident only from that day (reg_7701b_4 (a)): a year with two parts, no standard deduction,
+  and interest credited from January 1 to 13 would not count'
+rules_used: [R01, R04, R10, R11, R14, R26, R32, R33, R38, R52, R56]
+refuse: []
+doubts: [D01, Pub. 519 p. 7 lets a student stay exempt after five years if he has no intent to live in the United States for good and kept the terms of the visa; that is his
+    own claim (Form 8843) and is not worked here]
+must_not_be:
+- Form 1040-NR because the visa is F-1
+- no interest because of the student article of the treaty
+- 310 dollars left out because NRE interest is free of tax

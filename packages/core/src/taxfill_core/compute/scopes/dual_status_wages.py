@@ -1,5 +1,5 @@
 """``dual_status_wages``: the year a person became a U.S. resident, with Form W-2 wages, and interest and ordinary dividends
-on Forms 1099.
+on Forms 1099, and interest from banks abroad.
 
 An adapter to :func:`taxfill_core.dual_status.work_dual_status`, which holds the rules, their sources and its reading of
 the layout. Form 1040 is the return with the whole year's figures; Form 1040-NR is the statement for the nonresident
@@ -16,6 +16,8 @@ differs from that working's.
     with no deduction (Schedule NEC); that tax goes on Schedule 2 of Form 1040, line 17o in 2025 (Instructions for Form
     1040-NR (2025), p. 14). Interest is left out when it is bank interest or portfolio interest, and else refuses. Both are the
     rules of :mod:`taxfill_core.compute.nonresident`.
+  - Interest from banks abroad counts by the day of each credit, from the first day as a resident on
+    (:mod:`taxfill_core.compute.foreign_interest`). What came before is income of nobody the U.S. taxes.
   - The net investment income tax covers the resident part only, with its whole threshold (Instructions for Form 8960
     (2025), Dual-status individual). It refuses where it would be due.
   - Alternative minimum tax is not figured, as in :mod:`taxfill_core.compute.nonresident`: below the income where that
@@ -36,7 +38,7 @@ from decimal import Decimal
 from typing import Any
 
 from taxfill_core import calc
-from taxfill_core.compute import deductions, investments, nonresident, residence, shared, w2
+from taxfill_core.compute import deductions, foreign_interest, investments, nonresident, residence, shared, w2
 from taxfill_core.compute.common import Work
 from taxfill_core.compute.engine import ANY_BOX, Check, Scope, law, money, source
 from taxfill_core.compute.models import ComputedReturn, FactDocument, Note, Outcome, Problem, ReturnFacts
@@ -121,7 +123,6 @@ def _check(c: Check) -> None:
             if code in w2.UNCOLLECTED and amount:
                 c.refuse("w2_code_not_covered", document_id=d.id, box=name, w2_code=code)
     for question, said in (("marketplace_insurance", c.need("marketplace_insurance")),
-                           ("foreign_accounts", shared.foreign_accounts(c)),
                            ("worked_outside_us", nonresident.worked_abroad(c))):
         if said:
             c.refuse("answer_not_covered", question=question, person=ME)
@@ -146,6 +147,7 @@ def _check(c: Check) -> None:
     choice = _choice(c)
     if any(p.code.startswith("first_year_choice_") for p in c.problems):  # then nothing is divided into two parts of the year
         return
+    shared.foreign_accounts(c)
     received = _check_1099s(c)
     split = [c.need(WAGES), c.need(WITHHELD), *([c.need(STATE)] if _state_boxes(facts) else [])]
     if any(money(d, "1") is None or money(d, "2") is None for d in documents) or None in split or not (
@@ -293,9 +295,20 @@ def _resident_income(facts: ReturnFacts) -> Work:
     left = {question: total - part for question, (total, part) in _received(facts).items()}
     w = Work(facts.model_copy(update={"documents": [
         *_documents_of(facts, INTEREST, {"1": left[INTEREST]}),
-        *_documents_of(facts, DIVIDENDS, {"1a": left[DIVIDENDS], "1b": left[QUALIFIED]})]}))
-    investments.interest_and_dividends(w)
+        *_documents_of(facts, DIVIDENDS, {"1a": left[DIVIDENDS], "1b": left[QUALIFIED]}), *foreign_interest.papers(facts)]}))
+    investments.interest_and_dividends(w, _first_day(facts))
     return w
+
+
+def _first_day(facts: ReturnFacts) -> date | None:
+    """The residency starting date. Interest abroad that was credited before it is not taxed (26 CFR 1.871-13(b))."""
+    if not _by_choice(facts):
+        return facts.residency.starting_date
+    try:
+        chosen = _elected(facts).residency_starting_date
+    except (KeyError, TypeError, ValueError):  # _choice says what is missing
+        return None
+    return date.fromisoformat(str(chosen)) if chosen else None
 
 
 def _name_the_split(s: Sheet, facts: ReturnFacts) -> None:
@@ -406,7 +419,7 @@ def _compute(facts: ReturnFacts) -> ComputedReturn:
     done, resident, documents = _work(facts), _resident_income(facts), _w2s(facts)
     s, state, found = resident.s, _state_boxes(facts), _received(facts)
     entries: dict[str, dict[str, str]] = {}
-    notes = [Note(code="dual_status_paper_only"), *shared.no_state_tax_notes(documents)]
+    notes = [Note(code="dual_status_paper_only"), *shared.no_state_tax_notes(documents), *resident.notes]
 
     # the return: the whole year
     shared.work_authorization(s, R, Check(facts), (ME,))
@@ -480,8 +493,8 @@ def _compute(facts: ReturnFacts) -> ComputedReturn:
                 amounts[name] = value
         s.forms[form] = {name: line_ for name, line_ in s.forms[form].items()
                          if line_.amount or name not in ("34", "37")}
-        # With Forms 1099 that working, which takes wages only, still settles these.
-        settled = {"1a", "1z", s.number(NR, "deduction"), "12e", "25a"} if _1099s(facts) else {*amounts, *s.forms[form]}
+        # With other income that working, which takes wages only, still settles these.
+        settled = {"1a", "1z", s.number(NR, "deduction"), "12e", "25a"} if _1099s(facts) or foreign_interest.papers(facts) else {*amounts, *s.forms[form]}
         if {name: line_.amount for name, line_ in s.forms[form].items() if line_.amount and name in settled} != {
                 name: amount for name, amount in amounts.items() if name in settled}:
             raise ValueError(f"{form}: the lines differ from work_dual_status's")
@@ -547,7 +560,7 @@ SCOPE = Scope(
         # 1099-INT box 2 and the other boxes of a 1099-DIV refuse.
         "W-2": w2.BOXES, "1099-INT": frozenset({"payer_name", "1", "3", "4"}),
         "1099-DIV": frozenset({"payer_name", "1a", "1b", "4"}), "1095-B": ANY_BOX, "1095-C": ANY_BOX, "paystub": ANY_BOX,
-        nonresident.SCHOOL_FORM: ANY_BOX,
+        nonresident.SCHOOL_FORM: ANY_BOX, **foreign_interest.DOCUMENTS,
     },
     answers=frozenset({
         "any_job", "any_w2", "birth_date", "blind", "claimed_as_dependent", "other_items", "marketplace_insurance", "foreign_accounts",
@@ -557,6 +570,6 @@ SCOPE = Scope(
         # Left from a treaty claim that was taken back (a claim that stands refuses). They change nothing here: no pay is
         # exempt, and there is no standard deduction for a spouse's itemizing to take away.
         nonresident.STUDENT_WAGES, nonresident.ON_W2, "spouse_itemizes", *nonresident.SCHOOL_ANSWERS,
-    }),
+    }) | foreign_interest.ANSWERS,
     questions=QUESTIONS,
 )

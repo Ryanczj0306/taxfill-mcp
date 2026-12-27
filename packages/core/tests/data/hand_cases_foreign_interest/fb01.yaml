@@ -1,0 +1,63 @@
+id: fb01_38_dollars_from_one_chinese_bank
+scope: foreign_bank_interest
+story: Wen works on H-1B and is a resident all year. A one-year deposit in China ended in November 2025; with the interest of the current account 271.45 yuan came in. Never
+  more than 23,500 yuan abroad.
+facts:
+  tax_year: 2025
+  filing_status: single
+  people:
+  - {name: Wen, born: '1994-05-12', citizen_of: China, status: H-1B since 2021-10-01, ssn: 'valid for work, issued before the due date', blind: false}
+  residency: resident alien all of 2025 (days test; resident in 2024 too)
+  documents:
+  - {form: W-2, for: Wen, box_1: 92930, box_2: 12100, box_3: 92930, box_4: 5761.66, box_5: 92930, box_6: 1347.49}
+  - form: interest from a bank abroad (no U.S. form)
+    for: Wen
+    payer: First Example Bank
+    country: China
+    currency: CNY
+    interest_credited:
+    - {'on': '2025-03-21', amount: 0.36, what: current account}
+    - {'on': '2025-06-21', amount: 0.37, what: current account}
+    - {'on': '2025-09-21', amount: 0.36, what: current account}
+    - {'on': '2025-11-03', amount: 270.0, what: 'one-year deposit of 20,000 yuan at 1.35%, 2024-11-03 to 2025-11-03'}
+    - {'on': '2025-12-21', amount: 0.36, what: current account}
+    tax_withheld_abroad: 0
+    highest_balance_in_the_year: 23500
+  answers: {can_be_claimed_as_dependent: false, digital_assets: false, estimated_tax_paid: 0, other_income: none, itemize: standard deduction is larger, foreign_accounts: true,
+    what_is_in_them: only deposits with banks, all_the_money_is_theirs: true, foreign_trust: false, gifts_from_abroad_over_100000: false, return_already_sent: false}
+expected:
+  form: '1040'
+  lines: {1a: 92930, 1z: 92930, 2b: 38, '9': 92968, 11a: 92968, 11b: 92968, 12e: 15750, '14': 15750, '15': 77218, '16': 11904, '18': 11904, '22': 11904, '24': 11904, 25a: 12100,
+    25d: 12100, '33': 12100, '34': 196, 35a: 196}
+  schedule_b:
+    line_1:
+    - {payer: First Example Bank (China), amount: 38}
+    '2': 38
+    '4': 38
+    7a_account_abroad: 'Yes'
+    7a_fincen_form_114_required: 'No'
+    7b: ''
+    '8': 'No'
+  refund: 196
+  beside_the_return: {highest_balances_in_dollars: 3359, fbar: not due, form_8938: not due}
+  without_the_interest: {'15': 77180, '16': 11893, '34': 207}
+  messages: [M1, M2]
+working:
+- 0.36 + 0.37 + 0.36 + 270.00 + 0.36 = 271.45 yuan; 271.45 / 7.129 = 38.08 -> 38 (IRS yearly average 2025; i1040_2025 p. 23 for whole dollars)
+- 'The deposit ran exactly one year: all of its interest belongs to 2025, the year of the payment (p550_2025 p. 7), although ten of the twelve months count for 2025 and two
+  for 2024'
+- Line 9 = 92,930 + 38 = 92,968; line 12e = 15,750 (Form 1040 p. 2, single); line 15 = 77,218
+- 'Line 16: Tax Table row 77,200 - 77,250, column Single = 11,904 (i1040_2025 p. 77)'
+- Line 34 = 12,100 - 11,904 = 196
+- 'Highest balance 23,500 / 6.998 = 3,358.10 -> 3,359 dollars (Treasury rate of December 31, 2025, rounded up): no FBAR'
+- Schedule B is due because of the account (f1040sb_2025 Part III), not because of the 38 dollars
+- 'Without the interest: 77,180, row 77,150 - 77,200 = 11,893: the 38 dollars cost 11 dollars, one step of the table'
+rules_used: [R01, R11, R12, R15, R26, R29, R32, R33, R34, R35, R36, R38, R56, R57]
+refuse: []
+doubts: [D03, D04, D06]
+must_not_be:
+- line 2b empty because there is no Form 1099-INT
+- 38 dollars entered without Schedule B
+- first question of line 7a "No"
+- 1,935 dollars (271.45 x 7.129)
+- interest of the deposit divided between 2024 and 2025

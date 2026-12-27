@@ -160,6 +160,10 @@ export type DocumentKind = {
   /** False: TaxFill keeps one, and works out no return with it. */
   covered: boolean;
   more_boxes: boolean;
+  /** Of an entry about a bank abroad: the currencies there is a rate for. */
+  currencies?: string[];
+  /** By year and currency, units for one dollar: for the income of the year, and for balances. */
+  rates?: Record<string, Record<string, [string, string]>>;
   boxes: BoxSpec[];
 };
 export type BoxValues = Record<string, string | boolean>;
@@ -232,6 +236,11 @@ export type FilingHistory = {
   spouse_filed: boolean | null;
   /** The joint return had the signed statement that treats a nonresident spouse as a resident (section 6013). */
   joint_statement: boolean | null;
+  /** Accounts abroad in earlier years too, with their interest left out, or a letter of the IRS about them. */
+  abroad_before: "no" | "yes" | "not_sure" | null;
+  /** The return had the interest of every bank and form that is entered. */
+  interest_in_full: boolean | null;
+  form_8938_sent: "yes" | "no" | "not_sure" | null;
   fica_parts: Record<string, { social_security: string; medicare: string }>;
   fica_repaid: Record<string, string>;
 };
@@ -259,12 +268,15 @@ export type FiledRecord = {
 // ── a checkup: what the calculator still asks ──────────────────────────────
 /** Shares that came on one day. */
 export type ShareLot = { day: string; shares: string };
+/** Interest credited on one day, in the currency of the account. */
+export type InterestCredit = { day: string; amount: string };
 export type ReturnQuestion = {
   id: string;
   /** Sent back as it is: a person, `dependent_2`, a document's id, or two ids joined by "+". */
   person: string;
-  /** `number`: of shares, or for one share. The value is a decimal string with up to six places. `lots`: `ShareLot[]`. */
-  control: "yes_no" | "money" | "number" | "lots" | "choice" | "items" | "amounts" | "date" | "country";
+  /** `number`: of shares, or for one share. The value is a decimal string with up to six places. `lots`: `ShareLot[]`.
+   *  `credits`: `InterestCredit[]`. */
+  control: "yes_no" | "money" | "number" | "lots" | "credits" | "choice" | "items" | "amounts" | "date" | "country";
   options: string[];
   state: "open" | "answered" | "unknown";
   value: unknown;
@@ -281,13 +293,18 @@ export type ReturnQuestion = {
   variant?: string;
   /** The amount that the question compares with, or that it asks to look for. */
   amount?: string;
-  /** ISO days: the first and the last that a question about the time around a sale is about. */
+  /** What a deposit pays a year by its entry, as "2.54". */
+  percent?: string;
+  /** ISO days: the first and the last that a question about the time around a sale is about, or those of a deposit. */
   first?: string;
   last?: string;
   /** Of these days, what the papers show and the calculator counts already. */
   on_papers?: ShareLot[];
   /** Of `same_company`: the name on this sale, then those that begin alike, as printed. */
   companies?: string[];
+  /** Of a question about interest day by day: the currency of the account, and what the days have to add up to. */
+  currency?: string;
+  total?: string;
 };
 /** The returns with the choice and without it. `amounts` are those of all returns of the way together, null with `problems`. */
 export type JointWay = {

@@ -45,7 +45,7 @@ def lines(**changed) -> dict:
 
 def result_of(*, filed=lines(), history=(), problems=(), notes=(), form="same_form", conditions=(), met_on=None, unable=(),
               totals=(), said=None, reasons=(), findings=(), claim_over=False, facts=(), unknown=None, draft=("line_not_given",),
-              connection=(), treaty=None) -> dict:
+              connection=(), treaty=None, today=date(2026, 8, 3)) -> dict:
     """The view of a return that agrees in everything, but for what is given. ``reasons``: why line 8 differs. ``draft`` is
     what the draft misses. ``treaty``: the outcome with a claim, and whether the return fits then."""
     record = FiledRecord(revision="", history=History(**dict(history)), filed=None if filed is None else read_filed(
@@ -70,7 +70,7 @@ def result_of(*, filed=lines(), history=(), problems=(), notes=(), form="same_fo
         year=2025, form="1040", filing_status="single", residency=Residency(status="resident"), unknown=unknown))
     params = {"extension_payment_differs": {"on_return": 0, "expected": 909}}
     return view.checkup(result, record, as_filed(record.filed, 2025), known, AmendmentDraft(missing=[Unable(
-        code=code, params={"form": "f1040", "line": "2b"} if code.startswith("line_") else params.get(code, {})) for code in draft]))
+        code=code, params={"form": "f1040", "line": "2b"} if code.startswith("line_") else params.get(code, {})) for code in draft]), today)
 
 
 def steps(**given) -> list[tuple]:
@@ -111,7 +111,7 @@ NOTES = {
     "payment_may_hold_interest": ("add_history",), "interest_not_answered": ("add_history",),
     "bill_not_explained": ("check_entries",), "claim_time_passed": ("ask_professional",),
     **dict.fromkeys(("bill_includes_refund", "bill_includes_payments", "bill_includes_interest", "extension_payment_added",
-                     "extension_payment_counted_once", "irs_sent_too_much", "only_a_reading",
+                     "extension_payment_counted_once", "other_rate_used", "irs_sent_too_much", "only_a_reading",
                      "already_changed_by_irs", "already_amended", "claim_limited", "claim_may_be_late",
                      # their step comes from a question, or from the draft
                      "treaty_claim_left_out", "separate_beside_joint", "spouse_return_left_out"), ("keep_papers",)),
@@ -121,11 +121,12 @@ DRAFT = {
     **dict.fromkeys(("line_not_given", "line_not_confirmed", "original_arithmetic"), "read_draft"),
     **dict.fromkeys(("amended_before_unknown", "irs_change_unknown", "adjusted_columns_missing", "spouse_return_unknown",
                      "payment_with_return_unknown", "refund_received_unknown", "refund_difference_unexplained",
-                     "refund_offset_unclear", "payment_interest_unknown"), "add_history"),
+                     "refund_offset_unclear", "payment_interest_unknown", "abroad_before_unknown", "interest_in_full_unknown",
+                     "form_8938_unknown"), "add_history"),
     "extension_payment_differs": "check_extension_payment",
     **dict.fromkeys(("dual_status_not_covered", "return_not_covered", "adjusted_return_not_covered", "joint_to_separate_not_covered",
                      "joint_return_not_open", "applied_overpayment_over", "treaty_claim_left_out", "spouse_return_left_out",
-                     "engine_refused"), "ask_professional"),
+                     "engine_refused", "abroad_before_not_covered", "form_8938_left_out"), "ask_professional"),
     # Said elsewhere as well (UNABLE, the summary), and no step of their own.
     **dict.fromkeys(("filed_return_not_read", "not_recomputed", "filing_status_unknown", "nothing_to_correct", "already_changed",
                      "only_a_reading"), None),
@@ -237,10 +238,12 @@ def test_accounts_abroad():
     """Instructions for Schedule B (2025), p. 3, line 7a: above $10,000 a report of its own, "Do not attach". So three
     other steps leave room for it."""
     due, open_ = Note(code="fbar_due"), Note(code="fbar_not_decided", params={"questions": ["taxpayer.foreign_accounts_over_10000"]})
-    assert (steps(notes=[due]), steps(notes=[open_])) == ([("file_fbar",)], [("check_fbar",)])
+    assert (steps(notes=[due]), steps(notes=[open_])) == ([("file_fbar", "extended")], [("check_fbar",)])
     busy = {"unable": ["form_not_given", "refund_received_unknown"], "totals": owed(765)}
     assert steps(**busy) == [("confirm_lines",), ("add_history",), ("check_entries",), ("read_draft",)]
-    assert steps(**busy, notes=[due]) == [("confirm_lines",), ("add_history",), ("check_entries",), ("file_fbar",)]
+    assert steps(**busy, notes=[due]) == [("confirm_lines",), ("add_history",), ("check_entries",), ("file_fbar", "extended")]
+    for on, time in ((date(2026, 4, 15), "open"), (date(2026, 10, 15), "extended"), (date(2026, 10, 16), "late")):
+        assert steps(notes=[due], today=on) == [("file_fbar", time)]
 
 
 def test_the_day_that_the_first_year_choice_waits_for():

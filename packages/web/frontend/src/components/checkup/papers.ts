@@ -2,8 +2,8 @@ import type { Owner } from "@/lib/api";
 
 /** What tells the sales of one broker apart. Days are ISO; null: not on the paper, or several. */
 export type Sale = { what: string | null; came: string | null; gone: string | null; price: string | null };
-/** A paper as a sentence names it. A document of the list has its boxes, the other pages get `sale`. */
-export type Paper = { id: string; kind: string; payer: string; owner: Owner; sale?: Sale; boxes?: Record<string, string | boolean> };
+/** A paper as a sentence names it. `until`: the last day of a deposit abroad. A document of the list has its boxes, the other pages get `sale`. */
+export type Paper = { id: string; kind: string; payer: string; owner: Owner; sale?: Sale; until?: string | null; boxes?: Record<string, string | boolean> };
 type Part = [keyof Sale, string];
 
 const day = (typed: unknown): string | null => {

@@ -33,8 +33,10 @@ const EXTRA: Record<string, RegExp> = {
   deadline: /\.(passed|unsure|ahead)$|^interest_from\.disaster$/,
   // the sentence of one box of one form, and of a box without a number, as on a pay stub
   // the pay days of a pay stub, behind its note; a form that shows no cost; a day that is not known, and a couple who did not choose
-  note: /^pay_days(\.(passed|none))?$|^joint_return_not_(before\.open|open\.declined)$|^joint_return_can_be_changed_until\.date$|^share_cost\.(paid|pay|on_return|added|and|each|printed|no_cost)$|^share_pay_added\.paystub$|^wash_sale_keep\.no_days$/,
-  problem: /^(document_box_missing|box_not_readable)\.[^.]+\.\w+$|\.(named|current|ytd)$|^first_year_choice_waits\.(open|late|open_late)$|^share_pay_not_on_w2\.paystub$/,
+  note: /^pay_days(\.(passed|none))?$|^joint_return_not_(before\.open|open\.declined)$|^joint_return_can_be_changed_until\.date$|^share_cost\.(paid|pay|on_return|added|and|each|printed|no_cost)$|^share_pay_added\.paystub$|^fbar_accounts\.deposits$|^wash_sale_keep\.no_days$|^foreign_interest_counted\.dollars$|^long_deposit_part\.(last|dollars)$|^deposit_taxed_at_the_end\.short$|^form_8938_under_limits\.by_answer(_provisional)?$|^foreign_bank_tax_not_credited\.no_limit$|^foreign_interest_stays_low\.beside_deposits$|^foreign_interest_in_two_parts\.(none|all)$|^form_8938_due\.(open|at_least)$|^(fbar_not_due|form_8938_under_limits)\.provisional$/,
+  problem: /^(document_box_missing|box_not_readable)\.[^.]+\.\w+$|\.(named|current|ytd)$|^first_year_choice_waits\.(open|late|open_late)$|^share_pay_not_on_w2\.paystub$|^item_not_covered\.interest_or_dividends$|^deposit_money_not_entered\.long_deposit$|^deposit_counted_twice\.(ended|both)$/,
+  unable: /^document_kind_not_compared\.named$/,
+  next: /^file_fbar\.(extended|late)$/,
   diff: /^(share_cost_as_printed\.added|other|follows\.(unchecked|too)|age_or_blindness\.hint|child_credit_used|(state_tax_limit_reduced|itemized_over_state_tax_limit)\.half|seems)$/,
 };
 
@@ -209,6 +211,9 @@ test("a question names only what the page knows", () => {
     taxed_as_pay: ["document", "from_year", "limit"],
     same_company: ["document", "company", "others"],
     ...Object.fromEntries(["replacement_shares", "split_in_the_year", "split_day", "taken_last_year"].map((id) => [id, ["document", "first", "last"]])),
+    ...Object.fromEntries(["interest_credits", "deposit_ended_early", "deposit_earlier_years", "deposit_money_after", "deposit_in_balance", "deposit_interest_in_account"].map((id) => [id, ["document"]])),
+    foreign_interest_checked: ["document", "first", "last", "percent"],
+    foreign_accounts_over_day_limit: ["limit"],
     loan_in_own_name: ["document"],
     student_arrival_in_time: ["from_year"],
     same_job: ["document", "other"],
@@ -224,6 +229,7 @@ test("a question names only what the page knows", () => {
 
 test("on a joint return the words name the spouse", () => {
   const joint = ["other_items", "itemized_amounts", "estimated_tax_paid", "overpayment_applied", "extension_paid", "foreign_account_income",
+    "foreign_account_products", "foreign_accounts_all_entered", "foreign_interest_left_out",
     "foreign_accounts_over_10000", "foreign_trust", "capital_loss_carryover_short", "capital_loss_carryover_long"];
   const couple = ["foreign_accounts", "itemizable_items", "estimated_payments", "extension", "prior_year_overpayment_applied"];
   for (const key of [...joint.map((id) => `q.${id}.prompt.joint`), ...couple.map((id) => `q.${id}.prompt.couple`)]) {

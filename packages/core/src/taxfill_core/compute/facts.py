@@ -20,6 +20,8 @@ from taxfill_core.compute.questions import ABOUT_DOCUMENTS, ABOUT_PAIRS, RETIRED
 from taxfill_core.compute.resident_treaty import treaty_state
 from taxfill_core.compute.years import ESTIMATE_YEARS, RETURN_YEARS
 from taxfill_core.extract import DOC_SPECS
+from taxfill_core.foreign_papers import DEPOSIT, INTEREST
+from taxfill_core.foreign_papers import KINDS as ABROAD
 from taxfill_core.entered_documents import EnteredDocumentError, list_documents
 # Private in core: which free-text rows record an answer.
 from taxfill_core.intake import _mentions_1095a, _mentions_dependent_care, _mentions_foreign_account
@@ -45,6 +47,7 @@ _IRA_HSA = ("traditional_ira", "roth_ira", "hsa")
 # Where a box, or a ticked item, usually brings an amount on Form 1040 or a schedule. _NONRESIDENT_TOO: the lines of these
 # that a nonresident's interest, dividends and sales do not reach, so they have the same use on Form 1040-NR.
 _USUALLY_ON = {
+    (INTEREST, "interest"): ("2b",), (DEPOSIT, "interest_at_end"): ("2b",),
     ("1099-INT", "1"): ("2b",), ("1099-INT", "3"): ("2b",), ("1099-INT", "6"): ("20", "sched_3.1"),
     ("1099-DIV", "1a"): ("3b",), ("1099-DIV", "1b"): ("3a",), ("1099-DIV", "2a"): ("7a",), ("1099-DIV", "7"): ("20", "sched_3.1"),
     ("1099-B", "1d"): ("7a",), ("1099-NEC", "1"): ("8", "23"), ("1099-G", "1"): ("8", "sched_1.7"),
@@ -109,6 +112,8 @@ def facts_of(
     notes = [Note(code="year_not_over_yet", params={"until": f"{year}-12-31"})] if running else []
     files = {f"documents/entered/{d.id}.json" for d in documents}
     answers, unknown = _answers(profile, interview, year, problems, {d.id for d in documents})
+    if any(d.kind in ABROAD for d in documents):  # an entry about a bank abroad says yes by itself
+        answers["taxpayer.foreign_accounts"], unknown = True, [k for k in unknown if k != "taxpayer.foreign_accounts"]
     if running and "taxpayer.extension" not in answers:  # nobody can ask for more time to file yet
         answers["taxpayer.extension"], unknown = "none", [k for k in unknown if k != "taxpayer.extension"]
     if year in ESTIMATE_YEARS:

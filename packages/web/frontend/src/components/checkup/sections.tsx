@@ -12,7 +12,7 @@ import { AllLines, keyOf } from "./difference";
 import { asideNotes, claimQuestion, claimWaits, differing, eitherWay, headline, interestOf, notesBeside, openNow, payBy, pending } from "./headline";
 import { Amounts, Disclosure, GoLink, LaterDays, Leaves, LINK, SaidList, Section, Steps, Trio } from "./parts";
 import type { CheckupView, FicaFinding, ReturnTotals } from "./types";
-import { type GoTo, isUnchecked, numbered, openLines, unableList, type Words } from "./words";
+import { type GoTo, isUnchecked, numbered, openLines, placeOf, unableList, type Words } from "./words";
 
 type Props = { words: Words; view: CheckupView };
 export const FICA = "checkup-fica";
@@ -241,6 +241,11 @@ const OWN_WORDS: Record<string, (words: Words, view: CheckupView, step: Note) =>
     ];
     return said.length > 0 ? words.sentences(said) : undefined;
   },
+  /** The question about the interest by name, and the rest only where more is open. */
+  add_history: (words, view, step) =>
+    view.other_rate === "asked"
+      ? words.sentences([words.t("results.next.interest"), ...(view.unable.some(({ code }) => placeOf(code) === "history") ? [words.say("next", step)] : [])])
+      : undefined,
   check_scholarship: (words, view, { params }) => (view.filed?.form === "1040" ? words.fill("results.next.scholarship_resident", params) : undefined),
   pay_balance: (words, view, { params }) => {
     const { totals, with_treaty: claim } = view;
@@ -328,7 +333,9 @@ export function Next({ words, view, reveal }: Props & { reveal: (id: string) => 
 
 /** What a note says has to go with the return, by the form's key. An account abroad belongs in Part III of Schedule B. */
 const GOES_WITH: Record<string, string> = {
-  form_8843_goes_with_it: "f8843", schedule_oi_open: "sched_oi", fbar_due: "sched_b", fbar_not_decided: "sched_b", form_8938_not_checked: "sched_b",
+  form_8843_goes_with_it: "f8843", schedule_oi_open: "sched_oi", fbar_due: "sched_b", fbar_not_decided: "sched_b", form_8938_not_checked: "sched_b", fbar_not_due: "sched_b", form_8938_due: "sched_b",
+  form_8938_under_limits: "sched_b", form_8938_year_end_missing: "sched_b",
+  foreign_accounts_not_entered: "sched_b",
 };
 /** The notes about the new figures, without those that stand under what could not be checked. */
 export const notesOf = (view: CheckupView) =>

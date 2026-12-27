@@ -1,0 +1,64 @@
+id: fb09_foreign_tax_on_form_1099_div_as_well
+scope: foreign_bank_interest
+story: 'Priya owns an international fund with a broker in the United States: Form 1099-DIV shows 38 dollars of foreign tax. Her NRE account in India paid 14,200 rupees, without
+  any tax. Because of it the 38 dollars can no longer be credited the easy way.'
+facts:
+  tax_year: 2025
+  filing_status: single
+  people:
+  - {name: Priya, born: '1991-01-25', citizen_of: India, status: H-1B since 2021, ssn: 'valid for work, issued before the due date', blind: false}
+  residency: resident alien all of 2025
+  documents:
+  - {form: W-2, for: Priya, box_1: 84000, box_2: 10300, box_3: 84000, box_4: 5208.0, box_5: 84000, box_6: 1218.0}
+  - {form: 1099-DIV, for: Priya, box_1a: 620, box_1b: 450, box_7: 38}
+  - form: interest from a bank abroad (no U.S. form)
+    for: Priya
+    payer: Example Bank of the North
+    country: India
+    currency: INR
+    interest_credited:
+    - {'on': '2025-12-31', amount: 14200, what: 'NRE savings account, sum of the four quarters'}
+    tax_withheld_abroad: 0
+    highest_balance_in_the_year: 480000
+  answers: {can_be_claimed_as_dependent: false, digital_assets: false, estimated_tax_paid: 0, other_income: none, itemize: standard deduction is larger, foreign_accounts: true,
+    what_is_in_them: only deposits with banks, all_the_money_is_theirs: true, foreign_trust: false, gifts_from_abroad_over_100000: false, held_shares_at_least_16_days: true,
+    wants_foreign_tax_credit_without_form_1116: true, all_foreign_income_is_interest_and_dividends_on_payee_statements: false, insists_on_the_credit: false, return_already_sent: false}
+expected:
+  form: '1040'
+  lines: {1a: 84000, 1z: 84000, 2b: 163, 3a: 450, 3b: 620, '9': 84783, 11a: 84783, 11b: 84783, 12e: 15750, '14': 15750, '15': 69033, '16': 10069, '18': 10069, '20': 0, '22': 10069,
+    '24': 10069, 25a: 10300, 25d: 10300, '33': 10300, '34': 231, 35a: 231}
+  qualified_dividends_and_capital_gain_tax_worksheet: {'1': 69033, '2': 450, '3': 0, '4': 450, '5': 68583, '6': 48350, '7': 48350, '8': 48350, '9': 0, '10': 450, '11': 0, '12': 450,
+    '13': 533400, '14': 69033, '15': 68583, '16': 450, '17': 450, '18': 67.5, '19': 450, '20': 0, '21': 0, '22': 10001, '23': 10068.5, '24': 10100, '25': 10068.5}
+  schedule_b:
+    line_1:
+    - {payer: Example Bank of the North (India), amount: 163}
+    '2': 163
+    '4': 163
+    7a_account_abroad: 'Yes'
+    7a_fincen_form_114_required: 'No'
+    7b: ''
+    '8': 'No'
+  schedule_3: 'not attached: no credit without Form 1116'
+  refund: 231
+  foreign_tax_not_used: {form_1099_div_box_7: 38}
+  beside_the_return: {highest_balances_in_dollars: 5342, fbar: not due, form_8938: not due}
+  messages: [M1, M2, M5]
+working:
+- 14,200 rupees / 87.133 = 162.97 -> 163; line 9 = 84,000 + 163 + 620 = 84,783; line 15 = 69,033
+- 'Worksheet for qualified dividends (i1040_2025 p. 38): 450 x 15% = 67.50; tax on 68,583: row 68,550 - 68,600 = 10,001; together 10,068.50 -> 10,069; tax on 69,033 without
+  the worksheet: 10,100 (all Tax Table p. 76)'
+- 'The credit without Form 1116 needs all foreign income on payee statements (irc_904 (j)(2)(A), (3)(A)(ii); i1040_2025 p. 115, condition 1). The interest from India is on
+  none: the 38 dollars are left out and named'
+- With Form 1116 the 38 dollars can still be claimed, for ten years (irc_6511 (d)(3)(A))
+- 'Highest balance 480,000 / 89.854 = 5,341.999 -> 5,342 dollars: no FBAR'
+- Dividends 620 and interest 163 are each not over 1,500; Schedule B is due only because of the account; Part II stays empty or lists the fund
+rules_used: [R01, R11, R14, R26, R32, R33, R38, R41, R43, R45, R56]
+refuse: []
+stops_if:
+- 'the person insists on the credit: Form 1116 (R42)'
+doubts: [D04]
+must_not_be:
+- line 20 = 38 as before the account was known
+- refund 269
+- the interest left out in order to keep the credit
+- the whole return refused because of 38 dollars

@@ -3,6 +3,7 @@ export const results = {
   "results.go": "Go to “{place}”",
   "results.go.lines": "The lines of the return you filed",
   "results.more": "{list}, and {count} more",
+  "results.paper.deposit": "{kind} from {payer}, until {day}",
   "results.paper": "{kind} from {payer}",
   "results.paper.sale": "{kind} from {payer} ({sale})",
   "results.paper.sale_alone": "{kind} ({sale})",
@@ -164,6 +165,7 @@ export const results = {
   "results.next.fill": "Fill in from your copy: {lines}.",
   "results.next.confirm": "Compare with your copy and confirm: {lines}.",
   "results.next.add_forms": "Add {forms} if it was part of your return.",
+  "results.next.interest": "Answer one question about the interest: did your return have that of every bank and every US form? The answer tells whether line 2b differs only by the exchange rate, or needs a change.",
   "results.next.answer_irs":
     "Answer the letter from the IRS by the day it names, or call the number on it. It asks for {bill}, and by these figures you do not owe that.",
   "results.next.treaty_used":
@@ -370,6 +372,10 @@ export const results = {
     "Your return uses the broker’s cost of {printed} for shares from your employer. With the part that was taxed as pay and a loss of {added} from another sale (wash sale), the cost is {cost}: {documents}.",
   "head.wash_sale_not_on_return":
     "Of the losses on shares, {amount} does not count now because of wash sales. Your return seems to have {printed} of it: {documents}.",
+  "head.other_interest_left_out": "Your return leaves out {amount} of interest from a US form: {documents}.",
+  "head.foreign_interest_left_out": "Your return leaves out {amount} of interest from a bank abroad: {documents}.",
+  "head.interest_open": "Interest on line 2b: {was} on your return, {now} worked out again. That can come from another exchange rate alone, or from interest that is missing or was copied wrongly. One more answer is needed to tell.",
+  "head.interest_left_out": "Your return leaves out {amount} of interest: {abroad} from abroad, and {us} that is on US forms.",
   "head.share_pay_not_on_return": "Your return leaves out {amount} of pay in shares that is on no W-2: {documents}.",
   "head.treaty_amount_differs":
     "The amount untaxed because of the treaty is {expected} by your answers. Your return has another.",

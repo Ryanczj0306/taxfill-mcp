@@ -54,7 +54,7 @@ from typing import Any
 from pydantic import BaseModel, ConfigDict
 
 from taxfill_core import calc
-from taxfill_core.compute import common, credits, deductions, employer_stock, household, shared, w2
+from taxfill_core.compute import common, credits, deductions, employer_stock, foreign_interest, household, shared, w2
 from taxfill_core.compute.engine import ANY_BOX, YEARS, Check, block, law, money, source
 from taxfill_core.compute.lines import printed
 from taxfill_core.compute.models import ComputedReturn, FactDocument, Note, Outcome, Problem, Ref, ReturnFacts
@@ -88,6 +88,7 @@ _SLIP = frozenset({"1", "2", "3a", "3b", "4a", "7a", "10", "13b"})
 WAGE_DOCUMENTS: dict[str, frozenset[str] | None] = {
     "W-2": w2.BOXES | {"7", "14b"}, "1042-S": _SLIP, "1098-E": frozenset({"lender_name", "1"}), "1095-B": ANY_BOX, "1095-C": ANY_BOX,
     "paystub": ANY_BOX, "1098-T": ANY_BOX, **shared.INFORMING, "1099-G": frozenset({"payer_name", "2"}),
+    **dict.fromkeys(foreign_interest.DOCUMENTS, ANY_BOX),  # not taxed here
 }
 # What a nonresident, for all of the year or a part, tells about school in vain.
 SCHOOL_FORM, SCHOOL_COSTS = "1098-T", "education_costs"
@@ -140,7 +141,7 @@ ANSWERS = frozenset({
     "treaty_exemption", *(q.id for q in QUESTIONS), "student_arrival_in_time", "ssn_valid_for_work", "main_home_in_us", "eic_child_of_another", "eic_other_has_to_file",
     "eic_disallowed_before", "citizen_or_work_authorized", "citizen_or_qualified_alien", *_OF_THE_CHOICE, *SCHOOL_ANSWERS,
     "qualified_overtime", "qualified_tips", "itemized_refund_year", "foreign_pay_for_us_work", "loan_in_own_name",
-    "sold_employer_stock", "incentive_shares_kept", *SHARE_ANSWERS,
+    "sold_employer_stock", "incentive_shares_kept", *SHARE_ANSWERS, *foreign_interest.ANSWERS,
 })
 
 
@@ -573,7 +574,7 @@ def check(c: Check, *, investments: bool) -> None:
     if shared.born_65(facts.year, born):
         c.refuse("age_65_not_covered")  # Schedule 1-A Part V, line 13c
     for d in facts.documents:
-        if d.owner != ME:
+        if d.owner != ME and d.kind not in foreign_interest.DOCUMENTS:
             c.refuse("document_owner_not_covered", document_id=d.id, owner=d.owner)
     if facts.residency.country is None:
         c.need("citizenship")
@@ -588,7 +589,7 @@ def check(c: Check, *, investments: bool) -> None:
         paid = _says(facts, "any_w2") or _says(facts, "any_job") or {"tip_income", "overtime_pay"} & {*(_says(facts, "other_items") or ())}
         if paid or not investments and not _of(facts, "1042-S"):  # else the refusal of its income code says why
             shared.ask_for_w2(c, job=True)
-    shared.check_documents(c, unused=(SCHOOL_FORM,))
+    shared.check_documents(c, unused=(SCHOOL_FORM, *foreign_interest.DOCUMENTS))
     shared.check_paystubs(c)
     w2.check_w2s(c, documents, born, w2.OVERTIME, frozenset({"TT", "TP"}))  # overtime and tips, for Schedule 1-A
     if c.need("marketplace_insurance"):
@@ -1356,6 +1357,7 @@ def _more_notes(facts: ReturnFacts, notes: list[Note]) -> None:
         add("foreign_tax_credit_not_for_nonresident")
     if "foreign_income" in (_says(facts, "other_items") or ()):
         add("foreign_income_not_taxed_here")
+    notes += foreign_interest.nonresident_notes(facts)
     choice = (facts.residency.result or {}).get("first_year_choice") or {}
     if choice.get("available") and _says(facts, "first_year_choice") is None:
         add("first_year_choice_available")

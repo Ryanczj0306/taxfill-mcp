@@ -26,6 +26,7 @@ from taxfill_core.checkup import (
     ReturnTotals,
     Totals,
     Unable,
+    interest_abroad_in_doubt,
 )
 from taxfill_core.compute.codes import REFUSED_FOR
 from taxfill_core.compute.engine import money as box_money
@@ -40,7 +41,9 @@ from taxfill_core.form_1040x import Form1040XResult
 from taxfill_core.form_1040x_nr import AmendNRResult
 from taxfill_core.knowledge import Citation
 from taxfill_core.line_boxes import federal_pack
-from taxfill_core.packet import ON_PAPER, shares_alone, spouse_died_in
+from taxfill_core.filing_steps import fbar_time
+from taxfill_core.foreign_papers import DEPOSIT
+from taxfill_core.packet import ON_PAPER, reason_given, spouse_died_in
 from taxfill_core.read_return import BLOCKING_CODES, COUNT_LINES, KEY_LINES, MAIN_FORMS, FiledReturn
 from taxfill_core.return_answers import FILING_STATUS, ReturnQuestion, ReturnQuestions
 from taxfill_core.schemas.profile import Profile
@@ -74,7 +77,7 @@ NEXT_CODES: dict[str, tuple[str, ...]] = {
     "ask_employer": (),             # Social Security and Medicare tax: held back without need, or not held back at all
     "fica_claim": (),               # the same amount from the IRS, once the employer was asked
     "ask_professional": (),         # what TaxFill does not work out for this person
-    "file_fbar": (),                # accounts abroad above $10,000: a duty of its own, so nothing pushes it off the list
+    "file_fbar": ("time",),         # accounts abroad above $10,000: a duty of its own, so nothing pushes it off the list
     "check_fbar": (),               # the same while nobody has said how much they held
     "keep_papers": (),              # nothing to do: always alone
 }
@@ -105,7 +108,8 @@ assert set(READER_ERRORS) == BLOCKING_CODES - TYPED_REASONS
 _MONEY = frozenset({
     "expected", "amount", "limit", "paid", "refund", "short_term", "long_term", "owed", "before", "after", "old", "full", "income",
     "exemption", "threshold", "over", "cut", "lowest", "standard", "itemized", "each", "on_return", "child_amount", "other_amount", "used",
-    "bill", "state_tax", "wages", "state_wages", "added", "adjusted", "cost", "pay", "price", "printed", "room", "value", "worked"})
+    "bill", "state_tax", "wages", "state_wages", "added", "adjusted", "cost", "pay", "price", "printed", "room", "value", "worked",
+    "dollars", "taken_off", "at_most", "total", "highest", "year_end", "limit_year_end", "limit_any_day", "interest", "listed"})
 
 
 _OF_THE_LIST = frozenset({"birth_date", "has_ssn", "us_status", "relationship"})  # what the list of dependents asks itself
@@ -121,7 +125,8 @@ def _day(day: date | None) -> str | None:
 
 
 def _params(params: Mapping[str, Any]) -> dict[str, Any]:
-    return {k: money(v) if k in _MONEY and isinstance(v, (int, Decimal)) else v for k, v in params.items()}
+    out = {k: money(v) if k in _MONEY and isinstance(v, (int, Decimal)) else v for k, v in params.items()}
+    return {**out, "country": code_of(out["country"]) or out["country"]} if isinstance(out.get("country"), str) else out
 
 
 def _said(found: Note | Problem | Reason | Unable | Any) -> dict[str, Any]:
@@ -134,7 +139,8 @@ def document_name(d: FactDocument) -> dict[str, Any]:
         "what": " ".join(str(d.boxes.get("1a") or "").split()) or None,
         **{name: day if (day := read_day(d.boxes.get(box))) and day[0].isdigit() else None for name, box in (("came", "1b"), ("gone", "1c"))},
         "price": money(box_money(d, "1d"))}
-    return {"id": d.id, "kind": d.kind, "payer": d.payer, "owner": d.owner, **({"sale": sale} if sale else {})}
+    return {"id": d.id, "kind": d.kind, "payer": d.payer, "owner": d.owner, **({"sale": sale} if sale else {}),
+            **({"until": read_day(d.boxes.get("last_day"))} if d.kind == DEPOSIT else {})}
 
 
 def problem(found: Problem) -> dict[str, Any]:
@@ -320,7 +326,7 @@ def _computed(done: ComputedReturn | None) -> dict[str, Any] | None:
         "outcome": {"kind": done.outcome.kind, "amount": money(done.outcome.amount)},
         "forms": {form: [{"line": name, "amount": money(line.amount), "source": _source(line.source)}
                          for name, line in lines.items()] for form, lines in done.forms.items()},
-        "notes": [_said(n) for n in done.notes if n.code not in ON_PAPER]}  # which the forms have
+        "notes": [_said(n) for n in done.notes if n.code not in ON_PAPER or n.code == "form_8938_due"]}  # the forms have the others
 
 
 def _diff(d: LineDiff) -> dict[str, Any]:
@@ -429,10 +435,12 @@ _INTEREST_OPEN = frozenset({"payment_may_hold_interest", "interest_not_answered"
 _DRAFT_LINES = frozenset({"line_not_given", "line_not_confirmed", "original_arithmetic"})
 _DRAFT_HISTORY = frozenset({
     "amended_before_unknown", "irs_change_unknown", "adjusted_columns_missing", "spouse_return_unknown", "payment_with_return_unknown",
-    "refund_received_unknown", "refund_difference_unexplained", "refund_offset_unclear", "payment_interest_unknown"})
+    "refund_received_unknown", "refund_difference_unexplained", "refund_offset_unclear", "payment_interest_unknown",
+    "abroad_before_unknown", "interest_in_full_unknown", "form_8938_unknown"})
 _NO_DRAFT = frozenset({
     "return_not_covered", "dual_status_not_covered", "adjusted_return_not_covered", "joint_to_separate_not_covered",
-    "joint_return_not_open", "applied_overpayment_over", "spouse_return_left_out", "engine_refused"})
+    "joint_return_not_open", "applied_overpayment_over", "spouse_return_left_out", "engine_refused",
+    "abroad_before_not_covered", "form_8938_left_out"})
 assert _LINES_OPEN | _LINES_BESIDE | _HISTORY_OPEN <= UNABLE_CODES and _INTEREST_OPEN <= TOTAL_NOTES
 assert _DRAFT_LINES | _DRAFT_HISTORY | _NO_DRAFT <= AMENDMENT_CODES
 
@@ -455,7 +463,7 @@ def _treaty_open(result: Checkup) -> list[str]:
 
 
 def _next(result: Checkup, record: FiledRecord, facts: CheckupFacts, draft: AmendmentDraft, summary: str,
-          lines_wait: bool) -> list[dict[str, Any]]:
+          lines_wait: bool, today: date | None = None) -> list[dict[str, Any]]:
     """What the person can do now: the first few of ``NEXT_CODES``. What an open question or line would still change is not
     offered yet, but for a payment while a treaty claim is open: something may be due either way. A schedule that was not
     entered shows where a difference starts and changes no amount, so it holds nothing back. ``draft`` says whether there can
@@ -520,7 +528,7 @@ def _next(result: Checkup, record: FiledRecord, facts: CheckupFacts, draft: Amen
                              or wrong and settled and bool(
                                  blocked.keys() & _NO_DRAFT or "treaty_claim_left_out" in blocked and not treaty)
                              or too_late or "first_year_choice_late" in unable),
-        "file_fbar": "fbar_due" in of_computed,
+        "file_fbar": "fbar_due" in of_computed and {"time": fbar_time(result.year, today or date.today())},
         "check_fbar": "fbar_not_decided" in of_computed,
     }
     out = [{"code": code, "params": _params(found if isinstance(found, dict) else {})}
@@ -532,7 +540,8 @@ def _next(result: Checkup, record: FiledRecord, facts: CheckupFacts, draft: Amen
     return rest[:MOST_STEPS - len(apart)] + apart or [{"code": alone, "params": {}}]
 
 
-def checkup(result: Checkup, record: FiledRecord, given: FiledReturn, facts: CheckupFacts, draft: AmendmentDraft) -> dict[str, Any]:
+def checkup(result: Checkup, record: FiledRecord, given: FiledReturn, facts: CheckupFacts, draft: AmendmentDraft,
+            today: date | None = None) -> dict[str, Any]:
     """``CheckupView``. ``given`` is what was compared: the return in ``record`` without the lines nobody confirmed."""
     if result.residency is None and (result.computed or result.line_diffs or result.totals.recomputed):
         raise RuntimeError("figures without a settled residency")  # ADR-0003; the engine gives none
@@ -546,7 +555,7 @@ def checkup(result: Checkup, record: FiledRecord, given: FiledReturn, facts: Che
     return {
         "year": result.year,
         "summary": {"income_tax": summary, "fica": _fica_summary(result)},
-        "next": _next(result, record, facts, draft, summary, bool(waiting or unread)),
+        "next": _next(result, record, facts, draft, summary, bool(waiting or unread), today),
         "checked": checked,
         "filed": None if saved is None else {"form": saved.form, "filing_status": saved.filing_status},
         "to_confirm": [{"form": f, "line": n} for f, n in waiting],
@@ -571,6 +580,8 @@ def checkup(result: Checkup, record: FiledRecord, given: FiledReturn, facts: Che
         "totals": _totals(result.totals),
         "with_treaty": _with_treaty(result),
         "line_diffs": diffs,
+        "interest_abroad_in_doubt": interest_abroad_in_doubt(result),
+        "other_rate": result.other_rate,
         "not_compared": [{"form": n.form, "line": n.line, "code": n.code} for n in result.not_compared],
         "arithmetic": [{"form": a.form, "line": a.line, "as_filed": money(a.as_filed), "expected": money(a.expected),
                         "relation": a.relation, "confirm": a.confirm} for a in result.arithmetic],
@@ -676,7 +687,7 @@ def amendment(draft: AmendmentDraft, checked: Checkup, saved: SavedReturn | None
     alone = not joint or spouse_died_in(profile, checked.year) is not None
     return {"op": draft.op, "form": draft.form, "signers": ["taxpayer"] if alone else ["taxpayer", "spouse"], "switch": draft.switch, "filed_status": draft.filed_status,
             "expected_status": draft.expected_status, "further": draft.further,
-            "explained": result is not None and shares_alone(draft), "missing": [_said(m) for m in draft.missing],
+            "explained": result is not None and reason_given(draft), "missing": [_said(m) for m in draft.missing],
             "open_lines": _open_lines(draft, saved), "blank_fits": draft.blank_fits, "direction": totals.direction,
             "notes": [_said(n) for n in totals.notes if n.code in _DRAFT_NOTES], "totals": _totals(totals),
             "open": [{"code": code, "params": {}} for code in _DRAFT_OPEN if code in checked.form_check.conditions] + (

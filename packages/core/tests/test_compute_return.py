@@ -317,7 +317,9 @@ def test_every_reason_at_once_and_no_figure(only_resident_w2):
 def test_every_question_it_rests_on_is_asked_when_it_is_open(question):
     assert asked(facts(("68000", "6800"), **{question: None})) == {question}
     given = facts(("68000", "6800"), **{question: None}, unknown=[question])
-    if question == "foreign_accounts":  # no tax depends on it: the report abroad stays open, and not the figures
+    if question == "foreign_accounts":  # tax depends on what they paid. Without income, only the report stays open
+        assert asked(given) == {"foreign_account_income"}
+        given.answers["taxpayer.foreign_account_income"] = False
         done = compute_return(given)
         assert done.outcome.amount == 385
         assert noted(done) == [("fbar_not_decided", {"questions": ["taxpayer.foreign_accounts"]}), MAIN_HOME]

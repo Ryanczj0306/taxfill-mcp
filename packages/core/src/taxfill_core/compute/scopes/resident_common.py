@@ -1,6 +1,6 @@
 """``resident_common``: a U.S. resident all year, any filing status, with wages, interest, dividends and simple stock sales.
 
-Beside what ``resident_w2`` works: a spouse, dependents, Schedule B, Form 8949 and Schedule D with a loss carried in,
+Beside what ``resident_w2`` works: a spouse, dependents, interest from banks abroad, Schedule B, Form 8949 and Schedule D with a loss carried in,
 qualified dividends and long-term gains at their own rates, student loan interest, Schedule A when it is larger, gifts of
 money without it (from 2026 on), Schedule 1-A, foreign tax that needs no Form 1116, the child tax credit and Schedule 8812,
 Form 2441, Form 8863, the earned income credit with children, Form 8960, and the pay a treaty exempts for someone who came
@@ -15,7 +15,7 @@ from __future__ import annotations
 from decimal import Decimal
 from typing import Any
 
-from taxfill_core.compute import credits, deductions, household, investments, joint_choice, resident_treaty, shared, w2
+from taxfill_core.compute import credits, deductions, foreign_interest, household, investments, joint_choice, resident_treaty, shared, w2
 from taxfill_core.compute.common import ANSWERS, QUESTIONS, SEPARATE, Work
 from taxfill_core.compute.questions import SHARE_ANSWERS
 from taxfill_core.compute.shared import boxes
@@ -31,7 +31,7 @@ _BOX = {status: box for box, status in STATUS_OF_BOX.items()}
 # Items of the checklist that are worked here. The dollars come from a document or a question of their own.
 _ITEMS = frozenset({"overtime_pay", "tip_income", "car_loan_interest", "student_loan_interest", "education_costs",
                     "capital_loss_carryover", "foreign_tax_paid"})
-_INCOME = ("W-2", "1099-INT", "1099-DIV", "1099-B")
+_INCOME = ("W-2", "1099-INT", "1099-DIV", "1099-B", *foreign_interest.DOCUMENTS)
 
 
 def _matches(facts: ReturnFacts) -> list[Problem]:
@@ -237,8 +237,9 @@ SCOPE = Scope(
     id="resident_common", order=20, matches=_matches, check=_check, compute=_compute,
     documents={
         "W-2": w2.BOXES | {"7", "10", "14b"}, "1095-B": ANY_BOX, "1095-C": ANY_BOX, "paystub": ANY_BOX, **investments.DOCUMENTS,
+        **foreign_interest.DOCUMENTS,
         **shared.INFORMING, "1099-G": frozenset({"payer_name", "2"}), "1098-E": frozenset({"lender_name", "1"}), "1098-T": frozenset({"filer_name", "1", "5", "7"}),
     },
-    answers=base.SCOPE.answers | ANSWERS | {"child_care", "sold_employer_stock", "incentive_shares_kept", *SHARE_ANSWERS, "loan_in_own_name"} | joint_choice.ANSWERS,
-    questions=(*QUESTIONS, *joint_choice.QUESTIONS),
+    answers=base.SCOPE.answers | ANSWERS | {"child_care", "sold_employer_stock", "incentive_shares_kept", *SHARE_ANSWERS, "loan_in_own_name"} | joint_choice.ANSWERS | foreign_interest.ANSWERS,
+    questions=(*QUESTIONS, *joint_choice.QUESTIONS, *foreign_interest.QUESTIONS),
 )

@@ -107,8 +107,8 @@ export function Sources({ citations }: { citations: Citation[] | null | undefine
 export function BulletList({ items }: { items: string[] }) {
   return (
     <ul className="space-y-2">
-      {items.map((item) => (
-        <li key={item} className="flex gap-3">
+      {items.map((item, i) => (
+        <li key={`${i} ${item}`} className="flex gap-3">
           <span aria-hidden="true" className="mt-[0.7em] size-1.5 shrink-0 rounded-full bg-accent" />
           <span>{item}</span>
         </li>

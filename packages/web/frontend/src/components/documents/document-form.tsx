@@ -1,16 +1,18 @@
 import { CircleAlert } from "lucide-react";
 import { useRef, useState, type ComponentProps, type FormEvent } from "react";
 import { ErrorNote, useAfterDraw } from "@/components/common";
-import { Checkbox, Choices, DateInput, Field, Input, MoneyInput, More, Problem } from "@/components/fields";
+import { Checkbox, Choices, CountrySelect, DateInput, Field, Input, MoneyInput, More, Problem, Select } from "@/components/fields";
 import { SaveBar } from "@/components/save-bar";
 import { keyOr, useI18n } from "@/i18n";
 import { printedName } from "@/i18n/zh/printed";
 import { ApiError, type BoxSpec, type DocumentInput, type DocumentKind, type Note, type Owner, type TaxDocument } from "@/lib/api";
-import { readDay } from "@/lib/days";
+import { percentAYear, readDay } from "@/lib/days";
 import type { FormDraft } from "@/lib/document-drafts";
+import { formatCount, formatMoney } from "@/lib/format";
 import { printMoney, readMoney } from "@/lib/money";
-import { boxNumber, isCodeAmount, isDayBox, layout, payerBox, splitCodeAmount, splitLabel } from "@/lib/paper";
-import { noteText } from "@/lib/text";
+import { boxNumber, isAbroad, isCodeAmount, isDayBox, layout, payerBox, splitCodeAmount, splitLabel } from "@/lib/paper";
+import { COUNTRIES, countryName, IN_THE_US } from "@/lib/places";
+import { noteText, sentences } from "@/lib/text";
 import { cn } from "@/lib/utils";
 
 export function draftFrom(kind: DocumentKind, document?: TaxDocument, married = false): FormDraft {
@@ -91,14 +93,14 @@ export const isChanged = (kind: DocumentKind, a: FormDraft, b: FormDraft) => dif
 
 /** What the other version of a document has where it differs from the form. */
 export function OtherVersion({ kind, draft, other }: { kind: DocumentKind; draft: FormDraft; other: FormDraft }) {
-  const { t, language } = useI18n();
+  const { t, language, locale } = useI18n();
   const rows = differences(kind, draft, other).map((key) => {
     const box = kind.boxes.find((b) => b.key === key);
     const value = key === "owner" ? other.owner && t(`doc.owner.${other.owner}`) : key === "payer" ? other.payer : other.boxes[key];
     return {
       key,
       name: box ? `${boxPlace(t, box)} ${boxName(box, language).main}`.trim() : t(key === "owner" ? "doc.owner" : payerLabel(kind.kind)),
-      value: typeof value === "boolean" || box?.type === "checkbox" ? t(value ? "yes" : "no") : value || t("doc.not_entered"),
+      value: typeof value === "boolean" || box?.type === "checkbox" ? t(value ? "yes" : "no") : (box?.key === "country" && value ? countryName(locale, value) : value) || t("doc.not_entered"),
     };
   });
   if (rows.length === 0) return null;
@@ -121,6 +123,7 @@ export function DocumentForm({
   kind,
   document,
   married,
+  year,
   draft,
   onDraft,
   unsaved,
@@ -130,6 +133,7 @@ export function DocumentForm({
   kind: DocumentKind;
   document?: TaxDocument;
   married: boolean;
+  year?: number;
   draft: FormDraft;
   onDraft: (draft: FormDraft) => void;
   /** Something here differs from what is saved. */
@@ -254,7 +258,7 @@ export function DocumentForm({
         <div className="border-b border-field p-4">
           <Field
             label={t(payerLabel(kind.kind))}
-            hint={t("doc.payer_hint")}
+            hint={t(keyOr(`doc.payer_hint.${kind.kind}`, "doc.payer_hint"))}
             problem={payerProblem && noteText(t, payerProblem, locale)}
           >
             {(ids) => (
@@ -281,6 +285,10 @@ export function DocumentForm({
               <Box
                 key={box.key}
                 kind={kind.kind}
+                currencies={kind.currencies}
+                rate={kind.rates?.[String(year)]?.[String(draft.boxes.currency ?? "")]}
+                currency={String(draft.boxes.currency ?? "")}
+                aYear={box.key === "interest_at_end" ? rateOfDeposit(draft.boxes) : undefined}
                 box={box}
                 value={draft.boxes[box.key]}
                 onChange={(value) => setBox(box.key, value)}
@@ -318,6 +326,8 @@ export function problemsOf(error: unknown): Note[] {
   return all[0]?.code === "invalid_request" ? [] : all.map((p) => ({ code: p.code, params: p.params ?? {} }));
 }
 
+const currencyName = (language: string, code: string) => new Intl.DisplayNames([language], { type: "currency" }).of(code) ?? code;
+
 type T = ReturnType<typeof useI18n>["t"];
 export const payerLabel = (kind: string) => keyOr(`doc.payer.${kind}`, "doc.payer");
 
@@ -346,6 +356,10 @@ function CheckNote({ check, day = false }: { check: TaxDocument["checks"][number
 
 function Box({
   kind,
+  currencies = [],
+  rate,
+  currency = "",
+  aYear,
   box,
   value,
   onChange,
@@ -355,6 +369,12 @@ function Box({
   missing,
 }: {
   kind: string;
+  currencies?: string[];
+  /** Of an entry about a bank abroad: the two rates of its currency in the year, and the currency. */
+  rate?: [string, string];
+  currency?: string;
+  /** What the deposit pays by what is typed, in percent a year. */
+  aYear?: string;
   box: BoxSpec;
   value: string | boolean | undefined;
   onChange: (value: string | boolean) => void;
@@ -403,8 +423,9 @@ function Box({
   const notes = (
     <>
       {hint !== "doc.box" && (
-        <p id={`${id}-hint`} className="mt-1.5 text-fine text-muted">
-          {t(hint)}
+        <p id={`${id}-hint`} className="mt-1.5 whitespace-pre-line text-fine text-muted">
+          {sentences([t(hint), ...(rate && currency !== "USD" && box.key === "balance_december_31"
+            ? [t("doc.limit_in_currency", { currency, single: inCurrency(50_000, rate[1]), joint: inCurrency(100_000, rate[1]) })] : [])])}
         </p>
       )}
       <Problem id={`${id}-problem`}>{problem}</Problem>
@@ -437,7 +458,8 @@ function Box({
       </div>
     );
   const text = typeof value === "string" ? value : "";
-  const shared = { id, "aria-describedby": described, "aria-invalid": problem ? (true as const) : undefined, onBlur };
+  const dollars = rate && currency !== "USD" && box.type === "money" ? inDollars(text, rate[OF_THE_YEAR.has(box.key) ? 0 : 1]) : undefined;
+  const shared = { id, "aria-describedby": [described, dollars && `${id}-dollars`, aYear && `${id}-year`].filter(Boolean).join(" ") || undefined, "aria-invalid": problem ? (true as const) : undefined, onBlur };
   return (
     <div className="flex min-w-0 flex-col p-4">
       <label htmlFor={id} className="mb-2 block text-small">
@@ -447,7 +469,27 @@ function Box({
         {isCodeAmount(kind, box.key) ? (
           <CodeAmount id={id} shared={shared} text={text} onChange={onChange} name={`${number ?? ""} ${main}`} />
         ) : box.type === "money" ? (
-          <MoneyInput {...shared} value={text} onValue={onChange} />
+          <>
+            <MoneyInput {...shared} dollars={!isAbroad(kind)} value={text} onValue={onChange} />
+            {dollars && <p id={`${id}-dollars`} className="mt-1.5 text-small tabular-nums">{t("doc.in_dollars", { amount: dollars })}</p>}
+            {aYear && <p id={`${id}-year`} className="mt-1.5 text-small tabular-nums">{t("doc.a_year", { percent: aYear })}</p>}
+          </>
+        ) : isAbroad(kind) && box.key === "country" ? (
+          <CountrySelect
+            {...shared}
+            without={IN_THE_US}
+            value={COUNTRIES.includes(text) ? text : ""}
+            onChange={(event) => onChange(event.target.value)}
+          />
+        ) : isAbroad(kind) && box.key === "currency" ? (
+          <Select {...shared} value={text} onChange={(event) => onChange(event.target.value)}>
+            <option value="">{t("choose")}</option>
+            {currencies.map((code) => (
+              <option key={code} value={code}>
+                {t("doc.currency", { code, name: currencyName(language, code) })}
+              </option>
+            ))}
+          </Select>
         ) : isDayBox(kind, box.key) ? (
           <DateInput {...shared} value={text} onValue={onChange} className="max-w-48" />
         ) : (
@@ -469,6 +511,21 @@ function Box({
     </div>
   );
 }
+
+/** Income goes by the average rate of the year, a balance by the last one. */
+const OF_THE_YEAR = new Set(["interest", "interest_at_end", "tax_withheld"]);
+/** To see a slip of the decimal point. The calculator works the figures out by itself, to the cent. */
+function inDollars(typed: string, rate: string): string | undefined {
+  const amount = Number(readMoney(typed) || "0") / Number(rate);
+  return amount > 0 ? formatMoney(amount < 100 ? amount.toFixed(2) : String(Math.round(amount))) : undefined;
+}
+/** To see the interest of one year where that of the whole term belongs. */
+const rateOfDeposit = (boxes: FormDraft["boxes"]) => {
+  const [first, last] = [boxes.first_day, boxes.last_day].map((day) => readDay(String(day ?? "")));
+  const [amount, interest] = [boxes.deposit_amount, boxes.interest_at_end].map((typed) => Number(readMoney(String(typed ?? "")) || "0"));
+  return first && last && amount && interest ? percentAYear(amount, interest, first, last) : undefined;
+};
+const inCurrency = (dollars: number, rate: string) => formatCount(String(Math.floor(dollars * Number(rate))));
 
 function CodeAmount({
   shared,

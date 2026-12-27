@@ -17,8 +17,10 @@ from pathlib import Path
 import pytest
 from checkup_client import BILL, BILL_PAID, SENT, TODAY, W2, with_a_w2_left_out
 from forms_client import (
+    SAVINGS,
     SECRETS,
     Forms,
+    banks_abroad,
     both_from_october,
     filed_wrong,
     investing,
@@ -95,6 +97,23 @@ def forms_both_from_october(root: Path) -> dict:
 def forms_shares(root: Path) -> dict:
     """Shares from an employer: a page about their cost, and a row with totals that needs a list."""
     return shares_from_an_employer(root).forms()
+
+
+def forms_savings(root: Path) -> dict:
+    """Two banks abroad with so much that Form 8938 has to go along, which TaxFill does not make."""
+    return _savings(root).forms()
+
+
+def _savings(root: Path) -> Forms:
+    return banks_abroad(root, SAVINGS)
+
+
+def steps_savings(root: Path) -> dict:
+    return _finished(_savings(root), "file")
+
+
+def steps_savings_stamped(root: Path) -> dict:
+    return _savings(root).steps("file").json()
 
 
 def forms_without_figures(root: Path) -> dict:
@@ -216,7 +235,7 @@ def _finished(story: Forms, goal: str, **said) -> dict:
 
 STORIES = (
     forms_new, forms_new_checked, forms_new_changed, forms_compare, forms_amend, forms_nonresident, forms_nonresident_checked,
-    forms_spouse_abroad, forms_both_from_october, forms_shares,
+    forms_spouse_abroad, forms_both_from_october, forms_shares, forms_savings, steps_savings, steps_savings_stamped,
     forms_without_figures, forms_amend_missing, calculation, calculation_nonresident,
     calculation_without_figures, paper_questions, paper_questions_answered,
     paper_questions_couple, paper_questions_new, paper_questions_amend, steps_refund, steps_shares, steps_owed,

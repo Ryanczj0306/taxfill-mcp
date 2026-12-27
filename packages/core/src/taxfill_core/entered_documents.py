@@ -1,6 +1,7 @@
 """Tax documents the user types in from the paper: box values, kept as printed, one JSON file per document.
 
-The boxes are :data:`taxfill_core.extract.DOC_SPECS`. A box nobody typed is absent, which is never the same as zero.
+The boxes are :data:`taxfill_core.extract.DOC_SPECS`, and for interest from banks abroad, which no U.S. form shows,
+:data:`taxfill_core.foreign_papers.SPECS`. A box nobody typed is absent, which is never the same as zero.
 Boxes that hold an SSN, a TIN or an EIN are not offered and not stored, and text that looks like one is refused.
 
 The file under ``documents/entered/`` is the record. Each document also has a row in ``profile.income_documents``
@@ -24,6 +25,7 @@ from typing import Any, Literal
 
 from pydantic import BaseModel, ConfigDict, Field
 
+from taxfill_core import foreign_papers
 from taxfill_core.extract import DOC_SPECS, BoxSpec, _coerce, check_boxes
 from taxfill_core.knowledge import load_knowledge
 from taxfill_core.schemas.profile import IncomeDocument, Provenance
@@ -70,6 +72,10 @@ PROBLEM_CODES = (
     "box_given_twice",      # {box}: under its key and an older label
     "box_invalid",          # {box, type}
     "document_damaged",     # {id}
+    "amount_needs_commas",  # {box}: nine digits in a row, which could be a tax ID, where an amount in won or yen can be as large
+    "currency_not_offered", # {box}
+    "country_not_readable", # {box}: not a name in Latin letters, or the United States
+    "day_not_readable",     # {box}
 )
 CHECK_CODES = (
     "ss_tax_off_rate",               # {expected, entered, rate}
@@ -94,6 +100,8 @@ CHECK_CODES = (
     "basis_reported_without_term",
     "loss_not_allowed",
     "form_8949_box_disagrees",
+    "balance_over_highest",          # abroad: more on December 31 than the highest balance of the year
+    "days_in_wrong_order",           # abroad: a deposit that ends before it begins
     "form_is_void",                  # Form 1095-A: none of its figures count, and none of the earlier form's
     "engine_finding",                # {rule, severity}: a finding of another document kind
 )
@@ -148,10 +156,13 @@ def _problem(code: str, **params: Any) -> EnteredDocumentError:
 
 
 # ── the boxes ────────────────────────────────────────────────────────────────
+DOCUMENT_SPECS = {**DOC_SPECS, **foreign_papers.SPECS}
+
+
 def _boxes(kind: str) -> list[BoxSpec]:
     """The kind's boxes. A pay stub prints each amount for the period and for the year, and the pay still to come is worked
     from the first (compute/paystubs.py): beside a year to date that DOC_SPECS has alone stands its own box for the period."""
-    boxes = DOC_SPECS[kind].boxes
+    boxes = DOCUMENT_SPECS[kind].boxes
     if kind != "paystub":
         return boxes
     known, out = {b.key for b in boxes}, []
@@ -169,11 +180,12 @@ def _offered(kind: str) -> list[BoxSpec]:
 
 def document_kinds() -> list[dict[str, Any]]:
     """Every kind that can be entered, the common ones first, without the boxes that hold a tax ID."""
-    order = [*FIRST_KINDS, *(k for k in DOC_SPECS if k not in FIRST_KINDS)]
+    order = [*FIRST_KINDS, *(k for k in DOCUMENT_SPECS if k not in FIRST_KINDS)]
     return [
         {
-            "kind": k, "title": DOC_SPECS[k].title, "source_url": DOC_SPECS[k].source_url,
-            "owners": list(_owners(k)), "more_boxes": DOC_SPECS[k].more_boxes,
+            "kind": k, "title": DOCUMENT_SPECS[k].title, "source_url": DOCUMENT_SPECS[k].source_url,
+            "owners": list(_owners(k)), "more_boxes": DOCUMENT_SPECS[k].more_boxes,
+            **({"currencies": list(foreign_papers.CURRENCIES), "rates": foreign_papers.rate_table()} if k in foreign_papers.KINDS else {}),
             "boxes": [{"key": b.key, "label": b.label, "type": b.type, "required": b.required} for b in _offered(k)],
         }
         for k in order
@@ -253,10 +265,42 @@ def _read_box(box: BoxSpec, value: Any, *, security: bool = False) -> str | bool
     return text
 
 
+def _day_abroad(text: str) -> str | None:
+    day = foreign_papers.read_day(text)
+    return day.isoformat() if day is not None else None
+
+
+_ABROAD: dict[str, tuple[Callable[[str], str | None], str]] = {
+    "currency": (foreign_papers.read_currency, "currency_not_offered"), "country": (foreign_papers.read_country, "country_not_readable"),
+    "first_day": (_day_abroad, "day_not_readable"), "last_day": (_day_abroad, "day_not_readable")}
+
+
+def _read_abroad(box: BoxSpec, value: Any) -> str | bool:
+    """A box of an entry about a bank abroad. Won and yen make amounts of nine digits and more. Those are taken with their
+    commas or their decimals, as a bank prints them and as they are stored: nine bare digits can still be a tax ID."""
+    if box.type != "money" or not isinstance(value, str):
+        stored = _read_box(box, value)
+        if box.key not in _ABROAD:
+            return stored
+        read, code = _ABROAD[box.key]
+        if (known := read(str(stored))) is None:
+            raise _problem(code, box=box.key)
+        return known
+    text = _plain(value)
+    digits = len(re.sub(r"[^0-9]", "", text.partition(".")[0]))
+    if digits < 9:
+        return _read_box(box, value)
+    if not _MONEY.fullmatch(text) or digits > 12:
+        raise _problem("box_invalid", box=box.key, type=box.type)
+    if digits == 9 and "," not in text and "." not in text:
+        raise _problem("amount_needs_commas", box=box.key)
+    return str(Decimal(text.replace(",", "").replace("$", "")).quantize(Decimal("0.01")))
+
+
 def read_boxes(kind: str, raw: Mapping[str, Any]) -> dict[str, str | bool]:
     """The typed boxes as stored, in the form's order. An empty one (None or blank) is left out. Raises
     :class:`EnteredDocumentError` with every problem found."""
-    if kind not in DOC_SPECS:
+    if kind not in DOCUMENT_SPECS:
         raise _problem("kind_not_available")
     problems: list[DocumentProblem] = []
     keys = {k: b for b in _boxes(kind) for k in (b.key, *b.aliases)}
@@ -272,7 +316,8 @@ def read_boxes(kind: str, raw: Mapping[str, Any]) -> dict[str, str | bool]:
             problems.append(DocumentProblem(code="box_not_stored", params={"box": box.key}))
             continue
         try:
-            stored = _read_box(box, value, security=(kind, box.key) == ("1099-B", "1a"))
+            stored = _read_abroad(box, value) if kind in foreign_papers.KINDS else (
+                _read_box(box, value, security=(kind, box.key) == ("1099-B", "1a")))
         except EnteredDocumentError as exc:
             problems.extend(exc.problems)
             continue
@@ -288,7 +333,7 @@ def read_boxes(kind: str, raw: Mapping[str, Any]) -> dict[str, str | bool]:
 # 26 cents for weekly pay. A dollar leaves room and still catches a misplaced digit.
 _TOLERANCE = Decimal("1.00")
 _CENT = Decimal("0.01")
-_NEVER_NEGATIVE = frozenset({"W-2", "1042-S", "1099-INT", "1099-DIV"})
+_NEVER_NEGATIVE = frozenset({"W-2", "1042-S", "1099-INT", "1099-DIV", *foreign_papers.KINDS})
 # (tax withheld, the income boxes it was taken from)
 _WITHHELD: dict[str, tuple[tuple[str, tuple[str, ...]], ...]] = {
     "W-2": (("2", ("1",)), ("17", ("16",)), ("19", ("18",))),
@@ -296,6 +341,8 @@ _WITHHELD: dict[str, tuple[tuple[str, tuple[str, ...]], ...]] = {
     "1099-INT": (("4", ("1", "3", "8")),),
     "1099-DIV": (("4", ("1a", "2a", "3", "12")),),
     "1099-B": (("4", ("1d", "13")),),
+    foreign_papers.INTEREST: (("tax_withheld", ("interest",)),),
+    foreign_papers.DEPOSIT: (("tax_withheld", ("interest_at_end",)),),
     "paystub": (("federal_withholding_ytd", ("gross_ytd",)), ("state_withholding_ytd", ("gross_ytd",))),
 }
 _STATES = frozenset(
@@ -344,6 +391,12 @@ def check_document(kind: str, boxes: Mapping[str, str | bool], tax_year: int) ->
         _check_payroll(boxes, money, tax_year, add)
     if kind == "1042-S":
         _check_1042s(boxes, money, add)
+    if kind in foreign_papers.KINDS:
+        if money.get("balance_december_31", 0) > money.get("highest_balance", money.get("balance_december_31", 0)):
+            add("balance_over_highest", ["balance_december_31", "highest_balance"])
+        if "first_day" in boxes and "last_day" in boxes and str(boxes["last_day"]) <= str(boxes["first_day"]):
+            add("days_in_wrong_order", ["first_day", "last_day"])
+        return out
     _engine_findings(kind, boxes, tax_year, add)
     return out
 
@@ -467,7 +520,7 @@ def _read_payer(payer: Any) -> str:
 
 def _read_input(kind: Any, owner: Any, payer: Any, boxes: Any) -> dict[str, Any]:
     """The four fields as stored, or every problem at once."""
-    if not isinstance(kind, str) or kind not in DOC_SPECS:
+    if not isinstance(kind, str) or kind not in DOCUMENT_SPECS:
         raise _problem("kind_not_available")
     problems: list[DocumentProblem] = []
     data: dict[str, Any] = {"kind": kind}
@@ -597,18 +650,41 @@ def _store(
 
 def _without_pairs(ws: Workspace, doc_id: str) -> dict[str, Any] | None:
     """The questionnaire file without what was said of this document and another one, that they are the same paper or about
-    the same job, or None when it has nothing of the kind. The answer was about the names and figures of that time."""
+    the same job, nor of the figures of a bank abroad, or None when it has nothing of the kind. The answer was about the names
+    and figures of that time."""
     interview = ws.load_interview() or {}
 
     def stale(key: str) -> bool:
-        pair = key.partition(".")[0].split("+")
-        return len(pair) == 2 and doc_id in pair
+        about, _, question = key.partition(".")
+        pair = about.split("+")
+        return doc_id in pair and (len(pair) == 2 or question in _OF_THE_FIGURES)
 
+    return _without(interview, stale)
+
+
+_OF_THE_FIGURES = frozenset({"foreign_interest_checked"})
+# About all the banks abroad together: another entry can settle them, or make them wrong.
+_OF_ALL_ABROAD = frozenset({"taxpayer.foreign_interest_left_out", "taxpayer.foreign_accounts_over_day_limit"})
+
+
+def _without(interview: dict[str, Any], stale: Callable[[str], bool]) -> dict[str, Any] | None:
     answers, unknown = interview.get("return_answers") or {}, interview.get("unknown") or []
     if not any(map(stale, [*answers, *unknown])):
         return None
     return {**interview, "return_answers": {k: v for k, v in answers.items() if not stale(k)},
             "unknown": [k for k in unknown if not stale(k)]}
+
+
+def _asked_again(ws: Workspace, kind: str, interview: dict[str, Any] | None, removed: bool = False) -> dict[str, Any] | None:
+    """The questionnaire file without what was said of all the banks abroad, when an entry of one is new or another than before.
+    That not all of them are entered is asked again as well, and that all are, once an entry is ``removed``."""
+    if kind not in foreign_papers.KINDS:
+        return interview
+    now = interview if interview is not None else ws.load_interview() or {}
+    missing = (now.get("return_answers") or {}).get("taxpayer.foreign_accounts_all_entered") is removed
+    changed = _without(now, lambda key: key in _OF_ALL_ABROAD or key.endswith((".deposit_in_balance", ".deposit_interest_in_account")) or (  # of another deposit
+        missing and key == "taxpayer.foreign_accounts_all_entered"))
+    return changed if changed is not None else interview
 
 
 def create_document(
@@ -621,7 +697,7 @@ def create_document(
         others = _load_all(ws)
         data["order"] = 1 + max((d["order"] for d in others.values() if d is not None), default=0)
         doc_id = f"d_{secrets.token_hex(8)}"
-        _store(ws, doc_id, data, others, now)
+        _store(ws, doc_id, data, others, now, _asked_again(ws, kind, None))
         return _present(ws, doc_id, data)
 
 
@@ -636,7 +712,8 @@ def update_document(
         if ws.entered_revision(doc_id) != revision:
             raise WorkspaceConflictError("the document changed since it was read; reload it and apply the edit again")
         data = {**_read_input(before["kind"], owner, payer, boxes), "order": before["order"]}
-        _store(ws, doc_id, data, _load_all(ws), now, _without_pairs(ws, doc_id) if data != before else None)
+        changed = data != before
+        _store(ws, doc_id, data, _load_all(ws), now, _asked_again(ws, data["kind"], _without_pairs(ws, doc_id)) if changed else None)
         return _present(ws, doc_id, data)
 
 
@@ -649,8 +726,11 @@ def delete_document(ws: Workspace, doc_id: str, *, now: str = "") -> None:
     with ws._writing():
         _known(ws, doc_id)
         others = _load_all(ws)
-        others.pop(doc_id, None)
+        gone = others.pop(doc_id, None)
         profile = _planned_profile(ws, others)
+        interview = _asked_again(ws, gone["kind"], None, removed=True) if gone else None
+        if interview is not None:
+            ws.save_answers(interview=interview, now=now)
         forget_deleted(ws, doc_id, now=now)
         forget_documents(ws, doc_id, now=now)
         if profile is not None:

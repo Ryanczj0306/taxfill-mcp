@@ -35,13 +35,16 @@ PROBLEM_CODES = frozenset({
     "state_tax_limit_not_covered", "stay_under_a_year_not_covered", "student_or_disabled_spouse_not_covered", "taxable_scholarship_not_covered",
     "tips_beyond_box_7_not_covered",
     "tips_beyond_code_tp_not_covered", "tips_over_wage_base_not_covered", "too_many_employers_not_covered",
-    "too_many_payers_not_covered", "too_many_sales", "foreign_tax_on_pay_not_covered", "investment_tax_of_each_not_covered",
+    "too_many_sales", "foreign_tax_on_pay_not_covered", "investment_tax_of_each_not_covered",
     "other_foreign_income_not_covered", "treaty_residence_abroad_not_covered",
     "trump_account_contributions_over_limit", "treaty_amount_over_limit",
     "treaty_claim_not_covered", "treaty_exempt_pay_not_settled", "treaty_gain_exemption_not_covered", "treaty_rate_not_covered",
     "treaty_status_changed", "treaty_time_limit_over", "unlisted_child_not_covered", "w2_code_not_covered",
     "wash_sale_chain_not_covered",
     "year_not_covered", "year_not_over",
+    "deposit_before_residency_not_covered", "deposit_ended_early_not_covered", "deposit_of_another_year", "deposit_parts_not_declared",
+    "deposit_counted_twice", "deposit_interest_counted_twice", "deposit_interest_needed", "deposit_money_not_entered", "long_deposit_not_entered", "year_end_balance_needed",
+    "foreign_entry_names_a_fund", "foreign_interest_not_entered", "interest_credits_differ", "recurring_deposit_not_covered",
 })
 
 NOTE_CODES = frozenset({
@@ -80,6 +83,11 @@ NOTE_CODES = frozenset({
     "joint_return_not_open", "spouse_treaty_not_checked", "fbar_without_accounts_of", "choice_can_be_ended_until",
     "dependents_with_the_taxpayer", "extension_payment_left_out", "foreign_accounts_left_out", "foreign_accounts_not_divided", "foreign_pay_taken_as_before_the_move",
     "joint_accounts_halved", "joint_return_can_be_changed_until",
+    "fbar_accounts", "fbar_not_due", "foreign_accounts_may_be_missing", "foreign_bank_tax_not_credited", "foreign_interest_counted",
+    "foreign_interest_in_two_parts", "foreign_interest_looks_high", "foreign_interest_looks_low", "foreign_interest_not_taxed_here",
+    "foreign_money_changed", "foreign_rates_provisional", "foreign_tax_credit_needs_form_1116", "form_8938_due", "form_8938_under_limits",
+    "form_8938_year_end_missing", "long_deposit_part", "deposit_taxed_at_the_end", "deposit_may_count_twice", "fbar_of_a_child", "foreign_accounts_not_entered",
+    "foreign_interest_stays_low", "foreign_money_of_others", "schedule_b_added_with_cents",
 })
 
 # The answer that a refusal comes from, where its parameters do not name it: with it a page can lead back to the question.
@@ -95,7 +103,7 @@ REFUSED_FOR = {
     "dividend_source_not_covered": "taxpayer.dividends_from_us_companies",
     "eic_after_disallowance_not_covered": "taxpayer.eic_disallowed_before",
     "first_year_choice_year_not_covered": "taxpayer.first_year_choice",
-    "foreign_account_income_not_covered": "taxpayer.foreign_account_income",
+    "foreign_account_income_not_covered": "taxpayer.foreign_account_products",
     "foreign_tax_on_pay_not_covered": "foreign_pay_taxed",
     "foreign_trust_not_covered": "taxpayer.foreign_trust",
     "gifts_of_property_not_covered": "taxpayer.charity_not_cash",
@@ -128,4 +136,11 @@ REFUSED_FOR = {
     "treaty_residence_abroad_not_covered": "taxpayer.treaty_residence_abroad",
     "treaty_claim_not_covered": "taxpayer.treaty_exemption",
     "unlisted_child_not_covered": "taxpayer.unlisted_child",
+    "deposit_ended_early_not_covered": "deposit_ended_early",
+    "deposit_parts_not_declared": "deposit_earlier_years",
+    "deposit_counted_twice": "deposit_in_balance",
+    "deposit_interest_counted_twice": "deposit_interest_in_account",
+    "deposit_money_not_entered": "deposit_money_after",
+    "long_deposit_not_entered": "taxpayer.foreign_account_products",
+    "recurring_deposit_not_covered": "taxpayer.foreign_account_products",
 }

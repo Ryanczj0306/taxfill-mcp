@@ -732,12 +732,13 @@ def test_each_way_after_the_refund_that_came(tmp_path):
     assert left_after(filed, history.model_copy(update={"refund_received": None}), 2025, [1882]) == [None]
 
 
-def test_an_account_abroad_in_a_year_of_two_parts_is_not_worked(tmp_path):
-    # With the account of the case nothing of a dual-status return is given. The comparison has the figures, without Schedule B.
+def test_an_account_abroad_in_a_year_of_two_parts(tmp_path):
+    # The return of a year with two parts has the questions about the account on Schedule B. The comparison leaves them out.
     result, _ = sent("jc08", tmp_path / "a", False, choose=False)
-    assert [(p.code, p.params["question"]) for p in result.problems] == [("answer_not_covered", "foreign_accounts")]
+    assert result.problems == [] and "7a.yes" in result.computed.boxes["sched_b"]
     without = beside("jc08", tmp_path / "b")[0].ways[-1]
     assert (without.tax, without.back - 1894) == (11376, -6270) and "foreign_accounts_left_out" in {n.code for n in without.notes}
+    assert {(d.form, d.line): d.recomputed for d in result.line_diffs}["f1040", "24"] == 11376
 
 
 def test_with_the_statement_the_choice_counts_as_made(tmp_path):

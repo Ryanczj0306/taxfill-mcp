@@ -67,6 +67,7 @@ export const overview: Record<keyof typeof english, string> = {
   "return.next.again.action": "去打印",
   "return.next.mail.title": "签名和寄出",
   "return.next.mail.body": "{date}导出了 PDF。剩下的都在纸上做：签名、整理、寄出。",
+  "return.next.mail.body.8938": "{date}导出了 PDF。还缺关于国外账户的 Form 8938，请先把它填好，再签名，一起整理寄出。",
   "return.next.mail.action": "打印之后怎么做",
   "return.next.later.title": "看看接下来要做什么",
   "return.next.later.body": "估算的每一处你都看过了。剩下的是等税务文件寄来、等表格定稿。",

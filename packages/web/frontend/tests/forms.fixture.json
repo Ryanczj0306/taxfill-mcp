@@ -1861,6 +1861,9 @@
    "people",
    "sequence"
   ],
+  "form_8938": [
+   "sequence"
+  ],
   "form_w7": [
    "people"
   ],
@@ -1908,6 +1911,9 @@
   "joint_choice": [
    "section",
    "year"
+  ],
+  "more_payers": [
+   "count"
   ],
   "share_cost": [
    "inputs"
@@ -1977,6 +1983,8 @@
   "deductions_not_allowed_for_nonresident",
   "dependents_not_allowed_for_nonresident",
   "dependents_with_the_taxpayer",
+  "deposit_may_count_twice",
+  "deposit_taxed_at_the_end",
   "drafts_used",
   "dual_status_paper_only",
   "earlier_choice_not_answered",
@@ -1993,8 +2001,11 @@
   "eic_spouse_was_nonresident",
   "espp_purchase_not_taxed",
   "extension_payment_left_out",
+  "fbar_accounts",
   "fbar_due",
   "fbar_not_decided",
+  "fbar_not_due",
+  "fbar_of_a_child",
   "fbar_without_accounts_of",
   "federal_public_benefit_not_paid",
   "first_year_choice_after_the_time",
@@ -2002,16 +2013,31 @@
   "first_year_choice_closed",
   "flat_local_tax_not_deducted",
   "foreign_accounts_left_out",
+  "foreign_accounts_may_be_missing",
   "foreign_accounts_not_divided",
+  "foreign_accounts_not_entered",
+  "foreign_bank_tax_not_credited",
   "foreign_income_not_taxed_here",
+  "foreign_interest_counted",
+  "foreign_interest_in_two_parts",
+  "foreign_interest_looks_high",
+  "foreign_interest_looks_low",
+  "foreign_interest_not_taxed_here",
+  "foreign_interest_stays_low",
+  "foreign_money_changed",
+  "foreign_money_of_others",
   "foreign_pay_exclusion_not_checked",
   "foreign_pay_taken_as_before_the_move",
+  "foreign_rates_provisional",
+  "foreign_tax_credit_needs_form_1116",
   "foreign_tax_credit_not_claimed",
   "foreign_tax_credit_not_for_nonresident",
   "foreign_tax_over_the_tax_is_lost",
   "form_3520_due",
   "form_3922_box_8_worked_out",
   "form_8938_not_checked",
+  "form_8938_under_limits",
+  "form_8938_year_end_missing",
   "gains_not_from_us_sources",
   "gains_not_taxed_under_183_days",
   "gifts_without_itemizing",
@@ -2032,6 +2058,7 @@
   "joint_return_not_before",
   "joint_return_not_open",
   "last_year_loss_not_added",
+  "long_deposit_part",
   "loss_told_not_in_cost",
   "medicare_tax_limit_while_married",
   "medicare_tax_limit_while_married_same_tax",
@@ -2052,6 +2079,7 @@
   "projected_from_paystub",
   "roth_ira_changes_nothing",
   "sales_tax_not_considered",
+  "schedule_b_added_with_cents",
   "scholarship_above_tuition",
   "scholarship_more_than_tuition",
   "school_not_eligible",
@@ -2178,6 +2206,15 @@
    "sheets",
    "by_hand",
    "statements"
+  ],
+  "form_8938": [
+   "year",
+   "url",
+   "instructions",
+   "sequence",
+   "highest",
+   "year_end",
+   "at_least"
   ],
   "attach_income_forms": [
    "form",
@@ -2324,6 +2361,22 @@
   "finish_first": [
    "reasons"
   ],
+  "fbar": [
+   "year",
+   "date",
+   "until",
+   "time",
+   "each",
+   "child",
+   "amended",
+   "accounts",
+   "url"
+  ],
+  "fbar_look_again": [
+   "year",
+   "total",
+   "url"
+  ],
   "keep_copy": [
    "what",
    "years",
@@ -2434,7 +2487,8 @@
    "correspondence",
    "first_return",
    "state_return",
-   "form_3520"
+   "form_3520",
+   "fbar"
   ],
   "keep_copy.what": [
    "return",
@@ -2465,6 +2519,11 @@
   "goal": [
    "compare",
    "estimate"
+  ],
+  "time": [
+   "open",
+   "extended",
+   "late"
   ],
   "reasons": [
    "too_early",

@@ -59,9 +59,9 @@ from fnmatch import fnmatchcase
 from itertools import groupby
 from typing import Any, Literal, NamedTuple
 
-from taxfill_core import calc, residency, share_pages
+from taxfill_core import calc, foreign_papers, residency, share_pages
 from taxfill_core.checkup import _WHY, AmendmentDraft, _Filed, _relation  # private in core: the sentences of Part II, a filed line, the sum it prints
-from taxfill_core.compute import deductions, employer_stock, nonresident
+from taxfill_core.compute import deductions, employer_stock, foreign_interest, nonresident
 from taxfill_core.compute import people as people_rules
 from taxfill_core.compute.common import RELATIONS
 from taxfill_core.compute.engine import money
@@ -109,6 +109,7 @@ BY_HAND_CODES = frozenset({
     "not_on_document",           # {}: words the form wants from a document, which has none there
     "statement_details",         # {}: lines left open on a page of our own, ``at`` its code and the names of the lines
     "schedule_eic",              # {sequence}: Schedule EIC goes along; there is no pack of it
+    "form_8938",                 # {sequence}: Form 8938 goes along with the return; no pack of it
     "form_2120",                 # {people, sequence}: Form 2120 for each person whom several support; no pack of it either
     "care_providers",            # {}: Form 2441, Part I: who gave the care, with address, tax ID and what was paid
     "care_persons_statement",    # {count}: a page with the persons after the third
@@ -141,6 +142,7 @@ STATEMENT_CODES = frozenset({
     "visa_types",         # {line}: Form 8843, line 7 or 11
     "share_cost",         # {}: how the cost of shares from an employer was worked out; Form 8949, column (e), or Schedule NEC, line 16
     "foreign_accounts",   # {count}: Schedule B, line 7b
+    "more_payers",        # {count}: Schedule B, lines 1 and 5: the payers from the last row on
     "explanation",        # {}: Form 1040-X, Part II
     "deductions_by_period",  # {}: Form 1040, line 12e, of a dual-status year with a Schedule A (Form 1040-NR)
 })
@@ -172,7 +174,7 @@ ON_PAPER = frozenset({
     "schedule_eic_needed", "care_provider_needed", "care_statement_needed", "dependents_statement_needed",
     "school_details_needed", "vehicle_number_needed", "dual_status_statement_withholding", "employer_number_needed",
     "tips_by_employer_needed", "work_authorization_not_answered",
-    "form_2120_needed", "list_of_lots_needed", "wash_sale_smaller_than_box_1g",
+    "form_2120_needed", "form_8938_due", "list_of_lots_needed", "wash_sale_smaller_than_box_1g",
     "main_home_not_answered",  # the packet asks for the box, unless the day of the first entry has the answer
 })
 NEVER_CODES = frozenset({
@@ -335,8 +337,9 @@ _IN_BOTH_YEARS: dict[str, dict[str, Rules]] = {
     "sched_a_nr": _ID,
     "sched_b": {
         **_ID, "interest_*.payer dividend_*.payer": _facts("@payer"),
-        "7a.yes 7a.no": _calc("taxpayer.foreign_accounts"), "7a.fincen.*": _calc("taxpayer.foreign_accounts_over_10000"),
-        "7b 7b.continued": _ask("foreign_account_countries"),
+        "7a.yes 7a.no": _calc("taxpayer.foreign_accounts"), "7a.fincen.*": _calc(
+            "@highest_balance @deposit_amount taxpayer.foreign_accounts_all_entered taxpayer.foreign_accounts_over_10000"),
+        "7b 7b.continued": _calc("taxpayer.foreign_accounts_all_entered") + _ask("foreign_account_countries"),
         "8.yes": _never("not_covered"), "8.no": _calc("taxpayer.foreign_trust"),
     },
     "sched_d": {**_ID, "qof.yes": _never("not_covered"), "qof.no": _calc("taxpayer.sales_adjustments taxpayer.other_items"),
@@ -474,6 +477,7 @@ _NUMBERS = {
 SEQUENCE: dict[int, dict[str, str]] = {2025: _NUMBERS, 2026: {**_NUMBERS, "sched_3a": "3A"}}
 _EIC_SEQUENCE = {2025: "43", 2026: "43"}  # Schedule EIC, which has no pack
 _FORM_2120_SEQUENCE = "114"  # Form 2120 (Rev. December 2025), for every year
+_FORM_8938_SEQUENCE = "938"  # Form 8938 (Rev. December 2026) and the one before
 
 # Points of width and lines of text in the cells whose words can be long, as measured on the blanks. All of them print
 # Helvetica Bold, in the size of _SIZE.
@@ -546,7 +550,7 @@ _PAGES = {2025: {  # and those of Form 1040-X, which no other year has here
     "services_described": "i1040nr 18",
     "joint_choice": "p519 12; p519 13; reg6013", "share_cost": "i8949 6; i8949 10; reg83; reg421; reg6045",
     "first_year_choice": "p519 11; reg", "treaty_wages": "i1040nr 18", "treaty_rates": "i1040nr 46",
-    "status_changes": "i1040nr 45", "visa_types": "f8843 1", "foreign_accounts": "i1040sb 3", "explanation": "i1040x 7",
+    "status_changes": "i1040nr 45", "visa_types": "f8843 1", "foreign_accounts": "i1040sb 3", "more_payers": "i1040sb 1", "explanation": "i1040x 7",
     "deductions_by_period": "p519 46",
     "not_a_trust": "i1040nr 45", "work_only_in_us": "i1040nr 45", "amended_return": "i1040x 2", "tax_year": "i1040x 6",
     "on_schedule_oi": "f8843 3",
@@ -565,7 +569,7 @@ _PAGES = {2025: {  # and those of Form 1040-X, which no other year has here
     "services_described": "i1040nr 19",
     "joint_choice": "p519 12; p519 13; reg6013", "share_cost": "i8949 6; i8949 10; reg83; reg421; reg6045",
     "first_year_choice": "p519 11; reg", "treaty_wages": "i1040nr 19", "treaty_rates": "i1040nr 51",
-    "status_changes": "i1040nr 49", "visa_types": "f8843 1", "foreign_accounts": "i1040sb 3", "deductions_by_period": "p519 46",
+    "status_changes": "i1040nr 49", "visa_types": "f8843 1", "foreign_accounts": "i1040sb 3", "more_payers": "i1040sb 1", "deductions_by_period": "p519 46",
     "not_a_trust": "i1040nr 50", "work_only_in_us": "i1040nr 50", "on_schedule_oi": "f8843 3",
 }}
 
@@ -783,11 +787,12 @@ def spouse_died_in(profile: Profile | None, year: int) -> int | None:
     return died.value if answered(died) and died.value in (year, year + 1) else None
 
 
-def shares_alone(draft: AmendmentDraft) -> bool:
-    """The draft names the cost of shares from an employer, or their pay, and nothing else: that is the whole reason."""
+def reason_given(draft: AmendmentDraft) -> bool:
+    """The draft names the cost of shares from an employer, their pay or interest from a bank abroad that was left out, and
+    nothing else: that is the whole reason."""
     given = [text for text in draft.explanation if text not in draft.result.explanation_points
              and not text.startswith("Amending Form 1040-NR")]  # the draft adds the year to that one
-    return bool(given) and all(text.startswith(_ON_SHARE_COST) for text in given)
+    return bool(given) and all(text.startswith((*_ON_SHARE_COST, "I left out interest of ")) for text in given)
 
 
 class _Running(NamedTuple):
@@ -961,7 +966,10 @@ class _Builder:
         return rows.get(line.partition(".")[0]) or rows.get("") or (ME if self.sheets[key].pack == S8843 else "")
 
     def documents(self, key: str, line: str) -> list[FactDocument]:
-        """What the figures in the row of ``line`` come from; for a box at the head of Form 8949, those of its whole part."""
+        """What the figures in the row of ``line`` come from; for a box at the head of Form 8949, those of its whole part,
+        and for the question about the FBAR on Schedule B every account abroad."""
+        if line.startswith("7a.fincen."):
+            return [d for d in self.facts.documents if d.kind in foreign_papers.KINDS]
         row = line.partition(".box.")[0] if ".box." in line else line.rpartition(".")[0]
         ids = {ref.document_id for name, found in self.computed.forms.get(key, {}).items() if name.startswith(f"{row}.")
                for ref in found.source.inputs}
@@ -1194,6 +1202,7 @@ class _Builder:
         if "dual_status_statement_withholding" in self.noted:
             self.hand("withholding_beside_25d", key, "25d", **self.noted["dual_status_statement_withholding"])
         self.more_dependents()
+        self.accounts_abroad()
         # With Form 1040-X it goes along if the person claims the credit there (i1040x p. 9), or if it has changed.
         if "schedule_eic_needed" in self.noted and (X not in self.sheets or "14.net_change" in self.sheets[X].cells):
             self.hand("schedule_eic", sequence=_EIC_SEQUENCE[self.year])
@@ -1316,6 +1325,12 @@ class _Builder:
             elif self.learn("separated_from_spouse", key, "mfs_hoh_lived_apart"):
                 self.tick(key, "mfs_hoh_lived_apart", _told(f"{ME}.separated_from_spouse"))
 
+    def accounts_abroad(self) -> None:
+        """"Attach Form 8938 to your annual return" (Instructions for Form 8938, When To File). Until it is there the file is
+        not finished."""
+        if "form_8938_due" in self.noted:
+            self.hand("form_8938", sequence=_FORM_8938_SEQUENCE)
+
     def more_dependents(self) -> None:
         """What goes along with the list. "The one who claims your parent as a dependent must attach Form 2120": Pub. 501
         (2025), p. 21; "your qualifying relative" on that form is one person, so there is one for each."""
@@ -1365,7 +1380,8 @@ class _Builder:
         source, text = self.source(key, line), ""
         if box := next((ref.box for ref in source.inputs), None):
             found = next(d for d in self.facts.documents if d.id == source.inputs[0].document_id)
-            text = found.payer if box == "payer" else str(found.boxes[box])
+            text = foreign_interest.payer(found) if found.kind in foreign_papers.KINDS else (
+                found.payer if box == "payer" else str(found.boxes[box]))
         if day := read_day(text) if box in ("1b", "1c") else None:
             text = _full(day) if day[0].isdigit() else day
         if text.strip():
@@ -1388,11 +1404,17 @@ class _Builder:
 
     def sched_b(self, key: str) -> None:
         for line in [line for line in self.computed.forms.get(key, {}) if line.endswith(".amount")]:
-            self.from_document(key, f"{line.removesuffix('.amount')}.payer")
+            if (row := f"{line.removesuffix('.amount')}.payer") not in self.words(key):
+                self.from_document(key, row)
+        self.more_payers(key)
         if "7a.fincen.yes" not in self.sheets[key].cells:
             return
-        if rows := self.ask("foreign_account_countries", key, "7b", "7b.continued"):
-            names, pack = [row["country"] for row in rows], self.sheets[key].pack
+        names, told = foreign_interest.countries(self.facts), f"{ME}.{foreign_interest.ALL_ENTERED}"
+        if not names:
+            rows, told = self.ask("foreign_account_countries", key, "7b", "7b.continued"), f"{ME}.foreign_account_countries"
+            names = [row["country"] for row in rows or ()]
+        if names:
+            pack = self.sheets[key].pack
             first = next(n for n in range(len(names), -1, -1) if _fits(self.year, pack, "7b", ", ".join(names[:n])))
             parts, page = (", ".join(names[:first]), ", ".join(names[first:])), None
             if not _fits(self.year, pack, "7b.continued", parts[1]):  # "Attach additional statements if you need more space"
@@ -1401,7 +1423,30 @@ class _Builder:
                                "\n".join(names), count=len(names))
             for line, text in zip(("7b", "7b.continued"), parts, strict=True):
                 if text:
-                    self.put(key, line, text, _told(f"{ME}.foreign_account_countries"), page=page)
+                    self.put(key, line, text, _told(told), page=page)
+
+    def more_payers(self, key: str) -> None:
+        """"attach separate statements using the same format as lines 1 and 5, but show your totals on Schedule B" (its
+        instructions, p. 1): with cents, and the sum that the last row has in whole dollars."""
+        dollars, text, count = foreign_interest.dollars(self.computed.notes), [], 0
+        for row in self.words(key):
+            paid: dict[str, Decimal] = {}
+            for ref in self.computed.forms[key][f"{row.removesuffix('.payer')}.amount"].source.inputs:
+                d = next(d for d in self.facts.documents if d.id == ref.document_id)
+                abroad = d.kind in foreign_papers.KINDS
+                name = foreign_interest.payer(d) if abroad else d.payer.strip()
+                paid[name] = paid.get(name, Decimal(0)) + (dollars[d.id] if abroad else money(d, ref.box) or Decimal(0))
+            text.append("Line 1, interest:" if row.startswith("interest") else "Line 5, ordinary dividends:")
+            for name, amount in paid.items():
+                count += 1
+                if not _printable(name):
+                    self.hand("statement_details", "more_payers", "payer")
+                    name = _PEN_LINE
+                text.append(f"{name}: ${amount:,.2f}")
+            text.append(f"Total: ${sum(paid.values()):,.2f}")
+            self.put(key, row, _SEE_PAGE, self.source(key, row), page="more_payers")
+        if text:
+            self.statement("more_payers", "Schedule B (Form 1040): Payers That Are Not Listed on the Form", *text, count=count)
 
     def shares(self) -> None:
         """Beside the first form with a sale of shares from an employer: the page about the cost of all of them, and the lists that
@@ -1627,7 +1672,7 @@ class _Builder:
         # The last one: none of the lines on the front changes.
         words = [said or "\n".join(self.draft.explanation) or "The corrected return is attached."]
         # These drafts begin with the reason: "I was a nonresident alien for 2025", "My spouse and I choose under section 6013(h)".
-        if not said and not self.draft.switch and not self.choosing and not shares_alone(self.draft):
+        if not said and not self.draft.switch and not self.choosing and not reason_given(self.draft):
             if reason := self.ask("change_reason", X, "explanation", options=self.reasons()):
                 words, told = [reason, *words], [Ref(question=f"{ME}.change_reason")]
         if self.new_status() and _NEW_STATUS.casefold() not in " ".join(words).casefold():

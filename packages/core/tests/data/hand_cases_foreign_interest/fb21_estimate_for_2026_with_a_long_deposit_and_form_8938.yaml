@@ -1,0 +1,56 @@
+id: fb21_estimate_for_2026_with_a_long_deposit_and_form_8938
+scope: foreign_bank_interest
+story: 'Nan asks in December 2026 what her return for 2026 will show. She has a deposit of 400,000 yuan for three years from January 1, 2025 with 36,000 yuan at the end, and an account in India that paid 21,000 rupees.'
+facts:
+  tax_year: 2026
+  filing_status: single
+  people:
+  - {name: Nan, born: '1990-10-10', citizen_of: China, status: H-1B since 2020, ssn: 'valid for work, issued before the due date', blind: false}
+  residency: resident alien all of 2026
+  documents:
+  - {form: pay of the year (last pay statement), for: Nan, wages: 101000, federal_tax_withheld: 13500}
+  - form: interest from a bank abroad (no U.S. form)
+    for: Nan
+    payer: First Example Bank
+    country: China
+    currency: CNY
+    interest_credited: []
+    tax_withheld_abroad: 0
+    highest_balance_in_the_year: 400000
+    time_deposit: {amount: 400000, first_day: '2025-01-01', last_day: '2028-01-01', interest_paid: '36,000 at the end'}
+  - form: interest from a bank abroad (no U.S. form)
+    for: Nan
+    payer: Example Bank of the North
+    country: India
+    currency: INR
+    interest_credited: [{'on': '2026-09-30', amount: 21000, what: savings account}]
+    tax_withheld_abroad: 0
+    highest_balance_in_the_year: 310000
+  answers: {can_be_claimed_as_dependent: false, digital_assets: false, estimated_tax_paid: 0, other_income: none, itemize: standard deduction is larger, foreign_accounts: true,
+    what_is_in_them: only deposits with banks, foreign_trust: false, gifts_from_abroad_over_100000: false}
+expected:
+  form: 1040 (2026), estimate
+  lines: {'1a': 101000, '1z': 101000, '2b': 1987, '9': 102987, '11a': 102987, '11b': 102987, '12e': 16100, '14': 16100, '15': 86887, '16': 13825, '18': 13825, '22': 13825, '24a': 13825, '24c': 13825, '25a': 13500, '25d': 13500, '33': 13500, '37': 325}
+  schedule_b:
+    line_1:
+    - {payer: First Example Bank (China), amount: 1765}
+    - {payer: Example Bank of the North (India), amount: 222}
+    '2': 1987
+    '4': 1987
+    7a_account_abroad: 'Yes'
+    7a_fincen_form_114_required: 'Yes'
+    7b: China; India
+    '8': 'No'
+  amount_owed: 325
+  beside_the_return: {highest_balances_in_dollars: [59657, 3235], fbar: due, form_8938: 'due, 59,657 dollars on December 31 from the deposit alone'}
+  messages: [M6, M3, M9]
+working:
+- 'Yield: (436,000 / 400,000) ^ (1/3) - 1 = 2.91425%; second year 411,656.99 x 2.91425% = 11,996.70 yuan / 6.797 = 1,765.00'
+- '21,000 / 94.805 = 221.51; together 1,986.51 -> 1,987'
+- 'Line 15 = 102,987 - 16,100 = 86,887; Tax Table 2026 row 86,850 - 86,900, column Single = 13,825'
+- '400,000 / 6.705 = 59,656.97 -> 59,657; 310,000 / 95.83 = 3,234.90 -> 3,235 dollars at the rates of September 30, 2026'
+rules_used: [R17, R18, R26, R30, R56, R64]
+refuse: []
+doubts: []
+must_not_be:
+- 'line 2b = 1765'

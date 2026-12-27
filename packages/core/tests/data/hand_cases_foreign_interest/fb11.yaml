@@ -1,0 +1,95 @@
+id: fb11_return_sent_without_640_dollars_of_interest
+scope: foreign_bank_interest_amended
+story: Tao came on H-1B on December 10, 2024 and was a resident for the first time in 2025. He sent his return on March 2, 2026 and got 210 dollars back. In November 2026 he
+  learns that the 4,562.56 yuan from his bank in China belonged on it. He corrects the return on November 30, 2026.
+facts:
+  tax_year: 2025
+  filing_status: single
+  people:
+  - name: Tao
+    born: '1993-07-30'
+    citizen_of: China
+    visa_timeline: [H-1B from 2024-12-10 on; never in the U.S. before]
+    days_in_us: {'2024': 22, '2025': 365}
+    in_the_us_on_2025_01_01: true
+    ssn: valid for work, issued before the due date
+    blind: false
+  residency: nonresident in 2024 (22 days); resident alien from January 1, 2025, all year
+  documents:
+  - {form: W-2, for: Tao, box_1: 94250, box_2: 12400, box_3: 94250, box_4: 5843.5, box_5: 94250, box_6: 1366.63}
+  - form: interest from a bank abroad (no U.S. form)
+    for: Tao
+    payer: First Example Bank
+    country: China
+    currency: CNY
+    interest_credited:
+    - {'on': '2025-07-08', amount: 4562.56, what: 'one-year deposit of 270,000 yuan and current account'}
+    tax_withheld_abroad: 0
+    highest_balance_in_the_year: 276000
+  original_return:
+    form: '1040'
+    sent: '2026-03-02'
+    schedule_b: none, the question about accounts abroad was not answered
+    refund_received: 210
+    lines: {1a: 94250, '9': 94250, 11a: 94250, 12e: 15750, '15': 78500, '16': 12190, '24': 12190, 25d: 12400, '33': 12400, '34': 210, 35a: 210}
+  answers: {return_already_sent: true, changed_by_the_irs_since: false, letter_from_the_irs: false, fbar_for_2025_sent: false, foreign_accounts: true, what_is_in_them: only
+      deposits with banks, all_the_money_is_theirs: true, resident_with_accounts_in_an_earlier_year: false, day_of_the_amended_return: '2026-11-30'}
+expected:
+  form: 1040-X (Rev. December 2025) with a corrected Form 1040 for 2025 and Schedule B
+  corrected_form_1040:
+    lines: {1a: 94250, 1z: 94250, 2b: 640, '9': 94890, 11a: 94890, 11b: 94890, 12e: 15750, '14': 15750, '15': 79140, '16': 12322, '18': 12322, '22': 12322, '24': 12322, 25a: 12400,
+      25d: 12400, '33': 12400, '34': 78}
+    schedule_b:
+      line_1:
+      - {payer: First Example Bank (China), amount: 640}
+      '2': 640
+      '4': 640
+      7a_account_abroad: 'Yes'
+      7a_fincen_form_114_required: 'Yes'
+      7b: China
+      '8': 'No'
+  form_1040x_lines_A_B_C:
+    '1': [94250, 640, 94890]
+    '2': [15750, 0, 15750]
+    '3': [78500, 640, 79140]
+    '5': [78500, 640, 79140]
+    '6': [12190, 132, 12322]
+    '7': [0, 0, 0]
+    '8': [12190, 132, 12322]
+    '10': [0, 0, 0]
+    '11': [12190, 132, 12322]
+    '12': [12400, 0, 12400]
+    '16': 0
+    '17': 12400
+    '18': 210
+    '19': 12190
+    '20': 132
+  method_on_line_6: Table
+  attach: [corrected Form 1040, new Schedule B]
+  part_II_explanation: I left out interest of 640 dollars (4,562.56 yuan at 7.129) from a bank account in China and did not attach Schedule B. The corrected return includes
+    both.
+  amount_owed: 132
+  interest_billed_by_the_irs: about 5.64 dollars if paid on November 30, 2026; not entered on Form 1040-X
+  beside_the_return: {highest_balances_in_dollars: 39440, fbar: 'late: it was due on April 15, 2026, automatically October 15, 2026; send it now and choose the reason in the
+      form', form_8938: 'not due (not over 50,000 on December 31, not over 75,000 on any day)', state_return: 'correct it too, if the state taxes interest'}
+  messages: [M1, M12]
+working:
+- 4,562.56 yuan / 7.129 = 640.00
+- 'First return: Tax Table row 78,500 - 78,550 = 12,190; corrected: row 79,100 - 79,150 = 12,322 (both column Single, i1040_2025 p. 77); difference 132'
+- 'Line 17 = 12,400; line 18 = 210 (refund of the first return); line 19 = 12,190; line 20 = 12,322 - 12,190 = 132. The corrected Form 1040 alone shows a refund of 78: 210
+  already received - 78 = 132'
+- 'Interest: 229 days from April 15 to November 30, 2026: 76 days at 6%, 92 at 7%, 61 at 7%, by day: 132 -> 137.64'
+- No penalty of 20% if the corrected return comes before the IRS asks (reg_6664_2 (c)(2), (3))
+- 'Highest balance 276,000 / 6.998 = 39,439.84 -> 39,440 dollars: an FBAR was due; the page on "delinquent FBAR submission procedures" is gone, the IRS says "as soon as possible"
+  (R71)'
+- 'No earlier year: in 2024 he was a nonresident (22 days)'
+rules_used: [R01, R04, R11, R15, R26, R32, R33, R38, R39, R60, R62, R67, R68, R69, R71, R73]
+refuse: []
+doubts: [D11]
+must_not_be:
+- a second original Form 1040
+- refund of 78 dollars
+- line 20 = 137.64 with the interest
+- FBAR attached to Form 1040-X
+- '"no penalty will be charged for the late FBAR"'
+- another refund claim

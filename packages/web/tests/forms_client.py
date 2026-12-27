@@ -193,3 +193,23 @@ def treaty_student(root: Path, client=None) -> Forms:
     story.document({"1": "52000", "2": "5200", "16": "52000", "17": "1800"})
     story.settle(treaty_exemption="claim", wages_while_student="52000", student_arrival_in_time=True)
     return story
+
+
+BANK = {"country": "CN", "currency": "CNY", "interest": "4562.56", "highest_balance": "276000"}
+BANK_ABROAD = "Foreign bank interest"
+ENTERED = {"foreign_account_products": "bank_interest", "foreign_accounts_all_entered": True}
+# Over the limits of Form 8938 on December 31: 420,000 / 6.998 and 1,700,000 / 89.854 are 60,018 and 18,920 dollars.
+SAVINGS = (("Example Bank of Hangzhou", {"country": "CN", "currency": "CNY", "interest": "7129", "highest_balance": "420000", "balance_december_31": "420000"}),
+           ("Example Bank of Pune", {"country": "IN", "currency": "INR", "interest": "87133", "highest_balance": "1800000", "balance_december_31": "1700000"}))
+
+
+def banks_abroad(root: Path, banks=(("Example Bank of Hangzhou", BANK),), client=None, **said: Any) -> Forms:
+    """A citizen with one Form W-2 and accounts abroad, all of them entered."""
+    story = Forms(root, client)
+    story.say("us_status", "citizen")
+    story.household()
+    story.document(W2)
+    for payer, boxes in banks:
+        story.document(boxes, BANK_ABROAD, payer=payer)
+    story.finish(**{**ENTERED, **said})
+    return story

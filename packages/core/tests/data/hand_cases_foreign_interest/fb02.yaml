@@ -1,0 +1,75 @@
+id: fb02_the_same_with_14005_dollars_abroad
+scope: foreign_bank_interest
+story: 'Wen as in fb01, but with accounts at two banks. On February 3, 2025 a friend paid back a loan, and for some weeks 61,000 yuan lay at one bank and 37,000 yuan at the
+  other: 14,005 dollars together, no single account over 10,000.'
+facts:
+  tax_year: 2025
+  filing_status: single
+  people:
+  - {name: Wen, born: '1994-05-12', citizen_of: China, status: H-1B since 2021-10-01, ssn: 'valid for work, issued before the due date', blind: false}
+  residency: resident alien all of 2025 (days test; resident in 2024 too)
+  documents:
+  - {form: W-2, for: Wen, box_1: 92930, box_2: 12100, box_3: 92930, box_4: 5761.66, box_5: 92930, box_6: 1347.49}
+  - form: interest from a bank abroad (no U.S. form)
+    for: Wen
+    payer: First Example Bank
+    country: China
+    currency: CNY
+    interest_credited:
+    - {'on': '2025-03-21', amount: 1.77, what: current account}
+    - {'on': '2025-06-21', amount: 1.78, what: current account}
+    - {'on': '2025-09-21', amount: 1.78, what: current account}
+    - {'on': '2025-11-03', amount: 243.0, what: 'one-year deposit of 18,000 yuan at 1.35%'}
+    - {'on': '2025-12-21', amount: 1.77, what: current account}
+    tax_withheld_abroad: 0
+    highest_balance_in_the_year: 61000
+  - form: interest from a bank abroad (no U.S. form)
+    for: Wen
+    payer: Second Example Bank
+    country: China
+    currency: CNY
+    interest_credited:
+    - {'on': '2025-03-21', amount: 5.3, what: current account}
+    - {'on': '2025-06-21', amount: 5.35, what: current account}
+    - {'on': '2025-09-21', amount: 5.35, what: current account}
+    - {'on': '2025-12-21', amount: 5.35, what: current account}
+    tax_withheld_abroad: 0
+    highest_balance_in_the_year: 37000
+  answers: {can_be_claimed_as_dependent: false, digital_assets: false, estimated_tax_paid: 0, other_income: none, itemize: standard deduction is larger, foreign_accounts: true,
+    what_is_in_them: only deposits with banks, all_the_money_is_theirs: true, foreign_trust: false, gifts_from_abroad_over_100000: false, return_already_sent: false}
+expected:
+  form: '1040'
+  lines: {1a: 92930, 1z: 92930, 2b: 38, '9': 92968, 11a: 92968, 11b: 92968, 12e: 15750, '14': 15750, '15': 77218, '16': 11904, '18': 11904, '22': 11904, '24': 11904, 25a: 12100,
+    25d: 12100, '33': 12100, '34': 196, 35a: 196}
+  schedule_b:
+    line_1:
+    - {payer: First Example Bank (China), amount: 35}
+    - {payer: Second Example Bank (China), amount: 3}
+    '2': 38
+    '4': 38
+    7a_account_abroad: 'Yes'
+    7a_fincen_form_114_required: 'Yes'
+    7b: China
+    '8': 'No'
+  refund: 196
+  beside_the_return:
+    highest_balances_in_dollars: [8717, 5288]
+    together: 14005
+    fbar: 'due: electronically with FinCEN by April 15, 2026, automatically October 15, 2026; both accounts; not with the return'
+    form_8938: not due (not over 50,000 on December 31, not over 75,000 on any day)
+  messages: [M1, M3]
+working:
+- First bank 1.77 + 1.78 + 1.78 + 243.00 + 1.77 = 250.10 yuan / 7.129 = 35.08; second bank 5.30 + 5.35 + 5.35 + 5.35 = 21.35 yuan / 7.129 = 2.99; together 38.07 -> 38
+- 'The tax is the same as in fb01: line 15 = 77,218, Tax Table p. 77 = 11,904'
+- 'Highest balances with the Treasury rate of December 31, 2025, rounded up for each account: 61,000 / 6.998 = 8,716.78 -> 8,717; 37,000 / 6.998 = 5,287.22 -> 5,288; together
+  14,005, more than 10,000 (fincen_items pp. 4 and 10)'
+- Each account alone is below 10,000 dollars; the sum decides
+rules_used: [R01, R11, R15, R26, R29, R32, R33, R38, R39, R54, R56, R57, R60, R61, R64]
+refuse: []
+doubts: [D13]
+must_not_be:
+- second question of line 7a "No" because each account is below 10,000
+- FBAR attached to the return
+- 13,747 dollars (98,000 / 7.129, the wrong rate for balances)
+- more tax than in fb01
+- Form 8938

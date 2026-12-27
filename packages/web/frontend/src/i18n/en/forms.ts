@@ -150,6 +150,7 @@ export const forms = {
     "The form has no room for all changes of your visa or status, so they are listed here. Compare the dates.",
   "forms.statement.visa_types": "The form asks for this list when your visa type changed in these years. Compare the types and dates.",
   "forms.statement.foreign_accounts": "The form has no room for all countries of your accounts, so they are listed here.",
+  "forms.statement.more_payers": "You have more banks or funds than Schedule B has rows. The others are listed here, and the last row of the form has their sum.",
   "forms.statement.explanation": "Your explanation is longer than Part II of Form 1040-X, so it goes on here.",
   "forms.statement.deductions_by_period":
     "You were a nonresident for one part of the year and a resident for the other. This page shows which deductions belong to which part.",

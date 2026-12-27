@@ -134,6 +134,7 @@ export const forms: Record<keyof typeof english, string> = {
   "forms.statement.status_changes": "表上写不下你所有的签证或身份变化，所以列在这里。请核对日期。",
   "forms.statement.visa_types": "这几年里签证类型变过，所以表格要求附上这份清单。请核对类型和日期。",
   "forms.statement.foreign_accounts": "表上写不下你所有账户所在的国家，所以列在这里。",
+  "forms.statement.more_payers": "你的银行或基金比 Schedule B 的行数多。写不下的列在这里，表上的最后一行是它们的合计。",
   "forms.statement.explanation": "你的说明在 Form 1040-X 的 Part II 里写不下，所以接在这里。",
   "forms.statement.deductions_by_period": "这一年里你有一段时间是非税务居民，另一段是税务居民。这一页说明哪些扣除属于哪一段。",
   "forms.statement.share_cost": "这里向国税局说明，雇主给的股票的成本是怎么算出来的。请把金额和券商的明细以及 W-2 对一下。",

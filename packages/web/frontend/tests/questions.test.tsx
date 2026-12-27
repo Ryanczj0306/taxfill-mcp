@@ -690,6 +690,37 @@ test("a day of other shares is one of the 61 days, once, with a number", () => {
   expect(toDraft(question({ ...AROUND, state: "answered", value: [] }))).toMatchObject({ none: true });
 });
 
+const CREDITS = { id: "interest_credits", control: "credits" as const, documents: [], first: "2025-01-01", last: "2025-12-31", currency: "CNY", total: "25050.00" };
+
+test("interest abroad is entered day by day in its own currency, and the sum stands beside that of the entry", async () => {
+  only({ ...CREDITS, person: fake.documents[0]!.id, documents: [fake.documents[0]!.id] });
+  await open();
+  const amount = () => screen.getAllByRole("textbox", { name: say("credits.amount", { currency: "CNY" }) });
+  expect(screen.getByRole("region", { name: new RegExp("on which days of 2025") })).not.toHaveTextContent("$");
+  await userEvent.type(screen.getByLabelText(say("credits.day")), "2025-06-18");
+  await userEvent.type(amount()[0]!, "12,450");
+  expect(screen.getByText(say("credits.sum", { sum: "12,450.00", total: "25,050.00", currency: "CNY" }))).toBeVisible();
+  await userEvent.click(screen.getByRole("button", { name: say("lots.add") }));
+  await userEvent.type(screen.getAllByLabelText(say("credits.day"))[1]!, "2025-12-18");
+  await userEvent.type(amount()[1]!, "12600");
+  expect(screen.getByText(say("credits.sum_same", { sum: "25,050.00", total: "25,050.00", currency: "CNY" }))).toBeVisible();
+  await userEvent.click(screen.getByRole("button", { name: say("questions.save_list") }));
+  await pause();
+  expect(sent).toMatchObject([{ value: [{ day: "2025-06-18", amount: "12450.00" }, { day: "2025-12-18", amount: "12600.00" }] }]);
+  await clean();
+});
+
+test("a day of interest is in the year and has an amount above 0", () => {
+  const asked = question(CREDITS);
+  const rows = (day: string, amount: string) => ({ rows: [{ day, amount }], done: true });
+  // Two credits can come on one day.
+  expect(toValue(asked, { rows: [{ day: "2025-06-18", amount: "5" }, { day: "2025-06-18", amount: "5" }], done: true })).toHaveLength(2);
+  for (const [day, amount] of [["2024-12-31", "5"], ["2026-01-01", "5"], ["", "5"], ["2025-06-18", ""], ["2025-06-18", "0"], ["2025-06-18", "-5"], ["2025-06-18", "12,5"]])
+    expect(toValue(asked, rows(day!, amount!)), `${day} ${amount}`).toBeUndefined();
+  const stored = question({ ...CREDITS, state: "answered", value: [{ day: "2025-06-18", amount: "25050.00" }] });
+  expect(toValue(stored, toDraft(stored))).toEqual(stored.value);
+});
+
 test("0 where it is not possible is refused in words", async () => {
   only({ id: "share_split", control: "number", documents: [] });
   await open();

@@ -5,7 +5,7 @@ import type { Words } from "@/components/checkup/words";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { useI18n } from "@/i18n";
-import { isFiling, type ExportedFile, type FormsView } from "@/lib/forms";
+import { isFiling, lacks8938, type ExportedFile, type FormsView } from "@/lib/forms";
 import { Link, stepsPath } from "@/lib/router";
 import { forgetSaved, inShell, showFile, useSaved } from "@/shell";
 import { detailWhose } from "./details";
@@ -51,6 +51,7 @@ export function Done({ words, made, stale, heading }: { words: Words; made: Made
   const filing = isFiling(view.goal);
   const draft = filing && stamp.length > 0;
   const toSign = filing && !draft; // nobody is told to complete or sign a page that says DO NOT FILE
+  const missing = toSign && lacks8938(view);
   const pages = (count: number) => (count === 1 ? t("export.done.pages_one") : t("export.done.pages", { count }));
   const empty = toSign ? leftEmpty(view.blanks, typed, where) : [];
   const entries = toSign ? view.by_hand : [];
@@ -62,8 +63,9 @@ export function Done({ words, made, stale, heading }: { words: Words; made: Made
       <div className="space-y-2">
         <h2 ref={heading} tabIndex={-1} className="flex items-center gap-2 text-heading font-semibold outline-none">
           <FileCheck aria-hidden="true" className="size-6 shrink-0 text-accent" />
-          {t(draft ? "export.done.title_draft" : "export.done.title")}
+          {t(draft ? "export.done.title_draft" : missing ? "export.done.title_8938" : "export.done.title")}
         </h2>
+        {missing && <p className="font-medium">{t("export.done.missing_8938")}</p>}
         {inShell() ? <InDownloads /> : <p className="wrap-anywhere">{t("export.done.where", { name: made.name })}</p>}
         {Object.values(typed).some((value) => value.trim()) && <p>{t("export.done.private")}</p>}
         {stale && <p className="font-medium">{t("export.done.stale")}</p>}

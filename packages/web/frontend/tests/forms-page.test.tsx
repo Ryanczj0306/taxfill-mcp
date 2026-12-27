@@ -28,6 +28,7 @@ const LANGUAGES: Language[] = ["en", "zh"];
 const say = (language: Language) => (key: MessageKey, params?: Params) => translate(language, key, params);
 const en = say("en");
 const W2 = "d_0000000000000003";
+const ACCOUNT = { id: "d_0000000000000004", kind: "Foreign bank interest", owner: "taxpayer", payer: "Example Bank of Hangzhou", boxes: { country: "CN", currency: "CNY", interest: "7129.00" } };
 
 type Answer = { status: number; body: unknown };
 let forms: FormsView;
@@ -74,7 +75,7 @@ beforeEach(() => {
       : at === "/forms/checked" && init.method === "PUT" ? confirm(body.items, body.checked)
       : at === "/forms/checked" ? { status: 204, body: undefined }
       : at === "/forms/explanation" ? { status: 200, body: { ...forms, explanation: { text: body.text ?? "The draft.", own: body.text !== null } } }
-      : at === "/documents" ? { status: 200, body: { documents: [{ id: W2, kind: "W-2", owner: "taxpayer", payer: "Example Systems", boxes }] } }
+      : at === "/documents" ? { status: 200, body: { documents: [{ id: W2, kind: "W-2", owner: "taxpayer", payer: "Example Systems", boxes }, ACCOUNT] } }
       : at === "/return-questions" ? { status: 200, body: { revision: "", questions: [], elsewhere: [], problems: [] } }
       : at === "/interview" ? { status: 200, body: student.interview() }
       : refused("not_found", 404);
@@ -404,6 +405,15 @@ test("the parts of a cost stand beside the row of its own sale, and the page say
   unmount();
   await show("forms_shares");
   expect(screen.getByRole("main")).toHaveTextContent(en("by_hand.list_of_lots", { boxes: "B" }));
+});
+
+test.each(LANGUAGES)("in %s, interest from abroad is shown in its own currency, with its rate beside the row of the same bank", async (language) => {
+  await show("forms_savings", "sched_b.interest_1.amount", language);
+  const main = screen.getByRole("main").textContent!;
+  expect(main).toContain("7,129.00 CNY");
+  expect(main).not.toContain("$7,129");
+  expect(main).toContain("7.129");
+  expect(main).not.toContain("87.133"); // the other bank
 });
 
 test("a refusal stays with its place, and nothing counts as looked at", async () => {

@@ -63,6 +63,7 @@ const STATE_TAX = ["sched_a.5a", "sched_a_nr.1a"];
 /** The notes that are about one place, by its number on the forms of 2025 (`Facts.home`). All of them stand on the page of
  *  all forms too. */
 const NOTES_AT: Record<string, string[]> = {
+  schedule_b_added_with_cents: ["sched_b.2", "f1040.2b", "f1040nr.2b"],
   digital_assets_in_figures: ["f1040.digital_assets.yes", "f1040nr.digital_assets.yes"],
   green_card_without_steps: ["f8843.13.no", "sched_oi.c.no"],
   treaty_residence_differs: ["sched_oi.b"],
@@ -116,10 +117,18 @@ const NOTES_AT: Record<string, string[]> = {
   investment_tax_limit_after_living_apart: ["f8960.14", "f8960.17"],
   child_credit_income_too_high: ["f1040.19"],
   foreign_tax_credit_not_claimed: ["f1040.20"],
+  foreign_tax_credit_needs_form_1116: ["f1040.20"],
+  foreign_bank_tax_not_credited: ["f1040.20", "f1040.2b"],
+  foreign_interest_counted: ["f1040.2b", "sched_b.2", "sched_b.4"],
+  foreign_interest_in_two_parts: ["f1040.2b", "sched_b.2", "sched_b.4"],
+  long_deposit_part: ["f1040.2b", "sched_b.2", "sched_b.4"],
+  foreign_rates_provisional: ["f1040.2b"],
   schedules_not_changed: ["f1040x.1"],
   first_year_choice_late: [addressOf("first_year_choice", STATEMENT_LINE)],
 };
 
+/** Said beside the row of Schedule B that rests on the same account: they name the rate. */
+const OF_THE_ACCOUNT = new Set(["foreign_interest_counted", "foreign_interest_in_two_parts", "long_deposit_part", "deposit_taxed_at_the_end"]);
 const COST_OF_SHARES = new Set(["share_cost", "share_cost_adjustment"]);
 
 /** What is to be known about these places, or about a page of our own. */
@@ -127,7 +136,10 @@ export function Notes({ f, sheet, lines }: { f: Facts; sheet: string; lines: str
   // The cost of shares from an employer is said beside its own row, which rests on the same Form 1099-B.
   const costs = f.view.cells[sheet]?.filter(({ line, source }) => lines.includes(line) && COST_OF_SHARES.has(source.op)) ?? [];
   const behind = (id: unknown) => costs.some(({ source }) => source.inputs.some((ref) => ref.document_id === id || ref.question?.startsWith(`${String(id)}.`)));
-  const notes = f.view.notes.filter(({ code, params }) => (code === "share_cost" ? behind(params.document_id) : lines.some((line) => NOTES_AT[code]?.includes(f.home(sheet, line)))));
+  const accounts = f.home(sheet, "").startsWith("sched_b.")
+    ? (f.view.cells[sheet] ?? []).filter(({ line }) => lines.includes(line)).flatMap(({ source }) => source.inputs.map((ref) => ref.document_id))
+    : [];
+  const notes = f.view.notes.filter(({ code, params }) => (code === "share_cost" ? behind(params.document_id) : (OF_THE_ACCOUNT.has(code) && accounts.includes(String(params.document_id))) || lines.some((line) => NOTES_AT[code]?.includes(f.home(sheet, line)))));
   if (notes.length === 0) return null;
   return (
     <Part title={f.t("forms.notes.here")}>

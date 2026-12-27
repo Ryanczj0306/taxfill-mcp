@@ -9,7 +9,8 @@ cites. Where a text leaves something open, the step says what to look up. TaxFil
 return to file (``compare``, ``estimate``) has the one step that says so. The estimate of a year that nobody can file yet has
 what comes next as well: the last payment that still counts for that year, when much will be owed; the papers of that year,
 the final forms, a new look at the return, and the day it is due. One that is still stamped has what to finish first and the
-last days: nobody should sign or mail a draft.
+last days: nobody should sign or mail a draft. The report about accounts abroad is no part of the return and waits for none of
+this, so ``beside`` has it in every case but a comparison.
 
 Read 2026-12-22, for returns of 2025: Instructions for Form 1040 pp. 7-9, 39, 62-67, 82-83, 86 and 126; for Form 1040-NR
 pp. 4, 12-14, 22-23; for Form 1040-X (Rev. December 2025) pp. 2-5 and 10-12; Form 1040-V; Pub. 17 p. 11; Pub. 54 p. 6; Pub.
@@ -26,6 +27,9 @@ Form 1040-ES (NR) (2026) pp. 1 and 3-5; Pub. 505 (2026) pp. 21-22; and three irs
 
 Read 2026-12-26, for the joint return by choice: Pub. 519 (2025) pp. 11-14; 26 CFR 1.6013-6, 1.6013-7 and 301.7701(b)-4(c)(3)(v);
 Form 4868 (2025) p. 1; Instructions for Form W-7 (Rev. December 2024) pp. 5-6.
+
+Read 2026-12-27, for accounts abroad: the irs.gov page about the FBAR; FinCEN's line item instructions pp. 4 and 8 and its notice
+of the due date; Form 8938 (Rev. November 2021) and (Rev. December 2026), p. 1 each, and their instructions, When To File.
 """
 from __future__ import annotations
 
@@ -97,6 +101,9 @@ STEP_CODES: dict[str, tuple[str, ...]] = {
     "stack": ("sheets", "by_hand", "statements"),
     # To the front of form, [{form, copy}] each: those of the entered ones that belong there, the entered ones that change
     # nothing on an amended return, and one that nobody can enter here.
+    # TaxFill does not make this form. url: the revision for the year; highest and year_end: the dollars of all accounts together,
+    # year_end None while the balances of December 31 are not all known.
+    "form_8938": ("year", "url", "instructions", "sequence", "highest", "year_end", "at_least"),
     "attach_income_forms": ("form", "front", "not_needed", "if_any"),
     "enclose_payment": (),                          # check and voucher loose in the envelope
     "no_staples_in_corner": ("forms",),             # top right: "Do not write or staple in this space"
@@ -148,6 +155,14 @@ STEP_CODES: dict[str, tuple[str, ...]] = {
     "wait_for_final_forms": ("forms",),             # those with a figure that rests on a draft: the form or its instructions
     "look_again": (),                               # enter the papers, and answer again what is about the day of filing
     "finish_first": ("reasons",),                   # with nothing but the days, while the pages are stamped
+    # beside the return
+    # FinCEN Form 114, which each person sends alone. date and until: the usual day and the later one that nobody has to ask for;
+    # time: which of them is ahead. accounts: [{person, total, accounts: [{bank, country, amount}]}], the highest balance of each
+    # in dollars, to copy, with until, the last day of a deposit, or None; empty while the accounts are not entered. each: both
+    # spouses may have to send one. child: there are dependents, and an account of a child has a report of its own.
+    "fbar": ("year", "date", "until", "time", "each", "child", "amended", "accounts", "url"),
+    # Of an estimate, while the accounts are not above $10,000 by the last rate that is known. total: the dollars by that rate.
+    "fbar_look_again": ("year", "total", "url"),
     # keep
     "keep_copy": ("what", "years", "years_from_payment"),
     "follow_refund": ("weeks", "most_months", "url"),           # most_months: with tax withheld on Form 1042-S; else None
@@ -183,13 +198,14 @@ STEP_CODES: dict[str, tuple[str, ...]] = {
 STEP_VALUES: dict[str, tuple[str, ...]] = {
     "people": ("taxpayer", "spouse"),
     "who": ("spouse", "child"),
-    "leave_out.what": ("correspondence", "first_return", "state_return", "form_3520"),
+    "leave_out.what": ("correspondence", "first_return", "state_return", "form_3520", "fbar"),
     "keep_copy.what": ("return", "documents", "mailing_receipt", "payment_proof"),
     "ways": ("irs_account", "direct_pay", "card_or_wallet", "cash"),
     "look_up_address.why": ("state", "later_year", "territory"),
     "paper_only.why": ("dual_status", "too_old", "form_w7"),
     "section": ("g", "h"),
     "goal": ("compare", "estimate"),
+    "time": ("open", "extended", "late"),
     "reasons": STAMP_REASONS[2:],  # the first two are the goals above
 }
 
@@ -212,6 +228,7 @@ class FilingSteps(BaseModel):
     assemble: list[Step] = Field(default_factory=list)
     pay: list[Step] = Field(default_factory=list)
     mail: list[Step] = Field(default_factory=list)
+    beside: list[Step] = Field(default_factory=list)
     keep: list[Step] = Field(default_factory=list)
     dates: list[Step] = Field(default_factory=list)
 
@@ -289,6 +306,19 @@ _CITE_FOREIGN_POSTMARK = _irs("Rev. Rul. 2002-23, I.R.B. 2002-18, p. 811: postma
                               "pub/irs-irbs/irb02-18.pdf")
 _CITE_WAIT = _irs('IRS Tax Tip 2023-47: "Taxpayers expecting a refund should not file an amended return before their '
                   'original return has processed"', "newsroom/mistakes-happen-heres-when-to-file-an-amended-return")
+_CITE_FBAR = _irs("Report of Foreign Bank and Financial Accounts (FBAR): FinCEN Form 114 is filed online with FinCEN, not with the tax return",
+                  "businesses/small-businesses-self-employed/report-of-foreign-bank-and-financial-accounts-fbar")
+_CITE_FBAR_DAYS = _irs(
+    'IRS, Report of Foreign Bank and Financial Accounts: "due April 15 following the calendar year reported"; "an automatic extension '
+    'to October 15"; "you should file late FBARs as soon as possible to keep potential penalties to a minimum"',
+    "businesses/small-businesses-self-employed/report-of-foreign-bank-and-financial-accounts-fbar")
+_CITE_FBAR_KEEP = Citation(
+    source='FinCEN, FBAR Line Item Filing Instructions, p. 8: "The records must be retained for a period of 5 years"',
+    url="https://www.fincen.gov/report-foreign-bank-and-financial-accounts")
+_FBAR_SITE = "https://bsaefiling.fincen.gov/"
+# "the most current revision of Form 8938 for tax years beginning in 2026", as the instructions of December 2026 say.
+_FORM_8938 = {2025: ("Rev. November 2021", "irs-prior/f8938--2021.pdf", "irs-prior/i8938--2021.pdf"),
+              2026: ("Rev. December 2026", "irs-pdf/f8938.pdf", "irs-pdf/i8938.pdf")}
 _CITE_3520 = _irs(
     'Instructions for Form 3520 (Rev. December 2025), When and Where To File, p. 3: to P.O. Box 409101, Ogden, UT 84409, for '
     'a calendar year by April 15', "pub/irs-pdf/i3520.pdf")
@@ -429,11 +459,12 @@ def filing_steps(packet: Packet, *, stamp: Sequence[StampReason], outcome: Outco
                  extended=history.extended, today=today, calendar=calendar, days={d.code: d for d in days if d not in claims},
                  claims=claims, extension=extension)
     if packet.year in ESTIMATE_YEARS:
-        return FilingSteps(mail=list(_until_it_can_be_filed(case)), dates=[next(_dates(case))])  # the day the return is due
+        return FilingSteps(mail=list(_until_it_can_be_filed(case)), beside=list(_beside(case)), dates=[next(_dates(case))])  # the day the return is due
     if stamp:
-        return FilingSteps(mail=[_step("finish_first", reasons=list(stamp)), *_wait(case)], dates=list(_dates(case)))
+        return FilingSteps(mail=[_step("finish_first", reasons=list(stamp)), *_wait(case)], beside=list(_beside(case)),
+                           dates=list(_dates(case)))
     return FilingSteps(sign=list(_sign(case)), assemble=list(_assemble(case)), pay=list(_pay(case)), mail=list(_mail(case)),
-                       keep=list(_keep(case)), dates=list(_dates(case)))
+                       beside=list(_beside(case)), keep=list(_keep(case)), dates=list(_dates(case)))
 
 
 def return_due(packet: Packet, today: date) -> Deadline:
@@ -571,13 +602,27 @@ def _assemble(c: _Case) -> Iterator[Step]:
                 by_hand=[{"code": entry.code, "params": entry.params,
                           "before": c.lead.key if entry.code == "form_w7" else _next_sheet(c, entry.params.get("sequence"))}
                          for entry in c.packet.by_hand if not entry.at])
+    yield from _form_8938(c)
     yield _income_forms(c, order)
     if c.by_check:
         yield _step("enclose_payment", _CITE_1040V, *([order] if c.amended else []))
     yield _step("no_staples_in_corner", _CITE_CORNER, forms=[s.pack for s in (c.main, c.statement) if s is not None])
     gifts = any(note.code == "form_3520_due" for note in c.packet.notes)
-    yield _step("leave_out", order, *([_CITE_AMEND] if c.amended else []), *([_CITE_3520] if gifts else []),
-                what=[*(["first_return", "state_return"] if c.amended else []), *(["form_3520"] if gifts else []), "correspondence"])
+    fbar = any(note.code == "fbar_due" for note in c.packet.notes)
+    yield _step("leave_out", order, *([_CITE_AMEND] if c.amended else []), *([_CITE_3520] if gifts else []), *([_CITE_FBAR] if fbar else []),
+                what=[*(["first_return", "state_return"] if c.amended else []), *(["form_3520"] if gifts else []), *(["fbar"] if fbar else []), "correspondence"])
+
+
+def _form_8938(c: _Case) -> Iterator[Step]:
+    entry = next((entry for entry in c.packet.by_hand if entry.code == "form_8938"), None)
+    if entry is None or c.packet.computed is None:
+        return
+    found = next(note.params for note in c.packet.computed.notes if note.code == "form_8938_due")
+    revision, form, instructions = _FORM_8938[c.packet.year]
+    yield _step("form_8938", _irs(f'Instructions for Form 8938 ({revision}), When To File: "Attach Form 8938 to your annual return"',
+                                  f"pub/{instructions}"),
+                year=c.packet.year, url=f"https://www.irs.gov/pub/{form}", instructions=f"https://www.irs.gov/pub/{instructions}",
+                sequence=entry.params["sequence"], highest=found["highest"], year_end=found["year_end"], at_least=found["at_least"])
 
 
 def _next_sheet(c: _Case, sequence: str | None) -> str | None:
@@ -699,6 +744,33 @@ def _balance(c: _Case) -> Iterator[Step]:
                     *([_CITE_ABROAD] if abroad else []), needed=c.today > days.free, pay_by=max(days.due, days.free).isoformat(),
                     file_by=days.last.isoformat(), extended=days.extended.isoformat() if c.extended is None else None,
                     abroad=abroad and abroad.isoformat(), filing_percent=5, minimum=525, minimum_after_days=60, **late)
+
+
+# ── beside the return ────────────────────────────────────────────────────────
+def fbar_time(year: int, today: date) -> str:
+    """"open" up to April 15, "extended" up to October 15, which nobody has to ask for, and "late" after it."""
+    return "open" if today <= date(year + 1, 4, 15) else "extended" if today <= date(year + 1, 10, 15) else "late"
+
+
+def _beside(c: _Case) -> Iterator[Step]:
+    """A person's own report, also on a joint return: "Each United States person" (31 CFR 1010.350(a))."""
+    notes, year = c.packet.notes, c.packet.year
+    if near := next((note.params for note in notes if note.code == "fbar_not_due" and note.params["provisional"]), None):
+        yield _step("fbar_look_again", _CITE_FBAR_DAYS, year=year, total=near["total"], url=_FBAR_SITE)
+    if not any(note.code == "fbar_due" for note in notes):
+        return
+    papers = {d.id: d for d in c.documents}
+    lists = [{"person": note.params["person"], "total": note.params["total"], "accounts": [
+        {"bank": papers[a["document_id"]].payer.strip(), "country": papers[a["document_id"]].boxes["country"], "amount": a["amount"],
+         "until": a["until"]}
+        for a in note.params["accounts"]]} for note in notes if note.code == "fbar_accounts"]
+    due, until = date(year + 1, 4, 15), date(year + 1, 10, 15)
+    both = c.packet.facts is not None and c.packet.facts.filing_status == "married_filing_jointly"
+    alone = any(note.code == "fbar_without_accounts_of" for note in notes)  # the other one is no resident for this report
+    yield _step("fbar", _CITE_FBAR_DAYS, _CITE_FBAR_KEEP, year=year, date=due.isoformat(), until=until.isoformat(),
+                time=fbar_time(year, c.today),
+                each=both and not alone and len(lists) != 1,
+                child=any(note.code == "fbar_of_a_child" for note in notes), amended=c.amended, accounts=lists, url=_FBAR_SITE)
 
 
 # ── mail ─────────────────────────────────────────────────────────────────────

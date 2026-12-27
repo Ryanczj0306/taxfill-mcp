@@ -14,6 +14,7 @@ from taxfill_core.compute.models import FactDocument
 from taxfill_core.compute.nonresident import taxed_scholarship
 from taxfill_core.compute.paystubs import replaced
 from taxfill_core.entered_documents import (
+    EnteredDocument,
     EnteredDocumentError,
     EnteredDocumentNotFound,
     create_document,
@@ -22,8 +23,10 @@ from taxfill_core.entered_documents import (
     list_documents,
     update_document,
 )
+from taxfill_core.foreign_papers import KINDS as BANKS_ABROAD
 from taxfill_core.intake import intake_checklist
 from taxfill_core.workspace import Workspace, WorkspaceConflictError, WorkspaceVersionError
+from taxfill_web.countries import COUNTRIES, code_of
 from taxfill_web.errors import ApiError
 from taxfill_web.interview import load
 from taxfill_web.questions import MARKERS
@@ -64,6 +67,20 @@ def _opened(request: Request, row_id: str) -> Iterator[Workspace]:
             raise ApiError(409, "newer_schema") from None
 
 
+def _from_page(kind: str, boxes: dict[str, Any]) -> dict[str, Any]:
+    """The page has a list of countries and sends a code. What is stored is the English name, which Schedule B prints: the
+    browsers do not agree on one ("China", "China mainland")."""
+    code = boxes.get("country")
+    return {**boxes, "country": COUNTRIES[code]} if kind in BANKS_ABROAD and isinstance(code, str) and code in COUNTRIES else boxes
+
+
+def _to_page(document: EnteredDocument) -> dict[str, Any]:
+    out = document.model_dump(mode="json")
+    if document.kind in BANKS_ABROAD and (name := out["boxes"].get("country")):
+        out["boxes"]["country"] = code_of(name) or name
+    return out
+
+
 def _now() -> str:
     return datetime.now().astimezone().isoformat()
 
@@ -91,7 +108,7 @@ def get_documents(row_id: str, request: Request) -> dict:
     papers = [FactDocument(id=d.id, kind=d.kind, owner=d.owner, payer=d.payer, boxes=d.boxes) for d in entered]
     covered = _covered()
     not_covered = [d.id for d in papers if d.kind not in covered or taxed_scholarship(ws.year, d)]
-    return {"documents": entered, "replaced": replaced(papers, told), "not_covered": not_covered, "required": [
+    return {"documents": [_to_page(d) for d in entered], "replaced": replaced(papers, told), "not_covered": not_covered, "required": [
         {"kind": d.kind, "status": d.status} for d in required
         if not (d.kind in answers and d.kind in have and d.status == "missing")]}
 
@@ -100,16 +117,17 @@ def get_documents(row_id: str, request: Request) -> dict:
 def post_document(row_id: str, body: NewDocumentIn, request: Request) -> dict:
     with _opened(request, row_id) as ws:
         load(ws, request.app.state.today())  # a damaged profile stops the change
-        return create_document(ws, kind=body.kind, owner=body.owner, payer=body.payer, boxes=body.boxes,
-                               now=_now()).model_dump(mode="json")
+        return _to_page(create_document(ws, kind=body.kind, owner=body.owner, payer=body.payer,
+                                        boxes=_from_page(body.kind, body.boxes), now=_now()))
 
 
 @router.put("/api/returns/{row_id}/documents/{doc_id}")
 def put_document(row_id: str, doc_id: str, body: ChangedDocumentIn, request: Request) -> dict:
     with _opened(request, row_id) as ws:
         load(ws, request.app.state.today())
-        return update_document(ws, doc_id, revision=body.revision, owner=body.owner, payer=body.payer, boxes=body.boxes,
-                               now=_now()).model_dump(mode="json")
+        kind = next((d.kind for d in list_documents(ws) if d.id == doc_id), "")
+        return _to_page(update_document(ws, doc_id, revision=body.revision, owner=body.owner, payer=body.payer,
+                                        boxes=_from_page(kind, body.boxes), now=_now()))
 
 
 @router.delete("/api/returns/{row_id}/documents/{doc_id}", status_code=204)

@@ -10,7 +10,7 @@ from datetime import date, datetime, timedelta
 from decimal import Decimal
 from typing import Any
 
-from taxfill_core import calc
+from taxfill_core import calc, foreign_papers
 from taxfill_core.compute import w2
 from taxfill_core.compute.engine import ANY_BOX, Check, law, money, source
 from taxfill_core.compute.models import FactDocument, Note, Outcome, ReturnFacts
@@ -60,6 +60,8 @@ SAME_DOCUMENT: dict[str, tuple[tuple[str, ...], tuple[str, ...]]] = {
     "1099-DIV": (("1a", "1b", "2a", "3", "4", "12"), ()),
     "1099-INT": (("1", "2", "3", "4", "8"), ()),
     "1099-MISC": (("2", "4"), ()),
+    foreign_papers.INTEREST: (("interest", "tax_withheld", "highest_balance"), ("country", "currency")),
+    foreign_papers.DEPOSIT: (("deposit_amount", "interest_at_end", "tax_withheld"), ("country", "currency", "first_day", "last_day")),
 }
 NO_FIGURES = frozenset({"1095-B", "1095-C", "paystub", "3921", "3922", "5498"})  # nothing on the return comes from these
 # One income on two kinds of form: the income code of a Form 1042-S, and where a Form 1099 has the same income. Wages are
@@ -330,8 +332,8 @@ def check_payments(check: Check) -> None:
 
 
 def foreign_accounts(check: Check) -> bool | None:
-    """Whether there were accounts abroad. No tax depends on it, so "I don't know" leaves a report open (FinCEN Form 114,
-    Schedule B line 7a) and not the figures. None: not known."""
+    """Whether there were accounts abroad. "I don't know" leaves a report open (FinCEN Form 114, Schedule B line 7a) and not the
+    figures: what such an account paid is asked by itself (foreign_interest.not_known). None: not known."""
     if f"{ME}.foreign_accounts" in check.facts.unknown:
         return check.offer("foreign_accounts")
     return check.need("foreign_accounts")
