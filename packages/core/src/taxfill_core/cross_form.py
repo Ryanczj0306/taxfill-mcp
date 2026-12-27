@@ -15,7 +15,7 @@ import re
 from collections.abc import Callable, Collection, Iterable, Mapping, Sequence
 from decimal import Decimal
 from functools import cached_property
-from itertools import product
+from itertools import combinations, product
 from typing import NamedTuple
 
 from taxfill_core.schemas.formpack import FormPack
@@ -542,19 +542,27 @@ def _statement_leaves_it_out(filing: _Filing, form: _Form, rule: _Rule, other: _
                                   f"blank. Look for the {irs_round(form.amount(rule.line))} on the return")
 
 
-def _treaty_interest_at_zero(filing: _Filing, form: _Form, rule: _Rule, other: _Form) -> CrossFormCheck | None:
-    """Item L of Schedule OI has more than line 1k by exactly the interest that Schedule NEC shows at 0%."""
+# A cell of Schedule NEC, lines 1a to 12, in one of the two columns for another rate: "2c.d", "7d", "11d". Lines 13 and 14 add them up.
+_NEC_INCOME = re.compile(r"(1[abc]\.|2[abc]\.|[3-9]|10c\.|1[12])([de])")
+
+
+def _treaty_income_at_zero(filing: _Filing, form: _Form, rule: _Rule, other: _Form) -> CrossFormCheck | None:
+    """Item L of Schedule OI has more than line 1k by exactly what Schedule NEC shows at 0%, on one line or on several together. Other
+    income at 0% can stand beside it: what the law itself exempts is not in item L."""
     nec = filing.only("sched_nec", form)
     rest = irs_round(other.amount(rule.theirs)) - irs_round(form.amount(rule.line))
     if nec is None or rest <= 0:
         return None
-    at_zero = sum((nec.amount(f"2{row}.{column}") for column in "de" if nec.is_zero(f"{column}.rate") for row in "abc"), Decimal(0))
-    if irs_round(at_zero) != rest:
+    at_zero = [(line, amount) for field in nec.pack.fields if (cell := _NEC_INCOME.fullmatch(line := field.line))
+               and nec.is_zero(f"{cell[2]}.rate") and (amount := irs_round(nec.amount(line))) > 0]
+    named = next((some for n in range(len(at_zero), 0, -1) for some in combinations(at_zero, n) if sum(a for _, a in some) == rest), None)
+    if named is None:
         return None
-    return _skip(form, rule.text, f"item L has {rest} more than line {rule.line}, and '{nec.key}' has {rest} of interest at 0%. That "
-                                  f"is right for interest that a treaty exempts although tax was withheld from it: it goes on "
-                                  f"Schedule NEC, line 2, and not on line {rule.line}. If no tax was withheld, it goes on line "
-                                  f"{rule.line} and not on Schedule NEC")
+    lines = ", ".join(f"line {line}: {amount}" for line, amount in named)
+    interest = f". Interest goes there only if tax was withheld from it, and else on line {rule.line}" if any(
+        line.startswith("2") for line, _ in named) else ""
+    return _skip(form, rule.text, f"item L has {rest} more than line {rule.line}, and '{nec.key}' has {rest} at 0% ({lines}). That is right "
+                                  f"for income that a treaty exempts and that belongs on Schedule NEC, not on line {rule.line}{interest}")
 
 
 def _itemized_by_a_nonresident(filing: _Filing, form: _Form, rule: _Rule, other: _Form) -> CrossFormCheck | None:
@@ -894,8 +902,10 @@ _LINES: dict[tuple[str, str], Callable[[_Filing, _Form, _Rule, _Form], CrossForm
     ("Schedule NEC (Form 1040-NR)", "15"): _statement_leaves_it_out,
     # Instructions for Form 1040-NR (2023-2025), line 2b, Exception 2: "If the interest is tax exempt under a treaty but the
     # withholding agent withheld tax, report the interest on Schedule NEC (Form 1040-NR), line 2. Use column d and show 0%", and
-    # line 1k: "Do not include this exempt income on any other line". Item L still lists every amount that a treaty exempts.
-    ("1040-NR", "1k"): _treaty_interest_at_zero,
+    # line 1k: "Do not include this exempt income on any other line". Schedule NEC, line 11: "If your gambling winnings are exempt by
+    # treaty, enter all gambling winnings on line 11, column (d), specifying 0%", and for every line of it: "Use column (d) if the
+    # income is subject to a 0% rate". Item L still lists every amount that a treaty exempts.
+    ("1040-NR", "1k"): _treaty_income_at_zero,
     # Schedule A (Form 1040-NR), last line: "Also, enter this amount on Form 1040-NR, line 12" (12a in 2026). No text lays out
     # line 12 for a year with two residencies; that the return has the deductions of both parts is how dual_status.py reads
     # chapter 6 of Pub. 519.

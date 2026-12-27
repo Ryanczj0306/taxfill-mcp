@@ -421,7 +421,7 @@ def test_interest_that_a_treaty_exempts_with_tax_withheld_goes_on_schedule_nec(y
 
     for column, rate in (("d", "0"), ("d", "0%"), ("e", "0.0")):
         right = result(5000, 5300, {f"{column}.rate": rate, f"2c.{column}": 300})
-        assert right.status == "SKIPPED" and "300 of interest at 0%" in right.detail
+        assert right.status == "SKIPPED" and "300 at 0% (line 2c." in right.detail and "only if tax was withheld" in right.detail
     assert result(5300, 5300, {"d.rate": "0", "2c.d": 300}).status == "PASS"
     assert result(5000, 5000, {"d.rate": "0", "2c.d": 300}).status == "PASS"
     # Interest at 10% is not exempt, another amount is another difference, and line 1k is never the larger one.
@@ -430,6 +430,27 @@ def test_interest_that_a_treaty_exempts_with_tax_withheld_goes_on_schedule_nec(y
     assert result(5000, 5400, {"d.rate": "0", "2c.d": 300}).status == "FAIL"
     assert result(5300, 5000, {"d.rate": "0", "2c.d": 300}).status == "FAIL"
     assert result(5000, 5300, None).status == "FAIL"
+
+
+@pytest.mark.parametrize("year", YEARS)
+def test_other_income_that_a_treaty_exempts_goes_on_schedule_nec_too(year):
+    """Instructions for Form 1040-NR (2025), Schedule NEC, line 11: "If your gambling winnings are exempt by treaty, enter all gambling
+    winnings on line 11, column (d), specifying 0%"; for the whole schedule: "Use column (d) if the income is subject to a 0% rate"."""
+    def result(nec, item_l=5300):
+        return _check(year, {"f1040nr": {"1k": 5000}, "sched_oi": {"1e": item_l}, "sched_nec": nec}, "f1040nr", "1k ==")
+
+    for line in ("11d", "5d", "7d", "1a.d", "12d"):
+        right = result({"d.rate": "0", line: 300})
+        assert right.status == "SKIPPED" and f"line {line}: 300" in right.detail and "tax was withheld" not in right.detail
+    assert result({"d.rate": "0%", "2c.d": 100, "11d": 200}).status == "SKIPPED"
+    assert result({"d.rate": "15", "e.rate": "0", "7d": 900, "7e": 300}).status == "SKIPPED"
+    # Interest that the law itself exempts can stand beside it, at 0% and not in item L.
+    beside = result({"d.rate": "0", "2c.d": 40, "11d": 300})
+    assert beside.status == "SKIPPED" and "line 2c.d" not in beside.detail
+    # The totals are no income of their own, and another amount explains nothing.
+    assert result({"d.rate": "0", "13d": 300, "14d": 300}).status == "FAIL"
+    assert result({"d.rate": "0", "2c.d": 100, "11d": 100}).status == "FAIL"
+    assert result({"d.rate": "10", "11d": 300}).status == "FAIL"
 
 
 def test_which_relations_mix_the_return_with_its_statement():
