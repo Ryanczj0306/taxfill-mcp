@@ -9,15 +9,15 @@ Rates of Exchange, record dates December 31, 2024 to December 31, 2025."""
 from __future__ import annotations
 
 import itertools
-from collections.abc import Callable, Iterable, Mapping
+from collections.abc import Callable, Collection, Iterable, Mapping
 from dataclasses import dataclass
 from decimal import ROUND_HALF_UP, Decimal
-from typing import Literal
+from typing import Any, Literal
 
 from taxfill_core.calc import irs_round
 from taxfill_core.foreign_papers import Rates
 
-__all__ = ["Entry", "Part", "Reading", "fits_dollar", "match_rows", "read_rate", "some_that_fit"]
+__all__ = ["Entry", "Match", "Part", "Reading", "Rows", "fits_dollar", "match_rows", "read_rate", "some_that_fit"]
 
 # The lowest and the highest rate for one dollar that was posted for 2025: the days of the H.10 and the ends of the quarters of the
 # Treasury. Where the H.10 has no such currency, the Treasury's alone.
@@ -43,8 +43,8 @@ class Entry:
 
 @dataclass(frozen=True)
 class Reading:
-    """``rates``: the currency for one dollar at which the interest comes to what the return has. ``asked``: a paper that is
-    missing would explain the amount too, so only the person can say it."""
+    """``rates``: the currency for one dollar at which the interest comes to what the return has. ``asked``: a mistake would
+    explain the amount too, so only the person can say it."""
 
     rates: dict[str, Decimal]
     asked: bool = False
@@ -109,56 +109,149 @@ def _rates(entries: list[Entry], us: Decimal, target: int, year: int) -> dict[st
 
 
 def read_rate(filed: int, expected: int, abroad: Mapping[str, Entry], us: Mapping[str, Decimal], year: int, *,
-              missing: frozenset[str] | None = None, in_full: bool | None = None) -> Reading | None:
-    """The rates at which line 2b as filed is right, or lacks nothing but U.S. forms. ``expected``: the line at the calculator's
-    rate. ``missing``: the papers without a row on the Schedule B that was sent; None: it is not known, or its rows leave it open.
-    ``in_full``: the person's answer whether the return had the interest of all papers."""
-    if in_full is False or filed == expected or not any(e.currency != "USD" for e in abroad.values()):
-        return None
-    if missing is not None and missing & abroad.keys():
+              rows: Rows | None = None, in_full: bool | None = None) -> Reading | None:
+    """The rates at which the interest from abroad on the return is right. ``expected``: line 2b at the calculator's rate. ``rows``: those
+    of the Schedule B that was sent. ``in_full``: the person's answer whether line 2b had the interest of all papers.
+
+    The rows decide where they are known: the banks abroad show the rate, and what the U.S. forms lack is no matter of a rate. Without
+    them a mistake in a U.S. form looks the same as another rate, and the person is asked."""
+    if in_full is False or not any(e.currency != "USD" for e in abroad.values()):
         return None
     entries, total = list(abroad.values()), sum(us.values(), Decimal(0))
-    if in_full or not missing:
-        if (rates := _rates(entries, total, filed, year)) is not None:
-            unsure = not in_full and missing is None and expected > filed and bool(
-                some_that_fit({i: e.dollars for i, e in abroad.items()} | dict(us), expected - filed))
-            return Reading(rates, unsure)
-        if in_full or missing is not None:
+    rounding, unsure = (len(abroad) + len(us) + 1) // 2, bool(us)  # each amount can be rounded by itself
+    if rows is not None and rows.abroad == "same":
+        if rows.left or rows.rest:
             return None
-    every = {i: e.dollars for i, e in abroad.items()} | dict(us)
-    if missing is None and expected > filed and some_that_fit(every, expected - filed):
-        return None  # it has a reason to the dollar at the calculator's rate
-    if missing and abs(expected - sum((us[i] for i in missing), Decimal(0)) - filed) <= 1:
+        rounding = max(rounding, rows.count)
+        if abs(filed - expected) > rounding:
+            return None
+    elif rows is not None and rows.known:
+        if rows.abroad == "rate":
+            line = filed if abs(filed - rows.whole) <= rows.count else rows.whole
+            rates = _rates(entries, total, line + rows.short, year)
+            return None if rates is None else Reading(rates)
+        if not rows.rest:  # a bank abroad has no row
+            return None
+        rounding, unsure = 0, True
+    if filed == expected or (rates := _rates(entries, total, filed, year)) is None:
         return None
-    ways = [missing] if missing else [
-        frozenset(some) for size in range(1, len(us) + 1) for some in itertools.combinations(us, size)] if len(us) <= _MOST else []
-    found = [rates for way in ways if (rates := _rates(
-        entries, sum((a for i, a in us.items() if i not in way), Decimal(0)), filed, year)) is not None]
-    return Reading(found[0]) if len(found) == 1 else None
+    if in_full or abs(filed - expected) <= rounding:
+        return Reading(rates)
+    every = {i: e.dollars for i, e in abroad.items()} | dict(us)
+    return Reading(rates, unsure or expected > filed and bool(some_that_fit(every, expected - filed)))
 
 
 # ── the rows of Schedule B ───────────────────────────────────────────────────
-Matched = Literal["same", "rate"]
+How = Literal["same", "rate"]
 
 
-def match_rows(theirs: Mapping[str, int], ours: list[Part], abroad: Mapping[str, Entry], us: Mapping[str, Decimal],
-               year: int) -> tuple[dict[str, tuple[str, Matched]], list[Part], list[str]]:
-    """Which row of the return is which here, since nothing prescribes an order of the payers: first those with the same amount, then
-    those a dollar apart, then interest from abroad at another posted rate. Returns that, and what is left on both sides."""
-    out: dict[str, tuple[str, Matched]] = {}
+@dataclass(frozen=True)
+class Match:
+    """Rows of the return and rows here that are the same interest. One payer can have several rows, and several payers one."""
+
+    theirs: tuple[str, ...]
+    ours: tuple[Part, ...]
+    how: How
+
+
+@dataclass(frozen=True)
+class Rows:
+    """``left`` and ``rest``: rows here, and of the return, without a partner. ``known``: every row of the return was read, and they
+    add up to its total."""
+
+    matches: list[Match]
+    left: list[Part]
+    rest: list[str]
+    theirs: Mapping[str, int]
+    abroad: How | None  # how the banks abroad agree, all of them. None: one of them does not
+    known: bool = False
+    maybe: frozenset[str] = frozenset()  # banks abroad whose interest, at another rate, is the amount of a row that went to another payer
+
+    @property
+    def whole(self) -> int:
+        return sum(self.theirs.values())
+
+    @property
+    def count(self) -> int:
+        return len(self.theirs)
+
+    @property
+    def short(self) -> int:
+        """What the rows without a partner lack."""
+        return sum(p.amount for p in self.left) - sum(self.theirs[line] for line in self.rest)
+
+    @property
+    def there(self) -> frozenset[str]:
+        """The papers that have a row on the return, or may have one."""
+        return frozenset().union(self.maybe, *(p.papers for m in self.matches for p in m.ours))
+
+
+def _some(of: Collection[Any], least: int) -> Iterable[tuple[Any, ...]]:
+    sizes = range(least, len(of) + 1) if len(of) <= _MOST else (least,)
+    return itertools.chain.from_iterable(itertools.combinations(of, size) for size in sizes)
+
+
+def _join(left: list[Part], rest: dict[str, int]) -> Match | None:
+    """Several rows of the return that make one here, or one that makes several here. Each row is rounded by itself."""
+    ways = [Match(some, (part,), "same") for part in left for some in _some(rest, 2)
+            if abs(sum(rest[line] for line in some) - part.amount) <= (len(some) + 1) // 2]
+    ways += [Match((line,), some, "same") for line in rest for some in _some(left, 2)
+             if abs(sum(p.amount for p in some) - rest[line]) <= (len(some) + 1) // 2]
+    return min(ways, key=lambda m: (abs(sum(p.amount for p in m.ours) - sum(rest[line] for line in m.theirs)), len(m.theirs) + len(m.ours)),
+               default=None)
+
+
+def match_rows(theirs: Mapping[str, int], ours: list[Part], abroad: Mapping[str, Entry], us: Mapping[str, Decimal], year: int, *,
+               known: bool = False) -> Rows:
+    """Which row of the return is which here. Nothing prescribes the order of the payers, nor how many rows one has: first those with the
+    same amount, then those a dollar apart, then rows that add up to one, and last interest from abroad at another posted rate."""
+    out: list[Match] = []
     left, rest = list(ours), {line: amount for line, amount in theirs.items() if amount}
 
-    def at_a_rate(amount: int, part: Part) -> bool:
-        inside = [abroad[i] for i in part.papers if i in abroad]
-        return bool(inside) and fits_dollar(inside, amount - irs_round(sum((us.get(i, Decimal(0)) for i in part.papers), Decimal(0))), year)
+    def is_abroad(part: Part) -> bool:
+        return bool(part.papers & abroad.keys())
 
-    tests: list[tuple[Matched, Callable[[int, Part], bool]]] = [
-        ("same", lambda a, p: a == p.amount), ("same", lambda a, p: abs(a - p.amount) <= 1), ("rate", at_a_rate)]
-    for how, test in tests:
+    def at_a_rate(lines: Iterable[str], parts: Collection[Part]) -> bool:
+        papers = [i for p in parts for i in p.papers]
+        here = irs_round(sum((us.get(i, Decimal(0)) for i in papers), Decimal(0)))
+        return fits_dollar([abroad[i] for i in papers if i in abroad], sum(rest[line] for line in lines) - here, year)
+
+    def take(found: Match) -> None:
+        out.append(found)
+        for part in found.ours:
+            left.remove(part)
+        for line in found.theirs:
+            del rest[line]
+
+    def one_by_one(how: How, test: Callable[[str, Part], bool]) -> None:
         for line, amount in sorted(rest.items(), key=lambda row: row[1]):
-            near = sorted((p for p in left if test(amount, p)), key=lambda p: abs(p.amount - amount))
-            if near:
-                out[line] = (near[0].line, how)
-                left.remove(near[0])
-                del rest[line]
-    return out, left, list(rest)
+            if near := [p for p in left if test(line, p)]:
+                take(Match((line,), (min(near, key=lambda p: abs(p.amount - amount)),), how))
+
+    one_by_one("same", lambda line, p: rest[line] == p.amount)
+    one_by_one("same", lambda line, p: abs(rest[line] - p.amount) <= 1)
+    while found := _join(left, rest):
+        take(found)
+    foreign = [p for p in left if is_abroad(p)]
+    if foreign and rest:
+        home, whole, before = len(left) > len(foreign), tuple(rest), (list(out), list(left), dict(rest))
+        several = sum(any(at_a_rate([line], [p]) for p in foreign) for line in rest) > len(foreign)
+        one_by_one("rate", lambda line, p: is_abroad(p) and at_a_rate([line], [p]))
+        done = not any(map(is_abroad, left))
+        if home and several:  # a wrong amount of a U.S. bank can be the row of the bank abroad
+            out, left, rest = before
+        elif not done or rest and not home:
+            (out, left, rest), found = before, (out, left, rest)
+            if not at_a_rate(whole, foreign):
+                out, left, rest = found
+            elif len(whole) != len(foreign) and not any(at_a_rate(whole, some) for some in _some(foreign, 1) if len(some) < len(foreign)) \
+                    and not (home and any(at_a_rate(some, foreign) for some in _some(whole, 1) if len(some) < len(whole))):
+                take(Match(whole, tuple(foreign), "rate"))
+            # Else a bank without a row would explain the rows too, and nothing is certain.
+    counted = {i for i, e in abroad.items() if irs_round(e.dollars)}
+    ways: list[How] = ["same", "rate"]
+    settled = next((how for how in ways if counted <= {
+        i for m in out if m.how in ("same", how) for p in m.ours for i in p.papers}), None)
+    remaining, rest = list(rest), dict(theirs)
+    maybe = frozenset().union(*(p.papers for p in left if is_abroad(p) and any(at_a_rate(m.theirs, [p]) for m in out)))
+    return Rows(out, left, remaining, theirs, settled, known, maybe)
