@@ -84,7 +84,7 @@ NOTE_CODES = frozenset({
     "fbar_accounts", "fbar_not_due", "foreign_accounts_may_be_missing", "foreign_bank_tax_not_credited", "foreign_interest_counted",
     "foreign_interest_in_two_parts", "foreign_interest_looks_high", "foreign_interest_looks_low", "foreign_interest_not_taxed_here",
     "foreign_money_changed", "foreign_rates_provisional", "foreign_tax_credit_needs_form_1116", "form_8938_due", "form_8938_under_limits",
-    "form_8938_year_end_missing", "long_deposit_part", "deposit_taxed_at_the_end", "fbar_of_a_child", "foreign_accounts_not_entered",
+    "form_8938_year_end_missing", "long_deposit_part", "deposit_taxed_at_the_end", "deposit_may_count_twice", "fbar_of_a_child", "foreign_accounts_not_entered",
     "foreign_interest_stays_low", "foreign_money_of_others", "schedule_b_added_with_cents",
 })
 

@@ -369,6 +369,10 @@ export function makeWords(t: T, locale: string, { id, year, documents, interview
       : note.code === "foreign_interest_in_two_parts" && list(note.params.counted).length === 0 ? "none"
       : note.code === "foreign_interest_in_two_parts" && list(note.params.not_counted).length === 0 ? "all"
       : note.code === "item_not_covered" && note.params.item === "interest_or_dividends" ? "interest_or_dividends"
+      : note.code === "deposit_taxed_at_the_end" && note.params.short === true ? "short"
+      : note.code === "deposit_money_not_entered" && note.params.said === "long_deposit" ? "long_deposit"
+      // The sum of the highest balances is over the limit, and the person has said that no single day was.
+      : note.code === "form_8938_under_limits" && Number(note.params.highest) > Number(note.params.limit_any_day) ? (note.params.provisional === true ? "by_answer_provisional" : "by_answer")
       : ["fbar_not_due", "form_8938_under_limits"].includes(note.code) && note.params.provisional === true ? "provisional"
       : note.code === "file_fbar" && note.params.time !== "open" ? String(note.params.time)
       : note.code === "form_8938_due" && note.params.year_end === null ? "open"

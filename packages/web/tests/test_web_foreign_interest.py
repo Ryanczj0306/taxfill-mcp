@@ -111,3 +111,37 @@ def test_what_was_said_of_all_accounts_is_asked_again_with_another_entry(tmp_pat
     # Without an entry, a yes from before says nothing any more.
     assert story.client.delete(f"{story.url}/documents/{second}", headers=WRITE).status_code == 204
     assert state()["foreign_accounts_all_entered"] == "open"
+
+
+def test_a_deposit_that_ended_into_the_account_leads_to_a_figure(tmp_path):
+    """Each stop is walked to its end. 60,000 yuan for three years, 64,680 paid into the account of the same bank on June 18, 2025:
+    736.08 yuan of this year and 20 of the account, 756.08 / 7.129 = 106.06."""
+    story = started(tmp_path, kind="new")
+    story.document({**DEPOSIT, "first_day": "2022-06-18", "last_day": "2025-06-18"}, kind="Foreign bank deposit", payer="Example Bank")
+    account = story.document({**BANK, "interest": "20", "highest_balance": "3000"}, kind=KIND, payer="Example Bank")["id"]
+    said = {"foreign_account_products": "long_deposit", "foreign_accounts_all_entered": True, "deposit_ended_early": False,
+            "deposit_earlier_years": "declared", "deposit_money_after": "account", "foreign_interest_left_out": False}
+    page = story.settle(**said)
+    assert [(p["code"], p["params"]["said"], p["params"]["foreign"]) for p in page["problems"]] == [("deposit_money_not_entered", "account", "64680.00")]
+    entry = next(d for d in story.get("documents")["documents"] if d["id"] == account)
+    story.ok("PUT", f"documents/{account}", {"owner": "taxpayer", "payer": "Example Bank", "revision": entry["revision"],
+                                             "boxes": {**BANK, "interest": "20", "highest_balance": "64700"}})
+    page = story.settle(**said)
+    assert page["problems"] == [] and "deposit_in_balance" not in [q["id"] for q in page["questions"]]
+    done = story.get("calculation")["computed"]
+    assert next(n["params"]["total"] for n in done["notes"] if n["code"] == "fbar_accounts") == "18489.00"  # 9,243 and 9,246
+
+
+def test_whether_a_deposit_is_in_the_balance_is_asked_again_with_another_deposit(tmp_path):
+    story = started(tmp_path, kind="new")
+    story.document(DEPOSIT, kind="Foreign bank deposit", payer="Example Bank")
+    story.document({**BANK, "highest_balance": "62000"}, kind=KIND, payer="Example Bank")
+    said = {"foreign_account_products": "long_deposit", "foreign_accounts_all_entered": True, "deposit_ended_early": False}
+
+    def state():
+        return {q["id"]: q["state"] for q in story.settle(**said, deposit_in_balance=None)["questions"]}["deposit_in_balance"]
+
+    story.settle(**said, deposit_in_balance=False)
+    assert state() == "answered"
+    story.document({**DEPOSIT, "first_day": "2025-03-01", "last_day": "2027-03-01", "interest_at_end": "3000"}, kind="Foreign bank deposit", payer="Example Bank")
+    assert state() == "open"

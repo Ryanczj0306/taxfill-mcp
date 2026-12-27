@@ -736,27 +736,31 @@ Rules
     $10,000 with interest under 0.1% of that, or one held more than $1,000 with 0. `foreign_accounts_over_day_limit` (with `amount`, the limit of
     Form 8938 for one day) is needed where only the sum of the highest balances is over it. After "I don't know" to `foreign_accounts` the question
     `foreign_account_income` is needed. Of one entry (key `<document id>.<question>`): `foreign_interest_checked` with interest over a tenth of the
-    highest balance, and of a deposit (variant `deposit`, with `percent`, `first`, `last`) under 0.5% or over 10% a year or for more than six years;
-    `deposit_in_balance` of an account at the bank of a deposit, where a report depends on it; `interest_credits` in a year of two
-    residencies, `deposit_ended_early`, `deposit_money_after` ("long_deposit", "account", "left") when the deposit ended in the year, and `deposit_earlier_years` ("declared", "not_declared", "not_resident_then") when the deposit began
+    highest balance, and of a deposit (variant `deposit`, with `percent`, `first`, `last`) under 1% (in rupees 4%) or over 10% a year or for more than six years;
+    `deposit_in_balance` of an account at the bank of a deposit: needed where a report depends on it, and offered where one is due anyway, because the amounts
+    to copy do. Never about a deposit whose money went into an account when it ended: each of the two counts it. `interest_credits` in a year of two
+    residencies, `deposit_ended_early`, `deposit_money_after` ("long_deposit", "account", "left") when the deposit ended in the year before December 31, and `deposit_earlier_years` ("declared", "not_declared", "not_resident_then") when the deposit began
     in an earlier year.
-  - A new or changed entry drops the answers to `foreign_interest_left_out` and `foreign_accounts_over_day_limit` and a no to
+  - A deposit that ended on December 31 counts in full for that day, once together with one that begins on it. In a year of two parts the highest
+    balance does not decide Form 8938 alone: only the days as a resident count, so `foreign_accounts_over_day_limit` is asked.
+  - All interest of an account in the person's name is counted, also on money of the parents (`foreign_money_of_others`).
+  - A new or changed entry drops the answers to `foreign_interest_left_out`, `foreign_accounts_over_day_limit` and every `deposit_in_balance` and a no to
     `foreign_accounts_all_entered`; a deleted one drops a yes to it.
   - `interest_credits` has the control `credits`: `[{day, amount}]` in the currency of the account. The question carries `currency`, `total` (what the
     days have to add up to), `first` and `last`.
   - Problems: `foreign_account_income_not_covered {said}`, `recurring_deposit_not_covered`, `foreign_interest_not_entered`,
     `foreign_entry_names_a_fund {document_id, word}`, `interest_credits_differ`, `deposit_of_another_year`, `deposit_ended_early_not_covered`,
     `deposit_before_residency_not_covered` and `deposit_parts_not_declared`, each of these with `{document_id}`.
-    `long_deposit_not_entered`; `deposit_interest_needed` (no interest is entered), `deposit_money_not_entered` (the money went on abroad in something
-    that is not entered) and `deposit_counted_twice`, with `{document_id}`; `year_end_balance_needed {document_id, limit}` where Form 8938 depends on it.
+    `long_deposit_not_entered`; `deposit_interest_needed` (no interest is entered), `deposit_money_not_entered {document_id, said, foreign, currency}` (the money went on abroad
+    in something that is not entered; `said`: the answer) and `deposit_counted_twice`, with `{document_id}`; `year_end_balance_needed {document_id, limit}` where Form 8938 depends on it.
   - Notes: `foreign_interest_counted {document_id, foreign, currency, rate, average, dollars, country}` (`average`: "irs", "treasury", "so_far", where the rate is from), `long_deposit_part` (the same and
-    `foreign_left`), `foreign_interest_in_two_parts {document_id, since, currency, counted, not_counted}` (lists of `{day, amount}`),
+    `foreign_left` and `percent`, what the deposit pays a year), `foreign_interest_in_two_parts {document_id, since, currency, counted, not_counted}` (lists of `{day, amount}`),
     `foreign_bank_tax_not_credited {document_id, taken_off, percent, at_most}` (the last two null without a known treaty limit),
     `foreign_tax_credit_needs_form_1116 {amount}` in place of the credit for the tax on Forms 1099, `foreign_interest_not_taxed_here` for a
     nonresident, `foreign_money_changed`, and beside questions that may stay open `foreign_accounts_may_be_missing`,
-    `foreign_interest_looks_low` and `foreign_interest_looks_high`. `foreign_interest_stays_low {interest, highest}` once nothing is missing,
-    `foreign_accounts_not_entered`, `foreign_money_of_others`, `deposit_taxed_at_the_end {document_id, year}` (too little interest to spread:
-    26 CFR 1.1273-1(d)), and `schedule_b_added_with_cents {listed, total}` where the rounded rows do not add up to line 2. `foreign` and `foreign_left` are in `currency`, everything else in dollars.
+    `foreign_interest_looks_low`, `foreign_interest_looks_high` and `deposit_may_count_twice`. `foreign_interest_stays_low {interest, highest}` once nothing is missing,
+    `foreign_accounts_not_entered`, `foreign_money_of_others`, `deposit_taxed_at_the_end {document_id, year, short}` (`short`: a term of one year or less; else too little interest to
+    spread: 26 CFR 1.1273-1(d)), and `schedule_b_added_with_cents {listed, total}` where the rounded rows do not add up to line 2. `foreign` and `foreign_left` are in `currency`, everything else in dollars.
   - Reports beside the return: `fbar_due`, `fbar_accounts {person, total, accounts: [{document_id, amount, until}]}` for each person,
     `fbar_of_a_child` with dependents, `fbar_not_due {total, provisional}`; `form_8938_due {highest, year_end, at_least, limit_year_end, limit_any_day}` (`year_end` null when a balance is missing;
     `at_least`: one is missing, and the others are over the limit without it),
@@ -1147,7 +1151,7 @@ WithTheExtension: tax, paid, to_pay
 - `hand_cases_2026/r*.yaml`: 33 cases about the credits that are paid out (T.D. 10064). `test_hand_cases_2026_refunds.py` compares the 20
   that are a whole Form 1040 within reach, with every answer to `citizen_or_qualified_alien`, and shows that nine others refuse.
   `r15`, a Form 1040-NR, is in `test_compute_abroad_2026.py`.
-- `hand_cases_foreign_interest/`: the rules about interest from banks abroad with their sources (`rules.yaml`) and 23 returns.
+- `hand_cases_foreign_interest/`: the rules about interest from banks abroad with their sources (`rules.yaml`) and 25 returns.
   `test_hand_cases_foreign_interest.py` compares every line, and each case without its interest.
 
 ### Reading a filed return (`taxfill_core/read_return.py`, `line_boxes.py`)

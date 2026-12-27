@@ -62,7 +62,10 @@
     "document_id"
    ],
    "deposit_money_not_entered": [
-    "document_id"
+    "currency",
+    "document_id",
+    "foreign",
+    "said"
    ],
    "deposit_of_another_year": [
     "document_id"
@@ -378,8 +381,12 @@
    "dependents_not_allowed_for_nonresident": [],
    "dependents_statement_needed": [],
    "dependents_with_the_taxpayer": [],
+   "deposit_may_count_twice": [
+    "questions"
+   ],
    "deposit_taxed_at_the_end": [
     "document_id",
+    "short",
     "year"
    ],
    "drafts_used": [
@@ -575,6 +582,7 @@
     "dollars",
     "foreign",
     "foreign_left",
+    "percent",
     "rate"
    ],
    "main_home_not_answered": [],

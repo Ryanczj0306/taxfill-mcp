@@ -1,0 +1,58 @@
+id: fb24_a_deposit_that_was_paid_into_the_account
+scope: foreign_bank_interest
+story: 'A deposit of Lan over 60,000 yuan for three years ended on June 18, 2025 with 4,680 yuan of interest. The bank paid all of it into her account there, where it stayed. The returns before had their parts.'
+facts:
+  tax_year: 2025
+  filing_status: single
+  people:
+  - {name: Lan, born: '1989-12-01', citizen_of: China, status: H-1B since 2018, ssn: 'valid for work, issued before the due date', blind: false}
+  residency: resident alien all of 2025
+  documents:
+  - {form: W-2, for: Lan, box_1: 80000, box_2: 9400, box_3: 80000, box_4: 4960.00, box_5: 80000, box_6: 1160.00}
+  - form: interest from a bank abroad (no U.S. form)
+    for: Lan
+    payer: First Example Bank
+    country: China
+    currency: CNY
+    interest_credited: []
+    tax_withheld_abroad: 0
+    highest_balance_in_the_year: 64680
+    time_deposit: {amount: 60000, first_day: '2022-06-18', last_day: '2025-06-18', interest_paid: '4,680 at the end'}
+  - form: interest from a bank abroad (no U.S. form)
+    for: Lan
+    payer: First Example Bank
+    country: China
+    currency: CNY
+    interest_credited:
+    - {'on': '2025-12-21', amount: 28.52, what: current account}
+    tax_withheld_abroad: 0
+    highest_balance_in_the_year: 64700
+  answers: {can_be_claimed_as_dependent: false, digital_assets: false, estimated_tax_paid: 0, other_income: none, itemize: standard deduction is larger, foreign_accounts: true,
+    what_is_in_them: only deposits with banks, foreign_trust: false, gifts_from_abroad_over_100000: false}
+expected:
+  form: '1040'
+  lines: {'1a': 80000, '1z': 80000, '2b': 107, '9': 80107, '11a': 80107, '11b': 80107, '12e': 15750, '14': 15750, '15': 64357, '16': 9077, '18': 9077, '22': 9077, '24': 9077, '25a': 9400, '25d': 9400, '33': 9400, '34': 323, '35a': 323}
+  schedule_b:
+    line_1:
+    - {payer: First Example Bank (China), amount: 107}
+    '2': 107
+    '4': 107
+    7a_account_abroad: 'Yes'
+    7a_fincen_form_114_required: 'Yes'
+    7b: China
+    '8': 'No'
+  refund: 323
+  beside_the_return: {highest_balances_in_dollars: [9243, 9246], together: 18489, fbar: due, form_8938: not due}
+  messages: [M6, M1, M3]
+working:
+- 'Yield (64,680 / 60,000) ^ (1/3) - 1 = 2.53519%; third year 1,599.21 yuan, 168 of its 365 days in 2025 = 736.08 yuan / 7.129 = 103.25'
+- '28.52 / 7.129 = 4.00; 103.25 + 4.00 = 107.25 -> 107'
+- 'Line 15 = 80,107 - 15,750 = 64,357; Tax Table row 64,350 - 64,400, column Single = 9,077; line 34 = 9,400 - 9,077 = 323'
+- '64,680 / 6.998 = 9,242.64 -> 9,243; 64,700 / 6.998 = 9,245.50 -> 9,246'
+- '"each account must be valued separately", and the "aggregate of the maximum account values" counts (FinCEN, FBAR Line Item Filing Instructions, p. 10): 18,489 dollars, although it is the same money'
+rules_used: [R11, R17, R18, R19, R56, R57]
+refuse: []
+doubts: [D13]
+must_not_be:
+- 'a stop that wants the money out of the balance of the account'
+- 'no FBAR, because neither account alone is over 10,000 dollars'

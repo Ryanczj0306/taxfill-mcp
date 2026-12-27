@@ -245,7 +245,7 @@ export const documents: Record<keyof typeof english, string> = {
   "box.Foreign bank interest.currency.hint": "这里所有的金额都用这种货币填，TaxFill 会换算成美元。如果列表里没有你的货币，请选美元，并填美元金额：利息按全年平均汇率折算，余额按财政部 12 月 31 日的汇率折算。",
   "box.Foreign bank interest.interest.hint": "填 1 月 1 日到 12 月 31 日入账的税前利息。在银行 App 的交易明细里搜索“结息”或“利息”，把全年的加起来。你名下账户的利息要全部填，钱是父母的也一样。别人的账户，你只有签字权的，填 0。自动转存的利息也算。印度的银行请看 1 月到 12 月的对账单，找“Int.Pd”或“Credit Interest”；不要用年度利息证明，它是从 4 月算到次年 3 月的。没有利息就填 0。存期超过一年、到期才付息的存款，现在还看不到利息，请另外填一份“国外长期定期存款”。",
   "box.Foreign bank interest.tax_withheld.hint": "在印度的对账单上叫“TDS”。银行没有扣税就留空。",
-  "box.Foreign bank interest.highest_balance.hint": "全年余额最高的那一天有多少钱。当时还没到期的定期存款也要加上，但已经在这里单独填了一份的存款不要加。大致准确就可以。它只关系到要不要另外申报，不影响税额。",
+  "box.Foreign bank interest.highest_balance.hint": "全年余额最高的那一天有多少钱。当时还没到期的定期存款也要加上，但已经在这里单独填了一份的存款不要加。存款到期后转进这个账户的钱要算。大致准确就可以。它只关系到要不要另外申报，不影响税额。",
   "box.Foreign bank interest.balance_december_31.hint": "只有你所有的国外账户加起来超过 5 万美元（夫妻合报 10 万美元）时才需要。已经单独填了一份的存款不要加。",
   "box.Foreign bank deposit.currency.hint": "这里所有的金额都用这种货币填，TaxFill 会换算成美元。如果列表里没有你的货币，请选美元，并填美元金额：利息按全年平均汇率折算，存入金额按财政部 12 月 31 日的汇率折算。",
   "box.Foreign bank deposit.interest_at_end.hint": "整个存期的全部利息，也就是存单详情里的“到期利息”。按月或按年付息的存款，以及一年以内（含一年）的存款，请填在“国外银行利息”里。",

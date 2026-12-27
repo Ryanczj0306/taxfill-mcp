@@ -662,7 +662,7 @@ def _without_pairs(ws: Workspace, doc_id: str) -> dict[str, Any] | None:
     return _without(interview, stale)
 
 
-_OF_THE_FIGURES = frozenset({"foreign_interest_checked", "deposit_in_balance"})
+_OF_THE_FIGURES = frozenset({"foreign_interest_checked"})
 # About all the banks abroad together: another entry can settle them, or make them wrong.
 _OF_ALL_ABROAD = frozenset({"taxpayer.foreign_interest_left_out", "taxpayer.foreign_accounts_over_day_limit"})
 
@@ -682,7 +682,8 @@ def _asked_again(ws: Workspace, kind: str, interview: dict[str, Any] | None, rem
         return interview
     now = interview if interview is not None else ws.load_interview() or {}
     missing = (now.get("return_answers") or {}).get("taxpayer.foreign_accounts_all_entered") is removed
-    changed = _without(now, lambda key: key in _OF_ALL_ABROAD or missing and key == "taxpayer.foreign_accounts_all_entered")
+    changed = _without(now, lambda key: key in _OF_ALL_ABROAD or key.endswith(".deposit_in_balance") or (  # of another deposit
+        missing and key == "taxpayer.foreign_accounts_all_entered"))
     return changed if changed is not None else interview
 
 

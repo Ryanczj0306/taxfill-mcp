@@ -3,8 +3,9 @@ person would: each bank as an entry in the currency of its account, and every qu
 
 fb01 to fb12 were worked from the official texts by someone who had not seen the calculator (ADR-0003), and a second time by
 another. ``rules.yaml`` has the rules with their sources. fb13 to fb17 are about what a person can leave out or mistype; they
-were worked from the rules R74 to R77 by the one who wrote that part. fb18 to fb22 are from an independent check, worked before
-it looked at the calculator; fb23 began there and was worked again from Pub. 550."""
+were worked from the rules R74 to R77 by the one who wrote that part, and again from the texts by another. fb18 to fb22 are from an independent check, worked before
+it looked at the calculator; fb23 began there and was worked again from Pub. 550, twice. fb24 and fb25 are about the day a deposit
+ends; they were worked from the texts before the calculator was changed for them."""
 from __future__ import annotations
 
 import copy
@@ -38,7 +39,7 @@ ORDINARY = {"foreign_account_income": False, "foreign_account_products": "bank_i
             "deposit_earlier_years": "declared", "deposit_money_after": "left", "any_job": False, "resident_all_year": True, "foreign_pay_for_us_work": False}
 # fb05: the university's Form 1042-S has the part of the pay that the treaty exempts. fb16: the second question stays open.
 _OF_THE_CASE = {"fb05": {"treaty_exemption": "claim"}, "fb16": {"foreign_interest_left_out": None},
-                "fb23": {"deposit_money_after": "long_deposit"}}
+                "fb23": {"deposit_money_after": "long_deposit"}, "fb24": {"deposit_money_after": "account"}}
 ABOUT_ACCOUNTS = frozenset({*ORDINARY, "interest_credits", "foreign_accounts_over_10000", "foreign_trust"}) - {
     "any_job", "resident_all_year", "foreign_pay_for_us_work"}
 

@@ -22,8 +22,10 @@ RETURNS = [id_ for id_ in CASES if id_[:4] not in ("fb07", "fb11")]  # fb07 has 
 ASKED = {"foreign_account_products", "foreign_accounts_all_entered", "foreign_trust"}
 MORE = {"fb05": set(), "fb10": ASKED | {"deposit_ended_early"}, "fb16": ASKED | {"foreign_interest_left_out"},
         "fb17": ASKED | {"foreign_interest_checked"},
-        **dict.fromkeys(("fb18", "fb21"), ASKED | {"deposit_ended_early", "deposit_earlier_years"}),
-        **dict.fromkeys(("fb19", "fb23"), ASKED | {"deposit_ended_early", "deposit_earlier_years", "deposit_money_after"})}
+        **dict.fromkeys(("fb18", "fb21", "fb25"), ASKED | {"deposit_ended_early", "deposit_earlier_years"}),
+        **dict.fromkeys(("fb19", "fb23"), ASKED | {"deposit_ended_early", "deposit_earlier_years", "deposit_money_after"}),
+        # 4 dollars from an account that held 9,246
+        "fb24": ASKED | {"deposit_ended_early", "deposit_earlier_years", "deposit_money_after", "foreign_interest_left_out"}}
 # Sentences of rules.yaml, message_texts, and the notes that say them.
 SAID = {"M1": {"foreign_interest_counted"}, "M2": {"fbar_not_due"}, "M3": {"fbar_due", "fbar_accounts"}, "M4": {"foreign_bank_tax_not_credited"},
         "M5": {"foreign_tax_credit_needs_form_1116"}, "M6": {"long_deposit_part"}, "M9": {"form_8938_due"},

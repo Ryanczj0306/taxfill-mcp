@@ -203,7 +203,7 @@ def _accounts_of(files: _Files, own: list[FactDocument], person: str) -> _Files:
     # The reports are no part of a comparison: no figure waits for a balance or for where money went.
     said[f"{ME}.foreign_accounts_over_day_limit"] = False
     said |= {f"{i}.deposit_money_after": "left" for i in mine if said.get(f"{i}.deposit_money_after")}
-    said |= {f"{i}.deposit_in_balance": False for i in mine if f"{i}.deposit_in_balance" in said}
+    said |= {f"{i}.deposit_in_balance": False for i in mine}
     has = bool(mine) or not said.get(f"{ME}.foreign_accounts_all_entered")
     if has and not mine:
         said[f"{ME}.foreign_account_income"] = False  # what there was is on the entries
