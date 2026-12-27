@@ -89,6 +89,19 @@ def test_a_question_about_a_sale_names_its_days_the_year_and_the_amount(tmp_path
     assert (pay["year"], pay["amount"], pay["variant"]) == (2025, "12000.00", "with_amount")
 
 
+def test_a_split_is_asked_about_once_and_its_day_after_a_yes(tmp_path):
+    story, first = started(tmp_path)
+    said = dict(sold_employer_stock=True, share_source="rsu", adjusted_cost="12000", taxed_as_pay="12000",
+                replacement_shares=[{"day": "2025-06-10", "shares": "50"}], replacement_in_ira=False)
+    asked = {q["id"]: q for q in story.settle(**said, split_in_the_year=None)["questions"] if q["person"] == first}
+    split = asked["split_in_the_year"]
+    assert (split["control"], split["first"], split["last"]) == ("yes_no", "2025-05-04", "2025-07-03") and "split_day" not in asked
+    asked = {q["id"]: q for q in story.settle(**said, split_in_the_year=True, split_day=None)["questions"] if q["person"] == first}
+    assert (asked["split_day"]["control"], asked["split_day"]["first"]) == ("date", "2025-05-04")
+    page = story.settle(**said, split_in_the_year=True, split_day="2025-06-05")
+    assert "split_around_loss_not_covered" in {p["code"] for p in page["problems"]}
+
+
 def test_new_shares_on_a_paper_stand_beside_the_question(tmp_path):
     """The lot of May 20 was sold in September. Whoever is asked for other shares sees that it is counted."""
     story, first = started(tmp_path)

@@ -252,8 +252,10 @@
    "small_company_shares_not_covered": [
     "document_id"
    ],
-   "split_after_loss_not_covered": [
-    "document_id"
+   "split_around_loss_not_covered": [
+    "date",
+    "document_id",
+    "person"
    ],
    "spouse_not_resident_all_year": [],
    "state_tax_limit_not_covered": [],
@@ -452,11 +454,19 @@
    "list_of_lots_needed": [
     "document_id"
    ],
+   "loss_of_last_december": [
+    "document_id",
+    "year"
+   ],
    "main_home_not_answered": [],
    "medicare_tax_limit_while_married": [
     "amount"
    ],
    "medicare_tax_limit_while_married_same_tax": [],
+   "new_shares_in_a_total": [
+    "document_id",
+    "documents"
+   ],
    "new_york_insurance_not_deducted": [
     "amount",
     "box",
@@ -2281,6 +2291,7 @@
    "control": "choice",
    "options": [
     "own_money",
+    "own_money_beside_plan",
     "rsu",
     "restricted_stock",
     "espp",
@@ -2315,7 +2326,13 @@
    "stored": true
   },
   {
-   "id": "split_after_sale",
+   "id": "split_day",
+   "control": "date",
+   "options": [],
+   "stored": true
+  },
+  {
+   "id": "split_in_the_year",
    "control": "yes_no",
    "options": [],
    "stored": true
@@ -2451,6 +2468,12 @@
   },
   {
    "id": "wages_while_student",
+   "control": "money",
+   "options": [],
+   "stored": true
+  },
+  {
+   "id": "wash_sale_in_cost",
    "control": "money",
    "options": [],
    "stored": true

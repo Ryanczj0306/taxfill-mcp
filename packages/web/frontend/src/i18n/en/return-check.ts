@@ -748,7 +748,7 @@ export const returnCheck = {
   "questions.answered": "Answered",
   "questions.contradicts": "This answer does not fit another answer or a document. Look at it again.",
   "questions.not_readable": "The saved answer cannot be read. Please answer again.",
-  "lots.on_papers": "These shares are on your papers already and are counted. Do not enter them again:",
+  "lots.on_papers": "These shares are on your papers already and are counted. Do not enter them again. If more shares came on one of these days, enter only the rest:",
   "lots.lot": "{day}: {shares} shares",
   "lots.none": "No other shares came",
   "lots.no_more": "No others came",

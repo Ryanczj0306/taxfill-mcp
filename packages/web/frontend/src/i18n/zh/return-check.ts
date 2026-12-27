@@ -597,7 +597,7 @@ export const returnCheck: Record<keyof typeof english, string> = {
   "questions.answered": "已回答",
   "questions.contradicts": "这个回答和另一个回答或某份文件对不上，请再看一下。",
   "questions.not_readable": "保存的回答读不出来，请重新回答。",
-  "lots.on_papers": "这些股票在你的文件上已经有了，会算进去，请不要再填：",
+  "lots.on_papers": "这些股票在你的文件上已经有了，会算进去，请不要再填。如果其中某一天还得到了更多股票，只填多出来的部分：",
   "lots.lot": "{day}：{shares} 股",
   "lots.none": "没有得到其他股票",
   "lots.no_more": "除此以外没有",

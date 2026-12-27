@@ -217,7 +217,7 @@ export const checkup = {
   "problem.loss_replaced_in_ira_not_covered":
     "The shares on {document_id} were sold at a loss, and new ones were bought in an IRA. TaxFill does not work out this case. A tax professional can help.",
   "problem.wash_sale_chain_not_covered": "The loss on {document_id} moves into the shares on {other}. By the days of these sales, no rule says for sure how much of the loss counts now. TaxFill does not guess. A tax professional can help.",
-  "problem.split_after_loss_not_covered": "The loss on {document_id} moves into shares that were sold after a stock split. TaxFill does not work out this case. A tax professional can help.",
+  "problem.split_around_loss_not_covered": "The company split its shares on {date}, between the sale at a loss on {document_id} and a day on which new shares came or were sold. No rule says clearly how to match the shares then, so TaxFill does not work out this case. A tax professional can help.",
   "problem.other_shares_day_outside": "For the sale on {document_id} you entered other shares of {date}. Only the days from {first} to {last} count for it. Check the day.",
   "problem.other_shares_differ": "For {date} you entered one number of other shares for the sale on {document_id}, and another number for the sale on {other}. They are the same shares. Change the number that is wrong.",
   "problem.deferred_share_pay_not_covered":
@@ -345,6 +345,8 @@ export const checkup = {
   "note.share_paid_is_whole_cost": "For the shares on {document_id}, what you paid, {paid}, is their whole cost here. So nothing of it was taxed as pay. Check that you paid this yourself, and that it is not the value of the shares.",
   "note.share_pay_over_label": "By your answers, the pay from the shares you sold ({documents}) comes to {amount}, and the W-2 shows only {printed} for it. If less was taxed as pay, the cost here is too high and the tax too low. Look at both again.",
   "note.order_of_sales_can_matter": "Several sales of {date} had a loss, and new shares took only a part of it: {documents}. Which loss counts now depends on the order of the trades. TaxFill goes by the order in which you got the shares. If the broker’s confirmations show another order for that day, ask a tax professional.",
+  "note.loss_of_last_december": "The loss on {document_id} moved into shares that had come by the end of January. If you also sold shares of this company at a loss in December {year}, the same shares may have taken that loss already. TaxFill does not look at that, and the tax can then come out a little too high.",
+  "note.new_shares_in_a_total": "TaxFill takes the other shares you entered for {document_id} as kept, so the loss that moved into them does not count this year. If you sold some of them within a total ({documents}), part of the loss does count. Then enter the sales in that total one by one, or the tax comes out too high.",
   "note.share_cost_far_from_price": "For the shares on {document_id}, the adjusted cost is {adjusted}, and they were sold for {amount}. That is far apart. Check that you entered the cost of just this sale: not that of the whole statement, and not that of one share.",
   "note.list_of_lots_needed":
     "{document_id} adds up several sales. A list with the dates, amounts, cost and adjustment of each one has to go with the return. The broker’s pages can serve if they show the same as the columns of Form 8949. TaxFill does not write this list.",

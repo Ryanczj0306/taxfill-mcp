@@ -47,7 +47,7 @@ FROM_VARIABLES = {
         "share_paper_not_clear", "share_cost_not_shown", "share_source_not_covered", "small_company_shares_not_covered",
         "section_83b_copy_needed", "option_kind_not_clear", "lot_with_a_loss_in_a_total", "share_lots_apart", "share_pay_not_on_w2",
         "share_costs_disagree", "share_pay_from_abroad_not_covered", "loss_replaced_in_ira_not_covered", "wash_sale_chain_not_covered",
-        "split_after_loss_not_covered", "other_shares_day_outside")},
+        "other_shares_day_outside")},
     **dict.fromkeys(("share_loss_rests_on_answer", "share_pay_rests_on_answer"), ["amount", "document_id", "first", "last"]),
     "share_cost_as_printed": ["cost", "documents", "pay", "printed"],
     "residency_not_covered": ["residency"], "question_unknown": ["person", "question"], "one_document_left_out": ["documents"], "one_document_twice": ["documents"],
