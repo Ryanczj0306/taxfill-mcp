@@ -41,11 +41,13 @@ class Row(NamedTuple):
 
 
 class Lot(NamedTuple):
-    """New shares. ``sold_on``: the Form 1099-B they were sold on in the year, None for shares that were kept."""
+    """New shares. ``sold_on``: the Form 1099-B they were sold on in the year, None for shares that were kept. ``counted``: the day
+    their number is one of, for a split makes another one of it."""
 
     key: str
     day: date
     shares: Decimal
+    counted: date
     sold_on: FactDocument | None = None
 
 
@@ -92,6 +94,11 @@ def cents(amount: Decimal) -> Decimal:
     return amount.quantize(Decimal("0.01"), rounding="ROUND_HALF_UP")
 
 
+def _at_most(disallowed: Decimal, loss: Decimal) -> Decimal:
+    """What is replaced is no more than the loss of the row, whatever the cents of its shares add up to."""
+    return min(disallowed, max(_ZERO, loss))
+
+
 def dollars(amount: Decimal) -> int:
     return int(amount.quantize(Decimal(1), rounding="ROUND_HALF_UP"))
 
@@ -105,33 +112,48 @@ class WashSales:
         self.settled: set[str] = set()      # the sales whose loss has gone where it goes
         self.late: list[FactDocument] = []  # and those of them that a loss of the same day came to afterwards
         self.moved: set[str] = set()        # those whose loss went to shares that were not sold on the same day
+        self.spans: list[tuple[FactDocument, date, date]] = []  # a split after the one day and up to the other upsets what was counted
 
     # ── the new shares ───────────────────────────────────────────────────────
     def of_company(self, sale: FactDocument) -> list[FactDocument]:
         """Every sale of this company's shares that has a day of its own."""
-        mine = self.r.company(sale)
-        return [d for d in self.r.facts.documents if d.kind == "1099-B" and self.r.days(d) and self.r.one_company(mine, self.r.company(d))]
+        return [d for d in self.r.of_company(sale) if self.r.days(d)]
+
+    def named(self, d: FactDocument) -> bool:
+        """A sale without a name can be of any company. Where the return has several, box 1a has to say which."""
+        names = [n for x in self.r.facts.documents if x.kind == "1099-B" and (n := self.r.company(x))]
+        bare = [x for x in self.of_company(d) if not self.r.company(x)]
+        if not bare or all(self.r.one_company(names[0], n) for n in names[1:]):
+            return True
+        for x in bare:
+            self.r.check.add("missing", "box_not_readable", document_id=x.id, box="1a")
+        return False
+
+    def around(self, sale: FactDocument) -> list[FactDocument]:
+        """The other sales whose shares came in the 61 days."""
+        gone = self.r.days(sale)[1]
+        return [d for d in self.of_company(sale) if d.id != sale.id and abs(self.r.days(d)[0] - gone) <= _WINDOW]
 
     def on_papers(self, sale: FactDocument, *, ask: bool = True) -> list[Lot] | None:
         """The lots of the 61 days that the papers show, besides the sold one. What was left of the same lot is among them where it was
         sold later; what went with these shares, or before them, does not replace them. None: a number of shares is not known."""
         out, came, gone = [], *self.r.days(sale)
-        for d in self.of_company(sale):
+        for d in self.around(sale):
             day, left = self.r.days(d)
-            if d.id == sale.id or abs(day - gone) > _WINDOW or left < gone or (left, day) == (gone, came):
+            if left < gone or (left, day) == (gone, came):
                 continue
             count = self.r.count(d) if ask else self.r.shares(d)
             if count is None:
                 if ask:
                     return None
                 continue
-            out.append(Lot(d.id, day, count, d))
-        return out + [Lot(paper, day, n) for paper, day, n in self.r.kept_on_papers(sale) if abs(day - gone) <= _WINDOW]
+            out.append(Lot(d.id, day, count, left, d))
+        return out + [Lot(paper, day, n, counted) for paper, day, n, counted in self.r.kept_on_papers(sale) if abs(day - gone) <= _WINDOW]
 
     def shown(self, sale: FactDocument) -> list[tuple[date, Decimal]]:
         """What the question names as counted already: every lot of the 61 days on a paper, also where it does not replace anything."""
         gone = self.r.days(sale)[1]
-        lots = [(self.r.days(d)[0], self.r.shares(d)) for d in self.of_company(sale)] + [(day, n) for _, day, n in self.r.kept_on_papers(sale)]
+        lots = [(self.r.days(d)[0], self.r.shares(d)) for d in self.of_company(sale)] + [(day, n) for _, day, n, _ in self.r.kept_on_papers(sale)]
         by_day: dict[date, Decimal] = {}
         for day, n in lots:
             if n and abs(day - gone) <= _WINDOW:
@@ -177,16 +199,18 @@ class WashSales:
                 self.r.check.refuse("loss_replaced_in_ira_not_covered", document_id=d.id, person=source.id)
             if in_ira is not False:
                 return None
-            out.append(Lot(f"told {self.r.company(source)[:8]} {day}", day, next(iter(said.values()))))
+            out.append(Lot(f"told {self.of_company(d)[0].id} {day}", day, next(iter(said.values())), day))
         return out
 
     def lots(self, d: FactDocument) -> list[Lot] | None:
         """All new shares around this sale, the earliest first. None: not known yet."""
+        if not self.named(d):
+            return None
         shown, told = self.on_papers(d), self.told(d)
         if shown is None or told is None:
             return None
-        if not shown and not told and (money(d, "1g") or _ZERO) > 0:
-            self.r.against(d, ["replacement_shares"], ["1g"])  # the broker saw other shares
+        if not shown and not told and (money(d, "1g") or _ZERO) > 0 and not self.around(d):
+            self.r.against(d, ["replacement_shares"], ["1g"])  # the broker saw other shares, and no paper has any
             return None
         return sorted([*shown, *told], key=lambda x: (x.day, self.r.days(x.sold_on)[1] if x.sold_on else date.max))
 
@@ -221,7 +245,8 @@ class WashSales:
         done: set[str] = set()
         while True:
             # Bought shares that an earlier loss went to are in the row as well: their cost is no longer the broker's.
-            waiting = [s for s in by_id.values() if not s.many and s.document.id not in done]
+            waiting = [s for s in by_id.values() if not s.many and s.document.id not in done
+                       and (self.r.gains or self.r.limited(s.document) is not None)]
             if not waiting:
                 break
             s = min(waiting, key=lambda s: (*reversed(self.r.days(s.document)), -self.by_share(s)))
@@ -239,13 +264,44 @@ class WashSales:
                 continue
             self.settle(d, losing, lots, by_id, done)
         for d in self.late:
+            if all(p.replaced >= p.shares for p in self.at_loss(d, by_id[d.id])):
+                continue  # the loss that came afterwards has left a gain, or all is replaced
             lots = self.lots(d) or []
             if any(x.sold_on is None or self.r.days(x.sold_on)[1] != self.r.days(d)[1] for x in self.free(lots)):
                 self.r.refuse("wash_sale_chain_not_covered", d, other=next(x.key for x in lots if x.sold_on is not None))
-        if self.r.check.problems:
+        if self.r.check.problems or self.split_between():
             return list(by_id.values())
         self.say_if_the_order_matters(by_id)
         return [self.finished(s) for s in by_id.values()]
+
+    # ── a split ──────────────────────────────────────────────────────────────
+    def split_asked(self, d: FactDocument) -> FactDocument:
+        """The sale that the question about a split is asked of: one for all sales of the company."""
+        same = sorted(self.of_company(d), key=lambda x: self.r.days(x)[1])
+        return next((x for x in same if self.r.said(x, "split_in_the_year") is not None), None) or next(
+            (x for x in same if self.r.unknown(x, "split_in_the_year")), same[0])
+
+    def all_days(self, d: FactDocument) -> tuple[date, date]:
+        """The 61 days of every sale of the company, from the first to the last."""
+        sold = [self.r.days(x)[1] for x in self.of_company(d)]
+        return around(min(sold))[0], around(max(sold))[1]
+
+    def split_between(self) -> bool:
+        """"an equal number of the shares" (1.1091-1(c)): the new shares and the sold ones are counted on two days, and after a split
+        one share is several. No text says how to match them then, so there is no figure if the split came in between."""
+        before = len(self.r.check.problems)
+        for d, start, end in self.spans:
+            head = self.split_asked(d)
+            first, last = self.all_days(d)
+            # An answer about the cost can have told of the split already.
+            known = any((self.r.said(x, "share_split") or 1) != 1 and self.r.days(x)[0] >= first for x in self.of_company(d))
+            if not (known or self.r.need(head, "split_in_the_year")) or (day := self.r.need(head, "split_day")) is None:
+                continue
+            if not first <= day <= last:
+                self.r.against(head, ["split_in_the_year", "split_day"])
+            elif start < day <= end:
+                self.r.check.refuse("split_around_loss_not_covered", document_id=d.id, person=head.id, date=day.isoformat())
+        return len(self.r.check.problems) > before
 
     def by_share(self, s: Sale) -> Decimal:
         """The loss on a share, for lots that came and went on the same days."""
@@ -272,22 +328,20 @@ class WashSales:
                 return
             chosen = _first([x._replace(shares=min(x.shares, self.open(x, sold))) for x in free], need)
         left -= sum((x.shares for x in chosen), _ZERO)
-        # Box 1a counts the shares of the day they were sold: with a split in between, those of two papers are not the same shares.
-        if any(x.sold_on is not None and self.r.days(x.sold_on)[1] > sold for x in chosen):
-            split = self.r.need(d, "split_after_sale")
-            if split:
-                self.r.refuse("split_after_loss_not_covered", d)
-            if split is not False:
-                return
+        self.spans += [(d, min(sold, x.counted), max(sold, x.counted)) for x in chosen if x.counted != sold]
         replaced = sum((x.shares for x in chosen), _ZERO)
         if self.r.limited(d) is not None:
             if (worked := self.r.option_sale(d, self.r.options[d.id], replaced)) is None:
                 return
             by_id[d.id] = worked
         self.settled.add(d.id)
+        asked = [*self.r.refs(self.asked(d), "replacement_shares"), *self.r.refs(self.split_asked(d), "split_in_the_year", "split_day")]
         by_id[d.id] = replace(by_id[d.id], replaced=replaced, elsewhere=left > 0 and any(self.used.get(x.key) for x in lots),
-                              inputs=(*by_id[d.id].inputs, *(r for r in self.r.refs(self.asked(d), "replacement_shares", "split_after_sale")
-                                                            if r not in by_id[d.id].inputs)))
+                              gone=left > 0 and len(self.around(d)) > sum(x.sold_on is not None for x in lots),
+                              inputs=(*by_id[d.id].inputs, *(r for r in asked if r not in by_id[d.id].inputs)))
+        year = self.r.facts.year
+        if any(x.day <= date(year, 1, 30) for x in chosen):  # within 30 days after a sale of last year
+            self.r.note("loss_of_last_december", document_id=d.id, year=year - 1)
         if any(x.sold_on is None or self.r.days(x.sold_on)[1] > sold for x in chosen):
             self.moved.add(d.id)
         kept: dict[int, tuple[Decimal, Decimal]] = {}  # days: shares, dollars
@@ -305,10 +359,13 @@ class WashSales:
                 if lot.sold_on is None:
                     shares, amount = kept.get(held.days, (_ZERO, _ZERO))
                     kept[held.days] = shares + here, amount + here * part.lost
-                elif not self.give(d, lot, here, part.lost, lot.day - held, by_id, done):
+                elif self.r.gains and not self.give(d, lot, here, part.lost, lot.day - held, by_id, done):
                     return
         for days, (shares, amount) in kept.items():
             self.r.note("wash_sale_keep", document_id=d.id, amount=dollars(amount), shares=f"{shares.normalize():f}", days=days)
+        totals = [x.id for x in self.r.of_company(d) if not self.r.days(x)]
+        if totals and any(x.key.startswith("told") for x in lots):
+            self.r.note("new_shares_in_a_total", document_id=d.id, documents=totals)
 
     def give(self, d: FactDocument, lot: Lot, shares: Decimal, extra: Decimal, start: date, by_id: dict[str, Sale], done: set[str]) -> bool:
         """The loss into the cost of shares that were sold on this return too."""
@@ -316,7 +373,10 @@ class WashSales:
         if other.id not in by_id and other.id not in self.r.out.plain:
             self.r.refuse("wash_sale_chain_not_covered", d, other=other.id)
             return False
-        by_id.setdefault(other.id, self.r.bought(other))
+        if other.id not in by_id:
+            if (bought := self.r.bought(other)) is None:
+                return False
+            by_id[other.id] = bought
         self.r.out.plain.discard(other.id)
         by_id[other.id] = replace(by_id[other.id], inputs=(*by_id[other.id].inputs, *(
             self.r.refs(d, "adjusted_cost", "share_value") or [box(d.id, "1d")])))
@@ -389,11 +449,13 @@ class WashSales:
             else:
                 rows.append(one)
         if len(rows) == 1:
-            return replace(s, start=rows[0].start if _long(rows[0].start, gone) != _long(came, gone) else None)
+            return replace(s, disallowed=_at_most(s.disallowed, rows[0].cost - rows[0].proceeds),
+                           start=rows[0].start if _long(rows[0].start, gone) != _long(came, gone) else None)
         total = s.cost + cents(sum((p.shares * p.extra for p in parts), _ZERO))
         last = rows[-1]  # the cents that rounding leaves
         rows[-1] = last._replace(
             proceeds=proceeds - sum((r.proceeds for r in rows[:-1]), _ZERO), cost=total - sum((r.cost for r in rows[:-1]), _ZERO),
             printed=None if s.shown is None else s.shown - sum((r.printed for r in rows[:-1]), _ZERO),
             disallowed=s.disallowed - sum((r.disallowed for r in rows[:-1]), _ZERO))
-        return replace(s, rows=tuple(rows))
+        rows = [r._replace(disallowed=_at_most(r.disallowed, r.cost - r.proceeds)) for r in rows]
+        return replace(s, rows=tuple(rows), disallowed=sum((r.disallowed for r in rows), _ZERO))

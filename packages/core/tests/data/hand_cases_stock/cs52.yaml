@@ -24,10 +24,10 @@ facts:
     from: Sample Brokerage LLC
     boxes: {1a: 50 sh Exemplar Robotics Inc., 1b: 06/10/2025, 1c: 11/14/2025, 1d: '2250.00', 1e: '0.00', '5': true, 2_short_term: true}
   about_the_sales:
-  - {share_source: rsu, adjusted_cost: 5000, taxed_as_pay: 5000, share_split: 1, replacement_shares: 0, split_after_sale: true}
+  - {share_source: rsu, adjusted_cost: 5000, taxed_as_pay: 5000, share_split: 1, replacement_shares: 0, split_in_the_year: true, split_day: '2025-08-01'}
   - {share_source: rsu, adjusted_cost: 2050, taxed_as_pay: 2050, share_split: 1, replacement_shares: 0}
   answers: {}
 expected:
-  stop: split_after_loss_not_covered
+  stop: split_around_loss_not_covered
 working: []
 rules_used: [R32, R70]

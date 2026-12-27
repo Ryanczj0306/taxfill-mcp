@@ -389,7 +389,7 @@ _IN_BOTH_YEARS: dict[str, dict[str, Rules]] = {
         "short_term.box.[cghi] long_term.box.[fjkl]": _never("not_covered"),
         "*_term.1.*.a": _facts("@1a"), "*_term.1.*.b": _facts("@1b"), "*_term.1.*.c": _facts("@1c"),
         "*_term.1.*.f": _facts(  # box 2: of the Form 3921 or 3922 behind the cost
-            ".adjusted_cost .share_value .share_count .share_split .taxed_as_pay .replacement_shares .split_after_sale @2 @1g"),
+            ".adjusted_cost .share_value .share_count .share_split .taxed_as_pay .replacement_shares .split_in_the_year .split_day .wash_sale_in_cost @2 @1g"),
     },
     "f8959": _ID,
     # of its lines the calculator has those for the dividends of real estate funds: no business, and no trust

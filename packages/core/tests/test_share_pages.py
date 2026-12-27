@@ -16,7 +16,7 @@ from taxfill_core.compute_return import compute_return
 from taxfill_core.filing_steps import filing_steps
 from taxfill_core.packet import build_packet
 from taxfill_core.packet_models import PaperAnswers
-from test_hand_cases_stock import CASES, filed, with_the_cost_on_the_paper
+from test_hand_cases_stock import filed, with_the_cost_on_the_paper
 
 
 @pytest.fixture(autouse=True)
@@ -25,7 +25,7 @@ def _read_the_law_once(monkeypatch):
 
 
 def settled(id_, root):
-    result, _, ws = stock_cases.settle(CASES[id_], root)
+    result, _, ws = stock_cases.settle(stock_cases.load(id_), root)
     assert result.problems == []
     return result.facts, ws
 
@@ -140,7 +140,7 @@ def test_a_sale_on_two_rows_is_one_entry_that_says_why():
         sales_adjustments=False, sold_employer_stock=True)
     for id_, cost in (("d1", 1000), ("d2", 2100)):
         given.answers |= {f"{id_}.share_source": "rsu", f"{id_}.adjusted_cost": D(cost), f"{id_}.taxed_as_pay": D(cost), f"{id_}.replacement_shares": []}
-    given.answers["d1.split_after_sale"] = False
+    given.answers["d1.split_in_the_year"] = False
     made = packet(given)
     second, first = [text for text in cost_page(made).text if re.match(r"\d+\. ", text)]  # in the order of the rows
     assert first.startswith("2. 20 sh") and "Loss not allowed because of a wash sale: $200.00" in first
@@ -180,6 +180,19 @@ def test_a_smaller_wash_sale_is_explained():
     assert "Amount paid and amount taxed as pay, together: $20,100.00" in said  # no paper says what was paid
 
 
+def test_shares_that_were_gone_are_named_beside_a_smaller_wash_sale(tmp_path):
+    """The broker counts 40 shares that came on June 2 and were sold before the 100 of June 10."""
+    given = packet(settled("cs56", tmp_path)[0])
+    assert ("Wash sale: Form 1099-B shows $400.00 in box 1g. With my cost the loss is $1,000.00. None of these shares were replaced within 30 "
+            "days before or after the sale, not counting shares that came in that time and were sold before these or with them, so no loss is "
+            "disallowed.") in "\n".join(cost_page(given).text)
+
+
+def test_the_page_names_bought_shares_apart(tmp_path):
+    text = "\n".join(cost_page(packet(settled("cs54", tmp_path)[0])).text)
+    assert "except those marked as bought with my own money" in text
+
+
 def test_no_page_where_the_brokers_cost_stands():
     given = packet(common.facts(common.w2("90000", "12000"), common.sale(3000, reported=False), sales_adjustments=False, sold_employer_stock=False))
     assert given.sheet("f8949") and given.statements == []
@@ -187,7 +200,7 @@ def test_no_page_where_the_brokers_cost_stands():
 
 # ── the return was sent with the broker's cost ───────────────────────────────
 def amended(id_, root, paid):
-    result, _, ws = stock_cases.settle(CASES[id_], root)
+    result, _, ws = stock_cases.settle(stock_cases.load(id_), root)
     today = date(2026, 11, 16)
     given = checkup_facts(ws, today=today)
     paper = filed(with_the_cost_on_the_paper(given.facts))

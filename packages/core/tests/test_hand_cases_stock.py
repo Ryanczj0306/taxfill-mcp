@@ -30,7 +30,7 @@ ASKED = {
     "cs04": {"1.taxed_as_pay"},
     "cs05": {"1.share_source", "1.adjusted_cost", "1.replacement_shares"},
     "cs06": {"1.replacement_shares", "incentive_shares_kept"},
-    "cs07": {"1.share_source", "1.adjusted_cost", "1.replacement_shares", "1.replacement_in_ira"},
+    "cs07": {"1.share_source", "1.adjusted_cost", "1.replacement_shares", "1.replacement_in_ira", "1.split_in_the_year"},
     "cs08": {f"{i}.{q}" for i in (1, 2, 3, 4) for q in (*_RSU, "loss_in_a_lot")} | {
         "2.taxed_as_pay", "4.taxed_as_pay", "3.grant_work_abroad", "4.grant_work_abroad"},
     "cs09": {"1.share_source", "1.adjusted_cost", "1.grant_work_abroad"},

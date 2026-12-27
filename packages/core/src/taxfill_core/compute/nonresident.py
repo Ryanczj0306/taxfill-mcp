@@ -527,10 +527,12 @@ def _sales(facts: ReturnFacts) -> list[tuple[FactDocument, int, int]]:
 
 def _shares(facts: ReturnFacts, check: Check | None = None) -> employer_stock.Shares:
     """What a wrong cost can change is asked: the pay that no Form W-2 has, and the gain only where it can be taxed. A cost can only
-    go up, so without a gain by the broker's cost there is none."""
+    go up, so without a gain by the broker's cost there is none, unless a loss that a wash sale takes away has hidden one."""
     sales = _of(facts, "1099-B")
-    printed_ = sum(calc.irs_round(money(d, "1d") or 0) - calc.irs_round(money(d, "1e") or 0) for d in sales)
-    return employer_stock.work(check or Check(facts), sales, gains=_long_presence(facts) and printed_ > 0)
+    gains = [calc.irs_round(money(d, "1d") or 0) - calc.irs_round(money(d, "1e") or 0) for d in sales]
+    own_plan = facts.answers.get("taxpayer.sold_employer_stock") or employer_stock.paper_names_a_plan(facts)
+    return employer_stock.work(check or Check(facts), sales, gains=_long_presence(facts) and (
+        sum(gains) > 0 or bool(own_plan) and max(gains, default=0) > 0))
 
 
 def _not_allowed(facts: ReturnFacts, d: FactDocument) -> int:

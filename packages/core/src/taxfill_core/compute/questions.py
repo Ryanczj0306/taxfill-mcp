@@ -45,11 +45,11 @@ ABOUT_PAIRS = frozenset({SAME_PAPER, SAME_JOB})
 # Asked about a pay stub that stands in for a Form W-2. paystubs.py reads them before there is a scope.
 ABOUT_PAYSTUBS = frozenset({SAME_JOB, "job_goes_on", "job_last_day", "pay_frequency", "usual_gross_pay", "last_pay_day"})
 # About the shares on one Form 1099-B (employer_stock.py). Each is asked only where no paper settles it.
-SHARE_SOURCES = ("own_money", "rsu", "restricted_stock", "espp", "option", "incentive_option", "other")
+SHARE_SOURCES = ("own_money", "own_money_beside_plan", "rsu", "restricted_stock", "espp", "option", "incentive_option", "other")
 SHARE_ANSWERS = (
     "share_source", "adjusted_cost", "share_value", "share_count", "share_split", "share_price_paid", "taxed_as_pay", "plan_under_423",
     "section_83b_copy", "grant_work_abroad", "small_company_shares", "loss_in_a_lot", "replacement_shares", "replacement_in_ira",
-    "split_after_sale")
+    "split_in_the_year", "split_day", "wash_sale_in_cost")
 # These and the questions about one document, whose key has its id: "<id>.student_wages_on_w2".
 ABOUT_DOCUMENTS = ABOUT_PAIRS | ABOUT_PAYSTUBS | {"student_wages_on_w2", "loan_in_own_name", *SHARE_ANSWERS}
 
@@ -126,7 +126,10 @@ QUESTIONS: tuple[Question, ...] = (
     Question("loss_in_a_lot", "yes_no", (False,)),
     Question("replacement_shares", "lots", ([],)),  # got from 30 days before to 30 days after the sale, and on no paper entered
     Question("replacement_in_ira", "yes_no", (False,)),
-    Question("split_after_sale", "yes_no", (False,)),  # between a sale at a loss and that of new shares that the loss goes to
+    # Asked once for a company, where the sold shares and the new ones are counted on two days.
+    Question("split_in_the_year", "yes_no", (False,)),
+    Question("split_day", "date", ()),
+    Question("wash_sale_in_cost", "money", (Decimal("0.00"),)),  # what box 1g of another sale has added to the broker's cost
     # Beside a refund of state income tax: the return of the year that tax was for had itemized deductions.
     Question("itemized_refund_year", "yes_no", (True, False)),
     Question("foreign_pay_for_us_work", "yes_no", (True, False)),  # of a nonresident, beside income from outside the U.S.

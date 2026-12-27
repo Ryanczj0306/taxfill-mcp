@@ -326,7 +326,8 @@ def _rows(row: dict[str, Any], sale: employer_stock.Sale, reported: bool) -> lis
     out = []
     for n, part in enumerate(sale.rows, 1):
         codes = []
-        if part.printed is not None and abs(sale.shown - sale.cost) >= Decimal("0.005"):
+        # Also where the whole cost is the broker's: its part goes by the number of shares, and what a loss added does not.
+        if part.printed is not None and any(abs(x) >= Decimal("0.005") for x in (sale.shown - sale.cost, part.printed - part.cost)):
             codes.append({"code": "B", "amount": str(part.printed - part.cost if reported else Decimal(0))})
         if part.disallowed or sale.wash and not sale.disallowed:
             codes.append({"code": "W", "amount": str(part.disallowed)})
@@ -336,7 +337,8 @@ def _rows(row: dict[str, Any], sale: employer_stock.Sale, reported: bool) -> lis
             codes.append({"code": "T", "amount": "0"})
         out.append({**row, "id": f"{row['id']} part {n}", "description": employer_stock.some_shares(sale.document, part.shares),
                     "proceeds": str(part.proceeds), "cost_basis": str(part.printed if codes and codes[0]["code"] == "B" and reported else part.cost),
-                    "term": term, "adjustments": codes, **(_tacked(part.start) if part.start < came else {})})
+                    "term": term, "adjustments": codes, "exception_1": False,  # a part of a sale is no line of Schedule D's own
+                    **(_tacked(part.start) if part.start < came else {})})
     return out
 
 

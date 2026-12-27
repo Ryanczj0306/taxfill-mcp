@@ -1,0 +1,43 @@
+id: cs54_bought_shares_whose_cost_holds_the_loss
+scope: employer_stock_resident
+story: '100 shares of a purchase plan are sold on May 20 at a loss of 1,000. On June 2 Alma buys 100 on the market for 4,100. The broker adds the 250 of its box 1g to box 1e. They are sold on November 3 for 4,500.'
+facts:
+  tax_year: 2025
+  filing_status: single
+  people:
+  - name: Alma
+    born: '1990-03-03'
+    status: U.S. citizen
+    ssn: valid
+    blind: false
+  documents:
+  - form: W-2
+    for: Alma
+    from: Exemplar Employer
+    boxes: {'1': '100000.00', '2': '14000.00', '3': '99250.00', '4': '6153.50', '5': '99250.00', '6': '1439.13'}
+  - form: '3922'
+    for: Alma
+    from: Exemplar Robotics Inc.
+    boxes: {'1': 07/10/2024, '2': 01/10/2025, '3': '50.00', '4': '50.00', '5': '42.50', '6': '100', '7': '', '8': '42.50', corporation_name: Exemplar Robotics Inc.}
+  - form: 1099-B
+    for: Alma
+    from: Sample Brokerage LLC
+    boxes: {1a: 100 sh Exemplar Robotics Inc., 1b: 01/10/2025, 1c: 05/20/2025, 1d: '4000.00', 1e: '4250.00', 1g: '250.00', '12': true, 2_short_term: true}
+  - form: 1099-B
+    for: Alma
+    from: Sample Brokerage LLC
+    boxes: {1a: 100 sh Exemplar Robotics Inc., 1b: 06/02/2025, 1c: 11/03/2025, 1d: '4500.00', 1e: '4350.00', '12': true, 2_short_term: true}
+  about_the_sales:
+  - {taxed_as_pay: 750, replacement_shares: 0}
+  - {share_source: own_money, replacement_shares: 0, wash_sale_in_cost: 250}
+  answers: {}
+expected:
+  form: '1040'
+  some_lines: {1a: 100000, 7a: -600, '9': 99400, 12e: 15750, '15': 83650, '16': 13323, '24': 13323, 25a: 14000, '34': 677}
+working:
+- 'Cost of the plan shares: 4,250 paid + 750 pay (in box 1 of the Form W-2) = 5,000. 4,000 - 5,000 = -1,000, all replaced on June 2'
+- 'The new shares cost 4,350 - 250 = 4,100, with the loss 5,100. 4,500 - 5,100 = -600'
+- 'Tax from the table for 83,650: 13,323'
+rules_used: [R04, R30, R32, R34]
+must_not_be:
+- line 7a = -850 (the 250 counted twice)

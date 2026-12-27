@@ -193,7 +193,7 @@ def settle(
                for i, ((kind, owner, boxes), payer) in enumerate(zip(read.documents, read.payers), 1)]
     sales = [id_ for id_, (kind, *_) in zip(entered, read.documents) if kind == "1099-B"]
     answers = {f"{id_}.{q}": lots(v) if q == "replacement_shares" and v is not None else v for id_, given in zip(sales, read.answers_of)
-               for q, v in {"split_after_sale": False, **given, **(instead or {})}.items()}
+               for q, v in {"split_in_the_year": False, **given, **(instead or {})}.items()}
     about_all = {**hand_cases.ORDINARY, "sold_employer_stock": True, "tax_home_in_us": True, "stay_over_a_year": True,
                  "incentive_shares_kept": case["facts"]["answers"].get("incentive_shares_kept", False), **(instead or {})}
     asked_of_shares: set[str] = set()

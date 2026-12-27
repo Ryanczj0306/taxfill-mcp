@@ -1,5 +1,6 @@
 """Shares from an employer: which question comes when, what a paper settles, and every refusal. All data is invented; the whole
 returns are in test_hand_cases_stock.py."""
+from datetime import date
 from decimal import Decimal as D
 from itertools import product
 from pathlib import Path
@@ -45,6 +46,7 @@ def given(*documents, wages=w2("100000", "15000"), unknown=(), told=True, **abou
     """``about``: the answers about the first sale. The Form W-2 is d0, the first sale d1."""
     found = facts(wages, *documents, sales_adjustments=False, foreign_trust=False, sold_employer_stock=told, **NUMBERS,
                   unknown=[f"d1.{q}" for q in unknown])
+    found.answers["d1.split_in_the_year"] = False
     found.answers |= {f"d1.{k}": D(str(v)) if isinstance(v, (int, float)) and not isinstance(v, bool) else v for k, v in about.items()}
     return found
 
@@ -407,7 +409,7 @@ def test_a_loss_goes_into_shares_of_the_same_day_that_were_sold_later():
     """60 of 100 shares go at a loss within 30 days of the vesting day, the other 40 go in September."""
     first = sold(what="60 sh Example Corp", price="6600", came="05/20/2025", gone="06/03/2025")
     rest = sold(what="40 sh Example Corp", price="5200", came="05/20/2025", gone="09/30/2025")
-    found = several((first, 7200), (rest, 4800), d1__replacement_shares=[], d1__split_after_sale=False)
+    found = several((first, 7200), (rest, 4800), d1__replacement_shares=[])
     done = compute_return(found)
     lines = amounts(done, "f8949")
     assert lines["short_term.1.row01.g"] == 400  # 600 x 40 / 60
@@ -422,7 +424,7 @@ def test_the_days_of_the_other_shares_decide_where_the_loss_goes():
     (26 CFR 1.1091-1(c)): what came before May 20 takes it before the lot that was sold in September."""
     later = sold(price="13500", came="05/20/2025", gone="09/30/2025"), 12000
     many = sold(what="200 sh Example Corp", price="22000", came="01/14/2025"), 24000
-    said = dict(d1__replacement_in_ira=False, d1__split_after_sale=False)
+    said = dict(d1__replacement_in_ira=False)
     for others, cost in ((came(d0506=150, d0610=100), 12500), (came(d0610=250), 13000), (came(d0506=120, d0610=130), 12800)):
         done = compute_return(several(many, later, **said, d1__replacement_shares=others))
         assert amounts(done, "f8949")["short_term.1.row02.e"] == cost, others
@@ -437,7 +439,7 @@ def test_the_papers_never_settle_alone_that_no_other_shares_came_first():
     assert codes(several((old, 5000), (new, 4100))) == {"replacement_shares"}
     done = compute_return(several((old, 5000), (new, 4100), d1__replacement_shares=came(d0425=100), d1__replacement_in_ira=False))
     assert amounts(done)["7a"] == 400 and noted(done)["wash_sale_keep"] == {"document_id": "d1", "amount": 1000, "shares": "100", "days": 130}
-    done = compute_return(several((old, 5000), (new, 4100), d1__replacement_shares=[], d1__split_after_sale=False, d2__replacement_shares=[]))
+    done = compute_return(several((old, 5000), (new, 4100), d1__replacement_shares=[], d2__replacement_shares=[]))
     assert amounts(done)["7a"] == -600
 
 
@@ -471,7 +473,7 @@ def test_new_shares_take_one_loss_also_where_a_loss_went_through_shares_that_wer
     it. For the third sale nothing is left."""
     lots = [(sold(what="20 sh Example Corp", price="800", came=a, gone=b), c) for a, b, c in (
         ("01/08/2025", "05/26/2025", 1200), ("06/16/2025", "06/25/2025", 1000), ("03/10/2025", "07/03/2025", 1100))]
-    said = {f"d{n}__replacement_in_ira": False for n in (1, 2, 3)} | {"d1__split_after_sale": False}
+    said = {f"d{n}__replacement_in_ira": False for n in (1, 2, 3)}
     done = compute_return(several(*lots, **said, d1__replacement_shares=[], d2__replacement_shares=came(d0701=10), d3__replacement_shares=came(d0701=10)))
     assert amounts(done)["7a"] == -600
 
@@ -488,11 +490,18 @@ def test_a_split_between_the_two_sales_stops():
     """10 shares go at a loss and 10 others come. After a split of ten for one, 50 on the later Form 1099-B are only five of them."""
     old = sold(what="10 sh Example Corp", price="4000", came="01/10/2025", gone="05/20/2025"), 5000
     new = sold(what="50 sh Example Corp", price="2250", came="06/10/2025", gone="11/14/2025"), 2050
-    found = several(old, new, d1__replacement_shares=[])
-    assert codes(found) == {"split_after_sale"}
-    assert employer_stock.asked_about(found.documents, found.answers, "d1", "split_after_sale") == {"first": "2025-05-20", "last": "2025-11-14"}
-    found.answers["d1.split_after_sale"] = True
-    assert codes(found) == {"split_after_loss_not_covered"}
+    found = several(old, new, d1__replacement_shares=[], d2__replacement_shares=[])
+    del found.answers["d1.split_in_the_year"]
+    assert codes(found) == {"split_in_the_year"}
+    assert employer_stock.asked_about(found.documents, found.answers, "d1", "split_in_the_year") == {"first": "2025-04-20", "last": "2025-12-14"}
+    found.answers["d1.split_in_the_year"] = True
+    assert codes(found) == {"split_day"}
+    found.answers["d1.split_day"] = date(2025, 11, 14)
+    assert codes(found) == {"split_around_loss_not_covered"}
+    found.answers["d1.split_day"] = date(2025, 11, 17)  # both are counted before it
+    assert amounts(compute_return(found))["7a"] == -800
+    found.answers["d1.split_day"] = date(2024, 11, 17)
+    assert ("facts_contradict", "split_in_the_year", "split_day") in contradicted(found)
 
 
 def test_a_lot_of_the_61_days_without_a_number_of_shares_is_asked_for_it():
@@ -506,7 +515,7 @@ def test_shares_that_take_over_a_long_time_are_long_term():
     includes the holding period of the stock or securities sold" (Pub. 550 (2025), ch. 4)."""
     old = sold(what="40 sh Example Corp", price="3520", came="11/15/2023", gone="03/10/2025", short=False), 4000
     new = sold(what="40 sh Example Corp", price="5200", came="03/17/2025", gone="10/20/2025"), 3400
-    done = compute_return(several(old, new, d1__replacement_shares=[], d1__split_after_sale=False))
+    done = compute_return(several(old, new, d1__replacement_shares=[]))
     assert row(done, part="long")["g"] == 480 and not amounts(done, "sched_d").get("7")
     lines, words = amounts(done, "f8949"), done.entries["f8949"]
     assert (lines["long_term.1.row02.e"], words["long_term.1.row02.f"], lines["long_term.1.row02.h"]) == (3880, "BT", 1320)
@@ -517,7 +526,7 @@ def test_a_part_that_takes_over_a_long_time_has_a_row_of_its_own():
     """20 of the 50 new shares take the loss of 20 that were held for more than a year. 30 stay short-term."""
     old = sold(what="20 sh Example Corp", price="800", came="02/15/2024", gone="05/20/2025", short=False), 1000
     new = sold(what="50 sh Example Corp", price="2500", cost="100", came="06/02/2025", gone="11/10/2025", b12=True, b5=False), 2100
-    done = compute_return(several(old, new, d1__replacement_shares=[], d1__split_after_sale=False, d2__replacement_shares=[]))
+    done = compute_return(several(old, new, d1__replacement_shares=[], d2__replacement_shares=[]))
     here = [f for f in done.forms if f.startswith("f8949")]
     cells = {(f, n): v for f in here for n, v in amounts(done, f).items()} | {(f, n): v for f in here for n, v in done.entries[f].items()}
     short = {n[-1]: v for (f, n), v in cells.items() if n.startswith("short_term.1.row01")}
@@ -532,7 +541,7 @@ def test_a_gain_and_a_loss_that_does_not_count_stand_on_two_rows():
     shares take away. On one row it would be no loss at all."""
     old = sold(what="50 sh Example Corp", price="4000", came="01/10/2025", gone="05/20/2025"), 5000
     new = sold(price="10000", came="06/02/2025", gone="08/20/2025"), 9000
-    done = compute_return(several(old, new, d1__replacement_shares=[], d1__split_after_sale=False,
+    done = compute_return(several(old, new, d1__replacement_shares=[],
                                   d2__replacement_shares=came(d0901=50), d2__replacement_in_ira=False))
     lines = amounts(done, "f8949")
     assert [(lines[f"short_term.1.row0{n}.e"], lines.get(f"short_term.1.row0{n}.g"), lines[f"short_term.1.row0{n}.h"]) for n in (2, 3)] == [
@@ -553,7 +562,7 @@ def test_of_equal_lots_of_one_day_the_larger_loss_is_replaced_and_a_note_says_it
 def test_bought_shares_that_a_loss_went_to_are_looked_at_again():
     bought = sold(price="11500", cost="11200", came="05/20/2025", gone="09/30/2025", b12=True, b5=False)
     found = given(sold(**LOSS), bought, **RSU)
-    found.answers |= {"d2.share_source": "own_money", "d1.replacement_shares": [], "d1.split_after_sale": False}
+    found.answers |= {"d2.share_source": "own_money", "d1.replacement_shares": []}
     assert [p.params["person"] for p in problems(found)] == ["d2"]  # 11,200 + 1,000 is a loss now
     found.answers["d2.replacement_shares"] = []
     assert amounts(compute_return(found))["7a"] == -700
@@ -603,12 +612,24 @@ def test_losses_of_one_day_that_go_round_in_a_circle_are_refused():
     assert amounts(done)["7a"] == -1600
 
 
+def test_a_loss_that_leaves_the_other_lot_with_a_gain_needs_nothing_more():
+    """The 400 of May 25 go into 20 of the 60 shares of May 15. On June 2 these have 5 of loss each, which goes into the 20 shares of
+    May 20. Those are sold on the same day with 15 of loss each, and that goes into 20 others of the 60, which have a gain of 15. No
+    loss is left, so the shares of June 15 take none: 900 - 400 - 200."""
+    lots = [(sold(what=f"{n} sh Example Corp", price=price, came=a, gone=b), cost) for n, a, b, price, cost in (
+        (20, "01/08/2025", "05/25/2025", "800", 1200), (60, "05/15/2025", "06/02/2025", "3900", 3000),
+        (20, "05/20/2025", "06/02/2025", "800", 1000))]
+    said = {f"d{n}__{q}": v for n in (1, 2, 3) for q, v in (("replacement_shares", came(d0615=20)), ("replacement_in_ira", False))}
+    done = compute_return(several(*lots, **said))
+    assert amounts(done)["7a"] == 300 and "wash_sale_keep" not in noted(done)
+
+
 def test_a_loss_goes_into_the_lot_that_was_sold_later_in_the_year():
     # Loss of 1,000 on 100 shares, 100 others came 14 days before the sale: their cost is 1,000 higher.
     later = sold(price="13500", cost="0", came="05/20/2025", gone="09/30/2025")
     found = given(sold(price="11000"), later, **RSU)
     found.answers |= {"d2.share_source": "rsu", "d2.adjusted_cost": D(12000), "d2.taxed_as_pay": D(12000)}
-    found.answers |= {"d1.replacement_shares": [], "d1.split_after_sale": False}
+    found.answers |= {"d1.replacement_shares": []}
     done = compute_return(found)
     lines = amounts(done, "f8949")
     assert (lines["short_term.1.row01.g"], lines["short_term.1.row01.h"]) == (1000, 0)
@@ -635,6 +656,132 @@ def test_a_smaller_wash_sale_than_the_broker_counted_is_named():
     done = compute_return(given(sold(price="13000", b1g="700"), **RSU))
     assert row(done)["f"] == "BW" and row(done)["g"] == 0 and noted(done)["wash_sale_smaller_than_box_1g"] == {
         "document_id": "d1", "amount": 0, "printed": 700}
+
+
+# ── what the broker has put into the cost of the new shares ──────────────────
+def test_a_loss_that_the_broker_put_into_the_new_cost_counts_once():
+    """"The broker must increase the basis of the purchased covered security by the amount of loss disallowed on the sale
+    transaction" (26 CFR 1.6045-1(d)(6)(iii)(A)). 100 shares lose 1,000 with 250 in box 1g; the 100 new ones were bought for 4,100."""
+    old = sold(price="4000", cost="4250", came="01/10/2025", gone="05/20/2025", b1g="250", b12=True, b5=False)
+    new = sold(price="4500", cost="4350", came="06/02/2025", gone="11/03/2025", b12=True, b5=False)
+    found = several((old, 5000), (new, 0), d1__replacement_shares=[], d2__share_source="own_money", d2__replacement_shares=[])
+    del found.answers["d2.adjusted_cost"], found.answers["d2.taxed_as_pay"]
+    assert codes(found) == {"wash_sale_in_cost"}
+    for inside, gain in ((250, -600), (0, -850)):
+        found.answers["d2.wash_sale_in_cost"] = D(inside)
+        assert amounts(compute_return(found))["7a"] == gain
+    found.answers["d2.wash_sale_in_cost"] = D(260)  # box 1g has less
+    assert ("facts_contradict", "1g") in {(p.code, *p.params.get("boxes", ())) for p in problems(found)}
+    # Kept shares of April take the loss first. The broker did not know them, so its cost is still too high.
+    found.answers |= {"d2.wash_sale_in_cost": D(250), "d1.replacement_shares": came(d0425=100), "d1.replacement_in_ira": False}
+    assert amounts(compute_return(found))["7a"] == 400
+
+
+def test_no_box_1g_near_the_new_shares_and_nothing_is_asked_about_their_cost():
+    old = sold(price="4000", came="01/10/2025", gone="05/20/2025"), 5000
+    new = sold(price="4500", came="06/02/2025", gone="11/03/2025"), 4100
+    assert amounts(compute_return(several(old, new, d1__replacement_shares=[], d2__replacement_shares=[])))["7a"] == -600
+
+
+# ── shares bought with own money beside those of the employer ────────────────
+def test_bought_shares_at_a_loss_are_replaced_by_shares_from_the_employer():
+    """The loss is 1,000 and the broker shows none of it as disallowed. 50 of the 100 shares came again on May 15, from the plan."""
+    bought = sold(price="4000", cost="5000", came="01/10/2025", gone="05/20/2025", b12=True, b5=False)
+    paper = espp(b1="11/15/2024", b2="05/15/2025", b3="50", b4="50", b5="42.5", b6="50", b8="42.5")
+    found = given(bought, paper, share_source="own_money")
+    assert codes(found) == {"replacement_shares"}
+    found.answers["d1.replacement_shares"] = []
+    assert amounts(compute_return(found))["7a"] == -500
+    # Without a paper of that company the answer says it. "I bought them" alone keeps the figures of the broker.
+    assert amounts(compute_return(given(bought, share_source="own_money")))["7a"] == -1000
+    found = given(bought, share_source="own_money_beside_plan")
+    assert codes(found) == {"replacement_shares"}
+    found.answers |= {"d1.replacement_shares": came(d0515=50), "d1.replacement_in_ira": False}
+    assert amounts(compute_return(found))["7a"] == -500
+
+
+def test_the_employer_on_the_w2_is_a_link_too():
+    bought = sold(price="4000", cost="5000", came="01/10/2025", gone="05/20/2025", b12=True, b5=False)
+    labelled = w2("100000", "15000")
+    labelled[2]["14a"] = "RSU 12000"
+    found = given(bought, wages=labelled, share_source="own_money")
+    assert amounts(compute_return(found))["7a"] == -1000
+    found.documents[0] = found.documents[0].model_copy(update={"payer": "Example Corp"})
+    assert codes(found) == {"replacement_shares"}
+
+
+def test_a_total_of_bought_shares_of_the_employer_can_hide_a_loss():
+    many = sold(price="4000", cost="5000", came="VARIOUS", gone="VARIOUS", b12=True, b5=False)
+    for lost in (True, False):  # a total below its cost has a lot with a loss, whatever the answer is
+        assert codes(given(many, espp(), share_source="own_money", loss_in_a_lot=lost)) == {"lot_with_a_loss_in_a_total"}
+
+
+# ── box 1g, splits and names ─────────────────────────────────────────────────
+def test_box_1g_for_shares_that_were_sold_first_contradicts_nothing():
+    """40 shares came on June 2 and went on June 5. The broker counts them for the loss of June 10 and shows 400."""
+    old, new = sold(price="4000", came="01/10/2025", gone="06/10/2025", b1g="400"), sold(
+        what="40 sh Example Corp", price="1700", came="06/02/2025", gone="06/05/2025")
+    done = compute_return(several((old, 5000), (new, 1640), d1__replacement_shares=[], d2__replacement_shares=[], d2__wash_sale_in_cost=0))
+    assert amounts(done)["7a"] == -940 and noted(done)["wash_sale_smaller_than_box_1g"]["printed"] == 400
+    # With nothing near it on the papers, box 1g and "none came" cannot both be right.
+    assert ("facts_contradict", "replacement_shares", "1g") in contradicted(several((old, 5000), d1__replacement_shares=[]))
+
+
+def test_a_split_matters_only_between_the_days_that_are_matched():
+    """10 shares came on May 20, 100 are sold on June 10."""
+    found = several((sold(price="4000", came="01/10/2025", gone="06/10/2025"), 5000), d1__replacement_shares=came(d0520=10),
+                    d1__replacement_in_ira=False, d1__split_in_the_year=True)
+    for day, loss in ((date(2025, 5, 20), -900), (date(2025, 6, 11), -900), (date(2025, 6, 1), None), (date(2025, 6, 10), None)):
+        found.answers["d1.split_day"] = day
+        if loss is None:
+            assert [p.params for p in problems(found) if p.code == "split_around_loss_not_covered"] == [
+                {"document_id": "d1", "person": "d1", "date": day.isoformat()}]
+        else:
+            assert amounts(compute_return(found))["7a"] == loss
+
+
+def test_one_question_about_a_split_for_all_sales_of_a_company():
+    """20 shares come and 20 go the day after, every month, for 5 less. Each loss moves into the next 20, so all 60 count in December."""
+    months = [(sold(what="20 sh Example Corp", price="795", came=f"{m:02}/15/2025", gone=f"{m:02}/16/2025"), 800) for m in range(1, 13)]
+    found = several(*months, **{f"d{n}__replacement_shares": [] for n in range(1, 13)})
+    del found.answers["d1.split_in_the_year"]
+    assert [(p.params["person"], p.params["question"]) for p in problems(found)] == [("d1", "split_in_the_year")]
+    found.answers["d1.split_in_the_year"] = False
+    assert amounts(compute_return(found))["7a"] == -60
+
+
+def test_a_paper_without_a_name_is_of_the_one_company():
+    """20 shares of June 1 take the loss of May 20, and nothing is left of them for that of June 1."""
+    one, two = ((sold(what=what, price="800", came=a, gone=b), c) for what, a, b, c in (
+        ("20 sh", "01/08/2025", "05/20/2025", 1200), ("20 sh Example Corp", "01/09/2025", "06/01/2025", 1400)))
+    said = {f"d{n}__{q}": v for n in (1, 2) for q, v in (("replacement_shares", came(d0601=20)), ("replacement_in_ira", False))}
+    assert amounts(compute_return(several(one, two, **said)))["7a"] == -600
+    third = sold(what="20 sh Other Inc", price="1800", came="01/09/2025", gone="06/01/2025"), 1400
+    assert [(p.params["document_id"], p.params["box"]) for p in problems(several(one, two, third, **said)) if p.code == "box_not_readable"] == [("d1", "1a")]
+
+
+def test_a_part_of_a_reported_sale_is_on_a_row_like_the_other():
+    """20 of the 40 new shares take over 16 months, and the broker's cost of 2,000 holds nothing of the loss. The rest has no code of its
+    own; it stands on Form 8949 beside the other part and is in the total."""
+    old = sold(what="20 sh Example Corp", price="800", cost="1000", came="11/15/2023", gone="03/10/2025", short=False, b12=True, b5=False), 1000
+    new = sold(what="40 sh Example Corp", price="2400", cost="2000", came="03/17/2025", gone="10/20/2025", b12=True, b5=False), 2000
+    done = compute_return(several(old, new, d1__replacement_shares=[]))
+    assert amounts(done)["7a"] == 200 and not {n for n in amounts(done, "sched_d") if n.startswith(("1a.", "8a."))}
+
+
+# ── what a note adds ─────────────────────────────────────────────────────────
+def test_the_loss_of_last_december_can_have_taken_the_shares_of_january():
+    old, new = sold(what="20 sh Example Corp", price="790", came="11/15/2024", gone="01/16/2025"), sold(
+        what="20 sh Example Corp", price="900", came="01/15/2025", gone="03/17/2025")
+    done = compute_return(several((old, 800), (new, 800), d1__replacement_shares=[], d2__replacement_shares=[]))
+    assert amounts(done)["7a"] == 90 and noted(done)["loss_of_last_december"] == {"document_id": "d1", "year": 2024}
+
+
+def test_new_shares_that_a_total_may_hold_get_a_note():
+    old, many = sold(price="4000", came="01/10/2025", gone="05/20/2025"), sold(what="200 sh Example Corp", price="9000", came="VARIOUS", gone="VARIOUS")
+    done = compute_return(several((old, 5000), (many, 8000), d1__replacement_shares=came(d0610=40), d1__replacement_in_ira=False,
+                                  d2__loss_in_a_lot=False))
+    assert amounts(done)["7a"] == 400 and noted(done)["new_shares_in_a_total"] == {"document_id": "d1", "documents": ["d2"]}
 
 
 # ── work abroad ──────────────────────────────────────────────────────────────
@@ -682,7 +829,7 @@ def test_a_loss_that_a_wash_sale_takes_away_lowers_no_other_gain_of_a_nonresiden
     assert codes(found) == {"replacement_shares"}
     found.answers["s.replacement_shares"] = []
     assert compute_return(found).outcome.amount == 600  # 30% of 3,000 - 1,000
-    found.answers |= {"s.replacement_shares": came(d0610=50), "s.replacement_in_ira": False}
+    found.answers |= {"s.replacement_shares": came(d0610=50), "s.replacement_in_ira": False, "s.split_in_the_year": False}
     done = compute_return(found)
     assert done.outcome.amount == 750 and amounts(done, "sched_nec")["17f"] == 500  # half of the loss is left
 

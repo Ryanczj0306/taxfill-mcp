@@ -106,6 +106,9 @@ def _parts(sale: Sale, year: int) -> list[str]:
 _ELSEWHERE = ", not counting shares that already took the loss of another sale (26 CFR 1.1091-1(e))"
 
 
+_GONE = ", not counting shares that came in that time and were sold before these or with them"
+
+
 def _wash(sale: Sale) -> list[str]:
     box_1g, loss = money(sale.document, "1g") or Decimal(0), sale.cost - (money(sale.document, "1d") or Decimal(0))
     if box_1g - sale.disallowed < 1:
@@ -116,11 +119,12 @@ def _wash(sale: Sale) -> list[str]:
     if sale.rows:  # some of the shares had a loss, whatever the whole sale had
         loss = sum((max(Decimal(0), part.cost - part.proceeds) for part in sale.rows), Decimal(0))
     said += f"the loss is {_dollars(loss)}. "
+    besides = f"{_ELSEWHERE if sale.elsewhere else ''}{_GONE if sale.gone else ''}"
     if not sale.disallowed:
-        return [f"{said}None of these shares were replaced within 30 days before or after the sale{_ELSEWHERE if sale.elsewhere else ''}, "
+        return [f"{said}None of these shares were replaced within 30 days before or after the sale{besides}, "
                 "so no loss is disallowed."]
     return [f"{said}The number of these shares that were replaced within 30 days before or after the sale is "
-            f"{sale.replaced.normalize():f}{_ELSEWHERE if sale.elsewhere else ''}, so {_dollars(sale.disallowed)} of the loss is not allowed."]
+            f"{sale.replaced.normalize():f}{besides}, so {_dollars(sale.disallowed)} of the loss is not allowed."]
 
 
 def _place(row: Row) -> str:
@@ -168,8 +172,9 @@ def _sale(on: list[Row], number: int, facts: ReturnFacts) -> str:
 def explanation(found: list[Row], facts: ReturnFacts, joint: bool) -> tuple[list[str | tuple[str, str, Blank]], list[Ref]]:
     """The paragraphs of the page, and the boxes and answers they rest on. On a joint return each sale is under the name of the
     person whose shares they are."""
+    own = ", except those marked as bought with my own money" if any(row.sale.plan == OWN for row in found) else ""
     out: list[str | tuple[str, str, Blank]] = [
-        "I received the shares below under plans of an employer. My cost is the amount I paid plus the amount that was taxed as pay. "
+        f"I received the shares below under plans of an employer{own}. My cost is the amount I paid plus the amount that was taxed as pay. "
         "Form 1099-B can show less, because a broker may not add the pay to the cost of shares granted or acquired after 2013 (26 CFR "
         "1.6045-1(d)(6)(ii)(A)). Amounts here have cents; those on the forms are whole dollars."]
     inputs: list[Ref] = []

@@ -1,0 +1,37 @@
+id: cs60_student_with_a_loss_that_does_not_count
+scope: employer_stock_nonresident
+story: 'F-1 student all year. 100 shares that she bought are sold on May 20 at a loss of 1,000; 100 of the same company came from her employer on May 15 and are kept. Shares of another company bring a gain of 500.'
+facts:
+  tax_year: 2025
+  filing_status: single
+  people:
+  - name: Alma
+    born: '1990-03-03'
+    status: F-1 student since 2023-08-20
+    ssn: valid
+    blind: false
+  documents:
+  - form: W-2
+    for: Alma
+    from: Exemplar Employer
+    boxes: {'1': '60000.00', '2': '9000.00', 14a: RSU 20000}
+  - form: 1099-B
+    for: Alma
+    from: Sample Brokerage LLC
+    boxes: {1a: 100 sh Exemplar Robotics Inc., 1b: 01/10/2025, 1c: 05/20/2025, 1d: '4000.00', 1e: '5000.00', '12': true, 2_short_term: true}
+  - form: 1099-B
+    for: Alma
+    from: Sample Brokerage LLC
+    boxes: {1a: 50 sh Sample Foods Corp., 1b: 02/10/2025, 1c: 08/05/2025, 1d: '2500.00', 1e: '2000.00', '12': true, 2_short_term: true}
+  about_the_sales:
+  - {share_source: own_money_beside_plan, replacement_shares: {2025-05-15: 100}, replacement_in_ira: false}
+  - {share_source: own_money}
+  answers: {}
+expected:
+  form: 1040-NR
+  some_lines: {1a: 60000, 23a: 150}
+working:
+- 'By the figures of the broker the loss is larger than the gain. But all of it goes into the kept shares, and 500 of gain is left: 30% x 500 = 150'
+rules_used: [R30, R49, R50]
+must_not_be:
+- line 23a = 0 (the net of the broker)

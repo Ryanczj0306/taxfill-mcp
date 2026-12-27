@@ -1,0 +1,38 @@
+id: cs59_one_paper_without_the_name
+scope: employer_stock_resident
+story: '20 shares are sold on May 20 at a loss of 400, and 20 on June 1 at a loss of 600. 20 came on June 1 and are kept. Box 1a of the first form gives the number and no name.'
+facts:
+  tax_year: 2025
+  filing_status: single
+  people:
+  - name: Alma
+    born: '1990-03-03'
+    status: U.S. citizen
+    ssn: valid
+    blind: false
+  documents:
+  - form: W-2
+    for: Alma
+    from: Exemplar Employer
+    boxes: {'1': '100000.00', '2': '14000.00', '3': '100000.00', '4': '6200.00', '5': '100000.00', '6': '1450.00', 14a: RSU 20000}
+  - form: 1099-B
+    for: Alma
+    from: Sample Brokerage LLC
+    boxes: {1a: 20 sh, 1b: 01/08/2025, 1c: 05/20/2025, 1d: '800.00', 1e: '0.00', '5': true, 2_short_term: true}
+  - form: 1099-B
+    for: Alma
+    from: Sample Brokerage LLC
+    boxes: {1a: 20 sh Exemplar Robotics Inc., 1b: 01/09/2025, 1c: 06/01/2025, 1d: '800.00', 1e: '0.00', '5': true, 2_short_term: true}
+  about_the_sales:
+  - {share_source: rsu, adjusted_cost: 1200, taxed_as_pay: 1200, share_split: 1, replacement_shares: {2025-06-01: 20}, replacement_in_ira: false}
+  - {share_source: rsu, adjusted_cost: 1400, taxed_as_pay: 1400, share_split: 1, replacement_shares: {2025-06-01: 20}, replacement_in_ira: false}
+  answers: {}
+expected:
+  form: '1040'
+  some_lines: {1a: 100000, 7a: -600, '9': 99400, 12e: 15750, '15': 83650, '16': 13323, '24': 13323, 25a: 14000, '34': 677}
+working:
+- 'The first sale takes the 20 new shares: 400 not allowed. They count for one loss only, so the 600 of the second counts'
+- 'Tax from the table for 83,650: 13,323'
+rules_used: [R31, R32]
+must_not_be:
+- line 7a = 0 (the same 20 shares counted twice)

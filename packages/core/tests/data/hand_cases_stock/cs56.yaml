@@ -1,0 +1,39 @@
+id: cs56_box_1g_for_shares_that_were_gone
+scope: employer_stock_resident
+story: '100 shares are sold on June 10 at a loss of 1,000. 40 that came on June 2 were sold on June 5 already. The broker counts them and shows 400 in box 1g. No other shares came.'
+facts:
+  tax_year: 2025
+  filing_status: single
+  people:
+  - name: Alma
+    born: '1990-03-03'
+    status: U.S. citizen
+    ssn: valid
+    blind: false
+  documents:
+  - form: W-2
+    for: Alma
+    from: Exemplar Employer
+    boxes: {'1': '100000.00', '2': '14000.00', '3': '100000.00', '4': '6200.00', '5': '100000.00', '6': '1450.00', 14a: RSU 20000}
+  - form: 1099-B
+    for: Alma
+    from: Sample Brokerage LLC
+    boxes: {1a: 100 sh Exemplar Robotics Inc., 1b: 01/10/2025, 1c: 06/10/2025, 1d: '4000.00', 1e: '0.00', 1g: '400.00', '5': true, 2_short_term: true}
+  - form: 1099-B
+    for: Alma
+    from: Sample Brokerage LLC
+    boxes: {1a: 40 sh Exemplar Robotics Inc., 1b: 06/02/2025, 1c: 06/05/2025, 1d: '1700.00', 1e: '0.00', '5': true, 2_short_term: true}
+  about_the_sales:
+  - {share_source: rsu, adjusted_cost: 5000, taxed_as_pay: 5000, share_split: 1, replacement_shares: 0}
+  - {share_source: rsu, adjusted_cost: 1640, taxed_as_pay: 1640, share_split: 1, replacement_shares: 0, wash_sale_in_cost: 0}
+  answers: {}
+expected:
+  form: '1040'
+  some_lines: {1a: 100000, 7a: -940, '9': 99060, 12e: 15750, '15': 83310, '16': 13246, '24': 13246, 25a: 14000, '34': 754}
+working:
+- 'Shares that were sold before the sale at a loss replace nothing (a reading, D29): -1,000 counts'
+- '1,700 - 1,640 = 60. Together -940'
+- 'Tax from the table for 83,310: 13,246'
+rules_used: [R31, R33]
+must_not_be:
+- line 7a = -540 (box 1g taken over)

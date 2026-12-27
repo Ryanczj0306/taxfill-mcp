@@ -481,11 +481,12 @@ rules:
     First put the right cost, then look whether a loss is left - in every single lot, never in the total of a section: a lot with a loss counts also when other lots sold on the same day bring gains.
     Only for a loss: did the person get or buy shares of the same company within 30 days before or 30 days after the sale (61 days in all, also across the turn of the year)?
     The part of the loss that belongs to those shares is not deductible now, even if the broker shows nothing in box 1g.
+    Shares bought with own money are no exception when the employer gives shares of the same company too: the new shares replace the bought ones just the same.
     One case without a loss needs the same question: incentive option shares sold too early for less than their value on the day of the exercise (R08).
   ask: ['For a lot with a loss after the correction, and for incentive option shares as in R08: did you get or buy shares of this company from (sale - 30 days) to (sale + 30 days) - vesting, ESPP purchase, option, dividends put into new shares, another broker, an IRA, your spouse?']
   check: ['lots, Forms 3922 and vestings that the papers show inside the 61 days are counted whatever the answer is, and shown to the person', 'the 30 days after the sale are not over yet: the result is provisional, ask again after them']
   must_not: ['ask for sales with a gain (except R08)', 'look only at the total of a section', 'start from the loss or gain that the broker printed (R33, D14)', 'rely on an empty box 1g']
-  cases: [cs06, cs07, cs20, cs31, cs33, cs35, cs36]
+  cases: [cs06, cs07, cs20, cs31, cs33, cs35, cs36, cs53, cs54, cs55, cs60]
   source:
   - {text: irc_1091, place: (a), quote: 'within a period beginning 30 days before the date of such sale or disposition and ending 30 days after such date'}
   - {text: i1040sd_2025, page: 5, quote: 'you can’t deduct a loss from a wash sale even if it isn’t reported on Form 1099-B or Form 1099-DA (or substitute statement)'}
@@ -497,7 +498,7 @@ rules:
     Counted as getting shares: more RSU shares that vest (D06), a purchase through the ESPP, the exercise of an option, a stock option newly given to the person (the texts name the option itself, D06), reinvested dividends, purchases in another account, purchases by the spouse, purchases in an IRA.
     For an IRA the loss is lost for good - refuse and explain. The sold shares are not counted as their own replacement (a reading, D07).
     Every new share takes the loss of one sold share only. The losses go in the order of the sales, those of one day in the order in which the sold shares were acquired; new shares that have taken a loss are passed over for the next one. So an answer about new shares names each day and its number of shares: where the 61 days of two sales overlap, the same day is the same shares, and two numbers for one day contradict each other. Shares that were sold before the sale at a loss replace nothing (a reading, D29).
-  cases: [cs07, cs31, cs32, cs36, cs40, cs42, cs43, cs44, cs49, cs51]
+  cases: [cs07, cs31, cs32, cs36, cs40, cs42, cs43, cs44, cs49, cs51, cs55, cs56, cs59]
   source:
   - {text: p550_2025, page: '86-87', quote: 'Under this plan, you are given 10 shares of the corporation’s stock as a bonus award. You ... include the fair market value of the stock in your gross income as additional pay. You later sell these shares at a loss. If you receive another bonus award of substantially identical stock within 30 days of the sale, you cannot deduct your loss on the sale.'}
   - {text: p550_2025, page: 86, quote: 'If you sell stock and your spouse or a corporation you control buys substantially identical stock, you also have a wash sale.'}
@@ -510,7 +511,7 @@ rules:
   topic: wash sale, how much
   rule: >-
     Fewer new shares than sold shares: loss not allowed = loss x new shares / sold shares, matched in the order in which the shares came, the earliest first. So the papers never settle it alone: kept shares that no paper shows can have come before the ones on a paper, and they are always asked for, by their day. As many or more: the whole loss. Several sales at a loss: the earliest sale first. A gain on the same day is not reduced.
-  cases: [cs07, cs20, cs32, cs40, cs41, cs42, cs43, cs45, cs48, cs52]
+  cases: [cs07, cs20, cs32, cs40, cs41, cs42, cs43, cs45, cs48, cs52, cs53, cs54, cs55, cs57, cs58, cs59]
   source:
   - {text: reg_1091_1, place: (c), quote: 'The stock or securities acquired will be matched in accordance with the order of their acquisition (beginning with the earliest acquisition) with an equal number of the shares of stock or securities sold or otherwise disposed of.'}
   - {text: reg_1091_1, place: (b), quote: 'the provisions of this section shall be applied to the losses in the order in which the stock or securities the disposition of which resulted in the respective losses were disposed of (beginning with the earliest disposition)'}
@@ -521,7 +522,7 @@ rules:
   rule: >-
     Code W, the loss not allowed as a positive number in (g). Together with a wrong cost: BW with the net amount (R25). If the broker shows an amount in box 1g and the right amount is smaller, the smaller one is written and a statement explains the difference; if no loss is left, W with 0 for this reason.
   must_not: ['copy box 1g when the cost was corrected']
-  cases: [cs07]
+  cases: [cs07, cs56]
   source:
   - {text: i8949_2025, page: 10, quote: 'enter the correct amount of the nondeductible loss as a positive number in column (g). If the amount of the nondeductible loss is less than the amount shown on Form 1099-B or Form 1099-DA (or substitute statement), attach a statement explaining the difference. If no part of the loss is a nondeductible loss from a wash sale transaction, enter -0- in column (g).'}
   - {text: i1040sd_2025, page: 5, quote: 'Enter “W” in column (f). Enter as a positive number in column (g) the amount of the loss not allowed.'}
@@ -532,8 +533,11 @@ rules:
     The loss not allowed is added to the cost of the new shares, and the days of the sold shares are added to their holding period. The program writes both down for the next sale (a line "keep for later").
     Were the new shares sold in the same year too, the amount goes into their cost on the same return: there the loss counts after all, unless that sale is a wash sale itself. The days go with it, share by share: a part of a sale can become long-term, and then it has a row of its own (cs45 to cs47).
     That holds for the rest of the same lot as well: shares that came on the day of the sold ones and were sold later in the year (D07).
-  cases: [cs07, cs35, cs44, cs45, cs46, cs47]
+    A broker that shows a loss in box 1g has already put it into the cost of the new shares in the same account, in box 1e and often in the adjusted cost too. Take that part out first, then add the right amount once.
+  must_not: ['add the loss to a cost of the broker that holds it already']
+  cases: [cs07, cs35, cs44, cs45, cs46, cs47, cs53, cs54]
   source:
+  - {text: reg_6045_1, place: (d)(6)(iii)(A), quote: 'The broker must increase the basis of the purchased covered security by the amount of loss disallowed on the sale transaction.'}
   - {text: p550_2025, page: 86, quote: 'add the disallowed loss to the cost of the new stock or securities (except in (4) above)'}
   - {text: p550_2025, page: 86, quote: 'This adjustment postpones the loss deduction until the disposition of the new stock or securities.'}
   - {text: p550_2025, page: 86, quote: 'Your holding period for the new stock or securities includes the holding period of the stock or securities sold.'}
@@ -916,7 +920,7 @@ rules:
   ask: ['Only when the value per share comes from a paper of the day of the vesting, purchase or exercise, not from the list of the broker for the sold lot (Q9)']
   check: ['more shares sold from a lot than its paper shows: there was a split', 'price of the sale two thirds of the value on the paper or less: show both prices and ask about a split (own check, no text)', 'the cost of the whole lot is the same before and after the split']
   must_not: ['value per share before the split x number of shares after the split']
-  cases: [cs27]
+  cases: [cs27, cs52, cs57, cs58]
   source:
   - {text: i8949_2025, page: 7, quote: 'Also, adjust your basis for any stock splits.'}
   - {text: irs_faq_split, quote: 'Your overall basis doesn’t change as a result of a stock split, but your per share basis changes.'}
@@ -1015,8 +1019,8 @@ questions:
     wrong_answer: 'No page and no other paper: stop (R11). The cost is never set to 0 and never guessed.'
   - id: Q2
     when: the shares come from the employer and no paper names the plan
-    en: 'How did you get these shares? They vested (RSU). - You were given real shares that you could still lose (restricted stock award). - You bought them at a discount through your pay (ESPP). - You used an option. - You bought them yourself on the market.'
-    zh: '这些股票是怎么来的？RSU 归属 / 公司直接授予、但仍可能被收回的限制性股票（restricted stock award）/ 通过工资扣款折价买入（ESPP）/ 行使期权 / 自己在市场上买的'
+    en: 'How did you get these shares? They vested (RSU). - You were given real shares that you could still lose (restricted stock award). - You bought them at a discount through your pay (ESPP). - You used an option. - You bought them yourself on the market. - You bought them yourself, and an employer also gives you shares of this company.'
+    zh: '这些股票是怎么来的？RSU 归属 / 公司直接授予、但仍可能被收回的限制性股票（restricted stock award）/ 通过工资扣款折价买入（ESPP）/ 行使期权 / 自己在市场上买的 / 自己买的，同时雇主也给这家公司的股票'
     where: 'stock plan account, first page; award letter'
     settles: R02 to R09, R71
     wrong_answer: 'A wrong plan puts the pay into the wrong year or counts pay that nobody taxed. Therefore the papers decide: Form 3921 = incentive option, box 12 code V = nonqualified option, Form 3922 = ESPP under section 423. An option with neither Form 3921 nor code V, or an ESPP without Form 3922: ask for the paper, else stop.'
@@ -1057,12 +1061,19 @@ questions:
     settles: R03, R07, R71
     wrong_answer: 'The cost stays the same. Too much makes the pay that has to be on a Form W-2 too small, and pay that is on none stays unseen. An amount above the right cost contradicts it.'
   - id: Q11
-    when: 'a loss goes into new shares that were sold on a later day of the same year (R32, R70)'
-    en: 'Did the company split its shares between the two sales?'
-    zh: '两次卖出之间，公司有没有拆分过股票？'
+    when: 'new shares take a loss, and they came or were sold on another day than the sale at a loss (R32, R70). Once for each company'
+    en: 'Did the company split its shares in this time? If so, on which day?'
+    zh: '这段时间里，公司有没有拆分过股票？有的话，是哪一天？'
     where: monthly statements
     settles: R32, R70
-    wrong_answer: 'A wrong "no" counts the shares after the split as if they were those before it, and too much of the loss counts now. A "yes" stops.'
+    wrong_answer: 'A wrong "no" counts the shares after the split as if they were those before it, and too much of the loss counts now. A split between the days stops, one outside them changes nothing.'
+  - id: Q12
+    when: 'the cost of the new shares comes from box 1e or from the adjusted cost, and a sale within the 30 days before or after they came has an amount in box 1g (R34)'
+    en: 'How much of the loss from another sale is already in this cost?'
+    zh: '这笔成本里，已经包括了多少另一笔卖出的亏损？'
+    where: 'confirmation of the purchase (what was paid), or the value on the day the shares came x number of shares'
+    settles: R34
+    wrong_answer: 'A wrong 0 counts the loss twice and the tax is too low. More than box 1g cannot be.'
   - id: Q5
     when: a Form 3921 is there, or the plan says ISO, or an option was used and box 12 has no code V
     en: 'On December 31, did you still own shares that you got this year with this incentive option?'
@@ -1101,7 +1112,7 @@ refuse_or_stop:
 - {when: a section 83(b) choice without a copy of the letter, why: cost cannot be proved, rule: R03}
 - {when: nonresident (now or at the vesting) with work abroad between grant and vesting and the shares are sold, why: cost under section 83(c)(4), rule: R54}
 - {when: dual-status year, why: two sets of rules in one year, rule: R57}
-- {when: 'a stock split between a sale at a loss and the sale of the new shares that take it', why: 'the numbers of shares on the two forms are not the same shares', rule: 'R32, R70'}
+- {when: 'a stock split between a sale at a loss and the day on which the new shares that take it came or were sold', why: 'the numbers of shares on the two forms are not the same shares', rule: 'R32, R70'}
 - {when: 'two lots sold at a loss on one day that each came within the 30 days of the other, and more new shares came', why: 'no text read says where the loss ends', rule: 'R31, R34'}
 - {when: loss sale replaced by a purchase in an IRA, why: the loss is lost for good and no cost is raised, rule: R31}
 - {when: 'short sales, calls and puts, tender offers, mergers, spin-offs, shares received by gift, divorce or inheritance', why: other rules for cost and time, rule: R01}
@@ -1138,6 +1149,8 @@ doubts:
 - {id: D29, point: 'Shares that came within the 30 days and were sold again before the sale at a loss, such as those sold for the tax on the day of vesting: section 1091(a) asks only whether the person "has acquired" shares in the 61 days.', reading_used: 'they replace nothing, like the sold shares themselves (D07). Where they did, the loss would go into their cost and count there, so the total of the year is the same in most cases (cs48)'}
 - {id: D30, point: 'Two lots that came on one day and were sold on one day with different losses, and too few new shares for both: 26 CFR 1.1091-1(b) goes by the order of the sales, then by that of the acquisitions, and neither decides.', reading_used: 'the larger loss of a share is taken first, and a note says that the confirmations of the broker can show the order'}
 - {id: D31, point: 'Of the new shares of one day some were sold later in the year and some are kept; the loss is not enough for all of them. 26 CFR 1.1091-1(c) goes by the day alone.', reading_used: 'those that were sold later in the year take it first'}
+- {id: D32, point: 'No text read says how "an equal number of the shares" (26 CFR 1.1091-1(c)) is counted when a split lies between the sale and the new shares.', reading_used: 'none: stop'}
+- {id: D33, point: 'New shares of January can have taken the loss of a sale of last December already (26 CFR 1.1091-1(e)). The papers of this year do not show it.', reading_used: 'they are free for the loss of this year. Where they are not, the tax comes out too high, and a note says so'}
 notes:
 - 'The twelve cases cover R01 to R72 where a number can show the rule; rules without a case are marked by an empty list.'
 - 'Whoever exercised an incentive option and sold nothing brings no Form 1099-B; the general questions have to ask for Form 3921, because the minimum tax (R09) can be due without any sale.'

@@ -1,0 +1,37 @@
+id: cs55_bought_shares_replaced_by_plan_shares
+scope: employer_stock_resident
+story: '100 shares that Alma bought on the market are sold on May 20 for 1,000 less than they cost. On May 15 she got 50 of the same company from the purchase plan of her employer, and she kept them. Box 1g is empty: the plan is at another broker.'
+facts:
+  tax_year: 2025
+  filing_status: single
+  people:
+  - name: Alma
+    born: '1990-03-03'
+    status: U.S. citizen
+    ssn: valid
+    blind: false
+  documents:
+  - form: W-2
+    for: Alma
+    from: Exemplar Employer
+    boxes: {'1': '100000.00', '2': '14000.00', '3': '100000.00', '4': '6200.00', '5': '100000.00', '6': '1450.00'}
+  - form: '3922'
+    for: Alma
+    from: Exemplar Robotics Inc.
+    boxes: {'1': 11/15/2024, '2': 05/15/2025, '3': '50.00', '4': '50.00', '5': '42.50', '6': '50', '7': '', '8': '42.50', corporation_name: Exemplar Robotics Inc.}
+  - form: 1099-B
+    for: Alma
+    from: Sample Brokerage LLC
+    boxes: {1a: 100 sh Exemplar Robotics Inc., 1b: 01/10/2025, 1c: 05/20/2025, 1d: '4000.00', 1e: '5000.00', '12': true, 2_short_term: true}
+  about_the_sales:
+  - {share_source: own_money, replacement_shares: 0}
+  answers: {}
+expected:
+  form: '1040'
+  some_lines: {1a: 100000, 7a: -500, '9': 99500, 12e: 15750, '15': 83750, '16': 13345, '24': 13345, 25a: 14000, '34': 655}
+working:
+- '4,000 - 5,000 = -1,000. 50 of the 100 shares are replaced: 500 not allowed, 500 counts'
+- 'Tax from the table for 83,750: 13,345'
+rules_used: [R30, R31, R32]
+must_not_be:
+- line 7a = -1000 (the figures of the broker)
