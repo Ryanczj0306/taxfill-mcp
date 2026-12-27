@@ -303,6 +303,7 @@ export const results: Record<keyof typeof en, string> = {
   "head.share_cost_as_printed": "你的报税表对雇主给的股票用了券商写的成本 {printed}。加上当作工资计税的部分，成本是 {cost}：{documents}。",
   "head.other_interest_left_out": "你的报税表漏了 {amount} 的利息，它在这份美国税表上：{documents}。",
   "head.foreign_interest_left_out": "你的报税表漏了 {amount} 的国外银行利息：{documents}。",
+  "head.interest_left_out": "你的报税表漏了 {amount} 的利息：国外的 {abroad}，美国税表上的 {us}。",
   "head.share_pay_not_on_return": "你的报税表漏了 {amount} 的股票收入，它不在任何 W-2 上：{documents}。",
   "head.treaty_amount_differs": "按你的回答，税收协定可以免税的金额是 {expected}，报税表上是另一个数字。",
   "head.state_tax_on_exempt_wages":

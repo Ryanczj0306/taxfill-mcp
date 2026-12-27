@@ -494,7 +494,7 @@ const PLACES: Record<Place, readonly string[]> = {
     "disaster_unknown", "payment_with_return_unknown",
     "refund_received_unknown", "refund_difference_unexplained", "refund_offset_unclear", "adjusted_figures_missing",
     "later_changes_unknown", "amended_before_unknown", "irs_change_unknown", "adjusted_columns_missing", "spouse_return_unknown",
-    "filed_just_after_due", "payment_date_impossible", "payment_interest_unknown", "abroad_before_unknown", "first_year_choice_late",
+    "filed_just_after_due", "payment_date_impossible", "payment_interest_unknown", "abroad_before_unknown", "interest_in_full_unknown", "form_8938_unknown", "first_year_choice_late",
     "first_year_choice_may_be_late"],
   documents: ["documents_incomplete", "scholarship_above_tuition"],
   identity: ["fica_not_settled"],

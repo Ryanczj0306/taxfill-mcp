@@ -634,6 +634,18 @@ test("two deposits at one bank are told apart by their last days, and a rate say
   }
 });
 
+test("the headline names interest from abroad and from US forms where both are missing", () => {
+  const reason = (code: string, amount: string) => ({ code, params: { amount, documents: ["d_1"] }, caused_by: [] });
+  const [abroad, us] = [reason("foreign_interest_left_out", "1262.00"), reason("other_interest_left_out", "500.00")];
+  for (const language of ["en", "zh"] as const) {
+    const words = inWords(fixture.checkup_differences!, language);
+    const said = (reasons: unknown[], difference: string) =>
+      cause(words, { form: "f1040", line: "2b", as_filed: "0.00", recomputed: difference, difference, root: true, reasons } as unknown as LineDiff);
+    for (const amount of ["1,762", "1,262", "500"]) expect(said([abroad, us], "1762.00")).toContain(amount);
+    expect(said([abroad], "1262.00")).not.toBe(said([abroad, us], "1262.00"));
+  }
+});
+
 test("what is no state income tax is named with its paper, its box and what it is", () => {
   const documents: CheckupView["documents"] = [{ id: "d_1", kind: "W-2", payer: "Example LLC", owner: "taxpayer" }];
   const at = { document_id: "d_1", box: "14a" };

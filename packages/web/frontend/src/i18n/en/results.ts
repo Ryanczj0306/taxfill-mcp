@@ -369,6 +369,7 @@ export const results = {
     "Your return uses the broker’s cost of {printed} for shares from your employer. With the part that was taxed as pay, the cost is {cost}: {documents}.",
   "head.other_interest_left_out": "Your return leaves out {amount} of interest from a US form: {documents}.",
   "head.foreign_interest_left_out": "Your return leaves out {amount} of interest from a bank abroad: {documents}.",
+  "head.interest_left_out": "Your return leaves out {amount} of interest: {abroad} from abroad, and {us} that is on US forms.",
   "head.share_pay_not_on_return": "Your return leaves out {amount} of pay in shares that is on no W-2: {documents}.",
   "head.treaty_amount_differs":
     "The amount untaxed because of the treaty is {expected} by your answers. Your return has another.",

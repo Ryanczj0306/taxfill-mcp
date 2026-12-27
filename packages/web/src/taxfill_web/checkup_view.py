@@ -436,7 +436,7 @@ _DRAFT_LINES = frozenset({"line_not_given", "line_not_confirmed", "original_arit
 _DRAFT_HISTORY = frozenset({
     "amended_before_unknown", "irs_change_unknown", "adjusted_columns_missing", "spouse_return_unknown", "payment_with_return_unknown",
     "refund_received_unknown", "refund_difference_unexplained", "refund_offset_unclear", "payment_interest_unknown",
-    "abroad_before_unknown"})
+    "abroad_before_unknown", "interest_in_full_unknown", "form_8938_unknown"})
 _NO_DRAFT = frozenset({
     "return_not_covered", "dual_status_not_covered", "adjusted_return_not_covered", "joint_to_separate_not_covered",
     "joint_return_not_open", "applied_overpayment_over", "spouse_return_left_out", "engine_refused",
@@ -581,6 +581,7 @@ def checkup(result: Checkup, record: FiledRecord, given: FiledReturn, facts: Che
         "with_treaty": _with_treaty(result),
         "line_diffs": diffs,
         "interest_abroad_in_doubt": interest_abroad_in_doubt(result),
+        "other_rate": result.other_rate,
         "not_compared": [{"form": n.form, "line": n.line, "code": n.code} for n in result.not_compared],
         "arithmetic": [{"form": a.form, "line": a.line, "as_filed": money(a.as_filed), "expected": money(a.expected),
                         "relation": a.relation, "confirm": a.confirm} for a in result.arithmetic],

@@ -156,7 +156,7 @@ export function HistoryForm({ id, year, record, onRecord, reload, back }: HalfPr
     <MoneyField key={field} field={field} label={label} hint={hint} value={value} onValue={onValue} problem={problem(field)} />
   );
   const yesNo = (
-    field: "extended" | "abroad" | "disaster" | "irs_changed" | "amended_before" | "spouse_filed" | "joint_statement",
+    field: "extended" | "abroad" | "disaster" | "irs_changed" | "amended_before" | "spouse_filed" | "joint_statement" | "interest_in_full",
     label: string,
     help?: string,
   ) => (
@@ -377,6 +377,10 @@ export function HistoryForm({ id, year, record, onRecord, reload, back }: HalfPr
           )}
         </Card>
 
+        {(view?.other_rate || draft.interest_in_full !== null) && (
+          <Card>{yesNo("interest_in_full", t("history.interest_in_full"), t("history.interest_in_full_help"))}</Card>
+        )}
+
         {(view?.interest_abroad_in_doubt || draft.abroad_before !== null) && (
           <Card>
             <Asked label={t("history.abroad_before")} help={t("history.abroad_before_help")}>
@@ -386,6 +390,21 @@ export function HistoryForm({ id, year, record, onRecord, reload, back }: HalfPr
                   value={draft.abroad_before}
                   onPick={(said) => set({ abroad_before: said as HistoryDraft["abroad_before"] })}
                   options={(["no", "yes", "not_sure"] as const).map((said) => ({ value: said, text: t(`history.abroad_before.${said}`) }))}
+                />
+              )}
+            </Asked>
+          </Card>
+        )}
+
+        {((view?.interest_abroad_in_doubt && view.computed?.notes.some(({ code }) => code === "form_8938_due")) || draft.form_8938_sent !== null) && (
+          <Card>
+            <Asked label={t("history.form_8938_sent")} help={t("history.form_8938_sent_help")}>
+              {(labelledBy) => (
+                <Choices
+                  labelledBy={labelledBy}
+                  value={draft.form_8938_sent}
+                  onPick={(said) => set({ form_8938_sent: said as HistoryDraft["form_8938_sent"] })}
+                  options={(["yes", "no", "not_sure"] as const).map((said) => ({ value: said, text: t(`history.form_8938_sent.${said}`) }))}
                 />
               )}
             </Asked>
@@ -544,6 +563,10 @@ function OtherHistory({ draft, saved, year, due }: { draft: HistoryDraft; saved:
     ...(differs("joint_statement") ? [[t("history.joint_statement_short"), yes(theirs.joint_statement)] as [string, string]] : []),
     ...(differs("abroad_before")
       ? [[t("history.abroad_before_short"), t(theirs.abroad_before ? `history.abroad_before.${theirs.abroad_before}` : "history.not_answered")] as [string, string]]
+      : []),
+    ...(differs("interest_in_full") ? [[t("history.interest_in_full_short"), yes(theirs.interest_in_full)] as [string, string]] : []),
+    ...(differs("form_8938_sent")
+      ? [[t("history.form_8938_sent_short"), t(theirs.form_8938_sent ? `history.form_8938_sent.${theirs.form_8938_sent}` : "history.not_answered")] as [string, string]]
       : []),
     ...(differs("spouse_filed") ? [[t("history.spouse_filed_short"), yes(theirs.spouse_filed)] as [string, string]] : []),
     ...(differs("fica_parts") || differs("fica_repaid") ? [[t("results.fica.title"), t("history.conflict.fica")] as [string, string]] : []),

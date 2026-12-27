@@ -248,6 +248,8 @@ export type HistoryDraft = {
   spouse_filed: boolean | null;
   joint_statement: boolean | null;
   abroad_before: FilingHistory["abroad_before"];
+  interest_in_full: boolean | null;
+  form_8938_sent: FilingHistory["form_8938_sent"];
   fica: Record<string, { social_security: string; medicare: string; repaid: string }>;
   base: string;
 };
@@ -275,6 +277,8 @@ export function historyDraft(history: FilingHistory): HistoryDraft {
     spouse_filed: history.spouse_filed,
     joint_statement: history.joint_statement,
     abroad_before: history.abroad_before,
+    interest_in_full: history.interest_in_full,
+    form_8938_sent: history.form_8938_sent,
     fica: Object.fromEntries(
       [...documents].map((id) => [
         id,
@@ -346,6 +350,8 @@ export function toHistory(draft: HistoryDraft, days?: Span, notice?: Span): { hi
     spouse_filed: draft.spouse_filed,
     joint_statement: draft.joint_statement,
     abroad_before: draft.abroad_before,
+    interest_in_full: draft.interest_in_full,
+    form_8938_sent: draft.form_8938_sent,
     fica_parts: {},
     fica_repaid: {},
   };

@@ -238,6 +238,9 @@ export type FilingHistory = {
   joint_statement: boolean | null;
   /** Accounts abroad in earlier years too, with their interest left out, or a letter of the IRS about them. */
   abroad_before: "no" | "yes" | "not_sure" | null;
+  /** The return had the interest of every bank and form that is entered. */
+  interest_in_full: boolean | null;
+  form_8938_sent: "yes" | "no" | "not_sure" | null;
   fica_parts: Record<string, { social_security: string; medicare: string }>;
   fica_repaid: Record<string, string>;
 };

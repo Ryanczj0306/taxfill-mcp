@@ -201,6 +201,53 @@ def test_a_us_bank_and_a_bank_abroad_were_both_left_out(tmp_path):
     assert "abroad_before_unknown" in [u["code"] for u in story.ok("POST", "checkup/amendment")["missing"]]
 
 
+def test_a_return_that_used_another_exchange_rate_has_no_mistake(tmp_path):
+    """16,000 / 7.129 = 2,244.35, and at 7.25 it is 2,206.90. 900,000 / 6.998 is over every limit of Form 8938."""
+    story = started(tmp_path)
+    story.document({**BANK, "interest": "16000", "highest_balance": "900000", "balance_december_31": "900000"}, kind=KIND, payer="Example Bank")
+    # 68,000 + 2,207 - 15,750 = 54,457: 5,578.50 + 22% x (54,475 - 48,475) = 6,898.50, rounded up. 6,899 - 6,800 = 99.
+    story.file({**SENT, "2b": "2,207", "9": "70,207", "11a": "70,207", "11b": "70,207", "15": "54,457", "16": "6,899", "18": "6,899",
+                "22": "6,899", "24": "6,899", "34": "0", "35a": "0", "37": "99"})
+    story.settle(**SAID)
+    view = story.get("checkup")
+    assert (view["other_rate"], view["interest_abroad_in_doubt"], view["line_diffs"]) == ("used", False, [])
+    assert view["totals"]["notes"][0] == {"code": "other_rate_used", "params": {"on_return": "2207.00", "expected": "2244.00"}}
+    assert view["totals"]["difference"] == "0.00"
+    paid = [{"kind": "with_return", "amount": "99", "paid_on": "2026-04-10"}]
+    story.history(**HISTORY | {"payments": paid})
+    view = story.get("checkup")  # over $1,500 that return had a Schedule B, and nobody has entered it
+    assert view["summary"]["income_tax"] == "not_finished" and [u["code"] for u in view["unable"]] == ["form_not_given"]
+    assert [m["code"] for m in story.ok("POST", "checkup/amendment")["missing"]] == ["nothing_to_correct"]
+    # The person knows better: interest is missing. Then earlier years and Form 8938 are asked about, to the end.
+    missing = []
+    for more in ({}, {"abroad_before": "no"}, {"abroad_before": "no", "form_8938_sent": "no"}, {"abroad_before": "no", "form_8938_sent": "yes"}):
+        story.history(**HISTORY | {"payments": paid}, interest_in_full=False, **more)
+        draft = story.ok("POST", "checkup/amendment")
+        missing.append([m["code"] for m in draft["missing"]])
+    assert missing == [["abroad_before_unknown", "form_8938_unknown"], ["form_8938_unknown"], ["form_8938_left_out"], []]
+    assert draft["result"] is not None
+
+
+def test_interest_that_a_missing_form_would_explain_too_is_asked_about(tmp_path):
+    """2,244.35 and 37 of a bank in the U.S.: 2,281. 2,244 on the return can lack the 37, or have 2,207 from abroad."""
+    story = started(tmp_path)
+    story.document({**BANK, "interest": "16000", "highest_balance": "300000"}, kind=KIND, payer="Example Bank")
+    story.document({"1": "37"}, kind="1099-INT", payer="Example Savings")
+    # 68,000 + 2,244 - 15,750 = 54,494: the row 54,450 - 54,500 as above, 6,899.
+    story.file({**SENT, "2b": "2,244", "9": "70,244", "11a": "70,244", "11b": "70,244", "15": "54,494", "16": "6,899", "18": "6,899",
+                "22": "6,899", "24": "6,899", "34": "0", "35a": "0", "37": "99"})
+    story.settle(**SAID)
+    paid = [{"kind": "with_return", "amount": "99", "paid_on": "2026-04-10"}]
+    story.history(**HISTORY | {"payments": paid})
+    view = story.get("checkup")
+    assert view["other_rate"] == "asked" and "add_history" in [step["code"] for step in view["next"]]
+    assert [m["code"] for m in story.ok("POST", "checkup/amendment")["missing"]] == ["interest_in_full_unknown"]
+    story.history(**HISTORY | {"payments": paid}, interest_in_full=True)
+    assert story.get("checkup")["other_rate"] == "used"
+    story.history(**HISTORY | {"payments": paid}, interest_in_full=False)
+    assert story.ok("POST", "checkup/amendment")["result"] is not None
+
+
 def test_whether_a_deposit_is_in_the_balance_is_asked_again_with_another_deposit(tmp_path):
     story = started(tmp_path, kind="new")
     story.document(DEPOSIT, kind="Foreign bank deposit", payer="Example Bank")

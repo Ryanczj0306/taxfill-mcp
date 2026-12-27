@@ -153,8 +153,9 @@ def test_no_draft_when_form_8938_was_due_with_the_first_return(tmp_path):
     story.document({**BANK, "highest_balance": "600000", "balance_december_31": "600000"}, BANK_ABROAD, payer="Example Bank")
     story.file(LINES)
     story.finish(**ENTERED)
-    story.history(**SENT, refund_received="385", abroad_before="no")
-    assert [reason["code"] for reason in story.ok("POST", "checkup/amendment")["missing"]] == ["form_8938_left_out"]
+    for more, code in (({}, "form_8938_unknown"), ({"form_8938_sent": "no"}, "form_8938_left_out")):
+        story.history(**SENT, refund_received="385", abroad_before="no", **more)
+        assert [reason["code"] for reason in story.ok("POST", "checkup/amendment")["missing"]] == [code]
 
 
 def test_a_nonresident_has_none_of_it(tmp_path):

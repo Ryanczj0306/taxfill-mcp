@@ -20,7 +20,7 @@ Read 2026-12-24: the texts named here; Schedule B (2025) and its instructions; I
 from __future__ import annotations
 
 from collections.abc import Iterable
-from dataclasses import dataclass, field
+from dataclasses import dataclass, field, replace
 from datetime import date
 from decimal import ROUND_HALF_UP, Decimal
 from typing import TYPE_CHECKING, Any
@@ -169,6 +169,8 @@ def income(w: Work, since: date | None = None) -> Abroad:
             w.check.need_box(d, name)
         currency = str(d.boxes.get("currency") or "")
         rate = foreign_papers.rates(currency, w.year) if currency else None
+        if rate is not None and currency in w.facts.filed_rates:
+            rate = replace(rate, average=w.facts.filed_rates[currency], average_name="filed")
         negative = [name for name in DOCUMENTS[d.kind] if name not in _WORDS and (money(d, name) or 0) < 0]
         for name in negative:
             w.refuse("negative_amount", document_id=d.id, box=name)

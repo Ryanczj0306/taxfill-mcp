@@ -582,6 +582,7 @@ export const checkup: Record<keyof typeof english, string> = {
   "rate.irs": "国税局公布的全年平均汇率 {rate}",
   "rate.treasury": "财政部四个季度汇率的平均数 {rate}（国税局没有公布这种货币的汇率）",
   "rate.so_far": "财政部目前已公布汇率的平均数 {rate}",
+  "rate.filed": "你的报税表看来用的汇率（大约 {rate}）",
   "bank.deposit": "{bank}，{day}到期的存款",
   "note.deposit_taxed_at_the_end": "{document_id}：和存期相比，这笔存款的利息很少。这时美国税法不要求分摊到各年，全部利息都算在 {year} 年。",
   "note.deposit_taxed_at_the_end.short": "{document_id}：这笔存款的存期不超过一年。利息在银行付息的 {year} 年一次算清，在那之前不算。",

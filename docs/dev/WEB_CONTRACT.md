@@ -738,7 +738,9 @@ Rules
     `foreign_account_income` is needed. Of one entry (key `<document id>.<question>`): `foreign_interest_checked` with interest over a tenth of the
     highest balance, and of a deposit (variant `deposit`, with `percent`, `first`, `last`) under 1% (in rupees 4%) or over 10% a year or for more than six years;
     `deposit_in_balance` of an account at the bank of a deposit: needed where a report depends on it, and offered where one is due anyway, because the amounts
-    to copy do. Never about a deposit whose money went into an account when it ended: each of the two counts it. `interest_credits` in a year of two
+    to copy do. Never about a deposit whose money went into an account when it ended: each of the two counts it. Where Form 8938
+    depends on it, it is also asked about one that ended on December 31, whatever the bank of the account in that currency (variant `ended`; `both` with a running one beside it).
+    `interest_credits` in a year of two
     residencies, `deposit_ended_early`, `deposit_money_after` ("long_deposit", "account", "left") when the deposit ended in the year before December 31, and `deposit_earlier_years` ("declared", "not_declared", "not_resident_then") when the deposit began
     in an earlier year.
   - A deposit that ended on December 31 counts in full for that day, once together with one that begins on it. In a year of two parts the highest
@@ -1425,7 +1427,13 @@ WithTheExtension: tax, paid, to_pay
     alone do not explain the difference; or Form 1040-NR was sent in place of Form 1040) it asks whether earlier years lack such interest too, or the IRS wrote about it
     (`history.abroad_before`: "no", "yes", "not_sure"): `abroad_before_unknown` while open, and any other answer than "no" is
     `abroad_before_not_covered {said}`, because which procedure fits is not for a program to say.
-    Where Form 8938 was due with the return as well, the draft stops with `form_8938_left_out`.
+    Where Form 8938 was due with the return as well, it asks whether that form was there (`history.form_8938_sent`: "yes", "no", "not_sure"): `form_8938_unknown`
+    while open, and any other answer than "yes" stops the draft with `form_8938_left_out {said}`.
+  - The IRS "accepts any posted exchange rate that is used consistently". Where line 2b fits a rate that was posted in the year (`filed_interest.py`, with 1% for what a
+    bank adds), `other_rate` of the view is "used": the new figures keep the interest of the return, the note `other_rate_used {on_return, expected}` stands in `totals.notes`,
+    and there is no difference and no doubt for that. It is "asked" where a paper that is missing would explain the line to the dollar too, and the rows of Schedule B do not say
+    which: then `interest_in_full_unknown`, alone, until `history.interest_in_full` (true or false) is there. False always counts more than a rate.
+  - Schedule B lists payers in any order, so its rows are compared by amount. Where several are left on both sides, line 2 or 6 has the difference.
   - For a citizen, or someone with a green card all year, Form 1040 is settled without a result of the residency tool. Of a
     citizen Part II says "U.S. citizen or resident", where the op would say "resident alien".
   - Column A is the return as it stands now, so after a change the lines "as adjusted" (`irs_adjusted.columns`) are asked
@@ -1587,7 +1595,7 @@ would read is a link, and 409 `answers_damaged` when the answers or `meta.json` 
   as it is. `form` is null when the file holds schedules only.
 - `History`: `{filed_on, extended, abroad, disaster, disaster_until, payments: [{kind: "with_return" | "after_filing", amount,
   paid_on, interest}], refund_received, refund_difference: "treasury_offset" | "not_yet_issued", irs_changed, irs_adjusted:
-  {total_tax, total_payments, overpaid, owed, columns}, amended_before, spouse_filed, joint_statement, abroad_before: "no" | "yes" | "not_sure", fica_parts: {document id:
+  {total_tax, total_payments, overpaid, owed, columns}, amended_before, spouse_filed, joint_statement, abroad_before: "no" | "yes" | "not_sure", interest_in_full, form_8938_sent: "yes" | "no" | "not_sure", fica_parts: {document id:
   {social_security, medicare}}, fica_repaid: {document id: amount}}`. Money is a string; null is "not answered", an empty `payments` is "none". It can be
   saved before the lines. `interest` is the part of a payment that was interest and penalties, never more than its amount;
   the page asks for it of one after filing, and of one with a late return. `columns` counts only with all of `ADJUSTED_LINES` (column A of Form
@@ -1646,7 +1654,7 @@ explanation of an amendment.
 - Beside the engine's parts: `summary` `{income_tax: differences_found | already_changed | balance_unpaid | none_found |
   not_finished, fica: found | possible | none_found | not_checked}`, `next` (below), `checked` (what was looked at: `form`,
   `documents` with `checks`, `arithmetic` and `lines` with `count`, `fica`), `filed`, `to_confirm`, `unread`, `documents`,
-  `count_lines` as in GET `/filed`, `interest_abroad_in_doubt` (the draft and the history ask about earlier years), and `root` on each line difference (root causes come first). `none_found` needs every
+  `count_lines` as in GET `/filed`, `interest_abroad_in_doubt` (the draft and the history ask about earlier years), `other_rate` (null, "used" or "asked"), and `root` on each line difference (root causes come first). `none_found` needs every
   part: each line worked again, none waiting or unread, no form, copy or document left out, and the same total.
   `already_changed`: the lines as first sent differ, and the totals after the change of the IRS or an own amendment are the
   recomputed ones. `balance_unpaid`: either of these two, and tax is still unpaid, which is then the headline.

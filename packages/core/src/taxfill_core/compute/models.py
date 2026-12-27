@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 from datetime import date
+from decimal import Decimal
 from typing import Any, Literal
 
 from pydantic import BaseModel, ConfigDict, Field
@@ -175,6 +176,8 @@ class ReturnFacts(_Model):
         "that was sent did so. Never of a return that is worked out for somebody."))
     share_pay_left_out: bool = Field(default=False, exclude=True, description=(
         "For checkup.py too: the pay in shares that no Form W-2 has is not on the return either."))
+    filed_rates: dict[str, Decimal] = Field(default_factory=dict, exclude=True, description=(
+        "For checkup.py too: the currency for one dollar at which a return that was sent seems to have changed interest from abroad."))
     by_choice: ByChoice | None = Field(default=None, description="``residency`` is then a resident's all year. None: by nobody's choice.")
 
 

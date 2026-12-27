@@ -36,12 +36,13 @@ from typing import Any, Literal, NamedTuple
 
 from pydantic import BaseModel, ConfigDict, Field
 
-from taxfill_core import calc, foreign_papers
+from taxfill_core import calc, filed_interest, foreign_papers
 from taxfill_core.calc import fica_principal_status, irs_round
 from taxfill_core.compute import foreign_interest, joint_choice, nonresident, residence
 from taxfill_core.compute.engine import compute_return, law, money
 from taxfill_core.compute.facts import CHOICE, facts_from_workspace, without_choice
 from taxfill_core.compute.household import why_married
+from taxfill_core.compute.investments import PAYERS
 from taxfill_core.compute.joint_choice import Sent
 from taxfill_core.compute.models import (
     STATUS_OF_BOX,
@@ -298,6 +299,7 @@ TOTAL_NOTES = frozenset({
     "extension_payment_added",  # params: amount, paid with Form 4868 and missing from the typed total payments
     "extension_payment_counted_once",  # params: amount, paid with Form 4868 and entered once more among the payments
     "irs_sent_too_much",        # params: amount: of what goes back, the IRS sent that much more than the return asked for
+    "other_rate_used",          # params: on_return, expected: interest from abroad by the return, and by the yearly average rate; the first is kept
     "already_changed_by_irs",   # the IRS has made the change: its total tax and total payments are the recomputed ones
     "already_amended",          # the same, by the person's own Form 1040-X
     "claim_time_passed",        # the difference is in the person's favour, and no claim can bring it back any more
@@ -368,9 +370,11 @@ AMENDMENT_CODES = frozenset({
     "line_not_given",                   # params: form, line
     "line_not_confirmed",               # params: form, line
     "original_arithmetic",              # params: form, line
+    "interest_in_full_unknown",         # a paper left out and another exchange rate would explain line 2b alike
+    "form_8938_unknown",                # whether that form was with the return, where it was due and interest from abroad is missing
     "abroad_before_unknown",
     "abroad_before_not_covered",        # params: said; earlier years, or a letter: which procedure fits is not decided here
-    "form_8938_left_out",               # that form was due as well, and the return without the interest had none either
+    "form_8938_left_out",               # params: said; that form was due as well, and by the answer it was not with the return
     "amended_before_unknown", "irs_change_unknown", "adjusted_columns_missing", "adjusted_return_not_covered",
     "already_changed",                  # by the IRS or an amendment, to the very totals worked out here
     "joint_to_separate_not_covered",
@@ -598,6 +602,10 @@ class FilingHistory(_Model):
         default=None, description="Interest of accounts abroad was left out in an earlier year as a U.S. resident as well, or the "
                                   "IRS has written about them, or it was left out on purpose. Counts where the reason "
                                   "foreign_interest_left_out is there.")
+    interest_in_full: bool | None = Field(
+        default=None, description="Line 2b had the interest of every bank and form that is entered. Counts where Checkup.other_rate is set.")
+    form_8938_sent: Literal["yes", "no", "not_sure"] | None = Field(
+        default=None, description="Form 8938 was with the return. Counts where it was due and interest from abroad is in doubt.")
     spouse_filed: bool | None = Field(default=None, description="The spouse filed an own return for the year.")
     joint_statement: bool | None = Field(
         default=None, description="The joint return had the signed statement that both spouses choose to be treated as U.S. "
@@ -808,6 +816,9 @@ class Checkup(_Model):
     fica: FicaCheck
     deadlines: list[Deadline] = Field(default_factory=list)
     totals: Totals
+    other_rate: Literal["used", "asked"] | None = Field(
+        default=None, description="Line 2b fits another posted exchange rate than the calculator's. ``used``: the new figures keep it. ``asked``: "
+                                  "a paper that is missing would explain the line too, and FilingHistory.interest_in_full decides.")
     with_treaty: WithTreaty | None = Field(default=None, description="None too while a claim takes answers nobody has given.")
     computed: ComputedReturn | None = Field(default=None, description="With lines 36 and 38 as filed.")
     facts: ReturnFacts | None = Field(
@@ -1376,10 +1387,7 @@ class _Trace:
         each = {i: a for i, a in each.items() if a}
         if self.status not in (None, _JOINT) and any(papers[i].owner != "taxpayer" for i in each):
             return []  # a spouse's papers had no place on a return that was sent alone
-        # Beyond that many papers the ways to choose some of them are too many, and one of them would fit by chance.
-        sizes = [len(each)] if whole else range(1, len(each) + 1) if len(each) <= 10 else ()
-        fits = [set(some) for size in sizes for some in itertools.combinations(each, size)
-                if abs(sum((each[i] for i in some), Decimal(0)) - missing) <= 1]  # both sums are rounded
+        fits = filed_interest.some_that_fit(each, missing, whole=whole)
         if not fits or any(not fits[0] <= other for other in fits):
             return []
         left = [i for i in each if i in fits[0]]
@@ -3423,12 +3431,24 @@ def checkup(filed: FiledReturn, facts: ReturnFacts | CheckupFacts, history: Fili
     checks: list[DocumentCheck] = []
     if form is not None:
         split = _status(given) == "dual_status" and not _both_residents(compared, given, history)
-        checks = _document_checks(lines, form, status or (given.facts.filing_status if given.facts else None), given, split, unable,
-                                  computed)
+        taken = status or (given.facts.filing_status if given.facts else None)
+        checks = _document_checks(lines, form, taken, given, split, unable, computed)
+    aligned, other_rate, by_average = lines, None, None
+    if computed is not None and computed.form == form == "1040":
+        reading, aligned = _interest_as_filed(lines, computed, given.facts, checks, status, history.interest_in_full)
+        if reading is not None and reading.asked:
+            other_rate = "asked"
+        elif reading is not None:
+            with_rates = given.facts.model_copy(update={"filed_rates": reading.rates})
+            other_rate, by_average = "used", _interest_abroad(computed)
+            given = given.model_copy(update={"facts": with_rates})
+            computed, not_compared = _carried(compute_return(with_rates), lines, form)
+            checks = _document_checks(lines, form, taken, given, split, unable, computed)
+            _, aligned = _interest_as_filed(lines, computed, with_rates, checks, status, True)
     diffs: list[LineDiff] = []
     trace = undecided = None
     if computed is not None and form is not None:
-        trace = _Trace(lines, computed, status, checks, given.facts, _status(given) == "dual_status")
+        trace = _Trace(aligned, computed, status, checks, given.facts, _status(given) == "dual_status")
         if computed.form != form:
             unable.say("other_form_not_compared")
         else:
@@ -3462,14 +3482,78 @@ def checkup(filed: FiledReturn, facts: ReturnFacts | CheckupFacts, history: Fili
                    filed_on=calendar.filed_on.isoformat(), due=calendar.first.last.isoformat())
     if twice:
         totals.notes.insert(0, Hint(code="extension_payment_counted_once", params={"amount": twice}))
+    if by_average is not None:
+        totals.notes.insert(0, Hint(code="other_rate_used", params={"on_return": _interest_abroad(computed), "expected": by_average}))
     deadlines = _that_concern(dates, history, claim=back != 0, unpaid=unpaid)
     return Checkup(
         year=year, form_check=_form_check(compared, lines, given, history, computed, calendar.choice() if calendar is not None else None),
         document_checks=checks,
         arithmetic=arithmetic, arithmetic_checked=checked, line_diffs=diffs, not_compared=not_compared, fica=fica,
-        deadlines=deadlines, totals=totals, with_treaty=with_treaty, computed=computed,
+        deadlines=deadlines, totals=totals, other_rate=other_rate, with_treaty=with_treaty, computed=computed,
         facts=given.facts if computed is not None else None,
         problems=problems if computed is None else [], unable=list(unable), residency=given.residency)
+
+
+def _interest_abroad(computed: ComputedReturn) -> int:
+    return irs_round(sum(foreign_interest.dollars(computed.notes).values(), Decimal(0)))
+
+
+def _interest_as_filed(filed: _Filed, computed: ComputedReturn, facts: ReturnFacts, checks: list[DocumentCheck], status: FilingStatus | None,
+                       in_full: bool | None) -> tuple[filed_interest.Reading | None, _Filed]:
+    """Whether line 2b fits another exchange rate, and the return with the rows of its Schedule B in the order they have here."""
+    papers, boxes = {d.id: d for d in facts.documents}, next((c.boxes for c in checks if c.check == "interest"), [])
+    abroad = {n.params["document_id"]: filed_interest.Entry(Decimal(n.params["foreign"]), n.params["currency"], a)
+              for n in computed.notes if n.code in ("foreign_interest_counted", "long_deposit_part")
+              if (a := foreign_interest.dollars([n])[n.params["document_id"]])}
+    us: dict[str, Decimal] = {}
+    for r in boxes:
+        if (d := papers.get(r.document_id)) is not None and d.kind not in foreign_papers.KINDS and (a := money(d, r.box)):
+            us[d.id] = us.get(d.id, Decimal(0)) + a
+    aligned, missing = _rows_as_here(filed, computed, abroad, us)
+    line, expected = filed.get("f1040", "2b"), computed.forms["f1040"].get("2b")
+    alone = status not in (None, _JOINT) and any(papers[i].owner != "taxpayer" for i in (*abroad, *us))
+    if not abroad or line is None or expected is None or not boxes or alone:  # a spouse's papers were no part of a return sent alone
+        return None, aligned
+    return filed_interest.read_rate(line, expected.amount, abroad, us, computed.year, missing=missing, in_full=in_full), aligned
+
+
+_PAYER_ROW = re.compile(r"(interest|dividend)_(\d+)\.amount")
+
+
+def _rows_as_here(filed: _Filed, computed: ComputedReturn, abroad: Mapping[str, filed_interest.Entry],
+                  us: Mapping[str, Decimal]) -> tuple[_Filed, frozenset[str] | None]:
+    """Schedule B lists payers in any order, so a row is compared with the one that has its amount. Second: the papers without a row
+    in Part I, where all of its rows are known and each has its own here."""
+    there, missing = filed.forms.get("sched_b"), None
+    if there is None or "sched_b" not in computed.forms:
+        return filed, None
+    lines = {name: line for name, line in there.lines.items() if _PAYER_ROW.fullmatch(name) is None}
+    for part, total in (("interest", "2"), ("dividend", "6")):
+        def mine(name: str) -> bool:
+            return (found := _PAYER_ROW.fullmatch(name)) is not None and found[1] == part
+
+        ours = [filed_interest.Part(name, line.amount, frozenset(r.document_id for r in line.source.inputs if r.document_id))
+                for name, line in computed.forms["sched_b"].items() if mine(name) and line.amount]
+        theirs = {name: amount for name in there.lines if mine(name) and (amount := filed.get("sched_b", name))}
+        pairs, left, rest = filed_interest.match_rows(theirs, ours, abroad if part == "interest" else {}, us, computed.year)
+        used = {p.line for p in ours}
+        for name, (here, how) in pairs.items():
+            same = how == "same" or computed.forms["f1040"]["2b"].amount == filed.get("f1040", "2b")
+            lines[here] = there.lines[name].model_copy(update={"amount": computed.forms["sched_b"][here].amount} if same else {})
+        whole = sum(theirs.values())
+        if not left:  # rows that nothing here explains
+            free = [name for n in range(1, PAYERS[part] + 1) if (name := f"{part}_{n}.amount") not in used]
+            lines |= {here: there.lines[name] for here, name in zip(free, rest)}
+        elif len(left) == len(rest) == 1 or whole == sum(p.amount for p in ours):
+            by_size = sorted(rest, key=lambda name: theirs[name]), sorted(left, key=lambda p: p.amount)
+            lines |= {p.line: there.lines[name] for name, p in zip(*by_size)}
+        # Else which row is which is not known, and line 2 or 6 has the difference.
+        if part == "interest" and theirs and not rest and not any(map(mine, there.unread)) and abs(
+                (filed.get("sched_b", total) or 0) - whole) <= len(theirs):
+            missing = frozenset().union(*(p.papers for p in left))
+    aligned = copy.copy(filed)
+    aligned.forms = {**filed.forms, "sched_b": there.model_copy(update={"lines": lines})}
+    return aligned, missing
 
 
 # ── an amendment, if the person wants one ────────────────────────────────────
@@ -3514,6 +3598,9 @@ def amendment_draft(result: Checkup, filed: FiledReturn, history: FilingHistory 
     if missing:
         out.missing = list(missing)
         return out
+    if result.other_rate == "asked":  # first of all: it decides whether interest from abroad is missing
+        out.missing = [Unable(code="interest_in_full_unknown")]
+        return out
     if result.form_check.residency == "dual_status":  # by the days or by the First-Year Choice
         missing.say("dual_status_not_covered")
     for code in ("treaty_claim_left_out", "only_a_reading", "spouse_return_left_out"):
@@ -3531,8 +3618,9 @@ def amendment_draft(result: Checkup, filed: FiledReturn, history: FilingHistory 
     if left_out and history.abroad_before in ("yes", "not_sure"):
         missing.say("abroad_before_not_covered", said=history.abroad_before)
     # Without that form the time in which the IRS can assess the tax does not end (IRC 6501(c)(8)(A)).
-    if left_out and any(note.code == "form_8938_due" for note in result.computed.notes):
-        missing.say("form_8938_left_out")
+    form_8938 = left_out and any(note.code == "form_8938_due" for note in result.computed.notes)
+    if form_8938 and history.form_8938_sent in ("no", "not_sure"):
+        missing.say("form_8938_left_out", said=history.form_8938_sent)
     if missing:  # no answer and no line would change that, so nothing else is asked for
         out.missing = list(missing)
         return out
@@ -3544,6 +3632,8 @@ def amendment_draft(result: Checkup, filed: FiledReturn, history: FilingHistory 
         missing.say("irs_change_unknown")
     if left_out and history.abroad_before is None:
         missing.say("abroad_before_unknown")
+    if form_8938 and history.form_8938_sent is None:
+        missing.say("form_8938_unknown")
     columns = history.irs_adjusted.columns if history.irs_adjusted else None
     if adjusted and columns is None:
         missing.say("adjusted_columns_missing")
@@ -3694,7 +3784,7 @@ def interest_abroad_in_doubt(result: Checkup) -> bool:
     do not explain that. Then earlier years, a letter of the IRS and Form 8938 matter, whatever amount was reported."""
     computed = result.computed
     abroad = {i for i, a in foreign_interest.dollars(computed.notes).items() if irs_round(a)} if computed is not None else set()
-    if not abroad:
+    if not abroad or result.other_rate == "asked":
         return False
     if result.form_check.filed == "1040-NR" and computed.form == "1040":  # it has no place for this interest
         return result.form_check.by_choice is None  # with the choice of a couple it becomes taxable only now
@@ -3772,6 +3862,12 @@ def _reasons(result: Checkup, was: FilingStatus, is_: FilingStatus, adjusted: bo
     if switch:
         claimed = [line.amount for name, line in result.computed.forms.get("sched_oi", {}).items()
                    if name.endswith(".exempt_amount") and line.amount]
+        abroad = {i: a for i, a in foreign_interest.dollars(result.computed.notes).items() if irs_round(a)}
+        if abroad:  # Form 1040-NR has no place for it
+            notes, where = _where_abroad(result.computed, abroad)
+            who = "As U.S. residents we" if is_ == _JOINT else "As a U.S. resident I"
+            out.append(f"{who} also report interest of {_dollars(irs_round(sum(abroad.values(), Decimal(0))))} from "
+                       f"{'a bank account' if len(notes) == 1 else 'bank accounts'}{where}.")
         return [*out, *(_CLAIMED.format(amount=_dollars(a), treaty=_treaty_name(result.computed, a)) for a in claimed)]
     left_out: dict[tuple[str, ...], tuple[list[str], list[str]]] = {}
     others = []
@@ -3800,7 +3896,7 @@ def _reasons(result: Checkup, was: FilingStatus, is_: FilingStatus, adjusted: bo
         else:
             shown = str if d.line in COUNT_LINES.get(d.form, ()) else _dollars
             others += [t for t in _why(d, causes, result.computed) or [
-                f"{_line_words(d.form, d.line, result.year)}: {shown(d.as_filed)} on the original return. It should be "
+                f"{_payer_row(result, d) or _line_words(d.form, d.line, result.year)}: {shown(d.as_filed)} on the original return. It should be "
                 f"{shown(d.recomputed)}."] if t not in others]
     for papers, (amounts, names) in left_out.items():
         what = " and ".join([", ".join(amounts[:-1]), amounts[-1]] if amounts[1:] else amounts)
@@ -3843,6 +3939,20 @@ def _capital(words: str) -> str:
 
 def _dollars(amount: int) -> str:
     return f"{'-' if amount < 0 else ''}${abs(amount):,}"
+
+
+def _payer_row(result: Checkup, d: LineDiff) -> str:
+    """A row of Schedule B: "Schedule B, line 1, Example Bank (China)". Where several rows differ, whose is which was not certain."""
+    if d.form != "sched_b" or (row := _PAYER_ROW.fullmatch(d.line)) is None:
+        return ""
+    place = f"Schedule B, line {'1' if row[1] == 'interest' else '5'}"
+    others = [o for o in result.line_diffs if o.form == d.form and (r := _PAYER_ROW.fullmatch(o.line)) is not None and r[1] == row[1]]
+    found = result.computed.forms["sched_b"].get(d.line)
+    ids = {r.document_id for r in found.source.inputs} if found is not None else set()
+    names = {foreign_interest.payer(p) if p.kind in foreign_papers.KINDS else p.payer.strip()
+             for p in (result.facts.documents if result.facts is not None else ()) if p.id in ids}
+    name = names.pop() if len(names) == 1 and len(others) == 1 else ""
+    return f"{place}, {name}" if name and name.isascii() else place
 
 
 def _line_words(form: str, line: str, year: int) -> str:

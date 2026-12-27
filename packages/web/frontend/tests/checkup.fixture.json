@@ -1184,6 +1184,10 @@
     "amount"
    ],
    "only_a_reading": [],
+   "other_rate_used": [
+    "expected",
+    "on_return"
+   ],
    "payment_may_hold_interest": [
     "amount"
    ],
@@ -1343,7 +1347,11 @@
    ],
    "filed_return_not_read": [],
    "filing_status_unknown": [],
-   "form_8938_left_out": [],
+   "form_8938_left_out": [
+    "said"
+   ],
+   "form_8938_unknown": [],
+   "interest_in_full_unknown": [],
    "irs_change_unknown": [],
    "joint_return_not_open": [],
    "joint_to_separate_not_covered": [],

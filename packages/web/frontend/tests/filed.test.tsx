@@ -1063,6 +1063,26 @@ test("earlier years are asked about only when interest from abroad was left out"
   expect(lastPut().body).toMatchObject({ history: { abroad_before: "no" } });
 });
 
+test("whether all interest was there, and Form 8938 with it, is asked only where the checkup needs it", async () => {
+  const [full, form] = [{ name: say("history.interest_in_full") }, { name: say("history.form_8938_sent") }];
+  await open("/returns/r_1/filed/history");
+  await screen.findByRole("radiogroup", { name: say("history.extended") });
+  await act(async () => {});
+  for (const name of [full, form]) expect(screen.queryByRole("radiogroup", name)).toBeNull();
+  const view = structuredClone(ROUTES.checkup_differences);
+  Object.assign(view, { other_rate: "asked", interest_abroad_in_doubt: true });
+  view.computed!.notes.push({ code: "form_8938_due", params: {} });
+  filed.checkup = view;
+  go("/returns/r_1/filed");
+  await screen.findByRole("link", { name: say("filed.typed.action") });
+  go("/returns/r_1/filed/history");
+  await userEvent.click(within(await screen.findByRole("radiogroup", full)).getByRole("radio", { name: say("yes") }));
+  await userEvent.click(within(await screen.findByRole("radiogroup", form)).getByRole("radio", { name: say("history.form_8938_sent.no") }));
+  await userEvent.click(button("history.save"));
+  await screen.findByText(say("history.saved"), { selector: "p.font-semibold" });
+  expect(lastPut().body).toMatchObject({ history: { interest_in_full: true, form_8938_sent: "no" } });
+});
+
 test("what was typed about a W-2 that is gone is not sent, and cannot stand in the way", async () => {
   const gone = "d_00000000000000ff";
   historyDrafts.keep("r_1", DRAFT, {

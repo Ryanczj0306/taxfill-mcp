@@ -234,7 +234,8 @@ def test_earlier_years_that_are_wrong_too_are_for_a_professional(said, missing, 
 
 
 def test_a_return_without_form_8938_is_for_a_professional(tmp_path):
-    _, paper, told, found = checked(tmp_path, balance="420000")  # 420,000 / 6.998 = 60,018, over 50,000 on December 31
+    # 420,000 / 6.998 = 60,018, over 50,000 on December 31.
+    _, paper, told, found = checked(tmp_path, balance="420000", form_8938_sent="no")
     draft = amendment_draft(found, paper, told)
     assert draft.result is None and {m.code for m in draft.missing} == {"form_8938_left_out"}
 

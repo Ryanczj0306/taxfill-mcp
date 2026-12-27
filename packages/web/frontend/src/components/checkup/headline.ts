@@ -60,6 +60,8 @@ export function cause(words: Words, diff: LineDiff, computed?: CheckupView["comp
     : usual;
   const ready: Params = { was: words.amount(diff, diff.as_filed), now: words.amount(diff, diff.recomputed) };
   if (key !== "head.belongs_on_form") ready.line = words.short(diff);
+  const [abroad, us] = ["foreign_interest_left_out", "other_interest_left_out"].map((code) => text(diff.reasons.find((r) => r.code === code)?.params.amount));
+  if (abroad && us) return words.t("head.interest_left_out", { amount: words.size(diff.difference), abroad: words.money(abroad), us: words.money(us) });
   if (reason && key === "head.left_out") {
     const about = text(params.about);
     ready.what = about ? words.t(keyOr(`about.${about}`, "form.other")) : words.short({ form: text(params.form), line: text(params.line) });

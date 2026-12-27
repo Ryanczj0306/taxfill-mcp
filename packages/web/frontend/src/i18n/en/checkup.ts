@@ -672,6 +672,7 @@ export const checkup = {
   "rate.irs": "{rate}, the yearly average rate of the IRS",
   "rate.treasury": "{rate}, the average of the four quarterly Treasury rates, as the IRS lists none for this currency",
   "rate.so_far": "{rate}, the average of the Treasury rates known so far",
+  "rate.filed": "{rate}, about the rate your return seems to use",
   "bank.deposit": "{bank}, deposit until {day}",
   "note.deposit_taxed_at_the_end": "{document_id}: for so long a term this deposit pays very little interest. US tax law then does not spread it over the years, and all of it counts in {year}.",
   "note.deposit_taxed_at_the_end.short": "{document_id}: this deposit runs for one year or less. All of its interest counts in {year}, when the bank pays it, and none before.",

@@ -490,6 +490,7 @@ export const returnCheck = {
     "Your return uses a tax treaty, and these figures do not. So the difference can come from the treaty alone. It does not show that you owe anything.",
   "total.note.extension_payment_counted_once":
     "The {amount} you paid with the extension is counted once here, although it is also entered as a payment with the return or later. If you did pay it twice, your account on irs.gov shows both.",
+  "total.note.other_rate_used": "Your return seems to have {on_return} of interest from abroad. By the yearly average exchange rate of the IRS it is {expected}. So it seems to use another rate. The IRS accepts any published rate that is used the same way every time. Nothing has to be changed for that, and the figures here keep the amount of your return.",
   "total.note.irs_sent_too_much":
     "The IRS sent you {amount} more than your return asked for. Pay it back. The IRS usually asks for interest only from the day it demands the money.",
   "total.note.only_a_reading":
@@ -944,11 +945,22 @@ export const returnCheck = {
   "diff.other_interest_left_out": "Interest of {amount} from a US form is not on the return: {documents}.",
   "amend.abroad_before_unknown": "Say whether interest from accounts abroad was left out in earlier years too, or whether the IRS wrote to you about it.",
   "amend.abroad_before_not_covered": "TaxFill makes no draft here. When interest from abroad was missing in more than one year, or the IRS has written about it, there are several procedures, and which one fits is a question for a tax professional. Ask before you send anything.",
-  "amend.form_8938_left_out": "TaxFill makes no draft here. Your accounts abroad held so much that Form 8938 was due with the return as well, and TaxFill does not make that form. The time in which the IRS can go back to this year ends only three years after it has the form. A tax professional can say how to hand in both. Ask before you send anything.",
+  "amend.interest_in_full_unknown": "Say whether your return had the interest of every bank and every US form. The amount on line 2b can come from another exchange rate, or from interest that is missing.",
+  "amend.form_8938_unknown": "Say whether Form 8938 was with your return. Your accounts abroad held so much that it was due.",
+  "amend.form_8938_left_out": "TaxFill makes no draft here. Your accounts abroad held so much that Form 8938 was due with the return as well. By your answer it was not with the return, or you do not know. TaxFill does not make that form. The time in which the IRS can go back to this year ends only three years after it has the form. A tax professional can say how to hand in both. Ask before you send anything.",
   "history.abroad_before": "Did you have accounts abroad in earlier years too, as a US tax resident, with their interest left off your returns? Or did the IRS write to you about it?",
   "history.abroad_before_help": "Your earlier returns show it: Form 1040, line 2b, and Schedule B.",
   "history.abroad_before_short": "Interest from abroad left out in earlier years, or a letter about it",
   "history.abroad_before.no": "No, neither",
   "history.abroad_before.yes": "Yes",
   "history.abroad_before.not_sure": "I do not know",
+  "history.interest_in_full": "Did the return you sent have the interest of every bank and every US form that is entered here?",
+  "history.interest_in_full_help": "The interest on line 2b is a little different from the figure here. That can come from another exchange rate, or from interest that is missing. If Schedule B was with your return, it lists each bank.",
+  "history.interest_in_full_short": "The return had the interest of every bank and form",
+  "history.form_8938_sent": "Was Form 8938 with the return you sent?",
+  "history.form_8938_sent_help": "It lists accounts and other assets abroad, under the title “Statement of Specified Foreign Financial Assets”. The FBAR is another report and is not meant here.",
+  "history.form_8938_sent_short": "Form 8938 was with the return",
+  "history.form_8938_sent.yes": "Yes",
+  "history.form_8938_sent.no": "No",
+  "history.form_8938_sent.not_sure": "I do not know",
 } as const;

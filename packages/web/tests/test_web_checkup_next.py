@@ -111,7 +111,7 @@ NOTES = {
     "payment_may_hold_interest": ("add_history",), "interest_not_answered": ("add_history",),
     "bill_not_explained": ("check_entries",), "claim_time_passed": ("ask_professional",),
     **dict.fromkeys(("bill_includes_refund", "bill_includes_payments", "bill_includes_interest", "extension_payment_added",
-                     "extension_payment_counted_once", "irs_sent_too_much", "only_a_reading",
+                     "extension_payment_counted_once", "other_rate_used", "irs_sent_too_much", "only_a_reading",
                      "already_changed_by_irs", "already_amended", "claim_limited", "claim_may_be_late",
                      # their step comes from a question, or from the draft
                      "treaty_claim_left_out", "separate_beside_joint", "spouse_return_left_out"), ("keep_papers",)),
@@ -121,7 +121,8 @@ DRAFT = {
     **dict.fromkeys(("line_not_given", "line_not_confirmed", "original_arithmetic"), "read_draft"),
     **dict.fromkeys(("amended_before_unknown", "irs_change_unknown", "adjusted_columns_missing", "spouse_return_unknown",
                      "payment_with_return_unknown", "refund_received_unknown", "refund_difference_unexplained",
-                     "refund_offset_unclear", "payment_interest_unknown", "abroad_before_unknown"), "add_history"),
+                     "refund_offset_unclear", "payment_interest_unknown", "abroad_before_unknown", "interest_in_full_unknown",
+                     "form_8938_unknown"), "add_history"),
     "extension_payment_differs": "check_extension_payment",
     **dict.fromkeys(("dual_status_not_covered", "return_not_covered", "adjusted_return_not_covered", "joint_to_separate_not_covered",
                      "joint_return_not_open", "applied_overpayment_over", "treaty_claim_left_out", "spouse_return_left_out",

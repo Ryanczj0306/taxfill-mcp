@@ -84,7 +84,8 @@ class Rates:
     average: Decimal
     last: Decimal
     provisional: bool = False
-    average_name: str = "irs"  # whose average it is: "irs", "treasury", or "so_far" while quarters of the year are missing
+    # Whose average it is: "irs", "treasury", or "so_far" while quarters of the year are missing. "filed": of a return that was sent.
+    average_name: str = "irs"
 
     def income(self, amount: Decimal) -> Decimal:
         """Dollars with cents, so that several banks are added before anything is rounded."""

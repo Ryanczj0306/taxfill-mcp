@@ -15,6 +15,8 @@
    "irs_adjusted": null,
    "amended_before": null,
    "abroad_before": null,
+   "interest_in_full": null,
+   "form_8938_sent": null,
    "spouse_filed": null,
    "joint_statement": null,
    "fica_parts": {},
@@ -1111,6 +1113,8 @@
    "irs_adjusted": null,
    "amended_before": false,
    "abroad_before": null,
+   "interest_in_full": null,
+   "form_8938_sent": null,
    "spouse_filed": null,
    "joint_statement": null,
    "fica_parts": {},
@@ -4017,6 +4021,7 @@
    }
   ],
   "interest_abroad_in_doubt": false,
+  "other_rate": null,
   "not_compared": [],
   "arithmetic": [],
   "fica": {
@@ -4565,6 +4570,7 @@
   "with_treaty": null,
   "line_diffs": [],
   "interest_abroad_in_doubt": false,
+  "other_rate": null,
   "not_compared": [],
   "arithmetic": [],
   "fica": {
@@ -5118,6 +5124,7 @@
   "with_treaty": null,
   "line_diffs": [],
   "interest_abroad_in_doubt": false,
+  "other_rate": null,
   "not_compared": [],
   "arithmetic": [],
   "fica": {
@@ -5615,6 +5622,7 @@
    }
   ],
   "interest_abroad_in_doubt": false,
+  "other_rate": null,
   "not_compared": [],
   "arithmetic": [],
   "fica": {
@@ -6250,6 +6258,7 @@
   },
   "line_diffs": [],
   "interest_abroad_in_doubt": false,
+  "other_rate": null,
   "not_compared": [],
   "arithmetic": [],
   "fica": {
@@ -6851,6 +6860,7 @@
   },
   "line_diffs": [],
   "interest_abroad_in_doubt": false,
+  "other_rate": null,
   "not_compared": [],
   "arithmetic": [],
   "fica": {
@@ -7448,6 +7458,7 @@
   "with_treaty": null,
   "line_diffs": [],
   "interest_abroad_in_doubt": false,
+  "other_rate": null,
   "not_compared": [],
   "arithmetic": [],
   "fica": {
@@ -12067,6 +12078,7 @@
   "with_treaty": null,
   "line_diffs": [],
   "interest_abroad_in_doubt": false,
+  "other_rate": null,
   "not_compared": [],
   "arithmetic": [],
   "fica": {
@@ -12416,6 +12428,7 @@
   },
   "line_diffs": [],
   "interest_abroad_in_doubt": false,
+  "other_rate": null,
   "not_compared": [],
   "arithmetic": [],
   "fica": {
@@ -13689,6 +13702,7 @@
    }
   ],
   "interest_abroad_in_doubt": false,
+  "other_rate": null,
   "not_compared": [],
   "arithmetic": [],
   "fica": {
@@ -15115,6 +15129,7 @@
    }
   ],
   "interest_abroad_in_doubt": false,
+  "other_rate": null,
   "not_compared": [],
   "arithmetic": [],
   "fica": {
@@ -15967,6 +15982,7 @@
    }
   ],
   "interest_abroad_in_doubt": false,
+  "other_rate": null,
   "not_compared": [],
   "arithmetic": [],
   "fica": {
@@ -17002,6 +17018,7 @@
    }
   ],
   "interest_abroad_in_doubt": false,
+  "other_rate": null,
   "not_compared": [],
   "arithmetic": [],
   "fica": {
@@ -18240,6 +18257,7 @@
    }
   ],
   "interest_abroad_in_doubt": false,
+  "other_rate": null,
   "not_compared": [],
   "arithmetic": [],
   "fica": {
@@ -19571,6 +19589,7 @@
    }
   ],
   "interest_abroad_in_doubt": false,
+  "other_rate": null,
   "not_compared": [],
   "arithmetic": [],
   "fica": {
@@ -21085,6 +21104,7 @@
    }
   ],
   "interest_abroad_in_doubt": false,
+  "other_rate": null,
   "not_compared": [],
   "arithmetic": [],
   "fica": {
@@ -22076,6 +22096,7 @@
   },
   "line_diffs": [],
   "interest_abroad_in_doubt": false,
+  "other_rate": null,
   "not_compared": [],
   "arithmetic": [],
   "fica": {
@@ -22529,6 +22550,7 @@
   "with_treaty": null,
   "line_diffs": [],
   "interest_abroad_in_doubt": false,
+  "other_rate": null,
   "not_compared": [],
   "arithmetic": [],
   "fica": {
@@ -23456,6 +23478,7 @@
    }
   ],
   "interest_abroad_in_doubt": false,
+  "other_rate": null,
   "not_compared": [],
   "arithmetic": [],
   "fica": {
@@ -24617,6 +24640,7 @@
    }
   ],
   "interest_abroad_in_doubt": false,
+  "other_rate": null,
   "not_compared": [],
   "arithmetic": [],
   "fica": {
@@ -25146,6 +25170,7 @@
   "with_treaty": null,
   "line_diffs": [],
   "interest_abroad_in_doubt": false,
+  "other_rate": null,
   "not_compared": [
    {
     "form": "f1040",
@@ -25953,6 +25978,7 @@
    }
   ],
   "interest_abroad_in_doubt": false,
+  "other_rate": null,
   "not_compared": [],
   "arithmetic": [
    {
@@ -26991,6 +27017,7 @@
    }
   ],
   "interest_abroad_in_doubt": false,
+  "other_rate": null,
   "not_compared": [],
   "arithmetic": [],
   "fica": {
@@ -27809,6 +27836,7 @@
    }
   ],
   "interest_abroad_in_doubt": false,
+  "other_rate": null,
   "not_compared": [],
   "arithmetic": [],
   "fica": {
@@ -28635,6 +28663,7 @@
   "with_treaty": null,
   "line_diffs": [],
   "interest_abroad_in_doubt": false,
+  "other_rate": null,
   "not_compared": [],
   "arithmetic": [],
   "fica": {
@@ -30219,6 +30248,7 @@
    }
   ],
   "interest_abroad_in_doubt": false,
+  "other_rate": null,
   "not_compared": [],
   "arithmetic": [],
   "fica": {
