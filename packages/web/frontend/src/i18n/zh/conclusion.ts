@@ -41,7 +41,7 @@ export const conclusion: Record<keyof typeof english, string> = {
   "conclusion.count.so_far": "{year} 年：到目前为止 {days} 天，全部计入",
   "conclusion.count.third": "{year} 年：{days} 天，计入三分之一",
   "conclusion.count.sixth": "{year} 年：{days} 天，计入六分之一",
-  "conclusion.count.total": "合计：{total}。界线是 183。",
+  "conclusion.count.total": "合计：{total}。界限是 183。",
   "conclusion.count.none": "{year} 年：在美国 {days} 天，因为是学生或学者身份，算 0 天",
   "conclusion.count.none_so_far": "{year} 年：到目前为止在美国 {days} 天，因为是学生或学者身份，算 0 天",
   "conclusion.count.part": "{row}（在美国 {days} 天，学生或学者身份的日子不算）",

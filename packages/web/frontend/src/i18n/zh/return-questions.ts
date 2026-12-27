@@ -628,7 +628,7 @@ export const returnQuestions: Record<keyof typeof english, string> = {
   "q.foreign_accounts_over_10000.help.only_taxpayer": "把每个账户这一年的最高余额换算成美元再相加。你只有签字权的账户也要算。只属于配偶的账户不要算：配偶只是因为选择合报才算税务居民，这在这份报告上不算数。如果你只是因为“首年选择”（First-Year Choice）才算税务居民，就只算在这个选择管到的那段时间里持有的账户。",
   "q.foreign_accounts_over_10000.help.only_spouse": "把每个账户这一年的最高余额换算成美元再相加。你配偶只有签字权的账户也要算。只属于你自己的账户不要算：你只是因为选择合报才算税务居民，这在这份报告上不算数。如果你的配偶只是因为“首年选择”（First-Year Choice）才算税务居民，就只算在这个选择管到的那段时间里持有的账户。",
   "q.foreign_accounts_over_10000.why":
-    "如果超过，就要另外提交一份海外账户报告，叫 FBAR（FinCEN Form 114）。它不是税，也不和报税表一起交。",
+    "如果超过，就要另外提交一份国外账户报告，叫 FBAR（FinCEN Form 114）。它不是税，也不和报税表一起交。",
   "q.foreign_trust.name": "国外信托",
   "q.foreign_trust.prompt": "{year} 年，你有没有从美国以外的信托（Trust）拿过钱、设立过信托，或者往里面存过钱？",
   "q.foreign_trust.why": "Schedule B 上会问这一点，而且可能需要多交一些 TaxFill 不支持的表。",
@@ -659,7 +659,7 @@ export const returnQuestions: Record<keyof typeof english, string> = {
   // Under 24
   "q.earned_over_half_support.name": "自己负担生活",
   "q.earned_over_half_support.prompt": "{year} 年，你自己工作的收入有没有负担一半以上的生活费用？",
-  "q.earned_over_half_support.help": "包括房租、伙食、学费、医疗等。奖学金不算在供养里。",
+  "q.earned_over_half_support.help": "包括房租、伙食、学费、医疗等。用奖学金付的部分不算在生活费用里。",
   "q.earned_over_half_support.why": "有些不满 24 岁的人，利息和股息超过一定数额后，要按父母的税率交税。",
   "q.parent_alive.name": "父母",
   "q.parent_alive.prompt": "{year} 年 12 月 31 日那天，你的父母中至少有一位在世吗？",
@@ -780,9 +780,9 @@ export const returnQuestions: Record<keyof typeof english, string> = {
   "q.treaty_exemption.option.do_not_claim.hint":
     "全部按一般规则交税，不需要证明什么。在规定的期限内，以后仍然可以通过更正申报再提出。",
   "treaty_when.CN.student":
-    "学生或培训人员一般要同时满足：来美国前是中国的税务居民；来美国只为上学或培训；学业或培训还没有结束。每年最多 5000 美元的工作收入免税，政府、学校或其他免税机构给的奖学金也免税。这里的中国不包括香港：这份协定不适用于香港。",
+    "学生或培训人员一般要同时满足：来美国前是中国的税务居民；来美国只为上学或培训；学业或培训还没有结束。每年最多 5,000 美元的工作收入免税，政府、学校或其他免税机构给的奖学金也免税。这里的中国不包括香港：这份协定不适用于香港。",
   "treaty_when.KR.student":
-    "学生或培训人员一般要同时满足：来美国时是韩国的税务居民；来美国主要是为了上学或培训；从入境那一年算起，今年还在前五个纳税年度内。每年最多 2000 美元的工作收入免税，政府、学校或非营利机构给的奖学金也免税。",
+    "学生或培训人员一般要同时满足：来美国时是韩国的税务居民；来美国主要是为了上学或培训；从入境那一年算起，今年还在前五个纳税年度内。每年最多 2,000 美元的工作收入免税，政府、学校或非营利机构给的奖学金也免税。",
   "treaty_when.CA.pay": "一般要同时满足：按协定的定义，你现在仍然是加拿大的税务居民；这一年在美国工作的全部收入不超过 1 万美元。",
   "treaty_when.CN.teacher":
     "教学或研究人员一般要同时满足：来美国前是中国的税务居民；来美国主要是为了在大学、学校或研究机构教书、讲课或做研究；这样的停留加起来不超过三年。主要为私人利益做的研究不算。这里的中国不包括香港：这份协定不适用于香港。",

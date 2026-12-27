@@ -101,7 +101,7 @@ const NAMES: Record<string, string> = {
   // interest, dividends, sales
   "Interest income": "利息收入",
   "Early withdrawal penalty": "提前支取的罚金",
-  "Interest on U.S. Savings Bonds and Treasury obligations": "美国储蓄债券和国债的利息",
+  "Interest on U.S. Savings Bonds and Treasury obligations": "美国储蓄国债和其他国债的利息",
   "Tax-exempt interest": "免税利息",
   "Total ordinary dividends": "普通股息总额",
   "Ordinary dividends": "普通股息",
@@ -135,7 +135,7 @@ const NAMES: Record<string, string> = {
   // other income
   "Nonemployee compensation": "非雇员报酬",
   "Unemployment compensation": "失业救济金",
-  "Family leave benefits": "政府带薪家庭假计划发放的福利金",
+  "Family leave benefits": "政府带薪家事假计划发放的福利金",
   "State or local income tax refunds/credits/offsets": "州或地方所得税的退税、抵免或抵销",
   Rents: "租金",
   Royalties: "版税",
