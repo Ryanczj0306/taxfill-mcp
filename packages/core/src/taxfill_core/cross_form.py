@@ -102,6 +102,11 @@ class _Form:
             return _checkbox_member_selected(self.pack, field, self.fields)
         return (_lookup_raw(self.pack, field, self.fields) or "").strip().upper() == entry
 
+    def is_zero(self, line: str) -> bool:
+        """Whether a line for a rate says 0: '0', '0%', '0.0 %'."""
+        field = next((f for f in self.pack.fields if f.line == line), None)
+        return field is not None and bool(re.fullmatch(r"0*\.?0+\s*%?", (_lookup_raw(self.pack, field, self.fields) or "").strip()))
+
     @cached_property
     def losses(self) -> frozenset[str]:
         """The lines with a mark for a loss beside the amount, which some states want in place of a minus sign: "if minus, enter
@@ -537,6 +542,21 @@ def _statement_leaves_it_out(filing: _Filing, form: _Form, rule: _Rule, other: _
                                   f"blank. Look for the {irs_round(form.amount(rule.line))} on the return")
 
 
+def _treaty_interest_at_zero(filing: _Filing, form: _Form, rule: _Rule, other: _Form) -> CrossFormCheck | None:
+    """Item L of Schedule OI has more than line 1k by exactly the interest that Schedule NEC shows at 0%."""
+    nec = filing.only("sched_nec", form)
+    rest = irs_round(other.amount(rule.theirs)) - irs_round(form.amount(rule.line))
+    if nec is None or rest <= 0:
+        return None
+    at_zero = sum((nec.amount(f"2{row}.{column}") for column in "de" if nec.is_zero(f"{column}.rate") for row in "abc"), Decimal(0))
+    if irs_round(at_zero) != rest:
+        return None
+    return _skip(form, rule.text, f"item L has {rest} more than line {rule.line}, and '{nec.key}' has {rest} of interest at 0%. That "
+                                  f"is right for interest that a treaty exempts although tax was withheld from it: it goes on "
+                                  f"Schedule NEC, line 2, and not on line {rule.line}. If no tax was withheld, it goes on line "
+                                  f"{rule.line} and not on Schedule NEC")
+
+
 def _itemized_by_a_nonresident(filing: _Filing, form: _Form, rule: _Rule, other: _Form) -> CrossFormCheck | None:
     if left_out := _statement_leaves_it_out(filing, form, rule, other):
         return left_out
@@ -872,6 +892,10 @@ _LINES: dict[tuple[str, str], Callable[[_Filing, _Form, _Rule, _Form], CrossForm
     # Schedule NEC (2023-2026), line 15: "Enter the total here and on Form 1040-NR, line 23a". No text says whether a Form
     # 1040-NR that is only the statement repeats the tax.
     ("Schedule NEC (Form 1040-NR)", "15"): _statement_leaves_it_out,
+    # Instructions for Form 1040-NR (2023-2025), line 2b, Exception 2: "If the interest is tax exempt under a treaty but the
+    # withholding agent withheld tax, report the interest on Schedule NEC (Form 1040-NR), line 2. Use column d and show 0%", and
+    # line 1k: "Do not include this exempt income on any other line". Item L still lists every amount that a treaty exempts.
+    ("1040-NR", "1k"): _treaty_interest_at_zero,
     # Schedule A (Form 1040-NR), last line: "Also, enter this amount on Form 1040-NR, line 12" (12a in 2026). No text lays out
     # line 12 for a year with two residencies; that the return has the deductions of both parts is how dual_status.py reads
     # chapter 6 of Pub. 519.

@@ -411,6 +411,27 @@ def test_schedule_b_in_a_departure_year(year, line, theirs):
         assert (result(1900).status, result(190).status) == ("SKIPPED", "FAIL")
 
 
+@pytest.mark.parametrize("year", YEARS)
+def test_interest_that_a_treaty_exempts_with_tax_withheld_goes_on_schedule_nec(year):
+    """5,000 of pay and 300 of interest are exempt by treaty, and the bank withheld tax from the interest: item L has 5,300,
+    line 1k 5,000, and Schedule NEC, line 2c, the 300 at 0% (Instructions for Form 1040-NR (2025), line 2b, Exception 2)."""
+    def result(line_1k, item_l, nec):
+        forms = {"f1040nr": {"1k": line_1k}, "sched_oi": {"1e": item_l}}
+        return _check(year, forms | ({"sched_nec": nec} if nec else {}), "f1040nr", "1k ==")
+
+    for column, rate in (("d", "0"), ("d", "0%"), ("e", "0.0")):
+        right = result(5000, 5300, {f"{column}.rate": rate, f"2c.{column}": 300})
+        assert right.status == "SKIPPED" and "300 of interest at 0%" in right.detail
+    assert result(5300, 5300, {"d.rate": "0", "2c.d": 300}).status == "PASS"
+    assert result(5000, 5000, {"d.rate": "0", "2c.d": 300}).status == "PASS"
+    # Interest at 10% is not exempt, another amount is another difference, and line 1k is never the larger one.
+    assert result(5000, 5300, {"d.rate": "10", "2c.d": 300}).status == "FAIL"
+    assert result(5000, 5300, {"2c.d": 300}).status == "FAIL"
+    assert result(5000, 5400, {"d.rate": "0", "2c.d": 300}).status == "FAIL"
+    assert result(5300, 5000, {"d.rate": "0", "2c.d": 300}).status == "FAIL"
+    assert result(5000, 5300, None).status == "FAIL"
+
+
 def test_which_relations_mix_the_return_with_its_statement():
     """Used on packets too: a schedule belongs to the return; what only a nonresident files goes with either form."""
     arrival, departure = {"f1040nr"}, {"f1040"}
