@@ -112,6 +112,8 @@ const NOTES_AT: Record<string, string[]> = {
   first_year_choice_late: [addressOf("first_year_choice", STATEMENT_LINE)],
 };
 
+/** Said beside the row of Schedule B that rests on the same account: they name the rate. */
+const OF_THE_ACCOUNT = new Set(["foreign_interest_counted", "foreign_interest_in_two_parts", "long_deposit_part"]);
 const COST_OF_SHARES = new Set(["share_cost", "share_cost_adjustment"]);
 
 /** What is to be known about these places, or about a page of our own. */
@@ -119,7 +121,10 @@ export function Notes({ f, sheet, lines }: { f: Facts; sheet: string; lines: str
   // The cost of shares from an employer is said beside its own row, which rests on the same Form 1099-B.
   const costs = f.view.cells[sheet]?.filter(({ line, source }) => lines.includes(line) && COST_OF_SHARES.has(source.op)) ?? [];
   const behind = (id: unknown) => costs.some(({ source }) => source.inputs.some((ref) => ref.document_id === id || ref.question?.startsWith(`${String(id)}.`)));
-  const notes = f.view.notes.filter(({ code, params }) => (code === "share_cost" ? behind(params.document_id) : lines.some((line) => NOTES_AT[code]?.includes(f.home(sheet, line)))));
+  const accounts = f.home(sheet, "").startsWith("sched_b.")
+    ? (f.view.cells[sheet] ?? []).filter(({ line }) => lines.includes(line)).flatMap(({ source }) => source.inputs.map((ref) => ref.document_id))
+    : [];
+  const notes = f.view.notes.filter(({ code, params }) => (code === "share_cost" ? behind(params.document_id) : (OF_THE_ACCOUNT.has(code) && accounts.includes(String(params.document_id))) || lines.some((line) => NOTES_AT[code]?.includes(f.home(sheet, line)))));
   if (notes.length === 0) return null;
   return (
     <Part title={f.t("forms.notes.here")}>

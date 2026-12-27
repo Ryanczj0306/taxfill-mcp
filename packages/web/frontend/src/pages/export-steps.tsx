@@ -8,7 +8,7 @@ import { BlankForms, blanksIn } from "@/components/export/blanks";
 import { PrintButton, PrintSheet, useMade } from "@/components/export/sheet";
 import { OldFile } from "@/components/export/old-file";
 import { firstOpen } from "@/components/export/open";
-import { earlyGroup, estimateGroups, filingGroups, stepText, StepParts, type Waiting } from "@/components/export/steps";
+import { besideGroup, earlyGroup, estimateGroups, filingGroups, stepText, StepParts, type Waiting } from "@/components/export/steps";
 import { ABROAD, toldFor } from "@/components/export/told";
 import { ADDRESS_STATES, addressState } from "@/components/export/typed";
 import { Choices, Field, Select } from "@/components/fields";
@@ -159,7 +159,9 @@ function Body({ words, steps, form8843, family = false, answers, onAnswer }: { w
             <GoLink go={{ to: amendPath(id), text: t("steps.amend.action") }} />
           </div>
         )}
-        {steps.dates.length > 0 && <StepParts words={words} groups={early.steps.length > 0 ? [early] : []} dates={steps.dates} />}
+        {steps.dates.length + steps.beside.length > 0 && (
+          <StepParts words={words} groups={[early, besideGroup(words, steps)].filter((group) => group.steps.length > 0)} dates={steps.dates} />
+        )}
       </div>
     );
   }

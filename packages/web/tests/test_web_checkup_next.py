@@ -125,7 +125,7 @@ DRAFT = {
     "extension_payment_differs": "check_extension_payment",
     **dict.fromkeys(("dual_status_not_covered", "return_not_covered", "adjusted_return_not_covered", "joint_to_separate_not_covered",
                      "joint_return_not_open", "applied_overpayment_over", "treaty_claim_left_out", "spouse_return_left_out",
-                     "engine_refused", "abroad_before_not_covered"), "ask_professional"),
+                     "engine_refused", "abroad_before_not_covered", "form_8938_left_out"), "ask_professional"),
     # Said elsewhere as well (UNABLE, the summary), and no step of their own.
     **dict.fromkeys(("filed_return_not_read", "not_recomputed", "filing_status_unknown", "nothing_to_correct", "already_changed",
                      "only_a_reading"), None),

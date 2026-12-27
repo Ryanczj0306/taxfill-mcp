@@ -356,6 +356,49 @@ test("a packet that is stamped has no steps for signing or mailing", async () =>
   expect(screen.getByRole("link", { name: en("nav.export") })).toHaveAttribute("href", "#/returns/r_1/export?goal=file");
 });
 
+// ── accounts abroad ──
+test.each(LANGUAGES)("in %s, a return that Form 8938 goes with is not called ready", async (language) => {
+  const t = say(language);
+  const { by_hand, notes } = fixture.forms_savings!;
+  forms = { status: 200, body: { ...fixture.forms_new_checked!, by_hand, notes } };
+  const { container } = show(<ExportPage id="r_1" />, language);
+  for (const box of await screen.findAllByRole("checkbox")) if (!(box as HTMLInputElement).checked) await userEvent.click(box);
+  await userEvent.click(screen.getByRole("button", { name: t("export.make.final") }));
+  expect(await screen.findByRole("heading", { name: t("export.done.title_8938") })).toBeVisible();
+  expect(screen.getByText(t("export.done.missing_8938"))).toBeVisible();
+  expect(screen.queryByRole("heading", { name: t("export.done.title") })).toBeNull();
+  readable(container, language);
+});
+
+test.each(LANGUAGES)("in %s, the steps say where Form 8938 is and give the FBAR a place of its own", async (language) => {
+  const t = say(language);
+  steps = () => ({ status: 200, body: fixture.steps_savings });
+  show(<StepsPage id="r_1" goal="file" />, language);
+  const whole = (await screen.findByRole("heading", { name: new RegExp(t("steps.assemble")) })).closest("section")!;
+  expect(within(whole).getByRole("link", { name: new RegExp(`^${t("steps.8938.form").replace(/[().]/g, "\\$&")}`) })).toHaveAttribute("href", "https://www.irs.gov/pub/irs-prior/f8938--2021.pdf");
+  expect(whole).toHaveTextContent("$80,051");
+  expect(whole).toHaveTextContent("$78,938");
+  const beside = screen.getByRole("heading", { name: new RegExp(t("steps.beside")) }).closest("section")!;
+  for (const text of [formatDate("2026-04-15", language), formatDate("2026-10-15", language), t("step_value.time.late"), "Example Bank of Pune", "$60,018", "$20,033"])
+    expect(beside).toHaveTextContent(text);
+  expect(beside).not.toHaveTextContent(t("steps.fbar.each"));
+});
+
+test("the FBAR waits for no page: it stands on the steps of a draft too, and each of two people has a list", async () => {
+  const savings = fixture.steps_savings_stamped!;
+  const [fbar] = savings.beside;
+  const [own] = fbar!.params.accounts as { person: string }[];
+  const both = { ...fbar!, params: { ...fbar!.params, each: true, amended: true, accounts: [own, { ...own, person: "spouse" }] } };
+  steps = () => ({ status: 200, body: { ...savings, beside: [both] } });
+  const { container } = show(<StepsPage id="r_1" goal="file" />);
+  expect(await screen.findByText(en("steps.draft.title"))).toBeVisible();
+  const beside = screen.getByRole("heading", { name: new RegExp(en("steps.beside")) }).closest("section")!;
+  expect(beside).toHaveTextContent(en("steps.fbar.each"));
+  expect(beside).toHaveTextContent(en("steps.fbar.amended", { year: 2025 }));
+  expect(within(beside).getAllByText(/\$80,051/)).toHaveLength(2);
+  readable(container, "two lists");
+});
+
 // ── the joint return by choice ──
 test.each(LANGUAGES)("in %s, a return that has to wait for the First-Year Choice says until when, and how to keep the time", async (language) => {
   const t = say(language);

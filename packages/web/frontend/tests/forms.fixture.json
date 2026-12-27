@@ -1912,6 +1912,9 @@
    "section",
    "year"
   ],
+  "more_payers": [
+   "count"
+  ],
   "share_cost": [
    "inputs"
   ],
@@ -2183,6 +2186,14 @@
    "by_hand",
    "statements"
   ],
+  "form_8938": [
+   "year",
+   "url",
+   "instructions",
+   "sequence",
+   "highest",
+   "year_end"
+  ],
   "attach_income_forms": [
    "form",
    "front",
@@ -2328,6 +2339,16 @@
   "finish_first": [
    "reasons"
   ],
+  "fbar": [
+   "year",
+   "date",
+   "until",
+   "time",
+   "each",
+   "amended",
+   "accounts",
+   "url"
+  ],
   "keep_copy": [
    "what",
    "years",
@@ -2470,6 +2491,11 @@
   "goal": [
    "compare",
    "estimate"
+  ],
+  "time": [
+   "open",
+   "extended",
+   "late"
   ],
   "reasons": [
    "too_early",

@@ -195,8 +195,6 @@ export const checkup: Record<keyof typeof english, string> = {
   "problem.too_many_sales": "卖出的笔数超过了 Schedule NEC 上的五行。TaxFill 不生成需要另附的明细。",
   "problem.schedule_b_not_covered":
     "这份报税表需要 Schedule B，也就是利息和股息的清单。TaxFill 在这种报税表上不计算它。",
-  "problem.too_many_payers_not_covered":
-    "付款的银行或基金太多，Schedule B 上的行数不够。TaxFill 不生成需要另附的明细。",
   "problem.foreign_account_income_not_covered": "按你的回答，你的国外账户里除了银行存款，还有或者可能还有别的产品。理财、基金、股票和保险在美国税法上另有规定，常常要填 Form 8621。TaxFill 不计算这些，如果当作普通利息来算，数字会是错的。请在银行 App 里查清楚是什么产品，或者咨询专业报税人士。",
   "problem.foreign_trust_not_covered":
     "涉及美国以外的信托，可能需要多交 Form 3520 等表，漏交的罚款很高。请咨询专业报税人士。",

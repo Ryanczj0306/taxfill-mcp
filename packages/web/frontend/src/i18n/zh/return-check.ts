@@ -749,7 +749,7 @@ export const returnCheck: Record<keyof typeof english, string> = {
   "next.check_payments": "把付过的钱和 irs.gov 个人账户里的记录对一下。按你填的内容，你付的钱比报税表上要交的多 {amount}。",
   "next.check_repayment": "再看一下雇主退还的金额。按你填的内容，退还的社会安全税和医疗保险税比预扣的还多。",
   "next.file_fbar":
-    "另外在网上提交 FBAR（FinCEN Form 114）：你在美国以外的账户合计超过了 1 万美元。它和报税表分开，截止日期见 fincen.gov。报税表里也要有 Schedule B 第三部分。",
+    "另外在网上提交 FBAR（FinCEN Form 114）：你在美国以外的账户合计超过了 1 万美元。它和报税表分开，截止日期是第二年的 4 月 15 日，错过的话自动延到 10 月 15 日，不用申请。报税表里也要有 Schedule B 第三部分。",
   "next.check_fbar":
     "查一下你在美国以外的账户，这一年里合计有没有超过 1 万美元。超过的话，要另外在网上提交 FBAR（FinCEN Form 114），它和报税表分开。",
   "next.keep_papers": "现在不用做什么。请把 W-2 和报税表的副本至少保存三年。",
@@ -768,6 +768,7 @@ export const returnCheck: Record<keyof typeof english, string> = {
   "diff.foreign_interest_left_out": "国外银行的利息 {amount} 没有写在报税表上：{documents}。美国税务居民要申报全世界的利息，金额很少也要报。",
   "amend.abroad_before_unknown": "请说明以前年度有没有漏报国外账户的利息，或者国税局有没有为此来信。",
   "amend.abroad_before_not_covered": "TaxFill 在这种情况下不生成草稿。如果不止一年漏报了国外的利息，或者国税局已经为此来信，就有几种不同的处理办法，适合哪一种要由专业报税人士判断。请先咨询，再寄出任何材料。",
+  "amend.form_8938_left_out": "TaxFill 在这种情况下不生成草稿。你的国外账户金额较大，当时报税表还应该附上 Form 8938，而 TaxFill 不生成这张表。交上这张表满三年，国税局追查这一年的期限才会结束。两样怎么一起补交，专业报税人士可以告诉你。请先咨询，再寄出任何材料。",
   "history.abroad_before": "以前年度你已经是美国税务居民时，是不是也有国外账户，而当时没有申报利息？或者国税局有没有为此来信？",
   "history.abroad_before_help": "可以看以前的报税表：Form 1040 第 2b 行和 Schedule B。",
   "history.abroad_before_short": "以前年度漏报国外利息，或收到过来信",

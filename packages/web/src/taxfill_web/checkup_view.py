@@ -122,7 +122,8 @@ def _day(day: date | None) -> str | None:
 
 
 def _params(params: Mapping[str, Any]) -> dict[str, Any]:
-    return {k: money(v) if k in _MONEY and isinstance(v, (int, Decimal)) else v for k, v in params.items()}
+    out = {k: money(v) if k in _MONEY and isinstance(v, (int, Decimal)) else v for k, v in params.items()}
+    return {**out, "country": code_of(out["country"]) or out["country"]} if isinstance(out.get("country"), str) else out
 
 
 def _said(found: Note | Problem | Reason | Unable | Any) -> dict[str, Any]:
@@ -435,7 +436,7 @@ _DRAFT_HISTORY = frozenset({
 _NO_DRAFT = frozenset({
     "return_not_covered", "dual_status_not_covered", "adjusted_return_not_covered", "joint_to_separate_not_covered",
     "joint_return_not_open", "applied_overpayment_over", "spouse_return_left_out", "engine_refused",
-    "abroad_before_not_covered"})
+    "abroad_before_not_covered", "form_8938_left_out"})
 assert _LINES_OPEN | _LINES_BESIDE | _HISTORY_OPEN <= UNABLE_CODES and _INTEREST_OPEN <= TOTAL_NOTES
 assert _DRAFT_LINES | _DRAFT_HISTORY | _NO_DRAFT <= AMENDMENT_CODES
 

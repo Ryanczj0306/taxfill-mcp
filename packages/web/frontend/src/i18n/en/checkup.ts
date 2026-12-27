@@ -228,8 +228,6 @@ export const checkup = {
     "There are more sales than the five rows on Schedule NEC. TaxFill does not write the extra statement.",
   "problem.schedule_b_not_covered":
     "This return needs Schedule B, the list of interest and dividends. TaxFill does not work it out for this kind of return.",
-  "problem.too_many_payers_not_covered":
-    "There are more banks or funds than lines on Schedule B. TaxFill does not write the extra statement.",
   "problem.foreign_account_income_not_covered": "By your answer, there is or may be more in your accounts abroad than bank deposits. Funds, wealth management products, shares and insurance have US tax rules of their own, often with Form 8621. TaxFill does not work them out, and as plain interest the figure would be wrong. Look up what it is in the app of the bank, or ask a tax professional.",
   "problem.foreign_trust_not_covered":
     "A trust outside the US can need extra forms, such as Form 3520, with high penalties for leaving them out. Ask a tax professional.",

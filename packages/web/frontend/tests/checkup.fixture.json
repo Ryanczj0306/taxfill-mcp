@@ -301,7 +301,6 @@
    "too_many_employers_not_covered": [
     "item"
    ],
-   "too_many_payers_not_covered": [],
    "too_many_sales": [],
    "treaty_amount_over_limit": [],
    "treaty_claim_not_covered": [],
@@ -1295,6 +1294,7 @@
    ],
    "filed_return_not_read": [],
    "filing_status_unknown": [],
+   "form_8938_left_out": [],
    "irs_change_unknown": [],
    "joint_return_not_open": [],
    "joint_to_separate_not_covered": [],

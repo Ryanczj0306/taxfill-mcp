@@ -288,14 +288,17 @@ def paper_questions(found: State, made: Made) -> dict[str, Any]:
 
 
 # ── what to do with the paper ────────────────────────────────────────────────
-_DOLLARS = ("amount", "minimum", "high_income", "tax", "paid", "to_pay")
-PARTS = ("sign", "assemble", "pay", "mail", "keep", "dates")
+_DOLLARS = ("amount", "minimum", "high_income", "tax", "paid", "to_pay", "highest", "year_end")
+PARTS = ("sign", "assemble", "pay", "mail", "beside", "keep", "dates")
 
 
 def steps(found: FilingSteps, stamp: list[str], made: Made, exported: dict[str, Any] | None) -> dict[str, Any]:
     def param(name: str, value: Any) -> Any:
         if name == "places":
             return [{**place, "params": _about(place["params"]), **_places([CellAt(**at) for at in place["at"]], made)} for place in value]
+        if name == "accounts":
+            return [{**whose, "total": money(whose["total"]), "accounts": [
+                {**_about(held), "amount": money(held["amount"])} for held in whose["accounts"]]} for whose in value]
         return money(value) if name in _DOLLARS and value is not None else value
 
     return {"year": made.year, "goal": made.goal, "stamp": stamp, "exported": exported, "names": made.names, "outcome": _outcome(made),

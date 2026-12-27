@@ -68,6 +68,7 @@ export const overview = {
   "return.next.again.action": "Go to printing",
   "return.next.mail.title": "Sign and mail",
   "return.next.mail.body": "Exported on {date}. What is left is on paper: sign it, put it together and mail it.",
+  "return.next.mail.body.8938": "Exported on {date}. Form 8938 about your accounts abroad is still missing: fill it in first. Then sign the pages, put them together with it and mail them.",
   "return.next.mail.action": "What to do with the paper",
   "return.next.later.title": "See what comes next",
   "return.next.later.body": "You have looked at every place of the estimate. What is left is to wait for your papers and the final forms.",

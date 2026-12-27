@@ -15,7 +15,7 @@ import { keyOr, useI18n, type MessageKey, type Params } from "@/i18n";
 import { api, type DocumentList, type FiledRecord, type Interview, type Question, type ReturnQuestions, type ReturnRow } from "@/lib/api";
 import { draftsIn } from "@/lib/document-drafts";
 import { DRAFT, filedDrafts, historyDrafts, isAnswered } from "@/lib/filed";
-import { formsApi, type CalculationView, type FormsView } from "@/lib/forms";
+import { formsApi, lacks8938, type CalculationView, type FormsView } from "@/lib/forms";
 import { formatDate, formatMoney } from "@/lib/format";
 import { isWithoutWork, openStep, outcomeNow, RESULT, stepsNow, unsettling } from "@/lib/interview";
 import { keyOf, useInterview } from "@/lib/interview-store";
@@ -107,6 +107,7 @@ export function ReturnProgress({ row: { id, kind, year, ...row } }: { row: Retur
     next.what === "documents" && idle ? "return.next.documents.body.idle"
     : estimate && next.what === "documents" ? "return.next.documents.body.estimate"
     : next.what === "changed" && forms.data?.progress.changed === 1 ? "return.next.changed.body.one"
+    : next.what === "mail" && forms.data && lacks8938(forms.data) ? "return.next.mail.body.8938"
     : ahead && next.what === "later" ? "return.next.later.body.pay"
     : (`return.next.${next.what}.body` as const);
   return (

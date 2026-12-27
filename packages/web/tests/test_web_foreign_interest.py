@@ -5,7 +5,7 @@ from __future__ import annotations
 from checkup_client import SENT as HISTORY
 from checkup_client import Checkup
 
-BANK = {"country": "China", "currency": "CNY", "interest": "4562.56", "highest_balance": "276000"}
+BANK = {"country": "CN", "currency": "CNY", "interest": "4562.56", "highest_balance": "276000"}
 KIND = "Foreign bank interest"
 # 68,000 - 15,750 = 52,250: 5,578.50 + 22% x (52,275 - 48,475) = 6,414.50, rounded up. 6,800 - 6,415 = 385.
 SENT = {"1a": "68,000", "1z": "68,000", "9": "68,000", "11a": "68,000", "11b": "68,000", "12e": "15,750", "14": "15,750", "15": "52,250",
@@ -26,7 +26,7 @@ def test_the_entry_has_its_own_boxes_and_refuses_what_it_cannot_use(tmp_path):
     kinds = {k["kind"]: k for k in story.client.get("/api/document-kinds").json()}
     assert kinds[KIND]["covered"] and kinds["Foreign bank deposit"]["covered"] and "CNY" in kinds[KIND]["currencies"]
     assert "currencies" not in kinds["1099-INT"]
-    for boxes, code in (({"currency": "ZZZ"}, "currency_not_offered"), ({"country": "United States"}, "country_not_readable"),
+    for boxes, code in (({"currency": "ZZZ"}, "currency_not_offered"), ({"country": "US"}, "country_not_readable"),
                         ({"highest_balance": "123456789"}, "amount_needs_commas")):
         sent = story.send("POST", "documents", {"kind": KIND, "owner": "taxpayer", "payer": "Example Bank", "boxes": {**BANK, **boxes}})
         assert (sent.status_code, sent.json()["error"]["code"]) == (422, code)

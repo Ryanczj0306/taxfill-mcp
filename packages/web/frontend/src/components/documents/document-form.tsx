@@ -10,7 +10,7 @@ import { readDay } from "@/lib/days";
 import type { FormDraft } from "@/lib/document-drafts";
 import { printMoney, readMoney } from "@/lib/money";
 import { boxNumber, isAbroad, isCodeAmount, isDayBox, layout, payerBox, splitCodeAmount, splitLabel } from "@/lib/paper";
-import { COUNTRIES, englishCountry, localCountry } from "@/lib/places";
+import { COUNTRIES, countryName, IN_THE_US } from "@/lib/places";
 import { noteText } from "@/lib/text";
 import { cn } from "@/lib/utils";
 
@@ -99,7 +99,7 @@ export function OtherVersion({ kind, draft, other }: { kind: DocumentKind; draft
     return {
       key,
       name: box ? `${boxPlace(t, box)} ${boxName(box, language).main}`.trim() : t(key === "owner" ? "doc.owner" : payerLabel(kind.kind)),
-      value: typeof value === "boolean" || box?.type === "checkbox" ? t(value ? "yes" : "no") : (box?.key === "country" && value ? localCountry(locale, value) : value) || t("doc.not_entered"),
+      value: typeof value === "boolean" || box?.type === "checkbox" ? t(value ? "yes" : "no") : (box?.key === "country" && value ? countryName(locale, value) : value) || t("doc.not_entered"),
     };
   });
   if (rows.length === 0) return null;
@@ -457,9 +457,9 @@ function Box({
         ) : isAbroad(kind) && box.key === "country" ? (
           <CountrySelect
             {...shared}
-            without={["US"]}
-            value={COUNTRIES.find((code) => englishCountry(code) === text) ?? ""}
-            onChange={(event) => onChange(event.target.value && englishCountry(event.target.value))}
+            without={IN_THE_US}
+            value={COUNTRIES.includes(text) ? text : ""}
+            onChange={(event) => onChange(event.target.value)}
           />
         ) : isAbroad(kind) && box.key === "currency" ? (
           <Select {...shared} value={text} onChange={(event) => onChange(event.target.value)}>

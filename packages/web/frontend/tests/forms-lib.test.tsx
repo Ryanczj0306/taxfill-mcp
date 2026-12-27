@@ -128,7 +128,8 @@ test("the types say what the server sends", () => {
   }
   expect((ROUTES.calculation as CalculationView).computed!.outcome.kind).toBe("owed");
   expect((ROUTES.paper_questions as PaperQuestions).questions.length).toBeGreaterThan(10);
-  for (const part of STEP_PARTS) expect((ROUTES.steps_refund as FilingSteps)[part].length, part).toBeGreaterThan(0);
+  for (const part of STEP_PARTS.filter((one) => one !== "beside")) expect((ROUTES.steps_refund as FilingSteps)[part].length, part).toBeGreaterThan(0);
+  expect((ROUTES.steps_savings as FilingSteps).beside).toHaveLength(1);
   expect((ROUTES.history as HistoryRow[]).map((row) => row.return.kind)).toContain("amend");
 });
 

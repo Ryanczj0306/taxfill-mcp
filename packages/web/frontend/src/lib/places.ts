@@ -17,13 +17,8 @@ export const COUNTRIES =
 /** The name of a country in the page's language; one that is no code stays as it is. */
 export const countryName = (locale: string, code: unknown): string =>
   COUNTRIES.includes(String(code)) ? (new Intl.DisplayNames([locale], { type: "region" }).of(String(code)) ?? String(code)) : String(code);
-/** Schedule B prints the name in English, so an entry about a bank abroad keeps that one. */
-export const englishCountry = (code: string): string => countryName("en", code);
-/** Such a name in the page's language; one that is not in the list stays as it was typed. */
-export const localCountry = (locale: string, name: string): string => {
-  const code = COUNTRIES.find((one) => englishCountry(one) === name);
-  return code ? countryName(locale, code) : name;
-};
+/** The United States and its territories, where no account is one abroad (31 CFR 1010.350(d), 1010.100(hhh)). */
+export const IN_THE_US = ["AS", "GU", "MP", "PR", "UM", "US", "VI"];
 export function countries(locale: string): { code: string; name: string }[] {
   const names = new Intl.DisplayNames([locale], { type: "region" });
   return COUNTRIES.map((code) => ({ code, name: names.of(code) ?? code })).sort((a, b) => a.name.localeCompare(b.name, locale));

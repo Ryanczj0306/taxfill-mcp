@@ -9,6 +9,8 @@ import type { TaxDocument } from "@/lib/api";
 import { lineNumber } from "@/lib/filed";
 import { type Cell, type CellValue, type FormsView, type PaperCheck } from "@/lib/forms";
 import { formatCount, formatDate, formatMoney } from "@/lib/format";
+import { printMoney } from "@/lib/money";
+import { isAbroad } from "@/lib/paper";
 import { countryName } from "@/lib/places";
 import { backTo, formsPath, paperPath, withBack } from "@/lib/router";
 import { questionKey } from "@/lib/text";
@@ -123,8 +125,11 @@ export function makeFacts(words: Words, view: FormsView, documents: TaxDocument[
   const fact = (ref: Ref, { sheet, filed = false }: { sheet?: string; filed?: boolean } = {}): Fact => {
     const key = JSON.stringify(ref);
     if (ref.document_id !== undefined) {
-      const held = documents.find((doc) => doc.id === ref.document_id)?.boxes[ref.box ?? ""];
-      return { key, ref, name: words.paperBox(ref), value: plain(held === false ? undefined : held), to: words.paperPath(ref.document_id) };
+      const paper = documents.find((doc) => doc.id === ref.document_id);
+      const held = paper?.boxes[ref.box ?? ""];
+      // The amounts of a bank abroad are in the currency of the account.
+      const abroad = paper && isAbroad(paper.kind) && isMoney(held) ? `${printMoney(held)} ${String(paper.boxes.currency ?? "")}`.trim() : undefined;
+      return { key, ref, name: words.paperBox(ref), value: abroad ?? plain(held === false ? undefined : held), to: words.paperPath(ref.document_id) };
     }
     if (ref.question !== undefined) return { key, ref, value: answer(ref.question), ...ask(ref.question) };
     const { form = "", line = "" } = ref;

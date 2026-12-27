@@ -212,6 +212,6 @@ export const conclusion = {
   // Interest from banks abroad
   "code.amount_needs_commas": "Write this amount with its commas, for example 123,456,789. Nine digits in a row could be a tax ID, which TaxFill does not store.",
   "code.currency_not_offered": "There is no rate here for this currency. Choose US dollar and enter the amounts in dollars.",
-  "code.country_not_readable": "Choose the country or region from the list. A bank in the US is not an account abroad.",
+  "code.country_not_readable": "Choose the country or region from the list. A bank in the US, or in a US territory such as Puerto Rico, is not an account abroad.",
   "code.day_not_readable": "This is not clear as a date. Choose the day.",
 } as const;

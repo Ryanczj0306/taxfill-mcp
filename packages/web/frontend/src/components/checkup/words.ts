@@ -7,7 +7,7 @@ import { formatCount, formatDate, formatMoney } from "@/lib/format";
 import { isMain, lineNumber } from "@/lib/filed";
 import { isAbroad } from "@/lib/paper";
 import { type Back, checkupPath, documentsPath, filedPath, identityPath, linesPath, questionsPath, withBack } from "@/lib/router";
-import { countryName, localCountry } from "@/lib/places";
+import { countryName } from "@/lib/places";
 import type { Because } from "@/lib/forms";
 import { questionText, sentences, type T } from "@/lib/text";
 import { whichSale, type Paper } from "./papers";
@@ -307,7 +307,6 @@ export function makeWords(t: T, locale: string, { id, year, documents, interview
       case "foreign_left":
         return printMoney(String(value));
       case "country":
-        return localCountry(locale, String(value));
       case "treaty":
       case "residence":
         return countryName(locale, value);
@@ -484,7 +483,7 @@ export const placeOf = (code: string): Place | undefined =>
   (Object.keys(PLACES) as Place[]).find((place) => PLACES[place].includes(code));
 /** Why there can be no draft, whatever a person adds. */
 const NO_DRAFT = new Set(["abroad_before_not_covered", "adjusted_return_not_covered", "already_changed", "applied_overpayment_over", "dual_status_not_covered",
-  "engine_refused", "extension_payment_differs", "joint_return_not_open", "joint_to_separate_not_covered", "nothing_to_correct",
+  "engine_refused", "extension_payment_differs", "form_8938_left_out", "joint_return_not_open", "joint_to_separate_not_covered", "nothing_to_correct",
   "only_a_reading", "return_not_covered", "spouse_return_left_out", "treaty_claim_left_out"]);
 export const rulesOut = (code: string) => NO_DRAFT.has(code);
 

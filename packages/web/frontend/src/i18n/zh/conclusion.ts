@@ -205,6 +205,6 @@ export const conclusion: Record<keyof typeof english, string> = {
   // Interest from banks abroad
   "code.amount_needs_commas": "请给这个金额加上逗号，比如 123,456,789。连续九位数字可能是税号，TaxFill 不保存税号。",
   "code.currency_not_offered": "这里没有这种货币的汇率。请选美元，并填美元金额。",
-  "code.country_not_readable": "请从列表里选择国家或地区。在美国的银行不算国外账户。",
+  "code.country_not_readable": "请从列表里选择国家或地区。在美国（包括波多黎各等属地）的银行不算国外账户。",
   "code.day_not_readable": "这个日期看不清楚，请选择日期。",
 };

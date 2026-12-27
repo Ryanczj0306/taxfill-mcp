@@ -922,7 +922,7 @@ export const returnCheck = {
   "next.check_repayment":
     "Look again at what your employer paid back. By your entries, it is more Social Security and Medicare tax than was withheld.",
   "next.file_fbar":
-    "File the FBAR (FinCEN Form 114) online, apart from the return: your accounts outside the US came to more than $10,000. See fincen.gov for the date. Part III of Schedule B belongs to the return too.",
+    "File the FBAR (FinCEN Form 114) online, apart from the return: your accounts outside the US came to more than $10,000. It is due on April 15 after the year; whoever misses that has until October 15 without asking. Part III of Schedule B belongs to the return too.",
   "next.check_fbar":
     "Find out whether your accounts outside the US came to more than $10,000 together at any time in the year. If they did, the FBAR (FinCEN Form 114) is due online, apart from the return.",
   "next.keep_papers": "Nothing to do now. Keep your W-2 and a copy of the return for at least three years.",
@@ -942,6 +942,7 @@ export const returnCheck = {
   "diff.foreign_interest_left_out": "Interest of {amount} from a bank abroad is not on the return: {documents}. A US tax resident declares interest from the whole world, also small amounts.",
   "amend.abroad_before_unknown": "Say whether interest from accounts abroad was left out in earlier years too, or whether the IRS wrote to you about it.",
   "amend.abroad_before_not_covered": "TaxFill makes no draft here. When interest from abroad was missing in more than one year, or the IRS has written about it, there are several procedures, and which one fits is a question for a tax professional. Ask before you send anything.",
+  "amend.form_8938_left_out": "TaxFill makes no draft here. Your accounts abroad held so much that Form 8938 was due with the return as well, and TaxFill does not make that form. The time in which the IRS can go back to this year ends only three years after it has the form. A tax professional can say how to hand in both. Ask before you send anything.",
   "history.abroad_before": "Did you have accounts abroad in earlier years too, as a US tax resident, with their interest left off your returns? Or did the IRS write to you about it?",
   "history.abroad_before_help": "Your earlier returns show it: Form 1040, line 2b, and Schedule B.",
   "history.abroad_before_short": "Interest from abroad left out in earlier years, or a letter about it",

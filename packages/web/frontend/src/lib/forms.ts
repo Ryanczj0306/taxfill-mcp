@@ -221,7 +221,9 @@ export type ExportedFile = {
 
 // ── what to do with the paper ────────────────────────────────────────────────
 export type Step = Note & { citations: Citation[]; needed: boolean };
-export const STEP_PARTS = ["sign", "assemble", "pay", "mail", "keep", "dates"] as const;
+/** The return needs a form that TaxFill does not make, so its file alone is not what gets mailed. */
+export const lacks8938 = (view: Pick<FormsView, "by_hand">) => view.by_hand.some(({ code, needed }) => needed && code === "form_8938");
+export const STEP_PARTS = ["sign", "assemble", "pay", "mail", "beside", "keep", "dates"] as const;
 export type FilingSteps = Record<(typeof STEP_PARTS)[number], Step[]> & {
   year: number;
   goal: Goal;
