@@ -32,7 +32,6 @@ export function steps(page: Page, words: Words, year = 2025) {
     await link(key).click();
     await expect(h1(page)).toHaveText(t(title));
   };
-  const drawn = () => expect(page.locator('[data-paper][data-shown="true"]')).toBeVisible({ timeout: 60_000 });
   return {
     t, day, region, pick, saved, box, main, link, on,
 
@@ -51,7 +50,7 @@ export function steps(page: Page, words: Words, year = 2025) {
       await main.getByRole("link", { name: new RegExp(`^(${t("forms.start")}|${t("forms.go_on")})$`) }).click();
       for (let n = 0; n < many && !page.url().endsWith(hash); n++) {
         const before = page.url();
-        await drawn().catch(() => expect(main.locator("article").first()).toBeVisible()); // a page of our own has no picture
+        await expect(main.locator('[data-paper][data-shown="true"], article').first()).toBeVisible({ timeout: 60_000 }); // a page of our own has no picture
         await page.waitForTimeout(350); // a click right after a place has come counts for nothing
         await main.locator("button.min-w-40").click();
         await expect.poll(() => page.url()).not.toBe(before);
