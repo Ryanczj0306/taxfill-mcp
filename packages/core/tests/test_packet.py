@@ -55,6 +55,7 @@ from taxfill_core.packet import (
     build_packet,
     cell_rules,
 )
+from taxfill_core.foreign_papers import INTEREST
 from taxfill_core.packet_models import (
     Address,
     Cell,
@@ -171,6 +172,13 @@ def five_children():
 def accounts_abroad():
     return common.facts(common.w2("68000", "7000"), foreign_accounts=True, foreign_accounts_over_10000=True,
                         foreign_trust=False, foreign_account_income=False)
+
+
+def savings_abroad():
+    """600,000 yuan are more than $75,000, so Form 8938 goes along, which has no pack."""
+    return common.facts(common.w2("68000", "7000"), (INTEREST, "taxpayer", {
+        "country": "China", "currency": "CNY", "interest": "7129", "highest_balance": "600000", "balance_december_31": "600000"}),
+        foreign_accounts=True, foreign_trust=False, foreign_account_products="bank_interest", foreign_accounts_all_entered=True)
 
 
 def long_words():
@@ -536,7 +544,7 @@ def gift_from_abroad():  # Form 3520, in an envelope of its own
 
 
 RETURNS = {make.__name__: make for make in (
-    care_and_more, three_students, own_studies, high_income, five_children, accounts_abroad, long_words,
+    care_and_more, three_students, own_studies, high_income, five_children, accounts_abroad, savings_abroad, long_words,
     paid_by_somebody_long, head_and_married, alone, spouse_abroad, widowed, child_of_the_other_parent, scholar, trainee,
     beyond_the_limits, many_visits, scholar_before, two_changes, days_only, days_unknown, another_status, visa_waiver,
     well_paid, here_before, never_here, canadian, korean, two_treaty_rows, two_residencies, green_card, spouse_itemizes,
@@ -1335,7 +1343,7 @@ SETTLED = {
     "first_year_choice_statement_needed": "first_year_choice", "treaty_statement_for_w2_wages": "treaty_wages",
     "schedule_eic_needed": "schedule_eic",
     "care_provider_needed": "care_providers", "care_statement_needed": "care_persons_statement",
-    "dependents_statement_needed": "dependents_statement", "form_2120_needed": "form_2120", "school_details_needed": "schools",
+    "dependents_statement_needed": "dependents_statement", "form_2120_needed": "form_2120", "form_8938_due": "form_8938", "school_details_needed": "schools",
     "vehicle_number_needed": "vehicle_number", "dual_status_statement_withholding": "withholding_beside_25d",
     "main_home_not_answered": "main_home_in_us", "list_of_lots_needed": "list_of_lots",
     "wash_sale_smaller_than_box_1g": "share_cost"}

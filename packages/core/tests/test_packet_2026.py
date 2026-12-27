@@ -409,7 +409,7 @@ def test_schedule_a_without_medical_expenses():
 # ── on paper ─────────────────────────────────────────────────────────────────
 # Returns with a form, a page or a row that no hand case has.
 MORE = ["care_and_more", "three_students", "sales_of_two_kinds", "twelve_sales", "wages_and_dividends", "widowed",
-        "spouse_abroad", "accounts_abroad", "paid_by_somebody_long", "scholar", "scholar_before", "dual_treaty_rate",
+        "spouse_abroad", "accounts_abroad", "savings_abroad", "paid_by_somebody_long", "scholar", "scholar_before", "dual_treaty_rate",
         "many_visits", "beyond_the_limits", "tips_overtime_and_a_car", "tips_at_two_jobs", "names_of_employers",
         "medical_expenses", "treaty_of_a_resident", "student_from_india", "commuter", "family_in_mexico", "two_schedules_a"]
 

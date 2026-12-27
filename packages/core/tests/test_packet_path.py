@@ -37,7 +37,7 @@ ON_1040X = ["withholding", "state_tax_limit", "applied", "adjusted", "gain_and_w
             "credits_taken_away", "with_an_extension", "much_to_explain", "children_before", "students_before",
             "nonresident_return", "wrong_form", "back_to_form_1040"]
 MORE = ["care_and_more", "three_students", "not_the_first_credit", "high_income", "sales_of_two_kinds", "twelve_sales",
-        "wages_and_dividends", "widowed", "spouse_abroad", "child_of_the_other_parent", "accounts_abroad",
+        "wages_and_dividends", "widowed", "spouse_abroad", "child_of_the_other_parent", "accounts_abroad", "savings_abroad",
         "paid_by_somebody_long", "scholar", "scholar_before", "two_residencies", "green_card", "dual_treaty_rate",
         "many_visits", "beyond_the_limits", "supported_by_several", "not_every_one_a_dependent", "child_released", "lower_limits",
         "older_spouse", "spouse_abroad_itemizes", "real_estate_fund", "shares_from_the_employer", "lots_and_a_smaller_wash_sale",
@@ -84,6 +84,15 @@ def test_form_2120_and_form_3520_in_the_steps():
         ("form_2120", {"people": ["dependent_1", "dependent_2"], "sequence": "114"}, None)]
     steps = by_code(todo("gift_from_abroad", answered("gift_from_abroad")[0], [])[1])
     assert steps["leave_out"] == {"what": ["form_3520", "correspondence"]}
+
+
+def test_form_8938_and_the_fbar_in_the_steps():
+    """Attachment Sequence No. 938 is behind every other form, and the FBAR goes to FinCEN alone."""
+    steps = by_code(todo("savings_abroad", answered("savings_abroad")[0], [])[1])
+    assert [(entry["code"], entry["params"], entry["before"]) for entry in steps["stack"]["by_hand"]] == [("form_8938", {"sequence": "938"}, None)]
+    assert steps["leave_out"] == {"what": ["fbar", "correspondence"]}
+    source = answered("savings_abroad")[0].sheet("sched_b").cells["7a.fincen.yes"].source
+    assert [(ref.box, ref.question) for ref in source.inputs] == [("highest_balance", None), (None, "taxpayer.foreign_accounts_all_entered")]
 
 
 def by_code(steps):

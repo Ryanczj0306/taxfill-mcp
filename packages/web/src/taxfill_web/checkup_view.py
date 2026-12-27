@@ -40,7 +40,7 @@ from taxfill_core.form_1040x import Form1040XResult
 from taxfill_core.form_1040x_nr import AmendNRResult
 from taxfill_core.knowledge import Citation
 from taxfill_core.line_boxes import federal_pack
-from taxfill_core.packet import ON_PAPER, shares_alone, spouse_died_in
+from taxfill_core.packet import ON_PAPER, reason_given, spouse_died_in
 from taxfill_core.read_return import BLOCKING_CODES, COUNT_LINES, KEY_LINES, MAIN_FORMS, FiledReturn
 from taxfill_core.return_answers import FILING_STATUS, ReturnQuestion, ReturnQuestions
 from taxfill_core.schemas.profile import Profile
@@ -105,7 +105,8 @@ assert set(READER_ERRORS) == BLOCKING_CODES - TYPED_REASONS
 _MONEY = frozenset({
     "expected", "amount", "limit", "paid", "refund", "short_term", "long_term", "owed", "before", "after", "old", "full", "income",
     "exemption", "threshold", "over", "cut", "lowest", "standard", "itemized", "each", "on_return", "child_amount", "other_amount", "used",
-    "bill", "state_tax", "wages", "state_wages", "added", "adjusted", "cost", "pay", "price", "printed", "room", "value", "worked"})
+    "bill", "state_tax", "wages", "state_wages", "added", "adjusted", "cost", "pay", "price", "printed", "room", "value", "worked",
+    "dollars", "taken_off", "at_most", "total", "highest", "year_end", "limit_year_end", "limit_any_day"})
 
 
 _OF_THE_LIST = frozenset({"birth_date", "has_ssn", "us_status", "relationship"})  # what the list of dependents asks itself
@@ -429,10 +430,12 @@ _INTEREST_OPEN = frozenset({"payment_may_hold_interest", "interest_not_answered"
 _DRAFT_LINES = frozenset({"line_not_given", "line_not_confirmed", "original_arithmetic"})
 _DRAFT_HISTORY = frozenset({
     "amended_before_unknown", "irs_change_unknown", "adjusted_columns_missing", "spouse_return_unknown", "payment_with_return_unknown",
-    "refund_received_unknown", "refund_difference_unexplained", "refund_offset_unclear", "payment_interest_unknown"})
+    "refund_received_unknown", "refund_difference_unexplained", "refund_offset_unclear", "payment_interest_unknown",
+    "abroad_before_unknown"})
 _NO_DRAFT = frozenset({
     "return_not_covered", "dual_status_not_covered", "adjusted_return_not_covered", "joint_to_separate_not_covered",
-    "joint_return_not_open", "applied_overpayment_over", "spouse_return_left_out", "engine_refused"})
+    "joint_return_not_open", "applied_overpayment_over", "spouse_return_left_out", "engine_refused",
+    "abroad_before_not_covered"})
 assert _LINES_OPEN | _LINES_BESIDE | _HISTORY_OPEN <= UNABLE_CODES and _INTEREST_OPEN <= TOTAL_NOTES
 assert _DRAFT_LINES | _DRAFT_HISTORY | _NO_DRAFT <= AMENDMENT_CODES
 
@@ -676,7 +679,7 @@ def amendment(draft: AmendmentDraft, checked: Checkup, saved: SavedReturn | None
     alone = not joint or spouse_died_in(profile, checked.year) is not None
     return {"op": draft.op, "form": draft.form, "signers": ["taxpayer"] if alone else ["taxpayer", "spouse"], "switch": draft.switch, "filed_status": draft.filed_status,
             "expected_status": draft.expected_status, "further": draft.further,
-            "explained": result is not None and shares_alone(draft), "missing": [_said(m) for m in draft.missing],
+            "explained": result is not None and reason_given(draft), "missing": [_said(m) for m in draft.missing],
             "open_lines": _open_lines(draft, saved), "blank_fits": draft.blank_fits, "direction": totals.direction,
             "notes": [_said(n) for n in totals.notes if n.code in _DRAFT_NOTES], "totals": _totals(totals),
             "open": [{"code": code, "params": {}} for code in _DRAFT_OPEN if code in checked.form_check.conditions] + (
