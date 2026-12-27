@@ -26,12 +26,14 @@ def as_nobody_first(profile: Profile, places: list[int]) -> Profile:
     return profile.model_copy(update={"household": household.model_copy(update={"dependents": listed})})
 
 
-def without_the_status(profile: Profile) -> Profile | None:
-    """The profile without a confirmed head of household, which only such a child may open."""
+def without_the_status(profile: Profile, *, separate: bool) -> list[Profile]:
+    """The profile without a confirmed head of household, which only such a child may open. ``separate``: and once more with the
+    separate return of a married person, because without a status the estimate takes the joint one."""
     household = profile.household
     if household is None or household.filing_status is None or household.filing_status.value != "head_of_household":
-        return None
-    return profile.model_copy(update={"household": household.model_copy(update={"filing_status": None})})
+        return []
+    statuses = [None] + [household.filing_status.model_copy(update={"value": "married_filing_separately"})] * separate
+    return [profile.model_copy(update={"household": household.model_copy(update={"filing_status": s})}) for s in statuses]
 
 
 def note(count: int, year: int, result: str) -> str:

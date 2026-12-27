@@ -87,6 +87,27 @@ def test_the_estimate_gives_nothing_until_it_is_recorded_who_comes_first(year, o
     assert est.point == back and not _says(est, "a parent comes before a stepparent")
 
 
+@pytest.mark.parametrize("year, separate, without_deduction, back", [(2025, -428, -2_165, 4_328), (2026, -393, -2_155, 4_427)])
+def test_the_range_of_a_married_person_holds_the_separate_return(year, separate, without_deduction, back):
+    # Apart for six months, head of household confirmed. If a parent comes first the return is a separate one, st11. Its low end is
+    # the spouse who itemizes, without a standard deduction: 1,192.50 + 12% x (20,025 - 11,925); 1,240 + 12% x (20,025 - 12,400).
+    told = _told(CASES["st10"], year, "head_of_household", who_comes_first=None)
+    est = _estimate(told, year, wages=20_000, federal_withholding=0)
+    assert _figures(est) == (without_deduction, 0, back) and est.low <= separate
+    assert _says(est, "CHECK YOUR FILING STATUS", f"${-separate:,} as married filing separately")
+    # At 60,000 a joint return owes less than any other here: 2,946 and 2,843. The note names it, so the range holds it too.
+    assert _estimate(told, year, wages=60_000, federal_withholding=0).high == {2025: -2_946, 2026: -2_843}[year]
+
+
+def test_an_own_child_opens_the_status_whoever_comes_first_for_the_stepchild():
+    told = _told(CASES["st10"], 2025, "head_of_household", who_comes_first=None)
+    told.household.dependents.append(told.household.dependents[0].model_copy(update=dict(
+        name="Ann", relationship="child", can_be_claimed=True, released_to_other_parent=False)))
+    # Nothing is owed in either case: 4,328 + 1,700, or with the stepchild 7,152 + 1,700.
+    est = _estimate(told, 2025, wages=20_000, federal_withholding=0)
+    assert _figures(est) == (6_028, 6_028, 8_852)
+
+
 @pytest.mark.parametrize("what", ["grandchild", "sister", "nephew", "foster child"])
 @pytest.mark.parametrize("year, owed", [(2025, -428), (2026, -393)])
 def test_the_form_alone_gives_no_other_relative_the_credit(year, owed, what):

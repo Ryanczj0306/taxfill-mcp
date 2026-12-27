@@ -7739,8 +7739,9 @@ def estimate_refund(
     if stepchildren := estimate_stepparent.open_places(profile, year):
         nobody_first = estimate_refund(estimate_stepparent.as_nobody_first(profile, stepchildren), year, entered,
                                        knowledge_dir=knowledge_dir, today=today)
-        for other in (nobody_first, *([estimate_refund(unsaid, year, entered, knowledge_dir=knowledge_dir, today=today)]
-                                      if (unsaid := estimate_stepparent.without_the_status(profile)) is not None else [])):
+        separate = _married_for_year(profile, year) and opens_head(profile, year) is False
+        for other in (nobody_first, *(estimate_refund(unsaid, year, entered, knowledge_dir=knowledge_dir, today=today)
+                                      for unsaid in estimate_stepparent.without_the_status(profile, separate=separate))):
             filer_open |= not low <= other.low <= other.high <= high
             low, high = min(low, other.low), max(high, other.high)
     public_benefit_bracketed = any(r.public_benefit_open or r.public_benefit_possible for r in figures)
