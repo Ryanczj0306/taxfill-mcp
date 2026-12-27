@@ -1297,6 +1297,7 @@ WithTheExtension: tax, paid, to_pay
   | `share_cost_as_printed` | `documents`, `printed`, `cost`, `pay`, `added` (loss of another sale in the cost): the line is what it comes to with the broker's cost of these sales |
   | `wash_sale_not_on_return` | `documents`, `amount`, `printed`: the line is what it comes to with no more of a wash sale than box 1g has |
   | `foreign_interest_left_out` | `amount`, `documents`: interest of banks abroad that is not on line 2b |
+  | `same_number_in_dollars` | `amount`, `currency`, `documents`: the return has the number of these entries in their currency as dollars, or somebody typed dollars as that currency. Before the usual reason of the line, which stays |
   | `other_interest_left_out` | `amount`, `documents`: the same of U.S. forms, where banks abroad are entered too. Where several papers would fit, neither is there |
   | `share_pay_not_on_return` | `amount`, `documents`: pay that is on no Form W-2, missing on Schedule 1 line 8k |
   | `line_left_out` | `form`, `line`, `amount`, `documents`, `boxes`, `questions`, `about` |
@@ -2199,7 +2200,7 @@ pen with an amount go too. A `review.json` that cannot be read or opened is `rev
     they can see. Amounts are strings, days ISO, countries codes; a question without an answer has no entry. `statements`
     have `inputs`, the questions behind them.
   - `notes` begin with `first_year_choice_late {due, sure, extended}` when the return with that choice is late.
-- `documents`, here and in the check: `[{id, kind, payer, owner, sale?, until?}]`. `until`: the last day of a deposit abroad. `sale` is on every Form 1099-B, because a broker sends one form
+- `documents`, here and in the check: `[{id, kind, payer, owner, sale?, until?, country?}]`. `until`: the last day of a deposit abroad. `country`: that of an account abroad. `sale` is on every Form 1099-B, because a broker sends one form
   for many sales: `{what, came, gone, price}` from boxes 1a to 1d, each null when it cannot be read.
 - A **problem** has `because` where it is `out_of_scope`, or is in `REFUSED_FOR`, and an answer or a document is the reason: `[{place: "questions",
   person, question} | {place: "questionnaire", step, person, question} | {place: "documents", document_id}]`

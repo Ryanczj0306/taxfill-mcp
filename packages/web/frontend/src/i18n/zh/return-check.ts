@@ -773,6 +773,7 @@ export const returnCheck: Record<keyof typeof english, string> = {
   "credits.zero": "这里不能填 0。没有利息的日子不用填。",
   "credits.sum": "合计：{sum} {currency}。你填的全年利息是 {total} {currency}。两个数字要一样。",
   "credits.sum_same": "合计：{sum} {currency}，和你填的全年利息 {total} {currency} 一样。",
+  "diff.same_number_in_dollars": "报税表上的美元金额（{amount}）和这里用 {currency} 填的利息是同一个数字：{documents}。是这里填成了美元，还是报税时没有换算？如果是这里填成了美元，请先改正这一条。如果是报税时没有换算，就用新的金额代替。",
   "diff.foreign_interest_left_out": "国外银行的利息 {amount} 没有写在报税表上：{documents}。美国税务居民要申报全世界的利息，金额很少也要报。",
   "diff.other_interest_left_out": "美国税表上的利息 {amount} 没有写在报税表上：{documents}。",
   "amend.abroad_before_unknown": "请说明以前年度有没有漏报国外账户的利息，或者国税局有没有为此来信。",

@@ -309,6 +309,7 @@ export const results: Record<keyof typeof en, string> = {
   "head.share_cost_as_printed_added": "你的报税表对雇主给的股票用了券商写的成本 {printed}。加上当作工资计税的部分，再加上另一笔卖出因为洗售（Wash sale）转来的亏损 {added}，成本是 {cost}：{documents}。",
   "head.wash_sale_not_on_return": "因为洗售（Wash sale），股票亏损中有 {amount} 现在不能算。你的报税表上好像是 {printed}：{documents}。",
   "head.other_interest_left_out": "你的报税表漏了 {amount} 的利息，它在这份美国税表上：{documents}。",
+  "head.same_number_in_dollars": "报税表上的美元金额（{amount}）和这里用 {currency} 填的利息是同一个数字：{documents}。是这里填成了美元，还是报税时没有换算？如果是这里填成了美元，请先改正这一条。",
   "head.foreign_interest_left_out": "你的报税表漏了 {amount} 的国外银行利息：{documents}。",
   "head.interest_open": "第 2b 行的利息：报税表上是 {was}，重新计算是 {now}。可能只是因为当时用了另一种汇率，也可能是漏了利息或抄错了金额。还要回答一个问题才能知道。",
   "head.interest_left_out": "你的报税表漏了 {amount} 的利息：国外的 {abroad}，美国税表上的 {us}。",

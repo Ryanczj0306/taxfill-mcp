@@ -185,6 +185,26 @@ def test_a_couple_is_compared_without_the_question_about_the_deposit(tmp_path):
     assert found == {"joint_by_choice": ("68524.00", []), "without_choice": ("68472.00", [])}
 
 
+def test_dollars_typed_as_yuan_are_named_before_the_draft(tmp_path):
+    """The return has 1,262 of interest, and the entry 1,262 yuan: 1,262 / 7.129 = 177.02. 80,000 + 1,262 - 15,750 = 65,512:
+    5,578.50 + 22% x (65,525 - 48,475) = 9,329.50, rounded up. With 177 it is 64,427: + 22% x (64,425 - 48,475) = 9,087.50, rounded up."""
+    story = Checkup(tmp_path, kind="checkup")
+    story.say("us_status", "citizen")
+    story.household()
+    story.document({"1": "80000", "2": "9330"})
+    entry = story.document({**BANK, "interest": "1262", "highest_balance": "60000"}, kind=KIND, payer="Example Bank")["id"]
+    story.file({**dict.fromkeys(("1a", "1z"), "80,000"), "2b": "1,262", **dict.fromkeys(("9", "11a", "11b"), "81,262"),
+                **dict.fromkeys(("12e", "14"), "15,750"), "15": "65,512", **dict.fromkeys(("16", "18", "22", "24"), "9,330"),
+                **dict.fromkeys(("25a", "25d", "33"), "9,330"), "34": "0", "37": "0"})
+    story.settle(**SAID)
+    view = story.get("checkup")
+    assert view["totals"]["difference"] == "242.00"
+    said = [r["params"] for d in view["line_diffs"] for r in d["reasons"] if r["code"] == "same_number_in_dollars"]
+    assert said == [{"amount": "1262.00", "currency": "CNY", "documents": [entry]}]
+    steps = [step["code"] for step in view["next"]]
+    assert "check_entries" in steps and "read_draft" not in steps[:steps.index("check_entries")]
+
+
 def filing_alone(root, *entries, kind="new") -> Checkup:
     """A citizen, married to a citizen, on a separate return, with accounts of (owner, interest, highest balance) in yuan."""
     story = started(root, kind=kind)

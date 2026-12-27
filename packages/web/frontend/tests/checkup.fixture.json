@@ -1040,6 +1040,11 @@
     "kinds"
    ],
    "rounding": [],
+   "same_number_in_dollars": [
+    "amount",
+    "currency",
+    "documents"
+   ],
    "schedule_not_given": [
     "form"
    ],

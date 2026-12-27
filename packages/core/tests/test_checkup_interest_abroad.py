@@ -52,6 +52,37 @@ def sent(reported, *entries, rows=None, **said):
     return checkup(paper, given, today=TODAY), draft
 
 
+def test_a_number_of_yuan_on_the_return_as_dollars():
+    """9,000 yuan are 1,262 dollars. The return has 9,000 on its row, or the person typed the 1,262 dollars of the return as yuan: 177."""
+    for typed, reported, right in (("9000", 9000, 1262), ("1262", 1262, 177)):
+        found, _ = sent(reported, bank(typed), rows=[reported])
+        assert found.computed.forms["f1040"]["2b"].amount == right
+        assert named(found)["same_number_in_dollars"] == {"amount": reported, "currency": "CNY", "documents": ["d1"]}
+        assert [d.line for d in found.line_diffs for r in d.reasons if r.code == "same_number_in_dollars"] == ["interest_1.amount"]
+        found, _ = sent(reported, bank(typed))  # without a Schedule B only line 2b has it
+        assert [d.line for d in found.line_diffs for r in d.reasons if r.code == "same_number_in_dollars"] == ["2b"]
+
+
+def test_the_same_number_beside_other_interest():
+    """300 of a bank in the U.S. and 9,000 yuan: 9,300 on line 2b. Two banks abroad with 2,000 and 3,000 yuan: 5,000."""
+    found, _ = sent(9300, us("300"), bank("9000"))
+    assert named(found)["same_number_in_dollars"] == {"amount": 9000, "currency": "CNY", "documents": ["d2"]}
+    found, _ = sent(5000, bank("2000"), bank("3000"))
+    assert named(found)["same_number_in_dollars"] == {"amount": 5000, "currency": "CNY", "documents": ["d1", "d2"]}
+
+
+def test_what_is_no_number_of_another_currency():
+    """Another amount, an account in dollars, interest that was left out, and a bank whose difference is a dollar or two."""
+    for reported, entry in ((1500, bank("9000")), (500, bank("400", currency="USD")), (0, bank("9000")), (2, bank("2"))):
+        assert "same_number_in_dollars" not in named(sent(reported, entry)[0])
+
+
+def test_part_ii_has_the_two_amounts_as_before():
+    """1,262 instead of 9,000: the sentence of Part II does not guess how it came about."""
+    _, draft = sent(9000, bank("9000"), rows=[9000])
+    assert why(draft()) == ["Schedule B, line 1, Payer 1 (China): $9,000 on the original return. It should be $1,262."]
+
+
 def named(found):
     return {r.code: r.params for d in found.line_diffs for r in d.reasons if r.code != "follows"}
 

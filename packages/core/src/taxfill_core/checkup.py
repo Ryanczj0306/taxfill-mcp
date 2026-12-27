@@ -152,6 +152,7 @@ REASON_CODES = frozenset({
     "answers_differ",           # params: questions
     "foreign_pay_left_out",     # params: amount, questions; pay for work abroad, which a return by the choice of a couple has too
     "foreign_interest_left_out",    # params: amount, documents; interest of banks abroad that the return does not have
+    "same_number_in_dollars",   # params: amount, currency, documents; the return has the foreign number of an entry abroad as dollars
     "other_interest_left_out",  # the same of U.S. forms, where interest of banks abroad was entered too
     "not_in_facts",             # an amount on the return that no document and no answer explains
     "not_taxed_here",           # params: documents, boxes; entered income that this form does not tax
@@ -1244,7 +1245,8 @@ class _Trace:
     # why a line is a cause of its own
     def own(self, node: _Node) -> list[Reason]:
         if node not in self._own:
-            self._own[node] = self._find_own(node) if self.known(node) and self.differs(node) else []
+            found = self._find_own(node) if self.known(node) and self.differs(node) else []
+            self._own[node] = [*self._same_number(node), *found] if found else []
         return self._own[node]
 
     def _find_own(self, node: _Node) -> list[Reason]:
@@ -1390,6 +1392,25 @@ class _Trace:
         if node == (self.main, "2b") and self.rows is not None and self.amount(node) != self.amount(("sched_b", "4")):
             return []  # what the rows lack is said there, and this line has a mistake of its own
         return self._interest_left_out(self.right(node) - self.amount(node), whole=self.amount(node) == 0)
+
+    def _same_number(self, node: _Node) -> list[Reason]:
+        """The return has the number of a foreign currency as dollars, or the person typed dollars here as that currency. Nobody but the
+        person knows which. One entry decides, or all of them in one currency."""
+        row = (m := _PAYER_ROW.fullmatch(node[1])) is not None and node[0] == "sched_b" and m[1] == "interest"
+        if not row and node not in _INTEREST_LINES and node != (self.main, "2b"):
+            return []
+        behind = {r.document_id for r in self.line(node).source.inputs} if row and self.line(node) is not None else None
+        worth, other = foreign_interest.dollars(self.computed.notes), self.amount(node) - self.right(node)
+        entries = [(n.params["document_id"], Decimal(n.params["foreign"]), n.params["currency"]) for n in self.computed.notes
+                   if n.code in ("foreign_interest_counted", "long_deposit_part") and n.params["currency"] != "USD"
+                   and (behind is None or n.params["document_id"] in behind)]
+        choices = [[e] for e in entries] + ([entries] if len(entries) > 1 and len({e[2] for e in entries}) == 1 else [])
+        # With a difference of a dollar or two any small amount would fit.
+        fits = [some for some in choices if abs(sum((e[1] - worth[e[0]] for e in some), Decimal(0)) - other) <= 1 and abs(other) > 2]
+        if len(fits) != 1:
+            return []
+        return [Reason(code="same_number_in_dollars", params={
+            "amount": irs_round(sum((e[1] for e in fits[0]), Decimal(0))), "currency": fits[0][0][2], "documents": [e[0] for e in fits[0]]})]
 
     def _beside_the_rows(self, node: _Node) -> list[Reason]:
         """Line 2 or 6 of Schedule B, where the payers that differ do not make up its whole difference."""
