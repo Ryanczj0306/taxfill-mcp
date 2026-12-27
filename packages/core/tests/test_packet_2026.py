@@ -82,7 +82,8 @@ def a_year_later(given):
     papers = [d if d.kind != "1099-B" else d.model_copy(update={"boxes": {
         box: later(text.replace("/25", "/2025")) if box in ("1b", "1c") else text for box, text in d.boxes.items()}})
         for d in given.documents]
-    return given.model_copy(update={"year": YEAR, "residency": who, "documents": papers})
+    answers = {key: later(it) if key.endswith(".replacement_shares") else it for key, it in given.answers.items()}
+    return given.model_copy(update={"year": YEAR, "residency": who, "documents": papers, "answers": answers})
 
 
 def moved(make, **said):
