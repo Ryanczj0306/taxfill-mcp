@@ -739,7 +739,7 @@ Rules
   `wash_sale_smaller_than_box_1g {document_id, amount, printed}`,
   `wash_sales_worked_out {documents, amount, printed}` (the wash sales are not those of box 1g, or a loss is in the cost of bought shares),
   `bought_loss_without_wash_sale {documents, amount}`, `broker_loss_not_in_cost {document_id, other, amount}`,
-  `loss_told_not_in_cost {documents, amount}` (box 1g is empty; at most so much of the losses that TaxFill moved is not in the cost of these shares of the same
+  `loss_told_not_in_cost {documents, amount}` (box 1g is empty; at most so much of the losses that TaxFill moved, or that the broker passed on beyond that, is not in the cost of these shares of the same
   broker, by the answers `wash_sale_in_cost`; one note for the return),
   `broker_loss_taken_out {document_id, amount, cost}`, `adjusted_cost_below_box_1e {document_id, adjusted, printed}` (box 1e can have a loss that the
   adjusted cost lacks), `earlier_loss_not_asked {document_id}` (box 14 covers the cost of shares that came by January 30, so `earlier_wash_sale` was not asked,
@@ -775,7 +775,7 @@ Rules
   - `deposit_interest_in_account` of an account in the country and the currency of a deposit that ended in the year, with interest that is at least 95% as
     much (60% if the bank took tax off), on a joint return of either spouse: the bank writes the interest of the deposit into the list of the account too. Needed; a yes is `deposit_interest_counted_twice {document_id}` until
     it is taken out. No question and no tax where the deposit ended before the first day as a resident.
-  - All interest of an account in the person's name is counted, also on money of the parents (`foreign_money_of_others`).
+  - All interest of an account in the person's name is counted, also on money of the parents (`foreign_money_of_others`). An account in both names on a separate return is taken as the person's own (`facts.whole_accounts`), with the same note; one of the spouse alone still stops. The comparison of a couple halves the interest of a joint account.
   - A new or changed entry drops the answers to `foreign_interest_left_out`, `foreign_accounts_over_day_limit` and every `deposit_in_balance` and `deposit_interest_in_account` and a no to
     `foreign_accounts_all_entered`; a deleted one drops a yes to it.
   - `interest_credits` has the control `credits`: `[{day, amount}]` in the currency of the account. The question carries `currency`, `total` (what the
@@ -1073,7 +1073,7 @@ WithTheExtension: tax, paid, to_pay
   revoked, which ends (g) for good; it is there only while it still can be (`choice_can_be_ended_until {date, extended}`). `extension` is the tax "as if you were a nonresident alien for the entire year" (Pub. 519 (2025)
   p. 11), beside the total payments expected (Form 4868, line 5); null once the return is due. Every text about it says to pay that tax:
   the time counts "provided that the individual pays with his or her extension application the amount of tax" (26 CFR
-  301.7701(b)-4(c)(3)(v)(A)). What the couple told together and nobody can divide is `cannot_be_divided {question, person}`.
+  301.7701(b)-4(c)(3)(v)(A)). What the couple told together and nobody can divide is `cannot_be_divided {question, person}`, also for a sale of employer shares in both names (`sold_employer_stock`): the boxes could be halved, but not the answers about the shares.
   A choice made with a return that was sent (`sent.statement`) has "without_choice" only as long as a joint return can in general still
   be changed into separate ones (26 CFR 1.6013-1(a)(1); Pub. 501 (2025) p. 8), with the note `joint_return_can_be_changed_until {date,
   extended}`: until the due date (with a day that the IRS gave for a disaster, as the dates of the checkup have it), or until the extended one, or June 15 for who lived abroad, where there was more time or nobody has said (`extended` null: there was none).
@@ -1476,7 +1476,7 @@ WithTheExtension: tax, paid, to_pay
     tax only (Instructions for Form 1040-X, p. 9), so a payment whose interest nobody named is `payment_interest_unknown`.
   - It asks for no line of the filed return that the printed sums prove (`_worked_out`), and for the parts of a sum, not for
     the sum. `blank_fits`: the return adds up when every `line_not_given` is blank, so the page may ask that in one question.
-  - `explanation` is for Part II: why the return changes, in up to four sentences: the filing status, a paper that was left
+  - `explanation` is for Part II: why the return changes, in up to four sentences, and beside them every one about shares from an employer and interest that was left out: the filing status, a paper that was left
     out, then causes the line alone would not show (`_WHY`: a tax or deduction left off, a limit, lower rates, a treaty), and
     otherwise the line with both amounts. After a switch of form, where no line is compared, it names the treaty that the new
     return claims. Then the op's lines. After an earlier change it only says that column A is the

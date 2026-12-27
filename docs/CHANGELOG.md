@@ -758,6 +758,13 @@ person checks, signs and files.
   - Refused, each with its reason: incentive option shares kept past the end of the year (alternative minimum tax), pay for work
     abroad, a total with a loss in it, shares replaced in an IRA, a stock split between a loss and the day the new shares came or were sold, pay put off by section 83(i), shares of a small company held for
     more than five years. Somebody who sold no such shares gets no new question. In core: `compute/employer_stock.py`.
+- **Shares from an employer and interest from banks abroad go together on one return.** Part II of Form 1040-X names every reason about them, also when there are
+  more than four. What the app works out and refuses, and the known limits of both parts, is in `docs/dev/WEB_LIMITS.md`.
+  - A joint account abroad counts in full on a separate return, with a note. Before, it gave no figure.
+  - The check of a sent return asks when the number in dollars on the return is the number typed here in another currency. It names a row of Schedule B by its
+    payer, not by its place in the list.
+  - Two losses in a row that are both in the broker's cost bring no note any more.
+  - A sale of such shares in both names is not halved when a couple compares two separate returns. The app says that it cannot be divided.
 - **The web app as a Mac app.** `desktop/build.py` puts `taxfill web`, a Python of its own and a small window into `TaxFill.app` and
   a disk image, for Apple silicon and macOS 13.3 or later. The app is signed ad hoc and not notarized, and no built copy is part of
   a release. The build flow for Windows is not verified: nobody has run it. A one-page guide in Chinese and English says how to

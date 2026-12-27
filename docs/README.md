@@ -26,7 +26,7 @@ New here? Start with the [project README](../README.md) ([简体中文](../READM
 | [Roadmap](dev/ROADMAP.md) | The remaining work, as the current plan |
 | [History](dev/HISTORY.md) | How the completed phases were built |
 | [Field notes](dev/FIELD_NOTES.md) | Gaps found by driving an agent end to end through hypothetical demo cases |
-| [Web app: decisions](dev/adr/ADR-0003-local-web.md) · [contract](dev/WEB_CONTRACT.md) · [progress](dev/WEB_PROGRESS.md) | The local web app, `taxfill web`: what was decided, its routes and rules, and how far it is |
+| [Web app: decisions](dev/adr/ADR-0003-local-web.md) · [contract](dev/WEB_CONTRACT.md) · [progress](dev/WEB_PROGRESS.md) · [limits](dev/WEB_LIMITS.md) | The local web app, `taxfill web`: what was decided, its routes and rules, how far it is, and what it does not work out |
 | [Publishing](dev/PUBLISHING.md) | The release runbook (PyPI, the `.mcpb` bundle), with the offline pre-flight `scripts/release_check.py` |
 | [Changelog](CHANGELOG.md) | What each release contains |
 | [Acceptance test](dev/ACCEPTANCE.md) | The v0.1 ship gate: a non-developer reaches a filled form in under 20 minutes |
