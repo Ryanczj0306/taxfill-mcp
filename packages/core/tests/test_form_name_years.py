@@ -17,7 +17,7 @@ def _item(form: str, year: int = 2025, jurisdiction: str = "federal") -> FilingM
 
 
 @pytest.mark.parametrize("form,jurisdiction", [
-    ("Form 1040 2024", "federal"), ("1040-SR (2024)", "federal"), ("1040-NR 2024", "federal"), ("1040-X (2024)", "federal"),
+    ("Form 1040 2024", "federal"), ("1040-SR (2024)", "federal"), ("1040-NR 2024", "federal"),
     ("8843 (2024)", "federal"), ("NJ-1040 2024", "states/nj")])
 def test_a_return_named_with_another_year_gets_no_address_and_no_date(form, jurisdiction):
     item = _item(form, 2025, jurisdiction)
@@ -36,6 +36,17 @@ def test_the_year_of_the_return_or_of_an_edition_changes_nothing(named, plain, j
     a, b = (file_and_pay([_item(f, 2025, jurisdiction)]).returns[0].model_dump(exclude={"form", "notes", "bottom_line"})
             for f in (named, plain))
     assert a["mailing_address"] == b["mailing_address"] and a["deadlines"] == b["deadlines"]
+
+
+@pytest.mark.parametrize("form", ["1040-X (2024)", "Form 1040X 2025"])
+def test_a_year_in_the_name_of_form_1040x_is_its_edition(form):
+    """Form 1040-X (Rev. December 2025), p. 1: "This return is for calendar year (enter year)". The person enters the year."""
+    r, plain = (file_and_pay([_item(f, 2022)]).returns[0] for f in (form, "1040-X"))
+    assert "Austin" in r.mailing_address and r.mailing_address == plain.mailing_address
+    assert (r.deadlines, r.payment) == (plain.deadlines, plain.payment)
+    assert r.notes[1:] == plain.notes and "edition of the form" in r.notes[0] and "amended 2022 return" in r.notes[0]
+    s, plain = (filing_summary([_item(f, 2022)], today=date(2026, 3, 1)).items[0] for f in (form, "1040-X"))
+    assert s.deadline_status == plain.deadline_status and s.notes[1:] == plain.notes and "edition of the form" in s.notes[0]
 
 
 @pytest.mark.parametrize("form", ["../2024/f1040", "Form 1040 2024", "f1040_2024", "..", "f1040/"])

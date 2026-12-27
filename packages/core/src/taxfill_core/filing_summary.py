@@ -24,6 +24,7 @@ from taxfill_core.file_and_pay import (
     FilingManifestItem,
     _as_list,
     _deadline_citation,
+    _edition_note,
     _form_1040es_checklist,
     _form_4868_checklist,
     _return_year_conflict,
@@ -393,7 +394,8 @@ def filing_summary(
                 deadline_status="Not known: the due date depends on the year of the return.", notes=[conflict],
             ))
         elif item.jurisdiction == "federal":
-            items.append(_federal_item(item, today, knowledge_dir))
+            made = _federal_item(item, today, knowledge_dir)
+            items.append(made.model_copy(update={"notes": [*_edition_note(item), *made.notes]}))
         else:
             items.append(_state_item(item, knowledge_dir))
     return FilingSummary(items=items, household_rollup=_household_rollup(manifest))

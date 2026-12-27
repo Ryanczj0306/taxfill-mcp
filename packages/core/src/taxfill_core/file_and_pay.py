@@ -1154,12 +1154,21 @@ def _year_conflict(item: FilingManifestItem) -> str | None:
 
 
 def _return_year_conflict(item: FilingManifestItem) -> str | None:
-    """The same for a return ('Form 1040 2024' with tax_year 2025), federal or of a state. Forms 843 and W-7 are printed for
+    """The same for a return ('Form 1040 2024' with tax_year 2025), federal or of a state. Forms 1040-X, 843 and W-7 are printed for
     several years, so a year in their name is the form's edition; Forms 4868 and 1040-ES have their own checklist."""
     if item.jurisdiction == "federal" and federal_form(item.form) in (
-            None, "843", "W-7", "4868", "1040-ES", "1040-ES (NR)"):
+            None, "1040-X", "843", "W-7", "4868", "1040-ES", "1040-ES (NR)"):
         return None
     return _year_conflict(item)
+
+
+def _edition_note(item: FilingManifestItem) -> list[str]:
+    """'1040-X (2024)' with tax_year 2022: the form carries a revision date, and the person enters the year of the return on it
+    ("This return is for calendar year (enter year)", Form 1040-X (Rev. December 2025), p. 1)."""
+    if item.jurisdiction != "federal" or not _is_1040x(item.form) or _year_conflict(item) is None:
+        return []
+    return [f"Form 1040-X is not printed for one year, so the year in '{item.form}' is read as the edition of the form. Everything "
+            f"here is for an amended {item.tax_year} return. If you amend the return of another year, pass that year as tax_year."]
 
 
 def _two_years_checklist(item: FilingManifestItem, conflict: str) -> ReturnInstructions:
@@ -2690,7 +2699,8 @@ def file_and_pay(
         if conflict:
             returns.append(_two_years_checklist(item, conflict))
         elif item.jurisdiction == "federal":
-            returns.append(_federal_return(item, knowledge_dir, today))
+            made = _federal_return(item, knowledge_dir, today)
+            returns.append(made.model_copy(update={"notes": [*_edition_note(item), *made.notes]}))
         else:
             returns.append(_state_return(item, knowledge_dir, manifest))
 
