@@ -12,11 +12,13 @@ import { countryName } from "@/lib/places";
 import type { Because } from "@/lib/forms";
 import { questionText, sentences, type T } from "@/lib/text";
 import { whichSale, type Paper } from "./papers";
-import type { CheckupView, Direction, LineRef, Problem, Reason, Ref } from "./types";
+import type { CheckupView, Direction, LineRef, Problem, Reason, Ref, Source } from "./types";
 
 type Known = { id: string; year: number; documents: Paper[]; interview?: Interview; counts?: CheckupView["count_lines"];
   /** The page these words stand on: where a link to another page leads back to. */
-  back?: Back };
+  back?: Back;
+  /** Lines with the papers behind them: a row of Schedule B goes by its payer. */
+  rows?: readonly (LineRef & { source: Source | null })[] };
 type Place = "filed" | "lines" | "history" | "questions" | "documents" | "identity" | "results";
 
 const list = (value: unknown): unknown[] => (Array.isArray(value) ? value : [value]);
@@ -38,7 +40,7 @@ const FEW = 3;
 const BY_FORM: readonly string[] = ["diff.lines_not_given", "doccheck.line_not_read", "unable.document_line_not_read"];
 
 /** The engine's codes, ids and line numbers in the reader's words: docs/dev/WEB_CONTRACT.md, "Text". */
-export function makeWords(t: T, locale: string, { id, year, documents, interview, counts = {}, back }: Known) {
+export function makeWords(t: T, locale: string, { id, year, documents, interview, counts = {}, back, rows = [] }: Known) {
   const join = (parts: string[]) => [...new Set(parts)].join(t("list.separator"));
   /** For parts that have commas of their own. */
   const several = (parts: string[]) => [...new Set(parts)].join(t("answer.separator"));
@@ -140,7 +142,21 @@ export function makeWords(t: T, locale: string, { id, year, documents, interview
     const text = keyOr(`form.short.${formKey(String(key))}`, "form.other");
     return text === "form.other" ? String(key) : t(text);
   };
+  /** Who paid what stands on a row of Schedule B: "Example Bank of Pune (India)". The place of the row can be another one on the return
+   *  that was sent. */
+  const rowPayer = (at: Ref | LineRef) => {
+    const [, part] = (formKey(at.form ?? "") === "sched_b" && /^(interest|dividend)_\d+\.amount$/.exec(at.line ?? "")) || [];
+    const read = part ? rows.find((row) => row.form === at.form && row.line === at.line)?.source?.inputs : undefined;
+    const names = (read ?? []).map(({ document_id }) => {
+      const found = documents.find((d) => d.id === document_id);
+      return found?.payer && found.country ? t("results.payer.abroad", { payer: found.payer, country: countryName(locale, found.country) }) : found?.payer;
+    });
+    if (!part || names.length === 0 || !names.every(Boolean)) return undefined;
+    return t(part === "interest" ? "results.payer.interest" : "results.payer.dividend", { payer: some(names as string[]) });
+  };
   const name = (at: Ref | LineRef) => {
+    const from = rowPayer(at);
+    if (from) return from;
     const found = lineName(at.form ?? "", at.line ?? "", year);
     if (!found) return undefined;
     const text = t(found.name, found.params);

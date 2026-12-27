@@ -667,6 +667,24 @@ test("the headline names interest from abroad and from US forms where both are m
   }
 });
 
+test("a row of Schedule B goes by its payer, and by its number where no paper is behind it", () => {
+  const view = structuredClone(fixture.checkup_differences!);
+  const row = (n: number, id?: string) => ({ form: "sched_b", line: `interest_${n}.amount`, as_filed: "100.00", recomputed: "1000.00", difference: "900.00", root: true,
+    reasons: [{ code: "documents_differ", params: { documents: ["d_a"], boxes: ["interest"] }, caused_by: [] }],
+    source: id ? { kind: "document", op: "sum_boxes", inputs: [{ document_id: id, box: "interest" }], citations: [] } : null }) as unknown as LineDiff;
+  const documents: CheckupView["documents"] = [
+    { id: "d_a", kind: "Foreign bank interest", payer: "Example Bank of Pune", owner: "taxpayer", country: "IN" }, { id: "d_b", kind: "1099-INT", payer: "Example Savings", owner: "taxpayer" }];
+  view.line_diffs = [row(3, "d_a"), row(1, "d_b"), row(2)];
+  const names = { en: ["Example Bank of Pune (India)", "Example Savings", "payer 2"], zh: ["Example Bank of Pune（印度）的利息（第 1 行）", "Example Savings 的利息", "第 2 个付款方"] };
+  for (const language of LANGUAGES) {
+    const words = makeWords(say(language), language, { id: "r_1", year: 2025, documents, rows: view.line_diffs });
+    view.line_diffs.forEach((diff, i) => {
+      expect(cause(words, diff)).toContain(names[language][i]);
+      if (i === 0) expect(cause(words, diff)).not.toMatch(/payer 3|第 3 个/);
+    });
+  }
+});
+
 test("where another exchange rate can explain the interest, the page says so and names the one question", () => {
   const view = structuredClone(fixture.checkup_differences!);
   const line = (form: string, name: string, was: string, now: string) =>

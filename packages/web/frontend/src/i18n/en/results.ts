@@ -5,6 +5,10 @@ export const results = {
   "results.more": "{list}, and {count} more",
   "results.paper.deposit": "{kind} from {payer}, until {day}",
   "results.paper": "{kind} from {payer}",
+  // A row of Schedule B with a paper behind it
+  "results.payer.interest": "Interest from {payer} (line 1)",
+  "results.payer.dividend": "Dividends from {payer} (line 5)",
+  "results.payer.abroad": "{payer} ({country})",
   "results.paper.sale": "{kind} from {payer} ({sale})",
   "results.paper.sale_alone": "{kind} ({sale})",
   "results.sale.gone": "sold {date}",

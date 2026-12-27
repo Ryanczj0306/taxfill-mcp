@@ -34,7 +34,7 @@ export function ReportPage({ id }: { id: string }) {
     };
   }, [id, turn]);
   const words = useMemo(
-    () => view && makeWords(t, locale, { id, year: view.year, documents: view.documents, interview, counts: view.count_lines, back: "results" }),
+    () => view && makeWords(t, locale, { id, year: view.year, documents: view.documents, interview, counts: view.count_lines, rows: view.line_diffs, back: "results" }),
     // t changes with the language alone
     [view, locale, id, interview],
   );

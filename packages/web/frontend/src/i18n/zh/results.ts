@@ -6,6 +6,10 @@ export const results: Record<keyof typeof en, string> = {
   "results.more": "{list}，另外还有 {count} 项",
   "results.paper.deposit": "{kind}（{payer}，{day}到期）",
   "results.paper": "{kind}（{payer}）",
+  // A row of Schedule B with a paper behind it
+  "results.payer.interest": "{payer}的利息（第 1 行）",
+  "results.payer.dividend": "{payer}的股息（第 5 行）",
+  "results.payer.abroad": "{payer}（{country}）",
   "results.paper.sale": "{kind}（{payer}：{sale}）",
   "results.paper.sale_alone": "{kind}（{sale}）",
   "results.sale.gone": "{date} 卖出",
