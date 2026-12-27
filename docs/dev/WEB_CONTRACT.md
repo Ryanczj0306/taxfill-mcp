@@ -1266,6 +1266,7 @@ WithTheExtension: tax, paid, to_pay
   | `line_left_out` | `form`, `line`, `amount`, `documents`, `boxes`, `questions`, `about` |
 
   `seems: true` in the params of any of them: the line itself was not given, and a total that was is off by just this one
+  | `other_interest_left_out` | `amount`, `documents`: the same of U.S. forms, where banks abroad are entered too. Where several papers would fit, neither is there |
   amount and no other. The text must say "seems". When no single amount fits, the reason stays `lines_not_given`.
 - A line the correct return leaves blank follows from its inputs like any other (`not_due`): a credit claimed on too low an
   income is a consequence. `not_in_facts` is only for a line the calculator never works on.
@@ -1416,7 +1417,8 @@ WithTheExtension: tax, paid, to_pay
   (`return_not_covered`; `not_recomputed` is for figures that an answer can still bring), a dual-status year (by the days or by
   the First-Year Choice, here and in the document checks alike), a second change of a Form 1040-NR, a joint return turned into
   separate ones, or a change to a joint return when the spouse sent a return too (`spouse_return_left_out`).
-  - With the reason `foreign_interest_left_out` it asks whether earlier years lack such interest too, or the IRS wrote about it
+  - Where `interest_abroad_in_doubt` of the view is true (line 2b is another than the new one, interest from abroad is entered, and U.S. forms
+    alone do not explain the difference; or Form 1040-NR was sent in place of Form 1040) it asks whether earlier years lack such interest too, or the IRS wrote about it
     (`history.abroad_before`: "no", "yes", "not_sure"): `abroad_before_unknown` while open, and any other answer than "no" is
     `abroad_before_not_covered {said}`, because which procedure fits is not for a program to say.
     Where Form 8938 was due with the return as well, the draft stops with `form_8938_left_out`.
@@ -1640,7 +1642,7 @@ explanation of an amendment.
 - Beside the engine's parts: `summary` `{income_tax: differences_found | already_changed | balance_unpaid | none_found |
   not_finished, fica: found | possible | none_found | not_checked}`, `next` (below), `checked` (what was looked at: `form`,
   `documents` with `checks`, `arithmetic` and `lines` with `count`, `fica`), `filed`, `to_confirm`, `unread`, `documents`,
-  `count_lines` as in GET `/filed`, and `root` on each line difference (root causes come first). `none_found` needs every
+  `count_lines` as in GET `/filed`, `interest_abroad_in_doubt` (the draft and the history ask about earlier years), and `root` on each line difference (root causes come first). `none_found` needs every
   part: each line worked again, none waiting or unread, no form, copy or document left out, and the same total.
   `already_changed`: the lines as first sent differ, and the totals after the change of the IRS or an own amendment are the
   recomputed ones. `balance_unpaid`: either of these two, and tax is still unpaid, which is then the headline.

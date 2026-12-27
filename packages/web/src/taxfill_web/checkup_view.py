@@ -26,6 +26,7 @@ from taxfill_core.checkup import (
     ReturnTotals,
     Totals,
     Unable,
+    interest_abroad_in_doubt,
 )
 from taxfill_core.compute.codes import REFUSED_FOR
 from taxfill_core.compute.engine import money as box_money
@@ -579,6 +580,7 @@ def checkup(result: Checkup, record: FiledRecord, given: FiledReturn, facts: Che
         "totals": _totals(result.totals),
         "with_treaty": _with_treaty(result),
         "line_diffs": diffs,
+        "interest_abroad_in_doubt": interest_abroad_in_doubt(result),
         "not_compared": [{"form": n.form, "line": n.line, "code": n.code} for n in result.not_compared],
         "arithmetic": [{"form": a.form, "line": a.line, "as_filed": money(a.as_filed), "expected": money(a.expected),
                         "relation": a.relation, "confirm": a.confirm} for a in result.arithmetic],

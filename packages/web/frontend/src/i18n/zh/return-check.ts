@@ -767,6 +767,7 @@ export const returnCheck: Record<keyof typeof english, string> = {
   "credits.sum": "合计：{sum} {currency}。你填的全年利息是 {total} {currency}。两个数字要一样。",
   "credits.sum_same": "合计：{sum} {currency}，和你填的全年利息 {total} {currency} 一样。",
   "diff.foreign_interest_left_out": "国外银行的利息 {amount} 没有写在报税表上：{documents}。美国税务居民要申报全世界的利息，金额很少也要报。",
+  "diff.other_interest_left_out": "美国税表上的利息 {amount} 没有写在报税表上：{documents}。",
   "amend.abroad_before_unknown": "请说明以前年度有没有漏报国外账户的利息，或者国税局有没有为此来信。",
   "amend.abroad_before_not_covered": "TaxFill 在这种情况下不生成草稿。如果不止一年漏报了国外的利息，或者国税局已经为此来信，就有几种不同的处理办法，适合哪一种要由专业报税人士判断。请先咨询，再寄出任何材料。",
   "amend.form_8938_left_out": "TaxFill 在这种情况下不生成草稿。你的国外账户金额较大，当时报税表还应该附上 Form 8938，而 TaxFill 不生成这张表。交上这张表满三年，国税局追查这一年的期限才会结束。两样怎么一起补交，专业报税人士可以告诉你。请先咨询，再寄出任何材料。",

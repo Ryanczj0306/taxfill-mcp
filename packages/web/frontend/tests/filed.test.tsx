@@ -1051,7 +1051,7 @@ test("earlier years are asked about only when interest from abroad was left out"
   await act(async () => {});
   expect(screen.queryByRole("radiogroup", name)).toBeNull();
   const view = structuredClone(ROUTES.checkup_differences);
-  view.line_diffs[0]!.reasons = [{ code: "foreign_interest_left_out", params: { amount: "640.00", documents: [] }, caused_by: [] }];
+  view.interest_abroad_in_doubt = true;
   filed.checkup = view;
   go("/returns/r_1/filed");
   await screen.findByRole("link", { name: say("filed.typed.action") });

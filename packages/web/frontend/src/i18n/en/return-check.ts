@@ -941,6 +941,7 @@ export const returnCheck = {
   "credits.sum": "Together: {sum} {currency}. The entry has {total} {currency} for the year. Both have to be the same.",
   "credits.sum_same": "Together: {sum} {currency}, the same as the {total} {currency} of the entry.",
   "diff.foreign_interest_left_out": "Interest of {amount} from a bank abroad is not on the return: {documents}. A US tax resident declares interest from the whole world, also small amounts.",
+  "diff.other_interest_left_out": "Interest of {amount} from a US form is not on the return: {documents}.",
   "amend.abroad_before_unknown": "Say whether interest from accounts abroad was left out in earlier years too, or whether the IRS wrote to you about it.",
   "amend.abroad_before_not_covered": "TaxFill makes no draft here. When interest from abroad was missing in more than one year, or the IRS has written about it, there are several procedures, and which one fits is a question for a tax professional. Ask before you send anything.",
   "amend.form_8938_left_out": "TaxFill makes no draft here. Your accounts abroad held so much that Form 8938 was due with the return as well, and TaxFill does not make that form. The time in which the IRS can go back to this year ends only three years after it has the form. A tax professional can say how to hand in both. Ask before you send anything.",

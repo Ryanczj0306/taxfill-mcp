@@ -377,7 +377,7 @@ export function HistoryForm({ id, year, record, onRecord, reload, back }: HalfPr
           )}
         </Card>
 
-        {(view?.line_diffs.some(({ reasons }) => reasons.some(({ code }) => code === "foreign_interest_left_out")) || draft.abroad_before !== null) && (
+        {(view?.interest_abroad_in_doubt || draft.abroad_before !== null) && (
           <Card>
             <Asked label={t("history.abroad_before")} help={t("history.abroad_before_help")}>
               {(labelledBy) => (

@@ -4016,6 +4016,7 @@
     "confirm": false
    }
   ],
+  "interest_abroad_in_doubt": false,
   "not_compared": [],
   "arithmetic": [],
   "fica": {
@@ -4563,6 +4564,7 @@
   },
   "with_treaty": null,
   "line_diffs": [],
+  "interest_abroad_in_doubt": false,
   "not_compared": [],
   "arithmetic": [],
   "fica": {
@@ -5115,6 +5117,7 @@
   },
   "with_treaty": null,
   "line_diffs": [],
+  "interest_abroad_in_doubt": false,
   "not_compared": [],
   "arithmetic": [],
   "fica": {
@@ -5611,6 +5614,7 @@
     "confirm": false
    }
   ],
+  "interest_abroad_in_doubt": false,
   "not_compared": [],
   "arithmetic": [],
   "fica": {
@@ -6245,6 +6249,7 @@
    "still_open": null
   },
   "line_diffs": [],
+  "interest_abroad_in_doubt": false,
   "not_compared": [],
   "arithmetic": [],
   "fica": {
@@ -6845,6 +6850,7 @@
    "still_open": null
   },
   "line_diffs": [],
+  "interest_abroad_in_doubt": false,
   "not_compared": [],
   "arithmetic": [],
   "fica": {
@@ -7441,6 +7447,7 @@
   },
   "with_treaty": null,
   "line_diffs": [],
+  "interest_abroad_in_doubt": false,
   "not_compared": [],
   "arithmetic": [],
   "fica": {
@@ -12059,6 +12066,7 @@
   },
   "with_treaty": null,
   "line_diffs": [],
+  "interest_abroad_in_doubt": false,
   "not_compared": [],
   "arithmetic": [],
   "fica": {
@@ -12407,6 +12415,7 @@
    "still_open": "-2365.00"
   },
   "line_diffs": [],
+  "interest_abroad_in_doubt": false,
   "not_compared": [],
   "arithmetic": [],
   "fica": {
@@ -13679,6 +13688,7 @@
     "confirm": false
    }
   ],
+  "interest_abroad_in_doubt": false,
   "not_compared": [],
   "arithmetic": [],
   "fica": {
@@ -15104,6 +15114,7 @@
     "confirm": false
    }
   ],
+  "interest_abroad_in_doubt": false,
   "not_compared": [],
   "arithmetic": [],
   "fica": {
@@ -15955,6 +15966,7 @@
     "confirm": false
    }
   ],
+  "interest_abroad_in_doubt": false,
   "not_compared": [],
   "arithmetic": [],
   "fica": {
@@ -16989,6 +17001,7 @@
     "confirm": false
    }
   ],
+  "interest_abroad_in_doubt": false,
   "not_compared": [],
   "arithmetic": [],
   "fica": {
@@ -18226,6 +18239,7 @@
     "confirm": false
    }
   ],
+  "interest_abroad_in_doubt": false,
   "not_compared": [],
   "arithmetic": [],
   "fica": {
@@ -19556,6 +19570,7 @@
     "confirm": false
    }
   ],
+  "interest_abroad_in_doubt": false,
   "not_compared": [],
   "arithmetic": [],
   "fica": {
@@ -21069,6 +21084,7 @@
     "confirm": false
    }
   ],
+  "interest_abroad_in_doubt": false,
   "not_compared": [],
   "arithmetic": [],
   "fica": {
@@ -22059,6 +22075,7 @@
    "still_open": "-1980.00"
   },
   "line_diffs": [],
+  "interest_abroad_in_doubt": false,
   "not_compared": [],
   "arithmetic": [],
   "fica": {
@@ -22511,6 +22528,7 @@
   },
   "with_treaty": null,
   "line_diffs": [],
+  "interest_abroad_in_doubt": false,
   "not_compared": [],
   "arithmetic": [],
   "fica": {
@@ -23437,6 +23455,7 @@
     "confirm": false
    }
   ],
+  "interest_abroad_in_doubt": false,
   "not_compared": [],
   "arithmetic": [],
   "fica": {
@@ -24597,6 +24616,7 @@
     "confirm": false
    }
   ],
+  "interest_abroad_in_doubt": false,
   "not_compared": [],
   "arithmetic": [],
   "fica": {
@@ -25125,6 +25145,7 @@
   },
   "with_treaty": null,
   "line_diffs": [],
+  "interest_abroad_in_doubt": false,
   "not_compared": [
    {
     "form": "f1040",
@@ -25931,6 +25952,7 @@
     "confirm": false
    }
   ],
+  "interest_abroad_in_doubt": false,
   "not_compared": [],
   "arithmetic": [
    {
@@ -26968,6 +26990,7 @@
     "confirm": false
    }
   ],
+  "interest_abroad_in_doubt": false,
   "not_compared": [],
   "arithmetic": [],
   "fica": {
@@ -27785,6 +27808,7 @@
     "confirm": false
    }
   ],
+  "interest_abroad_in_doubt": false,
   "not_compared": [],
   "arithmetic": [],
   "fica": {
@@ -28610,6 +28634,7 @@
   },
   "with_treaty": null,
   "line_diffs": [],
+  "interest_abroad_in_doubt": false,
   "not_compared": [],
   "arithmetic": [],
   "fica": {
@@ -30193,6 +30218,7 @@
     "confirm": false
    }
   ],
+  "interest_abroad_in_doubt": false,
   "not_compared": [],
   "arithmetic": [],
   "fica": {

@@ -953,6 +953,10 @@
    ],
    "preferential_rates_not_used": [
     "expected",
+   "other_interest_left_out": [
+    "amount",
+    "documents"
+   ],
     "kinds"
    ],
    "rounding": [],

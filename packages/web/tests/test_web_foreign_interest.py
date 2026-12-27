@@ -132,6 +132,62 @@ def test_a_deposit_that_ended_into_the_account_leads_to_a_figure(tmp_path):
     assert next(n["params"]["total"] for n in done["notes"] if n["code"] == "fbar_accounts") == "18489.00"  # 9,243 and 9,246
 
 
+def test_the_interest_of_a_deposit_that_ended_counts_once(tmp_path):
+    """As above, but the 4,680 yuan of the deposit are in the interest of the account too. The question, the stop and the way out."""
+    story = started(tmp_path, kind="new")
+    story.document({**DEPOSIT, "first_day": "2022-06-18", "last_day": "2025-06-18"}, kind="Foreign bank deposit", payer="Example Bank")
+    boxes = {**BANK, "interest": "4700", "highest_balance": "64700"}
+    account = story.document(boxes, kind=KIND, payer="Example Bank")["id"]
+    said = {"foreign_account_products": "long_deposit", "foreign_accounts_all_entered": True, "deposit_ended_early": False,
+            "deposit_earlier_years": "declared", "deposit_money_after": "account", "foreign_interest_left_out": False}
+    page = story.settle(**said, deposit_interest_in_account=True)
+    assert [(p["code"], p["params"]["document_id"]) for p in page["problems"]] == [("deposit_interest_counted_twice", account)]
+    entry = next(d for d in story.get("documents")["documents"] if d["id"] == account)
+    story.ok("PUT", f"documents/{account}", {"owner": "taxpayer", "payer": "Example Bank", "revision": entry["revision"],
+                                             "boxes": {**boxes, "interest": "20"}})
+    page = story.settle(**said)
+    assert page["problems"] == [] and "deposit_interest_in_account" not in [q["id"] for q in page["questions"]]
+    lines = {row["line"]: row["amount"] for row in story.get("calculation")["computed"]["forms"]["f1040"]}
+    assert lines["2b"] == "106.00"  # 756.08 / 7.129 = 106.06, and not the 763 with 4,680 yuan more
+
+
+def test_a_deposit_that_ended_on_december_31_into_the_account(tmp_path):
+    """216,000 yuan are 30,866 dollars. Counted in both entries they are over the 50,000 of Form 8938, and once they are not."""
+    story = started(tmp_path, kind="new")
+    story.document({**DEPOSIT, "deposit_amount": "200000", "first_day": "2022-12-31", "last_day": "2025-12-31", "interest_at_end": "16000"},
+                   kind="Foreign bank deposit", payer="Example Bank")
+    boxes = {**BANK, "interest": "500", "highest_balance": "216000", "balance_december_31": "216000"}
+    account = story.document(boxes, kind=KIND, payer="Example Bank")["id"]
+    said = {"foreign_account_products": "long_deposit", "foreign_accounts_all_entered": True, "deposit_ended_early": False,
+            "deposit_earlier_years": "declared", "foreign_interest_left_out": False}
+    page = story.settle(**said, deposit_in_balance=True)
+    asked = next(q for q in page["questions"] if q["id"] == "deposit_in_balance")
+    assert (asked["person"], asked["variant"]) == (account, "ended")
+    assert [(p["code"], p["params"]["ended"]) for p in page["problems"]] == [("deposit_counted_twice", True)]
+    entry = next(d for d in story.get("documents")["documents"] if d["id"] == account)
+    story.ok("PUT", f"documents/{account}", {"owner": "taxpayer", "payer": "Example Bank", "revision": entry["revision"],
+                                             "boxes": {**boxes, "balance_december_31": "0"}})
+    assert story.settle(**said)["problems"] == []
+    codes = [n["code"] for n in story.get("calculation")["computed"]["notes"]]
+    assert "form_8938_due" not in codes and "fbar_due" in codes
+
+
+def test_a_us_bank_and_a_bank_abroad_were_both_left_out(tmp_path):
+    """9,000 / 7.129 = 1,262.45, and 500 of a bank in the U.S. The question about earlier years is there, whatever was sent."""
+    story = started(tmp_path)
+    abroad = story.document({**BANK, "interest": "9000", "highest_balance": "300000"}, kind=KIND, payer="Example Bank")["id"]
+    here = story.document({"1": "500"}, kind="1099-INT", payer="Example Savings")["id"]
+    story.file(SENT)
+    story.settle(**SAID)
+    view = story.get("checkup")
+    assert view["interest_abroad_in_doubt"] is True
+    causes = {r["code"]: r["params"] for d in view["line_diffs"] for r in d["reasons"] if r["code"].endswith("interest_left_out")}
+    assert causes == {"foreign_interest_left_out": {"amount": "1262.00", "documents": [abroad]},
+                      "other_interest_left_out": {"amount": "500.00", "documents": [here]}}
+    story.history(**HISTORY, refund_received="385")
+    assert "abroad_before_unknown" in [u["code"] for u in story.ok("POST", "checkup/amendment")["missing"]]
+
+
 def test_whether_a_deposit_is_in_the_balance_is_asked_again_with_another_deposit(tmp_path):
     story = started(tmp_path, kind="new")
     story.document(DEPOSIT, kind="Foreign bank deposit", payer="Example Bank")
