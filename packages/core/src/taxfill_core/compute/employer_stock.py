@@ -110,6 +110,7 @@ class Shares:
     sales: dict[str, Sale] = field(default_factory=dict)
     plain: set[str] = field(default_factory=set)
     notes: list[Note] = field(default_factory=list)
+    either_term: list[tuple[str, Decimal]] = field(default_factory=list)  # (sale, gain or loss): a year or less by the days that are known
 
     @property
     def off_w2(self) -> Decimal:
@@ -436,7 +437,7 @@ class _Reader:
         return came is None or came <= date(self.facts.year, 1, 30)
 
     def earlier_loss(self, d: FactDocument, paid: Decimal, worth: Decimal) -> Decimal | None:
-        """What box 1e has above the price on Form 3921 or 3922 can be the loss of a sale of last year, which belongs in the cost (IRC
+        """What box 1e has above the price on Form 3921 or 3922 can be the loss of a sale of an earlier year, which belongs in the cost (IRC
         1091(d)). ``worth``: these shares on the day they came, which some brokers print instead of the price. A loss in box 1g of this
         year can be in it too, or have gone to other shares, so it does not settle the question."""
         came, shown = _day(d, "1b"), printed(d)
@@ -788,7 +789,7 @@ class _Reader:
         return {"paystub": True} if now and any(d.projected for d in _of_owner(self.facts, s.document, "W-2")) else {}
 
     def no_pay(self, s: Sale, missing: Decimal) -> Decimal | None:
-        """What is in the cost and on no Form W-2 can be the loss of a sale of last year, which the broker's adjusted cost has too (IRC
+        """What is in the cost and on no Form W-2 can be the loss of a sale of an earlier year, which the broker's adjusted cost has too (IRC
         1091(d); 26 CFR 1.6045-1(d)(6)(iii)(A)): no pay, and the Form W-2 is right without it."""
         if not self.early(_day(s.document, "1b")):
             return _ZERO
@@ -952,6 +953,7 @@ class _Reader:
             found = [replace(s, off_w2=_ZERO) for s in found]
         found = [replace(s, cost=printed(s.document), disallowed=money(s.document, "1g") or _ZERO, start=None, rows=())
                  if s.document.id in as_printed else s for s in found]
+        self.out.either_term = [x for x in self.out.either_term if x[0] not in as_printed]
         same = [s for s in found if s.plan == OWN and s.shown == s.cost and not s.wash and not s.rows and s.start is None]
         self.out.plain |= {s.document.id for s in same}  # nothing of the broker's was wrong
         found = [s for s in found if s not in same]

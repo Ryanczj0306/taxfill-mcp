@@ -131,7 +131,7 @@ QUESTIONS: tuple[Question, ...] = (
     Question("split_in_the_year", "yes_no", (False,)),
     Question("split_day", "date", ()),
     Question("wash_sale_in_cost", "money", (Decimal("0.00"),)),  # what box 1g of another sale has added to the broker's cost
-    Question("earlier_wash_sale", "money", (Decimal("0.00"),)),  # what a sale of last year has added to the cost, beside price and pay
+    Question("earlier_wash_sale", "money", (Decimal("0.00"),)),  # what a sale of an earlier year has added to the cost, beside price and pay
     Question("last_year_loss_in_every_share", "yes_no", (True,)),  # of a sale with that loss, where new shares came around it
     # Of the shares that came by January 30: how many of each day a loss of last year went into, all or none of a day. Asked once for a company.
     Question("taken_last_year", "lots", ([],)),

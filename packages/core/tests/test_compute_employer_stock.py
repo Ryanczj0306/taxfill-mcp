@@ -962,7 +962,7 @@ def test_a_loss_of_last_year_in_the_cost_and_none_in_the_shares_cannot_both_be()
     assert amounts(compute_return(found))["7a"] == -550
 
 
-def test_a_loss_that_holds_one_of_last_year_moves_only_into_kept_shares():
+def test_a_loss_that_holds_one_of_last_year_and_the_days_that_no_paper_has():
     """30 shares of December 16 hold 240 of last year and lose 150 on July 1. The new 30 of July 10 would take the days of the shares sold
     last year too, and no paper here has them: with those the shares can be long-term."""
     old = sold(what="30 sh Example Corp", price="1740", came="12/16/2024", gone="07/01/2025"), 1890
@@ -970,8 +970,21 @@ def test_a_loss_that_holds_one_of_last_year_moves_only_into_kept_shares():
     said = dict(d1__taxed_as_pay=1650, d1__earlier_wash_sale=240, d1__last_year_loss_in_every_share=True)
     done = compute_return(several(old, d1__replacement_shares=came(d0710=30), d1__replacement_in_ira=False, **said))
     assert noted(done)["wash_sale_keep"] == {"document_id": "d1", "amount": 150, "shares": "30", "days": 0}
-    [stop] = problems(several(old, new, d1__replacement_shares=[], **said))
-    assert (stop.code, stop.params["other"]) == ("wash_sale_chain_not_covered", "d2")
+    [stop] = problems(several(old, new, d1__replacement_shares=[], **said))  # a gain of 1,900 - 1,850
+    assert (stop.code, stop.kind, stop.params) == ("days_of_an_earlier_year_not_covered", "out_of_scope", {"document_id": "d2"})
+    new[0][2]["1d"] = "1700"  # a loss of 150, and no gain that could be long-term
+    done = compute_return(several(old, new, d1__replacement_shares=[], d2__replacement_shares=[], **said))
+    assert amounts(done)["7a"] == -150 and noted(done)["days_of_an_earlier_year_missing"] == {"document_id": "d2"}
+    # With gains of 1,000 of one term the net long-term gain within the net gain of 850 is 0 or 850, whatever the term of the 150 is.
+    # With 1,000 of each term it is 850 or 1,000.
+    short, long = [(sold(what=f"10 sh {name} Mill Inc.", price="2000", came=since, gone="09/02/2025"), 1000)
+                   for name, since in (("Another", "03/03/2025"), ("Third", "03/03/2023"))]
+    for more, gain in (([short], 850), ([long], 850), ([short, long], None)):
+        found = several(old, new, *more, d1__replacement_shares=[], d2__replacement_shares=[], **said)
+        if gain is None:
+            assert codes(found) == {"days_of_an_earlier_year_not_covered"}
+        else:
+            assert amounts(compute_return(found))["7a"] == gain
 
 
 def test_the_loss_of_last_year_in_a_cost_is_no_missing_pay():

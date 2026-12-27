@@ -54,13 +54,15 @@ class Lot(NamedTuple):
 @dataclass
 class _Part:
     """Shares of one sale that are alike: ``extra``, what a loss has added to the cost of each, and ``start``, the day their holding
-    period counts from. ``replaced`` and ``lost``: how many a wash sale is about, and the loss on each of those."""
+    period counts from. ``replaced`` and ``lost``: how many a wash sale is about, and the loss on each of those. ``longer``: they were
+    held for more days than that, those of shares sold in an earlier year, and no paper here has them."""
 
     shares: Decimal
     start: date
     extra: Decimal = _ZERO
     replaced: Decimal = _ZERO
     lost: Decimal = _ZERO
+    longer: bool = False
 
 
 def _first(lots: list[Lot], shares: Decimal) -> list[Lot]:
@@ -412,6 +414,7 @@ class WashSales:
         if any(x.sold_on is None or self.r.days(x.sold_on)[1] > sold for x in chosen):
             self.moved.add(d.id)
         kept: dict[int, tuple[Decimal, Decimal]] = {}  # days: shares, dollars
+        earlier = bool(self.r.said(d, "earlier_wash_sale") or self.all_took(d))
         for part in losing:
             part.lost = self.loss(d, by_id[d.id], part, True)
             while part.replaced < part.shares and chosen:
@@ -422,26 +425,23 @@ class WashSales:
                     chosen.pop(0)
                 part.replaced += here
                 self.used[lot.key] = self.used.get(lot.key, _ZERO) + here
-                held = sold - part.start
+                held, longer = sold - part.start, part.longer or earlier
                 if lot.sold_on is None:
-                    shares, amount = kept.get(held.days, (_ZERO, _ZERO))
-                    kept[held.days] = shares + here, amount + here * part.lost
-                elif self.r.gains and not self.give(d, lot, here, part.lost, lot.day - held, by_id, done):
+                    days = 0 if longer else held.days
+                    shares, amount = kept.get(days, (_ZERO, _ZERO))
+                    kept[days] = shares + here, amount + here * part.lost
+                elif self.r.gains and not self.give(d, lot, _Part(here, lot.day - held, part.lost, longer=longer), by_id, done):
                     return
         for days, (shares, amount) in kept.items():
-            if self.r.said(d, "earlier_wash_sale") or self.all_took(d):
-                days = 0  # the days of the shares that were sold last year count as well, and no paper here has them
             self.r.note("wash_sale_keep", document_id=d.id, amount=dollars(amount), shares=f"{shares.normalize():f}", days=days)
         totals = [x.id for x in self.r.of_company(d) if not self.r.days(x)]
         if totals and any(x.key.startswith("told") for x in lots):
             self.r.note("new_shares_in_a_total", document_id=d.id, documents=totals)
 
-    def give(self, d: FactDocument, lot: Lot, shares: Decimal, extra: Decimal, start: date, by_id: dict[str, Sale], done: set[str]) -> bool:
+    def give(self, d: FactDocument, lot: Lot, part: _Part, by_id: dict[str, Sale], done: set[str]) -> bool:
         """The loss into the cost of shares that were sold on this return too."""
         other = lot.sold_on
-        # Of a loss that already had one of last year in it, the days of the shares sold then are missing: the term can be the long one.
-        days_missing = (self.r.said(d, "earlier_wash_sale") or self.all_took(d)) and not _long(start, self.r.days(other)[1])
-        if days_missing or other.id not in by_id and other.id not in self.r.out.plain:
+        if other.id not in by_id and other.id not in self.r.out.plain:
             self.r.refuse("wash_sale_chain_not_covered", d, other=other.id)
             return False
         if other.id not in by_id:
@@ -457,8 +457,8 @@ class WashSales:
             done.discard(other.id)
         else:
             self.late.append(other)
-        rest.shares -= shares
-        parts.append(_Part(shares, start, extra))
+        rest.shares -= part.shares
+        parts.append(part)
         return True
 
     # ── what comes of it ─────────────────────────────────────────────────────
@@ -490,6 +490,8 @@ class WashSales:
                 self.r.rests("share_loss_rests_on_answer", d, counts)
         if id_ in self.parts:
             parts = [p for p in self.parts[id_] if p.shares > 0]
+            open_ = [(p.replaced - p.shares) * self.loss(d, s, p, False) for p in parts if p.longer and not _long(p.start, self.r.days(d)[1])]
+            self.r.out.either_term += [(id_, amount) for amount in open_ if abs(amount) >= CENT]
             s = replace(s, disallowed=cents(sum((p.replaced * p.lost for p in parts), _ZERO)))
             s = self.with_rows(s, parts)
             s = replace(s, cost=s.cost + cents(sum((p.shares * p.extra for p in parts), _ZERO)))

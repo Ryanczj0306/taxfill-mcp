@@ -1,0 +1,48 @@
+id: cs73_monthly_vesting_all_sold_with_a_loss_of_last_december
+scope: employer_stock_resident
+story: '12 RSU shares vest every month and are sold at once. The 12 of January 15 (at 100) took over a loss of 24 from a sale of December, and the broker prints an adjusted cost of 1,224. Those of February 14 vested at 96, those of March 14 at 90. Nothing vests after that.'
+facts:
+  tax_year: 2025
+  filing_status: single
+  people:
+  - name: Alma
+    born: '1990-03-03'
+    status: U.S. citizen
+    ssn: valid
+    blind: false
+  documents:
+  - form: W-2
+    for: Alma
+    from: Exemplar Employer
+    boxes: {'1': '100000.00', '2': '14000.00', '3': '100000.00', '4': '6200.00', '5': '100000.00', '6': '1450.00'}
+  - form: 1099-B
+    for: Alma
+    from: Sample Brokerage LLC
+    boxes: {1a: 12 sh Exemplar Robotics Inc., 1b: 01/15/2025, 1c: 01/16/2025, 1d: '1176.00', 1e: '0.00', '5': true, 2_short_term: true}
+  - form: 1099-B
+    for: Alma
+    from: Sample Brokerage LLC
+    boxes: {1a: 12 sh Exemplar Robotics Inc., 1b: 02/14/2025, 1c: 02/18/2025, 1d: '1164.00', 1e: '0.00', '5': true, 2_short_term: true}
+  - form: 1099-B
+    for: Alma
+    from: Sample Brokerage LLC
+    boxes: {1a: 12 sh Exemplar Robotics Inc., 1b: 03/14/2025, 1c: 03/17/2025, 1d: '1092.00', 1e: '0.00', '5': true, 2_short_term: true}
+  about_the_sales:
+  - {share_source: rsu, adjusted_cost: 1224, taxed_as_pay: 1200, earlier_wash_sale: 24, last_year_loss_in_every_share: true, replacement_shares: 0, split_in_the_year: false}
+  - {share_source: rsu, adjusted_cost: 1152, taxed_as_pay: 1152, replacement_shares: 0}
+  - {share_source: rsu, adjusted_cost: 1080, taxed_as_pay: 1080, replacement_shares: 0}
+  answers: {}
+expected:
+  form: '1040'
+  some_lines: {1a: 100000, 7a: -24, '9': 99976, 12e: 15750, '15': 84226, '16': 13444, '24': 13444, 25a: 14000, '34': 556}
+  variants:
+  - why: 'the last 12 bring 1,416, a gain of 300: long-term or not now decides about the tax, and the days of the shares sold in December are not known'
+    boxes: [{}, {}, {1d: '1416.00'}]
+    stop: days_of_an_earlier_year_not_covered
+working:
+- 'January: 1,176 - 1,224 = -48, into the shares of February 14 (29 days later). February: 1,164 - (1,152 + 48) = -36, into those of March 14 (24 days later). March: 1,092 - (1,080 + 36) = -24, and nothing came after it'
+- 'With the days of the shares of December the last 12 can be long-term. The whole of the year is a loss of 24 either way, and so is the tax'
+- 'Tax from the table for 84,226: 5,578.50 + 22% x (84,225 - 48,475) = 13,443.50, rounded up 13,444'
+rules_used: [R02, R31, R34]
+must_not_be:
+- line 7a = 0 (the loss of December left out)

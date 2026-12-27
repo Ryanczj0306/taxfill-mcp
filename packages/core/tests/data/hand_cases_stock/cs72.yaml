@@ -1,0 +1,33 @@
+id: cs72_a_loss_of_an_older_year_is_still_in_the_cost
+scope: employer_stock_resident
+story: '40 RSU shares vested on March 15, 2023 at 75, and the Form W-2 of 2023 has the 3,000. They took over a loss of 200 from a sale of March 1, 2023. The broker prints an adjusted cost of 3,200. Alma sells them on June 10, 2025 for 2,800.'
+facts:
+  tax_year: 2025
+  filing_status: single
+  people:
+  - name: Alma
+    born: '1990-03-03'
+    status: U.S. citizen
+    ssn: valid
+    blind: false
+  documents:
+  - form: W-2
+    for: Alma
+    from: Exemplar Employer
+    boxes: {'1': '100000.00', '2': '14000.00', '3': '100000.00', '4': '6200.00', '5': '100000.00', '6': '1450.00'}
+  - form: 1099-B
+    for: Alma
+    from: Sample Brokerage LLC
+    boxes: {1a: 40 sh Exemplar Robotics Inc., 1b: 03/15/2023, 1c: 06/10/2025, 1d: '2800.00', 1e: '0.00', '5': true, 2_long_term: true}
+  about_the_sales:
+  - {share_source: rsu, adjusted_cost: 3200, taxed_as_pay: 3000, earlier_wash_sale: 200, replacement_shares: 0}
+  answers: {}
+expected:
+  form: '1040'
+  some_lines: {1a: 100000, 7a: -400, '9': 99600, 12e: 15750, '15': 83850, '16': 13367, '24': 13367, 25a: 14000, '34': 633}
+working:
+- '2,800 - (3,000 + 200) = -400. IRC 1091(d) puts the loss into the cost of the new shares, and it stays there until they are sold, whatever year the first sale was in'
+- 'Tax from the table for 83,850: 5,578.50 + 22% x (83,875 - 48,475) = 13,366.50, rounded up 13,367'
+rules_used: [R02, R34]
+must_not_be:
+- line 7a = -200 (the loss of 2023 left out)

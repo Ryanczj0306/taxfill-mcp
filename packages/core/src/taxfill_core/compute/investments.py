@@ -191,6 +191,7 @@ def sales(w: Work) -> Sales:
         w.refuse("sales_not_covered", documents=[d.id for d in sold])
         return Sales(None, 0)
     _schedule_d(w, done, distributed)
+    _either_term(w, done)
     if given["filing_status"] != w.status:
         # "$3,000 ($1,500 if you are married and file a separate return)": Pub. 550 (2025), p. 101; IRC 1211(b)(1); 26 CFR
         # 1.1211-1(b)(7)(i), "a husband or a wife who files a separate return". The face of line 21 says "if married filing
@@ -199,6 +200,23 @@ def sales(w: Work) -> Sales:
         if printed != done.destinations["f1040.capital_gain"]:
             w.note("capital_loss_limit_while_married", amount=-printed)
     return Sales(done, 0, given)
+
+
+def _either_term(w: Work, done: ScheduleDResult) -> None:
+    """Shares that took over a loss count the days of the sold ones too (IRC 1223(3)). Where these had one of an earlier year in them,
+    the days before it are on no paper here, and the rows are short-term by the days that are known. The tax depends on the term only
+    through the net long-term gain, as far as it is a part of the whole net gain (IRC 1(h), 1222(11))."""
+    found = w.shares.either_term
+    if not found:
+        return
+    long, net = Decimal(done.lines.get("15") or 0), Decimal(done.lines.get("16") or 0)
+    lowest = long + sum(min(amount, Decimal(0)) for _, amount in found)
+    highest = long + sum(max(amount, Decimal(0)) for _, amount in found)
+    for id_ in dict.fromkeys(id_ for id_, _ in found):
+        if max(Decimal(0), min(lowest, net)) != max(Decimal(0), min(highest, net)):
+            w.refuse("days_of_an_earlier_year_not_covered", document_id=id_)
+        else:
+            w.note("days_of_an_earlier_year_missing", document_id=id_)
 
 
 def share_pay(w: Work) -> None:
