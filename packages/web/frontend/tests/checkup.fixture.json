@@ -52,11 +52,15 @@
     "document_id"
    ],
    "deposit_counted_twice": [
-    "document_id"
+    "document_id",
+    "ended"
    ],
    "deposit_ended_early_not_covered": [
     "document_id",
     "person"
+   ],
+   "deposit_interest_counted_twice": [
+    "document_id"
    ],
    "deposit_interest_needed": [
     "document_id"
@@ -485,6 +489,7 @@
    ],
    "foreign_interest_not_taxed_here": [],
    "foreign_interest_stays_low": [
+    "deposits",
     "highest",
     "interest"
    ],
@@ -948,15 +953,15 @@
     "boxes",
     "documents"
    ],
+   "other_interest_left_out": [
+    "amount",
+    "documents"
+   ],
    "person_not_counted": [
     "questions"
    ],
    "preferential_rates_not_used": [
     "expected",
-   "other_interest_left_out": [
-    "amount",
-    "documents"
-   ],
     "kinds"
    ],
    "rounding": [],
@@ -1738,6 +1743,12 @@
   },
   {
    "id": "deposit_in_balance",
+   "control": "yes_no",
+   "options": [],
+   "stored": true
+  },
+  {
+   "id": "deposit_interest_in_account",
    "control": "yes_no",
    "options": [],
    "stored": true

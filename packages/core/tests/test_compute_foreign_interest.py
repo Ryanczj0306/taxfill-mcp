@@ -269,7 +269,7 @@ def test_interest_of_zero_is_asked_about_below_the_limit_too():
     # A deposit of 60,000 yuan whose app shows no interest yet: 60,000 / 6.998 = 8,574 dollars.
     assert "foreign_interest_looks_low" in common.notes(compute_return(facts(bank("0", "60000"))))
     said = compute_return(facts(bank("0", "60000"), foreign_interest_left_out=False))
-    assert notes(said, "foreign_interest_stays_low") == [{"interest": 0, "highest": 8574}]
+    assert notes(said, "foreign_interest_stays_low") == [{"interest": 0, "highest": 8574, "deposits": False}]
     assert "foreign_interest_looks_low" not in common.notes(compute_return(facts(bank("0", "6000"))))
     # Good interest at one bank does not hide the 0 at another.
     assert "foreign_interest_looks_low" in common.notes(compute_return(facts(bank("3000", "150000"), bank("0", "60000"))))
@@ -335,6 +335,32 @@ def test_a_deposit_that_ended_into_the_account_of_the_same_bank():
     assert stop == ("deposit_money_not_entered", {"document_id": "d1", "said": "account", "foreign": "64680.00", "currency": "CNY"})
 
 
+@pytest.mark.parametrize(("ended", "interest", "asked"), [
+    (matured(), "20", False),
+    (matured(), "4700", True),   # the 4,680 of the deposit and 20 of the account
+    (matured(last="2025-01-01", first="2022-01-01"), "4700", True),         # nothing of it is left for this year
+    (matured(interest="1500", first="2024-06-18"), "1520", True),           # one year, typed as a long deposit
+    (deposit("60000", "2022-06-18", "2025-06-18", "4680", tax_withheld="156"), "3000", True),  # tax of three years came off
+    (deposit("60000", "2022-06-18", "2025-06-18", "4680", country="Hong Kong"), "4700", False),
+])
+def test_the_interest_of_a_deposit_is_in_the_list_of_the_account_too(ended, interest, asked):
+    given = facts(ended, bank(interest, "64700"), **INTO_ACCOUNT)
+    if not asked:
+        compute_return(given)
+        return
+    assert common.asked(given) == {("d2", "deposit_interest_in_account")}
+    given.answers["d2.deposit_interest_in_account"] = True
+    assert refused(given) == [("deposit_interest_counted_twice", {"document_id": "d2"})]
+    given.answers["d2.deposit_interest_in_account"] = False
+    compute_return(given)
+
+
+def test_the_note_about_little_interest_leaves_out_the_deposits():
+    # 64,700 / 6.998 = 9,245.5: the account alone, while the FBAR has 18,489.
+    done = compute_return(facts(matured(), bank("20", "64700"), **INTO_ACCOUNT, foreign_interest_left_out=False))
+    assert notes(done, "foreign_interest_stays_low") == [{"interest": 3, "highest": 9246, "deposits": True}]
+
+
 def test_the_money_can_go_into_a_shorter_deposit_with_an_entry_of_its_own():
     shorter = deposit("64680", "2025-06-18", "2026-06-18", "900")
     compute_return(facts(matured(), shorter, **INTO_ACCOUNT, **{"d2.deposit_ended_early": False}))
@@ -353,6 +379,27 @@ def test_a_deposit_that_ended_on_december_31_was_there_on_that_day(new):
     done = compute_return(facts(matured("400000", "33000", "2025-12-31", "2022-12-31"), *more, **said))
     found, = notes(done, "form_8938_due")
     assert (found["highest"], found["year_end"], found["at_least"]) == (61875, 61875, False)
+
+
+def test_a_deposit_that_ended_on_december_31_into_the_account():
+    """216,000 yuan, 30,866 dollars, are in the account on the evening of December 31. Both entries have them for that day: 61,732 and
+    over 50,000. Once they are one sum: 30,866. The FBAR takes the highest value of each."""
+    said = {"d1.deposit_ended_early": False, "d1.deposit_earlier_years": "declared"}
+    ended = matured("200000", "16000", "2025-12-31", "2022-12-31")
+    given = one_bank(facts(ended, bank("500", "216000", balance_december_31="216000"), **said))
+    assert common.asked(given) == {("d2", "deposit_in_balance")}
+    given.answers["d2.deposit_in_balance"] = True
+    assert refused(given) == [("deposit_counted_twice", {"document_id": "d2", "ended": True})]
+    given.answers["d2.deposit_in_balance"] = False
+    assert notes(compute_return(given), "form_8938_due")[0]["year_end"] == 61732
+    # Taken out of that day, and left in the highest balance: the return goes on without another word about it.
+    del given.answers["d2.deposit_in_balance"]
+    given.documents[2].boxes["balance_december_31"] = "0"
+    done = compute_return(given)
+    assert not notes(done, "form_8938_due") and notes(done, "fbar_accounts")[0]["total"] == 61732
+    # Far below or above the limit either way, nobody is asked.
+    small = one_bank(facts(matured("60000", "4680", "2025-12-31", "2022-12-31"), bank("50", "64700", balance_december_31="64700"), **said))
+    compute_return(small)
 
 
 def test_a_deposit_that_ended_on_january_1_has_nothing_left():
@@ -472,6 +519,19 @@ def test_without_the_days_there_is_no_figure():
     start = in_two_parts().residency.starting_date.isoformat()
     assert codes(in_two_parts((start, "2999"))) == {"interest_credits_differ"}
     assert codes(in_two_parts(("2024-12-31", "3000"))) == {"interest_credits_differ"}
+
+
+@pytest.mark.parametrize("first", ["2022-01-02", "2024-01-02"])
+def test_a_deposit_that_ended_before_the_first_day_as_a_resident(first):
+    """All of its interest was earned and paid as a nonresident, whatever its term: nothing is taxed (IRC 872(a)), and nothing stops."""
+    given = in_two_parts((in_two_parts().residency.starting_date.isoformat(), "3000"))
+    assert given.residency.starting_date > date(2025, 1, 2)
+    given.documents.append(FactDocument(id="c", kind=DEPOSIT, payer="First Example Bank", owner="taxpayer", boxes={
+        **CHINA, "deposit_amount": "60000", "first_day": first, "last_day": "2025-01-02", "interest_at_end": "2900"}))
+    given.answers |= {"c.deposit_money_after": "left", "b.deposit_in_balance": False}
+    done = compute_return(given)
+    assert amounts(done)["2b"] == 421  # 3,000 / 7.129 = 420.82, of the account alone
+    assert [n["counted"] for n in notes(done, "foreign_interest_in_two_parts") if n["document_id"] == "c"] == [[]]
 
 
 def test_in_a_year_of_two_parts_a_balance_can_be_from_before():

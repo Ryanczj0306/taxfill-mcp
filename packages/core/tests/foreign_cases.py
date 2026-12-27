@@ -5,7 +5,7 @@ fb01 to fb12 were worked from the official texts by someone who had not seen the
 another. ``rules.yaml`` has the rules with their sources. fb13 to fb17 are about what a person can leave out or mistype; they
 were worked from the rules R74 to R77 by the one who wrote that part, and again from the texts by another. fb18 to fb22 are from an independent check, worked before
 it looked at the calculator; fb23 began there and was worked again from Pub. 550, twice. fb24 and fb25 are about the day a deposit
-ends; they were worked from the texts before the calculator was changed for them."""
+ends; they were worked from the texts before the calculator was changed for them, and a second time by another."""
 from __future__ import annotations
 
 import copy

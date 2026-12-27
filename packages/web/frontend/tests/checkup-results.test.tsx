@@ -548,7 +548,7 @@ test("every code the engine can send becomes a sentence in both languages", () =
     income_code: "18", w2_code: "Q", year: 2025, op: "copy", places: "", limit: "40000.00",
     check: "1a", kind: "dividends", usual: 30, days: 86, needed: 90, window: 120, pay_days: 2,
     first: "2025-02-01", last: "2025-04-02", other: "d_2", shares: "10", sold: "6",
-    said: "not_sure", word: "NAV", currency: "CNY", country: "China", rate: "7.129", foreign: "4562.56", foreign_left: "1.00", average: "treasury", time: "late", at_least: true, short: true, provisional: false, since: "2025-10-01",
+    said: "not_sure", word: "NAV", currency: "CNY", country: "China", rate: "7.129", foreign: "4562.56", foreign_left: "1.00", average: "treasury", time: "late", at_least: true, short: true, ended: true, deposits: true, provisional: false, since: "2025-10-01",
     counted: [{ day: "2025-12-18", amount: "12600.00" }], not_counted: [{ day: "2025-06-18", amount: "12450.00" }], accounts: [{ document_id: "d_1", amount: 28580 }],
     ...Object.fromEntries(["dollars", "taken_off", "at_most", "total", "highest", "year_end", "limit_year_end", "limit_any_day", "interest", "listed"].map((name) => [name, 1000])),
   };
@@ -624,6 +624,10 @@ test("two deposits at one bank are told apart by their last days, and a rate say
     const gone = (said: string) => words.say("problem", { code: "deposit_money_not_entered", params: { document_id: "d_1", said, foreign: "64680.00", currency: "CNY" } });
     expect(gone("account")).not.toBe(gone("long_deposit"));
     expect(gone("account")).toContain("64,680");
+    const twice = (ended: boolean) => words.say("problem", { code: "deposit_counted_twice", params: { document_id: "d_1", ended } });
+    expect(twice(true)).not.toBe(twice(false));
+    const low = (deposits: boolean) => words.say("note", { code: "foreign_interest_stays_low", params: { interest: "5.00", highest: "31024.00", deposits } });
+    expect(low(true)).not.toBe(low(false));
     // By the last known rate it is not over: the page does not say that no report is due.
     const near = (provisional: boolean) => words.say("note", { code: "fbar_not_due", params: { total: "9918.00", provisional } });
     expect(near(true)).not.toBe(near(false));

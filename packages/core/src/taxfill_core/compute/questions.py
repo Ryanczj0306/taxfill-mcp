@@ -53,7 +53,7 @@ SHARE_ANSWERS = (
 # These and the questions about one document, whose key has its id: "<id>.student_wages_on_w2".
 # About one entry of a bank abroad (foreign_interest.py).
 ABROAD_ANSWERS = ("foreign_interest_checked", "interest_credits", "deposit_ended_early", "deposit_earlier_years", "deposit_money_after",
-                  "deposit_in_balance")
+                  "deposit_interest_in_account", "deposit_in_balance")
 ABOUT_DOCUMENTS = ABOUT_PAIRS | ABOUT_PAYSTUBS | {"student_wages_on_w2", "loan_in_own_name", *SHARE_ANSWERS, *ABROAD_ANSWERS}
 
 # No longer asked. An answer that is still in a file is passed over: the questions in its place ask for more than it said.

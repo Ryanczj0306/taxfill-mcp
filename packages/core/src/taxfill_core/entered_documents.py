@@ -682,7 +682,7 @@ def _asked_again(ws: Workspace, kind: str, interview: dict[str, Any] | None, rem
         return interview
     now = interview if interview is not None else ws.load_interview() or {}
     missing = (now.get("return_answers") or {}).get("taxpayer.foreign_accounts_all_entered") is removed
-    changed = _without(now, lambda key: key in _OF_ALL_ABROAD or key.endswith(".deposit_in_balance") or (  # of another deposit
+    changed = _without(now, lambda key: key in _OF_ALL_ABROAD or key.endswith((".deposit_in_balance", ".deposit_interest_in_account")) or (  # of another deposit
         missing and key == "taxpayer.foreign_accounts_all_entered"))
     return changed if changed is not None else interview
 

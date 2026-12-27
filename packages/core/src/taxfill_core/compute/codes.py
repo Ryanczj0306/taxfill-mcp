@@ -42,7 +42,7 @@ PROBLEM_CODES = frozenset({
     "wash_sale_chain_not_covered",
     "year_not_covered", "year_not_over",
     "deposit_before_residency_not_covered", "deposit_ended_early_not_covered", "deposit_of_another_year", "deposit_parts_not_declared",
-    "deposit_counted_twice", "deposit_interest_needed", "deposit_money_not_entered", "long_deposit_not_entered", "year_end_balance_needed",
+    "deposit_counted_twice", "deposit_interest_counted_twice", "deposit_interest_needed", "deposit_money_not_entered", "long_deposit_not_entered", "year_end_balance_needed",
     "foreign_entry_names_a_fund", "foreign_interest_not_entered", "interest_credits_differ", "recurring_deposit_not_covered",
 })
 
@@ -135,6 +135,7 @@ REFUSED_FOR = {
     "deposit_ended_early_not_covered": "deposit_ended_early",
     "deposit_parts_not_declared": "deposit_earlier_years",
     "deposit_counted_twice": "deposit_in_balance",
+    "deposit_interest_counted_twice": "deposit_interest_in_account",
     "deposit_money_not_entered": "deposit_money_after",
     "long_deposit_not_entered": "taxpayer.foreign_account_products",
     "recurring_deposit_not_covered": "taxpayer.foreign_account_products",
