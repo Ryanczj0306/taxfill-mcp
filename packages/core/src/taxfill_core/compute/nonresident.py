@@ -531,7 +531,7 @@ def _shares(facts: ReturnFacts, check: Check | None = None) -> employer_stock.Sh
     go up, so without a gain by the broker's cost there is none, unless a loss that a wash sale takes away has hidden one."""
     sales = _of(facts, "1099-B")
     gains = [calc.irs_round(money(d, "1d") or 0) - calc.irs_round(money(d, "1e") or 0) for d in sales]
-    own_plan = facts.answers.get("taxpayer.sold_employer_stock") or employer_stock.paper_names_a_plan(facts)
+    own_plan = facts.answers.get("taxpayer.sold_employer_stock") or employer_stock.paper_names_a_plan(facts.documents)
     return employer_stock.work(check or Check(facts), sales, gains=_long_presence(facts) and (
         sum(gains) > 0 or bool(own_plan) and max(gains, default=0) > 0))
 

@@ -202,9 +202,9 @@ def _of_owner(facts: ReturnFacts, d: FactDocument, kind: str) -> list[FactDocume
     return [x for x in facts.documents if x.kind == kind and ("joint" in (d.owner, x.owner) or x.owner == d.owner)]
 
 
-def paper_names_a_plan(facts: ReturnFacts) -> bool:
+def paper_names_a_plan(documents: Iterable[FactDocument]) -> bool:
     """Form 3921 or 3922, code V in box 12, or a label of box 14 says that the person has shares from an employer."""
-    return any(d.kind in PAPERS or _pay_in_shares(d) for d in facts.documents)
+    return any(d.kind in PAPERS or _pay_in_shares(d) for d in documents)
 
 
 def _pay_in_shares(d: FactDocument) -> bool:
@@ -1117,7 +1117,7 @@ def work(check: Check, sold: Iterable[FactDocument], *, gains: bool = True) -> S
     kept_options(check, sold)
     if not sold:
         return Shares()
-    if paper_names_a_plan(facts):
+    if paper_names_a_plan(facts.documents):
         yes = True
     else:
         yes = told if not gains else check.need("sold_employer_stock")

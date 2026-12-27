@@ -13,7 +13,7 @@ from typing import Any, Literal
 from pydantic import BaseModel, ConfigDict, Field
 
 from taxfill_core import calc
-from taxfill_core.compute import joint_choice, residence
+from taxfill_core.compute import employer_stock, joint_choice, residence
 from taxfill_core.compute.engine import compute_return, money
 from taxfill_core.compute.facts import HOUSEHOLD, JOINT, entered, facts_of
 from taxfill_core.compute.lines import printed
@@ -234,7 +234,9 @@ def _divided(files: _Files) -> list[Problem]:
            if (value := said.get(f"{ME}.{question}")) and (not isinstance(value, dict) or any(Decimal(str(v)) for v in value.values()))
            and (isinstance(value, (list, dict)) or Decimal(str(value)))]
     # Half of the boxes of a sale in both names, beside the cost and the shares of the whole one, would be a loss that nobody had.
-    if any(said.get(f"{d.id}.{question}") for d in files.documents if d.owner == "joint" for question in _OF_THE_SHARES):
+    # The answers about the shares stay when the person says later that none came from an employer.
+    from_employer = said.get(f"{ME}.sold_employer_stock") is not False or employer_stock.paper_names_a_plan(files.documents)
+    if from_employer and any(said.get(f"{d.id}.{question}") for d in files.documents if d.owner == "joint" for question in _OF_THE_SHARES):
         out.append("sold_employer_stock")
     return [Problem(code="cannot_be_divided", kind="out_of_scope", params={"question": question, "person": ME}) for question in out]
 

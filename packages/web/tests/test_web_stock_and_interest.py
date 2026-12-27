@@ -39,6 +39,19 @@ def test_a_couple_with_both(sale, tmp_path):
             ("cannot_be_divided", {"question": "sold_employer_stock", "person": "taxpayer"})]
 
 
+def test_answers_about_shares_that_did_not_come_from_an_employer_after_all(tmp_path):
+    """The person changes the first answer. The others stay on file, and do not keep the sale from being divided."""
+    story = a_couple(tmp_path / "ws", ABROAD, of=Forms)
+    story.document({**SALE, "1e": "4200"}, "1099-B", payer="Example Broker", owner="joint")
+    said = {**ORDINARY, **OF_THE_COUPLE}
+    story.settle(**{**said, **SAID, "foreign_accounts": False}, joint_choice=None, filing_status=None)
+    apart = lambda: [p["code"] for w in story.get("joint-choice")["ways"] if w["way"] == "without_choice" for p in w["problems"]]  # noqa: E731
+    assert "cannot_be_divided" in apart()
+    assert story.answer("sold_employer_stock", False).status_code == 200
+    story.settle(**said, joint_choice=None, filing_status=None)
+    assert "cannot_be_divided" not in apart()
+
+
 # Sent with the cost of the Form 1099-B and without the interest: 100,000 + 3,600 - 15,750 = 87,850, and
 # 5,578.50 + 22% x (87,875 - 48,475) = 14,246.50, rounded up. 14,247 - 14,000 = 247.
 LINES = {**dict.fromkeys(("1a", "1z"), "100,000"), "7a": "3,600", **dict.fromkeys(("9", "11a", "11b"), "103,600"),
