@@ -765,6 +765,9 @@ person checks, signs and files.
     payer, not by its place in the list.
   - Two losses in a row that are both in the broker's cost bring no note any more.
   - A sale of such shares in both names is not halved when a couple compares two separate returns. The app says that it cannot be divided.
+  - A separate return that was sent with half of the interest of a joint account abroad is told that half can be right.
+  - Where a sent return was on the wrong form, 1040-NR or 1040, Part II also names the cost of the shares and wash sales.
+  - A sale in a year of two residencies still gets no figure, and the app now names that as the reason.
 - **The web app as a Mac app.** `desktop/build.py` puts `taxfill web`, a Python of its own and a small window into `TaxFill.app` and
   a disk image, for Apple silicon and macOS 13.3 or later. The app is signed ad hoc and not notarized, and no built copy is part of
   a release. The build flow for Windows is not verified: nobody has run it. A one-page guide in Chinese and English says how to
