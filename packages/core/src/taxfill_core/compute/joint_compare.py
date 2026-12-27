@@ -356,8 +356,8 @@ def _way_taken(joint: JointChoice, answers: Mapping[str, Any]) -> JointOption:
 def compare_choice(ws: Workspace, *, today: date | None = None, sent: joint_choice.Sent | None = None) -> ChoiceComparison | None:
     """The joint return by the choice and the returns without it. Under a choice of an earlier year, also two returns under it, and
     "without_choice" is what it would be if the choice were revoked for the year, as long as it still can be. Nor is it there once a
-    joint return that was sent with the statement can no longer be changed into separate ones. None: no such choice is open or in force, or a
-    document cannot be read. ``sent``: about a return that was sent already."""
+    joint return that was sent with the statement can no longer be changed into separate ones. None: no such choice is open or in force,
+    the time for a joint return after a separate one is over, or a document cannot be read. ``sent``: about a return that was sent already."""
     today, year = today or date.today(), ws.year
     with ws.locked():
         profile, interview = ws.load_profile() or {}, ws.load_interview() or {}
@@ -368,7 +368,7 @@ def compare_choice(ws: Workspace, *, today: date | None = None, sent: joint_choi
     model, answers = Profile.model_validate(profile), interview.get("return_answers") or {}
     own, open_, _ = residence.settle(model, interview, year, counted_to(year, today))
     joint = joint_choice.settle(model, interview, year, counted_to(year, today), own, open_, answers, sent)
-    if joint is None or joint.state not in ("open", "in_force"):
+    if joint is None or joint.state not in ("open", "in_force") or joint_choice.TOO_LATE in joint.reasons:
         return None
     if joint.state == "open" and sent is not None and sent.statement_open:
         return ChoiceComparison(joint=joint, ways=[])  # they may have made the choice: that is said first

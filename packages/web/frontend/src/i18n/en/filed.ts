@@ -156,6 +156,8 @@ export const filed = {
     "Your return uses this. Without your answer, TaxFill cannot compare the return with it.",
   "questions.note.joint_return_not_open":
     "“Married filing jointly” is not on this list, because the choice that it takes is not open to you, or one of you did not choose it.",
+  "questions.note.joint_return_too_late":
+    "“Married filing jointly” is not on this list. You already sent a separate return for this year, and the three years in which a joint return could take its place are over.",
   "questions.note.joint_return_needs_choice":
     "At least one of you was not a tax resident for all of the year. A joint return then takes a choice that both of you make. If you pick “Married filing jointly”, both are asked for it.",
   "questions.note.head_of_household_not_open":

@@ -897,6 +897,48 @@ def test_the_last_day_for_a_joint_return_is_there_before_its_figures(tmp_path):
         assert {d.code: d.date for d in days if d.code.startswith("refund_claim")} == expected
 
 
+@pytest.mark.parametrize("today, late", [(date(2029, 4, 15), False), (date(2029, 4, 16), True)])
+def test_no_joint_return_is_offered_once_its_time_is_over(today, late, tmp_path):
+    # IRC 6013(b)(2)(A): three years from April 15, 2026, without any extension.
+    ws, given, filed, history = apart(tmp_path, "2026-10-10", today=today, extended=True)
+    asked = {q.id for q in return_questions(ws, today=today, sent=True).questions}
+    assert (compare_choice(ws, today=today, sent=return_sent(ws)) is None) == late
+    assert ("married_filing_jointly" in given.open_statuses) != late
+    assert ("joint_choice" in asked) != late
+    assert (given.facts.filing_status, given.facts.by_choice is None) == (("married_filing_separately", True) if late else (
+        "married_filing_jointly", False))
+    if late:
+        assert (given.joint.state, given.joint.reasons) == ("not_open", ["too_late_after_separate"])
+        assert [n.params for n in given.facts.notes if n.code == "joint_return_not_open"] == [{"reasons": ["too_late_after_separate"]}]
+        assert checkup(filed, given, history, today=today).form_check.expected_status == "married_filing_separately"
+
+
+@pytest.mark.parametrize("couple, before, state", [((RR, RR), None, "not_needed"), ((RR, NN), "g_in_force", "in_force"),
+                                                   ((RR, NN), None, "not_open")])
+def test_the_time_ends_for_every_couple(couple, before, state, tmp_path):
+    ws = worked(tmp_path, *couple, before=before)[1]
+    for sent, today, open_ in ((joint_choice.Sent("1040", joint=False), date(2029, 4, 15), True),
+                               (joint_choice.Sent("1040", joint=False), date(2029, 4, 16), False),
+                               (joint_choice.Sent("1040", joint=True, statement=True), date(2029, 4, 16), True), (None, date(2029, 4, 16), True)):
+        found = facts_from_workspace(ws, today=today, sent=sent)
+        assert ("married_filing_jointly" in found.statuses) == open_, (sent, today)
+        if not open_:
+            assert (found.statuses, found.joint.state) == (["married_filing_separately"], state)
+            assert found.joint.reasons == ["too_late_after_separate"]
+            assert not {"joint_choice", "earlier_joint_choice", "filing_status"} & {p.params.get("question") for p in found.problems}
+            assert compare_choice(ws, today=today, sent=sent) is None
+
+
+def test_the_list_of_statuses_says_that_the_time_is_over(tmp_path):
+    ws, *_ = apart(tmp_path, "2026-04-10", today=date(2029, 4, 16))
+    profile = ws.load_profile()
+    profile["household"]["filing_status"] = _a("married_filing_separately")
+    ws.save_answers(profile=profile, interview=ws.load_interview(), expected_revision=None)
+    for today, note in ((date(2029, 4, 15), "joint_return_needs_choice"), (date(2029, 4, 16), "joint_return_too_late")):
+        [asked] = [q for q in return_questions(ws, today=today, sent=True).questions if q.id == "filing_status"]
+        assert (asked.note, "married_filing_jointly" in asked.options) == (note, note == "joint_return_needs_choice")
+
+
 def test_the_joint_figure_says_that_an_earlier_choice_can_stand_in_the_way(tmp_path):
     for i, said in enumerate(("none", None)):
         ws = pair(tmp_path / str(i), RR, NN, before=said)

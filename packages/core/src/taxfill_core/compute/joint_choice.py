@@ -27,8 +27,8 @@ from taxfill_core.compute.models import ByChoice, JointChoice, JointOption, Note
 from taxfill_core.compute.questions import Question
 from taxfill_core.schemas.profile import Profile
 
-__all__ = ["ANSWERS", "CHOOSE", "EARLIER", "OWED_BEFORE", "QUESTIONS", "REASONS", "TOGETHER", "TOGETHER_BEFORE", "Sent", "ask", "both_choose",
-           "foreign_pay", "notes", "possible", "settle", "taken", "terms", "turned_down", "with_choice", "without"]
+__all__ = ["ANSWERS", "CHOOSE", "EARLIER", "OWED_BEFORE", "QUESTIONS", "REASONS", "TOO_LATE", "TOGETHER", "TOGETHER_BEFORE", "Sent", "ask", "both_choose",
+           "foreign_pay", "joint_until", "notes", "possible", "settle", "taken", "terms", "turned_down", "with_choice", "without"]
 
 PEOPLE: tuple[Person, ...] = get_args(Person)
 CHOOSE, EARLIER = "joint_choice", "earlier_joint_choice"
@@ -61,8 +61,17 @@ ANSWERS = frozenset({"treaty_residence_abroad", FOREIGN_PAY, PAY_TAXED, OTHER_FO
 # "spouse_died": not worked here, which does not say that the couple had none. The last two are about a return that was sent. Whoever
 # did not make the First-Year Choice as 26 CFR 301.7701(b)-4(c)(3)(v) says "must file his or her income tax return for the current
 # year as a nonresident alien", but for "clear and convincing evidence" of steps taken in time ((c)(3)(vi)).
-REASONS = frozenset({"nobody_a_resident", "spouse_died", "choice_ended", "choice_used", "choice_rests", "first_year_choice_closed",
+# TOO_LATE is about every couple, also one that needs no choice.
+TOO_LATE = "too_late_after_separate"
+REASONS = frozenset({TOO_LATE, "nobody_a_resident", "spouse_died", "choice_ended", "choice_used", "choice_rests", "first_year_choice_closed",
                      "first_year_choice_not_made", "sent_before_the_day"})
+
+
+def joint_until(year: int) -> date:
+    """The last day for a joint return after a separate one: not "after the expiration of 3 years from the last date prescribed by
+    law for filing the return for such taxable year (determined without regard to any extension of time granted to either
+    spouse)", IRC 6013(b)(2)(A). April 15 also for whom June 15 was named, and not moved from a weekend: the earlier day is safe."""
+    return date(year + 4, 4, 15)
 
 
 class Sent(NamedTuple):
@@ -83,6 +92,10 @@ class Sent(NamedTuple):
     def statement_open(self) -> bool:
         """A joint return, and nobody has said whether both signed the statement of the choice."""
         return bool(self.joint) and self.statement is None
+
+    def too_late(self, year: int, today: date) -> bool:
+        """The time for a joint return in place of this separate one is over. Of one spouse is enough: IRC 6013(b)(1)."""
+        return self.joint is False and today > joint_until(year)
 
     def last_days(self, year: int) -> tuple[date, date | None]:
         """The day the return was due, and the one with more time, with Form 4868 or for a stay abroad. None: there was no more."""
@@ -161,10 +174,11 @@ def settle(
     def found(state: str, **more: Any) -> JointChoice:
         return JointChoice(state=state, sides=sides, **more)
 
+    late = [TOO_LATE] if sent is not None and sent.too_late(year, today) else []
     if any(s.residency is None for s in sides) or open_:
         return found("not_settled", problems=open_)
     if all(s.january_1 == s.december_31 == "resident" for s in sides):
-        return found("not_needed")
+        return found("not_needed", reasons=late)
     for one, other in (sides, reversed(sides)):
         one.family_alone = _family_alone(one.residency, other.residency, year)
     died = residence.death_year(profile)
@@ -180,7 +194,9 @@ def settle(
             return found("not_open", reasons=["spouse_died"])
         # Who becomes a resident in a year that (g) covers needs no (h): 26 CFR 1.6013-7(b).
         names = [s.person for s in sides if s.december_31 == "nonresident"] or [s.person for s in sides if s.january_1 == "nonresident"]
-        return found("in_force", options=[JointOption(section="g", names=names)])
+        return found("in_force", options=[JointOption(section="g", names=names)], reasons=late)
+    if late:
+        return found("not_open", reasons=late)
     options, reasons = _options(sides), []
     if not options:
         reasons.append("nobody_a_resident")
@@ -219,6 +235,8 @@ def settle(
 
 def terms(joint: JointChoice) -> residence.JointReturn:
     """On what terms a joint return is open, in the words of residence.joint_return. A death closes nothing by itself."""
+    if TOO_LATE in joint.reasons:
+        return "not_open"
     if joint.state == "open" or "spouse_died" in joint.reasons:
         return "needs_choice"
     return "not_open" if joint.state == "not_open" else "open"

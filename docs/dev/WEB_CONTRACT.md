@@ -1021,6 +1021,9 @@ WithTheExtension: tax, paid, to_pay
   First-Year Choice stays open until the last day with Form 4868, and after it unless nobody sent a return for the spouse
   (`history.spouse_filed` false). Who fails the rules of the First-Year Choice files as a nonresident, but for
   clear and convincing evidence of steps taken in time (26 CFR 301.7701(b)-4(c)(3)(v), (vi)). That is said, and nothing is worked.
+  `too_late_after_separate`: a separate return was sent, and April 15 plus three years is over (IRC 6013(b)(2)(A)). It is the only
+  reason then, and it also comes with `in_force` and `not_needed`: from the next day on no joint return is offered or compared,
+  to any couple.
 - **`Side.family_alone`**: the days of a family are left out only while the visa is "derived from and dependent on" that of an exempt
   individual (26 CFR 301.7701(b)-3(b)(8)). What holds for other days is not said there, so the day test stays as it is and the page
   names the doubt.
@@ -1643,7 +1646,7 @@ would read is a link, and 409 `answers_damaged` when the answers or `meta.json` 
   Amounts about a document that was deleted are dropped with it.
 - `ReturnQuestion`: `{id, person, control: "yes_no" | "money" | "number" | "choice" | "items" | "amounts" | "date" | "words" | "country", options, state: "open" |
   "unknown" | "answered", value, needed, optional, documents, year?, treaty?: {country, citations}, problem?:
-  "facts_contradict" | "answer_not_readable", note?: "joint_return_needs_choice" | "joint_return_not_open" |
+  "facts_contradict" | "answer_not_readable", note?: "joint_return_needs_choice" | "joint_return_not_open" | "joint_return_too_late" |
   "head_of_household_not_open" | "used_on_return" | "for_the_comparison", variant?: "until_death" | "joint" | "own_child" | "other_child" |
   "elsewhere" | "relative" | "own_child_unlisted" | "other_child_unlisted" | "joint_choice" |
   "only_taxpayer" | "only_spouse" | "with_form_w7" | "with_amount",

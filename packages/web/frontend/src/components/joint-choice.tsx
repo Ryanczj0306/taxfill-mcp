@@ -53,6 +53,9 @@ function Told({ joint, year }: { joint: JointChoice; year: number }) {
     return (
       <div className="max-w-[42rem] space-y-3">
         <p>{t("joint.in_force", params)}</p>
+        {joint.reasons.map((why) => (
+          <p key={why}>{t(`joint.reason.${why}` as "joint.reason.choice_used", params)}</p>
+        ))}
         <Meaning items={[t("joint.means.income"), t("joint.means.treaty"), t("joint.in_force.ends"), t("joint.means.payroll")]} />
       </div>
     );

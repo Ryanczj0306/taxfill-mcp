@@ -97,7 +97,7 @@ class ReturnQuestion(_Model):
                                                       "offers, or something that changes no tax.")
     problem: Literal["facts_contradict", "answer_not_readable"] | None = Field(
         default=None, description="Why an answer that is there has to be looked at again.")
-    note: Literal["joint_return_needs_choice", "joint_return_not_open", "head_of_household_not_open", "used_on_return",
+    note: Literal["joint_return_needs_choice", "joint_return_not_open", "joint_return_too_late", "head_of_household_not_open", "used_on_return",
                   "for_the_comparison"] | None = Field(
         default=None, description="The first two: what the couple's residency means for the options of the filing status. The "
                                   "third: it was the status, and the answers about the home no longer fit. used_on_return: the "
@@ -248,6 +248,8 @@ class _Asked:
         self.joint: Any = {"needs_choice": "joint_return_needs_choice", "not_open": "joint_return_not_open"}.get(joint or "")
         if self.given.joint is not None and "spouse_died" in self.given.joint.reasons:
             self.joint = None  # nobody is asked for the choice: a joint return is refused then
+        if filed is not None and filed.too_late(self.year, today):
+            self.joint = "joint_return_too_late"
         household = self.profile.household
         status = household.filing_status if household is not None else None
         if self.statuses and "head_of_household" not in self.statuses and status is not None and status.value == "head_of_household" and (
@@ -391,6 +393,8 @@ class _Asked:
             offered.add(f"taxpayer.{CHOICE}")
         # Form 1040-NR cannot make the choice, so there is nothing to ask, and an older answer has no effect.
         closed = {f"taxpayer.{CHOICE}"} if self.given.choice_sent == "closed" else set()
+        if self.given.joint is not None and joint_choice.TOO_LATE in self.given.joint.reasons:
+            closed |= {f"{p}.{CHOOSE}" for p in PEOPLE}
         # The spouse's visa rows settle it: an answer from before they were there has no effect either.
         if residence.spouse_residency(self.profile, {**self.interview, "return_answers": {}}, self.year) is not None:
             closed.add("spouse.resident_all_year")

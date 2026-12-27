@@ -2778,10 +2778,7 @@ class _Calendar:
 
     @property
     def joint_until(self) -> date:
-        """The last day for a joint return after a separate one: not "after the expiration of 3 years from the last date prescribed by
-        law for filing the return for such taxable year (determined without regard to any extension of time granted to either
-        spouse)", IRC 6013(b)(2)(A). April 15 also for whom June 15 was named, and not moved from a weekend: the earlier day is safe."""
-        return _after(date(self.year + 1, 4, 15), 3)
+        return joint_choice.joint_until(self.year)
 
     # ── a claim, in one reading ──
     def claim(self, r: _Reading) -> date:

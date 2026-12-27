@@ -136,7 +136,7 @@ class JointChoice(_Model):
     state: Literal["not_needed", "open", "in_force", "not_open", "not_settled"]
     sides: list[Side] = Field(default_factory=list, description="The taxpayer and the spouse.")
     options: list[JointOption] = Field(default_factory=list, description="With open; with in_force the one that goes on.")
-    reasons: list[str] = Field(default_factory=list, description="With not_open: joint_choice.REASONS.")
+    reasons: list[str] = Field(default_factory=list, description="With not_open: joint_choice.REASONS. TOO_LATE also with not_needed and in_force.")
     problems: list[Problem] = Field(default_factory=list, description="With not_settled: the questions, and what cannot be judged.")
 
 

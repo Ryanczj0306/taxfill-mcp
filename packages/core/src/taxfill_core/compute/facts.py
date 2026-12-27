@@ -143,6 +143,9 @@ def facts_of(
         joint = "chosen"  # also while something else about the choice is still asked
     elif couple is not None and (couple.state == "not_open" or couple.state == "open" and joint_choice.turned_down(answers)):
         joint = "not_open" if couple.state == "open" else joint_choice.terms(couple)
+    late = sent is not None and sent.too_late(year, today)
+    if late:
+        joint = "not_open"
     # The choice of an earlier joint return makes the spouse a resident on every later return, also on one of the filer's own:
     # Instructions for Form 1040 (2025), p. 13; Pub. 501 (2025), p. 9: "You are considered married if you choose to treat your
     # spouse as a resident alien".
@@ -154,7 +157,8 @@ def facts_of(
     # What they are asked about the choice settles the status too.
     problems += [p for p in more if not (asked and p.params.get("question") == "filing_status")]
     if status is not None and status != JOINT and _of_household(profile, "filing_status") == JOINT:
-        notes.append(Note(code="joint_return_not_open", params={"reasons": couple.reasons if couple is not None else []}))
+        notes.append(Note(code="joint_return_not_open", params={
+            "reasons": [joint_choice.TOO_LATE] if late else couple.reasons if couple is not None else []}))
     documents = whole_accounts(documents, status)
     dependents = _dependents(profile, interview, problems)
     if status is not None and printed("f1040", "credits_held_back", year):  # the forms from 2026 on

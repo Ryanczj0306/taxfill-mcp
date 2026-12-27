@@ -209,7 +209,8 @@ def test_the_searches_above_still_find_something():
     assert found["read"]["page_missing"] == ["form", "page"]
     assert {"net_payments_kept", "further_refund"} <= set(codes()["settlement"])
     assert codes()["question_notes"] == [
-        "for_the_comparison", "head_of_household_not_open", "joint_return_needs_choice", "joint_return_not_open", "used_on_return"]
+        "for_the_comparison", "head_of_household_not_open", "joint_return_needs_choice", "joint_return_not_open", "joint_return_too_late",
+        "used_on_return"]
     assert {"earned_income_credit", "student_loan_interest"} <= set(codes()["about"])
 
 

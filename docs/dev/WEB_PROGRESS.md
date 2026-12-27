@@ -126,8 +126,7 @@ is invented. A phase starts only after the gate of the phase before it has passe
 - **Tests at that point:** 22,297 offline, 0 failed, 31 skipped; 706 Vitest; 212 Playwright in Chromium and WebKit; both golden
   checks identical. The network tests were not run.
 - **Open from the joint choice:** a death in the year, foreign tax on pay (Forms 1116, 2555) and a treaty residence abroad are
-  refused. After April 15, 2029 the page still offers the joint return to a couple with a separate return of 2025, though the
-  dates say that it is over. The First-Year Choice of 2026 is not worked out. A notice of deficiency is not asked about.
+  refused. The First-Year Choice of 2026 is not worked out. A notice of deficiency is not asked about.
 - **One browser test failed once on GitHub, not explained:** WebKit, "FAMILY: a draft with places left open", waiting for "Saved on
   this computer". 176 runs here did not repeat it, the rerun passed. CI now prints what the page showed.
 - **2026-12-27, shares from an employer and interest from banks abroad passed.** Rules and cases were written from the official
