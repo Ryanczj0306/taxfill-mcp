@@ -18,6 +18,7 @@ from taxfill_core.compute.engine import compute_return, money
 from taxfill_core.compute.facts import HOUSEHOLD, JOINT, entered, facts_of
 from taxfill_core.compute.lines import printed
 from taxfill_core.compute.models import ComputedReturn, FactDocument, FactsResult, JointChoice, JointOption, Note, Person, Problem
+from taxfill_core.compute.questions import QUESTIONS, SHARE_ANSWERS
 from taxfill_core.compute.shared import NO_FIGURES
 from taxfill_core.entered_documents import EnteredDocumentError
 from taxfill_core.foreign_papers import INTEREST
@@ -41,6 +42,7 @@ _OF_BOTH = frozenset({"community_property_state", "interest_adjustments", "divid
                       joint_choice.TOGETHER, joint_choice.TOGETHER_BEFORE, joint_choice.OWED_BEFORE})
 # Asked once for the couple in dollars or as a list, and nobody has said whose they are.
 _TO_DIVIDE = ("other_items", "itemized_amounts", "estimated_tax_paid", "overpayment_applied")
+_OF_THE_SHARES = tuple(q.id for q in QUESTIONS if q.id in SHARE_ANSWERS and q.control in ("money", "number", "lots"))
 _WORDS = {"itemizable_items": "itemized_amounts", "estimated_payments": "estimated_tax_paid",
           "prior_year_overpayment_applied": "overpayment_applied", "extension": "extension_paid"}
 
@@ -228,9 +230,13 @@ def _own_return(files: _Files, year: int, today: date, status: str, documents: l
 def _divided(files: _Files) -> list[Problem]:
     """What both told together and what their own returns would each need a part of."""
     said = files.interview.get("return_answers") or {}
-    return [Problem(code="cannot_be_divided", kind="out_of_scope", params={"question": question, "person": ME}) for question in _TO_DIVIDE
-            if (value := said.get(f"{ME}.{question}")) and (not isinstance(value, dict) or any(Decimal(str(v)) for v in value.values()))
-            and (isinstance(value, (list, dict)) or Decimal(str(value)))]
+    out = [question for question in _TO_DIVIDE
+           if (value := said.get(f"{ME}.{question}")) and (not isinstance(value, dict) or any(Decimal(str(v)) for v in value.values()))
+           and (isinstance(value, (list, dict)) or Decimal(str(value)))]
+    # Half of the boxes of a sale in both names, beside the cost and the shares of the whole one, would be a loss that nobody had.
+    if any(said.get(f"{d.id}.{question}") for d in files.documents if d.owner == "joint" for question in _OF_THE_SHARES):
+        out.append("sold_employer_stock")
+    return [Problem(code="cannot_be_divided", kind="out_of_scope", params={"question": question, "person": ME}) for question in out]
 
 
 def _has_income(documents: list[FactDocument], status: str) -> bool:
