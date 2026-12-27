@@ -1,0 +1,2049 @@
+id: rules_foreign_bank_interest
+scope: foreign_bank_interest
+tax_years: [2025, 2026]
+about: >-
+  Interest from banks outside the United States on the federal return of 2025 (Form 1040, and Form 1040-NR where nothing is entered), the amended return of 2025 and the estimate
+  for 2026. Worked by hand from official texts only, before and without looking at the program's calculator. Quotes are word for word; " ... " marks words left out; curved
+  quotation marks are written straight. "Abroad" = outside the United States. "Resident" and "nonresident" are meant in the sense of the tax law, not of the visa. "FBAR" =
+  FinCEN Form 114. Texts named BACKGROUND are from China or India: they help to understand the papers and are never a rule of the program.
+texts:
+  i1040_2025: {title: 'Instructions for Form 1040 (2025), with Tax Table (pp. 68-79)', copy: i1040gi--2025}
+  f1040_2025: {title: Form 1040 (2025), copy: f1040--2025}
+  f1040sb_2025: {title: Schedule B (Form 1040) (2025), copy: f1040sb--2025}
+  i1040sb_2025: {title: 'Instructions for Schedule B (Form 1040) (2025), Apr 23, 2025', copy: i1040sb--2025}
+  i1040s8_2025: {title: Instructions for Schedule 8812 (2025), copy: i1040s8--2025}
+  i1040nr_2025: {title: Instructions for Form 1040-NR (2025), copy: i1040nr--2025}
+  p519_2025: {title: Publication 519 (2025), copy: p519--2025}
+  p525_2025: {title: Publication 525 (2025), copy: p525--2025}
+  p550_2025: {title: Publication 550 (2025), copy: p550--2025}
+  p596_2025: {title: Publication 596 (2025), copy: p596--2025}
+  p514_2025: {title: Publication 514 (2025), copy: p514--2025}
+  i1116_2025: {title: 'Instructions for Form 1116 (2025), Dec 23, 2025', copy: i1116--2025}
+  i8938_2021: {title: 'Instructions for Form 8938 (Rev. November 2021), the edition for tax year 2025', copy: i8938--2021}
+  i8621_2025: {title: Instructions for Form 8621 (Rev. December 2025), copy: i8621--2025}
+  i3520_2025: {title: Instructions for Form 3520 (2025), copy: i3520--2025}
+  i8960_2025: {title: Instructions for Form 8960 (2025), copy: i8960--2025}
+  i8615_2025: {title: Instructions for Form 8615 (2025), copy: i8615--2025}
+  i8962_2025: {title: Instructions for Form 8962 (2025), copy: i8962--2025}
+  f1040x: {title: Form 1040-X (Rev. December 2025), copy: f1040x}
+  i1040x: {title: 'Instructions for Form 1040-X (Rev. December 2025), Feb 27, 2026', copy: i1040x}
+  fincen_items: {title: 'FinCEN, FBAR Line Item Filing Instructions, version 1.4, January 2017 (still the newest text)', copy: fincen_lineitem, url: 'https://www.fincen.gov/system/files/shared/FBAR%20Line%20Item%20Filing%20Instructions.pdf'}
+  fincen_due: {title: 'FinCEN notice of March 6, 2019 on the due date of the FBAR', copy: fincen_due2019, url: 'https://www.fincen.gov/system/files/shared/FBAR_Due_Date_20190306.pdf'}
+  fincen_late: {title: 'fincen.gov, "Filing Late" (web page, read December 24, 2026)', copy: w_fincen_filing-late, url: 'https://www.fincen.gov/filing-late'}
+  fincen_child: {title: 'fincen.gov, "Filing for Child" (web page, read December 26, 2026)', copy: w_fincen_filing-child, url: 'https://www.fincen.gov/filing-child'}
+  fr_2011: {title: 'Federal Register of February 24, 2011, 76 FR 10234, preamble of the FBAR rule', copy: fr_fbar2011, printed_page_is_pdf_page_minus: -10233, url: 'https://www.govinfo.gov/content/pkg/FR-2011-02-24/pdf/2011-4048.pdf'}
+  p5569: {title: 'Publication 5569, FBAR Reference Guide', copy: p5569, printed_page_is_pdf_page_minus: 2}
+  irs_fbar: {title: 'irs.gov, "Report of Foreign Bank and Financial Accounts (FBAR)" (web page, reviewed July 30, 2026)', copy: w_fbar, url: 'https://www.irs.gov/businesses/small-businesses-self-employed/report-of-foreign-bank-and-financial-accounts-fbar'}
+  irs_yearly: {title: 'irs.gov, "Yearly average currency exchange rates" (web page, reviewed December 15, 2026)', copy: w_yavg, url: 'https://www.irs.gov/individuals/international-taxpayers/yearly-average-currency-exchange-rates'}
+  irs_fx: {title: 'irs.gov, "Foreign currency and currency exchange rates" (web page, reviewed May 22, 2026)', copy: w_fxpage, url: 'https://www.irs.gov/individuals/international-taxpayers/foreign-currency-and-currency-exchange-rates'}
+  irs_tc403: {title: 'irs.gov, Topic no. 403, Interest received (web page, reviewed November 25, 2026)', copy: w_tc403, url: 'https://www.irs.gov/taxtopics/tc403'}
+  irs_ftc: {title: 'irs.gov, "Foreign Tax Credit" (web page, reviewed July 9, 2026)', copy: w_ftc, url: 'https://www.irs.gov/individuals/international-taxpayers/foreign-tax-credit'}
+  irs_options: {title: 'irs.gov, "Options available for U.S. taxpayers with undisclosed foreign financial assets" (web page, reviewed June 30, 2026)', copy: w_options, url: 'https://www.irs.gov/individuals/international-taxpayers/options-available-for-us-taxpayers-with-undisclosed-foreign-financial-assets'}
+  irs_sdop: {title: 'irs.gov, "U.S. taxpayers residing in the United States", streamlined domestic offshore procedures (web page, reviewed July 10, 2026)', copy: w_sdop, url: 'https://www.irs.gov/individuals/international-taxpayers/us-taxpayers-residing-in-the-united-states'}
+  irs_cmp8938: {title: 'irs.gov, "Comparison of Form 8938 and FBAR requirements" (web page)', copy: w_cmp8938, url: 'https://www.irs.gov/businesses/comparison-of-form-8938-and-fbar-requirements'}
+  irs_rates_of_interest: {title: 'irs.gov, "Quarterly interest rates" (web page, reviewed December 15, 2026)', copy: w_qir, url: 'https://www.irs.gov/payments/quarterly-interest-rates'}
+  irc_24: {title: Internal Revenue Code section 24, copy: usc_s24}
+  irc_61: {title: Internal Revenue Code section 61, copy: usc_s61}
+  irc_275: {title: Internal Revenue Code section 275, copy: usc_s275}
+  irc_861: {title: Internal Revenue Code section 861, copy: usc_s861}
+  irc_862: {title: Internal Revenue Code section 862, copy: usc_s862}
+  irc_864: {title: Internal Revenue Code section 864, copy: usc_s864}
+  irc_871: {title: Internal Revenue Code section 871, copy: usc_s871}
+  irc_872: {title: Internal Revenue Code section 872, copy: usc_s872}
+  irc_901: {title: Internal Revenue Code section 901, copy: usc_s901}
+  irc_904: {title: Internal Revenue Code section 904, copy: usc_s904}
+  irc_988: {title: Internal Revenue Code section 988, copy: usc_s988}
+  irc_1272: {title: Internal Revenue Code section 1272, copy: usc_s1272}
+  irc_1273: {title: Internal Revenue Code section 1273, copy: usc_s1273}
+  irc_1297: {title: Internal Revenue Code section 1297, copy: usc_s1297}
+  irc_1411: {title: Internal Revenue Code section 1411, copy: usc_s1411}
+  irc_6013: {title: Internal Revenue Code section 6013, copy: usc_s6013}
+  irc_6049: {title: Internal Revenue Code section 6049, copy: usc_s6049}
+  irc_6501: {title: Internal Revenue Code section 6501, copy: usc_s6501}
+  irc_6511: {title: Internal Revenue Code section 6511, copy: usc_s6511}
+  irc_6601: {title: Internal Revenue Code section 6601, copy: usc_s6601}
+  irc_6622: {title: Internal Revenue Code section 6622, copy: usc_s6622}
+  irc_6662: {title: Internal Revenue Code section 6662, copy: usc_s6662}
+  irc_6724: {title: Internal Revenue Code section 6724, copy: usc_s6724}
+  reg_61_7: {title: 26 CFR 1.61-7, copy: r1.61-7}
+  reg_451_2: {title: 26 CFR 1.451-2, copy: r1.451-2}
+  reg_871_13: {title: 26 CFR 1.871-13, copy: r1.871-13}
+  reg_988_2: {title: 26 CFR 1.988-2, copy: r1.988-2}
+  reg_1272_1: {title: 26 CFR 1.1272-1, copy: r1.1272-1}
+  reg_1275_1: {title: 26 CFR 1.1275-1, copy: r1.1275-1}
+  reg_1298_1: {title: 26 CFR 1.1298-1, copy: r1.1298-1}
+  reg_6049_5: {title: 26 CFR 1.6049-5, copy: r1.6049-5}
+  reg_6664_2: {title: 26 CFR 1.6664-2, copy: r1.6664-2}
+  reg_7701b_4: {title: 26 CFR 301.7701(b)-4, copy: r301.7701b-4}
+  reg_31_350: {title: 31 CFR 1010.350, copy: c31_1010.350}
+  reg_31_821: {title: 31 CFR 1010.821, copy: c31_1010.821}
+  treaty_china: {title: Agreement with China and its Protocol, copy: trty_china, page_is: page of the PDF}
+  tech_china: {title: Technical explanation of the agreement with China, copy: tech_china, page_is: page of the PDF}
+  treaty_india: {title: Convention with India, copy: trty_india, page_is: page of the PDF}
+  f1040_2026: {title: 'Form 1040 (2026), final', copy: f1040--2026}
+  f1040sb_2026: {title: 'Schedule B (Form 1040) (2026), final, created June 9, 2026', copy: f1040sb--2026}
+  i1040sb_2026: {title: 'Instructions for Schedule B (Form 1040) (2026), Nov 6, 2026', copy: i1040sb--2026}
+  i1040_2026_draft: {title: 'Instructions for Form 1040 (2026), DRAFT', copy: dft_i1040gi, printed_page_is_pdf_page_minus: 1}
+  i1040tt_2026: {title: 'Publication 1040 (2026), Tax Tables, final, August 28, 2026', copy: i1040tt--2026}
+  p596_2026: {title: Publication 596 (2026), copy: p596--2026}
+  rp2025_32: {title: Revenue Procedure 2025-32 (amounts for 2026), copy: rp-25-32}
+  i8938_2026: {title: 'Instructions for Form 8938 (Rev. December 2026), for tax years beginning in 2026', copy: i8938}
+  i1116_2026_draft: {title: 'Instructions for Form 1116 (2026), DRAFT', copy: i1116--dft, printed_page_is_pdf_page_minus: 1}
+  i8962_2026_draft: {title: 'Instructions for Form 8962 (2026), DRAFT', copy: i8962--dft, printed_page_is_pdf_page_minus: 1}
+  bg_china_tax: {title: 'BACKGROUND, China: Caishui [2008] No. 132', copy: cn_2008_132, url: 'https://fgk.chinatax.gov.cn/zcfgk/c102416/c5203286/content.html'}
+  bg_china_days: {title: 'BACKGROUND, China: People''s Bank of China, Shanxi branch, on the days of crediting (page of September 25, 2014)', copy: cn_pbc_taiyuan, url: 'http://taiyuan.pbc.gov.cn/taiyuan/134011/134013/2509587/index.html'}
+  bg_china_rates: {title: 'BACKGROUND, China: Order of the People''s Bank of China [2026] No. 5, in force from March 21, 2027', copy: cn_pbc_2026_5, url: 'https://www.pbc.gov.cn/tiaofasi/144941/144957/2026112716494015022/index.html'}
+  bg_china_wealth: {title: 'BACKGROUND, China: rules on wealth management products of commercial banks, order of the CBIRC 2018 No. 6', copy: cn_wmp_mofcom, url: 'https://policy.mofcom.gov.cn/claw/clawContent.shtml?id=65303'}
+  bg_china_funds: {title: 'BACKGROUND, China: rules on money market funds, order of the CSRC No. 120', copy: cn_mmf_rule, url: 'https://www.csrc.gov.cn/csrc/c106256/c1654015/content.shtml'}
+  bg_india_tds: {title: 'BACKGROUND, India: Income Tax Department, rate of tax taken off fixed deposits of non-residents', copy: in_tds_nri, url: 'https://wm.incometaxindia.gov.in/web/guest/w/what-is-the-applicable-tds-rate-for-nris-on-interest-income-earned-from-fixed-deposits-made-in-indian-banks-'}
+  bg_india_nre: {title: 'BACKGROUND, India: Income Tax Department, tax-free incomes', copy: in_taxfree, url: 'https://wm.incometaxindia.gov.in/web/guest/w/tax-free-incomes'}
+  bg_india_rbi: {title: 'BACKGROUND, India: Reserve Bank of India (Commercial Banks - Interest Rate on Deposits) Directions, 2025', copy: in_rbi_13157, url: 'https://www.rbi.org.in/Scripts/BS_ViewMasDirections.aspx?id=13157'}
+text_versions:
+- 'Code: uscode.house.gov, current through Public Law 119-162 (December 17, 2026), except Public Law 119-155; by the classification table of the same site (December 17, 2026)
+  that law changes only section 104 of the tax title, and no law of 2026 in that table changed a section quoted here'
+- 'China, order of the central bank 2026 No. 5: in force only from March 21, 2027; it stands here as background for how deposits are paid. The older orders for 2025 and 2026
+  which it replaces were not read'
+- '26 CFR and 31 CFR: ecfr.gov, version of December 18, 2026'
+- 'Forms, instructions, publications, web pages: irs.gov and fincen.gov, downloaded by December 24, 2026'
+- 'Form 8938: the instructions of November 2021 are the edition for tax year 2025; the edition of December 2026 is for tax years beginning in 2026; the limits are the same'
+- For 2026 only drafts exist of the Instructions for Form 1040, Form 1116 and Form 8962; Form 1040, Schedule B with instructions, Publication 596 and the tax tables for 2026
+  are final
+- 'FBAR: the newest instructions of FinCEN are of January 2017; the due date in them was changed by law, see the notice of March 6, 2019'
+- page = page as printed; where the PDF counts differently, the text entry says by how much; web pages have no page
+plain_case: >-
+  The program works it out when all of this is true: the person is a resident for the whole year (or in a year with two parts the days of the credits are known); the accounts
+  are current accounts, savings accounts or time deposits with banks; every deposit runs one year or less, or pays at least once a year, or R17 and R18 are built in; the money
+  belongs to the person or to the spouse on the same joint return, or the person agrees that all of it is counted; the currency has a published rate. Everything else is named
+  and stops, see refuse_or_stop.
+order_of_the_checks:
+- 1 who - resident all year, nonresident all year, or two parts with the day of the change (R01 to R10, R74)
+- '2 is there an account abroad at all, also a joint one or one with the right to sign only (R38, R40): asked of every resident'
+- 3 what is in it - only deposits, or products that stop (R23, R24)
+- 4 whose money (R21, R22, R75)
+- 5 deposit for more than one year that pays at the end (R17 to R20)
+- 6 interest of the calendar year for each bank, before tax, in its currency; in a year with two parts with the day of each credit (R05, R11 to R16)
+- 7 dollars with the yearly average, sum with cents, round, line 2b, Schedule B Part I (R26 to R36)
+- '8 tax taken off abroad, other foreign tax on Forms 1099 (R41 to R46): no credit without Form 1116, amount named'
+- '9 only now everything that looks at the income: credits, limits, tax (R47 to R53)'
+- '10 highest balance of each account, Treasury rate of December 31: Schedule B line 7a and 7b, FBAR, Form 8938 (R38, R39, R54 to R65)'
+- '11 gifts over 100,000 dollars from abroad: one sentence (R66)'
+- 12 return already sent - Form 1040-X, late FBAR, earlier years (R67 to R73)
+- '13 before the result: do the answers fit together (R77)'
+rates:
+  income_yearly_average_irs:
+    use: dollars = foreign amount / rate
+    source:
+      text: irs_yearly
+      quote: To convert from foreign currency to U.S. dollars, divide the foreign currency amount by the applicable yearly average exchange rate in the table below.
+    rows:
+    - {country: China, currency: yuan (CNY), y2025: '7.129', y2024: '7.189'}
+    - {country: India, currency: rupee (INR), y2025: '87.133', y2024: '83.677'}
+    - {country: Hong Kong, currency: dollar (HKD), y2025: '7.796', y2024: '7.803'}
+    - {country: Taiwan, currency: dollar (TWD), y2025: '31.167', y2024: '32.117'}
+    - {country: Japan, currency: yen (JPY), y2025: '149.632', y2024: '151.353'}
+    - {country: South Korea, currency: won (KRW), y2025: '1421.779', y2024: '1364.153'}
+    - {country: Canada, currency: dollar (CAD), y2025: '1.398', y2024: '1.370'}
+    - {country: United Kingdom, currency: pound (GBP), y2025: '0.759', y2024: '0.783'}
+    - {country: Euro zone, currency: euro (EUR), y2025: '0.886', y2024: '0.924'}
+    - {country: Singapore, currency: dollar (SGD), y2025: '1.307', y2024: '1.336'}
+    - {country: Australia, currency: dollar (AUD), y2025: '1.551', y2024: '1.516'}
+    - {country: Brazil, currency: real (BRL), y2025: '5.593', y2024: '5.392'}
+    - {country: Mexico, currency: peso (MXN), y2025: '19.212', y2024: '18.330'}
+    - {country: Thailand, currency: baht (THB), y2025: '32.870', y2024: '35.267'}
+    not_in_the_table: Vietnam, Pakistan, Nepal, Bangladesh, Indonesia, Philippines, Malaysia (R28)
+    note: 'Euro zone 2024: the page of the IRS prints "0,924" with a comma; 0.924 is meant'
+    year_2026: no column on December 24, 2026
+  balance_treasury_december_31:
+    use: dollars = foreign balance / rate, for the FBAR rounded up; also for Form 8938
+    source_place: Treasury Reporting Rates of Exchange, fiscaldata.treasury.gov, record date 2025-12-31
+    y2025: {CNY: '6.998', INR: '89.854', HKD: '7.784', TWD: '31.324', JPY: '156.61', KRW: '1443.75', CAD: '1.369', GBP: '0.743', EUR: '0.851', SGD: '1.285', AUD: '1.495', BRL: '5.477',
+      MXN: '17.956'}
+    limits_2025_in_yuan: {'10,000': 69980, '50,000': 349900, '75,000': 524850, '100,000': 699800, '150,000': 1049700}
+    limits_2025_in_rupees: {'10,000': 898540, '50,000': 4492700, '75,000': 6739050, '100,000': 8985400, '150,000': 13478100}
+  provisional_2026:
+    use: only for the estimate; average of the quarter-end Treasury rates published so far (March 31, June 30, September 30, 2026); own rule of these keys, not a rate of the
+      IRS
+    CNY: {q1: '6.902', q2: '6.785', q3: '6.705', average: '6.797'}
+    INR: {q1: '93.924', q2: '94.66', q3: '95.83', average: '94.805'}
+    limit_10000_at_the_last_rate: {CNY: 67050, INR: 958300}
+decision_table:
+  how_to_read: Find the person, then the account. enters = what goes on the return; says = what stands beside the result; stops = when no figure is shown. M1 to M15 stand under
+    message_texts.
+  rows:
+  - person: resident all year
+    account: current account, savings, deposit up to one year, deposit that pays at least once a year
+    enters: line 2b; Schedule B line 1 one line for each bank, line 7a Yes
+    says: M1; second answer on 7a by the highest balances (M2 or M3)
+    stops: 'no'
+    rule: [R01, R11, R15, R16, R32, R33, R38]
+    case: [fb01, fb02, fb03]
+  - person: resident all year
+    account: account without interest
+    enters: Schedule B Part III only
+    says: M2 or M3
+    stops: 'no'
+    rule: [R33, R40]
+  - person: resident all year
+    account: bank took off tax
+    enters: the interest before the tax; no credit
+    says: M4 with both amounts
+    stops: no; stops only if the person insists on the credit
+    rule: [R13, R41, R42, R43, R44]
+    case: [fb04]
+  - person: resident all year
+    account: any bank abroad with interest, and foreign tax on a Form 1099-DIV or 1099-INT
+    enters: line 20 without that tax
+    says: M5 with the amount
+    stops: 'no'
+    rule: [R45]
+    case: [fb09]
+  - person: resident all year
+    account: deposit over one year, interest at the end
+    enters: the part of the year (R18)
+    says: 'M6: the app shows nothing, the part of this year is ...'
+    stops: if R18 is not built in, if the deposit began before the person was a resident, if earlier parts were not declared, if it ended early
+    rule: [R17, R18, R19, R20]
+    case: [fb10]
+  - person: resident all year
+    account: joint account with the spouse, joint return
+    enters: all of it, once
+    says: both owners count the whole balance for the FBAR
+    stops: 'no'
+    rule: [R21, R58]
+  - person: resident all year
+    account: joint account with somebody else, or own name and money of the parents
+    enters: all of it
+    says: M7
+    stops: if the person wants to enter less
+    rule: [R21, R59]
+  - person: resident all year
+    account: in the name of somebody else, but the money belongs to the person
+    enters: all of the interest, like an own account; Schedule B line 7a Yes
+    says: M1; M2 or M3 with this balance added
+    stops: 'no'
+    rule: [R75]
+  - person: resident all year
+    account: account abroad in U.S. dollars
+    enters: as above, without a rate
+    says: M1 without the rate; M2 or M3
+    stops: 'no'
+    rule: [R26]
+  - person: resident all year
+    account: large balance and no interest, or answers that do not fit
+    enters: as answered, after asking once more
+    says: M15
+    stops: only if a word for a fund or 理财 was found
+    rule: [R77]
+  - person: resident who need not send a return (also a child)
+    account: more than 10,000 dollars abroad on any day
+    enters: nothing
+    says: M3
+    stops: 'no'
+    rule: [R76]
+  - person: moved away from the United States during the year
+    account: bank interest
+    enters: credits until December 31, unless an earlier last day is claimed
+    says: which last day was used
+    stops: 'no'
+    rule: [R74]
+  - person: resident all year
+    account: only the right to sign
+    enters: no interest; Schedule B line 7a Yes
+    says: M3 if the balances are over the limit
+    stops: 'no'
+    rule: [R22, R59]
+  - person: resident all year
+    account: 理财, 余额宝, 零钱通, funds, shares, insurance, trust, structured deposit, PPF, EPF, NPS
+    enters: nothing
+    says: M8 with the word found
+    stops: 'yes'
+    rule: [R23, R24]
+  - person: resident all year
+    account: currency without a published yearly average
+    enters: with the average of the quarter-end Treasury rates
+    says: which rate was used
+    stops: if there is no published rate
+    rule: [R28]
+  - person: resident all year
+    account: more than 50,000 or 75,000 dollars (joint 100,000 or 150,000) abroad
+    enters: as above
+    says: 'M9: Form 8938 has to be attached'
+    stops: figures no; the file for sending is marked "not complete" as long as Form 8938 is not in it
+    rule: [R64]
+    case: [fb08]
+  - person: nonresident all year (F-1, J-1 in the first five calendar years, or too few days)
+    account: any account abroad
+    enters: nothing at all, no Schedule B
+    says: M10
+    stops: 'no'
+    rule: [R02, R03, R55]
+    case: [fb05, fb07]
+  - person: resident for a part of the year (green card, days test, First-Year Choice)
+    account: bank interest
+    enters: only credits on days as a resident, on line 2b; Schedule B
+    says: M11 with the list of the credits, which one counts and which does not
+    stops: if the days of the credits are missing, or a deposit under R17 runs over the change
+    rule: [R05, R06, R07, R08, R63]
+    case: [fb07]
+  - person: F-1 to H-1B on October 1, no choice made
+    account: bank interest
+    enters: nothing (nonresident for the whole year)
+    says: M10, and that the First-Year Choice exists with both results
+    stops: 'no'
+    rule: [R06, R07]
+    case: [fb07]
+  - person: joint return with a spouse who is a nonresident
+    account: any
+    enters: '-'
+    says: the interest of both from the whole year would count
+    stops: yes, unless that choice is already built in
+    rule: [R09]
+  - person: files as a resident of the other country under a treaty (Form 8833)
+    account: any
+    enters: '-'
+    says: why
+    stops: 'yes'
+    rule: [R10]
+  - person: return of the year already sent without the interest
+    account: bank interest
+    enters: Form 1040-X with the corrected return and Schedule B
+    says: M12
+    stops: if an earlier year is wrong too, if the IRS has written, if it was on purpose
+    rule: [R67, R68, R69, R71, R72]
+    case: [fb11]
+  - person: estimate for 2026
+    account: bank interest
+    enters: line 2b with the provisional rate
+    says: rate and limits are provisional
+    stops: 'no'
+    rule: [R30]
+    case: [fb12]
+rules:
+- id: R01
+  topic: who - resident all year
+  rule: >-
+    Whoever is a U.S. citizen or a resident alien on the day of the crediting has to declare interest from a bank abroad like interest from a bank in the United States: green
+    card, H-1B after the days test, a student after the five calendar years. That the money stays abroad, that no Form 1099 exists and that the amount is small change nothing.
+    There is no small amount that may be left out.
+  must_not:
+  - leave the interest out because it is small or because it is on no U.S. form
+  - ask only for interest "on a Form 1099-INT"
+  cases: [fb01, fb02, fb03, fb04, fb06, fb08, fb09, fb10, fb11, fb12]
+  source:
+  - text: p525_2025
+    page: 2
+    quote: If you're a U.S. citizen or resident alien, you must report income from sources outside the United States (foreign income) on your tax return unless it's exempt
+      by U.S. law. This is true whether you reside inside or outside the United States and whether or not you receive a Form W-2, Wage and Tax Statement, or Form 1099 from
+      the foreign payer. This applies to earned income (such as wages and tips) as well as unearned income (such as interest
+  - text: irc_61
+    place: (a), with "(4) Interest"
+    quote: gross income means all income from whatever source derived
+  - text: p519_2025
+    page: 15
+    quote: If you are a resident alien, you must report all interest, dividends, wages, or other compensation for services; income from rental property or royalties; and other
+      types of income on your U.S. tax return. You must report these amounts from sources within and outside the United States.
+  - text: i1040_2025
+    page: 23
+    quote: You must report unearned income, such as interest, dividends, and pensions, from sources outside the United States unless exempt by law or a tax treaty.
+- id: R02
+  topic: who - nonresident all year
+  rule: >-
+    A nonresident pays no U.S. tax on interest from a bank abroad: it is not from sources in the United States and it is not connected with work in the United States. Nothing
+    is entered on Form 1040-NR, no Schedule B, no statement. F-1 and J-1 students in their first five calendar years are nonresidents (R04).
+  must_not:
+  - enter the interest on Form 1040-NR line 2b or on Schedule NEC
+  - ask a nonresident for the amount of the interest
+  cases: [fb05, fb07]
+  source:
+  - text: irc_872
+    place: (a)
+    quote: In the case of a nonresident alien individual, except where the context clearly indicates otherwise, gross income includes only
+    note: 'what follows in the law: (1) income from sources within the United States, (2) income connected with a business in the United States'
+  - text: irc_862
+    place: (a)(1)
+    quote: interest other than that derived from sources within the United States as provided in section 861(a)(1)
+  - text: irc_864
+    place: (c)(4)(A)
+    quote: no income, gain, or loss from sources without the United States shall be treated as effectively connected with the conduct of a trade or business within the United
+      States
+    note: the exceptions in (B) need an office of the person in the United States for a banking business or the like
+  - text: p519_2025
+    page: 15
+    quote: Nonresident aliens are taxed only on their income from sources within the United States and on certain income connected with the conduct of a trade or business in
+      the United States
+  - text: i1040nr_2025
+    page: 19
+    quote: Report on line 2b only your taxable interest income from assets effectively connected with a U.S. trade or business.
+- id: R03
+  topic: who - nonresident, bank abroad with branches in the United States
+  rule: >-
+    Big banks of China or India have branches in New York, and one text calls interest paid by such a corporation U.S. income. For a nonresident nothing follows from it: interest
+    on deposits with banks is free of tax for a nonresident anyway as long as it is not connected with a business in the United States.
+  cases: [fb05]
+  source:
+  - text: p519_2025
+    page: 15
+    quote: Interest paid by a domestic or foreign partnership or foreign corporation engaged in a U.S. trade or business at any time during the tax year
+  - text: irc_871
+    place: (i)(2)(A)
+    quote: Interest on deposits, if such interest is not effectively connected with the conduct of a trade or business within the United States
+  - text: p519_2025
+    page: 22
+    quote: Deposits (including certificates of deposit) with persons in the banking business
+  - text: irc_861
+    place: (a)(1)(A)(i)
+    quote: on deposits with a foreign branch of a domestic corporation or a domestic partnership if such branch is engaged in the commercial banking business
+    note: 'the other way round: a branch abroad of a bank of the United States pays no U.S. interest'
+- id: R04
+  topic: who - the residence comes first
+  rule: >-
+    The answer of the program on residence (days test, green card) decides everything here, so it stands before the first question about accounts. Two traps. (1) A student
+    or trainee is outside the days test for five calendar years, and a part of a year counts as a whole one: first arrival in August 2020 means 2020 to 2024, so 2025 is the
+    first year whose days count. Teachers, researchers and trainees on J-1 are mostly outside the test only for two of six calendar years, so scholars become residents much
+    earlier. (2) Whoever becomes a resident by the days test and was no resident the year before is a resident from the first day present in the year: somebody who spent New
+    Year at home and landed on January 14 is a nonresident until January 13, and the year is a dual-status year.
+    Whoever was a resident on any day of the year before and is one on any day of this year is a resident from January 1, wherever he was on that day. A student or a scholar whose
+    days do not count sends Form 8843; without a return it goes by itself.
+  ask:
+  - 'Q6, only from somebody who becomes a resident by the days test this year and was none last year: Were you in the United States on January 1?'
+  cases: [fb05, fb06, fb07, fb11]
+  source:
+  - text: p519_2025
+    page: 7
+    quote: You will not be an exempt individual as a student in 2025 if you have been exempt as a teacher, trainee, or student for any part of more than 5 calendar years unless
+      you meet both of the following requirements.
+  - text: p519_2025
+    page: 7
+    quote: You will not be an exempt individual as a teacher or trainee in 2025 if you were exempt as a teacher, trainee, or student for any part of 2 of the 6 preceding calendar
+      years.
+  - text: p519_2025
+    page: 6
+    quote: Do not count days for which you are an exempt individual.
+  - text: p519_2025
+    page: 9
+    quote: If you meet the substantial presence test for a calendar year, your residency starting date is generally the first day you are present in the United States during
+      that calendar year.
+  - text: p519_2025
+    page: 10
+    quote: If you were a U.S. resident during any part of the preceding calendar year and you are a U.S. resident for any part of the current year, you will be considered a U.S.
+      resident at the beginning of the current year.
+  - text: p519_2025
+    page: 7
+    quote: If you qualify to exclude days of presence as a student, you must file a fully completed Form 8843 with the IRS.
+  - text: reg_7701b_4
+    place: (a)
+    quote: The residency starting date for an alien who meets the substantial presence test is the first day during the calendar year on which the individual is present in
+      the United States.
+- id: R05
+  topic: who - year with a change of status
+  rule: >-
+    In a year with two parts (dual-status year) the day on which the bank credited the interest decides. Credited while the person is a resident: all of it is taxed, also the
+    part that was earned before. Credited while the person is a nonresident: nothing is taxed, also when he became a resident later in the year. The same the other way round
+    for somebody who leaves (which day is the last one: R74). Nothing is split by days. (Exception: a deposit for more than one year that pays at the end, R19.)
+  ask:
+  - the days of the credits, only in such a year (Q3 asks for the entries of the statement, not for one sum)
+  must_not:
+  - divide the interest of the year by the days of residence
+  - take the whole interest of the year because the person is a resident on December 31
+  cases: [fb07]
+  source:
+  - text: p519_2025
+    page: 45
+    quote: Income from sources outside the United States is taxable if you receive it while you are a resident alien. The income is taxable even if you earned it while you
+      were a nonresident alien
+  - text: p519_2025
+    page: 45
+    quote: Income from sources outside the United States that is not effectively connected with a trade or business in the United States is not taxable if you receive it while
+      you are a nonresident alien. The income is not taxable even if you earned it while you were a resident alien or if you became a resident alien or a U.S. citizen after
+      receiving it and before the end of the year.
+  - text: reg_871_13
+    place: (b)
+    quote: is taxable if received by an individual while he is a citizen or resident of the United States, even though he earns the income earlier in the taxable year while
+      he is neither a citizen nor resident of the United States
+  - text: i1040nr_2025
+    page: 14
+    quote: income you received from sources outside the United States while a nonresident alien isn't taxable in most cases even if you became a resident alien after receiving
+      it and before the close of the tax year
+- id: R06
+  topic: who - F-1 until September 30, H-1B from October 1
+  rule: >-
+    The new visa alone makes nobody a resident on October 1. The days in F-1 status do not count, so 2025 has at most 92 days that count, less than 183, and the person is a
+    nonresident for all of 2025 (Form 1040-NR, no interest from abroad, no FBAR). Three things change that: more than five calendar years as a student or trainee before (then
+    resident from January 1, both payments taxed), a green card (resident from its first day, R08), or the First-Year Choice (R07).
+  must_not:
+  - take October 1 as the first day of residence without a choice by the person
+  cases: [fb07]
+  source:
+  - text: p519_2025
+    page: 6
+    quote: Do not count days for which you are an exempt individual.
+  - text: p519_2025
+    page: 10
+    quote: If you do not meet either the green card test or the substantial presence test for 2024 or 2025 and you did not choose to be treated as a resident for part of 2024,
+      but you meet the substantial presence test for 2026, you can choose to be treated as a U.S. resident for part of 2025.
+- id: R07
+  topic: who - First-Year Choice
+  rule: >-
+    The choice belongs to the person and is never made by the program. The program shows both results side by side. With the choice the interest credited from the first day
+    of residence on is taxed, there is no standard deduction, and a report on the accounts may be due (R63). The return can be sent only after the days test for the next year
+    is met, so an extension is needed.
+  cases: [fb07]
+  source:
+  - text: p519_2025
+    page: 11
+    quote: your residency starting date for 2025 is the first day of the earliest 31-day period
+  - text: p519_2025
+    page: 11
+    quote: You cannot file Form 1040 or 1040-SR or the statement until you meet the substantial presence test for 2026.
+  - text: p519_2025
+    page: 46
+    quote: You cannot use the standard deduction allowed on Form 1040 or 1040-SR.
+- id: R08
+  topic: who - green card during the year
+  rule: >-
+    With a green card the person is a resident from the first day of the year on which he is in the United States as a permanent resident, or earlier if the days test gives
+    an earlier day. Interest credited before that day is not taxed, interest credited from that day on is taxed.
+  cases: [fb07]
+  source:
+  - text: p519_2025
+    page: 10
+    quote: your residency starting date is the first day in the calendar year on which you are present in the United States as a lawful permanent resident
+- id: R09
+  topic: who - joint return with a spouse who is a nonresident (named only)
+  rule: >-
+    If the couple chooses to treat the nonresident spouse as a resident in order to file together, the interest of both spouses from the whole world and the whole year is taxed,
+    also what the spouse earned abroad before moving. Named here, not worked: stop, unless the program already works out that choice.
+  cases: []
+  source:
+  - text: irc_6013
+    place: (g)(1)
+    quote: shall be treated as a resident of the United States
+  - text: p519_2025
+    page: 11
+    quote: You and your spouse are taxed on worldwide income.
+- id: R10
+  topic: who - treaties
+  rule: >-
+    No treaty rule takes the interest away for a resident. The United States keeps the right to tax its residents as if there were no treaty; the exceptions for students (China
+    Article 20, India Article 21) are about money sent from abroad for living and study, about scholarships and about pay for work, not about the interest on the own savings.
+    Doubt D01. Somebody who claims to be a resident of the other country under a treaty (Form 8833) files as a nonresident: stop.
+  cases: [fb06]
+  source:
+  - text: treaty_china
+    page: 16
+    quote: the United States may tax its residents
+    note: Protocol, paragraph 2
+  - text: treaty_china
+    page: 13
+    quote: payments received from abroad for the purpose of his maintenance, education, study, research or training
+    note: Article 20(a)
+  - text: tech_china
+    page: 2
+    quote: preserves the right of the United States to tax its citizens and residents under its domestic law
+  - text: treaty_india
+    page: 5
+    quote: as if the Convention had not come into effect
+    note: Article 1(3)
+  - text: p519_2025
+    page: 9
+    quote: you must file a return using Form 1040-NR with Form 8833 attached
+- id: R11
+  topic: how much - credited counts
+  rule: >-
+    Interest is income in the year in which the bank credits it to the account or in which the person could take it. It does not matter that it was left in the account, was
+    put into a new deposit, or never came to the United States.
+  cases: [fb01, fb02, fb03, fb04, fb06, fb08, fb09, fb11, fb12]
+  source:
+  - text: reg_61_7
+    place: (a)
+    quote: interest received by or credited to the taxpayer constitutes gross income and is fully taxable. Interest income includes interest on savings or other bank deposits
+  - text: reg_451_2
+    place: (a)
+    quote: Income although not actually reduced to a taxpayer's possession is constructively received by him in the taxable year during which it is credited to his account,
+      set apart for him, or otherwise made available so that he may draw upon it at any time
+  - text: p550_2025
+    page: 24
+    quote: You constructively receive income when it is credited to your account or made available to you. You do not need to have physical possession of it.
+  - text: irs_tc403
+    quote: Most interest that you receive or that is credited to an account that you can withdraw from without penalty is taxable income in the year it becomes available to
+      you.
+- id: R12
+  topic: how much - calendar year
+  rule: >-
+    The interest of January 1 to December 31 counts, by the day of the credit. The yearly interest certificate of a bank in India usually runs from April to March (D12): take
+    the entries of the account. A Chinese current account gets its interest on the 20th or 21st of March, June, September and December, so four entries make the year.
+  must_not:
+  - take the sum of an Indian interest certificate for April to March
+  cases: [fb01, fb03, fb04, fb08]
+  source:
+  - text: p550_2025
+    page: 24
+    quote: You constructively receive income when it is credited to your account or made available to you.
+  - text: bg_china_days
+    quote: 个人活期存款按季结息，按结息日挂牌活期存款利率计息，每季末月的
+    note: 'background: the day is the 20th'
+  - text: bg_india_rbi
+    quote: Interest on savings deposit shall be credited by a bank at quarterly or shorter intervals.
+    note: background
+- id: R13
+  topic: how much - before the tax of the other country
+  rule: The whole interest is entered, before the tax that the bank abroad took off. If only the amount paid out is known, the tax is added back.
+  ask:
+  - 'Q3: Was tax taken off, and how much?'
+  must_not:
+  - enter the amount after the foreign tax
+  cases: [fb04]
+  source:
+  - text: p514_2025
+    page: 11
+    quote: You receive a check for $85. You include $100 in your income. The $15 of tax withheld is a qualified foreign tax.
+    note: the example speaks of a refund of foreign tax with interest; doubt D02
+  - text: irc_275
+    place: (a)(4)
+    quote: Income, war profits, and excess profits taxes imposed by the authority of any foreign country
+    note: no deduction of the tax if the credit is chosen
+  - text: p514_2025
+    page: 6
+    quote: If your tax was withheld in foreign currency, use the rate of exchange in effect for the date on which the tax was withheld.
+- id: R14
+  topic: how much - free of tax there, taxed here
+  rule: >-
+    That the other country does not tax the interest changes nothing: interest on savings in China (not taxed there since October 9, 2008) and interest on NRE accounts in India
+    are entered on line 2b. They do not belong on line 2a: that line is for interest that U.S. law leaves free, such as bonds of U.S. states and cities.
+  must_not:
+  - line 2a
+  - a treaty exemption for NRE interest
+  cases: [fb03, fb06, fb09]
+  source:
+  - text: i1116_2025
+    page: 11
+    quote: Include income in the category checked above Part I that is taxable by the United States and is from sources within the country entered on line i, even if isn't
+      taxable by that foreign country.
+  - text: p525_2025
+    page: 2
+    quote: unless it's exempt by U.S. law
+  - text: i1040_2025
+    page: 25
+    quote: such as from municipal bonds
+  - text: bg_china_tax
+    quote: 储蓄存款在2008年10月9日后（含10月9日）孳生的利息所得，暂免征收个人所得税。
+    note: background
+  - text: bg_india_nre
+    quote: any income by way of interest on money standing to his credit in a Non-Resident (External) Account in any bank in India
+    note: background
+- id: R15
+  topic: how much - deposit for one year or less
+  rule: >-
+    A deposit with a term of one year or less that pays at the end: the whole interest belongs to the year in which it is paid, also if most of the term lay in the year before.
+    That the person could have ended it early with less interest does not make it income earlier.
+    A deposit that renews itself (自动转存, auto-renewal) is a new deposit each time: the interest of the old term is income on the day of the renewal, although it goes straight into
+    the new deposit and may show in no list of entries of the current account.
+  must_not:
+  - leave out the interest of a deposit that renewed itself because no money came into the current account
+  cases: [fb01, fb02, fb03, fb04, fb07, fb08, fb11]
+  source:
+  - text: p550_2025
+    page: 7
+    quote: The same is true for accounts that mature in 1 year or less and pay interest in a single payment at maturity.
+  - text: p550_2025
+    page: 24
+    quote: unless the interest you are to receive on an early withdrawal or redemption is substantially less than the interest payable at maturity
+  - text: p550_2025
+    page: 20
+    quote: If you renew a CD at maturity, it is treated as a redemption and a purchase of a new certificate. This is true regardless of the terms of renewal.
+  - text: irc_1272
+    place: (a)(2)(C)
+    quote: Any debt instrument which has a fixed maturity date not more than 1 year from the date of issue.
+  - text: bg_china_rates
+    quote: 均按支取日金融机构挂牌公告的活期存款利率计息
+    note: 'background: a Chinese deposit ended early earns only the low rate of a current account'
+- id: R16
+  topic: how much - longer deposit that pays at least once a year
+  rule: 'A deposit with a longer term that pays its interest every month, quarter or year: every payment counts when it is credited, or when the person could take it without a large penalty. Nothing is spread.'
+  cases: []
+  source:
+  - text: p550_2025
+    page: 7
+    quote: interest may be paid at fixed intervals of 1 year or less during the term of the account. You generally must include this interest in your income when you actually
+      receive it or are entitled to receive it without paying a substantial penalty.
+  - text: irc_1273
+    place: (a)(2)
+    quote: payable unconditionally at fixed periodic intervals of 1 year or less during the entire term of the debt instrument
+- id: R17
+  topic: how much - deposit for more than one year that pays at the end
+  rule: >-
+    A deposit with a term of more than one year whose interest comes only at the end (the usual form in China for two, three and five years; in India the cumulative deposit):
+    a part of the interest is income in every year, although the bank credits nothing and its app shows nothing. The rule for original issue discount applies to time deposits.
+    That the person may end the deposit early for a lower rate changes nothing: the rule takes it that he keeps it to the end, because that gives the higher yield.
+  ask:
+  - 'Q2, third answer, then Q5: amount, rate, first and last day, interest at the end'
+  must_not:
+  - 0 because the app shows no interest
+  - the whole interest in the last year
+  - 'equal parts per year (5,200 instead of 5,070 yuan in fb10): the rule wants a constant rate'
+  cases: [fb10]
+  source:
+  - text: p550_2025
+    page: 20
+    quote: 'If you buy a CD with a maturity of more than 1 year, you must include in income each year a part of the total interest due and report it in the same manner as other
+      OID. This also applies to similar deposit arrangements with banks, building and loan associations, etc., including:'
+  - text: irc_1272
+    place: (a)(1)
+    quote: an amount equal to the sum of the daily portions of the original issue discount for each day during the taxable year on which such holder held such debt instrument
+  - text: reg_1272_1
+    place: (c)(5)
+    quote: a holder is deemed to exercise or not exercise an option or combination of options in a manner that maximizes the yield on the debt instrument
+  - text: reg_1275_1
+    place: (d)
+    quote: a certificate of deposit or a loan
+  - text: bg_china_rates
+    quote: 个人定期存款按存入日定期存款利率计息，利随本清
+    note: 'background: the interest is paid together with the money at the end'
+- id: R18
+  topic: how much - the yearly part of such a deposit
+  rule: >-
+    Yield = (all that comes back / money paid in) ^ (1 / years) - 1. Part of the first year = money paid in x yield; the part is added to the base for the next year. Years
+    of the deposit that do not end on December 31 are divided by days (365) or by months of 30 days; the program chooses one way and keeps it. The part of the year is changed
+    into dollars with the average rate of the year. For a deposit that began or ended during the year the text means the average of its own days in that year; the program takes the
+    yearly average of the IRS here too (D20). If the whole interest is less than 0.25% of the amount at the end for each full year, nothing is spread.
+  check:
+  - the parts of all years together are exactly the interest at the end
+  cases: [fb10]
+  source:
+  - text: reg_1272_1
+    place: (b)(1)(i)
+    quote: the discount rate that, when used in computing the present value of all principal and interest payments to be made under the debt instrument, produces an amount
+      equal to the issue price of the debt instrument
+  - text: reg_1272_1
+    place: (b)(1)(i)
+    quote: must be calculated to at least two decimal places
+  - text: reg_1272_1
+    place: (b)(1)(ii)
+    quote: any reasonable counting convention may be used (e.g., 30 days per month/360 days per year)
+  - text: reg_988_2
+    place: (b)(2)(ii)(C)
+    quote: shall be translated at the average rate
+  - text: reg_988_2
+    place: (b)(2)(ii)(C)
+    quote: with respect to an interest accrual period that spans two taxable years, at the average rate ... for the partial period within the taxable year
+  - text: reg_988_2
+    place: (b)(2)(iii)(A)
+    quote: or other average exchange rate for the period reasonably derived and consistently applied by the taxpayer
+  - text: p550_2025
+    page: 19
+    quote: You can treat the discount as zero if it is less than one-fourth of 1% (0.0025) of the stated redemption price at maturity multiplied by the number of full years
+      from the date of original issue to maturity.
+- id: R19
+  topic: how much - end of such a deposit
+  rule: >-
+    In the last year only the part that is left is income. Ended early for less: what was declared too much is deducted; renewed at the end: a new deposit. Stop if the deposit
+    began before the person became a resident, if earlier parts were not declared although the person was a resident, if it was ended early, or if it was
+    sold to or bought from somebody else before its end (large certificates of deposit, 大额存单转让) (D05).
+  cases: []
+  source:
+  - text: p550_2025
+    page: 20
+    quote: you can deduct OID that you previously included in income but did not receive
+  - text: p550_2025
+    page: 20
+    quote: If you renew a CD at maturity, it is treated as a redemption and a purchase of a new certificate.
+  - text: reg_1272_1
+    place: (g)
+    quote: The basis of a debt instrument in the hands of the holder is increased by the amount of OID included in the holder's gross income
+- id: R20
+  topic: how much - deposit with monthly payments (recurring deposit)
+  rule: >-
+    A plan with fixed monthly payments and one payment at the end (India: recurring deposit; China: 零存整取) that runs longer than one year follows R17 as well. The program stops
+    unless it can work out every payment.
+  cases: []
+  source:
+  - text: p550_2025
+    page: 20
+    quote: You must include a part of the interest in your income as OID each year.
+- id: R21
+  topic: how much - whose interest
+  rule: >-
+    Own account: all of it. Joint account with the spouse on the same joint return: all of it once. With separate returns the
+    spouse counts as "somebody else". Joint account with somebody else, or an account in the own name whose money
+    belongs to the parents: the law of the other country decides who owns which part, and no official text says how to prove it. The program enters all of it (safe side: never
+    too little tax) and says so; if the person wants to enter less, it stops. The report on the accounts (R59) counts the account in full in any case.
+  ask:
+  - 'Q1, tick box: together with somebody else, or the money belongs to somebody else'
+  must_not:
+  - leave the interest out in silence because "it is my parents' money"
+  - half of it without a question
+  cases: []
+  source:
+  - text: p550_2025
+    page: 5
+    quote: each person's share of any interest or dividends from the property is determined by local law
+  - text: i1040sb_2025
+    page: 1
+    quote: Below this subtotal, enter "Nominee Distribution" and show the total interest you received as a nominee.
+    note: 'the way to declare less when the interest belongs to somebody else; the text speaks of interest on a Form 1099-INT and says nothing of banks abroad'
+  - text: reg_31_350
+    place: (e)(1)
+    quote: whether the account is maintained for his own benefit or for the benefit of others
+- id: R22
+  topic: how much - only allowed to sign
+  rule: >-
+    Whoever may only sign for the account of somebody else (parents, employer) has no income from it. Schedule B line 7a and the report on the accounts still apply (R38, R59).
+  cases: []
+  source:
+  - text: i1040sb_2025
+    page: 1
+    quote: You had a financial interest in, or signature authority over, a financial account in a foreign country
+  - text: p5569
+    page: 5
+    quote: Megan must file an FBAR if the power of attorney gives her signature authority over the financial accounts.
+- id: R23
+  topic: what is bank interest and what is not
+  rule: >-
+    Bank interest: current account, savings account, time deposit, notice deposit, large certificate of deposit (大额存单), Indian fixed deposit, NRE, NRO and FCNR deposits. Not
+    bank interest: wealth management products (理财), money market funds (余额宝, 零钱通), all other funds, shares, bonds, trust products, insurance and annuities, structured deposits
+    (结构性存款), PPF, EPF and NPS in India. A foreign fund is usually a "passive foreign investment company" with a tax of its own and Form 8621, and even a money market fund pays
+    dividends and not interest. The program stops for these and says why.
+    "In the app of my bank" proves nothing: banks sell funds there beside the deposits. The name proves nothing either: 结构性存款 has the word for deposit in it and is none. The account still counts for line 7a and for the report on the accounts.
+  ask:
+  - 'Q2: What is in the accounts?'
+  must_not:
+  - take the earnings of 理财 or 余额宝 as interest on line 2b
+  cases: []
+  source:
+  - text: p550_2025
+    page: 7
+    quote: should be reported as dividends, not as interest
+  - text: irc_1297
+    place: (a)(1)
+    quote: 75 percent or more of the gross income of such corporation for the taxable year is passive income
+  - text: i8621_2025
+    page: 1
+    quote: a U.S. person that is a direct or indirect shareholder of a PFIC must file Form 8621 for each tax year under the following five circumstances
+  - text: i1040sb_2025
+    page: 2
+    quote: an insurance policy with a cash value (such as a whole life insurance policy), an annuity policy with a cash value, and shares in a mutual fund or similar pooled
+      fund
+- id: R24
+  topic: how an ordinary person tells them apart
+  rule: >-
+    By the words on the screen. A deposit has a rate that was fixed on the first day (利率 / 年利率, 起息日, 到期日) and the word 存款 or deposit. The other products carry words that a
+    deposit never has: 理财, 净值, 份额, 七日年化, 万份收益, 业绩比较基准, 风险等级 R1 to R5, 基金, 申购, 赎回; in English NAV, units, fund, SIP, expected return. In China the rules order the banks to print
+    the difference: material on a wealth management product has to say "理财非存款、产品有风险、投资须谨慎", and a money market fund has to say that buying it is not the same as a deposit with
+    a bank. "Not sure" counts as "not a deposit": stop and name the word to look for.
+  cases: []
+  source:
+  - text: bg_china_wealth
+    quote: 理财产品宣传材料应当在醒目位置提示投资者，“理财非存款、产品有风险、投资须谨慎”。
+    note: background, annex (八)
+  - text: bg_china_wealth
+    quote: 本办法所称理财产品是指商业银行按照约定条件和实际投资收益情况向投资者支付收益、不保证本金支付和收益水平的非保本理财产品。
+    note: background, article 3
+  - text: bg_china_wealth
+    quote: 本办法所称结构性存款是指商业银行吸收的嵌入金融衍生产品的存款
+    note: background, article 75
+  - text: bg_china_funds
+    quote: 投资者购买货币市场基金并不等于将资金作为存款存放在银行或者存款类金融机构
+    note: background, article 18
+- id: R25
+  topic: how much - under 50 cents
+  rule: >-
+    Interest that rounds to 0 dollars (less than about 3.56 yuan or 43.57 rupees in 2025 for all accounts together) gives line 2b no amount. Schedule B Part III is still due,
+    because the account and not the interest calls for it.
+  cases: []
+  source:
+  - text: i1040_2025
+    page: 23
+    quote: To round, drop amounts under 50 cents and increase amounts from 50 to 99 cents to the next dollar.
+  - text: f1040sb_2025
+    page: 1
+    quote: You must complete this part if you (a) had over $1,500 of taxable interest or ordinary dividends; (b) had a foreign account; or (c) received a distribution from,
+      or were a grantor of, or a transferor to, a foreign trust.
+- id: R26
+  topic: rate - the yearly average of the IRS
+  rule: >-
+    Dollars = amount in the foreign currency / yearly average rate of the IRS table (divide, never multiply). 2025: yuan 7.129, rupee 87.133; the other currencies stand under
+    "rates". For money worth more than a dollar it is a division as well: 100 euros / 0.886 = 113 dollars. The IRS has no official rate and accepts every published rate that
+    is used consistently; the rate of the day of each credit is right too. The program uses the yearly average for everybody (D03).
+    An account abroad that is kept in U.S. dollars (dollar deposits in China or Hong Kong, FCNR deposits in India) needs no rate at all: its interest and its balances are entered as
+    they are. Schedule B, FBAR and Form 8938 are the same as for every other account abroad.
+  must_not:
+  - multiply by the rate
+  - the rate of the day on which the return is written
+  cases: [fb01, fb02, fb03, fb04, fb06, fb07, fb08, fb09, fb10, fb11, fb12]
+  source:
+  - text: irs_yearly
+    quote: To convert from foreign currency to U.S. dollars, divide the foreign currency amount by the applicable yearly average exchange rate in the table below.
+  - text: irs_yearly
+    quote: The Internal Revenue Service has no official exchange rate. Generally, it accepts any posted exchange rate that is used consistently.
+  - text: irs_yearly
+    quote: you must translate foreign currency into U.S. dollars if you receive income or pay expenses in a foreign currency
+  - text: reg_988_2
+    place: (b)(1)
+    quote: at the spot rate on the date received or accrued or pursuant to any reasonable spot rate convention consistently applied by the taxpayer to all taxable years and
+      to all accounts denominated in nonfunctional currency in the same financial institution
+- id: R27
+  topic: rate - one way for everything
+  rule: >-
+    One kind of rate for all payers and for every year. The working beside line 2b shows amount, rate and result for each payer, so that the person can repeat it next year.
+  cases: []
+  source:
+  - text: irs_fx
+    quote: Use the exchange rate prevailing when you receive, pay, or accrue the item. If there is more than one exchange rate, use the one that most properly reflects your
+      income.
+  - text: irs_yearly
+    quote: it accepts any posted exchange rate that is used consistently
+- id: R28
+  topic: rate - currency that is not in the IRS table
+  rule: >-
+    Not in the table for 2025: Vietnam, Pakistan, Nepal, Bangladesh, Indonesia, the Philippines, Malaysia and others. The program then uses the average of the four quarter-end
+    rates of the U.S. Treasury for the year, or asks for a published rate and its source, and names it beside the line. No rate, no figure: stop.
+  must_not:
+  - guess a rate
+  - use the rate of a neighbour currency
+  cases: []
+  source:
+  - text: irs_yearly
+    quote: Generally, it accepts any posted exchange rate that is used consistently.
+- id: R29
+  topic: rate - two rates that must not be mixed
+  rule: >-
+    Income (line 2b): yearly average. Highest balance for the FBAR and value for Form 8938: rate of the U.S. Treasury for December 31 of the year (2025: 6.998 yuan, 89.854
+    rupees). So 10,000 dollars are 69,980 yuan for the accounts of 2025, not 71,290.
+  cases: [fb01, fb02, fb03, fb08, fb12]
+  source:
+  - text: fincen_items
+    page: 10
+    quote: Convert foreign currency by using the Treasury's Financial Management Service rate
+  - text: fincen_items
+    page: 10
+    quote: for the last day of the calendar year
+  - text: irs_yearly
+    quote: applicable yearly average exchange rate
+- id: R30
+  topic: rate - estimate for 2026
+  rule: >-
+    On December 24, 2026 the IRS table ends with 2025. The estimate uses the average of the quarter-end Treasury rates published so far for 2026 (yuan 6.797, rupee 94.805),
+    calls it provisional, and changes to the IRS average as soon as it is published. The 10,000-dollar limit in yuan falls too: at the rate of September 30, 2026 it is 67,050
+    yuan, not 69,980.
+  must_not:
+  - show the figure for 2026 as final
+  - take the rate of 2025 for 2026 without saying so
+  cases: [fb12]
+  source:
+  - text: irs_yearly
+    quote: Generally, it accepts any posted exchange rate that is used consistently.
+- id: R31
+  topic: rate - changing the money into dollars
+  rule: >-
+    Moving foreign money between accounts of the same currency, a deposit that ends, or taking the money out gives no gain or loss. Changing it into dollars or spending it
+    can: a gain up to 200 dollars for each transaction is free for a private person, a loss does not count. For the plain case nothing is asked. Beside the result stands one
+    sentence (M13) for those who changed a large amount (more than about 5,000 dollars in one go: a rise of 4% then makes 200 dollars) after the currency had risen; then the program
+    does not work out the gain (D10).
+  cases: []
+  source:
+  - text: reg_988_2
+    place: (a)(1)(iii)
+    quote: No exchange gain or loss is recognized with respect to the following transactions
+  - text: irc_988
+    place: (e)(2)
+    quote: The preceding sentence shall not apply if the gain which would otherwise be recognized on the transaction exceeds $200.
+  - text: reg_988_2
+    place: (b)(1)
+    quote: No exchange gain or loss is realized upon the receipt or accrual of interest income with respect to a demand account
+- id: R32
+  topic: where - line 2b
+  rule: >-
+    Interest from banks abroad and from banks in the United States goes into one sum on Form 1040 line 2b. With Schedule B attached the sum comes from its line 4.
+  must_not:
+  - Schedule 1 line 8 (other income)
+  - line 2a
+  cases: [fb01, fb02, fb03, fb04, fb06, fb08, fb09, fb10, fb11, fb12]
+  source:
+  - text: i1040_2025
+    page: 25
+    quote: Enter your total taxable interest income on line 2b. But you must fill in and attach Schedule B if the total is over $1,500 or any of the other conditions listed
+      at the beginning of the Schedule B instructions applies to you.
+  - text: i1040_2026_draft
+    page: 28
+    quote: Enter your total taxable interest income on line 2b.
+    note: '2026, draft: the same'
+- id: R33
+  topic: where - Schedule B is due for every account abroad
+  rule: >-
+    A resident with an account abroad on any day of the year attaches Schedule B, also with 38 dollars or without any interest. The limit of 1,500 dollars is only one of the
+    reasons.
+  must_not:
+  - leave Schedule B out because the interest is below 1,500 dollars
+  cases: [fb01, fb02, fb03, fb04, fb06, fb07, fb08, fb09, fb10, fb11, fb12]
+  source:
+  - text: f1040sb_2025
+    page: 1
+    quote: You must complete this part if you (a) had over $1,500 of taxable interest or ordinary dividends; (b) had a foreign account;
+  - text: i1040_2025
+    page: 23
+    quote: 'You must complete Part III of Schedule B if you: • Had a foreign account'
+  - text: i1040sb_2025
+    page: 1
+    quote: You had a financial interest in, or signature authority over, a financial account in a foreign country
+  - text: f1040sb_2026
+    page: 1
+    quote: You must complete this part if you (a) had over $1,500 of taxable interest or ordinary dividends; (b) had a foreign account;
+    note: 2026 the same
+- id: R34
+  topic: where - Schedule B Part I
+  rule: >-
+    Over 1,500 dollars of interest: every payer on its own line with its amount, line 2 the sum, line 4 to Form 1040 line 2b. At 1,500 dollars or less no text orders Part I
+    when Schedule B is attached only because of the account; the program fills it in all the same, so that the IRS sees where line 2b comes from (D04).
+  cases: [fb01, fb03, fb08]
+  source:
+  - text: p550_2025
+    page: 24
+    quote: list each payer's name and the amount received from each
+  - text: i1040sb_2025
+    page: 1
+    quote: List each payer's name and the amount.
+  - text: f1040sb_2025
+    page: 1
+    quote: 'Note: If line 4 is over $1,500, you must complete Part III.'
+- id: R35
+  topic: where - name of the payer
+  rule: >-
+    One line for each bank, with the English name that the bank itself uses, else the name in Latin letters (pinyin), and the country in brackets. Several accounts with one
+    bank are one line. No official text says anything about foreign names (D06). No account number on Schedule B.
+  cases: [fb01, fb03]
+  source:
+  - text: f1040sb_2025
+    page: 1
+    quote: List name of payer.
+- id: R36
+  topic: where - whole dollars
+  rule: >-
+    Change every payer into dollars with cents, add with cents, round the sum. If the sum of the rounded lines differs by 1 dollar, the sum with cents stays (D07).
+  cases: [fb01, fb03]
+  source:
+  - text: i1040_2025
+    page: 23
+    quote: If you have to add two or more amounts to figure the amount to enter on a line, include cents when adding the amounts and round off only the total.
+- id: R37
+  topic: where - Schedule B line 8
+  rule: >-
+    The question about a foreign trust is answered with "No" for somebody who only has bank accounts. A gift from the parents is no trust. A trust (also a 家族信托) means stop.
+  ask:
+  - only when Q2 names a trust product
+  cases: []
+  source:
+  - text: f1040sb_2025
+    page: 1
+    quote: did you receive a distribution from, or were you the grantor of, or transferor to, a foreign trust?
+- id: R38
+  topic: where - Schedule B line 7a, two questions
+  rule: >-
+    First question: "Yes" for every account abroad on any day of the year, also a joint one, one with the right to sign only, one without interest, one that was closed. Second
+    question: "Yes" only if the FBAR is due (more than 10,000 dollars, R56), else "No". An account with the branch of a foreign bank inside the United States is not abroad.
+  must_not:
+  - '"No" on the first question because less than 10,000 dollars were there'
+  cases: [fb01, fb02, fb03, fb04, fb06, fb08, fb09, fb10, fb11, fb12]
+  source:
+  - text: i1040sb_2025
+    page: 2
+    quote: Check the "Yes" box even if you aren't required to file FinCEN Form 114.
+  - text: i1040sb_2025
+    page: 3
+    quote: Check the "No" box if you aren't required to file the form.
+  - text: i1040sb_2025
+    page: 3
+    quote: An account maintained with a branch of a foreign bank that is physically located in the United States isn't a foreign financial account.
+- id: R39
+  topic: where - Schedule B line 7b
+  rule: >-
+    Only if the FBAR is due: the names of all countries with accounts, in English, separated by commas. Not enough room: a statement. Below the limit the line stays empty.
+  cases: [fb02, fb03, fb08, fb10, fb11, fb12]
+  source:
+  - text: f1040sb_2025
+    page: 1
+    quote: If you are required to file FinCEN Form 114, list the name(s) of the foreign country(-ies) where the financial account(s) is (are) located
+  - text: i1040sb_2025
+    page: 3
+    quote: Attach a separate statement if you need more space.
+- id: R40
+  topic: where - account without interest
+  rule: >-
+    A resident with an account abroad that paid nothing still attaches Schedule B with Part III; line 2b does not change. So the question about accounts is asked of every resident,
+    not only of those with interest.
+  cases: []
+  source:
+  - text: i1040sb_2025
+    page: 2
+    quote: Check the "Yes" box if at any time during 2025 you had a financial interest in or signature authority over a financial account located in a foreign country.
+- id: R41
+  topic: credit - the statement of a bank abroad is no "payee statement"
+  rule: >-
+    The credit without Form 1116 needs all foreign income and all foreign tax to stand on a "payee statement". That word means only statements which U.S. law orders (Forms
+    1099-INT, 1099-DIV, Schedule K-3). A bank abroad that pays abroad on deposits abroad does not have to send one, so its certificate is none, whatever it is called.
+  must_not:
+  - treat an Indian TDS certificate or an interest certificate like a Form 1099-INT
+  cases: [fb04, fb09]
+  source:
+  - text: irc_904
+    place: (j)(3)(A)(ii)
+    quote: such item of income is shown on a payee statement furnished to the individual
+  - text: irc_904
+    place: (j)(3)(C)
+    quote: The term "payee statement" has the meaning given to such term by section 6724(d)(2).
+  - text: irc_6724
+    place: (d)(2)
+    quote: any statement required to be furnished under
+  - text: irc_6049
+    place: (b)(2)(C)
+    quote: which is income from sources outside the United States or which is paid by
+    note: such interest is no reportable payment, so no statement is ordered
+  - text: reg_6049_5
+    place: (b)(6)
+    quote: Amounts from sources outside the United States
+    note: 'paid by a payor who is not a U.S. payor and paid outside the United States: not interest that has to be reported'
+  - text: i1116_2025
+    page: 1
+    quote: Qualified payee statements include Form 1099-DIV, Form 1099-INT, Schedule K-1 (Form 1041), Schedule K-3 (Form 1065), Schedule K-3 (Form 1120-S), or similar substitute
+      statements.
+- id: R42
+  topic: credit - tax of a bank abroad needs Form 1116
+  rule: >-
+    For tax that a bank abroad took off, the credit exists only with Form 1116, also for 5 dollars. The limit of 300 dollars (600 joint) does not help here.
+  must_not:
+  - Schedule 3 line 1 with the tax of the bank abroad
+  cases: [fb04]
+  source:
+  - text: i1040_2025
+    page: 115
+    quote: All of your foreign source gross income was from interest and dividends and all of that income and the foreign tax paid on it were reported to you on Form 1099-INT,
+      Form 1099-DIV, or Schedule K-3 (or substitute statement).
+  - text: i1040_2025
+    page: 115
+    quote: No. See Form 1116 to find out if you can take the credit and, if you can, if you have to file Form 1116.
+- id: R43
+  topic: credit - leave it out and say so
+  rule: >-
+    The credit is a choice of the person. A return without it is right; the tax is only higher than it might be. So the program does not refuse: it works out the return without
+    the credit and says beside line 20 how much foreign tax was not used, that Form 1116 is needed, and that the credit can still be claimed with Form 1040-X for ten years.
+  must_not:
+  - leave the foreign tax out without a word
+  - refuse the whole return because of a few dollars of foreign tax
+  cases: [fb04, fb09]
+  source:
+  - text: irc_901
+    place: (a)
+    quote: Such choice for any taxable year may be made or changed at any time before the expiration of the period prescribed for making a claim for credit or refund
+  - text: irc_6511
+    place: (d)(3)(A)
+    quote: 10 years from the date prescribed by law for filing the return for the year in which such taxes were actually paid or accrued
+  - text: i1040x
+    page: 4
+    quote: must generally be filed within 10 years from the due date for filing the return
+- id: R44
+  topic: credit - how much could count at all
+  rule: >-
+    Not everything that the bank took off: only the tax that is owed in the end under the law of the country and the treaty. India may take at most 15% of the interest from
+    a resident of the United States, China at most 10%. The rest has to be asked back over there. The program names both figures: taken off, and at most usable.
+  cases: [fb04]
+  source:
+  - text: p514_2025
+    page: 10
+    quote: The qualified foreign tax is the amount figured using the lower treaty rate and not the amount actually paid, because the excess tax is refundable.
+  - text: i1116_2025
+    page: 3
+    quote: The amount of tax actually withheld by a foreign country isn't necessarily 100% creditable.
+  - text: irs_ftc
+    quote: If you are entitled to a reduced rate of foreign tax based on an income tax treaty between the United States and a foreign country, only that reduced tax qualifies
+      for the credit.
+  - text: treaty_india
+    page: 24
+    quote: 15 percent of the gross amount of the interest in all other cases
+    note: Article 11(2)(b)
+  - text: treaty_china
+    page: 9
+    quote: 10 percent of the gross amount of the interest
+    note: Article 10(2)
+  - text: bg_india_tds
+    quote: the banks are required to deduct tax at source (TDS) at the rate of thirty per cent under Section 195 of the Income Tax Act
+    note: background
+- id: R45
+  topic: credit - what happens to the tax on a Form 1099-DIV
+  rule: >-
+    One dollar of interest from a bank abroad ends the easy way for the other foreign taxes too, also when that bank took no tax: then not all of the foreign income stands
+    on payee statements. A person with foreign tax in box 7 of Form 1099-DIV (or box 6 of Form 1099-INT) may no longer take that credit without Form 1116. The program leaves
+    it out and names the amount; it no longer enters it by itself.
+    An account abroad that paid no interest at all in the year does not disturb the easy way: then it brings no foreign income.
+  must_not:
+  - line 20 = the tax of box 7 while there is interest from a bank abroad
+  - leave the bank interest out in order to keep the credit
+  cases: [fb09]
+  source:
+  - text: irc_904
+    place: (j)(2)(A)
+    quote: the entire amount of such individual's gross income for the taxable year from sources without the United States consists of qualified passive income
+  - text: i1116_2025
+    page: 1
+    quote: All the income and any foreign taxes paid on it were reported to you on a qualified payee statement.
+  - text: p514_2025
+    page: 18
+    quote: All of your gross foreign income and the foreign taxes are reported to you on a payee statement (such as a Form 1099-DIV or 1099-INT).
+  - text: i1116_2026_draft
+    page: 1
+    quote: This election is available only if you meet all of the following conditions.
+    note: '2026, draft: the same'
+- id: R46
+  topic: credit - deduction instead of the credit
+  rule: >-
+    Foreign income tax can be an itemized deduction instead (Schedule A). It helps only somebody who itemizes anyway, and it takes all foreign taxes of the year out of the
+    credit. The program does not offer it; one sentence names it for those who itemize.
+  cases: []
+  source:
+  - text: p514_2025
+    page: 3
+    quote: As a general rule, you must choose each year to take either a credit or a deduction for all qualified foreign taxes paid or accrued in that year.
+  - text: p514_2025
+    page: 3
+    quote: To claim the taxes as an itemized deduction, use Schedule A (Form 1040).
+- id: R47
+  topic: moves - earned income credit
+  rule: >-
+    Interest from abroad is investment income. More than 11,950 dollars of investment income in 2025 (12,200 dollars in 2026): no earned income credit at all. Below that it
+    raises the adjusted gross income, and the credit can shrink. A nonresident for any part of the year has no credit anyway (except on a joint return by choice).
+  must_not:
+  - compare only the interest from U.S. forms with the limit
+  cases: [fb08]
+  source:
+  - text: p596_2025
+    page: 6
+    quote: You can't claim the EIC unless your investment income is $11,950 or less. If your investment income is more than $11,950, you can't claim the credit.
+  - text: p596_2026
+    page: 6
+    quote: Your Investment Income Must Be $12,200 or Less
+  - text: rp2025_32
+    page: 15
+    quote: the earned income tax credit is not allowed under § 32(i) if the aggregate amount of certain investment income exceeds $12,200
+  - text: p596_2025
+    page: 6
+    quote: If you were a nonresident alien for any part of the year, you can't claim the EIC unless your filing status is married filing jointly.
+- id: R48
+  topic: moves - net investment income tax
+  rule: >-
+    Interest from abroad counts like every other interest. The tax of 3.8% starts above 200,000 dollars of modified adjusted gross income (joint 250,000, separate 125,000),
+    the same in 2025 and 2026. Not for nonresidents.
+  cases: []
+  source:
+  - text: irc_1411
+    place: (a)(1)
+    quote: 3.8 percent of the lesser of
+  - text: irc_1411
+    place: (b)(1)
+    quote: $250,000
+  - text: irc_1411
+    place: (b)(3)
+    quote: $200,000
+  - text: irc_1411
+    place: (e)(1)
+    quote: a nonresident alien
+  - text: i8960_2025
+    page: 2
+    quote: The relevant threshold amount isn't reduced or prorated for a dual-status individual.
+- id: R49
+  topic: moves - child tax credit
+  rule: >-
+    It falls by 50 dollars for each 1,000 dollars or part of them above 200,000 dollars (joint 400,000). Near the limit one dollar of interest can cost 50 dollars.
+  cases: [fb08]
+  source:
+  - text: irc_24
+    place: (b)(1)
+    quote: $50 for each $1,000 (or fraction thereof) by which the taxpayer's modified adjusted gross income exceeds the threshold amount
+  - text: irc_24
+    place: (h)(3)
+    quote: $400,000 in the case of a joint return ($200,000 in any other case)
+- id: R50
+  topic: moves - student loan interest
+  rule: >-
+    The deduction shrinks between 85,000 and 100,000 dollars of modified adjusted gross income (joint 170,000 to 200,000 in 2025, 175,000 to 205,000 in 2026).
+  cases: []
+  source:
+  - text: i1040_2025
+    page: 99
+    quote: Single, head of household, or qualifying surviving spouse—$85,000 • Married filing jointly—$170,000
+    note: worksheet, line 5; line 6 divides by 15,000 (joint 30,000)
+  - text: rp2025_32
+    page: 23
+    quote: in excess of $85,000 ($175,000 for joint returns), and is completely phased out for taxpayers with modified adjusted gross income of $100,000 or more ($205,000 or
+      more for joint returns)
+- id: R51
+  topic: moves - premium tax credit
+  rule: >-
+    Household income contains the interest from abroad. In 2026 the old limit is back: more than 400% of the federal poverty line means no credit, and advance payments are
+    paid back in full, so a few dollars can cost thousands. Where the program stops at the premium tax credit, it names this.
+  cases: []
+  source:
+  - text: i8962_2025
+    page: 4
+    quote: modified AGI is the AGI on your tax return plus certain income
+  - text: i8962_2026_draft
+    page: 1
+    quote: the taxpayer must repay the full excess amount when filing the tax return
+    note: 2026, draft
+  - text: i8962_2026_draft
+    page: 1
+    quote: For tax years beginning after 2025, taxpayers whose household income exceeds 400% of the federal poverty line for their family size are not eligible for the premium
+      tax credit (PTC).
+  - text: i8962_2025
+    page: 1
+    quote: taxpayers with household income that exceeds 400% of the federal poverty line for their family size may be allowed a PTC
+    note: '2025: no such limit'
+- id: R52
+  topic: moves - tax on the unearned income of young people
+  rule: >-
+    A full-time student under 24 with a living parent and more than 2,700 dollars of unearned income (interest from abroad included; the same limit in 2026) can need Form 8615:
+    stop there if the program does not work it out.
+  cases: [fb06]
+  source:
+  - text: i8615_2025
+    page: 1
+    quote: $2,700
+  - text: rp2025_32
+    page: 12
+    quote: The same $1,350 amount is used for purposes of § 1(g)(7)
+    note: '2026: twice 1,350 = 2,700, the same as in 2025'
+  - text: i8615_2025
+    page: 1
+    quote: Was a full-time student at least age 19 and under age 24 at the end of 2025 and didn't have earned income that was more than half of the child's support
+  - text: i8615_2025
+    page: 1
+    quote: At least one of the child's parents was alive at the end of 2025.
+- id: R53
+  topic: moves - everything that looks at line 11a
+  rule: >-
+    The interest is part of line 9 and line 11a. So it also moves the new deductions of Schedule 1-A, the limits for retirement accounts, the taxable part of social security,
+    and mostly the return of the state. The program enters the interest first and works out everything else after it.
+  must_not:
+  - add the interest at the end to a finished tax
+  cases: []
+  source:
+  - text: i1040_2025
+    page: 25
+    quote: Enter your total taxable interest income on line 2b.
+- id: R54
+  topic: beside the return - three papers, three rules
+  rule: >-
+    FBAR (FinCEN Form 114), Form 8938 and Form 3520 do not replace each other, and none of them is a tax. The program works out for each account the highest balance and the
+    balance on December 31, says which paper is due with date and place, and says it once and clearly beside the result, never only in small print.
+  cases: [fb02, fb03, fb08]
+  source:
+  - text: irs_cmp8938
+    quote: The Form 8938 filing requirement does not replace or otherwise affect a taxpayer's obligation to file FinCEN Form 114
+  - text: p5569
+    page: 3
+    quote: Whether or not an account produces income doesn't affect the requirement to file an FBAR.
+- id: R55
+  topic: FBAR - who
+  rule: >-
+    Citizens and residents under the rules of section 7701(b) (green card, days test). A nonresident sends none, whatever he has: an F-1 student in the first five calendar
+    years with 100,000 dollars in China sends nothing. Treaties do not change the duty: a green card holder who files as a nonresident under a treaty still sends it. The choice
+    to treat a nonresident spouse as a resident for a joint return does not make the spouse a person who has to send it.
+  must_not:
+  - tell an F-1 student who is a nonresident to send an FBAR
+  cases: [fb05, fb07]
+  source:
+  - text: reg_31_350
+    place: (b)(2)
+    quote: A resident of the United States is an individual who is a resident alien under 26 U.S.C. 7701(b)
+  - text: p5569
+    page: 2
+    quote: Tax treaties with the U.S. do not affect FBAR filing obligations.
+  - text: fr_2011
+    page: 10238
+    quote: the determination of whether an individual is a United States resident should be made without regard to elections under section 6013(g) or 6013(h)
+- id: R56
+  topic: FBAR - from which amount
+  rule: >-
+    Due if all accounts abroad together were worth more than 10,000 dollars on any day of the calendar year. Exactly 10,000 is not more. All accounts are added: two banks with
+    8,717 and 5,288 dollars are over the limit. The program adds the highest balance of each account, also when the highest days differ (safe side, and so FinCEN describes
+    it).
+  ask:
+  - 'Q4: highest balance of each account in the year'
+  must_not:
+  - check each account by itself
+  - look only at December 31
+  - ask only for the balance today
+  cases: [fb01, fb02, fb03, fb04, fb06, fb08, fb09, fb10, fb12]
+  source:
+  - text: fincen_items
+    page: 4
+    quote: if the aggregate value of the foreign financial accounts exceeds $10,000 at any time during the calendar year
+  - text: fincen_items
+    page: 10
+    quote: If the maximum account value of a single account or aggregate of the maximum account values of multiple accounts exceeds $10,000, an FBAR must be filed.
+- id: R57
+  topic: FBAR - value of an account
+  rule: >-
+    Highest balance in the year in the foreign currency, divided by the Treasury rate of December 31, rounded up to the next whole dollar. A fair reading of the statements
+    is enough. For the yuan 2025 the limit is 69,980, for the rupee 898,540.
+  cases: [fb01, fb02, fb03, fb08]
+  source:
+  - text: fincen_items
+    page: 10
+    quote: The maximum value of an account is a reasonable approximation of the greatest value
+  - text: fincen_items
+    page: 10
+    quote: record all amounts as U.S. Dollar amounts rounded up to the next whole dollar
+- id: R58
+  topic: FBAR - married couples
+  rule: >-
+    The FBAR belongs to the person and not to the return: each spouse with accounts of his or her own sends one, also with a joint return. One spouse can report for both only
+    if every account of the other one is a joint account of the two, and with Form 114a signed. Of a joint account each owner reports the whole value.
+  must_not:
+  - one FBAR for the couple because the return is a joint one
+  cases: [fb03]
+  source:
+  - text: fincen_items
+    page: 6
+    quote: all the financial accounts that the non-filing spouse is required to report are jointly owned with the filing spouse
+  - text: fincen_items
+    page: 6
+    quote: each spouse must report the entire value of the jointly owned accounts
+  - text: p5569
+    page: 5
+    quote: each U.S. person has a financial interest in that account and each person must report the entire value of the account on an FBAR
+- id: R59
+  topic: FBAR - which accounts count
+  rule: >-
+    Every account in the own name, also when the money belongs to the parents; joint accounts with the whole value; accounts of others with the right to sign; accounts closed
+    in the year; accounts without interest; brokerage accounts, funds, insurance with a cash value. Balance with a payment app: no text (D08), count it.
+  cases: []
+  source:
+  - text: reg_31_350
+    place: (e)(1)
+    quote: A United States person has a financial interest in each bank, securities or other financial account in a foreign country for which he is the owner of record or has
+      legal title whether the account is maintained for his own benefit or for the benefit of others.
+  - text: reg_31_350
+    place: (e)(1)
+    quote: each United States person in whose name the account is maintained has a financial interest in that account
+  - text: p5569
+    page: 5
+    quote: Megan must file an FBAR if the power of attorney gives her signature authority over the financial accounts.
+- id: R60
+  topic: FBAR - until when, where
+  rule: >-
+    Due on April 15 of the next year, with an automatic extension to October 15 that nobody has to ask for: for 2025 April 15 and October 15, 2026; for 2026 April 15 and October
+    15, 2027. Only electronically, with FinCEN (BSA E-Filing), free of charge; never with the tax return. Records are kept for five years.
+  cases: [fb02, fb03, fb08, fb10, fb11, fb12]
+  source:
+  - text: irs_fbar
+    quote: The FBAR is an annual report, due April 15 following the calendar year reported. You're allowed an automatic extension to October 15 if you fail to meet the FBAR
+      annual due date of April 15.
+  - text: fincen_items
+    page: 4
+    quote: Accordingly, specific requests for this extension are not required.
+  - text: fincen_due
+    quote: FinCEN will grant filers failing to meet the FBAR annual due date of April 15 an automatic extension to October 15 each year.
+  - text: fincen_items
+    page: 8
+    quote: The records must be retained for a period of 5 years
+  - text: i1040sb_2025
+    page: 3
+    quote: Do not attach FinCEN Form 114 to your tax return.
+- id: R61
+  topic: FBAR - what the program does
+  rule: >-
+    It does not send the FBAR and never asks for account numbers. It gives a list for copying: bank, country, kind of account, highest value in dollars, and says that the person
+    fills in account number and address of the bank on the site of FinCEN.
+  must_not:
+  - ask for or store an account number
+  cases: [fb02, fb03]
+  source:
+  - text: irs_fbar
+    quote: You don't file the FBAR with your federal tax return.
+- id: R62
+  topic: FBAR - penalties, in one sentence
+  rule: >-
+    The program says that a missing FBAR can be costly (amounts for penalties assessed on or after January 17, 2025: up to 16,536 dollars when it was not on purpose, much more
+    when it was) and that sending it late is better than not at all. No threats, no estimate of a penalty.
+  cases: [fb11]
+  source:
+  - text: reg_31_821
+    quote: Non-Willful Violation of Transaction | 10,000 | 16,536
+  - text: reg_31_821
+    quote: Willful Violation of Transaction | 100,000 | 165,353
+  - text: i1040sb_2026
+    page: 3
+    quote: The civil penalty amounts listed are subject to adjustment for inflation.
+  - text: irs_fbar
+    quote: you should file late FBARs as soon as possible to keep potential penalties to a minimum
+- id: R63
+  topic: FBAR - year with a change of status
+  rule: >-
+    Whoever is a resident for a part of the year is a person who has to report. FinCEN says for those who chose residence (First-Year Choice): only accounts held during the
+    period of the choice. For a green card or the days test no text says whether the highest balance of the whole year or of the resident part counts; safe side: the whole
+    calendar year for accounts that existed in the resident part (D09).
+  cases: [fb07]
+  source:
+  - text: fr_2011
+    page: 10238
+    quote: individuals who elect to be treated as residents for tax purposes under section 7701(b) should file FBARs only with respect to foreign accounts held during the period
+      covered by the election
+  - text: reg_31_350
+    place: (a)
+    quote: for each year in which such relationship exists
+- id: R64
+  topic: Form 8938 - limits for people who live in the United States
+  rule: >-
+    Single, head of household, married filing separately: more than 50,000 dollars on December 31 or more than 75,000 on any day. Joint return: more than 100,000 on December
+    31 or more than 150,000 on any day. The same for 2026. It counts bank accounts and also funds, shares held abroad and the like. It is attached to the tax return, so the
+    return is not complete without it. Who need not file a return needs no Form 8938.
+  must_not:
+  - say "attached" when the program does not make the form
+  - take the 10,000 dollars of the FBAR
+  cases: [fb02, fb03, fb08]
+  source:
+  - text: i8938_2021
+    page: 4
+    quote: If you are not married, you satisfy the reporting threshold only if the total value of your specified foreign financial assets is more than $50,000 on the last day
+      of the tax year or more than $75,000 at any time during the tax year.
+  - text: i8938_2021
+    page: 4
+    quote: more than $100,000 on the last day of the tax year or more than $150,000 at any time during the tax year
+  - text: i8938_2021
+    page: 1
+    quote: If you do not have to file an income tax return for the tax year, you do not have to file Form 8938
+  - text: i8938_2026
+    page: 4
+    quote: more than $50,000 on the last day of the tax year or more than $75,000 at any time during the tax year
+    note: 2026 the same
+- id: R65
+  topic: Form 8938 - part of a year, joint accounts
+  rule: >-
+    In a year with two parts only the resident part counts. Of an account together with somebody other than the spouse each owner counts the whole value. Values with the Treasury
+    rate of the last day of the year.
+  cases: [fb07]
+  source:
+  - text: i8938_2021
+    page: 8
+    quote: If you are a specified individual for less than the entire tax year, the reporting period is the part of the year that you are a specified individual.
+  - text: i8938_2021
+    page: 2
+    quote: A resident alien of the United States for any part of the tax year
+  - text: i8938_2021
+    page: 5
+    quote: Each joint owner includes the entire value of the jointly owned asset
+- id: R66
+  topic: Form 3520 - gifts from abroad (named only)
+  rule: >-
+    A resident who got more than 100,000 dollars in one year as gifts from a person abroad and people related to that person (parents who help to buy a house) reports it on
+    Form 3520. The gift is not taxed; the form goes by itself, not with the return, by April 15 (with an extension of the return October 15). Named in one sentence (M14), never
+    worked out.
+  cases: []
+  source:
+  - text: i3520_2025
+    page: 2
+    quote: More than $100,000 from a nonresident alien individual or a foreign estate (including foreign persons related to that nonresident alien individual or foreign estate)
+      that you treated as gifts or bequests
+  - text: i3520_2025
+    page: 3
+    quote: on the 15th day of the 4th month following the end of such person's tax year
+  - text: i3520_2025
+    page: 4
+    quote: a penalty equal to 5% of the amount of such
+    note: for each month without the report, not more than 25% in all
+- id: R67
+  topic: return already sent - Form 1040-X
+  rule: >-
+    A return without the interest is corrected with Form 1040-X, one for each year, on paper or electronically: behind it a complete corrected Form 1040 and the new Schedule
+    B, in Part II the reason in one or two sentences. Not a second Form 1040, and only after the first return was sent.
+  must_not:
+  - a second original Form 1040
+  - wait for a letter of the IRS
+  cases: [fb11]
+  source:
+  - text: f1040x
+    page: 1
+    quote: Attach a completed Form 1040, 1040-SR, or 1040-NR, with your changes, for the return year entered below; and • Attach any supporting documents and new or changed
+      forms and schedules and complete Part II.
+  - text: i1040x
+    page: 2
+    quote: File a separate Form 1040-X for each year you are amending.
+  - text: i1040x
+    page: 3
+    quote: File Form 1040-X only after you have filed your original return.
+- id: R68
+  topic: return already sent - the lines
+  rule: >-
+    Column A = figures of the first return, column B = change, column C = right figures: line 1 adjusted gross income, 2 deduction, 5 taxable income, 6 tax (method "Table"),
+    11 total tax, 12 tax withheld. Line 16 what was paid with the first return, 17 all payments, 18 the overpayment of the first return, 19 = 17 - 18, 20 = 11 column C - 19
+    is owed.
+  check:
+  - line 20 = new total tax - old total tax, when nothing else changes
+  cases: [fb11]
+  source:
+  - text: f1040x
+    page: 1
+    quote: Adjusted gross income.
+  - text: i1040x
+    page: 10
+    quote: Enter the overpayment from your original return.
+- id: R69
+  topic: return already sent - what it costs
+  rule: >-
+    The tax on the interest, plus interest of the IRS from April 15 on (7% a year in 2025, in 2026 7, 6, 7 and 7% by quarter, 8% from January 2027), counted by day. The program
+    does not enter it on Form 1040-X: the IRS sends a bill. If the
+    bill is not paid within 21 days, a penalty of usually 0.5% a month comes on top. A penalty for a careless mistake (20% of the tax) falls away when the corrected return comes before the IRS asks
+    about it.
+  must_not:
+  - add the interest to line 20
+  - promise that no penalty comes
+  cases: [fb11]
+  source:
+  - text: i1040x
+    page: 2
+    quote: don't include any interest or penalties on Form 1040-X; they will be adjusted accordingly
+  - text: i1040x
+    page: 3
+    quote: The IRS will charge you interest on taxes not paid by their due date, even if you had an extension of time to file.
+  - text: i1040x
+    page: 3
+    quote: If you don't pay the additional tax due on Form 1040-X within 21 calendar days from the date of notice and demand for payment
+  - text: irs_rates_of_interest
+    quote: Underpayment (corporate and non-corporate) | 7% | 7% | 6% | 7%
+    note: 2026, from the fourth quarter back to the first
+  - text: irs_rates_of_interest
+    quote: 2027 quarterly interest rates ... Underpayment (corporate and non-corporate) | 8%
+  - text: irc_6601
+    place: (a)
+    quote: interest on such amount at the underpayment rate established under section 6621 shall be paid for the period from such last date to the date paid
+  - text: irc_6622
+    place: (a)
+    quote: such interest and such amount shall be compounded daily
+  - text: irc_6662
+    place: (a)
+    quote: there shall be added to the tax an amount equal to 20 percent of the portion of the underpayment to which this section applies
+  - text: reg_6664_2
+    place: (c)(2)
+    quote: includes an amount shown as additional tax on a qualified amended return
+  - text: reg_6664_2
+    place: (c)(3)(i)(A)
+    quote: The date the taxpayer is first contacted by the Internal Revenue Service (IRS) concerning any examination
+- id: R70
+  topic: return already sent - only Schedule B Part III was forgotten
+  rule: >-
+    If no interest was missing and only the questions on line 7a were left out, no tax changes. No text orders or excuses a Form 1040-X for that alone (D11). The program says:
+    send the FBAR if it is due, and put Schedule B right with Form 1040-X as well.
+  cases: []
+  source:
+  - text: i1040x
+    page: 2
+    quote: File a separate Form 1040-X for each year you are amending.
+- id: R71
+  topic: return already sent - late FBAR
+  rule: >-
+    The page of the IRS on "delinquent FBAR submission procedures" is gone (address answers "not found" on December 24, 2026), and the list of the IRS names three ways without
+    it. What the IRS says now: if it has not written about a late FBAR and there is no investigation, send it as soon as possible. In the FBAR form a reason is chosen from
+    a list, or "other" with a sentence. Older guides still quote that page and its promise of no penalty; the program must not repeat it (D19).
+  must_not:
+  - cite the "delinquent FBAR submission procedures"
+  - say that no penalty will be charged
+  cases: [fb11]
+  source:
+  - text: irs_fbar
+    quote: If the IRS hasn't contacted you about a late FBAR and you're not under civil or criminal investigation by the IRS, you should file late FBARs as soon as possible
+      to keep potential penalties to a minimum.
+  - text: irs_options
+    quote: IRS Criminal Investigation Voluntary Disclosure Practice; Streamlined Filing Compliance Procedures; and Delinquent international information return submission procedures.
+  - text: fincen_late
+    quote: If this report is being late filed (i.e., filed after October 15 of the year following the reporting year) make selection from the drop-down list to indicate the
+      reason.
+- id: R72
+  topic: return already sent - earlier years, large amounts, on purpose
+  rule: >-
+    Interest or FBARs missing for more than one year, Form 8938 missing, or a person who knew it: the program corrects nothing by itself beyond the year asked for and sends
+    to a tax professional before anything is sent. There are special procedures (streamlined: three years of returns, six years of FBARs, a penalty of 5% of the accounts, only
+    for mistakes that were not on purpose). Nothing is recommended by the program. Without Form 8938 the year stays open for the IRS.
+  ask:
+  - 'Q7: Did you have such accounts in an earlier year, too, when you were already a U.S. tax resident, and was the interest left out then? Has the IRS written?'
+  cases: []
+  source:
+  - text: irs_sdop
+    quote: Non-willful conduct is conduct that is due to negligence, inadvertence, or mistake or conduct that is the result of a good faith misunderstanding of the requirements
+      of the law.
+  - text: irs_sdop
+    quote: The Title 26 miscellaneous offshore penalty is equal to 5 percent of the highest aggregate balance/value
+  - text: irc_6501
+    place: (c)(8)(A)
+    quote: shall not expire before the date which is 3 years after the date on which the Secretary is furnished the information required to be reported under such section
+  - text: irs_options
+    quote: The IRS encourages taxpayers to consult with professional tax or legal advisors in determining which option is the most appropriate for them.
+- id: R73
+  topic: return already sent - state
+  rule: The return of the state usually takes over the federal income, so it has to be corrected too. The program names it and does not work it out.
+  cases: [fb11]
+  source:
+  - text: i1040x
+    page: 2
+    quote: If you are changing your federal return, you may also need to change your state return.
+- id: R74
+  topic: who - moved away from the United States during the year
+  rule: >-
+    Whoever leaves for good stays a resident until December 31. An earlier last day (for the days test the last day in the United States) counts only if for the rest of the year
+    his tax home was abroad, he had a closer connection to that country, and he is no resident on any day of the next year; he has to show it with a statement. So interest
+    credited after the flight home is taxed unless all of this is true. The program takes December 31 and says so; it takes an earlier day only if the person claims it. The
+    limit of 10,000 dollars for the FBAR is looked at in that year too.
+  must_not:
+  - drop the interest after the last day in the United States without asking
+  ask:
+  - Q8
+  cases: []
+  source:
+  - text: p519_2025
+    page: 12
+    quote: Your residency termination date is December 31, 2025, unless you qualify for an earlier date, as discussed later.
+  - text: p519_2025
+    page: 12
+    quote: You can use this date only if, for the remainder of 2025, your tax home was in a foreign country
+  - text: p519_2025
+    page: 12
+    quote: You must file a statement with the IRS to establish your residency termination date.
+- id: R75
+  topic: how much - own money in the name of somebody else
+  rule: >-
+    Money of the person that lies in an account in the name of his parents, brother or friend: the interest is his income, as if the account were his, in the year in which the
+    other one gets it. For the FBAR and Schedule B line 7a he has a financial interest in that account. The balance counts with his own accounts. Nobody abroad will send him a
+    paper about it, so the program has to ask.
+  ask:
+  - 'Q1, tick box: in the name of somebody else, but the money is mine'
+  must_not:
+  - ask only for accounts in the own name
+  cases: []
+  source:
+  - text: p525_2025
+    page: 2
+    quote: Income received by an agent for you is income you constructively received in the year the agent received it.
+  - text: reg_31_350
+    place: (e)(2)(i)
+    quote: A person acting as an agent, nominee, attorney or in some other capacity on behalf of the United States person with respect to the account
+  - text: fincen_items
+    page: 5
+    quote: An agent, nominee, attorney, or a person acting in some other capacity on behalf of the United States person with respect to the account
+- id: R76
+  topic: FBAR - also without a tax return, also for children
+  rule: >-
+    The FBAR hangs on the accounts and not on the return: a resident who has no income and need not send a return (a spouse on H-4 after the days test, a child) still sends it
+    when the accounts are over 10,000 dollars. A child with accounts abroad has an FBAR of its own; a parent signs. Form 8938 is different: without a duty to send a return it is
+    not due (R64). So the program says the sentence about the FBAR also when it finds that no return is needed.
+  must_not:
+  - drop the FBAR because no return is due or because the account paid no interest
+  cases: []
+  source:
+  - text: reg_31_350
+    place: (a)
+    quote: Each United States person having a financial interest in, or signature or other authority over, a bank, securities, or other financial account in a foreign country
+      shall report such relationship
+  - text: p5569
+    page: 3
+    quote: Whether or not an account produces income doesn't affect the requirement to file an FBAR.
+  - text: fincen_child
+    quote: Generally, a child is responsible for filing his or her own FBAR report.
+- id: R77
+  topic: how much - answers that do not fit together
+  rule: >-
+    Own rule of these keys: a wrong tick must not make the tax too low in silence. Before the result the program compares the answers and asks once more, naming the reason, when
+    (1) a deposit was ticked, or all accounts together held more than 10,000 dollars, and the interest of the year is 0 or less than 0.1% of the highest balance: is there a deposit
+    for more than one year (R17), one that renewed itself (R15), or a product whose gain sits in its price (净值) and never shows as interest (R23)?
+    (2) the interest is more than 10% of the highest balance: a typing error, the wrong currency, or no deposit;
+    (3) an entry, a paper or a product name contains one of the words of R24 for a fund or 理财. If (1) stays unexplained, M15 stands beside the result; with (3) the program stops.
+  must_not:
+  - accept "savings account, interest 0" for a large balance without a word
+  cases: []
+  source:
+  - text: p525_2025
+    page: 2
+    quote: This applies to earned income (such as wages and tips) as well as unearned income (such as interest
+    note: the law wants all of the interest; the two percentages are chosen for these keys and stand in no official text (D21)
+message_texts:
+  how_to_use: Short texts for beside the result, in the words of an ordinary person. [ ] = filled in by the program.
+  M1_interest:
+    en: Line 2b contains [38] dollars from [bank], converted from [271.45] yuan at 7.129, the yearly average rate of the IRS. A U.S. tax resident declares interest from anywhere
+      in the world, also a small amount and also when the other country does not tax it.
+    zh: 第 2b 行包含来自[银行]的 [38] 美元利息：[271.45] 元人民币按 IRS 公布的年平均汇率 7.129 折算。美国税务居民要申报全世界的利息，金额再小也要报，当地免税也要报。
+  M2_no_fbar:
+    en: Your accounts abroad together never held more than 10,000 dollars in 2025 (about 69,980 yuan). You do not need to send an FBAR. Schedule B still goes with your return,
+      because you have an account abroad.
+    zh: 2025 年您在美国以外的所有账户合计从未超过 1 万美元（约 69,980 元人民币），不需要提交 FBAR。但只要有境外账户，报税表就要附上 Schedule B。
+  M3_fbar:
+    en: 'One more thing to do, and it does not go with the tax return: report your accounts abroad to FinCEN (FBAR, FinCEN Form 114). It is free and online: bsaefiling.fincen.gov.
+      Due [April 15, 2026]; if you miss that, automatically [October 15, 2026]. It is a report, not a tax. You will need for each account: [bank, highest value in dollars], and
+      from your own papers the account number and the address of the bank.'
+    zh: 还有一件事要做，而且不随报税表一起寄：向 FinCEN 申报境外账户（FBAR，FinCEN Form 114）。网上免费提交：bsaefiling.fincen.gov。截止日 [2026 年 4 月 15 日]，逾期自动延到 [2026 年 10 月 15 日]。这只是申报，不用交税。每个账户要填：[银行、全年最高余额（美元）]，账号和银行地址请照自己的资料填写。
+  M4_foreign_tax:
+    en: '[Bank] took off about [125] dollars of tax. That is not used on this return: a statement of a bank abroad is not enough for the simple way, the credit needs Form 1116,
+      which this program does not fill in. At most about [60] dollars could count (treaty limit 15%). Your return is right without it, and you can claim the credit later with
+      Form 1040-X, for up to ten years. The rest can only be asked back in [India].'
+    zh: '[银行]已代扣约 [125] 美元的税。本报税表没有用它抵税：境外银行的凭证不能走简易方式，抵免必须填 Form 1116，而本程序不做这张表。最多约 [60] 美元可能抵免（税收协定上限 15%）。不抵免，报税表也是正确的；十年之内都可以用 Form 1040-X 补申请。其余部分只能向[印度]税务机关申请退回。'
+  M5_credit_lost:
+    en: 'Your Form 1099-DIV shows [38] dollars of foreign tax. It is not credited here: because you also have interest from a bank abroad, the credit needs Form 1116. You can
+      claim it later with Form 1040-X, for up to ten years.'
+    zh: 您的 1099-DIV 上有 [38] 美元境外税，这里没有抵免：因为您还有境外银行利息，抵免必须填 Form 1116。十年之内可以用 Form 1040-X 补申请。
+  M6_long_deposit:
+    en: 'Your deposit runs for more than one year and pays its interest at the end. U.S. tax law wants a part of it every year. The part for 2025 is [5,070.37] yuan = [711]
+      dollars, although your bank has not paid anything yet. When the deposit ends, only the rest is taxed: keep this page.'
+    zh: 这笔存款期限超过一年、到期才付息。美国税法要求每年申报一部分。2025 年的部分是 [5,070.37] 元 = [711] 美元，虽然银行还没有付息。到期那年只需再报剩下的部分，请保存这一页。
+  M7_whose_money:
+    en: You said that a part of this money belongs to [your parents]. The account is in your name, so we count all of the interest. That is the safe side; you never pay too
+      little. If you want to declare less, please ask a tax professional.
+    zh: 您说这笔钱有一部分属于[父母]。账户在您名下，所以我们把利息全部算作您的，这样最稳妥，不会少报。如果想少报，请咨询税务专业人士。
+  M8_not_a_deposit:
+    en: This looks like a [fund / wealth management product], not a bank deposit (we found the word "[净值]"). For U.S. tax these have rules of their own (often Form 8621), which
+      this program does not cover. We show no result, because it would be wrong.
+    zh: 这看起来是[基金 / 理财产品]，不是银行存款（看到了“[净值]”字样）。美国税法对它们另有规定（往往要填 Form 8621），本程序不处理。算出来的结果会是错的，所以这里不显示结果。
+  M9_form_8938:
+    en: Your accounts abroad were worth [98,886] dollars on December 31, 2025, more than [50,000]. Form 8938 has to be attached to the tax return. This program does not make
+      it, so the return is not complete yet. The FBAR is due as well.
+    zh: 2025 年 12 月 31 日您的境外账户合计 [98,886] 美元，超过 [5 万]美元，报税表必须附上 Form 8938。本程序不做这张表，所以报税表还不完整。FBAR 也要另外提交。
+  M10_nonresident:
+    en: You are a nonresident for tax in 2025. Interest from banks abroad is not taxed in the United States and is not entered anywhere, and you do not send an FBAR for 2025.
+    zh: 2025 年您在税务上是非居民。境外银行利息在美国不征税，不用填在任何地方，2025 年也不用提交 FBAR。
+  M11_two_parts:
+    en: 'You became a tax resident on [October 1, 2025]. Interest credited from that day on is taxed, interest credited before is not: [June 18: not counted; December 18: counted].'
+    zh: 您从 [2025 年 10 月 1 日]起成为税务居民。这一天及以后入账的利息要报，之前入账的不用报：[6 月 18 日：不算；12 月 18 日：算]。
+  M12_already_sent:
+    en: 'Correct the return with Form 1040-X: [132] dollars more tax. Pay it with the form; the IRS sends a separate bill for the interest from April 15, 2026 on (about [6]
+      dollars). Your FBAR for 2025 is late: send it now, choose the reason in the form. Better late than never. Your state return may need a correction too.'
+    zh: 用 Form 1040-X 更正：需补税 [132] 美元，随表缴付；从 2026 年 4 月 15 日起的利息（约 [6] 美元）IRS 会另寄账单。2025 年的 FBAR 已经逾期：请现在就提交，并在表中选择迟交原因，迟交好过不交。州税表可能也要更正。
+  M13_changed_money:
+    en: If you changed more than about 5,000 dollars' worth of foreign money into dollars in one go and its rate had risen since you got it, the gain can be taxable (above 200
+      dollars for each exchange). This program does not work that out.
+    zh: 如果您一次把相当于约 5,000 美元以上的外币换成美元，而该货币在您取得之后升值了，汇兑收益可能要交税（每笔超过 200 美元时）。本程序不计算这一项。
+  M14_gifts:
+    en: If parents or others abroad gave you more than 100,000 dollars in total in [2025], Form 3520 is due by [April 15, 2026]. It is only a report, the gift is not taxed, and it
+      is sent by itself, not with the tax return. The penalty for forgetting it is high.
+    zh: 如果 [2025] 年父母等境外亲友合计赠与您超过 10 万美元，须在 [2026 年 4 月 15 日]前单独提交 Form 3520。这只是申报，赠与本身不用交税，也不随报税表一起寄。漏报罚款很高。
+  M15_answers_do_not_fit:
+    en: You entered [0] dollars of interest, although up to [28,580] dollars lay in your accounts. Please look once more for a deposit that runs for more than one year, a deposit
+      that renewed itself, or a fund. If one of these is there, the tax shown here is too low.
+    zh: 您填的利息是 [0] 美元，但账户里最多有过 [28,580] 美元。请再查一下：有没有一年以上的定期存款、自动转存的存款，或者理财、基金？如果有，这里算出的税就偏低了。
+where_the_numbers_stand:
+  never_ask_for: account number, card number, login, names of other owners, a photo with an account number on it (the bank name, the currency, the days and the amounts are
+    enough)
+  rows:
+  - {what: 'interest of the year, bank in China', paper: 'bank app: list of entries (交易明细 / 收支明细), January 1 to December 31, 2025; search or filter for 结息 or 利息 (利息收入, 批量结息).
+      Current account: about March 21, June 21, September 21, December 21. Deposits: 定期存款, then 已到期 / 已支取 or 存单详情: 到期利息.
+      A deposit that renewed itself (自动转存) may show only there, as a larger amount of the new deposit'}
+  - {what: 'interest of the year, bank in India', paper: 'account statement January 1 to December 31, 2025 (not the financial year April to March): entries Int.Pd, Interest
+      Credit, Credit Interest; fixed deposits: FD details, interest paid and maturity date'}
+  - {what: 'tax taken off, bank in India', paper: 'the same statement: entry TDS; interest certificate or Form 16A only as a check, because they run from April to March'}
+  - {what: 'interest of the year, bank in Hong Kong, Taiwan, Singapore, Japan, Korea, Canada, United Kingdom', paper: 'list of entries of the year with the word 利息 / 存款利息 (Hong
+      Kong, Taiwan), Interest / Credit interest, 利息 / 受取利息 (Japan), 이자 (Korea); before tax'}
+  - {what: kind of the product, paper: 'page of the product in the app: 活期存款, 定期存款, 整存整取, 通知存款, 大额存单, FD, RD, savings account = deposit; 理财, 净值, 份额, 七日年化, 万份收益, 业绩比较基准, 风险等级,
+      基金, 结构性存款, NAV, units, SIP = no plain deposit'}
+  - {what: 'term, rate and end of a deposit', paper: '存单详情: 起息日, 到期日, 年利率, 付息方式 (到期一次还本付息 = at the end; 按月付息 / 按年付息 = as credited); India: cumulative = at the end, non-cumulative
+      / monthly or quarterly payout = as credited'}
+  - {what: highest balance of the year, paper: 'the same list of entries: the largest number in the column 余额 / Balance, plus deposits that were running on that day'}
+  - {what: foreign tax on U.S. forms, paper: 'Form 1099-DIV box 7, Form 1099-INT box 6'}
+  note: The words of the apps come from general knowledge and not from an official text (D12); the days of crediting in China and India are backed by the texts named in R12.
+questions:
+  most_people_get: Q1 to Q4. Somebody without an account abroad gets Q1 only, a nonresident gets none. Q5 to Q8 come only when their condition is true.
+  how_to_use: 'Asked only of somebody who is a resident for at least one day of the year. Every answer is given in the foreign currency; the program changes it into dollars.
+    Papers come first: a bank statement that was added answers Q3 and Q4.'
+  rows:
+  - id: Q1
+    when: every resident, once
+    en: 'At any time in 2025, did you have a bank or investment account outside the United States? Accounts that you closed in 2025 count, and so do payment apps such as Alipay
+      or WeChat. [No / Yes, tick all that apply: in my name / together with my spouse / together with somebody else, or the money belongs to somebody else / in the name of somebody else,
+      but the money is mine / I may only sign for it] In which countries or regions?'
+    zh: 2025 年内（哪怕只有一天），您在美国以外有没有银行或投资账户？年内销户的也算，支付宝、微信钱包也算。[没有 / 有，可多选：在我名下 / 和配偶联名 / 和其他人联名，或者钱其实是别人的 / 在别人名下，但钱是我的 / 我只有签字操作的权利] 在哪些国家或地区？
+    where: your own knowledge
+    settles: [R21, R22, R33, R38, R39, R40, R59, R75]
+  - id: Q2
+    when: Q1 = yes
+    en: 'What is in these accounts? Open each product in the app first: if its page shows 净值, 份额, 七日年化, 万份收益, 业绩比较基准, 风险等级, NAV or units, it is not a deposit, even inside the
+      app of your bank. Tick all that apply. [Current or savings account, or a deposit for one year or less (also one that renews itself) / a deposit for more than one year that
+      pays interest at least once a year / a deposit for more than one year that pays all its interest at the end / money in a payment app that earns nothing / wealth management
+      product, money market fund (Yu''e Bao, Lingqiantong), other fund, structured deposit, shares, bonds, insurance, trust, PPF, EPF or NPS / I am not sure]'
+    zh: 这些账户里是什么？请先在 App 里点开每个产品：页面上有“净值、份额、七日年化、万份收益、业绩比较基准、风险等级”的就不是存款，在银行 App 里买的也一样。可多选。[活期、储蓄，或一年以内（含一年）的定期存款，自动转存的也算 / 一年以上、每月或每年付息的存款 / 一年以上、到期一次付息的存款
+      / 支付宝余额、微信零钱等不生息的钱 / 理财、余额宝、零钱通、基金、结构性存款、股票、债券、保险、信托，或印度的 PPF、EPF、NPS / 不确定]
+    where: 'page of the product in the app of the bank: a deposit shows a fixed rate (年利率), a first day (起息日) and a last day (到期日). 净值, 七日年化, 业绩比较基准, 风险等级 or "NAV" mean that
+      it is no deposit'
+    settles: [R15, R16, R17, R23, R24, R77]
+  - id: Q3
+    when: deposits or savings in Q2
+    en: 'For each bank: how much interest was credited from January 1 to December 31, 2025, before tax, in its own currency? Interest that went
+      straight into a renewed deposit counts too. Was tax taken off, and how much?'
+    zh: 每家银行分别填：2025 年 1 月 1 日到 12 月 31 日，一共入账多少利息（税前，按原币种）？到期自动转存、直接滚入新存款的利息也要算。银行有没有扣税，扣了多少？
+    where: 'app of the bank, list of entries (交易明细), whole year, search for "结息" or "利息"; for a deposit that ended or renewed itself: 定期存款, 存单详情, 到期利息. India: account statement January to December, entries
+      "Int.Pd" or "Credit Interest", tax "TDS"; not the yearly certificate, it runs from April to March. In a year with a change of status: the day of each entry as well'
+    settles: [R05, R11, R12, R13, R14, R15, R77]
+  - id: Q4
+    when: Q1 = yes
+    en: 'For each account: what was the highest balance on any day of 2025? If all accounts together were over 10,000 dollars (about 69,980 yuan or 898,540 rupees), one more
+      report is due. A fair estimate is enough.'
+    zh: 每个账户 2025 年内余额最高的那一天有多少钱？所有账户合计超过 1 万美元（约 69,980 元人民币或 898,540 卢比）时，要多交一份申报。大致准确即可。
+    where: 'the largest number in the column 余额 / Balance of the same list, plus the deposits that were running on that day. Only if the sum is over 349,900 yuan or 4,492,700
+      rupees: also the balance on December 31'
+    settles: [R38, R39, R56, R57, R64]
+  - id: Q5
+    when: Q2 = deposit for more than one year with all interest at the end
+    en: 'For this deposit: amount, yearly rate, first day, last day, interest at the end.'
+    zh: 这笔存款的金额、年利率、起息日、到期日、到期利息各是多少？
+    where: 'app of the bank, 定期存款, 存单详情; India: receipt of the "cumulative" fixed deposit'
+    settles: [R17, R18, R19, R20]
+  - id: Q6
+    when: resident by the days test this year, nonresident last year
+    en: 'Were you in the United States on January 1, 2025? If not: on which day of 2025 did you arrive first?'
+    zh: 2025 年 1 月 1 日您在美国吗？如果不在，2025 年第一次入境是哪一天？
+    where: stamps in the passport, travel history on the I-94 site
+    settles: [R04, R05]
+  - id: Q7
+    when: the return of the year was already sent, or the person was a resident in an earlier year
+    en: Did you have such accounts in an earlier year, too, when you were already a U.S. tax resident, and was the interest left out then? Has the IRS written to you about
+      it? [No / Yes / I do not know]
+    zh: 以前年度您已经是美国税务居民时，是不是也有境外账户、而当时没有申报利息？IRS 有没有为此来信？[没有 / 有 / 不确定]
+    where: 'your earlier returns: Form 1040 line 2b and Schedule B'
+    settles: [R70, R71, R72]
+  - id: Q8
+    when: resident this year, and the days or the address say that the person moved away (only if the program does not know it already)
+    en: Did you move away from the United States for good in 2025? On which day were you last in the country?
+    zh: 您在 2025 年是否已经离开美国、不再回来居住？最后一天在美国是哪一天？
+    where: stamps in the passport, ticket, travel history on the I-94 site
+    settles: [R05, R74]
+refuse_or_stop:
+- when: wealth management product, money market fund, any other foreign fund, share, bond, trust, insurance with a cash value, structured deposit, PPF, EPF, NPS; or "not sure"
+  why: other rules (Form 8621 and others); as interest the figure would be wrong
+  rule: R23
+- when: deposit for more than one year that pays at the end, if R18 is not built in; always if it began before the person was a resident, if earlier parts were not declared,
+    or if it ended early
+  why: a part is income each year; the start is not settled (D05); the same for a deposit bought from or sold to somebody else
+  rule: R17, R19
+- when: recurring deposit over more than one year
+  why: every payment has to be worked out
+  rule: R20
+- when: the person wants to enter less than all the interest of an account in the own name
+  why: the law of the other country decides
+  rule: R21
+- when: the person insists on the credit for foreign tax
+  why: Form 1116
+  rule: R42
+- when: joint return with a spouse who is a nonresident; resident of another country under a treaty
+  why: choices with rules of their own
+  rule: R09, R10
+- when: an entry or a product name shows a fund or 理财 although a deposit was ticked
+  why: the wrong kind of product; the figure would be wrong
+  rule: R77
+- when: year with a change of status and the days of the credits are not known
+  why: the day decides
+  rule: R05
+- when: no published rate for the currency; or the money can not leave the country (blocked)
+  why: no figure without a rate
+  rule: R28
+- when: earlier years are wrong too, the IRS has written about it, or it was left out on purpose
+  why: which procedure fits is for a professional
+  rule: R72
+- when: Form 8938 is due and the program does not make it
+  why: figures are shown, but the return is marked as not complete
+  rule: R64
+doubts:
+- id: D01
+  point: China Article 20(a) frees "payments received from abroad for the purpose of his maintenance, education, study, research or training", and the Protocol keeps Article
+    20 for residents. A student could say that he lives on the interest of his own savings. No text speaks of interest on own savings.
+  reading_used: taxed (R10); named only in the working
+- id: D02
+  point: No sentence was found that says for interest of a bank abroad "enter the amount before the foreign tax". The example in Pub. 514 p. 11 is about a refund of foreign
+    tax with interest; the credit rules only make sense with the full amount.
+  reading_used: full amount (R13)
+- id: D03
+  point: 26 CFR 1.988-2(b)(1) wants the rate of the day or a "reasonable spot rate convention"; its examples do not name a yearly average. The IRS page names the yearly average
+    and accepts "any posted exchange rate that is used consistently".
+  reading_used: yearly average of the IRS, the same way for every bank and every year (R26)
+- id: D04
+  point: Must Part I of Schedule B be filled in when the interest is 1,500 dollars or less and the form is attached only because of the account? The instructions say "fill
+    in and attach", without saying which part.
+  reading_used: fill it in (R34); it can do no harm
+- id: D05
+  point: 'Deposit for more than one year that began before the person became a resident: is the part from before taxed at the end? Pub. 519 p. 45 taxes what is received as
+    a resident, the rules on original issue discount count by days of holding. Also open: which day counts for a deposit whose earlier parts should have been declared and were
+    not.'
+  reading_used: stop (R19)
+- id: D06
+  point: No official text says how the name of a foreign bank is written on Schedule B (English, pinyin, characters).
+  reading_used: English name used by the bank, else Latin letters (R35)
+- id: D07
+  point: 'Rounding: the instructions round only the sum; the printed lines of Schedule B can then differ from line 2 by 1 dollar.'
+  reading_used: add with cents, round the sum (R36); in the cases both ways give the same figure
+- id: D08
+  point: Is the balance in Alipay or WeChat an account with a "financial institution" abroad? No text of FinCEN or the IRS names payment apps.
+  reading_used: count it for line 7a and for the FBAR (R59)
+- id: D09
+  point: 'FBAR in a year with a change of status without a choice (green card, days test): highest balance of the whole calendar year or of the resident part? FinCEN speaks
+    only of the choice.'
+  reading_used: whole calendar year for accounts that existed in the resident part (R63)
+- id: D10
+  point: Is changing own savings into dollars a "personal transaction" (gain up to 200 dollars free) when the savings earned interest? Section 988(e)(3) leaves out transactions
+    whose costs belong to section 212.
+  reading_used: personal; larger gains are named and not worked out (R31). The gain or loss on the interest already counted each year at the end of a long deposit (26 CFR 1.988-2(b)(3))
+    is left out as well and named
+- id: D11
+  point: Does a return need Form 1040-X when only Schedule B Part III was forgotten and no tax changes?
+  reading_used: recommend it (R70); no text found
+- id: D12
+  point: Words and places in the apps of banks abroad (where_the_numbers_stand) change and are not backed by an official text. The yearly interest certificate in India runs
+    from April to March according to general knowledge.
+  reading_used: offered as help, never as a rule
+- id: D13
+  point: 'Highest balances on different days: FinCEN says in one place "aggregate value ... at any time" and in another "aggregate of the maximum account values".'
+  reading_used: add the highest values (R56)
+- id: D14
+  point: 'Provisional rate for 2026: the average of the quarter-end Treasury rates is a rule of these keys. The IRS table for 2026 did not exist on December 24, 2026.'
+  reading_used: mark every figure for 2026 as provisional (R30)
+- id: D15
+  point: 'Hong Kong, Macau and Taiwan on Schedule B line 7b: the form asks for the "foreign country"; no text on the names.'
+  reading_used: write the name of the place itself (Hong Kong, Taiwan)
+- id: D16
+  point: 'Small balances in a money market fund (余额宝, 零钱通): is such a fund of Chinese law a "passive foreign investment company"? Form 8621 itself is not needed when all such
+    holdings together are worth 25,000 dollars or less on December 31 and there was no "excess distribution", but the income is still taxable, as dividends.'
+  reading_used: stop (R23); a later step could let small balances through
+  source:
+  - text: reg_1298_1
+    place: (c)(2)(i)(A)(1)
+    quote: is $25,000 or less
+  - text: reg_1298_1
+    place: (c)(2)(i)(B)
+    quote: The shareholder is not treated as receiving an excess distribution
+- id: D17
+  point: 'Joint account with parents or an account that holds their money: Pub. 550 p. 5 points to "local law"; no official text says what proof is enough to declare less.'
+  reading_used: all of the interest (R21)
+- id: D18
+  point: 'Pub. 519 p. 15 (like the old 26 CFR 1.861-2(a)(2)(iv)) calls interest of a foreign corporation with a business in the United States U.S. income, which would fit the
+    big Chinese and Indian banks. The Code names only "noncorporate residents or domestic corporations". For a resident this matters only for the credit: as U.S. income it
+    would not disturb the easy way for the tax on a Form 1099-DIV.'
+  reading_used: 'the Code: foreign income, so the easy way is lost (R45); for a nonresident the result is 0 either way (R03)'
+  source:
+  - text: irc_861
+    place: (a)(1)
+    quote: interest on bonds, notes, or other interest-bearing obligations of noncorporate residents or domestic corporations
+  - text: p519_2025
+    page: 15
+    quote: Interest paid by a domestic or foreign partnership or foreign corporation engaged in a U.S. trade or business at any time during the tax year
+- id: D19
+  point: What the deleted page on "delinquent FBAR submission procedures" said (no penalty, if the income had been declared) is known here only from general knowledge; the
+    page can no longer be read, and no text explains why it went.
+  reading_used: only the present words of the IRS are used (R71)
+- id: D20
+  point: 'Deposit under R17 that began or ended during the year: 26 CFR 1.988-2(b)(2)(ii)(C) wants the average rate of its own days in that year, (iii)(A) also accepts another
+    average "reasonably derived and consistently applied". The IRS publishes only averages of whole years.'
+  reading_used: yearly average of the IRS (R18)
+- id: D21
+  point: The two limits for the comparison of the answers in R77 (0.1% and 10% of the highest balance) stand in no text.
+  reading_used: they only bring up a question and change no figure
+- id: D22
+  point: 'Own money in the account of somebody else: when the money was really given away, or lent, the interest belongs to the other person. No text says for families abroad how
+    to tell.'
+  reading_used: the answer of the person decides; "the money is mine" means all of the interest is counted (R75)
+notes:
+- All people, banks and amounts in the cases are invented; there are no social security numbers and no account numbers.
+- State returns, Form 8843, Form 8938, Form 3520 and the FBAR are named and not worked.
+- Rules without a case are marked by an empty list.
+- 'Interest on savings in China is mostly paid on deposits for more than one year at the end (利随本清), so the third answer in Q2 matters for many users: without R18 the program
+  would have to stop for them.'
+- Many users in China hold a few yuan in 余额宝 or 零钱通. Read strictly, R23 stops all of them. Whether a money market fund with a few dollars can be let through as dividends is
+  a question for a later step, not settled here.

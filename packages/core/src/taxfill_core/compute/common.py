@@ -75,7 +75,7 @@ QUESTIONS: tuple[Question, ...] = (
     _q("dividend_adjustments", (False,)),       # nominee, shares held too short for box 1b, boxes not entered here
     _q("nondividend_over_basis", (False,)),     # 1099-DIV box 3 came to more than the shares cost
     _q("sales_adjustments", (False,)),          # a basis to correct, gifts, collectibles, employer stock, QOF, small business
-    _q("foreign_account_income", (False,)),     # income of a foreign account that is on no entered document
+    _q("foreign_account_income", (False,)),     # income of a foreign account; asked while no bank abroad is entered
     _q("foreign_accounts_over_10000", without="fbar_not_decided"),
     _q("foreign_trust", (False,)),
     # foreign tax on Forms 1099-DIV and 1099-INT: the credit without Form 1116, and what has to be true of it
@@ -134,6 +134,7 @@ class Work:
         self.law = law(facts.year)
         # Where Schedule D's rows came from: documents on lines 1a and 8a, Form 8949 pages on the others.
         self.direct: dict[str, list[FactDocument]] = {}
+        self.abroad: Any = None  # what foreign_interest.py worked out of the entries about banks abroad
         self.shares = Shares()  # what employer_stock.py found out about each Form 1099-B
         self.pages: dict[str, list[tuple[str, str]]] = {}
 

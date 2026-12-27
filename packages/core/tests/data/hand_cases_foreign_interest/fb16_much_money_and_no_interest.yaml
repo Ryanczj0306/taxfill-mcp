@@ -1,0 +1,43 @@
+id: fb16_much_money_and_no_interest
+scope: foreign_bank_interest
+story: 'Ping has up to 200,000 yuan in a bank in China and enters 0 yuan of interest. That does not fit together, and the program asks once more.'
+facts:
+  tax_year: 2025
+  filing_status: single
+  people:
+  - {name: Ping, born: '1991-03-03', citizen_of: China, status: H-1B since 2021, ssn: 'valid for work, issued before the due date', blind: false}
+  residency: resident alien all of 2025
+  documents:
+  - {form: W-2, for: Ping, box_1: 70000, box_2: 8000, box_3: 70000, box_4: 4340.00, box_5: 70000, box_6: 1015.00}
+  - form: interest from a bank abroad (no U.S. form)
+    for: Ping
+    payer: First Example Bank
+    country: China
+    currency: CNY
+    interest_credited: []
+    tax_withheld_abroad: 0
+    highest_balance_in_the_year: 200000
+  answers: {can_be_claimed_as_dependent: false, digital_assets: false, estimated_tax_paid: 0, other_income: none, itemize: standard deduction is larger, foreign_accounts: true,
+    what_is_in_them: only deposits with banks, foreign_trust: false, gifts_from_abroad_over_100000: false, return_already_sent: false}
+expected:
+  form: '1040'
+  lines: {1a: 70000, 1z: 70000, 2b: null, '9': 70000, 11a: 70000, 11b: 70000, 12e: 15750, '14': 15750, '15': 54250, '16': 6855, '18': 6855, '22': 6855, '24': 6855, 25a: 8000, 25d: 8000, '33': 8000, '34': 1145, 35a: 1145}
+  schedule_b:
+    line_1: []
+    '2': 0
+    '4': 0
+    7a_account_abroad: 'Yes'
+    7a_fincen_form_114_required: 'Yes'
+    7b: China
+    '8': 'No'
+  refund: 1145
+  beside_the_return: {highest_balances_in_dollars: 28580, fbar: due, form_8938: not due}
+  messages: [M15]
+working:
+- '200,000 / 6.998 = 28,579.59 -> 28,580 dollars; 0.1% of it is 28.58, and 0 is less: the question comes'
+- 'Line 15 = 54,250; Tax Table row 54,250 - 54,300, column Single = 6,855; line 34 = 1,145'
+rules_used: [R33, R56, R77]
+refuse: []
+doubts: []
+must_not_be:
+- 'the figures without a word about the 0'

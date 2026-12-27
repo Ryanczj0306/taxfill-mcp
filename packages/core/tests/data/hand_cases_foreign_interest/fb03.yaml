@@ -1,0 +1,99 @@
+id: fb03_couple_china_and_india_1900_dollars
+scope: foreign_bank_interest
+story: Lin and Arjun, both on H-1B and residents all year, file together. Four banks, two in China and two in India, paid them 1,900 dollars. The accounts in India are NRE
+  accounts, free of tax over there.
+facts:
+  tax_year: 2025
+  filing_status: married filing jointly
+  people:
+  - {name: Lin, born: '1989-09-30', citizen_of: China, status: H-1B since 2019, ssn: 'valid for work, issued before the due date', blind: false}
+  - {name: Arjun, born: '1988-02-17', citizen_of: India, status: H-1B since 2018, ssn: 'valid for work, issued before the due date', blind: false}
+  residency: both resident aliens all of 2025
+  documents:
+  - {form: W-2, for: Lin, box_1: 64000, box_2: 5400, box_3: 64000, box_4: 3968.0, box_5: 64000, box_6: 928.0}
+  - {form: W-2, for: Arjun, box_1: 45700, box_2: 3500, box_3: 45700, box_4: 2833.4, box_5: 45700, box_6: 662.65}
+  - form: interest from a bank abroad (no U.S. form)
+    for: Lin
+    payer: First Example Bank
+    country: China
+    currency: CNY
+    interest_credited:
+    - {'on': '2025-08-18', amount: 5120.0, what: 'one-year deposit of 320,000 yuan at 1.60%'}
+    - {'on': '2025-12-21', amount: 100.4, what: 'current account, sum of the four quarters'}
+    tax_withheld_abroad: 0
+    highest_balance_in_the_year: 326000
+  - form: interest from a bank abroad (no U.S. form)
+    for: Lin
+    payer: Second Example Bank
+    country: China
+    currency: CNY
+    interest_credited:
+    - {'on': '2025-05-06', amount: 1050.0, what: 'one-year deposit of 70,000 yuan at 1.50%'}
+    tax_withheld_abroad: 0
+    highest_balance_in_the_year: 71050
+  - form: interest from a bank abroad (no U.S. form)
+    for: Arjun
+    payer: Example Bank of the South
+    country: India
+    currency: INR
+    interest_credited:
+    - {'on': '2025-09-02', amount: 62000, what: 'NRE fixed deposit, one year, 800,000 rupees at 7.75%'}
+    tax_withheld_abroad: 0
+    highest_balance_in_the_year: 862000
+  - form: interest from a bank abroad (no U.S. form)
+    for: Arjun
+    payer: Example Bank of the North
+    country: India
+    currency: INR
+    interest_credited:
+    - {'on': '2025-12-31', amount: 26900, what: 'NRE savings account, sum of the four quarters'}
+    tax_withheld_abroad: 0
+    highest_balance_in_the_year: 930000
+  answers: {can_be_claimed_as_dependent: false, digital_assets: false, estimated_tax_paid: 0, other_income: none, itemize: standard deduction is larger, foreign_accounts: true,
+    what_is_in_them: only deposits with banks, all_the_money_is_theirs: true, foreign_trust: false, gifts_from_abroad_over_100000: false, all_accounts_are_in_one_name_only: true,
+    return_already_sent: false}
+expected:
+  form: '1040'
+  lines: {1a: 109700, 1z: 109700, 2b: 1900, '9': 111600, 11a: 111600, 11b: 111600, 12e: 31500, '14': 31500, '15': 80100, '16': 9138, '18': 9138, '22': 9138, '24': 9138, 25a: 8900,
+    25d: 8900, '33': 8900, '37': 238}
+  schedule_b:
+    line_1:
+    - {payer: First Example Bank (China), amount: 732}
+    - {payer: Second Example Bank (China), amount: 147}
+    - {payer: Example Bank of the South (India), amount: 712}
+    - {payer: Example Bank of the North (India), amount: 309}
+    '2': 1900
+    '4': 1900
+    7a_account_abroad: 'Yes'
+    7a_fincen_form_114_required: 'Yes'
+    7b: China, India
+    '8': 'No'
+  amount_owed: 238
+  beside_the_return:
+    highest_balances_in_dollars:
+      Lin: [46585, 10153]
+      Arjun: [9594, 10351]
+    together: {Lin: 56738, Arjun: 19945, couple: 76683}
+    fbar: 'due twice: one from Lin for her two accounts, one from Arjun for his two; April 15, 2026, automatically October 15, 2026'
+    form_8938: 'not due: joint return, not over 100,000 on December 31 and not over 150,000 on any day'
+  without_the_interest: {'15': 78200, '16': 8910}
+  messages: [M1, M3]
+working:
+- 5,220.40 yuan / 7.129 = 732.28; 1,050.00 / 7.129 = 147.29; 62,000 rupees / 87.133 = 711.56; 26,900 / 87.133 = 308.72; together 1,899.85 -> 1,900; the rounded lines 732 +
+  147 + 712 + 309 give 1,900 too
+- 'More than 1,500 dollars: Part I is due in any case, one line for each bank (f1040sb_2025; p550_2025 p. 24)'
+- Line 9 = 64,000 + 45,700 + 1,900 = 111,600; line 12e = 31,500 (Form 1040 p. 2, joint); line 15 = 80,100
+- 'Line 16: Tax Table row 80,100 - 80,150, column Married filing jointly = 9,138 (i1040_2025 p. 77)'
+- 'Line 37 = 9,138 - 8,900 = 238; without the interest row 78,200 - 78,250 = 8,910: the interest costs 228 dollars'
+- 'Balances / 6.998 or / 89.854, rounded up: 326,000 -> 46,585; 71,050 -> 10,153; 862,000 -> 9,594; 930,000 -> 10,351'
+- No account is a joint one, so neither spouse can report for the other (fincen_items p. 6)
+- NRE interest is free of tax in India and taxable here (R14)
+rules_used: [R01, R11, R12, R14, R15, R26, R29, R32, R33, R34, R35, R36, R38, R39, R54, R56, R57, R58, R60, R61, R64]
+refuse: []
+doubts: [D06, D07]
+must_not_be:
+- line 2b = 879 (NRE interest left out)
+- NRE interest on line 2a
+- one FBAR for the couple
+- 7b with one country only
+- Form 8938 because of the 50,000 dollars for single persons

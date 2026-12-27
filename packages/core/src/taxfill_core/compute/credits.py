@@ -38,9 +38,14 @@ def foreign_tax(w: Work) -> None:
     found = {**boxes(w.docs("1099-INT"), "6"), **boxes(w.docs("1099-DIV"), "7")}
     paid = {key: a for key, a in found.items() if a > 0}
     if not paid:
-        if w.ticked("foreign_tax_paid"):  # on none of these forms: Form 1116
+        # On none of these forms: Form 1116. What a bank abroad took off has a note of its own.
+        if w.ticked("foreign_tax_paid") and not w.abroad.tax_withheld:
             w.refuse("item_not_covered", item="foreign_tax_paid")
         return
+    if any(w.abroad.amounts.values()):
+        # Without Form 1116 only if all foreign income is "shown on a payee statement" (IRC 904(j)(2)(A)(ii) and (3)(A)(ii)), and a
+        # bank abroad sends none. No credit is lost: it goes on Form 1116, now or by an amended return within ten years.
+        return w.note("foreign_tax_credit_needs_form_1116", amount=calc.irs_round(sum(paid.values())))
     limits = w.law.credits.foreign_tax_credit["de_minimis_election"]["creditable_foreign_taxes_limit"]
     limit, total = limits["joint_return" if w.joint else "other"], sum(paid.values())
     if total > limit:

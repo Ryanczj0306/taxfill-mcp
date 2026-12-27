@@ -1,0 +1,62 @@
+id: fb12_estimate_for_2026
+scope: foreign_bank_interest_2026
+story: Kai works on H-1B and asks on December 24, 2026 what his return for 2026 will show. Pay 102,000 dollars, 3,000 yuan of interest from China, never more than 69,000 yuan
+  abroad.
+facts:
+  tax_year: 2026
+  filing_status: single
+  people:
+  - {name: Kai, born: '1990-12-02', citizen_of: China, status: H-1B since 2020, ssn: 'valid for work, issued before the due date', blind: false}
+  residency: resident alien all of 2026
+  documents:
+  - {form: pay of the year (last pay statement), for: Kai, wages: 102000, federal_tax_withheld: 14000}
+  - form: interest from a bank abroad (no U.S. form)
+    for: Kai
+    payer: First Example Bank
+    country: China
+    currency: CNY
+    interest_credited:
+    - {'on': '2026-03-21', amount: 12.0, what: current account}
+    - {'on': '2026-06-21', amount: 12.0, what: current account}
+    - {'on': '2026-08-10', amount: 2952.0, what: one-year deposit}
+    - {'on': '2026-09-21', amount: 12.0, what: current account}
+    - {'on': '2026-12-21', amount: 12.0, what: current account}
+    tax_withheld_abroad: 0
+    highest_balance_in_the_year: 69000
+  answers: {can_be_claimed_as_dependent: false, digital_assets: false, estimated_tax_paid: 0, other_income: none, itemize: standard deduction is larger, foreign_accounts: true,
+    what_is_in_them: only deposits with banks, all_the_money_is_theirs: true, foreign_trust: false, gifts_from_abroad_over_100000: false}
+expected:
+  form: 1040 (2026), estimate
+  rate_used: '6.797, provisional: average of the Treasury rates of March 31, June 30 and September 30, 2026 (6.902, 6.785, 6.705)'
+  lines: {1a: 102000, 1z: 102000, 2b: 441, '9': 102441, 11a: 102441, 11b: 102441, 12e: 16100, '14': 16100, '15': 86341, '16': 13704, '18': 13704, '22': 13704, 24a: 13704, 24c: 13704,
+    25a: 14000, 25d: 14000, '33': 14000, '34': 296, 35a: 296}
+  schedule_b:
+    line_1:
+    - {payer: First Example Bank (China), amount: 441}
+    '2': 441
+    '4': 441
+    7a_account_abroad: 'Yes'
+    7a_fincen_form_114_required: Yes (provisional)
+    7b: China
+    '8': 'No'
+  refund: 296
+  beside_the_return: {highest_balances_in_dollars: '10,291 at the rate of September 30, 2026 (provisional)', fbar: 'probably due: April 15, 2027, automatically October 15,
+      2027; the Treasury rate of December 31, 2026 decides', form_8938: not due}
+  without_the_interest: {'15': 85900, '16': 13616}
+  messages: [M1, M3]
+working:
+- 12 + 12 + 2,952 + 12 + 12 = 3,000 yuan / 6.797 = 441.37 -> 441 dollars. The IRS table has no rate for 2026 yet (page of December 15, 2026)
+- Line 12e = 16,100 (Form 1040 (2026) p. 2, single; rp2025_32 p. 18); line 15 = 102,441 - 16,100 = 86,341
+- 'Line 16: Tax Table 2026 row 86,300 - 86,350, column Single = 13,704 (i1040tt_2026 p. 12)'
+- Total tax stands on lines 24a and 24c of the form for 2026; line 24b (Form 1062) is empty
+- 'Balance: 69,000 / 6.705 = 10,290.83 -> 10,291 dollars. With the rate for 2025 (6.998) it would be 9,860: the same yuan can be under the limit one year and over it the next'
+- 'Limits for 2026 that the interest moves: earned income credit 12,200 dollars of investment income; premium tax credit 400% line (R47, R51)'
+rules_used: [R01, R11, R26, R29, R30, R32, R33, R38, R39, R56, R60]
+refuse: []
+doubts: [D14]
+must_not_be:
+- rate 7.129 of 2025 without a word
+- standard deduction 15,750
+- Tax Table of 2025
+- '"final" figures'
+- FBAR "not due" because 69,000 yuan are less than 69,980

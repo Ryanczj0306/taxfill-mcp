@@ -1,0 +1,86 @@
+id: fb07_h1b_on_october_1_interest_in_june_and_december
+scope: foreign_bank_interest
+story: 'Hsin-yi from Taiwan was on F-1 since August 2022, from October 1, 2025 on H-1B. Two one-year deposits in Taiwan ended in 2025: 12,450 Taiwan dollars of interest on
+  June 18, 11,800 on December 18.'
+facts:
+  tax_year: 2025
+  filing_status: single
+  people:
+  - name: Hsin-yi
+    born: '1999-04-03'
+    citizen_of: Taiwan (no tax treaty)
+    visa_timeline: [F-1 from 2022-08-20 through 2025-09-30 (OPT), H-1B from 2025-10-01 on]
+    days_in_us: {'2025': 365, '2024': 366, '2023': 365}
+    days_counted_2025: 92
+    ssn: valid for work, issued before the due date
+    blind: false
+  residency: nonresident alien all of 2025, unless she makes the First-Year Choice
+  documents:
+  - {form: W-2, for: Hsin-yi, box_1: 72000, box_2: 9700, box_3: 18000, box_4: 1116.0, box_5: 18000, box_6: 261.0, box_16: 72000, box_17: 3100}
+  - form: interest from a bank abroad (no U.S. form)
+    for: Hsin-yi
+    payer: Example Bank of Taipei
+    country: Taiwan
+    currency: TWD
+    interest_credited:
+    - {'on': '2025-06-18', amount: 12450, what: one-year deposit}
+    - {'on': '2025-12-18', amount: 11800, what: one-year deposit}
+    tax_withheld_abroad: 0
+    highest_balance_in_the_year: 610000
+  answers: {green_card: false, digital_assets: false, estimated_tax_paid: 0, other_income: none, resident_in_2024: false, first_year_choice_wanted: 'not decided: the program
+      shows both results'}
+expected:
+  without_a_choice:
+    form: 1040-NR
+    lines: {1a: 72000, 1z: 72000, 2b: null, '9': 72000, 11a: 72000, 11b: 72000, '12': 3100, '14': 3100, '15': 68900, '16': 10078, '18': 10078, '22': 10078, '24': 10078, 25a: 9700,
+      25d: 9700, '33': 9700, '37': 378}
+    schedule_a_1040nr: {1a: 3100, 1b: 3100, '8': 3100}
+    schedule_b: none
+    amount_owed: 378
+    beside_the_return: {fbar: not due, form_8938: not due, form_8843: 'due with the return: her days as a student until September 30 do not count (p519_2025 p. 7)'}
+    messages: [M10]
+  with_the_first_year_choice:
+    form: '1040'
+    marked: Dual-Status Return, with a Form 1040-NR statement for the nonresident part and the statement for the choice
+    resident_from: '2025-10-01'
+    lines: {1a: 72000, 1z: 72000, 2b: 379, '9': 72379, 11a: 72379, 11b: 72379, 12e: 3100, '14': 3100, '15': 69279, '16': 10155, '18': 10155, '22': 10155, '24': 10155, 25a: 9700,
+      25d: 9700, '33': 9700, '37': 455}
+    schedule_a: {5a: 3100, 5d: 3100, 5e: 3100, '7': 3100, '17': 3100}
+    schedule_b:
+      line_1:
+      - {payer: Example Bank of Taipei (Taiwan), amount: 379}
+      '2': 379
+      '4': 379
+      7a_account_abroad: 'Yes'
+      7a_fincen_form_114_required: 'Yes'
+      7b: Taiwan
+      '8': 'No'
+    amount_owed: 455
+    beside_the_return: {highest_balances_in_dollars: 19474, fbar: 'due: April 15, 2026, automatically October 15, 2026', form_8938: 'not due (not over 50,000 on December 31,
+        not over 75,000 on any day)'}
+    can_be_sent: only after 153 days in 2026 (June 2, 2026 without a trip abroad); extension with Form 4868
+    messages: [M1, M3, M11]
+working:
+- 'Days: until September 30 she is an exempt student (fourth calendar year: 2022, 2023, 2024, 2025); October 31 + November 30 + December 31 = 92 days count, less than 183:
+  nonresident all year (p519_2025 pp. 5 to 7)'
+- 'Without a choice: both payments come from outside the United States and are no income; line 15 = 72,000 - 3,100 = 68,900; Tax Table row 68,900 - 68,950, column Single =
+  10,078 (i1040_2025 p. 76); line 37 = 378'
+- 'With the choice (p519_2025 pp. 10 and 11): 92 of 92 days, resident from October 1. June 18 lies before: not counted. December 18: 11,800 / 31.167 = 378.61 -> 379, all of
+  it, although most of the year of the deposit lay before October 1'
+- No standard deduction in such a year (p519_2025 p. 46); line 15 = 72,379 - 3,100 = 69,279; row 69,250 - 69,300 = 10,155; line 37 = 455
+- 'The choice costs 77 dollars and an FBAR and brings nothing here: she decides, not the program'
+- 'Next year: 153 days of 2026 + 92 / 3 = 183.67, reached on June 2, 2026'
+- Highest balance 610,000 / 31.324 = 19,473.89 -> 19,474 dollars
+variants:
+- 'Green card received on October 1, 2025 instead of H-1B: the same figures as with the choice, but by law, without a choice and without waiting (R08); for the FBAR see D09'
+- more_than_five_calendar_years: 'F-1 since 2019 instead of 2022: resident from January 1, 2025, both payments count: 24,250 / 31.167 = 778.07 -> 778; standard deduction 15,750;
+    line 15 = 72,778 - 15,750 = 57,028; Tax Table row 57,000 - 57,050 = 7,460 (i1040_2025 p. 75)'
+rules_used: [R02, R04, R05, R06, R07, R08, R15, R26, R33, R55, R63, R65]
+refuse: []
+doubts: [D09, D15, Schedule A (Form 1040) is used for the whole state tax with the choice; Pub. 519 does not say line by line how the tax of the first nine months is shown]
+must_not_be:
+- 778 dollars (both payments) with the First-Year Choice
+- the December payment divided by days (92 of 365)
+- resident from October 1 without asking her
+- standard deduction 15,750 with the choice
+- FBAR for the nonresident

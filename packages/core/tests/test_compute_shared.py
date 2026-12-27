@@ -15,6 +15,7 @@ from taxfill_core.compute.engine import Check, law
 from taxfill_core.compute.shared import NO_FIGURES, SAME_DOCUMENT, student_time
 from taxfill_core.compute_return import FactDocument, OutOfScope, compute_return, facts_from_workspace, scopes
 from taxfill_core.entered_documents import create_document, delete_document, list_documents, update_document
+from taxfill_core.foreign_papers import DEPOSIT, INTEREST
 from taxfill_core.read_return import SUPPORTED_YEARS
 from taxfill_core.workspace import Workspace
 
@@ -26,6 +27,9 @@ FILLED = {  # any figures that a check of the kind compares
     "W-2": {"1": "30000", "2": "3000"}, "1042-S": {"1": "06", "2": "1000", "7a": "300", "10": "300"}, "1098-E": {"1": "1000"}, "1099-G": {"2": "100"},
     "1098-T": {"1": "4000", "5": "0"}, "1099-DIV": {"1a": "1000"}, "1099-INT": {"1": "50"}, "1099-MISC": {"2": "100"},
     "1099-B": {"1a": "9 sh EXMP", "1b": "01/05/2024", "1c": "03/04/2025", "1d": "9000", "1e": "4000"},
+    INTEREST: {"country": "Japan", "currency": "JPY", "interest": "3000", "highest_balance": "900000"},
+    DEPOSIT: {"country": "Japan", "currency": "JPY", "deposit_amount": "900000", "first_day": "2025-01-05", "last_day": "2027-01-05",
+              "interest_at_end": "9000"},
 }
 
 
@@ -71,6 +75,9 @@ def test_no_scope_adds_one_document_twice(scope, kind):
     if kind in NO_FIGURES:
         return
     if kind == "1098-T" and scope != "resident_common":  # no education credit is open there, so it brings no figure
+        assert pairs(scope, twice(kind)) == []
+        return
+    if kind in (INTEREST, DEPOSIT) and scope.startswith("nonresident"):  # not taxed, so twice is as good as once
         assert pairs(scope, twice(kind)) == []
         return
     assert kind in SAME_DOCUMENT, f"{kind}: say in shared.py what makes two of them the same"

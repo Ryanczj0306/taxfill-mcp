@@ -55,6 +55,7 @@ _WITH_DEDUCTION = ("blind", "claimed_as_dependent")  # the claim takes these too
 # expenses on one return" (Instructions for Form 1040 (2025), p. 13).
 OF_BOTH = frozenset({
     "other_items", "itemized_amounts", "estimated_tax_paid", "overpayment_applied", "extension_paid", "foreign_account_income",
+    "foreign_account_products", "foreign_accounts_all_entered", "foreign_interest_left_out",
     "foreign_accounts_over_10000", "foreign_trust", "capital_loss_carryover_short", "capital_loss_carryover_long",
     "loan_in_own_name", "sold_employer_stock", "incentive_shares_kept"})
 # Asked of each spouse, in words that fit a couple: who files a joint return can be claimed only where it is for a refund.
@@ -84,11 +85,12 @@ class ReturnQuestion(_Model):
 
     id: str
     person: str
-    control: Literal["yes_no", "money", "number", "lots", "choice", "items", "amounts", "date", "words"]
+    control: Literal["yes_no", "money", "number", "lots", "credits", "choice", "items", "amounts", "date", "words"]
     options: list[str] = Field(default_factory=list)
     state: Literal["open", "unknown", "answered"]
     value: Any = Field(default=None, description="JSON: money as '6800.00', a number as '12.5', a date as '2026-12-31', "
-                                                 "shares by day as [{'day': '2026-05-15', 'shares': '40'}].")
+                                                 "shares by day as [{'day': '2026-05-15', 'shares': '40'}], interest by day "
+                                                 "as [{'day': '2026-06-18', 'amount': '12450.00'}] in the currency of the account.")
     needed: bool = Field(description="The return cannot be computed before it is answered.")
     optional: bool = Field(default=False, description="The return is worked without an answer: a choice or claim the law "
                                                       "offers, or something that changes no tax.")
@@ -118,6 +120,8 @@ class ReturnQuestion(_Model):
     last: str | None = Field(default=None, description="ISO day: the last of them.")
     on_papers: list[dict[str, str]] = Field(default_factory=list, description="``day`` and ``shares`` of what the papers show of these "
                                                                               "days. It is counted, and not to be entered again.")
+    currency: str | None = Field(default=None, description="Of a question about interest day by day: that of the account.")
+    total: str | None = Field(default=None, description="The interest of the entry, which the days have to add up to, as '12450.00'.")
     treaty: TreatyOffer | None = None
 
     @property
@@ -287,6 +291,10 @@ class _Asked:
         value, readable = self.value(key, question)
         pay = more.pop("amount", None)
         sale = self.of_sale(person, question.id) if question.id in SHARE_ANSWERS else {}
+        if question.id == "interest_credits":
+            entry = next(d for d in self.given.documents if d.id == person)
+            more |= {"currency": entry.boxes.get("currency"), "total": entry.boxes.get("interest")}
+            sale = {"first": f"{self.year}-01-01", "last": f"{self.year}-12-31"}
         variant = self.variant(question.id, person) if pay is None else "with_amount"
         if sale.get("paystub"):
             variant = "paystub" if pay is None else "paystub_with_amount"

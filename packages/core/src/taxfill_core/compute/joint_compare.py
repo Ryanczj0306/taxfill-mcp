@@ -20,6 +20,7 @@ from taxfill_core.compute.lines import printed
 from taxfill_core.compute.models import ComputedReturn, FactDocument, FactsResult, JointChoice, JointOption, Note, Person, Problem
 from taxfill_core.compute.shared import NO_FIGURES
 from taxfill_core.entered_documents import EnteredDocumentError
+from taxfill_core.foreign_papers import KINDS as ABROAD
 from taxfill_core.presence import counted_to
 from taxfill_core.schemas.profile import Profile
 from taxfill_core.workspace import Workspace
@@ -34,7 +35,8 @@ MORTGAGE = joint_choice.MORTGAGE
 # Asked once for the couple. The rest of the taxpayer's answers are about the taxpayer.
 _OF_BOTH = frozenset({"community_property_state", "interest_adjustments", "dividend_adjustments", "nondividend_over_basis",
                       "sales_adjustments", "sold_employer_stock", "incentive_shares_kept", "foreign_trust", "foreign_account_income",
-                      "foreign_accounts_over_10000", "treaty_residence_abroad", MORTGAGE, joint_choice.EARLIER,
+                      "foreign_accounts_over_10000", "foreign_account_products", "foreign_accounts_all_entered",
+                      "foreign_interest_left_out", "treaty_residence_abroad", MORTGAGE, joint_choice.EARLIER,
                       joint_choice.TOGETHER, joint_choice.TOGETHER_BEFORE, joint_choice.OWED_BEFORE})
 # Asked once for the couple in dollars or as a list, and nobody has said whose they are.
 _TO_DIVIDE = ("other_items", "itemized_amounts", "estimated_tax_paid", "overpayment_applied")
@@ -174,11 +176,41 @@ def _halves(documents: Iterable[FactDocument], person: str) -> list[FactDocument
                     amount = money(d, name)
                 except ArithmeticError:
                     amount = None
-                if amount is not None and name.rstrip("abcd").isdigit():
+                # A balance counts in full for each owner's report; of a deposit and its interest each has a half.
+                if amount is not None and (name.rstrip("abcd").isdigit() or name in _HALVED_ABROAD):
                     mine = (amount / 2).quantize(Decimal("0.01"))
                     half[name] = str(mine if person == ME else amount - mine)
             out.append(d.model_copy(update={"owner": ME, "boxes": {**d.boxes, **half}}))
     return out
+
+
+_HALVED_ABROAD = frozenset({"interest", "tax_withheld", "deposit_amount", "interest_at_end"})
+
+
+def _each_account_known(files: _Files) -> bool:
+    return any(d.kind in ABROAD for d in files.documents) and bool(
+        (files.interview.get("return_answers") or {}).get(f"{ME}.foreign_accounts_all_entered"))
+
+
+def _accounts_of(files: _Files, own: list[FactDocument], person: str) -> _Files:
+    """One side's answers about accounts abroad, where they are entered bank by bank. With all of them entered, a side
+    without an entry has no account."""
+    said = dict(files.interview.get("return_answers") or {})
+    mine = {d.id for d in own if d.kind in ABROAD}
+    has = bool(mine) or not said.get(f"{ME}.foreign_accounts_all_entered")
+    if has and not mine:
+        said[f"{ME}.foreign_account_income"] = False  # what there was is on the entries
+    for d in files.documents:
+        key = f"{d.id}.interest_credits"
+        if d.id in mine and d.owner == "joint" and said.get(key):
+            whole = sum((Decimal(str(c["amount"])) for c in said[key]), Decimal(0))
+            first = [(Decimal(str(c["amount"])) / 2).quantize(Decimal("0.01")) for c in said[key]]
+            first[-1] += (whole / 2).quantize(Decimal("0.01")) - sum(first)
+            said[key] = [{**c, "amount": str(half if person == ME else Decimal(str(c["amount"])) - half)}
+                         for c, half in zip(said[key], first, strict=True)]
+    rows = [row for row in files.profile.get("income_documents") or () if "foreign" not in str(row.get("kind")).casefold()]
+    rows.append({"kind": "foreign account statement", "status": "missing" if has else "not_applicable", "provenance": {"kind": "user_stated"}})
+    return _Files({**files.profile, "income_documents": rows}, {**files.interview, "return_answers": said}, files.documents)
 
 
 def _own_return(files: _Files, year: int, today: date, status: str, documents: list[FactDocument], **said: Any) -> FactsResult:
@@ -194,9 +226,10 @@ def _divided(files: _Files) -> list[Problem]:
 
 
 def _has_income(documents: list[FactDocument], status: str) -> bool:
-    """Whether a return of one's own has anything on it. Bank interest of a nonresident is not taxed (IRC 871(i)(2)(A))."""
+    """Whether a return of one's own has anything on it. Bank interest of a nonresident is not taxed (IRC 871(i)(2)(A)),
+    and of a bank abroad it is no income (IRC 872(a))."""
     kinds = {d.kind for d in documents} - NO_FIGURES - {"1098-E", "1098-T"}
-    return bool(kinds - {"1099-INT"} if status == "nonresident" else kinds)
+    return bool(kinds - {"1099-INT", *ABROAD} if status == "nonresident" else kinds)
 
 
 def _own_returns(way: WayName, files: _Files, joint: JointChoice, year: int, today: date, **said: Any) -> Way:
@@ -211,7 +244,8 @@ def _own_returns(way: WayName, files: _Files, joint: JointChoice, year: int, tod
         out.problems += _divided(files)
         if (files.profile.get("household") or {}).get("dependents"):
             out.notes.append(Note(code="dependents_with_the_taxpayer"))
-    if "resident" in (status[p] for p in _OTHER if needed[p]) and _accounts(files.profile, clear=False):
+    if "resident" in (status[p] for p in _OTHER if needed[p]) and _accounts(
+            files.profile, clear=False) and not _each_account_known(files):
         out.notes.append(Note(code="foreign_accounts_not_divided"))  # line 7a of Schedule B, asked once for both, is on the return of each
     answers = files.interview.get("return_answers") or {}
     for p in _OTHER:
@@ -233,12 +267,15 @@ def _own_returns(way: WayName, files: _Files, joint: JointChoice, year: int, tod
     if out.problems:
         return out
     sides = {ME: _without_the_extension(files, year), SPOUSE: _from_the_other_side(files, year)}
+    if any(d.kind in ABROAD for d in files.documents):
+        sides = {p: _accounts_of(side, documents[p], p) for p, side in sides.items()}
     given = {**said, **mortgage, "taxpayer__first_year_choice": "do_not_make", "spouse__first_year_choice": "do_not_make",
              "taxpayer__extension_paid": None, "taxpayer__spouse_itemizes": False}
 
     def work(p: str, **more: Any) -> ComputedReturn | None:
         side = sides[p]
-        if status[p] != "resident" and _accounts(side.profile, clear=True) and not any(
+        entered_here = any(d.kind in ABROAD for d in documents[p])  # those are worked in a year of two parts as well
+        if status[p] != "resident" and not (status[p] != "nonresident" and entered_here) and _accounts(side.profile, clear=True) and not any(
                 n.code == "foreign_accounts_left_out" and n.params == {"person": p} for n in out.notes):
             out.notes.append(Note(code="foreign_accounts_left_out", params={"person": p}))  # no amount rests on that answer
         found = _own_return(side, year, today, SEPARATE, documents[p], **{**given, **more})

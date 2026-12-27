@@ -1,0 +1,56 @@
+id: fb14_own_money_in_the_name_of_a_brother
+scope: foreign_bank_interest
+story: 'Mei keeps money of her own in an account of her brother in China, beside an account in her own name. Neither account alone comes near 10,000 dollars.'
+facts:
+  tax_year: 2025
+  filing_status: single
+  people:
+  - {name: Mei, born: '1992-08-19', citizen_of: China, status: H-1B since 2021, ssn: 'valid for work, issued before the due date', blind: false}
+  residency: resident alien all of 2025
+  documents:
+  - {form: W-2, for: Mei, box_1: 70000, box_2: 8000, box_3: 70000, box_4: 4340.00, box_5: 70000, box_6: 1015.00}
+  - form: interest from a bank abroad (no U.S. form)
+    for: Mei
+    payer: First Example Bank
+    country: China
+    currency: CNY
+    interest_credited:
+    - {'on': '2025-12-21', amount: 21.39, what: current account in her own name}
+    tax_withheld_abroad: 0
+    highest_balance_in_the_year: 12000
+  - form: interest from a bank abroad (no U.S. form)
+    for: Mei
+    payer: Second Example Bank
+    country: China
+    currency: CNY
+    interest_credited:
+    - {'on': '2025-09-02', amount: 3564.50, what: deposit in the name of her brother; the money is hers}
+    tax_withheld_abroad: 0
+    highest_balance_in_the_year: 60000
+  answers: {can_be_claimed_as_dependent: false, digital_assets: false, estimated_tax_paid: 0, other_income: none, itemize: standard deduction is larger, foreign_accounts: true,
+    what_is_in_them: only deposits with banks, foreign_trust: false, gifts_from_abroad_over_100000: false, return_already_sent: false}
+expected:
+  form: '1040'
+  lines: {1a: 70000, 1z: 70000, 2b: 503, '9': 70503, 11a: 70503, 11b: 70503, 12e: 15750, '14': 15750, '15': 54753, '16': 6965, '18': 6965, '22': 6965, '24': 6965, 25a: 8000, 25d: 8000, '33': 8000, '34': 1035, 35a: 1035}
+  schedule_b:
+    line_1:
+    - {payer: First Example Bank (China), amount: 3}
+    - {payer: Second Example Bank (China), amount: 500}
+    '2': 503
+    '4': 503
+    7a_account_abroad: 'Yes'
+    7a_fincen_form_114_required: 'Yes'
+    7b: China
+    '8': 'No'
+  refund: 1035
+  beside_the_return: {highest_balances_in_dollars: [1715, 8574], together: 10289, fbar: due, form_8938: not due}
+working:
+- 'Income received by an agent for you is your income in the year the agent received it (p525_2025 p. 2)'
+- '21.39 / 7.129 = 3.00; 3,564.50 / 7.129 = 500.00; line 2b = 503'
+- 'Line 15 = 70,503 - 15,750 = 54,753; Tax Table row 54,750 - 54,800, column Single = 6,965; line 34 = 1,035'
+- '12,000 / 6.998 = 1,714.78 -> 1,715; 60,000 / 6.998 = 8,573.88 -> 8,574; together 10,289: only with the account of the brother is the FBAR due (reg_31_350 (e)(2)(i))'
+rules_used: [R01, R11, R26, R33, R56, R75]
+refuse: []
+doubts: []
+must_not_be:
+- 'line 2b = 3 (only the account in the own name)'

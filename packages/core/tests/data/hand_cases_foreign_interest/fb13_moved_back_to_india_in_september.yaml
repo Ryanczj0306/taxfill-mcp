@@ -1,0 +1,48 @@
+id: fb13_moved_back_to_india_in_september
+scope: foreign_bank_interest
+story: 'Anand has a green card. On September 10, 2025 he flew back to India to stay for a time and kept the card. His account in India paid 20,000 rupees in June and 22,000 rupees on December 31.'
+facts:
+  tax_year: 2025
+  filing_status: single
+  people:
+  - {name: Anand, born: '1987-04-02', citizen_of: India, status: 'green card since 2019', ssn: 'valid for work, issued before the due date', blind: false}
+  residency: resident alien all of 2025, he claims no earlier last day
+  documents:
+  - {form: W-2, for: Anand, box_1: 52000, box_2: 4600, box_3: 52000, box_4: 3224.00, box_5: 52000, box_6: 754.00}
+  - form: interest from a bank abroad (no U.S. form)
+    for: Anand
+    payer: Example Bank of the South
+    country: India
+    currency: INR
+    interest_credited:
+    - {'on': '2025-06-30', amount: 20000, what: savings account}
+    - {'on': '2025-12-31', amount: 22000, what: savings account}
+    tax_withheld_abroad: 0
+    highest_balance_in_the_year: 610000
+  answers: {can_be_claimed_as_dependent: false, digital_assets: false, estimated_tax_paid: 0, other_income: none, itemize: standard deduction is larger, foreign_accounts: true,
+    what_is_in_them: only deposits with banks, foreign_trust: false, gifts_from_abroad_over_100000: false, return_already_sent: false}
+expected:
+  form: '1040'
+  lines: {1a: 52000, 1z: 52000, 2b: 482, '9': 52482, 11a: 52482, 11b: 52482, 12e: 15750, '14': 15750, '15': 36732, '16': 4169, '18': 4169, '22': 4169, '24': 4169, 25a: 4600, 25d: 4600, '33': 4600, '34': 431, 35a: 431}
+  schedule_b:
+    line_1:
+    - {payer: Example Bank of the South (India), amount: 482}
+    '2': 482
+    '4': 482
+    7a_account_abroad: 'Yes'
+    7a_fincen_form_114_required: 'No'
+    7b: ''
+    '8': 'No'
+  refund: 431
+  beside_the_return: {highest_balances_in_dollars: 6789, fbar: not due, form_8938: not due}
+working:
+- 'Whoever leaves stays a resident until December 31 unless an earlier last day is claimed and shown (p519_2025 p. 12): both payments count'
+- '42,000 rupees / 87.133 = 482.02 -> 482; line 9 = 52,482; line 15 = 36,732'
+- 'Line 16: Tax Table row 36,700 - 36,750, column Single = 4,169 (i1040_2025)'
+- 'Line 34 = 4,600 - 4,169 = 431'
+- '610,000 / 89.854 = 6,788.79 -> 6,789 dollars'
+rules_used: [R01, R11, R26, R33, R56, R74]
+refuse: []
+doubts: []
+must_not_be:
+- 'line 2b = 230 (the payment after the flight left out)'

@@ -1,0 +1,58 @@
+id: fb04_tax_withheld_by_an_indian_bank
+scope: foreign_bank_interest
+story: 'Meera has an NRO fixed deposit in India. The bank credited 24,080 rupees: 35,000 rupees of interest less 10,920 rupees of tax (31.2%).'
+facts:
+  tax_year: 2025
+  filing_status: single
+  people:
+  - {name: Meera, born: '1992-11-02', citizen_of: India, status: H-1B since 2020, ssn: 'valid for work, issued before the due date', blind: false}
+  residency: resident alien all of 2025
+  documents:
+  - {form: W-2, for: Meera, box_1: 78400, box_2: 8900, box_3: 78400, box_4: 4860.8, box_5: 78400, box_6: 1136.8}
+  - form: interest from a bank abroad (no U.S. form)
+    for: Meera
+    payer: Example Bank of the South
+    country: India
+    currency: INR
+    interest_credited:
+    - {'on': '2025-08-12', amount: 35000, what: 'NRO fixed deposit, one year, 500,000 rupees at 7%, before tax'}
+    tax_withheld_abroad: 10920
+    highest_balance_in_the_year: 524080
+  answers: {can_be_claimed_as_dependent: false, digital_assets: false, estimated_tax_paid: 0, other_income: none, itemize: standard deduction is larger, foreign_accounts: true,
+    what_is_in_them: only deposits with banks, all_the_money_is_theirs: true, foreign_trust: false, gifts_from_abroad_over_100000: false, insists_on_the_credit: false, return_already_sent: false}
+expected:
+  form: '1040'
+  lines: {1a: 78400, 1z: 78400, 2b: 402, '9': 78802, 11a: 78802, 11b: 78802, 12e: 15750, '14': 15750, '15': 63052, '16': 8791, '18': 8791, '20': 0, '22': 8791, '24': 8791,
+    25a: 8900, 25d: 8900, '33': 8900, '34': 109, 35a: 109}
+  schedule_b:
+    line_1:
+    - {payer: Example Bank of the South (India), amount: 402}
+    '2': 402
+    '4': 402
+    7a_account_abroad: 'Yes'
+    7a_fincen_form_114_required: 'No'
+    7b: ''
+    '8': 'No'
+  schedule_3: 'not attached: no credit without Form 1116'
+  refund: 109
+  foreign_tax_not_used: {taken_off_in_dollars: 125, at_most_usable_by_the_treaty: 60}
+  beside_the_return: {highest_balances_in_dollars: 5833, fbar: not due, form_8938: not due}
+  messages: [M1, M2, M4]
+working:
+- 35,000 rupees / 87.133 = 401.68 -> 402, before the tax; the 24,080 that arrived would be 276
+- Line 15 = 78,400 + 402 - 15,750 = 63,052; Tax Table row 63,050 - 63,100, column Single = 8,791 (i1040_2025 p. 75); line 34 = 8,900 - 8,791 = 109
+- 'Tax taken off: 10,920 / 87.133 = 125.33 -> 125 dollars. Treaty with India: at most 15% of 35,000 = 5,250 rupees = 60.25 -> 60 dollars could count (treaty_india Article 11(2)(b);
+  p514_2025 p. 10)'
+- No credit without Form 1116, because the paper of a bank in India is no payee statement (R41, R42); 125 dollars are less than 300, which does not help
+- 'For information only: with Form 1116 the limit would be about 45 dollars (402 less its share of the standard deduction = 322; 322 / 63,052 x 8,791)'
+- 'Highest balance 524,080 / 89.854 = 5,832.57 -> 5,833 dollars: no FBAR'
+rules_used: [R01, R11, R12, R13, R15, R26, R32, R33, R38, R41, R42, R43, R44, R56]
+refuse: []
+stops_if:
+- 'the person insists on the credit: Form 1116 (R42)'
+doubts: [D02, for the tax the rate of the day on which it was withheld is right (p514_2025 p. 6); the average is used here only for the information]
+must_not_be:
+- line 2b = 276 (amount after the Indian tax)
+- Schedule 3 line 1 = 125 or 60
+- the 10,920 rupees left out without a word
+- treating the Indian tax certificate like box 6 of Form 1099-INT

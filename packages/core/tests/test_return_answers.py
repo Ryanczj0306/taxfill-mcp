@@ -284,7 +284,7 @@ def test_answers_about_dependents_stay_with_the_person(before, after, one, two):
 
 def test_every_question_can_be_shown():
     controls = {q.control for q in all_questions().values() if q.stored}
-    assert controls <= {"yes_no", "money", "number", "lots", "choice", "items", "amounts", "date", "words"}
+    assert controls <= {"yes_no", "money", "number", "lots", "credits", "choice", "items", "amounts", "date", "words"}
     assert all(isinstance(q, Question) for q in all_questions().values())
 
 

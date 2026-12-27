@@ -16,7 +16,7 @@ from datetime import date
 from decimal import Decimal, InvalidOperation
 from typing import Any, Literal
 
-__all__ = ["ABOUT_DOCUMENTS", "ABOUT_PAIRS", "ABOUT_PAYSTUBS", "ITEMIZED", "OTHER_ITEMS", "QUESTIONS", "SAME_JOB", "SAME_PAPER",
+__all__ = ["ABOUT_DOCUMENTS", "ABOUT_PAIRS", "ABOUT_PAYSTUBS", "ABROAD_ANSWERS", "ITEMIZED", "OTHER_ITEMS", "QUESTIONS", "SAME_JOB", "SAME_PAPER",
            "RETIRED", "SHARE_ANSWERS", "SHARE_SOURCES", "Question", "is_none", "read_answer"]
 
 # What else can change a federal return, as one checklist. Nothing ticked is the answer [].
@@ -51,12 +51,14 @@ SHARE_ANSWERS = (
     "section_83b_copy", "grant_work_abroad", "small_company_shares", "loss_in_a_lot", "replacement_shares", "replacement_in_ira",
     "split_after_sale")
 # These and the questions about one document, whose key has its id: "<id>.student_wages_on_w2".
-ABOUT_DOCUMENTS = ABOUT_PAIRS | ABOUT_PAYSTUBS | {"student_wages_on_w2", "loan_in_own_name", *SHARE_ANSWERS}
+# About one entry of a bank abroad (foreign_interest.py).
+ABROAD_ANSWERS = ("foreign_interest_checked", "interest_credits", "deposit_ended_early", "deposit_earlier_years")
+ABOUT_DOCUMENTS = ABOUT_PAIRS | ABOUT_PAYSTUBS | {"student_wages_on_w2", "loan_in_own_name", *SHARE_ANSWERS, *ABROAD_ANSWERS}
 
 # No longer asked. An answer that is still in a file is passed over: the questions in its place ask for more than it said.
 RETIRED = frozenset({"stock_pay_not_in_cost"})
 
-Control = Literal["yes_no", "date", "words", "money", "number", "lots", "choice", "items", "amounts"]
+Control = Literal["yes_no", "date", "words", "money", "number", "lots", "credits", "choice", "items", "amounts"]
 
 
 @dataclass(frozen=True)
@@ -199,6 +201,22 @@ def _lots(value: Any) -> list[dict[str, str]]:
     return sorted(out, key=lambda lot: lot["day"])
 
 
+def _credits(value: Any) -> list[dict[str, str]]:
+    """Interest day by day, in the currency of the account: [{"day": "2025-06-18", "amount": "12450.00"}], the earliest first."""
+    if not isinstance(value, list) or len(value) > 200:
+        raise ValueError("not a list of days")
+    out = []
+    for credit in value:
+        if not isinstance(credit, dict) or set(credit) != {"day", "amount"} or not isinstance(credit["day"], str) or (
+                not _DAY.fullmatch(credit["day"])):
+            raise ValueError("not a day with an amount")
+        amount = _money(credit["amount"])
+        if not amount:
+            raise ValueError("a day without an amount")
+        out.append({"day": date.fromisoformat(credit["day"]).isoformat(), "amount": str(amount)})
+    return sorted(out, key=lambda credit: credit["day"])
+
+
 def read_answer(question: Question, value: Any) -> Any:
     """A stored answer in its own type. ValueError, without the value, when it is not one the question takes."""
     if question.control == "yes_no" and isinstance(value, bool):
@@ -212,6 +230,8 @@ def read_answer(question: Question, value: Any) -> Any:
         return number
     if question.control == "lots":
         return _lots(value)
+    if question.control == "credits":
+        return _credits(value)
     if question.control == "date" and question.stored and isinstance(value, str) and _DAY.fullmatch(value):
         return date.fromisoformat(value)
     if question.control == "words" and question.stored and isinstance(value, str) and 0 < len(value.strip()) <= 60:

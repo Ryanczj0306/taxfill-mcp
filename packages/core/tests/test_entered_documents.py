@@ -10,6 +10,7 @@ import pytest
 from taxfill_core import workspace as wsmod
 from taxfill_core.entered_documents import (
     CHECK_CODES,
+    DOCUMENT_SPECS,
     FIRST_KINDS,
     PROBLEM_CODES,
     EnteredDocumentError,
@@ -23,7 +24,6 @@ from taxfill_core.entered_documents import (
     read_boxes,
     update_document,
 )
-from taxfill_core.extract import DOC_SPECS
 from taxfill_core.knowledge import load_knowledge
 from taxfill_core.schemas.profile import Profile
 from taxfill_core.workspace import Workspace, WorkspaceConflictError, WorkspaceMissingError, WorkspaceVersionError
@@ -59,16 +59,16 @@ def problems(call, *args, **kw):
 def found(kind, boxes, year=2025):
     checks = check_document(kind, read_boxes(kind, boxes), year)
     assert {c.code for c in checks} <= set(CHECK_CODES)
-    assert all(b in {x.key for x in DOC_SPECS[kind].boxes} for c in checks for b in c.boxes)
+    assert all(b in {x.key for x in DOCUMENT_SPECS[kind].boxes} for c in checks for b in c.boxes)
     return [(c.code, c.boxes) for c in checks]
 
 
 # ── boxes ────────────────────────────────────────────────────────────────────
 def test_the_kinds_never_offer_a_tax_id():
     kinds = document_kinds()
-    assert [k["kind"] for k in kinds[:5]] == list(FIRST_KINDS) and {k["kind"] for k in kinds} == set(DOC_SPECS)
+    assert [k["kind"] for k in kinds[:5]] == list(FIRST_KINDS) and {k["kind"] for k in kinds} == set(DOCUMENT_SPECS)
     assert not {b["type"] for k in kinds for b in k["boxes"]} & {"ssn", "tin", "ein"}
-    assert {k["kind"]: k["more_boxes"] for k in kinds} == {kind: spec.more_boxes for kind, spec in DOC_SPECS.items()}
+    assert {k["kind"]: k["more_boxes"] for k in kinds} == {kind: spec.more_boxes for kind, spec in DOCUMENT_SPECS.items()}
 
 
 @pytest.mark.parametrize("typed,stored", [
@@ -476,8 +476,8 @@ def test_a_typed_paper_is_filed_under_the_lists_keys_whatever_number_its_year_pr
 
 
 def test_every_kind_can_be_entered_empty(ws):
-    for kind in DOC_SPECS:
+    for kind in DOCUMENT_SPECS:
         doc = create_document(ws, kind=kind)
-        assert doc.boxes == {} and not set(doc.missing) & {b.key for b in DOC_SPECS[kind].boxes if b.type in ("ssn", "tin", "ein")}
+        assert doc.boxes == {} and not set(doc.missing) & {b.key for b in DOCUMENT_SPECS[kind].boxes if b.type in ("ssn", "tin", "ein")}
         assert check_document(kind, {}, 2025) == doc.checks == []
     Profile.model_validate(ws.load_profile())
