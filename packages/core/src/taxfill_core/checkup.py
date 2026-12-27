@@ -1100,10 +1100,11 @@ class _Trace:
     ``split``: a dual-status year."""
 
     def __init__(self, filed: _Filed, computed: ComputedReturn, status: FilingStatus | None,
-                 checks: list[DocumentCheck], facts: ReturnFacts, split: bool, in_rows: frozenset[str] = frozenset()):
+                 checks: list[DocumentCheck], facts: ReturnFacts, split: bool, rows: filed_interest.Rows | None = None, rate_open: bool = False):
         self.filed, self.computed, self.status, self.facts, self.split = filed, computed, status, facts, split
         self.checks = {(r.form, r.line): c for c in checks if len(c.lines) == 1 for r in c.lines}
-        self.in_rows = in_rows  # the papers of interest that have a row on the Schedule B that was sent
+        self.rows = rows  # those of interest on the Schedule B that was sent
+        self.rate_open = rate_open  # another exchange rate would explain the interest too, and nobody has said which it is
         self.main = _MAIN[computed.form]
         self._rules: dict[_Node, _Rule | None] = {}
         self._amounts: dict[_Node, int] = {}
@@ -1243,7 +1244,7 @@ class _Trace:
             return [named]
         if told := self._state_tax_causes(node):
             return told
-        if told := self._interest_causes(node):
+        if told := self._interest_causes(node) or self._beside_the_rows(node):
             return told
         explained = amount == expected or rule is not None and rule.work is None and any(self.differs(i) for i in rule.inputs)
         if not explained and (named := self._treaty_cause(node) or self._child_cause(node) or self._share_cause(node)) is not None:
@@ -1374,13 +1375,27 @@ class _Trace:
     def _interest_causes(self, node: _Node) -> list[Reason]:
         if node not in _INTEREST_LINES and node != (self.main, "2b"):
             return []
+        if node == (self.main, "2b") and self.rows is not None and self.amount(node) != self.amount(("sched_b", "4")):
+            return []  # what the rows lack is said there, and this line has a mistake of its own
         return self._interest_left_out(self.right(node) - self.amount(node), whole=self.amount(node) == 0)
 
+    def _beside_the_rows(self, node: _Node) -> list[Reason]:
+        """Line 2 or 6 of Schedule B, where the payers that differ do not make up its whole difference."""
+        if (part := {("sched_b", "2"): "interest", ("sched_b", "6"): "dividend"}.get(node)) is None:
+            return []
+        rows = [("sched_b", n) for n in self.filed.money_lines("sched_b") if (m := _PAYER_ROW.fullmatch(n)) and m[1] == part]
+        by_row = [self.right(n) - self.amount(n) for n in rows if self.differs(n)]
+        rounding = sum(bool(self.right(n)) for n in rows)
+        if not by_row or abs(self.right(node) - self.amount(node) - sum(by_row)) <= rounding:
+            return []
+        return [Reason(code="amount_differs", params={"op": self.line(node).source.op})]
+
     def _interest_left_out(self, missing: int, whole: bool, **more: Any) -> list[Reason]:
-        """The papers whose interest is just what the return lacks, those of banks abroad apart from the U.S. forms. Empty where
-        no papers fit, or others would fit as well: Part II of Form 1040-X is signed, so no paper is named by a guess."""
+        """The papers whose interest the return lacks, those of banks abroad apart from the U.S. forms: the ones without a row, or without
+        a Schedule B those that come to just what is missing. Empty where none fit, or others would fit as well: Part II of
+        Form 1040-X is signed, so no paper is named by a guess."""
         abroad = {i: a for i, a in foreign_interest.dollars(self.computed.notes).items() if irs_round(a)}
-        if not abroad or missing <= 0:
+        if not abroad or missing <= 0 or self.rate_open:
             return []
         papers, check = {d.id: d for d in self.facts.documents}, self.checks.get((self.main, "2b"))
         each = dict(abroad)
@@ -1390,16 +1405,21 @@ class _Trace:
         each = {i: a for i, a in each.items() if a}
         if self.status not in (None, _JOINT) and any(papers[i].owner != "taxpayer" for i in each):
             return []  # a spouse's papers had no place on a return that was sent alone
-        fits = filed_interest.some_that_fit(each, missing, whole=whole)
-        if not fits or any(not fits[0] <= other for other in fits) or fits[0] & self.in_rows:
-            return []
+        if self.rows is not None and self.rows.known:
+            fits = [self.rows.left_out]
+        else:
+            fits = filed_interest.some_that_fit(each, missing, whole=whole)
+            if not fits or any(not fits[0] <= other for other in fits) or self.rows is not None and fits[0] & self.rows.there:
+                return []
         left = [i for i in each if i in fits[0]]
+        exact = sum((each[i] for i in left), Decimal(0))
+        amount = missing if abs(exact - missing) <= 1 else irs_round(exact)  # beside it a row can have another rate
         there, here = [i for i in left if i in abroad], [i for i in left if i not in abroad]
-        share = irs_round(sum((abroad[i] for i in there), Decimal(0))) if here else missing
+        share = irs_round(sum((abroad[i] for i in there), Decimal(0))) if here else amount
         found = [Reason(code="foreign_interest_left_out", params={"amount": share, "documents": there, **more})] if there else []
         if here:
             found.append(Reason(code="other_interest_left_out", params={
-                "amount": missing - share if there else missing, "documents": here, **more}))
+                "amount": amount - share if there else amount, "documents": here, **more}))
         return found
 
     def _share_cause(self, node: _Node) -> Reason | None:
@@ -3452,7 +3472,7 @@ def checkup(filed: FiledReturn, facts: ReturnFacts | CheckupFacts, history: Fili
     trace = undecided = None
     if computed is not None and form is not None:
         trace = _Trace(aligned, computed, status, checks, given.facts, _status(given) == "dual_status",
-                       rows.there if rows is not None else frozenset())
+                       rows, other_rate == "asked")
         if computed.form != form:
             unable.say("other_form_not_compared")
         else:
@@ -3543,7 +3563,7 @@ def _rows_as_here(filed: _Filed, computed: ComputedReturn, abroad: Mapping[str, 
         theirs = {name: amount for name in there.lines if mine(name) and (amount := filed.get("sched_b", name))}
         whole = sum(theirs.values())
         known = bool(theirs) and not any(map(mine, there.unread)) and abs((filed.get("sched_b", total) or 0) - whole) <= len(theirs)
-        rows = filed_interest.match_rows(theirs, ours, abroad if part == "interest" else {}, us, computed.year, known=known)
+        rows = filed_interest.match_rows(theirs, ours, abroad if part == "interest" else {}, us, computed.year, known=known, settled=settled)
         for m in rows.matches:
             if m.how == "same" or settled:
                 lines |= {p.line: there.lines[m.theirs[0]].model_copy(update={"amount": p.amount}) for p in m.ours}

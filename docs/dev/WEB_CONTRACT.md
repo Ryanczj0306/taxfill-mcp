@@ -1432,10 +1432,13 @@ WithTheExtension: tax, paid, to_pay
   - The IRS "accepts any posted exchange rate that is used consistently". Where line 2b fits a rate that was posted in the year (`filed_interest.py`, with 1% for what a
     bank adds), `other_rate` of the view is "used": the new figures keep the interest of the return, the note `other_rate_used {on_return, expected}` stands in `totals.notes`,
     and there is no difference and no doubt for that. Where Schedule B was typed, its rows decide: rows at the yearly
-    average leave no other rate, and only the rows of banks abroad show one. It is "asked" where the rows leave it open, and without them where a U.S. form is entered (a wrong
+    average leave no other rate, and only the rows of banks abroad show one. Where every row has its papers, those without one are what was left out,
+    also beside a row at another rate; a row that could hold such a paper too is nobody's for certain. It is "asked" where the rows leave it open, and without them where a U.S. form is entered (a wrong
     amount of it looks the same) or a missing paper would explain the line to the dollar: then `interest_in_full_unknown`, alone, until `history.interest_in_full` (true or false) is there. False always counts more than a rate.
+    While it is "asked", no paper is named as left out. The answer can bring the question about earlier years, so the page loads the view again after saving it.
   - Schedule B lists payers in any order and in as many rows as one likes, so its rows are compared by amount, also several that add up to one. A bank abroad with a row is
-    in no doubt. Where several are left on both sides, line 2 or 6 has the difference.
+    in no doubt. Where several are left on both sides, or the
+    rows that differ do not make up the whole difference, line 2 or 6 has it.
   - For a citizen, or someone with a green card all year, Form 1040 is settled without a result of the residency tool. Of a
     citizen Part II says "U.S. citizen or resident", where the op would say "resident alien".
   - Column A is the return as it stands now, so after a change the lines "as adjusted" (`irs_adjusted.columns`) are asked

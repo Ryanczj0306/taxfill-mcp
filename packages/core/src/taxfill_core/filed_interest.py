@@ -122,7 +122,7 @@ def read_rate(filed: int, expected: int, abroad: Mapping[str, Entry], us: Mappin
     if rows is not None and rows.abroad == "same":
         if rows.left or rows.rest:
             return None
-        rounding = max(rounding, rows.count)
+        rounding += rows.count  # each row was rounded, and line 2 from the cents
         if abs(filed - expected) > rounding:
             return None
     elif rows is not None and rows.known:
@@ -165,7 +165,7 @@ class Rows:
     theirs: Mapping[str, int]
     abroad: How | None  # how the banks abroad agree, all of them. None: one of them does not
     known: bool = False
-    maybe: frozenset[str] = frozenset()  # banks abroad whose interest, at another rate, is the amount of a row that went to another payer
+    maybe: frozenset[str] = frozenset()  # banks abroad whose interest, at another rate, is the amount of rows that went to another payer
 
     @property
     def whole(self) -> int:
@@ -185,6 +185,12 @@ class Rows:
         """The papers that have a row on the return, or may have one."""
         return frozenset().union(self.maybe, *(p.papers for m in self.matches for p in m.ours))
 
+    @property
+    def left_out(self) -> frozenset[str]:
+        """The papers that have no row, where every row is the interest of other papers. Empty where that is not certain."""
+        papers = frozenset().union(*(p.papers for p in self.left))
+        return papers if self.known and not self.rest and not papers & self.there else frozenset()
+
 
 def _some(of: Collection[Any], least: int) -> Iterable[tuple[Any, ...]]:
     sizes = range(least, len(of) + 1) if len(of) <= _MOST else (least,)
@@ -202,9 +208,10 @@ def _join(left: list[Part], rest: dict[str, int]) -> Match | None:
 
 
 def match_rows(theirs: Mapping[str, int], ours: list[Part], abroad: Mapping[str, Entry], us: Mapping[str, Decimal], year: int, *,
-               known: bool = False) -> Rows:
+               known: bool = False, settled: bool = False) -> Rows:
     """Which row of the return is which here. Nothing prescribes the order of the payers, nor how many rows one has: first those with the
-    same amount, then those a dollar apart, then rows that add up to one, and last interest from abroad at another posted rate."""
+    same amount, then those a dollar apart, then rows that add up to one, and last interest from abroad at another posted rate.
+    ``settled``: nothing is missing beside that rate, or it is known what."""
     out: list[Match] = []
     left, rest = list(ours), {line: amount for line, amount in theirs.items() if amount}
 
@@ -214,7 +221,7 @@ def match_rows(theirs: Mapping[str, int], ours: list[Part], abroad: Mapping[str,
     def at_a_rate(lines: Iterable[str], parts: Collection[Part]) -> bool:
         papers = [i for p in parts for i in p.papers]
         here = irs_round(sum((us.get(i, Decimal(0)) for i in papers), Decimal(0)))
-        return fits_dollar([abroad[i] for i in papers if i in abroad], sum(rest[line] for line in lines) - here, year)
+        return fits_dollar([abroad[i] for i in papers if i in abroad], sum(theirs[line] for line in lines) - here, year)
 
     def take(found: Match) -> None:
         out.append(found)
@@ -248,10 +255,15 @@ def match_rows(theirs: Mapping[str, int], ours: list[Part], abroad: Mapping[str,
                     and not (home and any(at_a_rate(some, foreign) for some in _some(whole, 1) if len(some) < len(whole))):
                 take(Match(whole, tuple(foreign), "rate"))
             # Else a bank without a row would explain the rows too, and nothing is certain.
+    # A paper without a row can be in the row of another, or be the one that the row is about. Then the row is nobody's for certain.
+    while not settled and (unsure := next((m for m in out if m.how == "rate" and any(
+            at_a_rate(m.theirs, some) or at_a_rate(m.theirs, (*m.ours, *some)) for some in _some(left, 1))), None)):
+        out.remove(unsure)
+        left += unsure.ours
+        rest |= {line: theirs[line] for line in unsure.theirs}
     counted = {i for i, e in abroad.items() if irs_round(e.dollars)}
     ways: list[How] = ["same", "rate"]
     settled = next((how for how in ways if counted <= {
         i for m in out if m.how in ("same", how) for p in m.ours for i in p.papers}), None)
-    remaining, rest = list(rest), dict(theirs)
-    maybe = frozenset().union(*(p.papers for p in left if is_abroad(p) and any(at_a_rate(m.theirs, [p]) for m in out)))
-    return Rows(out, left, remaining, theirs, settled, known, maybe)
+    maybe = frozenset().union(*(p.papers for p in left if is_abroad(p) and any(at_a_rate(some, [p]) for m in out for some in _some(m.theirs, 1))))
+    return Rows(out, left, list(rest), theirs, settled, known, maybe)

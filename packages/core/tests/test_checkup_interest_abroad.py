@@ -198,6 +198,7 @@ def test_a_missing_paper_that_explains_it_too_is_asked_about():
     # 2,244 + 37 = 2,281. 2,244 on the return: the 37 are missing, or 16,000 yuan were 2,207, at 7.25.
     found, draft = sent(2244, us("37"), bank("16000", "900000"))
     assert found.other_rate == "asked" and not interest_abroad_in_doubt(found)
+    assert not named(found).keys() & {"other_interest_left_out"}  # nobody has said yet that it is missing
     assert [m.code for m in draft(abroad_before=None).missing] == ["interest_in_full_unknown"]
     assert [m.code for m in draft(interest_in_full=True).missing] == ["nothing_to_correct"] and draft.found.other_rate == "used"
     assert why(draft(interest_in_full=False)) == ["Taxable interest of $37 from a Form 1099-INT was left off the original return."]
@@ -259,6 +260,8 @@ def test_the_rows_of_the_banks_abroad_show_the_rate(yuan, form, rows, right):
 
 @pytest.mark.parametrize(("papers", "reported", "rows", "rate"), [
     ([bank("9000"), bank("4000")], 1824, [1824], None), ([us("500"), bank("9000")], 1762, [300, 1262, 200], None),
+    # 580.46 / 7.129 = 81.42 and 5,350.35 / 87.133 = 61.40. At 7.3 and 88.6: 79.52 and 60.39, 1,484.91 with the 1,345.
+    ([us("1345"), bank("580.46"), bank("5350.35", "300000", "India", "INR")], 1484, [60, 80, 1345], "used"),
     ([us("1500")], 1500, [700, 800], None), ([us("900"), us("800")], 1700, [1700], None),
     # 12,565 / 7.129 = 1,762.52, and at 7.2: 1,250 + 495.14.
     ([bank("12565")], 1745, [1250, 495], "used"), ([us("500"), bank("12565")], 2245, [1250, 500, 495], "used"),
@@ -285,6 +288,51 @@ def test_a_bank_that_has_a_row_is_never_the_one_that_was_left_out():
     # 14,128.12 / 87.133 = 162.14, and at 88.856 it is 159, as much as one of the U.S. forms: nobody can say which of them is there.
     found, draft = sent(2438, us("2279"), us("159"), bank("14128.12", "700000", "India", "INR"), rows=[159, 2279])
     assert not {"foreign_interest_left_out", "other_interest_left_out"} & set(named(found))
+
+
+INDIA = bank("100000", "700000", "India", "INR")
+ALPHA = "(China): $2,286 on the original return. It should be $2,244."
+FORM_500 = "Taxable interest of $500 from a Form 1099-INT was left off the original return."
+
+
+@pytest.mark.parametrize(("papers", "rows", "right", "first"), [
+    # 16,000 / 6.998 = 2,286.37 on the return, and 2,244.35 here. With the 1,262.45 of the 9,000 yuan: 3,506.80.
+    ([bank("9000", "50000")], [2286], 3507, ["$1,262 (9,000.00 CNY at 7.129) from a bank account in China"]),
+    ([us("500"), bank("9000", "50000")], [2286, 500], 4007, ["$1,262 (9,000.00 CNY at 7.129) from a bank account in China"]),
+    ([us("500"), bank("9000", "50000")], [2286], 4007, ["$1,262 (9,000.00 CNY at 7.129) from a bank account in China", FORM_500]),
+    # 100,000 / 87.133 = 1,147.67.
+    ([INDIA], [2286], 3392, ["$1,148 (100,000.00 INR at 87.133) from a bank account in India"])])
+def test_a_bank_that_was_left_out_beside_another_rate_is_named_first(papers, rows, right, first):
+    found, draft = sent(sum(rows), *papers, bank("16000", "50000"), rows=rows)
+    assert found.other_rate is None and found.computed.forms["f1040"]["2b"].amount == right and interest_abroad_in_doubt(found)
+    text = why(draft())
+    assert text[0] == f"I left out interest of {first[0]}. The corrected return includes it, with Schedule B."
+    assert text[1:-1] == first[1:] and text[-1].startswith("Schedule B, line 1, Payer ") and text[-1].endswith(ALPHA)
+
+
+def test_a_row_that_does_not_make_up_the_difference_does_not_stand_alone():
+    # As above, and 463 for the 500 of the U.S. form: which of two papers the 463 are is not certain.
+    found, draft = sent(2749, us("500"), bank("16000", "50000"), bank("9000", "50000"), rows=[463, 2286])
+    assert not {"foreign_interest_left_out", "other_interest_left_out"} & set(named(found))
+    row, line = why(draft())
+    assert row.endswith(ALPHA) and line == "Schedule B, line 2: $2,749 on the original return. It should be $4,007."
+
+
+def test_a_row_that_can_hold_a_us_form_too_is_asked_about():
+    # 9,744.47 / 7.066 = 1,379.06. At 7.245 it is 1,344.99, and 1,379 with the 34 of the U.S. form. 112.54 / 7.129 = 15.79.
+    papers = us("1268"), us("34"), bank("112.54", "50000"), bank("9744.47", "50000")
+    found, draft = sent(2663, *papers, rows=[1379, 1268, 16])
+    assert found.other_rate == "asked" and "other_interest_left_out" not in named(found)
+    assert [m.code for m in draft(abroad_before=None).missing] == ["interest_in_full_unknown"]
+    assert [m.code for m in draft(interest_in_full=True, abroad_before=None).missing] == ["nothing_to_correct"]
+    # 1,268 + 34 + 15.79 + 1,366.88 = 2,684.67.
+    assert why(draft(interest_in_full=False)) == ["Schedule B, line 2: $2,663 on the original return. It should be $2,685."]
+
+
+def test_a_bank_that_can_be_one_of_two_joined_rows_is_not_named():
+    # 149 + 350 are nearly the 500 of the U.S. form, but 149 are 13,225.01 rupees at 88.76 too. At 87.133: 151.78. 500 + 151.78 = 651.78.
+    found, _ = sent(499, us("500"), bank("13225.01", "700000", "India", "INR"), rows=[149, 350])
+    assert "foreign_interest_left_out" not in named(found) and found.computed.forms["f1040"]["2b"].amount == 652
 
 
 def test_where_two_rows_differ_no_payer_is_named():
