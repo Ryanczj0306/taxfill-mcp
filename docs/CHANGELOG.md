@@ -539,6 +539,7 @@ person checks, signs and files.
     schedule alone now refuses only more than the largest limit.
   - Form 1040-NR, line 1k: interest that a treaty exempts and that had tax withheld, and gambling winnings that a treaty exempts, stand on
     Schedule NEC at 0% and not on line 1k (Instructions for Form 1040-NR (2025), line 2b and Schedule NEC, line 11). The check against Schedule OI is then skipped with the reason, and no failure.
+    Other income at 0% there is named as a line to check, because line 1k asks for all income that a treaty exempts.
   - What cannot be checked is listed as skipped, with the reason and what to compare by hand.
 - **Corrected: the federal income on a state return, in `verify_filing`.** For TY2023-2026 the check held it against Form 1040
   even when the state wants another amount, and asked you to put that amount on the state form. If you followed it, look at the
@@ -711,7 +712,7 @@ person checks, signs and files.
   - After a separate return a joint one is possible for three years from the day the return was due, without any extension (IRC
     6013(b)(2)(A)). The day that is shown is April 15. The law can move it from a weekend or a holiday, and names June 15 for a nonresident
     without wages under withholding; until then the app still offers the joint return and says that the safe day is over. After
-    that it is no longer offered or compared, to any couple, and the app says why.
+    that it is no longer offered or compared, to any couple, and the app says why, and that the IRS can give more time after a disaster.
 - **The web app works out interest from banks abroad.** Until now everybody whose account abroad paid interest got no figure. The person types what
   the bank credited, in its own currency, and TaxFill changes it into dollars (yearly average rates of the IRS for 2025, Treasury rates known so far for
   2026) and puts it on line 2b and Schedule B. A deposit for more than one year that pays at the end is spread over its years. In a year that began
@@ -842,6 +843,7 @@ person checks, signs and files.
   printed for one year: a year in its name is read as the edition, and a note says for which return the checklist is. The
   nonresident returns of Idaho (2023), Indiana, Louisiana and Rhode Island (2023 and 2024), Maryland (2024) and Kentucky's 740-NP-R
   (2023) now have theirs, each from its own papers.
+  Maryland's Form PV with the payment goes on top of the return: the text named Form 502 also for Forms 505 and 515 (2023 to 2025).
 - **A rehearsal fill of a final 2026 form no longer calls the form a draft.** Its stamp reads "REHEARSAL — PLANNING ONLY —
   NOT FOR FILING", and the warning says that the form is final and the year is open for planning only.
 - **The return calculator in core works tax year 2026, as an estimate.** `compute_return` works a whole Form 1040 or 1040-NR
@@ -1169,6 +1171,13 @@ person checks, signs and files.
   - *A stepchild on the return of the stepparent alone*: Form 8332 can only be signed by a parent. Where the child cannot be a
     dependent and only such a form was recorded, the estimate gave head of household and the earned income credit all the same.
     Now it gives neither, as the exact calculator does (IRC 152(e); Instructions for Form 1040 (2025), p. 21).
+  - *A stepchild whom one parent let the other claim by Form 8332*, on the return of the stepparent alone: the estimate, the calculator
+    and the check of a sent return gave head of household and the earned income credit without a word about the parents. The two can be
+    the stepparent's, but a parent who claims the child comes first, and so does one who could and has the same income (AGI) or a
+    higher one, or anybody else with a higher AGI who lived with the child as long (IRC 152(c)(4)). The web app now asks this one question, only
+    there, and shows no figure before the answer. In the estimate it goes into `who_comes_first`; while it is open, the child brings
+    nothing and the range holds both cases: with $20,000 of wages in 2025 $4,328 back or $428 owed (2026: $4,427 or $393). The
+    credit for child care stays with the parent (IRC 21(e)(5)).
   What to do: if this is you, ask for the estimate again.
 - **The checkup of a return that was sent gives the right reason for a deduction.** It said that itemized deductions "come to more"
   also where they are less, for example $6,000 against a standard deduction of $23,625 that is not open because the spouse itemizes
