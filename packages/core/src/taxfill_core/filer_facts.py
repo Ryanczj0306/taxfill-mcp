@@ -609,11 +609,17 @@ class FilerView:
                and (why := _WHY_NOT.get(m.seen.why.rpartition(".")[2])) is not None]
         notes = [f"Not counted as your dependent: {'one person' if out.count(why) == 1 else f'{out.count(why)} people'}, because {why}."
                  for why in dict.fromkeys(out)]
-        if any(m.released for m in self.members):
+        if any(m.released_by_you for m in self.members):
             notes.append(
                 "The other parent claims your child by Form 8332 (released_to_other_parent), so the child tax credit is not in this "
                 "estimate. Head of household, the earned income credit and the child care credit still go by the child who lived "
                 "with you (IRC 152(e)).")
+        # "You were the child's custodial parent" (Instructions for Form 2441 (2025), p. 1): no stepparent is.
+        if any(m.released and not m.released_by_you for m in self.members):
+            notes.append(
+                "One parent let the other claim your stepchild by Form 8332 (released_to_other_parent), so the child tax credit is not "
+                "in this estimate. Head of household and the earned income credit still go by the child who lived with you. The credit "
+                "for care is the parent's alone (IRC 21(e)(5)).")
         if any(m.seen.kept and not m.nobodys for m in self.members):
             notes.append(
                 "Somebody else listed your child, but nothing recorded gives them the claim (who_comes_first: neither): without "

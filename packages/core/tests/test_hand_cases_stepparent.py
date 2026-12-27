@@ -141,7 +141,20 @@ def test_a_stepparent_has_no_credit_for_the_care_of_a_released_child(tmp_path, y
     lee = _told(CASES["st01"], year, "head_of_household")
     lee.household.dependents[0] = lee.household.dependents[0].model_copy(update=young)
     care = dict(wages=70_000, federal_withholding=6_000, dependent_care_expenses=3_000, dependent_care_persons=1)
-    assert _estimate(lee, year, **care).point == back
+    est = _estimate(lee, year, **care)
+    assert est.point == back
+    assert _says(est, "One parent let the other claim your stepchild by Form 8332", "The credit for care is the parent's alone (IRC 21(e)(5))")
+    assert not _says(est, "the child care credit still go")
+
+
+def test_the_sentence_about_the_form_names_the_credit_for_care_to_a_parent_only():
+    def said(case):
+        return _estimate(_told(CASES[case], 2025), 2025, wages=20_000, federal_withholding=0)
+
+    for case in ("st06", "st09"):  # a parent, and a joint return with one
+        assert _says(said(case), "the child care credit still go by the child who lived with you")
+        assert not _says(said(case), "the parent's alone")
+    assert not _says(said("st01"), "the child care credit still go") and _says(said("st01"), "the parent's alone")
 
 
 def test_a_parent_who_would_get_nothing_still_comes_first_in_the_words_of_the_estimate():
