@@ -575,7 +575,7 @@ export const returnQuestions = {
   "q.adjusted_cost.name": "Adjusted cost",
   "q.adjusted_cost.prompt": "What is the adjusted cost of the shares on {document}?",
   "q.adjusted_cost.help":
-    "Look at the broker’s extra pages after Form 1099-B, called “Supplemental Information”, “Stock Plan” or “Adjusted Cost Basis”. Enter the total for this sale. If you cannot find it, choose “I don’t know”. TaxFill does not add a loss that moved into these shares from a sale in the year before {year} (wash sale). The tax can then come out a little too high.",
+    "Look at the broker’s extra pages after Form 1099-B, called “Supplemental Information”, “Stock Plan” or “Adjusted Cost Basis”. Enter the total for this sale. If you cannot find it, choose “I don’t know”. A loss that moved into these shares from a sale in the year before {year} (wash sale) belongs in this cost too. Add it if the broker’s number does not have it.",
   "q.adjusted_cost.why": "Box 1e leaves out what was already taxed as pay. Without that part, the same money would be taxed twice.",
   "q.share_value.name": "Value of one share",
   "q.share_value.prompt": "What was one share worth on the day you got the shares on {document}?",
@@ -661,8 +661,12 @@ export const returnQuestions = {
   "q.earlier_wash_sale.name": "Loss from a sale in the year before",
   "q.earlier_wash_sale.prompt": "How much of the cost on {document} is a loss from a sale in the year before {year} (wash sale)?",
   "q.earlier_wash_sale.help":
-    "Box 1e is higher than what you paid by the form of the plan. If you sold shares of this company at a loss shortly before or after you got these, the broker may have added that loss here. Box 1g of the Form 1099-B for the year before {year} shows it. The discount of the plan is not part of it: some brokers print the value of the shares on that day in box 1e. Leave out a loss from a sale in {year} too. TaxFill works that out itself. Enter 0 if there was no such sale.",
+    "The cost of these shares is higher than what you paid and what was taxed as pay. If you sold shares of this company at a loss shortly before or after you got these, the broker may have added that loss here. Box 1g of the Form 1099-B for the year before {year} shows it. The discount of a purchase plan is not part of it: some brokers print the value of the shares on that day in box 1e. Leave out a loss from a sale in {year} too. TaxFill works that out itself. Enter 0 if there was no such sale.",
   "q.earlier_wash_sale.why": "That loss did not count in the year of the sale. It is part of the cost now, and without it the tax is too high.",
+  "q.last_year_loss_in_every_share.name": "Loss of the year before in every share",
+  "q.last_year_loss_in_every_share.prompt": "Did all of the shares on {document} take over the loss from the year before {year}?",
+  "q.last_year_loss_in_every_share.help": "As many shares take over a loss as were sold at a loss. Compare the number on Form 8949 for the year before {year}, in the row with code W, with the number of shares here. The broker’s list may also show the shares with that loss in a row of their own.",
+  "q.last_year_loss_in_every_share.why": "If only some of them did, those shares can have a loss while the others have a gain.",
   "q.taken_last_year.name": "New shares that took over a loss of the year before",
   "q.taken_last_year.prompt": "Did shares of the company on {document} that came from {first} to {last} take over a loss from a sale in the year before {year} (wash sale)?",
   "q.taken_last_year.help":

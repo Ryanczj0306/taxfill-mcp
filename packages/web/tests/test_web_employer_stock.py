@@ -195,3 +195,10 @@ def test_a_loss_of_the_year_before_in_the_cost(tmp_path):
     story.settle(**said, earlier_wash_sale="300")
     cost = next(n["params"] for n in story.get("checkup")["computed"]["notes"] if n["code"] == "share_cost")
     assert (cost["cost"], cost["added"]) == ("2550.00", "300.00")
+    # New shares come ten days later: then it matters whether each of the 50 holds a part of the 300.
+    assert story.answer("replacement_shares", [{"day": "2025-07-20", "shares": "10"}], person=sale).status_code == 200
+    more = dict(replacement_in_ira=False, last_year_loss_in_every_share=None)
+    [asked] = [q for q in story.settle(**said, **more)["questions"] if q["id"] == "last_year_loss_in_every_share"]
+    assert (asked["control"], asked["person"], asked["state"]) == ("yes_no", sale, "open")
+    assert story.answer("last_year_loss_in_every_share", False, person=sale).status_code == 200
+    assert "last_year_loss_in_some_shares" in {p["code"] for p in story.settle(**said, **more)["problems"]}

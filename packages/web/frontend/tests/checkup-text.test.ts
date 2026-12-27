@@ -156,7 +156,7 @@ test("a question about a pay stub says which one", () => {
 });
 
 const OF_A_SALE = ["share_source", "share_price_paid", "adjusted_cost", "share_value", "share_count", "share_split", "taxed_as_pay", "plan_under_423",
-  "section_83b_copy", "grant_work_abroad", "small_company_shares", "loss_in_a_lot", "replacement_shares", "replacement_in_ira", "split_in_the_year", "split_day", "wash_sale_in_cost", "earlier_wash_sale", "taken_last_year", "same_company"];
+  "section_83b_copy", "grant_work_abroad", "small_company_shares", "loss_in_a_lot", "replacement_shares", "replacement_in_ira", "split_in_the_year", "split_day", "wash_sale_in_cost", "earlier_wash_sale", "last_year_loss_in_every_share", "taken_last_year", "same_company"];
 
 test("a question about one sale says which one, in its first words", () => {
   for (const id of OF_A_SALE) {

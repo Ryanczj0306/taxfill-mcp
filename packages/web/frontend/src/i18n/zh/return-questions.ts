@@ -498,7 +498,7 @@ export const returnQuestions: Record<keyof typeof english, string> = {
   "q.share_source.option.other": "别的方式，或者几种都有",
   "q.adjusted_cost.name": "调整后的成本",
   "q.adjusted_cost.prompt": "{document}上的股票，调整后的成本是多少？",
-  "q.adjusted_cost.help": "请看券商文件里 Form 1099-B 后面的几页，标题是“Supplemental Information”“Stock Plan”或“Adjusted Cost Basis”。填这笔卖出的合计。找不到就选“我不知道”。{year} 年以前的卖出因为洗售（Wash sale）转到这批股票里的亏损，TaxFill 不会加进去，所以税可能会稍微多算一点。",
+  "q.adjusted_cost.help": "请看券商文件里 Form 1099-B 后面的几页，标题是“Supplemental Information”“Stock Plan”或“Adjusted Cost Basis”。填这笔卖出的合计。找不到就选“我不知道”。{year} 年以前的卖出因为洗售（Wash sale）转到这批股票里的亏损，也属于这个成本。券商的数字里没有的话，请加进去。",
   "q.adjusted_cost.why": "第 1e 格没有包括已经当作工资交过税的部分。不加上它，同一笔钱会被征两次税。",
   "q.share_value.name": "每股的价值",
   "q.share_value.prompt": "得到 {document}上的股票那天，每股值多少钱？",
@@ -575,8 +575,12 @@ export const returnQuestions: Record<keyof typeof english, string> = {
   "q.earlier_wash_sale.name": "上一年卖出转来的亏损",
   "q.earlier_wash_sale.prompt": "{document}上的成本里，有多少是 {year} 年以前的卖出因为洗售（Wash sale）转来的亏损？",
   "q.earlier_wash_sale.help":
-    "第 1e 格比计划的表上你付的钱多。如果你在得到这批股票前后不久，亏损卖出过同一家公司的股票，券商可能把那笔亏损加到了这里。{year} 年前一年的 Form 1099-B 第 1g 格会写。购股计划的折扣不要算进来：有些券商在第 1e 格写的是得到股票那天的价值。{year} 年的卖出转来的亏损也不要算，TaxFill 会自己计算。没有这样的卖出就填 0。",
+    "这批股票的成本，比你付的钱加上当作工资交过税的部分还多。如果你在得到这批股票前后不久，亏损卖出过同一家公司的股票，券商可能把那笔亏损加到了这里。{year} 年前一年的 Form 1099-B 第 1g 格会写。购股计划的折扣不要算进来：有些券商在第 1e 格写的是得到股票那天的价值。{year} 年的卖出转来的亏损也不要算，TaxFill 会自己计算。没有这样的卖出就填 0。",
   "q.earlier_wash_sale.why": "那笔亏损在卖出的那一年没有算，现在属于成本。不加上它，税就会多算。",
+  "q.last_year_loss_in_every_share.name": "是不是每一股都有上一年的亏损",
+  "q.last_year_loss_in_every_share.prompt": "{document}上的股票，是不是每一股都接收了 {year} 年以前转来的亏损？",
+  "q.last_year_loss_in_every_share.help": "亏损卖出多少股，就有多少股新股票接收亏损。请看 {year} 年前一年的 Form 8949，把有代码 W 的那一行的股数和这里的股数比一比。券商的明细也可能把有这笔亏损的股票单独列成一行。",
+  "q.last_year_loss_in_every_share.why": "如果只有一部分股票接收了，这一部分可能亏损，其余的可能盈利。",
   "q.taken_last_year.name": "已经接收过上一年亏损的新股票",
   "q.taken_last_year.prompt": "{document}上的公司，从 {first} 到 {last} 得到的股票里，有没有接收过 {year} 年以前的卖出因为洗售（Wash sale）转来的亏损？",
   "q.taken_last_year.help":

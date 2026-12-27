@@ -124,6 +124,16 @@
    "itemizing_may_be_larger": [],
    "joint_choice_after_death_not_covered": [],
    "joint_statement_unknown": [],
+   "last_year_loss_in_some_new_shares_not_covered": [
+    "came",
+    "date",
+    "document_id",
+    "person",
+    "shares"
+   ],
+   "last_year_loss_in_some_shares": [
+    "document_id"
+   ],
    "left_before_year_end": [
     "last_day"
    ],
@@ -485,6 +495,11 @@
    "new_shares_in_a_total": [
     "document_id",
     "documents"
+   ],
+   "new_shares_taken_last_year": [
+    "date",
+    "document_id",
+    "shares"
    ],
    "new_york_insurance_not_deducted": [
     "amount",
@@ -1960,6 +1975,12 @@
   {
    "id": "last_pay_day",
    "control": "date",
+   "options": [],
+   "stored": true
+  },
+  {
+   "id": "last_year_loss_in_every_share",
+   "control": "yes_no",
    "options": [],
    "stored": true
   },

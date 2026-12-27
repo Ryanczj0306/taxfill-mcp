@@ -90,6 +90,7 @@ const NOTES_AT: Record<string, string[]> = {
   bought_loss_without_wash_sale: ["f1040.7a", "sched_d.21"],
   broker_loss_not_in_cost: ["f1040.7a", "sched_d.21"],
   last_year_loss_not_added: ["f1040.7a", "sched_d.21"],
+  new_shares_taken_last_year: ["f1040.7a", "sched_d.21"],
   earlier_loss_can_hold_pay: ["f1040.7a", "sched_d.21"],
   earlier_loss_can_hold_this_year: ["f1040.7a", "sched_d.21"],
   term_by_the_days: ["f1040.7a", "sched_d.21"],
