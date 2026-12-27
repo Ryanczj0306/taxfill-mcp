@@ -252,6 +252,7 @@ export const documents: Record<keyof typeof english, string> = {
   "box.Foreign bank deposit.last_day.hint": "存单详情里的“到期日”。",
   "box.Foreign bank deposit.tax_withheld.hint": "只填这一年扣的税。印度的银行每年都会扣“TDS”，还没付息时也扣。银行没有扣税就留空。",
   "doc.in_dollars": "约合 {amount}",
+  "doc.a_year": "相当于年利率 {percent}%",
   "doc.limit_in_currency": "5 万美元约合 {single} {currency}，10 万美元约合 {joint} {currency}。",
   "check.balance_over_highest": "12 月 31 日的余额比全年最高余额还多，两个数字里有一个不对。",
   "check.days_in_wrong_order": "到期日不在起息日之后。",

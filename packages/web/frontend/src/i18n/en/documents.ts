@@ -261,6 +261,7 @@ export const documents = {
   "box.Foreign bank deposit.last_day.hint": "The day on which the deposit ends, as the bank gives it.",
   "box.Foreign bank deposit.tax_withheld.hint": "Only the tax of this year. In India the bank takes “TDS” every year, also before it pays the interest. Leave it empty if the bank took nothing.",
   "doc.in_dollars": "About {amount}",
+  "doc.a_year": "That is {percent}% a year",
   "doc.limit_in_currency": "$50,000 is about {single} {currency}, and $100,000 about {joint} {currency}.",
   "check.balance_over_highest": "The balance on December 31 is more than the highest balance of the year. One of the two cannot be right.",
   "check.days_in_wrong_order": "The last day is not after the first day.",

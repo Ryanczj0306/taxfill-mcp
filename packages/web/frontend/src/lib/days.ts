@@ -39,6 +39,18 @@ export function w2Day(year: number): string {
 export const daysBetween = (from: string, to: string): number =>
   Math.round((Date.parse(`${to}T00:00:00Z`) - Date.parse(`${from}T00:00:00Z`)) / 86_400_000);
 
+/** What money that grew from one day to another earned a year, in percent and compounded once a year. The calculator works
+ *  it out by itself (compute/foreign_interest.py) and gets the same. */
+export function percentAYear(amount: number, interest: number, first: string, last: string): string | undefined {
+  if (!isDay(first) || !isDay(last) || last <= first || amount <= 0 || interest <= 0) return undefined;
+  // February 29 is March 1 in other years.
+  const after = (years: number) => new Date(Date.UTC(Number(first.slice(0, 4)) + years, Number(first.slice(5, 7)) - 1, Number(first.slice(8)))).toISOString().slice(0, 10);
+  let full = 0;
+  while (after(full + 1) <= last) full += 1;
+  const years = full + daysBetween(after(full), last) / daysBetween(after(full), after(full + 1));
+  return ((((amount + interest) / amount) ** (1 / years) - 1) * 100).toFixed(2);
+}
+
 export type Span = { start: string; end: string | null };
 export type Seam =
   | { kind: "gap"; before: number; after: number; from: string; to: string }

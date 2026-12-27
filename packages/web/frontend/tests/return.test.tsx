@@ -7,6 +7,7 @@ import { en } from "../src/i18n/en";
 import { EXCEPTIONS } from "../src/components/interview/presence-editor";
 import { zh } from "../src/i18n/zh";
 import type { DocumentList, JointChoice, ReturnRow } from "../src/lib/api";
+import { percentAYear } from "../src/lib/days";
 import { checklist, type Expected } from "../src/lib/paper";
 import { openSession } from "../src/lib/session";
 import backend from "./backend.fixture.json";
@@ -325,6 +326,24 @@ test("interest from a bank abroad is typed in its own currency, with a country o
   await waitFor(() => expect(sent).toHaveLength(1));
   expect(sent[0]!.body).toMatchObject({ kind: "Foreign bank interest", payer: "Example Bank", boxes: { country: "CN", currency: "CNY", interest: "271.45" } });
   await waitFor(() => expect(screen.getByRole("combobox", { name: /Country or region/ })).toHaveValue("CN"));
+});
+
+test("beside the interest of a long deposit stands what it pays a year, so the interest of one year is seen to be too little", async () => {
+  await open("/returns/r_1/documents/new/Foreign%20bank%20deposit");
+  await screen.findByRole("button", { name: en["doc.save"] });
+  const interest = screen.getByRole("textbox", { name: /Interest paid at the end/ });
+  await userEvent.type(screen.getByRole("textbox", { name: /Amount paid in/ }), "60,000");
+  await userEvent.type(interest, "1560");
+  expect(interest).not.toHaveAccessibleDescription(/% a year/);
+  for (const [name, day] of [["First day", "2022-06-18"], ["Last day", "2025-06-18"]] as const)
+    fireEvent.change(screen.getByLabelText(new RegExp(`^${name}`)), { target: { value: day } });
+  // (61,560 / 60,000) ^ (1/3) = 1.00859, and with the interest of all three years (64,680 / 60,000) ^ (1/3) = 1.02535.
+  expect(interest).toHaveAccessibleDescription(/0\.86% a year/);
+  await userEvent.clear(interest);
+  await userEvent.type(interest, "4680");
+  expect(interest).toHaveAccessibleDescription(/2\.54% a year/);
+  expect(percentAYear(100, 5, "2024-02-29", "2025-03-01")).toBe("5.00"); // a leap day has its anniversary on March 1
+  expect(percentAYear(100, 5, "2025-06-18", "2025-06-18")).toBeUndefined();
 });
 
 test("the row about statements of accounts abroad leads to an entry, and is settled with one", async () => {

@@ -6,7 +6,7 @@ import { SaveBar } from "@/components/save-bar";
 import { keyOr, useI18n } from "@/i18n";
 import { printedName } from "@/i18n/zh/printed";
 import { ApiError, type BoxSpec, type DocumentInput, type DocumentKind, type Note, type Owner, type TaxDocument } from "@/lib/api";
-import { readDay } from "@/lib/days";
+import { percentAYear, readDay } from "@/lib/days";
 import type { FormDraft } from "@/lib/document-drafts";
 import { formatCount, formatMoney } from "@/lib/format";
 import { printMoney, readMoney } from "@/lib/money";
@@ -288,6 +288,7 @@ export function DocumentForm({
                 currencies={kind.currencies}
                 rate={kind.rates?.[String(year)]?.[String(draft.boxes.currency ?? "")]}
                 currency={String(draft.boxes.currency ?? "")}
+                aYear={box.key === "interest_at_end" ? rateOfDeposit(draft.boxes) : undefined}
                 box={box}
                 value={draft.boxes[box.key]}
                 onChange={(value) => setBox(box.key, value)}
@@ -358,6 +359,7 @@ function Box({
   currencies = [],
   rate,
   currency = "",
+  aYear,
   box,
   value,
   onChange,
@@ -371,6 +373,8 @@ function Box({
   /** Of an entry about a bank abroad: the two rates of its currency in the year, and the currency. */
   rate?: [string, string];
   currency?: string;
+  /** What the deposit pays by what is typed, in percent a year. */
+  aYear?: string;
   box: BoxSpec;
   value: string | boolean | undefined;
   onChange: (value: string | boolean) => void;
@@ -455,7 +459,7 @@ function Box({
     );
   const text = typeof value === "string" ? value : "";
   const dollars = rate && currency !== "USD" && box.type === "money" ? inDollars(text, rate[OF_THE_YEAR.has(box.key) ? 0 : 1]) : undefined;
-  const shared = { id, "aria-describedby": [described, dollars && `${id}-dollars`].filter(Boolean).join(" ") || undefined, "aria-invalid": problem ? (true as const) : undefined, onBlur };
+  const shared = { id, "aria-describedby": [described, dollars && `${id}-dollars`, aYear && `${id}-year`].filter(Boolean).join(" ") || undefined, "aria-invalid": problem ? (true as const) : undefined, onBlur };
   return (
     <div className="flex min-w-0 flex-col p-4">
       <label htmlFor={id} className="mb-2 block text-small">
@@ -468,6 +472,7 @@ function Box({
           <>
             <MoneyInput {...shared} dollars={!isAbroad(kind)} value={text} onValue={onChange} />
             {dollars && <p id={`${id}-dollars`} className="mt-1.5 text-small tabular-nums">{t("doc.in_dollars", { amount: dollars })}</p>}
+            {aYear && <p id={`${id}-year`} className="mt-1.5 text-small tabular-nums">{t("doc.a_year", { percent: aYear })}</p>}
           </>
         ) : isAbroad(kind) && box.key === "country" ? (
           <CountrySelect
@@ -514,6 +519,12 @@ function inDollars(typed: string, rate: string): string | undefined {
   const amount = Number(readMoney(typed) || "0") / Number(rate);
   return amount > 0 ? formatMoney(amount < 100 ? amount.toFixed(2) : String(Math.round(amount))) : undefined;
 }
+/** To see the interest of one year where that of the whole term belongs. */
+const rateOfDeposit = (boxes: FormDraft["boxes"]) => {
+  const [first, last] = [boxes.first_day, boxes.last_day].map((day) => readDay(String(day ?? "")));
+  const [amount, interest] = [boxes.deposit_amount, boxes.interest_at_end].map((typed) => Number(readMoney(String(typed ?? "")) || "0"));
+  return first && last && amount && interest ? percentAYear(amount, interest, first, last) : undefined;
+};
 const inCurrency = (dollars: number, rate: string) => formatCount(String(Math.floor(dollars * Number(rate))));
 
 function CodeAmount({
