@@ -1153,6 +1153,21 @@ def _year_conflict(item: FilingManifestItem) -> str | None:
             f"differ from year to year: no address is given. Pass the year printed on the form as tax_year.")
 
 
+def _return_year_conflict(item: FilingManifestItem) -> str | None:
+    """The same for a return ('Form 1040 2024' with tax_year 2025), federal or of a state. Forms 843 and W-7 are printed for
+    several years, so a year in their name is the form's edition; Forms 4868 and 1040-ES have their own checklist."""
+    if item.jurisdiction == "federal" and federal_form(item.form) in (
+            None, "843", "W-7", "4868", "1040-ES", "1040-ES (NR)"):
+        return None
+    return _year_conflict(item)
+
+
+def _two_years_checklist(item: FilingManifestItem, conflict: str) -> ReturnInstructions:
+    return ReturnInstructions(
+        form=item.form, jurisdiction=item.jurisdiction, tax_year=item.tax_year,
+        bottom_line=f"No checklist: '{item.form}' and tax_year {item.tax_year} are two years.", notes=[conflict])
+
+
 def _state_row(states: dict, state: str):
     """The table's (state name, entry) for a state code or name, or None."""
     wanted = " ".join(_expand_state(state).split()).casefold()
@@ -2671,7 +2686,10 @@ def file_and_pay(
 
     returns: list[ReturnInstructions] = []
     for item in manifest:
-        if item.jurisdiction == "federal":
+        conflict = _return_year_conflict(item)
+        if conflict:
+            returns.append(_two_years_checklist(item, conflict))
+        elif item.jurisdiction == "federal":
             returns.append(_federal_return(item, knowledge_dir, today))
         else:
             returns.append(_state_return(item, knowledge_dir, manifest))

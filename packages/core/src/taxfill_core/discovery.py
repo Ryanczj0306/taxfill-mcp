@@ -15,11 +15,16 @@ from pydantic import BaseModel, ConfigDict, Field
 from taxfill_core.datadir import DATA_DIR_ENV, display_path, formpacks_dir
 from taxfill_core.schemas.formpack import FormPack, load_pack
 
-__all__ = ["FormSummary", "LineMap", "FormMap", "list_forms", "get_form_map", "load_form_pack"]
+__all__ = ["FormSummary", "LineMap", "FormMap", "list_forms", "get_form_map", "is_form_key", "load_form_pack"]
 
 
 def _repo_formpacks_dir() -> Path:
     return formpacks_dir()
+
+
+def is_form_key(form: str) -> bool:
+    """One folder name, never a path: '../2024/f1040' would load the pack of another year than the one asked for."""
+    return form not in ("", ".", "..") and not set(form) & {"/", "\\"}
 
 
 def _pack_path(form: str, year: int, jurisdiction: str, base_dir: str | Path | None) -> Path:
@@ -43,7 +48,7 @@ def load_form_pack(
         FileNotFoundError: no pack at the resolved path; lists available keys.
     """
     path = _pack_path(form, year, jurisdiction, base_dir)
-    if not path.is_file():
+    if not is_form_key(form) or not path.is_file():
         available = sorted(s.form_key for s in list_forms(jurisdiction, year, base_dir=base_dir))
         raise FileNotFoundError(
             f"no form pack for form '{form}', {jurisdiction} {year} — looked for {display_path(path, base_dir or formpacks_dir())}. "
@@ -230,7 +235,7 @@ def get_form_map(
     """
     base = Path(base_dir) if base_dir is not None else _repo_formpacks_dir()
     path = base / jurisdiction / str(year) / form / "pack.yaml"
-    if not path.is_file():
+    if not is_form_key(form) or not path.is_file():
         available = sorted(s.form_key for s in list_forms(jurisdiction, year, base_dir=base_dir))
         raise FileNotFoundError(
             f"no form pack for form '{form}', {jurisdiction} {year} — looked for {display_path(path, base)}. "

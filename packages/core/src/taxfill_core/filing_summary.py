@@ -26,6 +26,7 @@ from taxfill_core.file_and_pay import (
     _deadline_citation,
     _form_1040es_checklist,
     _form_4868_checklist,
+    _return_year_conflict,
     _is_1040x,
     _is_amended,
     _is_individual_return,
@@ -382,7 +383,16 @@ def filing_summary(
     today = today or date.today()
     items: list[FilingSummaryItem] = []
     for item in manifest:
-        if item.jurisdiction == "federal":
+        conflict = _return_year_conflict(item)
+        if conflict:
+            items.append(FilingSummaryItem(
+                form=item.form, jurisdiction=item.jurisdiction, tax_year=item.tax_year,
+                headline=f"'{item.form}' and tax_year {item.tax_year} are two years: {_signed(item.bottom_line)}",
+                refund=max(item.bottom_line, 0), owed=max(-item.bottom_line, 0),
+                plain_explanation="The amount belongs to one of the two years; this summary cannot tell to which.",
+                deadline_status="Not known: the due date depends on the year of the return.", notes=[conflict],
+            ))
+        elif item.jurisdiction == "federal":
             items.append(_federal_item(item, today, knowledge_dir))
         else:
             items.append(_state_item(item, knowledge_dir))

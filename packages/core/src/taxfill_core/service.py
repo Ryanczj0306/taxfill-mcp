@@ -11,7 +11,7 @@ from typing import Any
 
 from pydantic import BaseModel, ValidationError
 
-from taxfill_core.discovery import load_form_pack
+from taxfill_core.discovery import is_form_key, load_form_pack
 from taxfill_core.handfill import hand_fill_pack_path, load_hand_fill_pack
 from taxfill_core.knowledge import provisional_marker
 from taxfill_core.schemas.handfill import HandFillPack
@@ -43,7 +43,7 @@ def load_any_pack(form: str, year: int, jurisdiction: str):
         return load_form_pack(form, year, jurisdiction)
     except FileNotFoundError:
         path = hand_fill_pack_path(form, year, jurisdiction)
-        if not path.is_file():
+        if not is_form_key(form) or not path.is_file():
             raise
         return load_hand_fill_pack(path)
 
