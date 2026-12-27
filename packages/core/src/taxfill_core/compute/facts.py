@@ -16,7 +16,7 @@ from taxfill_core.compute import joint_choice, paystubs, people, residence, shar
 from taxfill_core.compute.engine import YEARS, Check, all_questions, checked, law, money
 from taxfill_core.compute.lines import printed
 from taxfill_core.compute.models import ByChoice, Dependent, FactDocument, FactsResult, FilingStatus, JointChoice, Note, Problem, Residency, ReturnFacts
-from taxfill_core.compute.questions import ABOUT_DOCUMENTS, ABOUT_PAIRS, is_none, read_answer
+from taxfill_core.compute.questions import ABOUT_DOCUMENTS, ABOUT_PAIRS, RETIRED, is_none, read_answer
 from taxfill_core.compute.resident_treaty import treaty_state
 from taxfill_core.compute.years import ESTIMATE_YEARS, RETURN_YEARS
 from taxfill_core.extract import DOC_SPECS
@@ -359,7 +359,7 @@ def _answers(
     for key, value in (interview.get("return_answers") or {}).items():
         person, _, id_ = key.partition(".")
         question = known.get(id_)
-        if deleted(person, id_):
+        if id_ in RETIRED or deleted(person, id_):
             continue
         try:
             if question is None or not question.stored or not (

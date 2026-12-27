@@ -780,7 +780,7 @@ def vested(reported=False, **said):
     paper = ("1099-B", "taxpayer", {"1a": "100 sh EXMP", "1b": "05/05/2025", "1c": "05/05/2025", "1d": "20000", "1e": "0",
                                     "applicable_8949_checkbox": letter})
     given = facts(w2("110000", "15000"), paper, sales_adjustments=False, sold_employer_stock=True, foreign_trust=False, **NUMBERS, **said)
-    given.answers["d1.stock_pay_not_in_cost"] = D(20000)
+    given.answers |= {"d1.share_source": "rsu", "d1.adjusted_cost": D(20000), "d1.taxed_as_pay": D(20000)}
     return given
 
 
@@ -797,7 +797,8 @@ def test_the_pay_in_employer_stock_is_a_cost():
 
 def test_the_pay_in_employer_stock_is_asked_for():
     given = vested()
-    del given.answers["d1.stock_pay_not_in_cost"]
-    assert asked(given) == {("d1", "stock_pay_not_in_cost")}
+    for question in ("taxed_as_pay", "adjusted_cost", "share_source"):
+        del given.answers[f"d1.{question}"]
+        assert asked(given) == {("d1", question)}
     del given.answers["taxpayer.sold_employer_stock"]
     assert asked(given) == {("taxpayer", "sold_employer_stock")}

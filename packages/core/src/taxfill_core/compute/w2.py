@@ -16,8 +16,8 @@ from taxfill_core.compute.models import FactDocument
 from taxfill_core.w2_codes import codes_for, parse_box12
 
 __all__ = [
-    "BOXES", "DEFERRALS", "FLAT", "FUND", "NEW_YORK", "OVERTIME", "PLAN", "UNCLEAR", "UNCOLLECTED", "UNCOLLECTED_MEDICARE", "WA_CARES",
-    "box12", "box12_amounts", "box14_labels", "by_employer", "check_w2s", "deferral_limit", "medicare_rows", "same_name", "state_rows",
+    "BOXES", "DEFERRALS", "FLAT", "FUND", "NEW_YORK", "OVERTIME", "PLAN", "UNCLEAR", "SHARE_PAY", "UNCOLLECTED", "UNCOLLECTED_MEDICARE", "WA_CARES",
+    "box12", "box12_amounts", "box14_amounts", "box14_labels", "by_employer", "check_w2s", "deferral_limit", "medicare_rows", "same_name", "state_rows",
 ]
 
 # The boxes with a rule here or without an effect on the federal return (13_retirement matters to an IRA deduction,
@@ -88,8 +88,16 @@ _ONE_MEANING = {
 }
 # A word of the name that says it all ("HARRISBURG LST", "VPDI CA"), and the state it needs, if any.
 _WORDS = {"VPDI": (PLAN, ""), "VDI": (PLAN, ""), "LST": (FLAT, ""), "EMST": (FLAT, ""), "CSF": (FLAT, "WV")}
-_NO_EFFECT = frozenset({
-    "RSU", "RSUS", "UNION", "UNIONDUES", "DUES", "S125", "SEC125", "SECTION125", "CAFE125", "CAF125", "125", "MEDICAL",
+# Pay in shares of the employer that is in box 1 already. "DISQ" is a sale that was too early for the lower tax, "QUAL" one that was
+# not. "ESPP" alone can also be the money that was put into the plan. employer_stock.py reads the amounts.
+SHARE_PAY = {
+    **dict.fromkeys(("RSU", "RSUS", "RSUINCOME", "RSA", "RSAS", "RESTRICTEDSTOCK"), "rsu"),
+    **dict.fromkeys(("NQSO", "NQSOS", "NSO", "NQ"), "option"), "ESPP": "espp", "ISO": "iso",
+    **dict.fromkeys(("ESPPDISQ", "DISQESPP", "ESPPDQ", "ESPPDD", "ESPPQUAL", "QUALESPP", "ESPPQD"), "espp_sold"),
+    **dict.fromkeys(("ISODISQ", "DISQISO", "ISODQ", "ISODD"), "iso_sold"), **dict.fromkeys(("DISQ", "DISQDISP", "DQDISP"), "sold"),
+}
+_NO_EFFECT = SHARE_PAY.keys() | frozenset({
+    "UNION", "UNIONDUES", "DUES", "S125", "SEC125", "SECTION125", "CAFE125", "CAF125", "125", "MEDICAL",
     "DENTAL", "VISION", "HEALTH", "414H", "IRC414H", "NY414H", "GTL", "PARKING", "TRANSIT", "COMMUTER",
 })
 # "Some employers may choose to provide for the amount of qualified overtime compensation using Form W-2, box 14", named
@@ -189,6 +197,10 @@ def _box14(document: FactDocument) -> list[tuple[str, str | None, Decimal]] | No
 
 def box14_labels(document: FactDocument) -> set[str]:
     return {label for label, _, _ in _box14(document) or ()}
+
+
+def box14_amounts(document: FactDocument) -> list[tuple[str, Decimal]]:
+    return [(label, amount) for label, _, amount in _box14(document) or ()]
 
 
 def state_rows(document: FactDocument) -> list[tuple[str, str, Decimal]]:

@@ -54,11 +54,11 @@ from typing import Any
 from pydantic import BaseModel, ConfigDict
 
 from taxfill_core import calc
-from taxfill_core.compute import common, credits, deductions, household, shared, w2
+from taxfill_core.compute import common, credits, deductions, employer_stock, household, shared, w2
 from taxfill_core.compute.engine import ANY_BOX, YEARS, Check, block, law, money, source
 from taxfill_core.compute.lines import printed
 from taxfill_core.compute.models import ComputedReturn, FactDocument, Note, Outcome, Problem, Ref, ReturnFacts
-from taxfill_core.compute.questions import Question
+from taxfill_core.compute.questions import SHARE_ANSWERS, Question
 from taxfill_core.compute.shared import PAYMENTS, boxes, check_words, entered
 from taxfill_core.compute.sheet import Sheet, answer, box, line
 from taxfill_core.knowledge import Citation, list_treaty_countries, load_treaty, normalize_treaty_country
@@ -99,7 +99,7 @@ _INVESTMENTS: dict[str, frozenset[str] | None] = {
     "1099-INT": frozenset({"payer_name", "1", "3", "4"}),
     "1099-MISC": frozenset({"payer_name", "2", "4"}),
     "1099-B": frozenset({"payer_name", "applicable_8949_checkbox", "1a", "1b", "1c", "1d", "1e", "2_short_term",
-                         "2_long_term", "4", "5", "6_gross_proceeds", "6_net_proceeds", "12"}),
+                         "2_long_term", "4", "5", "6_gross_proceeds", "6_net_proceeds", "12", "1g"}),
 }
 INCOME_DOCUMENTS = {**WAGE_DOCUMENTS, **_INVESTMENTS}
 
@@ -122,6 +122,7 @@ QUESTIONS = (
     Question("foreign_status_certified", "yes_no", (True, False)),   # Form W-8BEN given to the payer
     Question("royalty_type", "choice", (), (*_ROYALTIES, "other")),  # for use in the U.S.
     Question("tax_home_in_us", "yes_no", (True, False)),
+    Question("stay_over_a_year", "yes_no", (True, False)),  # of somebody who sold shares of an employer in the first year here
     # Only of somebody with dependents: where the home is, whatever the passport says. Pub. 519 (2025), ch. 5, Dependents.
     Question("home_country", "choice", HOMES, HOMES),
     Question("first_year_choice", "choice", ("do_not_make",), ("make", "do_not_make")),
@@ -138,7 +139,8 @@ ANSWERS = frozenset({
     "itemizable_items", "itemized_amounts", *PAYMENTS, *PAYMENTS.values(), "w2_box14", "full_time_student",
     "treaty_exemption", *(q.id for q in QUESTIONS), "student_arrival_in_time", "ssn_valid_for_work", "main_home_in_us", "eic_child_of_another", "eic_other_has_to_file",
     "eic_disallowed_before", "citizen_or_work_authorized", "citizen_or_qualified_alien", *_OF_THE_CHOICE, *SCHOOL_ANSWERS,
-    "qualified_overtime", "qualified_tips", "itemized_refund_year", "foreign_pay_for_us_work", "loan_in_own_name", "sold_employer_stock", "stock_pay_not_in_cost",
+    "qualified_overtime", "qualified_tips", "itemized_refund_year", "foreign_pay_for_us_work", "loan_in_own_name",
+    "sold_employer_stock", "incentive_shares_kept", *SHARE_ANSWERS,
 })
 
 
@@ -403,12 +405,17 @@ def _loan_interest(facts: ReturnFacts) -> calc.StudentLoanInterestResult | None:
     paid = _sum(boxes(_own_loans(facts), "1").values())
     if not paid or not _of(facts, "W-2"):  # nothing on lines 1 to 9 to take it from, and Schedule NEC has no deductions
         return None
-    return calc.student_loan_interest_deduction(paid, _taxed_wages(facts), facts.filing_status, facts.year)
+    return calc.student_loan_interest_deduction(paid, _taxed_wages(facts) + _share_pay(facts), facts.filing_status, facts.year)
+
+
+def _share_pay(facts: ReturnFacts) -> int:
+    """Schedule 1 line 8k: pay in shares of an employer that no Form W-2 has."""
+    return calc.irs_round(_shares(facts).off_w2)
 
 
 def _agi(facts: ReturnFacts) -> int:
     loan = _loan_interest(facts)
-    return _taxed_wages(facts) - (loan.deduction if loan else 0)
+    return _taxed_wages(facts) + _share_pay(facts) - (loan.deduction if loan else 0)
 
 
 # ── state tax ────────────────────────────────────────────────────────────────
@@ -512,10 +519,24 @@ def _tax_free(facts: ReturnFacts, row: _Row) -> bool:
 
 
 def _sales(facts: ReturnFacts) -> list[tuple[FactDocument, int, int]]:
-    pay = {d.id: facts.answers.get(f"{d.id}.stock_pay_not_in_cost") or 0 for d in _of(facts, "1099-B")
-           if _says(facts, "sold_employer_stock")}
-    return [(d, calc.irs_round(money(d, "1d") or 0), calc.irs_round((money(d, "1e") or 0) + pay.get(d.id, 0)))
+    """The price and the cost of each sale. Of shares of an employer the cost is the right one."""
+    found = _shares(facts).sales
+    return [(d, calc.irs_round(money(d, "1d") or 0), calc.irs_round(found[d.id].cost if d.id in found else money(d, "1e") or 0))
             for d in _of(facts, "1099-B")]
+
+
+def _shares(facts: ReturnFacts, check: Check | None = None) -> employer_stock.Shares:
+    """What a wrong cost can change is asked: the pay that no Form W-2 has, and the gain only where it can be taxed. A cost can only
+    go up, so without a gain by the broker's cost there is none."""
+    sales = _of(facts, "1099-B")
+    printed_ = sum(calc.irs_round(money(d, "1d") or 0) - calc.irs_round(money(d, "1e") or 0) for d in sales)
+    return employer_stock.work(check or Check(facts), sales, gains=_long_presence(facts) and printed_ > 0)
+
+
+def _not_allowed(facts: ReturnFacts, d: FactDocument) -> int:
+    """Of a loss on Schedule NEC, what a wash sale takes away (IRC 1091(a))."""
+    sale = _shares(facts).sales.get(d.id)
+    return calc.irs_round(sale.disallowed) if sale else 0
 
 
 def _long_presence(facts: ReturnFacts) -> bool:
@@ -523,7 +544,7 @@ def _long_presence(facts: ReturnFacts) -> bool:
 
 
 def _net_gain(facts: ReturnFacts) -> int:
-    return sum(price - cost for _, price, cost in _sales(facts))
+    return sum(price - cost + _not_allowed(facts, d) for d, price, cost in _sales(facts))
 
 
 def _gain_taxed(facts: ReturnFacts) -> bool:
@@ -605,6 +626,8 @@ def check(c: Check, *, investments: bool) -> None:
         _check_treaty(c)
     if investments:
         check_investments(c)
+    if not _of(facts, "1099-B"):
+        employer_stock.kept_options(c, [])
     if any(money(d, "1") is None for d in documents) or any(p.code in _UNSETTLED for p in c.problems) or (
             offer(facts) in ("wages", "standard") and any(
                 p.params.get("question") in ("treaty_exemption", "treaty_standard_deduction", STUDENT_WAGES, ON_W2)
@@ -772,6 +795,7 @@ def _check_sales(c: Check) -> None:
     if _days(facts, facts.year) is None:
         c.add("missing", "question_open", question="presence", person=ME, year=facts.year)
         return
+    shares = _shares(facts, c)
     if not _long_presence(facts):
         return
     for d in sales:  # line 16 column (c); only the gains of this year are taxed
@@ -779,13 +803,29 @@ def _check_sales(c: Check) -> None:
             c.need_box(d, "1c")
         elif not (sold[d.id] or "")[:1].isdigit():
             c.add("missing", "box_not_readable", document_id=d.id, box="1c")
-    missing = [(d, b) for d in sales for b in ("1d", "1e") if money(d, b) is None]
-    for d, name in missing:
-        c.need_box(d, name)
-    if not missing and _net_gain(facts) > 0:
-        shared.stock_pay(c, sales)
+    missing = [d for d in sales if money(d, "1d") is None or money(d, "1e") is None and d.id in shares.plain]
+    for d in missing:
+        c.need_box(d, "1d" if money(d, "1d") is None else "1e")
+    for d in sales:
+        if money(d, "1g") and d.id in shares.plain:
+            c.refuse("box_not_covered", document_id=d.id, document_kind=d.kind, box="1g")
+    if any(p.params.get("question") in SHARE_ANSWERS for p in c.problems):
+        return  # the gain rests on the right cost
+    first_year = not missing and shares.sales and _net_gain(facts) > 0 and _in_first_year(facts, sold.values())
+    if first_year and c.need("stay_over_a_year") is False:
+        c.refuse("stay_under_a_year_not_covered")
     if not missing and _net_gain(facts) > 0 and c.need("tax_home_in_us") and len(sales) > 5:
         c.refuse("too_many_sales")  # line 16 has five rows
+
+
+def _in_first_year(facts: ReturnFacts, days: Iterable[str | None]) -> bool:
+    """Who came less than a year before the sale can have the tax home abroad still, if the stay was never meant to be longer: a
+    person "who intends to be away" for longer than 1 year has shifted it "upon his arrival" (the page of the IRS on
+    The Taxation of Capital Gains of Nonresident Alien Students, Scholars and Employees; IRC 865(g)(1)(A))."""
+    given = _inputs(facts)
+    first = str(given.get("first_us_entry") or min((str(p["start"]) for p in given.get("visa_periods") or ()), default=""))
+    return bool(first) and any(
+        day and day[0].isdigit() and (date.fromisoformat(day) - date.fromisoformat(first)).days < 365 for day in days)
 
 
 def _schedule_1a(facts: ReturnFacts, documents: list[FactDocument]) -> str:
@@ -877,8 +917,15 @@ def _fill(w: common.Work) -> Outcome:
         else:
             s.add_boxes(F, "1a", wages)
             s.forms[F]["1a"].source.citations.append(source(facts.year, "nonresident_wages"))
-        for name in ("1z", "9"):
-            s.derive(F, name)
+        s.derive(F, "1z")
+    if share_pay := _share_pay(facts):  # "See Line 8k under Instructions for Schedule 1" (Instructions for Form 1040-NR (2025), p. 30)
+        shares = _shares(facts)
+        s.put("sched_1", "8k", share_pay, "calculation", "share_pay", shares.off_w2_inputs, employer_stock.CITATIONS[1:])
+        for name in ("9", "10"):
+            s.derive("sched_1", name)
+        s.copy(F, "8", "sched_1", "10")
+    if documents or share_pay:
+        s.derive(F, "9")
     treaty = _treaty_items(facts, exempt)
     if treaty:
         for i, item in enumerate(treaty, 1):
@@ -898,7 +945,7 @@ def _fill(w: common.Work) -> Outcome:
         notes.append(Note(code="student_loan_interest_not_allowed"))
     if len(_own_loans(facts)) < len(_of(facts, "1098-E")):
         notes.append(Note(code="student_loan_of_another"))
-    if documents:
+    if documents or share_pay:
         for name in ("11a", "11b"):
             s.derive(F, name)
         _deductions(s, facts, notes)
@@ -921,6 +968,7 @@ def _fill(w: common.Work) -> Outcome:
         s.derive("sched_2", "21")
         s.copy(F, "23b", "sched_2", "21")
     schedule_nec(s, facts, entries, notes)
+    notes += _shares(facts).notes
     _not_on_the_front(s, facts)
     if s.amount(F, "23a") or s.amount(F, "23b"):
         s.derive(F, "23d")
@@ -1151,17 +1199,20 @@ def _not_on_the_front(s: Sheet, facts: ReturnFacts) -> None:
 
 def _gains(s: Sheet, facts: ReturnFacts, entries: dict[str, dict[str, str]]) -> None:
     """Schedule NEC lines 16 to 18, a row a sale."""
-    total = {"f": 0, "g": 0}
+    total, shares = {"f": 0, "g": 0}, _shares(facts)
     for i, (d, price, cost) in enumerate(_sales(facts), 1):
         row = f"16.row{i}"
         s.put(NEC, f"{row}.d", price, "document", "sum_boxes", [box(d.id, "1d")])
-        told = [answer(f"{d.id}.stock_pay_not_in_cost")] if facts.answers.get(f"{d.id}.stock_pay_not_in_cost") else []
-        s.put(NEC, f"{row}.e", cost, "document", "sum_boxes", [box(d.id, "1e"), *told])
+        if sale := shares.sales.get(d.id):  # no column takes a code: the right cost stands here at once
+            shown = [box(d.id, "1e")] if sale.paid and d.boxes.get("1e") else []
+            s.put(NEC, f"{row}.e", cost, "calculation", "share_cost", [*shown, *sale.inputs], employer_stock.CITATIONS[:1])
+        else:
+            s.put(NEC, f"{row}.e", cost, "document", "sum_boxes", [box(d.id, "1e")])
         if price != cost:
-            column = "g" if price > cost else "f"
-            s.put(NEC, f"{row}.{column}", abs(price - cost), "calculation", "subtract",
-                  [line(NEC, f"{row}.d"), line(NEC, f"{row}.e")])
-            total[column] += abs(price - cost)
+            column, less = "g" if price > cost else "f", _not_allowed(facts, d)
+            s.put(NEC, f"{row}.{column}", abs(price - cost) - less, "calculation", "share_cost_adjustment" if less else "subtract",
+                  [line(NEC, f"{row}.d"), line(NEC, f"{row}.e"), *(sale.inputs if less else ())])
+            total[column] += abs(price - cost) - less
         for column, name in (("a", "1a"), ("b", "1b"), ("c", "1c")):
             if d.boxes.get(name):
                 entries.setdefault(NEC, {})[f"{row}.{column}"] = str(d.boxes[name])

@@ -10,18 +10,18 @@ from decimal import Decimal
 from typing import Any
 
 from taxfill_core import calc
-from taxfill_core.compute import joint_choice
+from taxfill_core.compute import employer_stock, joint_choice
 from taxfill_core.compute.common import SEPARATE, Work
 from taxfill_core.compute.engine import money
 from taxfill_core.compute.household import still_married, without_spouse
 from taxfill_core.compute.models import FactDocument
-from taxfill_core.compute.shared import boxes, foreign_accounts, read_day, sale_day, stock_pay
+from taxfill_core.compute.shared import boxes, foreign_accounts, read_day, sale_day
 from taxfill_core.compute.sheet import Sheet, answer, box, line
 from taxfill_core.form_8949 import _term_from_dates, form_8949  # private: one count of "more than 1 year"
 from taxfill_core.schedule_b import schedule_b
 from taxfill_core.schedule_d import ScheduleDResult, schedule_d
 
-__all__ = ["DOCUMENTS", "Sales", "carryover_note", "form_8960", "interest_and_dividends", "sales"]
+__all__ = ["DOCUMENTS", "Sales", "carryover_note", "form_8960", "interest_and_dividends", "sales", "share_pay"]
 
 DOCUMENTS = {
     "1099-INT": frozenset({"payer_name", "1", "2", "3", "4", "6", "8"}),
@@ -31,7 +31,7 @@ DOCUMENTS = {
         "applicable_8949_checkbox", "1a", "1b", "1c", "1d", "1e", "1g", "2_short_term", "2_long_term", "4", "5",
         "6_gross_proceeds", "6_net_proceeds", "12"}),
 }
-_REQUIRED = {"1099-INT": ("1",), "1099-DIV": ("1a",), "1099-B": ("1d", "1e")}
+_REQUIRED = {"1099-INT": ("1",), "1099-DIV": ("1a",), "1099-B": ("1d",)}  # and box 1e, unless its shares came from an employer
 _TERM_OF_BOX = {"A": "short", "B": "short", "D": "long", "E": "long"}  # printed on a Form 1099-B
 # Code X is box B or E: "the holding period is unknown" to the broker (Instructions for Form 1099-B). The dates tell it.
 _NOT_REPORTED = ("B", "E", "X")
@@ -167,6 +167,8 @@ def sales(w: Work) -> Sales:
         if not any(carried.values()) and all(w.says(q) is not None for q in _CARRYOVER):
             w.check.add("missing", "facts_contradict", questions=["other_items", *_CARRYOVER])
     sold = w.docs("1099-B")
+    w.shares = employer_stock.work(w.check, sold)
+    w.notes += w.shares.notes
     if not sold and not any(carried.values()):
         amount = w.add(f, "7a", distributed, citations=[w.cite("capital_gain_distributions")])
         if amount:
@@ -198,12 +200,28 @@ def sales(w: Work) -> Sales:
     return Sales(done, 0, given)
 
 
+def share_pay(w: Work) -> None:
+    """Pay in shares that no Form W-2 has: "you must report the ordinary income as wages on Schedule 1 (Form 1040), line 8k, for
+    the year of the sale" (Pub. 525 (2025), p. 12)."""
+    s, left = w.s, [sale for sale in w.shares.sales.values() if sale.off_w2]
+    if not left:
+        return
+    s.put("sched_1", "8k", calc.irs_round(w.shares.off_w2), "calculation", "share_pay", w.shares.off_w2_inputs,
+          employer_stock.CITATIONS[1:])
+    for name in ("9", "10"):
+        s.derive("sched_1", name)
+    s.copy("f1040", "8", "sched_1", "10")
+
+
 def _transactions(w: Work, sold: list[FactDocument]) -> dict[str, Any] | None:
     """Each Form 1099-B as one sale, on Schedule D's own lines or on Form 8949."""
     if sold and w.need("sales_adjustments"):
         w.refuse("sales_adjustments_not_covered")
     before = len(w.check.problems)
-    pay = stock_pay(w.check, sold)
+    shares = w.shares
+    for d in sold:  # a cost that is empty is one only for shares whose cost is worked out from other papers
+        if money(d, "1e") is None and d.id in shares.plain:
+            w.check.need_box(d, "1e")
     rows: list[dict[str, Any]] = []
     totals: dict[str, list[FactDocument]] = {}
     for d in sold:
@@ -216,11 +234,23 @@ def _transactions(w: Work, sold: list[FactDocument]) -> dict[str, Any] | None:
         day_sold = sale_day(w.check, d)
         # A broker's total of many sales: Schedule D lines 1a and 8a take one when the basis was reported and nothing is
         # adjusted (Instructions for Form 8949 (2025), Exception 1). It has no single date.
-        if reported and len(terms) == 1 and not money(d, "1g") and not pay.get(d.id) and (not d.boxes.get("1c") or day_sold == "VARIOUS"):
+        sale = shares.sales.get(d.id)
+        shown = money(d, "1e")
+        # "If box 5 is checked, box 1e may be blank" (Form 1099-B): then nothing wrong was shown, and there is nothing to correct.
+        wrong = sale is not None and shown is not None and abs(shown - sale.cost) >= Decimal("0.005")
+        if reported and shown is None and sale is not None:
+            w.check.need_box(d, "1e")
+        many = sale is not None and sale.many and (wrong or not reported)
+        nothing_to_adjust = not money(d, "1g") and not wrong and not (sale and sale.disallowed)
+        if reported and len(terms) == 1 and nothing_to_adjust and (not d.boxes.get("1c") or day_sold == "VARIOUS"):
             totals.setdefault("1a" if terms == ["short"] else "8a", []).append(d)
             continue
         acquired = read_day(d.boxes.get("1b"))
-        for name, day in (("1b", acquired), ("1c", day_sold)):
+        if many:  # "see attached statement": a row with a list behind it has no days, but it has a term
+            if not terms:
+                w.check.need_box(d, "2_long_term")
+            acquired, day_sold = "VARIOUS", f"{w.year}-12-31"
+        for name, day in () if many else (("1b", acquired), ("1c", day_sold)):
             if not d.boxes.get(name):
                 w.check.need_box(d, name)
             elif day is None or name == "1c" and not day[0].isdigit():
@@ -229,18 +259,28 @@ def _transactions(w: Work, sold: list[FactDocument]) -> dict[str, Any] | None:
             w.check.need_box(d, "2_long_term")
         if not d.boxes.get("1a"):
             w.check.need_box(d, "1a")
-        wash, more = money(d, "1g"), pay.get(d.id) or Decimal(0)
+        cost = sale.cost if sale is not None else shown or Decimal(0)
+        wash = money(d, "1g") if sale is None else sale.disallowed if sale.wash else None
+        codes = []
         # Code B: a basis the IRS did not get is corrected in column (e), "and enter -0- in column (g)"; one it did get stays
         # there and is adjusted in column (g) (Instructions for Form 8949 (2025), p. 8).
-        cost = (money(d, "1e") or Decimal(0)) + (0 if reported else more)
-        adjusted = [{"code": "B", "amount": str(-more if reported else Decimal(0))}] if more else []
+        if wrong:
+            codes.append({"code": "B", "amount": str(shown - cost if reported else Decimal(0))})
+        # The broker counted a wash sale and there was none: "enter -0- in column (g)" (Instructions for Form 8949), code W stays.
+        if wash or wash is not None and sale is not None:
+            codes.append({"code": "W", "amount": str(wash)})
+        found = _term_from_dates(*map(date.fromisoformat, (acquired, day_sold))) if sale is not None and not many and all(
+            day and day[0].isdigit() for day in (acquired, day_sold)) else None
+        if terms and found and found != terms[0]:  # the row goes to the right Part, with code T and nothing in column (g)
+            codes.append({"code": "T", "amount": "0"})
         rows.append({
             "id": d.id, "source": d.id, "description": str(d.boxes.get("1a") or d.id), "date_acquired": acquired,
-            "date_sold": day_sold, "proceeds": str(money(d, "1d")), "cost_basis": str(cost),
+            "date_sold": day_sold, "proceeds": str(money(d, "1d")), "cost_basis": str(shown if wrong and reported else cost),
             "reported_on": "1099-B", "basis_reported_to_irs": bool(reported),
-            "reported_term": terms[0] if terms else None, "term": terms[0] if terms and acquired == "VARIOUS" else None,
-            "adjustments": [*adjusted, *([{"code": "W", "amount": str(wash)}] if wash else [])]})
-    if len(w.check.problems) > before or any(money(d, b) is None for d in sold for b in ("1d", "1e")):
+            "reported_term": terms[0] if terms else None,
+            "term": terms[0] if terms and acquired == "VARIOUS" else codes and codes[-1]["code"] == "T" and found or None,
+            "adjustments": codes})
+    if len(w.check.problems) > before or any(money(d, b) is None for d in sold for b in ("1d",)):
         return None
     out: dict[str, Any] = {"form_8949_pages": None, "direct": {}}
     if rows:
@@ -300,8 +340,32 @@ def _basis_reported(w: Work, d: FactDocument) -> bool | None:
     return said.pop()
 
 
+def _cell(w: Work, form: str, name: str, column: str, d: FactDocument, value: Any, cited: Any) -> None:
+    """One cell of a row: the amounts with their source, and as text the columns that no document has in these words."""
+    s, sale = w.s, w.shares.sales.get(d.id)
+    words = w.entries.setdefault(form, {})
+    if column == "a" and sale is not None and sale.many:
+        words[name] = ", ".join(filter(None, (d.payer.strip(), "see attached statement")))
+    elif column == "f" and sale is not None:
+        words[name] = "".join(sorted({*str(value or ""), *("M" if sale.many else "")})) or None
+    if not isinstance(value, int) or column not in "deg":
+        return  # the other descriptions, the dates and the code of box 1g are in the document
+    if column == "d" or sale is None:
+        s.put(form, name, value, "document", "sum_boxes", [box(d.id, {"d": "1d", "e": "1e", "g": "1g"}[column])], [cited])
+        return
+    shown = [box(d.id, "1e")] if d.boxes.get("1e") else []
+    if column == "e" and value == calc.irs_round(sale.shown or 0) and shown:
+        s.put(form, name, value, "document", "sum_boxes", shown, [cited])
+    elif column == "e":
+        s.put(form, name, value, "calculation", "share_cost", [*(shown if sale.paid else []), *sale.inputs],
+              [employer_stock.CITATIONS[0], cited])
+    else:
+        s.put(form, name, value, "calculation", "share_cost_adjustment",
+              [*shown, *sale.inputs, *([box(d.id, "1g")] if d.boxes.get("1g") else [])], [employer_stock.CITATIONS[0], cited])
+
+
 def _form_8949(w: Work, done: Any) -> None:
-    s, columns = w.s, {"d": "1d", "e": "1e", "g": "1g"}
+    s = w.s
     for copy in done.copies:
         form = copy.form_key
         rows = {part: next((p.transaction_ids for p in done.pages if p.form_key == form and p.part == part), [])
@@ -310,20 +374,15 @@ def _form_8949(w: Work, done: Any) -> None:
             if value is True:
                 s.tick(form, name)
                 continue
-            if not isinstance(value, int):
-                continue  # the description, the dates and the code are in the document
-            found = re.fullmatch(r"(short|long)_term\.1\.row([0-9]+)\.([deg])", name)
+            found = re.fullmatch(r"(short|long)_term\.1\.row([0-9]+)\.([a-g])", name)
             if found:
                 document = rows["I" if found[1] == "short" else "II"][int(found[2]) - 1]
-                here = next(d for d in w.docs("1099-B") if d.id == document)
-                # The pay in the shares stands in column (g) where the IRS has the cost, else in (e), with a 0 in (g).
-                pay = w.says("stock_pay_not_in_cost", document) and (
-                    found[3] == "g" or found[3] == "e" and not _basis_reported(w, here))
-                paper = [box(document, columns[found[3]])] if found[3] != "g" or money(here, "1g") else []
-                s.put(form, name, value, "document" if paper else "answer", "stock_pay" if pay else "sum_boxes",
-                      [*paper, *([answer(f"{document}.stock_pay_not_in_cost")] if pay else [])], [done.citation])
+                _cell(w, form, name, found[3], next(d for d in w.docs("1099-B") if d.id == document), value, done.citation)
             elif s.derive(form, name) != value:
                 raise ValueError(f"Form 8949 {name}: form_8949 and the printed arithmetic differ")
+    for texts in (w.entries.get(copy.form_key) for copy in done.copies):
+        for name in [n for n in texts or () if texts[n] is None]:
+            del texts[name]
     w.pages = {}
     for page in done.pages:
         w.pages.setdefault(_ROW_OF_BOX[page.box], []).append((page.form_key, "short_term" if page.part == "I" else "long_term"))

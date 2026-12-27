@@ -17,6 +17,7 @@ from typing import Any
 
 from taxfill_core.compute import credits, deductions, household, investments, joint_choice, resident_treaty, shared, w2
 from taxfill_core.compute.common import ANSWERS, QUESTIONS, SEPARATE, Work
+from taxfill_core.compute.questions import SHARE_ANSWERS
 from taxfill_core.compute.shared import boxes
 from taxfill_core.compute.engine import ANY_BOX, Check, Scope, money
 from taxfill_core.compute.models import STATUS_OF_BOX, ComputedReturn, OutOfScope, Problem, ReturnFacts
@@ -97,6 +98,7 @@ def _work(facts: ReturnFacts) -> Work:
     s.derive(f, "1z")
     investments.interest_and_dividends(w)
     sold = investments.sales(w)
+    investments.share_pay(w)
     s.derive(f, "9")
     deductions.adjustments(w)
     s.derive(f, "11a")
@@ -237,6 +239,6 @@ SCOPE = Scope(
         "W-2": w2.BOXES | {"7", "10", "14b"}, "1095-B": ANY_BOX, "1095-C": ANY_BOX, "paystub": ANY_BOX, **investments.DOCUMENTS,
         **shared.INFORMING, "1099-G": frozenset({"payer_name", "2"}), "1098-E": frozenset({"lender_name", "1"}), "1098-T": frozenset({"filer_name", "1", "5", "7"}),
     },
-    answers=base.SCOPE.answers | ANSWERS | {"child_care", "sold_employer_stock", "stock_pay_not_in_cost", "loan_in_own_name"} | joint_choice.ANSWERS,
+    answers=base.SCOPE.answers | ANSWERS | {"child_care", "sold_employer_stock", "incentive_shares_kept", *SHARE_ANSWERS, "loan_in_own_name"} | joint_choice.ANSWERS,
     questions=(*QUESTIONS, *joint_choice.QUESTIONS),
 )

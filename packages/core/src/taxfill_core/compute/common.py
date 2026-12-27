@@ -12,6 +12,7 @@ from typing import Any
 
 from taxfill_core import calc
 from taxfill_core.compute import people
+from taxfill_core.compute.employer_stock import Shares
 from taxfill_core.compute.engine import Check, law, source
 from taxfill_core.compute.models import FactDocument, Note, Ref, ReturnFacts
 from taxfill_core.compute.questions import Question
@@ -133,6 +134,7 @@ class Work:
         self.law = law(facts.year)
         # Where Schedule D's rows came from: documents on lines 1a and 8a, Form 8949 pages on the others.
         self.direct: dict[str, list[FactDocument]] = {}
+        self.shares = Shares()  # what employer_stock.py found out about each Form 1099-B
         self.pages: dict[str, list[tuple[str, str]]] = {}
 
     def cite(self, key: str) -> Citation:

@@ -157,11 +157,12 @@ def test_shares_that_vested_as_pay():
     # 30% of 20,000 = 6,000.
     rsu = doc("1099-B", "s", b1a="100 sh EXMP", b1b="05/05/2025", b1c="05/05/2025", b1d="20000", b1e="0")
     given = facts("Brazil", rsu, sold_employer_stock=True, tax_home_in_us=True)
-    assert codes(given) == {"stock_pay_not_in_cost"}
-    given.answers["s.stock_pay_not_in_cost"] = Decimal(20000)
+    assert codes(given) == {"share_source"}
+    given.answers |= {"s.share_source": "rsu", "s.adjusted_cost": Decimal(20000), "s.taxed_as_pay": Decimal(20000),
+                      "s.grant_work_abroad": False}
     done = compute_return(given)
     assert done.outcome.amount == 0 and "no_net_gain" in noted(done)
-    given.answers["s.stock_pay_not_in_cost"] = Decimal(15000)
+    given.answers["s.adjusted_cost"] = Decimal(15000)
     assert compute_return(given).outcome.amount == 1500
 
 

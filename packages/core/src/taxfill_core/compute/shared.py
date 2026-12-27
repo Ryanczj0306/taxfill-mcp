@@ -25,8 +25,7 @@ __all__ = [
     "NO_FIGURES", "PAYMENTS", "SAME_DOCUMENT", "ask_for_w2", "born_65", "boxes", "check_box14_state", "check_box14_told", "check_documents",
     "check_payments", "check_paystubs", "check_savers_credit", "child_of_another", "check_words", "eic_age", "eic_in_reach", "entered", "excess_social_security",
     "foreign_accounts", "main_home_in_us", "no_state_tax", "no_state_tax_notes", "refund_or_owed", "check_state_refund", "item_notes", "refuse_item", "refundable_credits", "sale_day",
-    "stock_pay",
-    "schedule_a_figures", "senior_deduction", "standard_deduction", "state_tax_boxes", "student_time", "taxes_on_wages",
+        "schedule_a_figures", "senior_deduction", "standard_deduction", "state_tax_boxes", "student_time", "taxes_on_wages",
     "work_authorization",
 ]
 
@@ -62,7 +61,7 @@ SAME_DOCUMENT: dict[str, tuple[tuple[str, ...], tuple[str, ...]]] = {
     "1099-INT": (("1", "2", "3", "4", "8"), ()),
     "1099-MISC": (("2", "4"), ()),
 }
-NO_FIGURES = frozenset({"1095-B", "1095-C", "paystub", "3922", "5498"})  # nothing on the return comes from these
+NO_FIGURES = frozenset({"1095-B", "1095-C", "paystub", "3921", "3922", "5498"})  # nothing on the return comes from these
 # One income on two kinds of form: the income code of a Form 1042-S, and where a Form 1099 has the same income. Wages are
 # not here: Form 1042-S holds the treaty-exempt part and Form W-2 the rest, and the two can be equal.
 _ALSO_ON_A_1099 = {
@@ -202,10 +201,11 @@ def refuse_item(check: Check, item: str) -> None:
         check.refuse("item_not_covered", item=item)
 
 
-# "No income is recognized when you exercise an option under an employee stock purchase plan" (Form 3922), and a Form 5498 with
+# "No income is recognized when you exercise an option under an employee stock purchase plan" (Form 3922), nor when an incentive
+# option is exercised (IRC 421(a); employer_stock.py refuses where the minimum tax could want it), and a Form 5498 with
 # the value of the account and money put into a Roth IRA: "Do not deduct on your income tax return" (its box 10).
 INFORMING: dict[str, frozenset[str] | None] = {
-    "3922": ANY_BOX,
+    "3921": ANY_BOX, "3922": ANY_BOX,
     "5498": frozenset({"trustee_name", "participant_name", "account_number", "5", "7_ira", "7_roth_ira", "10"}),
 }
 
@@ -239,15 +239,6 @@ def item_notes(facts: ReturnFacts) -> list[Note]:
     out += ["espp_purchase_not_taxed"] if any(d.kind == "3922" for d in facts.documents) else []
     out += ["state_refund_not_taxed"] if _state_refund(facts) else []
     return [Note(code=code) for code in out]
-
-
-def stock_pay(check: Check, documents: Iterable[FactDocument]) -> dict[str, Decimal]:
-    """Of each Form 1099-B: what the shares cost beside box 1e. "Your basis ... is the amount you paid for it plus the amount you
-    included in income as compensation" (Pub. 525 (2025), p. 14), and the broker often prints the first part alone, or 0."""
-    sold = list(documents)
-    if not sold or not check.need("sold_employer_stock"):
-        return {}
-    return {d.id: check.need("stock_pay_not_in_cost", d.id) or Decimal(0) for d in sold}
 
 
 def child_of_another(check: Check) -> bool | None:

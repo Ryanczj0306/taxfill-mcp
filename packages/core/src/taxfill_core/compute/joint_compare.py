@@ -33,7 +33,7 @@ _OTHER = {ME: SPOUSE, SPOUSE: ME}
 MORTGAGE = joint_choice.MORTGAGE
 # Asked once for the couple. The rest of the taxpayer's answers are about the taxpayer.
 _OF_BOTH = frozenset({"community_property_state", "interest_adjustments", "dividend_adjustments", "nondividend_over_basis",
-                      "sales_adjustments", "sold_employer_stock", "foreign_trust", "foreign_account_income",
+                      "sales_adjustments", "sold_employer_stock", "incentive_shares_kept", "foreign_trust", "foreign_account_income",
                       "foreign_accounts_over_10000", "treaty_residence_abroad", MORTGAGE, joint_choice.EARLIER,
                       joint_choice.TOGETHER, joint_choice.TOGETHER_BEFORE, joint_choice.OWED_BEFORE})
 # Asked once for the couple in dollars or as a list, and nobody has said whose they are.

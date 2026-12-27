@@ -386,7 +386,8 @@ _IN_BOTH_YEARS: dict[str, dict[str, Rules]] = {
         "short_term.box.a short_term.box.b long_term.box.d long_term.box.e": _calc(_BASIS),
         "short_term.box.[cghi] long_term.box.[fjkl]": _never("not_covered"),
         "*_term.1.*.a": _facts("@1a"), "*_term.1.*.b": _facts("@1b"), "*_term.1.*.c": _facts("@1c"),
-        "*_term.1.*.f": _facts(".stock_pay_not_in_cost @1g"),
+        "*_term.1.*.f": _facts(  # box 2: of the Form 3921 or 3922 behind the cost
+            ".adjusted_cost .share_value .share_count .share_split .taxed_as_pay .replacement_shares @2 @1g"),
     },
     "f8959": _ID,
     # of its lines the calculator has those for the dividends of real estate funds: no business, and no trust
@@ -1388,15 +1389,14 @@ class _Builder:
 
     def f8949(self, key: str) -> None:
         for line in [line for line in self.computed.forms[key] if re.search(r"\.row\d+\.[dg]$", line)]:
-            for column in "abc" if line.endswith("d") else "":
+            # A row for many lots names the broker and the list behind it, and has no days (i8949 p. 4, Exception 2).
+            many = "M" in self.words(key).get(line[:-1] + "f", "") or line[:-1] + "a" in self.words(key)
+            if many and line.endswith("d"):
+                self.leave_empty(key, line[:-1] + "b", line[:-1] + "c")
+            for column in "abc" if line.endswith("d") and not many else "":
                 self.from_document(key, line[:-1] + column)
-            if line.endswith("g"):
-                # Code W with the loss of a wash sale, and B with pay in shares that is no part of the basis on the form
-                # (i8949 pp. 8 and 10). Of several "enter all the codes that apply in alphabetical order" (p. 7).
-                source = self.source(key, line[:-1] + "f")
-                codes = ("B" if any(ref.question for ref in source.inputs) else "") + (
-                    "W" if any(ref.box == "1g" for ref in source.inputs) else "")
-                self.put(key, line[:-1] + "f", codes, source)
+            if line.endswith("g"):  # the calculator's codes for shares of an employer, else W with the loss of a wash sale
+                self.put(key, line[:-1] + "f", self.words(key).get(line[:-1] + "f", "W"), self.source(key, line[:-1] + "f"))
 
     def f2441(self, key: str) -> None:
         lines, cells = self.computed.forms[key], self.sheets[key].cells

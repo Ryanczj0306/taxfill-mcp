@@ -45,7 +45,9 @@ OPS = (
     "smaller_of", "larger_of",
     "state_tax_limit_reduced",      # Schedule A line 5e in the worksheet that lowers the year's limit for a high income
     "capital_gain_worksheet",       # tax with qualified dividends or a net capital gain at their own rates
-    "stock_pay",                    # Form 8949, columns (e) and (g): the pay in employer stock counted as its cost
+    "share_cost",                   # Form 8949 and Schedule NEC: what was paid for shares of an employer, and what was taxed as pay
+    "share_cost_adjustment",        # Form 8949, column (g): the reported cost less that one, and a loss that a wash sale moves on
+    "share_pay",                    # Schedule 1 line 8k: pay in shares that no Form W-2 shows
     "capital_loss_limit",
     "itemized_deductions",          # Form 1040 line 12e from Schedule A
     "mortgage_insurance_phaseout",  # Schedule A from 2026 on: the premiums, less what the income takes away

@@ -54,7 +54,7 @@ _WITH_DEDUCTION = ("blind", "claimed_as_dependent")  # the claim takes these too
 OF_BOTH = frozenset({
     "other_items", "itemized_amounts", "estimated_tax_paid", "overpayment_applied", "extension_paid", "foreign_account_income",
     "foreign_accounts_over_10000", "foreign_trust", "capital_loss_carryover_short", "capital_loss_carryover_long",
-    "loan_in_own_name", "sold_employer_stock"})
+    "loan_in_own_name", "sold_employer_stock", "incentive_shares_kept"})
 # Asked of each spouse, in words that fit a couple: who files a joint return can be claimed only where it is for a refund.
 OF_A_COUPLE = frozenset({"claimed_as_dependent"})
 _TREATY = frozenset({"treaty_exemption", "treaty_standard_deduction", "treaty_investment_rates", _ARRIVAL})
@@ -82,10 +82,10 @@ class ReturnQuestion(_Model):
 
     id: str
     person: str
-    control: Literal["yes_no", "money", "choice", "items", "amounts", "date", "words"]
+    control: Literal["yes_no", "money", "number", "choice", "items", "amounts", "date", "words"]
     options: list[str] = Field(default_factory=list)
     state: Literal["open", "unknown", "answered"]
-    value: Any = Field(default=None, description="JSON: money as '6800.00', a date as '2026-12-31'.")
+    value: Any = Field(default=None, description="JSON: money as '6800.00', a number as '12.5', a date as '2026-12-31'.")
     needed: bool = Field(description="The return cannot be computed before it is answered.")
     optional: bool = Field(default=False, description="The return is worked without an answer: a choice or claim the law "
                                                       "offers, or something that changes no tax.")
@@ -265,7 +265,8 @@ class _Asked:
         if question is _CHOICE_SENT:  # the answer to the question of a return still to be made means the same
             raw = next((said for said, stored in _AS_CHOICE.items() if stored == raw), raw)
         try:
-            return _json(read_answer(question, raw)), True
+            read = read_answer(question, raw)
+            return f"{read.normalize():f}" if question.control == "number" else _json(read), True
         except ValueError:
             return None, False
 
@@ -402,7 +403,8 @@ def save_return_answer(
         known, read = asked.known[question], None
         if state == "answered":
             try:
-                read = _json(read_answer(known, value))
+                read = read_answer(known, value)
+                read = f"{read.normalize():f}" if known.control == "number" else _json(read)
             except ValueError:
                 raise ReturnAnswerError("answer_not_readable") from None
             if known is FILING_STATUS and read not in asked.statuses:

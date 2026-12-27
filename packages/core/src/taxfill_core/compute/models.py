@@ -170,6 +170,11 @@ class ReturnFacts(_Model):
     unknown: list[str] = Field(default_factory=list)
     notes: list["Note"] = Field(default_factory=list, description="Carried into the computed return.")
     spouse_died_in_year: bool = False
+    printed_cost: list[str] = Field(default_factory=list, exclude=True, description=(
+        "Ids of Forms 1099-B whose cost is taken as the broker printed it, an empty one as 0: how checkup.py finds that a return "
+        "that was sent did so. Never of a return that is worked out for somebody."))
+    share_pay_left_out: bool = Field(default=False, exclude=True, description=(
+        "For checkup.py too: the pay in shares that no Form W-2 has is not on the return either."))
     by_choice: ByChoice | None = Field(default=None, description="``residency`` is then a resident's all year. None: by nobody's choice.")
 
 

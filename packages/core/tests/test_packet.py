@@ -507,8 +507,9 @@ def shares_from_the_employer():
         common.w2("110000", "15000"), common.sale(6000, long=False), common.sale(300, long=False, **{"1g": "100"}),
         common.sale(-400, long=False, **{"1g": "100"}), common.sale(3000, long=False, reported=False),
         sales_adjustments=False, sold_employer_stock=True)
-    given.answers |= {"d1.stock_pay_not_in_cost": D(5000), "d2.stock_pay_not_in_cost": D(4000),
-                      "d3.stock_pay_not_in_cost": D(0), "d4.stock_pay_not_in_cost": D(3000)}
+    for id_, cost, pay in (("d1", 25000, 5000), ("d2", 24000, 4000), ("d4", 23000, 3000)):
+        given.answers |= {f"{id_}.share_source": "rsu", f"{id_}.adjusted_cost": D(cost), f"{id_}.taxed_as_pay": D(pay)}
+    given.answers |= {"d2.replacement_shares": D(1), "d2.replacement_in_ira": False, "d3.share_source": "own_money"}
     return given
 
 
@@ -1590,17 +1591,18 @@ def test_the_codes_for_shares_from_the_employer():
     row = "short_term.1.row0{}.{}".format
     first, second = given.sheet("f8949").cells, given.sheet("f8949_2").cells
     assert [[first[row(n, column)].value for column in "defgh"] for n in (1, 2, 3)] == [
-        [26000, 20000, "B", -5000, 1000], [20300, 20000, "BW", -3900, -3600], [19600, 20000, "W", 100, -300]]
+        [26000, 20000, "B", -5000, 1000], [20300, 20000, "BW", -3630, -3330], [19600, 20000, "W", 100, -300]]
     assert [second[row(1, column)].value for column in "defgh"] == [23000, 23000, "B", 0, 0]
     # What each amount rests on, and nothing that is not on the paper of the broker.
     def rests(cell):
         return {ref.question or ref.box for ref in cell.source.inputs}
-    assert rests(first[row(1, "e")]) == {"1e"} and rests(first[row(1, "g")]) == {"d1.stock_pay_not_in_cost"} == rests(
-        first[row(1, "f")])
-    assert rests(first[row(2, "g")]) == {"d2.stock_pay_not_in_cost", "1g"} == rests(first[row(2, "f")])
+    assert rests(first[row(1, "e")]) == {"1e"} and rests(first[row(1, "g")]) == {
+        "1e", "d1.adjusted_cost", "d1.taxed_as_pay"} == {"1e"} | rests(first[row(1, "f")])
+    assert rests(first[row(2, "g")]) == {
+        "1e", "1g", "d2.adjusted_cost", "d2.taxed_as_pay", "d2.replacement_shares"} == {"1e"} | rests(first[row(2, "f")])
     assert rests(first[row(3, "g")]) == {"1g"} == rests(first[row(3, "f")])
-    assert rests(second[row(1, "e")]) == {"1e", "d4.stock_pay_not_in_cost"} and rests(second[row(1, "g")]) == {
-        "d4.stock_pay_not_in_cost"}
+    assert rests(second[row(1, "e")]) == rests(second[row(1, "g")]) == {
+        "1e", "d4.adjusted_cost", "d4.taxed_as_pay"}
 
 
 def test_overtime_beside_form_1040nr():

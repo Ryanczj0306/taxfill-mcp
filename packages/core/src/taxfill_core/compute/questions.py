@@ -17,7 +17,7 @@ from decimal import Decimal, InvalidOperation
 from typing import Any, Literal
 
 __all__ = ["ABOUT_DOCUMENTS", "ABOUT_PAIRS", "ABOUT_PAYSTUBS", "ITEMIZED", "OTHER_ITEMS", "QUESTIONS", "SAME_JOB", "SAME_PAPER",
-           "Question", "is_none", "read_answer"]
+           "RETIRED", "SHARE_ANSWERS", "SHARE_SOURCES", "Question", "is_none", "read_answer"]
 
 # What else can change a federal return, as one checklist. Nothing ticked is the answer [].
 OTHER_ITEMS = (
@@ -44,10 +44,18 @@ SAME_PAPER, SAME_JOB = "same_document", "same_job"
 ABOUT_PAIRS = frozenset({SAME_PAPER, SAME_JOB})
 # Asked about a pay stub that stands in for a Form W-2. paystubs.py reads them before there is a scope.
 ABOUT_PAYSTUBS = frozenset({SAME_JOB, "job_goes_on", "job_last_day", "pay_frequency", "usual_gross_pay", "last_pay_day"})
+# About the shares on one Form 1099-B (employer_stock.py). Each is asked only where no paper settles it.
+SHARE_SOURCES = ("own_money", "rsu", "restricted_stock", "espp", "option", "incentive_option", "other")
+SHARE_ANSWERS = (
+    "share_source", "adjusted_cost", "share_value", "share_count", "share_split", "taxed_as_pay", "plan_under_423", "section_83b_copy",
+    "grant_work_abroad", "small_company_shares", "loss_in_a_lot", "replacement_shares", "replacement_in_ira")
 # These and the questions about one document, whose key has its id: "<id>.student_wages_on_w2".
-ABOUT_DOCUMENTS = ABOUT_PAIRS | ABOUT_PAYSTUBS | {"student_wages_on_w2", "stock_pay_not_in_cost", "loan_in_own_name"}
+ABOUT_DOCUMENTS = ABOUT_PAIRS | ABOUT_PAYSTUBS | {"student_wages_on_w2", "loan_in_own_name", *SHARE_ANSWERS}
 
-Control = Literal["yes_no", "date", "words", "money", "choice", "items", "amounts"]
+# No longer asked. An answer that is still in a file is passed over: the questions in its place ask for more than it said.
+RETIRED = frozenset({"stock_pay_not_in_cost"})
+
+Control = Literal["yes_no", "date", "words", "money", "number", "choice", "items", "amounts"]
 
 
 @dataclass(frozen=True)
@@ -98,9 +106,23 @@ QUESTIONS: tuple[Question, ...] = (
     # The status on the day the return is filed, on the forms from 2026 on. facts.py answers what the profile settles.
     Question("citizen_or_work_authorized", "yes_no", (True, False), without="work_authorization_not_answered"),
     Question("citizen_or_qualified_alien", "yes_no", (True, False)),  # either spouse on a joint return: Schedule 3-A line 8
-    # Employer stock among the sales, and of one Form 1099-B the pay on Form W-2 that box 1e leaves out; the person is its id.
-    Question("sold_employer_stock", "yes_no", (True, False)),
-    Question("stock_pay_not_in_cost", "money", (Decimal("0.00"),)),
+    Question("sold_employer_stock", "yes_no", (True, False)),  # only when no paper of a plan is entered
+    # Of a year with a Form 3921: whether shares of such an option are still held.
+    Question("incentive_shares_kept", "yes_no", (False,)),
+    # Each about one Form 1099-B; the person is its id.
+    Question("share_source", "choice", ("own_money",), SHARE_SOURCES),
+    Question("adjusted_cost", "money", ()),       # of the whole sale, from the broker's supplement
+    Question("share_value", "number", ()),        # of one share on the day it became the person's own
+    Question("share_count", "number", ()),
+    Question("share_split", "number", (Decimal(1),)),  # what one share of that day has become
+    Question("taxed_as_pay", "money", ()),        # the part of the cost that is in box 1 of a Form W-2
+    Question("plan_under_423", "yes_no", (True, False)),
+    Question("section_83b_copy", "choice", ("no",), ("no", "with_copy", "without_copy")),
+    Question("grant_work_abroad", "yes_no", (False,)),
+    Question("small_company_shares", "yes_no", (False,)),
+    Question("loss_in_a_lot", "yes_no", (False,)),
+    Question("replacement_shares", "number", (Decimal(0),)),  # got from 30 days before to 30 days after the sale
+    Question("replacement_in_ira", "yes_no", (False,)),
     # Beside a refund of state income tax: the return of the year that tax was for had itemized deductions.
     Question("itemized_refund_year", "yes_no", (True, False)),
     Question("foreign_pay_for_us_work", "yes_no", (True, False)),  # of a nonresident, beside income from outside the U.S.
@@ -129,6 +151,10 @@ _NONE = frozenset({"none", "no", "0", "n/a", "nothing"})
 _MONEY = re.compile(r"\$?(?:[0-9]{1,3},[0-9]{3}|[0-9]{1,2}(?:,[0-9]{3}){2}|[0-9]{1,8})(?:\.[0-9]{1,2})?")
 
 
+# A number of shares, or the price of one: brokers print up to six decimals.
+_NUMBER = re.compile(r"\$?(?:[0-9]{1,3}(?:,[0-9]{3}){1,2}|[0-9]{1,8})(?:\.[0-9]{1,6})?")
+
+
 def is_none(words: Any) -> bool:
     """An answer in words that says "nothing". Anything longer is not guessed at."""
     return isinstance(words, str) and unicodedata.normalize("NFKC", words).strip().rstrip(".").casefold() in _NONE
@@ -144,12 +170,21 @@ def _money(value: Any) -> Decimal:
         raise ValueError("not an amount") from None
 
 
+def _number(value: Any) -> Decimal:
+    text = unicodedata.normalize("NFKC", str(value)).strip() if isinstance(value, (str, int, Decimal)) else ""
+    if isinstance(value, bool) or not _NUMBER.fullmatch(text):
+        raise ValueError("not a number")
+    return Decimal(text.replace(",", "").removeprefix("$"))
+
+
 def read_answer(question: Question, value: Any) -> Any:
     """A stored answer in its own type. ValueError, without the value, when it is not one the question takes."""
     if question.control == "yes_no" and isinstance(value, bool):
         return value
     if question.control == "money":
         return _money(value)
+    if question.control == "number":
+        return _number(value)
     if question.control == "date" and question.stored and isinstance(value, str) and re.fullmatch(r"[0-9]{4}-[0-9]{2}-[0-9]{2}", value):
         return date.fromisoformat(value)
     if question.control == "words" and question.stored and isinstance(value, str) and 0 < len(value.strip()) <= 60:

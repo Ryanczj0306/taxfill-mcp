@@ -534,7 +534,7 @@ Rules
 - **Answers** are keyed as in the questionnaire. What the profile and the questionnaire have no field for is stored in
   `interview.json` as `return_answers: {"taxpayer.blind": false}`; "I don't know" goes into its `unknown` list. The
   questions are `all_questions()` (control, options); a scope may add its own. Money is a string or a whole number, below
-  100 million.
+  100 million. A number of shares, or the price of one (control `number`), is a string with at most six decimals.
   The three payment answers and `itemizable_items` stay in words: "none" is none, anything else needs the dollars
   (`estimated_tax_paid`, `overpayment_applied`, `extension_paid`, `itemized_amounts`), federal payments only.
 - `question_open {question, person, year?}` and `question_unknown` raise a question (and `possible_duplicate_document`, about
@@ -658,9 +658,46 @@ Rules
 - **Overtime and tips on Form 1040-NR** are worked on Schedule 1-A as on Form 1040. Beside pay that a treaty exempts they refuse.
 - **Papers that only inform**: Form 3922 passes with the note `espp_purchase_not_taxed`, and Form 5498 with the value of the account
   and Roth money (box 10) alone. Box 7 of a nonresident's Form 1099-DIV passes with `foreign_tax_credit_not_for_nonresident`.
-- **Employer stock**: with sales, `sold_employer_stock`, and after a yes `stock_pay_not_in_cost` of each Form 1099-B, kept under
-  `"<document id>.stock_pay_not_in_cost"`: the pay on Form W-2 that box 1e leaves out. An answer in words that another program
-  stored in `employer_stock_sales` settles the first.
+- **Shares from an employer** (`compute/employer_stock.py`). With sales, `sold_employer_stock`, unless Form 3921 or 3922, code V in
+  box 12 or a label of box 14 (`w2.SHARE_PAY`) says it already. An answer in words that another program stored in
+  `employer_stock_sales` settles it too. Then about each Form 1099-B, kept under `"<document id>.<question>"`, and each only where no
+  paper settles it:
+
+  | Question | Control | When |
+  |---|---|---|
+  | `share_source` | choice: `own_money`, `rsu`, `restricted_stock`, `espp`, `option`, `incentive_option`, `other` | no Form 3921 or 3922 of that day fits the broker's cost |
+  | `adjusted_cost` | money | no form of the plan gives the cost |
+  | `share_value` | number | `adjusted_cost` is unknown, and the sale is one lot |
+  | `share_count` | number | the cost is worked out by the share and box 1a does not say how many |
+  | `share_split` | number | the same, unless the shares were sold on the day they came or the broker's cost shows that there was none |
+  | `taxed_as_pay` | money | neither code V nor box 14 shows the pay |
+  | `plan_under_423` | yes_no | `espp` without a Form 3922 or a label |
+  | `section_83b_copy` | choice: `no`, `with_copy`, `without_copy` | `restricted_stock` |
+  | `grant_work_abroad` | yes_no | the shares came while the person may have been a nonresident, and no paper dates the grant after the arrival |
+  | `small_company_shares` | yes_no | held for more than five years |
+  | `loss_in_a_lot` | yes_no | the form adds up several sales |
+  | `replacement_shares` | number | the sale has a loss, or an incentive option was sold below the value of its day, and the papers do not show that all were replaced |
+  | `replacement_in_ira` | yes_no | after a number above 0 |
+
+  About the return: `incentive_shares_kept` (yes_no) beside a Form 3921 of the year, also without a sale. Of a nonresident with a gain
+  who came less than a year before the sale: `stay_over_a_year` (yes_no). A nonresident whose gain is not taxed, or who has none by the
+  broker's cost, is asked only what can bring pay that is on no Form W-2. `stock_pay_not_in_cost` is gone (`questions.RETIRED`): an answer that is
+  still in a file is passed over.
+
+  A value or number that a paper contradicts is `facts_contradict {document_id, questions, boxes}`, or
+  `share_costs_disagree {document_id, adjusted, worked}` for the cost and `share_pay_over_w2 {document_id, amount, room}` for pay that box 1
+  has no room for. Other refusals with `{document_id}`: `share_paper_not_clear`, `share_cost_not_shown`, `share_source_not_covered`,
+  `small_company_shares_not_covered`, `section_83b_copy_needed`, `option_kind_not_clear`, `lot_with_a_loss_in_a_total`,
+  `share_lots_apart`, `share_pay_from_abroad_not_covered`, `share_pay_not_on_w2 {amount}`, `loss_replaced_in_ira_not_covered`,
+  `wash_sale_chain_not_covered {other}`. Without a sale of their own: `incentive_shares_kept_not_covered`,
+  `deferred_share_pay_not_covered`, `stay_under_a_year_not_covered`.
+
+  Notes: `share_cost {document_id, printed, cost, paid, pay, added}` for every such sale (`added`: what an earlier wash sale put into
+  it), `list_of_lots_needed {document_id}`, `share_price_fell_or_split {document_id, value, price}`,
+  `form_3922_box_8_worked_out {document_id, price}`, `share_pay_added {documents, amount}` (Schedule 1 line 8k),
+  `share_pay_may_be_on_w2 {document_id, amount}`, `share_loss_rests_on_answer` and `share_pay_rests_on_answer`
+  `{document_id, amount, first, last}`, `wash_sale_keep {document_id, amount, shares, days}`,
+  `wash_sale_smaller_than_box_1g {document_id, amount, printed}`. Steps: `share_cost`, `share_cost_adjustment`, `share_pay`.
 - **People on the list** (`compute/people.py`): each is a qualifying child, a qualifying relative or no dependent, by the tests of
   the Instructions for Form 1040 (2025), pp. 17-21. The tests are asked one by one, and only of those whom they can concern. Who
   fails one is left out with the note `not_a_dependent {person, question}`; the rows of the form number the rest, so row 1 of
@@ -1133,6 +1170,8 @@ WithTheExtension: tax, paid, to_pay
   | `not_state_tax` | `amount`, `documents`, `boxes`, `kinds` (`voluntary_plan`, `flat_local_tax`): deducted as state income tax, and none |
   | `wa_cares_deducted` | `amount`, `documents`, `boxes`. No official text says whether it counts: a reading too |
   | `new_york_insurance_deducted` | `amount`, `documents`, `boxes`. It depends on the insurer, whom the form does not name: open too |
+  | `share_cost_as_printed` | `documents`, `printed`, `cost`, `pay`: the line is what it comes to with the broker's cost of these sales |
+  | `share_pay_not_on_return` | `amount`, `documents`: pay that is on no Form W-2, missing on Schedule 1 line 8k |
   | `line_left_out` | `form`, `line`, `amount`, `documents`, `boxes`, `questions`, `about` |
 
   `seems: true` in the params of any of them: the line itself was not given, and a total that was is off by just this one
@@ -1456,7 +1495,7 @@ would read is a link, and 409 `answers_damaged` when the answers or `meta.json` 
   `body.history.payments.N.paid_on`. `disaster_until`, the day that a notice of the IRS gave, counts only with `disaster` true and
   lies between April 16 after the tax year and December 31 of the year after that; another day is refused in the same way.
   Amounts about a document that was deleted are dropped with it.
-- `ReturnQuestion`: `{id, person, control: "yes_no" | "money" | "choice" | "items" | "amounts" | "date" | "words" | "country", options, state: "open" |
+- `ReturnQuestion`: `{id, person, control: "yes_no" | "money" | "number" | "choice" | "items" | "amounts" | "date" | "words" | "country", options, state: "open" |
   "unknown" | "answered", value, needed, optional, documents, year?, treaty?: {country, citations}, problem?:
   "facts_contradict" | "answer_not_readable", note?: "joint_return_needs_choice" | "joint_return_not_open" |
   "head_of_household_not_open" | "used_on_return" | "for_the_comparison", variant?: "until_death" | "joint" | "own_child" | "other_child" |
@@ -1759,8 +1798,10 @@ Rules
   has no pack: `by_hand.form_2120 {people, sequence}`, with its place in the step `stack`. The child who opens Head of household
   or Qualifying surviving spouse and is no dependent is named beside the status (`dependent_N.full`); where the list does not say
   who that is, it is `qualifying_child_name` for the pen.
-- **Form 8949, column (f)** has `B` for the pay in employer stock, `W` for a wash sale and `BW` for both. The cost in column (e)
-  and the adjustment in (g) that rest on that answer have the step `stock_pay`.
+- **Form 8949, column (f)** has the codes of a sale in the order of the alphabet: `B` for a cost that is not the broker's, `M` for
+  a total of many lots, `T` for the other term, `W` for a wash sale. For shares from an employer the calculator gives them in
+  `entries["f8949"]`, with the name of the broker and "see attached statement" in column (a) of a total, whose columns (b) and
+  (c) stay empty. The cost in (e) has the step `share_cost`, and the adjustment in (g) `share_cost_adjustment`.
 - **Form 3520** never goes into the envelope: with the note `form_3520_due` the step `leave_out` names it.
 - **Work authorization** (`citizen_or_work_authorized`) is new on the main forms of 2026 and goes to each filer: a citizen,
   a national, or lawfully authorized to work on the day the return is filed, or was due (draft i1040 (2026) p. 19). What
