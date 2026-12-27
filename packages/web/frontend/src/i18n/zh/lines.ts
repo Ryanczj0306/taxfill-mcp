@@ -545,12 +545,12 @@ export const lines: Record<keyof typeof english, string> = {
   "line.f8959.pay_and_railroad": "工资的额外医疗保险税合计",
 
   // f8995
-  "line.f8995.1.i.c": "第 1 项经营：合格经营收入或亏损",
-  "line.f8995.1.ii.c": "第 2 项经营：合格经营收入或亏损",
-  "line.f8995.1.iii.c": "第 3 项经营：合格经营收入或亏损",
-  "line.f8995.1.iv.c": "第 4 项经营：合格经营收入或亏损",
-  "line.f8995.1.v.c": "第 5 项经营：合格经营收入或亏损",
-  "line.f8995.2": "合格经营收入或亏损合计",
+  "line.f8995.1.i.c": "第 1 项经营：经营收入或亏损（Qualified business income）",
+  "line.f8995.1.ii.c": "第 2 项经营：经营收入或亏损（Qualified business income）",
+  "line.f8995.1.iii.c": "第 3 项经营：经营收入或亏损（Qualified business income）",
+  "line.f8995.1.iv.c": "第 4 项经营：经营收入或亏损（Qualified business income）",
+  "line.f8995.1.v.c": "第 5 项经营：经营收入或亏损（Qualified business income）",
+  "line.f8995.2": "经营收入或亏损合计（Qualified business income）",
   "line.f8995.3": "上一年结转的经营亏损",
   "line.f8995.4": "减去结转亏损后的经营收入",
   "line.f8995.5": "经营收入的 20%",

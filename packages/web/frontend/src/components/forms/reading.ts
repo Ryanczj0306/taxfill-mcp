@@ -75,11 +75,15 @@ export function readingOf(f: Facts, text: string): string | undefined {
       if (sentence.part !== part) continue;
       const found = sentence.looks.exec(from);
       if (!found) continue;
+      // "Bank of China" is no amount.
+      if (sentence.key === "aid.part.amount" && !/^[-$\d_]/.test(found.groups!.amount!)) continue;
       const params: Params = {};
       for (const [name, value] of Object.entries(found.groups ?? {})) params[name] = name === "what" || name === "kinds" ? list(value)
         : name === "paper" ? papers(value)
         : name === "countries" ? f.join(lands(value))
-        : name === "rates" ? f.join(value.split("; ").map(said)) : said(value);
+        // Each part has a comma of its own, and the name of a bank stays as it is on the paper.
+        : name === "rates" ? value.split("; ").map(said).join(locale === "en" ? "; " : "；")
+        : sentence.key === "aid.part.bank_row" ? value : said(value);
       if (sentence.key === "aid.x.row") params.label = line("f1040x", String(params.line)) ?? params.label ?? "";
       return t(sentence.key, params);
     }

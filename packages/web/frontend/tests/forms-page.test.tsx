@@ -593,6 +593,15 @@ test("why the return of somebody with a bank abroad changes, in the words of the
   expect(readingOf(f, "Schedule B, line 1: $0 on the original return. It should be $640.")).toBe("Schedule B 第 1 行：原来的报税表上是 $0，应该是 $640。");
 });
 
+test("the name of a bank stays as it is on the paper, and each rate stays with its amount", () => {
+  const f = facts("zh", view("forms_compare"));
+  for (const bank of ["Bank of China (China)", "Industrial and Commercial Bank of China (China)", "State Bank of India (India)", "Bank of America"])
+    expect(readingOf(f, `Schedule B, line 1, ${bank}: $0 on the original return. It should be $640.`))
+      .toBe(`Schedule B 第 1 行，${bank}：原来的报税表上是 $0，应该是 $640。`);
+  expect(readingOf(f, "I left out interest of $651 (4,562.56 CNY at 7.129; 1,000.00 INR at 87.133) from bank accounts in China and India. The corrected return includes it, with Schedule B."))
+    .toContain("（4,562.56 CNY，按汇率 7.129 换算；1,000.00 INR，按汇率 87.133 换算）");
+});
+
 test("where the form takes the smaller of several amounts, the page does not say copied", async () => {
   const now = view("forms_compare");
   const cell = now.cells.f1040!.find(({ line }) => line === "16")!;
