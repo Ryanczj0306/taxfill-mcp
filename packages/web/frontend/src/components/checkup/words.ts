@@ -16,10 +16,10 @@ type Known = { id: string; year: number; documents: CheckupView["documents"]; in
 type Place = "filed" | "lines" | "history" | "questions" | "documents" | "identity" | "results";
 
 const list = (value: unknown): unknown[] => (Array.isArray(value) ? value : [value]);
-const DATES = new Set(["last_day", "counted_from", "test_met_on", "paid_on", "filed_on", "due", "joint_choice_until", "until", "extended", "date", "since", "day"]);
+const DATES = new Set(["last_day", "counted_from", "test_met_on", "paid_on", "filed_on", "due", "joint_choice_until", "until", "extended", "date", "since", "day", "first", "last"]);
 const MONEY = new Set(["amount", "limit", "short_term", "long_term", "expected", "amount_limit", "exemption", "refund", "paid", "owed",
   "before", "after", "old", "full", "threshold", "over", "cut", "lowest", "standard", "itemized", "each", "on_return", "child_amount",
-  "other_amount", "used", "education_credit", "bill", "state_tax", "wages", "state_wages"]);
+  "other_amount", "used", "education_credit", "bill", "state_tax", "wages", "state_wages", "added", "adjusted", "cost", "pay", "price", "printed", "room", "value", "worked"]);
 /** Names in a sentence before "and N more". */
 const SHOWN = 5;
 /** What the list of dependents says of each person. */

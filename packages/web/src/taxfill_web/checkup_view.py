@@ -102,7 +102,7 @@ assert set(READER_ERRORS) == BLOCKING_CODES - TYPED_REASONS
 _MONEY = frozenset({
     "expected", "amount", "limit", "paid", "refund", "short_term", "long_term", "owed", "before", "after", "old", "full", "income",
     "exemption", "threshold", "over", "cut", "lowest", "standard", "itemized", "each", "on_return", "child_amount", "other_amount", "used",
-    "bill", "state_tax", "wages", "state_wages"})
+    "bill", "state_tax", "wages", "state_wages", "added", "adjusted", "cost", "pay", "price", "printed", "room", "value", "worked"})
 
 
 _OF_THE_LIST = frozenset({"birth_date", "has_ssn", "us_status", "relationship"})  # what the list of dependents asks itself

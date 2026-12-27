@@ -152,11 +152,29 @@ test("a question about a pay stub says which one", () => {
   }
 });
 
+const OF_A_SALE = ["share_source", "adjusted_cost", "share_value", "share_count", "share_split", "taxed_as_pay", "plan_under_423",
+  "section_83b_copy", "grant_work_abroad", "small_company_shares", "loss_in_a_lot", "replacement_shares", "replacement_in_ira"];
+
+test("a question about one sale says which one, in its first words", () => {
+  for (const id of OF_A_SALE) {
+    expect(fixture.questions.map((q) => q.id)).toContain(id);
+    for (const catalog of [texts, chinese]) expect(catalog[`q.${id}.prompt`], id).toContain("{document}");
+  }
+});
+
+test("the question about other shares names what people forget: RSUs, the same day, the spouse and an IRA", () => {
+  // Rev. Rul. 2008-5 for the IRA, Pub. 550 (2025), ch. 4, for the spouse.
+  for (const word of [/RSU/, /spouse/, /IRA/, /vest/i, /together/]) expect(texts["q.replacement_shares.help"]).toMatch(word);
+  for (const word of [/RSU/, /配偶/, /IRA/, /归属日历/, /同一批/]) expect(chinese["q.replacement_shares.help"]).toMatch(word);
+  expect(texts["q.replacement_shares.prompt"]).toMatch(/30 days before.*30 days after/);
+  expect(chinese["q.replacement_shares.prompt"]).toMatch(/前 30 天.*之后 30 天/);
+});
+
 test("a question names only what the page knows", () => {
   const special: Record<string, string[]> = {
     same_document: ["document", "other"],
     student_wages_on_w2: ["document"],
-    stock_pay_not_in_cost: ["document"],
+    ...Object.fromEntries(OF_A_SALE.map((id) => [id, ["document"]])),
     loan_in_own_name: ["document"],
     student_arrival_in_time: ["from_year"],
     same_job: ["document", "other"],

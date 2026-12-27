@@ -45,6 +45,7 @@
    "claimed_as_dependent_not_covered": [],
    "community_property_not_covered": [],
    "credit_after_disallowance_not_covered": [],
+   "deferred_share_pay_not_covered": [],
    "dependents_not_covered": [],
    "dependents_of_a_dependent_not_covered": [],
    "dividend_adjustments_not_covered": [],
@@ -98,6 +99,7 @@
    "foreign_trust_not_covered": [],
    "gifts_of_property_not_covered": [],
    "gifts_over_limit_not_covered": [],
+   "incentive_shares_kept_not_covered": [],
    "income_code_not_covered": [
     "document_id",
     "income_code"
@@ -125,6 +127,12 @@
    "left_before_year_end": [
     "last_day"
    ],
+   "loss_replaced_in_ira_not_covered": [
+    "document_id"
+   ],
+   "lot_with_a_loss_in_a_total": [
+    "document_id"
+   ],
    "mortgage_interest_limit_not_covered": [],
    "mortgage_interest_limit_while_married": [],
    "negative_amount": [
@@ -134,6 +142,9 @@
    "neither_way_covered": [],
    "no_investment_income": [],
    "nondividend_over_basis_not_covered": [],
+   "option_kind_not_clear": [
+    "document_id"
+   ],
    "other_foreign_income_not_covered": [
     "person"
    ],
@@ -183,9 +194,47 @@
    "savers_credit_may_be_due": [],
    "schedule_b_not_covered": [],
    "section_6013_election_not_covered": [],
+   "section_83b_copy_needed": [
+    "document_id"
+   ],
    "separated_spouse_care_not_covered": [],
+   "share_cost_not_shown": [
+    "document_id"
+   ],
+   "share_costs_disagree": [
+    "adjusted",
+    "document_id",
+    "person",
+    "worked"
+   ],
+   "share_lots_apart": [
+    "document_id"
+   ],
+   "share_paper_not_clear": [
+    "document_id"
+   ],
+   "share_pay_from_abroad_not_covered": [
+    "document_id"
+   ],
+   "share_pay_not_on_w2": [
+    "amount",
+    "document_id"
+   ],
+   "share_pay_over_w2": [
+    "amount",
+    "document_id",
+    "person",
+    "room"
+   ],
+   "share_source_not_covered": [
+    "document_id"
+   ],
+   "small_company_shares_not_covered": [
+    "document_id"
+   ],
    "spouse_not_resident_all_year": [],
    "state_tax_limit_not_covered": [],
+   "stay_under_a_year_not_covered": [],
    "student_or_disabled_spouse_not_covered": [
     "person"
    ],
@@ -224,6 +273,10 @@
     "box",
     "document_id",
     "w2_code"
+   ],
+   "wash_sale_chain_not_covered": [
+    "document_id",
+    "other"
    ],
    "year_not_covered": [
     "year"
@@ -329,6 +382,10 @@
     "person"
    ],
    "form_3520_due": [],
+   "form_3922_box_8_worked_out": [
+    "document_id",
+    "price"
+   ],
    "form_8843_goes_with_it": [],
    "form_8938_not_checked": [],
    "gains_not_from_us_sources": [],
@@ -368,6 +425,9 @@
    ],
    "joint_return_not_open": [
     "reasons"
+   ],
+   "list_of_lots_needed": [
+    "document_id"
    ],
    "main_home_not_answered": [],
    "medicare_tax_limit_while_married": [
@@ -416,6 +476,39 @@
    "school_details_needed": [],
    "school_not_eligible": [
     "person"
+   ],
+   "share_cost": [
+    "added",
+    "cost",
+    "document_id",
+    "paid",
+    "pay",
+    "printed"
+   ],
+   "share_loss_rests_on_answer": [
+    "amount",
+    "document_id",
+    "first",
+    "last"
+   ],
+   "share_pay_added": [
+    "amount",
+    "documents"
+   ],
+   "share_pay_may_be_on_w2": [
+    "amount",
+    "document_id"
+   ],
+   "share_pay_rests_on_answer": [
+    "amount",
+    "document_id",
+    "first",
+    "last"
+   ],
+   "share_price_fell_or_split": [
+    "document_id",
+    "price",
+    "value"
    ],
    "social_security_withheld_while_exempt": [],
    "spouse_age_as_head_of_household": [
@@ -470,6 +563,17 @@
     "amount",
     "box",
     "document_id"
+   ],
+   "wash_sale_keep": [
+    "amount",
+    "days",
+    "document_id",
+    "shares"
+   ],
+   "wash_sale_smaller_than_box_1g": [
+    "amount",
+    "document_id",
+    "printed"
    ],
    "work_authorization_not_answered": [],
    "year_not_over_yet": [
@@ -684,6 +788,16 @@
     "each",
     "people",
     "questions"
+   ],
+   "share_cost_as_printed": [
+    "cost",
+    "documents",
+    "pay",
+    "printed"
+   ],
+   "share_pay_not_on_return": [
+    "amount",
+    "documents"
    ],
    "standard_deduction_differs": [
     "expected"
@@ -1235,7 +1349,9 @@
   "larger_of",
   "state_tax_limit_reduced",
   "capital_gain_worksheet",
-  "stock_pay",
+  "share_cost",
+  "share_cost_adjustment",
+  "share_pay",
   "capital_loss_limit",
   "itemized_deductions",
   "mortgage_insurance_phaseout",
@@ -1251,6 +1367,12 @@
   "not_taxed"
  ],
  "questions": [
+  {
+   "id": "adjusted_cost",
+   "control": "money",
+   "options": [],
+   "stored": true
+  },
   {
    "id": "any_job",
    "control": "yes_no",
@@ -1600,6 +1722,12 @@
    "stored": true
   },
   {
+   "id": "grant_work_abroad",
+   "control": "yes_no",
+   "options": [],
+   "stored": true
+  },
+  {
    "id": "half_time_toward_degree",
    "control": "yes_no",
    "options": [],
@@ -1634,6 +1762,12 @@
    "control": "words",
    "options": [],
    "stored": false
+  },
+  {
+   "id": "incentive_shares_kept",
+   "control": "yes_no",
+   "options": [],
+   "stored": true
   },
   {
    "id": "income_under_limit",
@@ -1756,6 +1890,12 @@
   },
   {
    "id": "loan_in_own_name",
+   "control": "yes_no",
+   "options": [],
+   "stored": true
+  },
+  {
+   "id": "loss_in_a_lot",
    "control": "yes_no",
    "options": [],
    "stored": true
@@ -1961,6 +2101,12 @@
    "stored": true
   },
   {
+   "id": "plan_under_423",
+   "control": "yes_no",
+   "options": [],
+   "stored": true
+  },
+  {
    "id": "prior_year_overpayment_applied",
    "control": "words",
    "options": [],
@@ -1999,6 +2145,18 @@
   {
    "id": "released_to_other_parent",
    "control": "yes_no",
+   "options": [],
+   "stored": true
+  },
+  {
+   "id": "replacement_in_ira",
+   "control": "yes_no",
+   "options": [],
+   "stored": true
+  },
+  {
+   "id": "replacement_shares",
+   "control": "number",
    "options": [],
    "stored": true
   },
@@ -2047,7 +2205,55 @@
    "stored": true
   },
   {
+   "id": "section_83b_copy",
+   "control": "choice",
+   "options": [
+    "no",
+    "with_copy",
+    "without_copy"
+   ],
+   "stored": true
+  },
+  {
    "id": "separated_from_spouse",
+   "control": "yes_no",
+   "options": [],
+   "stored": true
+  },
+  {
+   "id": "share_count",
+   "control": "number",
+   "options": [],
+   "stored": true
+  },
+  {
+   "id": "share_source",
+   "control": "choice",
+   "options": [
+    "own_money",
+    "rsu",
+    "restricted_stock",
+    "espp",
+    "option",
+    "incentive_option",
+    "other"
+   ],
+   "stored": true
+  },
+  {
+   "id": "share_split",
+   "control": "number",
+   "options": [],
+   "stored": true
+  },
+  {
+   "id": "share_value",
+   "control": "number",
+   "options": [],
+   "stored": true
+  },
+  {
+   "id": "small_company_shares",
    "control": "yes_no",
    "options": [],
    "stored": true
@@ -2083,8 +2289,8 @@
    "stored": true
   },
   {
-   "id": "stock_pay_not_in_cost",
-   "control": "money",
+   "id": "stay_over_a_year",
+   "control": "yes_no",
    "options": [],
    "stored": true
   },
@@ -2115,6 +2321,12 @@
   {
    "id": "tax_home_in_us",
    "control": "yes_no",
+   "options": [],
+   "stored": true
+  },
+  {
+   "id": "taxed_as_pay",
+   "control": "money",
    "options": [],
    "stored": true
   },
@@ -4631,6 +4843,7 @@
   "1099-G",
   "1099-INT",
   "1099-MISC",
+  "3921",
   "3922",
   "5498",
   "W-2",

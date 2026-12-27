@@ -42,6 +42,13 @@ FROM_VARIABLES = {
     "possible_duplicate_document": ["documents"], "same_document_entered_twice": ["documents"],
     "projected_from_paystub": ["documents", "pay_days"], "newer_paystub_exists": ["documents", "pay_days"],
     "document_missing": ["document_kind", "owner"], "document_not_entered": ["document_kind", "owner"],
+    # About one sale of shares: compute/employer_stock.py adds the document in one place for all of them.
+    **{code: ["document_id"] for code in (
+        "share_paper_not_clear", "share_cost_not_shown", "share_source_not_covered", "small_company_shares_not_covered",
+        "section_83b_copy_needed", "option_kind_not_clear", "lot_with_a_loss_in_a_total", "share_lots_apart", "share_pay_not_on_w2",
+        "share_pay_from_abroad_not_covered", "loss_replaced_in_ira_not_covered", "wash_sale_chain_not_covered")},
+    **dict.fromkeys(("share_loss_rests_on_answer", "share_pay_rests_on_answer"), ["amount", "document_id", "first", "last"]),
+    "share_cost_as_printed": ["cost", "documents", "pay", "printed"],
     "residency_not_covered": ["residency"], "question_unknown": ["person", "question"], "one_document_left_out": ["documents"], "one_document_twice": ["documents"],
     "documents_differ": ["boxes", "documents"], "not_taxed_here": ["boxes", "documents"],
     "belongs_on_form": ["boxes", "documents", "form", "lines"],
@@ -70,10 +77,10 @@ SAID_IN = {
     "not_compared": ((), set()),
 }
 # The parameters that are neither an amount nor a word.
-NUMBERS = {"children", "count", "days", "limit_mb", "needed", "others", "page", "people", "percent", "usual", "window", "year"}
+NUMBERS = {"children", "count", "days", "limit_mb", "needed", "others", "page", "people", "percent", "shares", "usual", "window", "year"}
 WORDS = {
-    "about", "answered", "because", "box", "boxes", "by", "check", "counted_from", "date", "day", "document_id", "document_kind", "documents", "due", "extended", "filed", "filed_on",
-    "filing_status", "form", "forms", "half", "income_code", "item", "items", "kind", "kinds", "last_day", "line", "lines", "names", "op", "owner", "pages",
+    "about", "answered", "because", "box", "boxes", "by", "check", "counted_from", "date", "day", "document_id", "document_kind", "documents", "due", "extended", "filed", "filed_on", "first",
+    "filing_status", "form", "forms", "half", "income_code", "item", "items", "kind", "kinds", "last", "last_day", "line", "lines", "names", "op", "other", "owner", "pages",
     "paid_on", "pay_days", "periods", "person", "persons", "places", "question", "questions", "reasons", "relation", "residency", "seems", "statuses", "until", "w2_code", "why"}
 
 

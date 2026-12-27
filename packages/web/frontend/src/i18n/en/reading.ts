@@ -109,6 +109,10 @@ export const reading = {
   "aid.why.state_exempt":
     "Of the state income tax of {before}, I deduct the {amount} on wages that are taxed. The rest is on wages that are exempt by a treaty.",
   "aid.why.child": "The child tax credit for {year} is {amount} for each child. The original return used {before}.",
+  "aid.why.share_cost":
+    "I sold shares that I received from my employer. The original return used the cost shown on Form 1099-B, {before}. My cost is {after}, of which {amount} was taxed as pay.",
+  "aid.why.share_pay":
+    "Pay of {amount} from shares of an employer purchase or option plan is not on a Form W-2 and was left off the original return.",
   "aid.why.left_off": "{what} from {paper} were left off the original return.",
   "aid.why.left_off_one": "{what} from {paper} was left off the original return.",
   "aid.why.paper": "{what}: {before} on the original return. My {paper} shows {after}.",

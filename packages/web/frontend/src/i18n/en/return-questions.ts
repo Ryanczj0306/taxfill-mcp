@@ -549,7 +549,7 @@ export const returnQuestions = {
   "q.sales_adjustments.name": "Special cases of sales",
   "q.sales_adjustments.prompt": "Is there anything special about the investments you sold?",
   "q.sales_adjustments.help":
-    "Answer yes if the cost on Form 1099-B is wrong, or if it is missing and you do not know what you paid. Also if you sold something you were given or inherited, or collectibles, or if you traded futures, options on an index or foreign currency contracts (boxes 8 to 11 of Form 1099-B). For ordinary shares and funds you bought yourself, and for employer stock, the answer is no: employer stock has a question of its own.",
+    "Answer yes if the cost on Form 1099-B is wrong for something you bought yourself, or is missing and you do not know what you paid. Also if you sold something you were given or inherited, or collectibles, or if you traded futures, options on an index or foreign currency contracts (boxes 8 to 11 of Form 1099-B). For ordinary shares and funds whose cost is as you paid it, the answer is no. It is also no for shares from an employer: their cost is asked for on its own.",
   "q.sales_adjustments.why":
     "In these cases the gain on the form is often too high or is taxed by other rules, and it has to be worked out by hand.",
   "q.sold_employer_stock.name": "Shares from the employer",
@@ -557,14 +557,94 @@ export const returnQuestions = {
     "Were any of the shares you sold from an employer, such as RSUs, an ESPP or stock options?",
   "q.sold_employer_stock.prompt.joint":
     "Were any of the shares you or your spouse sold from an employer, such as RSUs, an ESPP or stock options?",
-  "q.sold_employer_stock.why":
-    "A part of their value was already taxed as pay. It counts as a cost, and Form 1099-B often leaves it out.",
-  "q.stock_pay_not_in_cost.name": "Pay that counts as cost",
-  "q.stock_pay_not_in_cost.prompt":
-    "How much of the value of the shares on {document} was taxed as pay on a W-2 and is not in the cost in box 1e?",
-  "q.stock_pay_not_in_cost.help":
-    "For RSUs it is the value of the shares on the day they became yours. For an ESPP or options it is the discount that the W-2 includes. The broker’s extra statement (supplemental information) usually shows it. Enter 0 if box 1e already has it, or if these shares were not from an employer.",
-  "q.stock_pay_not_in_cost.why": "Without it, the same money would be taxed twice.",
+  "q.sold_employer_stock.help":
+    "An employer from earlier counts, and so does the parent company of an employer. After a no, the cost that the broker printed is used.",
+  "q.sold_employer_stock.why": "Part of their value was taxed as pay. It belongs in the cost, and Form 1099-B leaves it out.",
+  "q.share_source.name": "How you got the shares",
+  "q.share_source.prompt": "How did you get the shares on {document}?",
+  "q.share_source.help": "The first page of your stock plan account or your award letter says it.",
+  "q.share_source.why": "It decides which part of their value was taxed as pay, and in which year.",
+  "q.share_source.option.own_money": "I bought them myself on the market",
+  "q.share_source.option.rsu": "They vested (RSU)",
+  "q.share_source.option.restricted_stock": "The company gave me shares that it could still take back (restricted stock award)",
+  "q.share_source.option.espp": "I bought them at a discount through my pay (ESPP)",
+  "q.share_source.option.option": "I used a stock option of the ordinary kind (NSO or NQSO)",
+  "q.share_source.option.incentive_option": "I used an incentive stock option (ISO)",
+  "q.share_source.option.other": "In another way, or in several of these ways",
+  "q.adjusted_cost.name": "Adjusted cost",
+  "q.adjusted_cost.prompt": "What is the adjusted cost of the shares on {document}?",
+  "q.adjusted_cost.help":
+    "Look at the broker’s extra pages after Form 1099-B, called “Supplemental Information”, “Stock Plan” or “Adjusted Cost Basis”. Enter the total for this sale. If you cannot find it, choose “I don’t know”.",
+  "q.adjusted_cost.why": "Box 1e leaves out what was already taxed as pay. Without that part, the same money would be taxed twice.",
+  "q.share_value.name": "Value of one share",
+  "q.share_value.prompt": "What was one share worth on the day you got the shares on {document}?",
+  "q.share_value.help":
+    "The confirmation of that day shows it as “Fair market value” or “Market value per share”. It is not the price you sold for. With a section 83(b) election, take the day the shares were given to you.",
+  "q.share_value.why": "This value was taxed as pay, so it is the cost of the shares.",
+  "q.share_count.name": "Number of shares sold",
+  "q.share_count.prompt": "How many shares were sold on {document}?",
+  "q.share_count.help": "Box 1a usually says it.",
+  "q.share_count.why": "The papers give the value of one share. The cost is that value times the number.",
+  "q.share_split.name": "Stock split",
+  "q.share_split.prompt": "One share on the day you got the shares on {document}: how many was it when you sold?",
+  "q.share_split.help":
+    "Without a stock split, enter 1. After a split of 4 for 1, enter 4. In the monthly statements the number of shares then jumps without a purchase.",
+  "q.share_split.why":
+    "The papers of that day count the shares before the split. Left out, a split makes the cost several times too high and the tax too low.",
+  "q.taxed_as_pay.name": "Pay in shares on a W-2",
+  "q.taxed_as_pay.prompt": "How much of the value of the shares on {document} is in box 1 of a W-2?",
+  "q.taxed_as_pay.help":
+    "Look at box 14 of the W-2, or at the last pay statement of the year, for “RSU”, “ESPP”, “ISO” or “DISQ”. For RSUs and ordinary options it is the W-2 of the year you got the shares, for an ESPP or an ISO that of the year you sold them. Enter only what belongs to the shares sold here, and 0 if no W-2 has it.",
+  "q.taxed_as_pay.why": "Only what is taxed as pay counts as a cost. If nobody taxed the amount you enter, your tax comes out too low.",
+  "q.plan_under_423.name": "Kind of purchase plan",
+  "q.plan_under_423.prompt": "Were the shares on {document} bought through a plan under section 423?",
+  "q.plan_under_423.help":
+    "The description of the plan says “Section 423” or “qualified plan”. For such a plan there is usually a Form 3922 for the year of the purchase.",
+  "q.plan_under_423.why": "With such a plan the discount is taxed in the year of the sale, otherwise in the year of the purchase.",
+  "q.section_83b_copy.name": "Section 83(b) election",
+  "q.section_83b_copy.prompt": "Did you send the IRS a section 83(b) election for the shares on {document}?",
+  "q.section_83b_copy.help": "It is Form 15620 or a letter, sent within 30 days after the company gave you the shares.",
+  "q.section_83b_copy.why":
+    "With it, the value on the day the shares were given counted as pay, and not the value on the day they vested. So the cost is another.",
+  "q.section_83b_copy.option.no": "No",
+  "q.section_83b_copy.option.with_copy": "Yes, and I have a copy",
+  "q.section_83b_copy.option.without_copy": "Yes, but I have no copy",
+  "q.grant_work_abroad.name": "Work outside the US",
+  "q.grant_work_abroad.prompt":
+    "Between the day the company promised you the shares on {document} and the day you got them, did you work outside the US?",
+  "q.grant_work_abroad.help": "Work before you came to the US counts too. A vacation does not.",
+  "q.grant_work_abroad.why":
+    "Part of the pay can then belong to work that the US does not tax. Whether that part counts as a cost is not clear.",
+  "q.small_company_shares.name": "Shares of a small company",
+  "q.small_company_shares.prompt": "Were the shares on {document} qualified small business stock (QSBS)?",
+  "q.small_company_shares.help":
+    "The company itself gave or sold them to you when all it owned was worth no more than $50 million. The company can tell you. For shares of a company that was large and listed by then, the answer is no.",
+  "q.small_company_shares.why": "You held these shares for more than five years. Part of the gain, or all of it, can then be free of tax.",
+  "q.loss_in_a_lot.name": "A loss within the total",
+  "q.loss_in_a_lot.prompt": "{document} adds up several sales. Was any of them for less than the adjusted cost of its shares?",
+  "q.loss_in_a_lot.help": "The broker’s extra pages list every sale with its adjusted cost.",
+  "q.loss_in_a_lot.why":
+    "A loss does not count now if you got other shares of the same company around that day. In a total this cannot be seen.",
+  "q.replacement_shares.name": "Other shares around the sale",
+  "q.replacement_shares.prompt":
+    "How many other shares of this company did you get or buy, from 30 days before the sale on {document} until 30 days after it?",
+  "q.replacement_shares.help":
+    "RSUs often vest every three months, so look at the calendar. Count vestings, purchases through a plan, options you used or were given, dividends paid in shares, other brokers, IRAs and your spouse. Shares that came together with the ones you sold count too, if you kept them. Enter 0 if there were none.",
+  "q.replacement_shares.why":
+    "A loss does not count now for as many shares as came in that time (wash sale). It moves into the cost of the new shares.",
+  "q.replacement_in_ira.name": "Shares bought in an IRA",
+  "q.replacement_in_ira.prompt": "Were any of the shares that came around the sale on {document} bought in an IRA, yours or your spouse’s?",
+  "q.replacement_in_ira.why": "The loss is then gone and moves into no other cost.",
+  "q.incentive_shares_kept.name": "ISO shares you kept",
+  "q.incentive_shares_kept.prompt":
+    "On December 31, {year}, did you still own shares that you got in {year} with an incentive stock option (ISO)?",
+  "q.incentive_shares_kept.prompt.joint":
+    "On December 31, {year}, did you or your spouse still own shares that you got in {year} with an incentive stock option (ISO)?",
+  "q.incentive_shares_kept.why": "Shares you kept can bring another tax, the alternative minimum tax.",
+  "q.stay_over_a_year.name": "Planned length of the stay",
+  "q.stay_over_a_year.prompt": "When you came to the US, did you intend to stay for more than a year?",
+  "q.stay_over_a_year.why":
+    "You sold shares in your first year here. Whether the gain is taxed in the US depends on where your main place of work was, and that depends on this plan.",
   "q.capital_loss_carryover_short.name": "Short-term loss from earlier years",
   "q.capital_loss_carryover_short.prompt":
     "How much short-term loss from selling investments did you carry from last year to {year}?",

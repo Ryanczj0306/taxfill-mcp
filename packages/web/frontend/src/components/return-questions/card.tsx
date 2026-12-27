@@ -2,7 +2,7 @@ import { CircleAlert, CircleCheck } from "lucide-react";
 import { useId, type ReactNode } from "react";
 import type { Words } from "@/components/checkup/words";
 import { Sources } from "@/components/common";
-import { Choices, CountrySelect, DateInput, Field, MoneyInput, More, Problem } from "@/components/fields";
+import { Choices, CountrySelect, DateInput, Field, Input, MoneyInput, More, Problem } from "@/components/fields";
 import { ConflictNote, questionAnchor, UnknownNote } from "@/components/interview/question-card";
 import { ItemList } from "@/components/return-questions/item-list";
 import { Badge } from "@/components/ui/badge";
@@ -107,7 +107,7 @@ export function ReturnQuestionCard({
     >
       <div className="flex items-start justify-between gap-3">
         <h3 id={`${id}-prompt`} className="text-lead font-semibold">
-          {["money", "date", "country"].includes(question.control) && question.state !== "unknown" ? <label htmlFor={`${id}-control`}>{prompt}</label> : prompt}
+          {["money", "number", "date", "country"].includes(question.control) && question.state !== "unknown" ? <label htmlFor={`${id}-control`}>{prompt}</label> : prompt}
         </h3>
         {canSkip(question) && question.state === "open" && !editing && <Badge className="mt-1">{t("questions.can_skip")}</Badge>}
         {question.state === "answered" && !editing && (
@@ -207,6 +207,8 @@ export function describe(t: T, locale: string, { control, state, value }: Return
       return option(String(value));
     case "money":
       return formatMoney(String(value));
+    case "number":
+      return String(value);
     case "date":
       return formatDate(String(value), locale);
     case "country":
@@ -275,6 +277,21 @@ function ControlFor({
       return (
         <span className="block max-w-72">
           <MoneyInput id={inputId} value={draft as string} onValue={(typed) => onChange(typed)} {...about} />
+        </span>
+      );
+    case "number":
+      return (
+        <span className="block max-w-48">
+          <Input
+            id={inputId}
+            inputMode="decimal"
+            autoComplete="off"
+            maxLength={20}
+            value={draft as string}
+            onChange={(event) => onChange(event.target.value)}
+            className="tabular-nums"
+            {...about}
+          />
         </span>
       );
     case "date":

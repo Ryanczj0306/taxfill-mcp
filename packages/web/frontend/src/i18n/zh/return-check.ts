@@ -250,6 +250,8 @@ export const returnCheck: Record<keyof typeof english, string> = {
   "diff.treaty_amount_not_claimed": "报税表按税收协定让 {amount} 免税。这里的数字没有用协定，因为你的回答里没有申请它。",
   "diff.treaty_amount_not_covered": "报税表按税收协定让 {amount} 免税。TaxFill 不计算这种申请，所以这里把它算作要交税。这并不表示报税表上的申请有错。",
   "diff.treaty_exemption_not_on_return": "按你的回答，你要按税收协定申请让 {amount} 免税，而报税表上没有。要不要申请由你决定。",
+  "diff.share_cost_as_printed": "报税表用的好像是券商写的成本：{printed}（{documents}）。按你的文件和回答，成本是 {cost}，因为这些股票有 {pay} 的价值算作工资交税。不加上这部分，它会又当作收益交一次税。",
+  "diff.share_pay_not_on_return": "有 {amount} 的股票收入（{documents}）不在任何 W-2 上，报税表也漏了。它应该写在 Schedule 1 第 8k 行。",
   "diff.seems": "这是按金额推测的：这一行所依据的某一行还没有输入。",
   "diff.child_credit_used": "报税表上好像是按每个孩子 {used} 算的。",
   "diff.state_tax_on_exempt_wages":

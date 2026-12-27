@@ -21,3 +21,14 @@ export function printMoney(amount: string): string {
   if (!match) return amount;
   return `${match[1]}${match[2]!.replace(/\B(?=(\d{3})+(?!\d))/g, ",")}.${(match[3] ?? "").padEnd(2, "0")}`;
 }
+
+/** A number of shares, or the price of one, with up to six places: "1,250.5" is "1250.5". "" for an empty box; undefined
+ *  when it cannot be read. */
+export function readNumber(typed: string): string | undefined {
+  const text = typed.normalize("NFKC").replace(/\s+/g, " ").trim();
+  if (text === "") return "";
+  const match = /^\$? ?(\d{1,3}(?:,\d{3})+|\d{1,3}(?: \d{3})+|\d+)(?:\.(\d{1,6}))?$/.exec(text);
+  const whole = match?.[1]!.replace(/[, ]/g, "").replace(/^0+(?=\d)/, "");
+  if (!match || !whole || whole.length > 8) return undefined;
+  return match[2] === undefined ? whole : `${whole}.${match[2]}`;
+}

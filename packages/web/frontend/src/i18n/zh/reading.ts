@@ -86,6 +86,8 @@ export const reading: Record<keyof typeof english, string> = {
   "aid.why.itemized": "我的分项扣除 {amount} 比原来报税表上的标准扣除 {before} 多。",
   "aid.why.state_exempt": "州所得税一共 {before}，我只扣除要交税的工资所对应的 {amount}。其余的属于按税收协定免税的工资。",
   "aid.why.child": "{year} 年每个孩子的子女税收抵免是 {amount}。原来的报税表用的是 {before}。",
+  "aid.why.share_cost": "我卖出了公司给的股票。原来的报税表用的是 Form 1099-B 上的成本 {before}。我的成本是 {after}，其中 {amount} 已当作工资计税。",
+  "aid.why.share_pay": "通过公司的购股计划或期权得到的股票，有 {amount} 的收入不在 W-2 上，原来的报税表漏了它。",
   "aid.why.left_off": "原来的报税表漏了 {paper} 上的金额：{what}。",
   "aid.why.left_off_one": "原来的报税表漏了 {paper} 上的金额：{what}。",
   "aid.why.paper": "{what}：原来的报税表上是 {before}，我的 {paper} 上是 {after}。",

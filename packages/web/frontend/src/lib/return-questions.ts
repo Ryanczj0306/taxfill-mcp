@@ -2,7 +2,7 @@ import { api, type Interview, type ReturnQuestion, type ReturnQuestions } from "
 import { isDay } from "@/lib/days";
 import { isMarried } from "@/lib/interview";
 import { AnswerStore, interviewStore, keyOf } from "@/lib/interview-store";
-import { printMoney, readMoney } from "@/lib/money";
+import { printMoney, readMoney, readNumber } from "@/lib/money";
 import { paperSettled } from "@/lib/paper-questions";
 
 /** A list to tick, or amounts beside a list: it is one answer, so it is sent as a whole and not tick by tick. `done`: with
@@ -23,6 +23,8 @@ export function toDraft({ control, value }: ReturnQuestion): unknown {
       return typeof value === "string" ? value : "";
     case "money":
       return typeof value === "string" ? printMoney(value) : "";
+    case "number":
+      return typeof value === "string" ? value : "";
     case "items": {
       const picked = Array.isArray(value) ? (value as string[]) : [];
       return { picked, none: Array.isArray(value) && picked.length === 0, done: value !== null } satisfies ItemsDraft;
@@ -55,6 +57,10 @@ export function toValue({ control }: ReturnQuestion, draft: unknown): unknown {
     case "money": {
       const amount = positive(draft as string);
       return amount === "" ? null : amount;
+    }
+    case "number": {
+      const number = readNumber(draft as string);
+      return number === "" ? null : number;
     }
     case "items": {
       const { picked, none, done } = draft as ItemsDraft;

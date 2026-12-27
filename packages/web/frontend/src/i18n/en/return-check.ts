@@ -299,6 +299,10 @@ export const returnCheck = {
     "The return leaves {amount} untaxed because of a tax treaty. TaxFill does not work out this claim, so its figures tax the amount. That does not mean that the claim is wrong.",
   "diff.treaty_exemption_not_on_return":
     "By your answers you claim that a treaty leaves {amount} untaxed. The return does not have it. Whether to claim it is your decision.",
+  "diff.share_cost_as_printed":
+    "The return seems to use the cost that the broker printed, {printed} ({documents}). By your papers and answers it is {cost}, because {pay} of the value of these shares was taxed as pay. Without that part it is taxed once more as a gain.",
+  "diff.share_pay_not_on_return":
+    "Pay of {amount} in shares ({documents}) is on no W-2, and the return leaves it out. It belongs on Schedule 1, line 8k.",
   "diff.seems": "This is what the amounts suggest: a line behind this one is not entered.",
   "diff.child_credit_used": "The return seems to use {used} for a child.",
   "diff.state_tax_on_exempt_wages":

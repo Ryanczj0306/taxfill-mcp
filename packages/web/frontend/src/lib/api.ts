@@ -261,7 +261,8 @@ export type ReturnQuestion = {
   id: string;
   /** Sent back as it is: a person, `dependent_2`, a document's id, or two ids joined by "+". */
   person: string;
-  control: "yes_no" | "money" | "choice" | "items" | "amounts" | "date" | "country";
+  /** `number`: of shares, or for one share. The value is a decimal string with up to six places. */
+  control: "yes_no" | "money" | "number" | "choice" | "items" | "amounts" | "date" | "country";
   options: string[];
   state: "open" | "answered" | "unknown";
   value: unknown;

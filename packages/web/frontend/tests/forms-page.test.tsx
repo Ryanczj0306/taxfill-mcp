@@ -508,6 +508,14 @@ test("beside the English that is printed, the Chinese page says what it means", 
   }
 });
 
+test("why the return of somebody with shares from an employer changes, in the words of the page", () => {
+  const f = facts("zh", view("forms_compare"));
+  expect(readingOf(f, "I sold shares that I received from my employer. The original return used the cost shown on Form 1099-B, $0. My cost is $12,000, of which $12,000 was taxed as pay."))
+    .toBe(translate("zh", "aid.why.share_cost", { before: "$0", after: "$12,000", amount: "$12,000" }));
+  expect(readingOf(f, "Pay of $900 from shares of an employer purchase or option plan is not on a Form W-2 and was left off the original return."))
+    .toBe(translate("zh", "aid.why.share_pay", { amount: "$900" }));
+});
+
 test("where the form takes the smaller of several amounts, the page does not say copied", async () => {
   const now = view("forms_compare");
   const cell = now.cells.f1040!.find(({ line }) => line === "16")!;
@@ -536,6 +544,8 @@ test("the letters of one sale each say what they stand for", () => {
     expect(about("B")).toBe(t("about.f8949.code.b"));
     expect(about("BW")).toContain(t("about.f8949.code.b"));
     expect(about("BW")).toContain(t("about.f8949.code.w"));
+    expect(about("BM")).toContain(t("about.f8949.code.m"));
+    expect(about("BT")).toContain(t("about.f8949.code.t"));
   }
 });
 

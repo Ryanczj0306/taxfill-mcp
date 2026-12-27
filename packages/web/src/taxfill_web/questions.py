@@ -941,7 +941,7 @@ SHOWN_ELSEWHERE: dict[str, str] = {
         "claimed_as_dependent", "claimed_on_another_return", "claimant_has_to_file", "eic_child_of_another", "eic_other_has_to_file")},
     "residency.home_country": "the calculator asks it where a nonresident lists somebody",
     "income_documents.inventory": "the documents page",
-    "deductions_and_payments.employer_stock_sales": "the calculator asks it where shares were sold, and then for the amount",
+    "deductions_and_payments.employer_stock_sales": "the calculator asks it where shares were sold, and then for their cost",
     "deductions_and_payments.dividend_boxes": "the boxes are typed in with the form",
     "deductions_and_payments.ira_basis": "no return with money from an IRA is worked out",
     "residency.facts_check": "conclusion: reason codes and `missing`",

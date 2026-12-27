@@ -626,6 +626,18 @@ test("an answer refused at the last moment keeps the person on the page", async 
   expect(screen.getByRole("textbox")).toBeInvalid();
 });
 
+test("a number of shares takes parts of a share and no dollar sign of its own", async () => {
+  only({ id: "replacement_shares", control: "number", documents: [] });
+  await open();
+  await userEvent.type(screen.getByRole("textbox", { name: /30 days before/ }), "1,250.5");
+  await pause();
+  expect(sent).toMatchObject([{ value: "1250.5" }]);
+  const shares = question({ control: "number", state: "answered", value: "0.123456" });
+  expect(toValue(shares, toDraft(shares))).toBe("0.123456");
+  expect(toValue(shares, "")).toBeNull();
+  for (const wrong of ["-3", "12,5", "ten", "0.1234567", "999888777"]) expect(toValue(shares, wrong), wrong).toBeUndefined();
+});
+
 test("values are read back as they were sent", () => {
   const amounts = question({ control: "amounts", options: ["a", "b"], state: "answered", value: { a: "10.00" } });
   expect(toValue(amounts, toDraft(amounts))).toEqual({ a: "10.00" });

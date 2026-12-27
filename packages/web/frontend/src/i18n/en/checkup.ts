@@ -188,6 +188,40 @@ export const checkup = {
     "TaxFill cannot work out the sales on {documents} from the boxes entered. If the paper lists several sales, enter each one with its dates, proceeds and cost.",
   "problem.sale_in_another_year":
     "A sale on {document_id} has a date in another year. Check the date. If it is as printed, the sale belongs on the return for that year.",
+  "problem.share_paper_not_clear":
+    "Two papers of the same day fit the sale on {document_id}, and the broker’s cost fits neither. TaxFill cannot tell which shares were sold. The broker’s list of the sold shares can show it.",
+  "problem.share_cost_not_shown":
+    "Nothing here shows the adjusted cost of the shares on {document_id}. Look for the broker’s pages after Form 1099-B, or for the confirmation of the day you got the shares. Ask the broker if you cannot find them.",
+  "problem.share_source_not_covered":
+    "TaxFill does not work out how the shares on {document_id} came to you. If they came in several ways, enter each kind as a sale of its own.",
+  "problem.small_company_shares_not_covered":
+    "The gain on {document_id} may be partly or fully free of tax because the shares were from a small company. TaxFill does not work that out. A tax professional can help.",
+  "problem.section_83b_copy_needed":
+    "For the shares on {document_id} you sent a section 83(b) election. Without its copy, their cost cannot be known. Ask the employer, who should have one, then change the answer.",
+  "problem.option_kind_not_clear":
+    "No paper shows which kind of option the shares on {document_id} came from. An incentive option (ISO) comes with Form 3921, and one of the ordinary kind with code V in box 12 of the W-2. Add the paper, or ask the employer.",
+  "problem.lot_with_a_loss_in_a_total":
+    "{document_id} adds up several sales, and one of them was at a loss. Enter each sale on its own, with its dates, amounts and cost.",
+  "problem.share_lots_apart":
+    "What you paid for the shares on {document_id} cannot be told from the entries. Enter each sale on its own, with its dates and the cost in box 1e, and add Form 3921 or 3922.",
+  "problem.share_costs_disagree":
+    "For the shares on {document_id} you entered an adjusted cost of {adjusted}. Form 3921 or 3922 gives {worked}. Look at both again and change the one that is wrong.",
+  "problem.incentive_shares_kept_not_covered":
+    "You used an incentive stock option (ISO) and kept shares past the end of that year. That can bring the alternative minimum tax (Form 6251), and TaxFill does not work it out for these shares. A tax professional can help.",
+  "problem.share_pay_from_abroad_not_covered":
+    "Part of the pay in the shares on {document_id} was for work outside the US. The rules do not say clearly what then counts as their cost, so TaxFill does not work out this sale. A tax professional can help.",
+  "problem.share_pay_not_on_w2":
+    "Of the value of the shares on {document_id}, {amount} is on no W-2 by your entries. The employer has to put this pay on the W-2. Look for it again. If it is missing, ask the employer for Form W-2c, which changes a W-2.",
+  "problem.share_pay_over_w2":
+    "By your answer, {amount} of pay in the shares on {document_id} is in box 1 of the W-2. This kind of pay is never in box 5, and by the boxes there is room for only {room}. Look at the W-2 again and change what is wrong.",
+  "problem.loss_replaced_in_ira_not_covered":
+    "The shares on {document_id} were sold at a loss, and new ones were bought in an IRA. TaxFill does not work out this case. A tax professional can help.",
+  "problem.wash_sale_chain_not_covered":
+    "The loss on {document_id} moves into the cost of the shares on {other}. By the dates of the two sales, TaxFill cannot work that out. A tax professional can help.",
+  "problem.deferred_share_pay_not_covered":
+    "Code GG or HH in box 12 of the W-2 says that the tax on some shares was put off to a later year. TaxFill does not work out sales of shares beside that. A tax professional can help.",
+  "problem.stay_under_a_year_not_covered":
+    "You came for a year or less and sold shares. Whether the gain is taxed in the US then depends on more than TaxFill asks. A tax professional can help.",
   "problem.too_many_sales":
     "There are more sales than the five rows on Schedule NEC. TaxFill does not write the extra statement.",
   "problem.schedule_b_not_covered":
@@ -297,6 +331,26 @@ export const checkup = {
     "If you were in the US for fewer than 183 days this year and kept closer ties to another country, you may still count as a nonresident (Form 8840). The figures do not consider that.",
   "note.capital_loss_left_for_next_year":
     "Not all of your loss from sales could be used this year. Left for next year: {short_term} short-term and {long_term} long-term. Keep a note of it.",
+  "note.share_cost":
+    "The cost of the shares on {document_id} is {cost} here: you paid {paid}, and {pay} was taxed as pay. The broker’s form shows {printed}.",
+  "note.list_of_lots_needed":
+    "{document_id} adds up several sales. A list with the dates, amounts, cost and adjustment of each one has to go with the return. The broker’s pages can serve if they show the same as the columns of Form 8949. TaxFill does not write this list.",
+  "note.share_price_fell_or_split":
+    "One share on {document_id} was worth {value} when you got it and was sold for {price}. If the company split its shares in between, the cost here is too high. Check the answer about a stock split.",
+  "note.form_3922_box_8_worked_out":
+    "Box 8 of {document_id} is empty. By the other boxes, the price on the first day of the plan’s period was {price} a share, and the figures use that.",
+  "note.share_pay_added":
+    "Of the discount on the shares you sold ({documents}), {amount} is on no W-2. It is still pay, so it is added on Schedule 1, line 8k, and it counts in the cost.",
+  "note.share_pay_may_be_on_w2":
+    "By your answer, no W-2 has the pay of {amount} from the shares on {document_id}. But box 1 is higher than box 5 by just this amount. It may be in box 1 already, and then it is taxed twice here. Ask the employer.",
+  "note.share_loss_rests_on_answer":
+    "The loss of {amount} on {document_id} counts only if no other shares of this company came to you from {first} to {last}. RSUs that vest in that time count too.",
+  "note.share_pay_rests_on_answer":
+    "The pay from the option shares on {document_id} is {amount} lower here because they were sold for less than they were worth when you got them. That holds only if no other shares of this company came to you from {first} to {last}.",
+  "note.wash_sale_keep":
+    "A loss of {amount} on {document_id} does not count now. It moves into the cost of {shares} other shares, and those count as held {days} days longer. Keep a note of it for the day you sell them.",
+  "note.wash_sale_smaller_than_box_1g":
+    "Box 1g of {document_id} shows a wash sale loss of {printed}, and with the adjusted cost it is {amount}. A statement that explains the difference has to go with the return.",
   "note.care_provider_needed":
     "The care credit also needs the name, address and tax ID of whoever gave the care (Form 2441, Part I). Without them the IRS can turn it down.",
   "note.care_statement_needed": "Form 2441 has room for three people. The others go on a statement you attach.",
@@ -506,7 +560,9 @@ export const checkup = {
   "op.smaller_of": "The smaller of the amounts",
   "op.larger_of": "The larger of the amounts",
   "op.capital_gain_worksheet": "Worked out with the lower rates for long-term gains and qualified dividends",
-  "op.stock_pay": "The cost on the broker’s form, corrected by the pay you got as shares",
+  "op.share_cost": "What you paid for the shares, and what was taxed as pay",
+  "op.share_cost_adjustment": "From the broker’s cost to the adjusted one, less any loss that does not count now",
+  "op.share_pay": "Pay in shares that is on no W-2",
   "op.capital_loss_limit": "A loss, up to what one year allows",
   "op.itemized_deductions": "Your itemized deductions, after their limits",
   "op.mortgage_insurance_phaseout": "Mortgage insurance, less at a higher income",

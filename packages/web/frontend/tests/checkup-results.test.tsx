@@ -542,9 +542,11 @@ test("every code the engine can send becomes a sentence in both languages", () =
     children: 2, others: 1, people: ["taxpayer", "spouse"], names: ["spouse"], day: "2026-06-02", reasons: ["choice_used"], percent: 30, persons: ["dependent_1"], because: "resident_not_exempt", why: "article",
     statuses: ["H-1B"], kinds: ["qualified_dividends", "long_term_gain"], seems: true, answered: true, half: true,
     ...Object.fromEntries(["on_return", "child_amount", "other_amount", "used", "cut", "old", "full", "income", "over", "threshold", "lowest", "exemption", "standard",
-      "itemized", "each", "before", "after", "owed", "bill", "state_tax", "wages", "state_wages"].map((name) => [name, "1.00"])),
+      "itemized", "each", "before", "after", "owed", "bill", "state_tax", "wages", "state_wages", "added", "adjusted", "cost", "pay", "price",
+      "printed", "room", "value", "worked"].map((name) => [name, "1.00"])),
     income_code: "18", w2_code: "Q", year: 2025, op: "copy", places: "", limit: "40000.00",
     check: "1a", kind: "dividends", usual: 30, days: 86, needed: 90, window: 120, pay_days: 2,
+    first: "2025-02-01", last: "2025-04-02", other: "d_2", shares: "10",
   };
   const documents: CheckupView["documents"] = [
     { id: "d_1", kind: "1099-B", payer: "Example Broker", owner: "taxpayer" },
