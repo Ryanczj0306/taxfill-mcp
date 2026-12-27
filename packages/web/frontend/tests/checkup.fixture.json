@@ -723,7 +723,9 @@
    "age_or_blindness": [
     "expected"
    ],
-   "amount_differs": [],
+   "amount_differs": [
+    "op"
+   ],
    "answers_differ": [
     "questions"
    ],

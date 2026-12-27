@@ -3714,7 +3714,8 @@ def _reasons(result: Checkup, was: FilingStatus, is_: FilingStatus, adjusted: bo
         if gain and cells:
             diffs = [d for d in diffs if d not in cells]
             if not any(r.code != "follows" for d in gain for r in d.reasons):
-                diffs = [d if d not in gain else d.model_copy(update={"reasons": [Reason(code="amount_differs")]}) for d in diffs]
+                plain = [Reason(code="amount_differs", params={"op": "share_cost_adjustment"})]
+                diffs = [d.model_copy(update={"reasons": plain}) if d in gain else d for d in diffs]
     for d in diffs:
         causes = {r.code: r.params for r in d.reasons if r.code not in ("follows", "rounding", "filing_status_differs")}
         if not causes:
