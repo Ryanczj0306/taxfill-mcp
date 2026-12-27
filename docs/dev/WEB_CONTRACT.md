@@ -666,19 +666,24 @@ Rules
 
   | Question | Control | When |
   |---|---|---|
-  | `share_source` | choice: `own_money`, `rsu`, `restricted_stock`, `espp`, `option`, `incentive_option`, `other` | no Form 3921 or 3922 of that day fits the broker's cost |
+  | `share_source` | choice: `own_money`, `rsu`, `restricted_stock`, `espp`, `option`, `incentive_option`, `other` | no Form 3921 or 3922 of that day and company fits the broker's cost |
   | `adjusted_cost` | money | no form of the plan gives the cost |
-  | `share_value` | number | `adjusted_cost` is unknown, and the sale is one lot |
-  | `share_count` | number | the cost is worked out by the share and box 1a does not say how many |
-  | `share_split` | number | the same, unless the shares were sold on the day they came or the broker's cost shows that there was none |
-  | `taxed_as_pay` | money | neither code V nor box 14 shows the pay |
+  | `share_value` | number above 0 | `adjusted_cost` is unknown, and the sale is one lot |
+  | `share_count` | number above 0 | the cost is worked out by the share and box 1a does not say how many |
+  | `share_split` | number above 0 | the same, unless the shares were sold on the day they came or the broker's cost shows that there was none |
+  | `share_price_paid` | money | `restricted_stock`, `option` or a plan outside section 423, when box 1e is empty, 0 or not below the cost |
+  | `taxed_as_pay` | money | neither code V nor box 14 shows the pay. The question names the pay (`amount`, variant `with_amount`) and the `year` of the Form W-2 |
   | `plan_under_423` | yes_no | `espp` without a Form 3922 or a label |
   | `section_83b_copy` | choice: `no`, `with_copy`, `without_copy` | `restricted_stock` |
   | `grant_work_abroad` | yes_no | the shares came while the person may have been a nonresident, and no paper dates the grant after the arrival |
   | `small_company_shares` | yes_no | held for more than five years |
   | `loss_in_a_lot` | yes_no | the form adds up several sales |
-  | `replacement_shares` | number | the sale has a loss, or an incentive option was sold below the value of its day, and the papers do not show that all were replaced |
+  | `replacement_shares` | number | the sale has a loss, or an incentive option was sold below the value of its day, and the papers do not show that all were replaced. Once for all sales of a company on one day; `first` and `last` are the 61 days |
   | `replacement_in_ira` | yes_no | after a number above 0 |
+  | `replacement_counted` | number | an earlier sale with a loss, 60 days before at most, has new shares in its answer too (the second id in `documents`): how many are the same |
+  | `replacement_before` | number | not all new shares are needed for the loss, and some of them were sold in the year too (the second id in `documents`): how many came before those |
+
+  The questions about new shares come when everything before them is settled. For an incentive option `taxed_as_pay` comes after them.
 
   About the return: `incentive_shares_kept` (yes_no) beside a Form 3921 of the year, also without a sale. Of a nonresident with a gain
   who came less than a year before the sale: `stay_over_a_year` (yes_no). A nonresident whose gain is not taxed, or who has none by the
@@ -687,14 +692,16 @@ Rules
 
   A value or number that a paper contradicts is `facts_contradict {document_id, questions, boxes}`, or
   `share_costs_disagree {document_id, adjusted, worked}` for the cost and `share_pay_over_w2 {document_id, amount, room}` for pay that box 1
-  has no room for. Other refusals with `{document_id}`: `share_paper_not_clear`, `share_cost_not_shown`, `share_source_not_covered`,
-  `small_company_shares_not_covered`, `section_83b_copy_needed`, `option_kind_not_clear`, `lot_with_a_loss_in_a_total`,
-  `share_lots_apart`, `share_pay_from_abroad_not_covered`, `share_pay_not_on_w2 {amount}`, `loss_replaced_in_ira_not_covered`,
+  has no room for. Another paper or another look at an answer settles those, so their kind is `missing`, and so is that of
+  `share_paper_not_clear`, `share_cost_not_shown`, `section_83b_copy_needed`, `option_kind_not_clear`, `lot_with_a_loss_in_a_total`,
+  `share_lots_apart` and `share_pay_not_on_w2 {amount}`, each with `{document_id}`. Refused, `out_of_scope`: `share_source_not_covered`,
+  `small_company_shares_not_covered`, `share_pay_from_abroad_not_covered`, `loss_replaced_in_ira_not_covered` and
   `wash_sale_chain_not_covered {other}`. Without a sale of their own: `incentive_shares_kept_not_covered`,
   `deferred_share_pay_not_covered`, `stay_under_a_year_not_covered`.
 
   Notes: `share_cost {document_id, printed, cost, paid, pay, added}` for every such sale (`added`: what an earlier wash sale put into
   it), `list_of_lots_needed {document_id}`, `share_price_fell_or_split {document_id, value, price}`,
+  `share_cost_far_from_price {document_id, adjusted, amount}` (the cost is 1.5 times the price or more, or a tenth of it or less),
   `form_3922_box_8_worked_out {document_id, price}`, `share_pay_added {documents, amount}` (Schedule 1 line 8k),
   `share_pay_may_be_on_w2 {document_id, amount}`, `share_loss_rests_on_answer` and `share_pay_rests_on_answer`
   `{document_id, amount, first, last}`, `wash_sale_keep {document_id, amount, shares, days}`,
@@ -1512,11 +1519,12 @@ would read is a link, and 409 `answers_damaged` when the answers or `meta.json` 
   "facts_contradict" | "answer_not_readable", note?: "joint_return_needs_choice" | "joint_return_not_open" |
   "head_of_household_not_open" | "used_on_return" | "for_the_comparison", variant?: "until_death" | "joint" | "own_child" | "other_child" |
   "elsewhere" | "relative" | "own_child_unlisted" | "other_child_unlisted" | "joint_choice" |
-  "only_taxpayer" | "only_spouse" | "with_form_w7",
-  amount?}`. `variant` is another wording (`until_death`: `resident_all_year` and `blind` of a spouse who died in the year; `joint`: what a
+  "only_taxpayer" | "only_spouse" | "with_form_w7" | "with_amount",
+  amount?, first?, last?}`. `variant` is another wording (`until_death`: `resident_all_year` and `blind` of a spouse who died in the year; `joint`: what a
   joint return counts for both; `joint_choice`: `first_year_choice` of a couple that has chosen the joint return; `only_…`: of whom alone the accounts abroad count for the FBAR; `with_form_w7`: the number of a spouse can be applied for with the joint return; the next four: the rule that says who can list a dependent, for `can_be_claimed`;
   the last two: a child whom nobody can list, for `can_be_claimed` and `who_comes_first`;
-  `own_child` also with `lived_all_year` of a surviving spouse's child), `amount` what the question compares with (`income_under_limit`). `person` is sent
+  `own_child` also with `lived_all_year` of a surviving spouse's child; `with_amount`: `taxed_as_pay` with the pay to look for),
+  `amount` what the question compares with (`income_under_limit`) or that pay, `first` and `last` the days it asks about. `person` is sent
   back as it is: a person, `dependent_N`, a document id, or
   two ids joined by "+". Needed ones first, in the calculator's order; what was answered stays, to be changed.
 - `optional`: the return is worked without an answer, and a note of the calculator says what that leaves out. Such a question
@@ -1677,10 +1685,10 @@ open the forms (`/forms?goal=amend`), attach, pay or wait, look at the state ret
 (tested in `test_checkup.py`, and from typed lines to a finished draft in `e2e/checkup-draft-real.spec.ts`).
 
 `AmendmentView`: `{op: "form_1040x" | "amend_1040nr" or null, form: "1040" | "1040-NR" or null, signers: [person], switch, filed_status,
-expected_status, further, missing: [{code, params}], open_lines: [{form, line, state}], blank_fits, direction, notes:
+expected_status, further, explained, missing: [{code, params}], open_lines: [{form, line, state}], blank_fits, direction, notes:
 [{code, params}], open: [{code, params}], attach: [{form, lines: [{line, amount}]}], papers: ["W-2" | "1042-S"], states: ["CA"]
 or null, count_lines, totals, interest_from: {date, passed, unsure} or null, result or null}`. `direction` is that of the totals.
-`signers` leaves out a spouse who died.
+`signers` leaves out a spouse who died. `explained`: the draft of Part II gives the reason already, so the page does not ask for it.
 `notes` are their `claim_time_passed`, `claim_limited`, `claim_may_be_late`, `refund_not_arrived`, `extension_payment_added` and
 `extension_payment_counted_once`, shown at the
 bottom line, whose figure knows neither the time limit nor that a refund has not come (an amended return counts it as
@@ -2067,7 +2075,9 @@ pen with an amount go too. A `review.json` that cannot be read or opened is `rev
     they can see. Amounts are strings, days ISO, countries codes; a question without an answer has no entry. `statements`
     have `inputs`, the questions behind them.
   - `notes` begin with `first_year_choice_late {due, sure, extended}` when the return with that choice is late.
-- A **problem** of the kind `out_of_scope` has `because` where an answer or a document is the reason: `[{place: "questions",
+- `documents`, here and in the check: `[{id, kind, payer, owner, sale?}]`. `sale` is on every Form 1099-B, because a broker sends one form
+  for many sales: `{what, came, gone, price}` from boxes 1a to 1d, each null when it cannot be read.
+- A **problem** has `because` where it is `out_of_scope`, or is in `REFUSED_FOR`, and an answer or a document is the reason: `[{place: "questions",
   person, question} | {place: "questionnaire", step, person, question} | {place: "documents", document_id}]`
   (`REFUSED_FOR` in `compute/codes.py`).
 - `form_8843`: null, or `{people, alone_by, address, form, citations}`: whose days are left out because of an F, J, M or Q

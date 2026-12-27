@@ -710,7 +710,9 @@ person checks, signs and files.
   residents and nonresidents. The cost on the broker's Form 1099-B leaves out what was taxed as pay, so the same money would be
   taxed twice.
   - The cost is what was paid and what was taxed as pay, from Forms 3921 and 3922, box 14 of the W-2 and the broker's extra pages.
-    A question comes only where no paper settles it. An answer that a paper contradicts is not used, and the app says so.
+    A question comes only where no paper settles it. An answer that a paper contradicts is not used, and the app says so. Each
+    question names its sale, and that about the pay on the W-2 names the amount to look for. For restricted stock, options and
+    plans outside section 423, what was paid is asked when box 1e does not have it.
   - The sale stands on Form 8949 with its codes (B, W, T, M), or on Schedule NEC with the cost as it should be.
   - A page for the IRS goes with the return and explains the cost sale by sale: what was paid, what was taxed as pay and where, and
     why less of a loss is disallowed than the broker shows. In core: `share_pages.py`.
@@ -718,6 +720,9 @@ person checks, signs and files.
     attached. The person adds it: TaxFill knows only the totals.
   - Pay from an ESPP or an incentive option that is on no W-2 goes on Schedule 1, line 8k.
   - A loss does not count for as many shares as came in the 61 days around the sale. It moves into the cost of the new shares.
+    New shares count for one loss only, also when they are within the 61 days of two sales (26 CFR 1.1091-1(e)). Shares of the same
+    lot that were sold later in the year take the loss along, so that the year ends with the whole loss.
+  - A cost far away from the price brings a note: the paper may be about another number of shares, or from before a split.
   - The check of a sent return finds the printed cost, or a 0, that was taken over, and the draft of the amended one explains it.
   - Refused, each with its reason: incentive option shares kept past the end of the year (alternative minimum tax), pay for work
     abroad, a total with a loss in it, shares replaced in an IRA, pay put off by section 83(i), shares of a small company held for
