@@ -706,6 +706,12 @@ person checks, signs and files.
   - A spouse who is a resident only by this choice does not count for the FBAR, and the question about accounts abroad says so.
   - Not worked out, and said where it matters: Forms 1116 and 2555, a tax treaty of the spouse, and a choice once a spouse has
     died. Where an official text leaves a point open, the app names it. In core: `compute/joint_choice.py` and `compute/joint_compare.py`.
+- **The web app works out interest from banks abroad.** Until now everybody whose account abroad paid interest got no figure. The person types what
+  the bank credited, in its own currency, and TaxFill changes it into dollars (yearly average rates of the IRS for 2025, Treasury rates known so far for
+  2026) and puts it on line 2b and Schedule B. A deposit for more than one year that pays at the end is spread over its years. In a year that began
+  as a nonresident only the interest from the first day of residency on counts. From the balances it says whether the FBAR or Form 8938 is
+  due. Funds, wealth management products and recurring deposits still get no figure, and tax that a bank abroad took is named and not credited (Form 1116).
+  A checkup says when such interest is missing on a return that was sent, and the draft of Form 1040-X adds it.
 - **The web app works out shares from an employer that were sold:** RSUs, restricted stock, ESPP, ordinary and incentive options, for
   residents and nonresidents. The cost on the broker's Form 1099-B leaves out what was taxed as pay, so the same money would be
   taxed twice.
