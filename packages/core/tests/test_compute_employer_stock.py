@@ -727,6 +727,71 @@ def test_the_loss_of_last_year_in_a_cost_with_a_paper():
     assert amounts(compute_return(given(sold(cost="1830", came="02/03/2025", **lot), paper, **said)))["7a"] == -250
 
 
+def test_box_1g_explains_a_cost_only_for_shares_that_were_still_there():
+    """50 shares of December 31 for 30 each, worth 36, with 5 a share of a loss of December in box 1e. 20 go on January 20 for 800, and the
+    loss of the 30 that go on January 28 is in box 1g. That one went into shares of February, not into the 20."""
+    paper = espp(b1="07/01/2024", b2="12/31/2024", b3="40", b4="36", b5="30", b6="50", b8="30")
+    wages = w2("100000", "15000")
+    wages[2].update({"3": "99700", "5": "99700"})
+    one = sold(what="20 sh Example Corp", price="800", cost="700", came="12/31/2024", gone="01/20/2025", b12=True, b5=False)
+    two = sold(what="30 sh Example Corp", price="900", cost="1050", came="12/31/2024", gone="01/28/2025", b12=True, b5=False, b1g="150")
+    found = given(one, two, paper, wages=wages, share_source="espp", share_split=1, taxed_as_pay=120, replacement_shares=[])
+    found.answers |= {"d2.share_source": "espp", "d2.share_split": D(1), "d2.taxed_as_pay": D(180), "d2.earlier_wash_sale": D(150),
+                      "d2.replacement_shares": [{"day": "2025-02-25", "shares": "30"}], "d2.replacement_in_ira": False,
+                      "d1.taken_last_year": [{"day": "2024-12-31", "shares": "50"}]}
+    assert codes(found) == {"earlier_wash_sale"}
+    found.answers["d1.earlier_wash_sale"] = D(100)
+    assert amounts(compute_return(found))["7a"] == -20  # 800 - (720 + 100); the 330 of the 30 shares moves on
+    # With another price for each and a box 1g of 30, the true answer 100 is no contradiction: 900 - 820.
+    for d, price in ((found.documents[1], "900"), (found.documents[2], "1020")):
+        d.boxes["1d"] = price
+    found.documents[2].boxes["1g"] = "30"
+    assert amounts(compute_return(found))["7a"] == 80
+
+
+def test_a_loss_of_last_year_that_may_hold_the_discount_too_gets_a_note():
+    """Box 1e is the value of the day, 1,800, and 200 of a loss. Paid were 1,500."""
+    paper = espp(b1="07/01/2024", b2="12/31/2024", b3="40", b4="36", b5="30", b6="50", b8="30")
+    wages = w2("100000", "15000")
+    wages[2].update({"3": "99700", "5": "99700"})
+    lot = sold(what="50 sh Example Corp", price="1500", cost="2000", came="12/31/2024", gone="07/10/2025", b12=True, b5=False)
+    for said, gain, note in ((200, -500, None), (500, -800, {"document_id": "d1", "amount": 500, "room": 200})):
+        done = compute_return(given(lot, paper, wages=wages, share_source="espp", share_split=1, taxed_as_pay=300, replacement_shares=[],
+                                    earlier_wash_sale=said))
+        assert amounts(done)["7a"] == gain and noted(done).get("earlier_loss_can_hold_pay") == note
+
+
+def test_a_loss_of_this_year_is_no_part_of_that_of_last_year():
+    """40 RSU shares go on January 10 for 100 less than their cost. The broker has put the 100 into the 50 shares of December 31."""
+    paper = espp(b1="07/01/2024", b2="12/31/2024", b3="40", b4="36", b5="30", b6="50", b8="30")
+    old = sold(what="40 sh Example Corp", price="1900", cost="2000", came="08/15/2024", gone="01/10/2025", b1g="100", b12=True, b5=False)
+    new = sold(what="50 sh Example Corp", price="1500", cost="1600", came="12/31/2024", gone="07/10/2025", b12=True, b5=False)
+    found = several((old, 2000), (new, 0), d1__replacement_shares=[], d1__taken_last_year=[], d2__share_source="espp", d2__share_split=1,
+                    d2__taxed_as_pay=300, d2__replacement_shares=[])
+    found.documents.append(FactDocument(id="p", kind="3922", payer="Example Corp", boxes=paper[2]))
+    found.documents[0].boxes.update({"3": "99700", "5": "99700"})
+    del found.answers["d2.adjusted_cost"]
+    assert codes(found) == {"earlier_wash_sale"}
+    found.answers["d2.earlier_wash_sale"] = D(0)
+    done = compute_return(found)
+    assert amounts(done)["7a"] == -400 and "earlier_loss_can_hold_this_year" not in noted(done)  # 1,500 - (1,800 + 100)
+    found.answers |= {"d2.earlier_wash_sale": D(100), "d1.taken_last_year": [{"day": "2024-12-31", "shares": "10"}]}
+    assert noted(compute_return(found))["earlier_loss_can_hold_this_year"] == {"document_id": "d2", "other": "d1", "amount": 100, "printed": 100}
+
+
+def test_the_days_of_shares_sold_last_year_can_make_the_term_long():
+    """Box 2 says long-term, though the shares came on December 31 and went on July 10."""
+    paper = espp(b1="07/01/2024", b2="12/31/2024", b3="40", b4="36", b5="30", b6="50", b8="30")
+    wages = w2("100000", "15000")
+    wages[2].update({"3": "99700", "5": "99700"})
+    lot = dict(what="50 sh Example Corp", price="2600", cost="1700", came="12/31/2024", gone="07/10/2025", b12=True, b5=False)
+    said = dict(share_source="espp", share_split=1, taxed_as_pay=300)
+    for short, loss, line in ((False, 200, "15"), (True, 200, "7"), (False, 0, "7")):
+        done = compute_return(given(sold(short=short, **lot), paper, wages=wages, earlier_wash_sale=loss, **said))
+        assert amounts(done, "sched_d")[line] == 800 - loss
+        assert ("term_by_the_days" in noted(done)) == (not short and not loss)
+
+
 # ── the names of the companies ───────────────────────────────────────────────
 @pytest.mark.parametrize("one,other,same", [
     ("Example Corp", "EXAMPLE CORPORATION", True), ("Example Inc COM", "The Example, Inc.", True), ("Example Inc CL A", "Example Inc Class C", True),
@@ -858,11 +923,51 @@ def test_a_part_of_a_reported_sale_is_on_a_row_like_the_other():
 
 
 # ── what a note adds ─────────────────────────────────────────────────────────
-def test_the_loss_of_last_december_can_have_taken_the_shares_of_january():
+def test_shares_that_took_a_loss_of_last_year_take_no_other():
+    """20 shares of January 15 are sold in March for 100 more than their cost. The loss of January 16 is 10."""
     old, new = sold(what="20 sh Example Corp", price="790", came="11/15/2024", gone="01/16/2025"), sold(
         what="20 sh Example Corp", price="900", came="01/15/2025", gone="03/17/2025")
-    done = compute_return(several((old, 800), (new, 800), d1__replacement_shares=[], d2__replacement_shares=[]))
-    assert amounts(done)["7a"] == 90 and noted(done)["loss_of_last_december"] == {"document_id": "d1", "year": 2024}
+    found = several((old, 800), (new, 800), d1__replacement_shares=[], d2__replacement_shares=[])
+    assert codes(found) == {"taken_last_year"}
+    assert employer_stock.asked_about(found.documents, found.answers, "d1", "taken_last_year") == {"first": "2024-12-17", "last": "2025-01-30"}
+    for taken, gain in ((0, 90), (20, 90), (5, 90)):  # all are sold: the loss counts at once, or with the new shares
+        found.answers["d1.taken_last_year"] = came(d0115=taken) if taken else []
+        done = compute_return(found)
+        assert amounts(done)["7a"] == gain
+        assert noted(done).get("last_year_loss_not_added") == ({"document_id": "d2"} if taken else None)
+    for wrong in (came(d0115=21), came(d0114=5), came(d0215=5)):  # more than came, a day without shares, a day too late
+        found.answers["d1.taken_last_year"] = wrong
+        assert ("facts_contradict", "taken_last_year", "replacement_shares") in contradicted(found)
+
+
+def test_new_shares_of_february_are_out_of_reach_of_last_year():
+    old = sold(price="4000", came="01/10/2025", gone="02/20/2025"), 5000
+    done = compute_return(several(old, d1__replacement_shares=came(d0131=100), d1__replacement_in_ira=False))
+    assert amounts(done).get("7a", 0) == 0
+
+
+def test_a_loss_of_last_year_in_the_cost_and_none_in_the_shares_cannot_both_be():
+    paper = espp(b1="07/01/2024", b2="12/31/2024", b3="40", b4="36", b5="30", b6="50", b8="30")
+    old, new = sold(what="40 sh Example Corp", price="1600", came="08/15/2024", gone="01/10/2025"), sold(
+        what="50 sh Example Corp", price="1500", cost="1750", came="12/31/2024", gone="07/10/2025", b12=True, b5=False)
+    found = several((old, 2000), (new, 0), d1__replacement_shares=came(d0115=40), d1__replacement_in_ira=False, d1__taken_last_year=[],
+                    d2__share_source="espp", d2__share_split=1, d2__earlier_wash_sale=250, d2__taxed_as_pay=300, d2__replacement_shares=[])
+    found.documents.append(FactDocument(id="p", kind="3922", payer="Example Corp", boxes=paper[2]))
+    found.documents[0].boxes.update({"3": "99700", "5": "99700"})
+    del found.answers["d2.adjusted_cost"]
+    [wrong] = [p.params for p in problems(found)]
+    assert wrong == {"document_id": "d2", "person": "d1", "questions": ["taken_last_year"], "boxes": ["1e"]}
+    found.answers["d1.taken_last_year"] = [{"day": "2024-12-31", "shares": "50"}]
+    assert amounts(compute_return(found))["7a"] == -550
+
+
+def test_two_equal_sales_that_are_two_sales():
+    """Two grants of one size vest and are sold together."""
+    lot = sold(what="30 sh Example Corp", price="1200", came="01/10/2025", gone="06/10/2025")
+    found = several((lot, 1290), (lot, 1290), d1__replacement_shares=[])
+    assert codes(found) == {"sales_not_covered"}  # nobody has said yet that they are two
+    found.answers["d1+d2.same_document"] = "different"
+    assert amounts(compute_return(found))["7a"] == -180
 
 
 def test_new_shares_that_a_total_may_hold_get_a_note():

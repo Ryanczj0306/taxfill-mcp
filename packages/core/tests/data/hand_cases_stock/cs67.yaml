@@ -1,0 +1,44 @@
+id: cs67_box_1g_of_a_later_sale_is_not_in_the_cost
+scope: employer_stock_resident
+story: '50 shares of a purchase plan came on December 31, 2024 for 30 each, worth 36, and each has 5 of a loss of December in box 1e. Alma sells 20 on January 20 and 30 on January 28. 30 new ones come on February 25. The broker shows the loss of the second sale in box 1g.'
+facts:
+  tax_year: 2025
+  filing_status: single
+  people:
+  - name: Alma
+    born: '1990-03-03'
+    status: U.S. citizen
+    ssn: valid
+    blind: false
+  documents:
+  - form: W-2
+    for: Alma
+    from: Exemplar Employer
+    boxes: {'1': '100000.00', '2': '14000.00', '3': '99700.00', '4': '6181.40', '5': '99700.00', '6': '1445.65', 14a: RSU 20000}
+  - form: '3922'
+    for: Alma
+    from: Exemplar Robotics Inc.
+    boxes: {'1': 07/01/2024, '2': 12/31/2024, '3': '40.00', '4': '36.00', '5': '30.00', '6': '50', '7': '', '8': '30.00', corporation_name: Exemplar Robotics Inc.}
+  - form: 1099-B
+    for: Alma
+    from: Sample Brokerage LLC
+    boxes: {1a: 20 sh Exemplar Robotics Inc., 1b: 12/31/2024, 1c: 01/20/2025, 1d: '800.00', 1e: '700.00', '12': true, 2_short_term: true}
+  - form: 1099-B
+    for: Alma
+    from: Sample Brokerage LLC
+    boxes: {1a: 30 sh Exemplar Robotics Inc., 1b: 12/31/2024, 1c: 01/28/2025, 1d: '900.00', 1e: '1050.00', 1g: '150.00', '12': true, 2_short_term: true}
+  about_the_sales:
+  - {share_source: espp, share_split: 1, taxed_as_pay: 120, earlier_wash_sale: 100, replacement_shares: 0, taken_last_year: {2024-12-31: 50}}
+  - {share_source: espp, share_split: 1, taxed_as_pay: 180, earlier_wash_sale: 150, replacement_shares: {2025-02-25: 30}, replacement_in_ira: false}
+  answers: {}
+expected:
+  form: '1040'
+  some_lines: {1a: 100000, 7a: -20, '9': 99980, 12e: 15750, '15': 84230, '16': 13444, '24': 13444, 25a: 14000, '34': 556}
+working:
+- 'First sale: cost 600 + 120 + 100 = 820, sold for 800: -20. The other 30 shares took over a loss of December and replace nothing; February 25 is more than 30 days after January 20'
+- 'Second sale: cost 900 + 180 + 150 = 1,230, sold for 900: the 330 go into the shares of February 25'
+- 'Box 1g of the second sale went into those too, and not into the 20 shares, which were gone by then'
+- 'Tax from the table for 84,230: 5,578.50 + 22% x (84,225 - 48,475) = 13,443.50, rounded up 13,444'
+rules_used: [R04, R31, R34]
+must_not_be:
+- line 7a = 80 (the 100 of December left out)

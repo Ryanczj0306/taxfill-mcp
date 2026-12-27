@@ -112,6 +112,7 @@ class WashSales:
         self.settled: set[str] = set()      # the sales whose loss has gone where it goes
         self.late: list[FactDocument] = []  # and those of them that a loss of the same day came to afterwards
         self.moved: set[str] = set()        # those whose loss went to shares that were not sold on the same day
+        self.known: set[tuple[str, date]] = set()  # (sale asked, day): new shares of which it is known what last year took
         self.spans: list[tuple[FactDocument, date, date]] = []  # a split after the one day and up to the other upsets what was counted
 
     # ── the new shares ───────────────────────────────────────────────────────
@@ -226,6 +227,44 @@ class WashSales:
         left = [x._replace(shares=x.shares - self.used.get(x.key, _ZERO)) for x in lots]
         return [x for x in left if x.shares > 0]
 
+    # ── what the year before has taken ───────────────────────────────────────
+    def early(self, day: date) -> bool:
+        """Whether a sale of the year before can have reached new shares of this day."""
+        return day <= date(self.r.facts.year, 1, 30)
+
+    def without_last_year(self, d: FactDocument, lots: list[Lot]) -> bool:
+        """New shares that a loss of last December went into take no other (1.1091-1(e)). Only the person knows them. Of one day those
+        that were sold first are the ones, and the kept ones come last: the other way round the tax could come out too low. False: not known."""
+        head = self.asked_once(d, "taken_last_year")
+        if (told := self.r.need(head, "taken_last_year")) is None:
+            return False
+        taken = {date.fromisoformat(x["day"]): Decimal(x["shares"]) for x in told}
+        sold, (first, last) = sorted(self.of_company(d), key=lambda x: self.r.days(x)[1]), around(self.r.days(d)[1])
+        near = [day for day in taken if first <= day <= last or not self.early(day)]  # each has to be a day on which shares came
+        for day in sorted({*near, *(x.day for x in lots if self.early(x.day))}):
+            if (head.id, day) in self.known:
+                continue
+            self.known.add((head.id, day))
+            here, left = [x for x in sold if self.r.days(x)[0] == day] if self.early(day) else [], taken.get(day, _ZERO)
+            if not left and (other := next((x for x in here if self.r.said(x, "earlier_wash_sale")), None)):
+                self.r.check.add("missing", "facts_contradict", document_id=other.id, person=head.id, questions=["taken_last_year"], boxes=["1e"])
+                return False
+            for x in here if left else ():
+                if (count := self.r.count(x)) is None:
+                    return False
+                if (part := min(left, count)) > 0:
+                    self.used[x.id], left = part, left - part
+                    if not self.r.said(x, "earlier_wash_sale"):
+                        self.r.note("last_year_loss_not_added", document_id=x.id)
+            for x in lots:
+                if x.day == day and x.sold_on is None and self.early(day):
+                    self.used[x.key] = min(left, x.shares)
+                    left -= self.used[x.key]
+            if left > 0:  # more than came on that day
+                self.r.against(head, ["taken_last_year", "replacement_shares"])
+                return False
+        return True
+
     # ── the losses ───────────────────────────────────────────────────────────
     def loss(self, d: FactDocument, s: Sale, part: _Part, replaced: bool) -> Decimal:
         """Of one share. For an incentive option that was sold below its value the pay, and so the cost, hangs on whether the share was
@@ -281,11 +320,11 @@ class WashSales:
         return [self.finished(s) for s in by_id.values()]
 
     # ── a split ──────────────────────────────────────────────────────────────
-    def split_asked(self, d: FactDocument) -> FactDocument:
-        """The sale that the question about a split is asked of: one for all sales of the company."""
+    def asked_once(self, d: FactDocument, question: str) -> FactDocument:
+        """The sale that a question about the company is asked of: one for all its sales."""
         same = sorted(self.of_company(d), key=lambda x: self.r.days(x)[1])
-        return next((x for x in same if self.r.said(x, "split_in_the_year") is not None), None) or next(
-            (x for x in same if self.r.unknown(x, "split_in_the_year")), same[0])
+        return next((x for x in same if self.r.said(x, question) is not None), None) or next(
+            (x for x in same if self.r.unknown(x, question)), same[0])
 
     def all_days(self, d: FactDocument) -> tuple[date, date]:
         """The 61 days of every sale of the company, from the first to the last."""
@@ -297,7 +336,7 @@ class WashSales:
         one share is several. No text says how to match them then, so there is no figure if the split came in between."""
         before = len(self.r.check.problems)
         for d, start, end in self.spans:
-            head = self.split_asked(d)
+            head = self.asked_once(d, "split_in_the_year")
             first, last = self.all_days(d)
             # An answer about the cost can have told of the split already.
             known = any((self.r.said(x, "share_split") or 1) != 1 and self.r.days(x)[0] >= first for x in self.of_company(d))
@@ -326,6 +365,11 @@ class WashSales:
         sold, left = self.r.days(d)[1], sum((p.shares for p in losing), _ZERO)
         free, need = self.free(lots), left
         chosen = _first(free, need)
+        if any(self.early(x.day) for x in chosen):
+            if not self.without_last_year(d, lots):
+                return
+            free = self.free(lots)
+            chosen = _first(free, need)
         if any(x.shares > self.open(x, sold) for x in chosen):
             # Two lots of one day would each replace the other. No text says where that ends. Shares that were replaced themselves are
             # passed over: the loss goes on into what came besides, and with nothing left there all these shares are gone and it counts.
@@ -338,13 +382,13 @@ class WashSales:
                 return
             by_id[d.id] = worked
         self.settled.add(d.id)
-        asked = [*self.r.refs(self.asked(d), "replacement_shares"), *self.r.refs(self.split_asked(d), "split_in_the_year", "split_day")]
+        asked = [*self.r.refs(self.asked(d), "replacement_shares"), *self.r.refs(
+            self.asked_once(d, "split_in_the_year"), "split_in_the_year", "split_day")]
+        if any(self.early(x.day) for x in lots):
+            asked += self.r.refs(self.asked_once(d, "taken_last_year"), "taken_last_year")
         by_id[d.id] = replace(by_id[d.id], replaced=replaced, elsewhere=left > 0 and any(self.used.get(x.key) for x in lots),
                               gone=left > 0 and len(self.around(d)) > sum(x.sold_on is not None for x in lots),
                               inputs=(*by_id[d.id].inputs, *(r for r in asked if r not in by_id[d.id].inputs)))
-        year = self.r.facts.year
-        if any(x.day <= date(year, 1, 30) for x in chosen):  # within 30 days after a sale of last year
-            self.r.note("loss_of_last_december", document_id=d.id, year=year - 1)
         if any(x.sold_on is None or self.r.days(x.sold_on)[1] > sold for x in chosen):
             self.moved.add(d.id)
         kept: dict[int, tuple[Decimal, Decimal]] = {}  # days: shares, dollars

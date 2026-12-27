@@ -1,0 +1,33 @@
+id: cs66_a_part_of_the_new_shares_took_a_loss_of_december
+scope: employer_stock_resident
+story: '40 RSU shares vested on December 15, 2024, and 30 of them took over a loss from a sale of December. On January 10 Alma sells 40 older ones for 400 less than their cost. 25 vest on January 15. All new ones are kept.'
+facts:
+  tax_year: 2025
+  filing_status: single
+  people:
+  - name: Alma
+    born: '1990-03-03'
+    status: U.S. citizen
+    ssn: valid
+    blind: false
+  documents:
+  - form: W-2
+    for: Alma
+    from: Exemplar Employer
+    boxes: {'1': '100000.00', '2': '14000.00', '3': '100000.00', '4': '6200.00', '5': '100000.00', '6': '1450.00', 14a: RSU 20000}
+  - form: 1099-B
+    for: Alma
+    from: Sample Brokerage LLC
+    boxes: {1a: 40 sh Exemplar Robotics Inc., 1b: 08/15/2024, 1c: 01/10/2025, 1d: '1600.00', 1e: '0.00', '5': true, 2_short_term: true}
+  about_the_sales:
+  - {share_source: rsu, adjusted_cost: 2000, taxed_as_pay: 2000, share_split: 1, replacement_shares: {2024-12-15: 40, 2025-01-15: 25}, replacement_in_ira: false, taken_last_year: {2024-12-15: 30}}
+  answers: {}
+expected:
+  form: '1040'
+  some_lines: {1a: 100000, 7a: -50, '9': 99950, 12e: 15750, '15': 84200, '16': 13444, '24': 13444, 25a: 14000, '34': 556}
+working:
+- 'Free are 10 shares of December 15 and 25 of January 15: 35 of the 40 are replaced, 5 x 10 = 50 counts'
+- 'Tax from the table for 84,200: 5,578.50 + 22% x (84,225 - 48,475) = 13,443.50, rounded up 13,444'
+rules_used: [R31, R32]
+must_not_be:
+- line 7a = 0 (all new shares taken as free)

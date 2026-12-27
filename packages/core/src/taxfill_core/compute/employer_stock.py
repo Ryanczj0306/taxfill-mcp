@@ -14,7 +14,7 @@ from __future__ import annotations
 import re
 from collections.abc import Iterable
 from dataclasses import dataclass, field, replace
-from datetime import date
+from datetime import date, timedelta
 from decimal import Decimal
 from types import SimpleNamespace
 from typing import Any
@@ -45,7 +45,7 @@ _ZERO = Decimal(0)
 _SPLITS = tuple(map(Decimal, ("1.5", *"2 3 4 5 6 7 8 10 15 20 25 50 100".split())))  # what one share usually becomes
 _ROUND_SHARES = (Decimal("0.85"), Decimal("0.90"), Decimal("0.95"))  # what a plan's price is of the value
 SPLIT = frozenset({"split_in_the_year", "split_day"})  # asked once for a company
-AROUND = SPLIT | {"replacement_shares", "replacement_in_ira"}  # questions about the days around a sale
+AROUND = SPLIT | {"replacement_shares", "replacement_in_ira", "taken_last_year"}  # questions about the days around a sale
 _DEFERRED = frozenset({"GG", "HH"})      # box 12: section 83(i), pay that is taxed in a later year
 # Salary put into a retirement plan is in box 5 and not in box 1 (General Instructions for Forms W-2 and W-3 (2025), p. 18).
 _IN_BOX_5_ALONE = frozenset({"D", "E", "F", "G", "S"})
@@ -433,16 +433,35 @@ class _Reader:
 
     def earlier_loss(self, d: FactDocument, paid: Decimal, worth: Decimal) -> Decimal | None:
         """What box 1e has above the price on Form 3921 or 3922 can be the loss of a sale of last year, which belongs in the cost (IRC
-        1091(d)). ``worth``: these shares on the day they came, which some brokers print instead of the price."""
+        1091(d)). ``worth``: these shares on the day they came, which some brokers print instead of the price. A loss in box 1g of this
+        year can be in it too, or have gone to other shares, so it does not settle the question."""
         came, shown = _day(d, "1b"), printed(d)
-        over = shown - paid - sum((money(x, "1g") for x in self.passed_on(d)), _ZERO)
-        if came is None or came > date(self.facts.year, 1, 30) or over <= _SURE or abs(shown - worth) <= _SURE:
+        over, near = shown - paid, [x for x in self.passed_on(d) if _day(x, "1c") <= _day(d, "1c")]
+        if came is None or came > date(self.facts.year, 1, 30) or over <= _SURE:
+            return _ZERO
+        if not near and abs(shown - worth) <= Decimal("0.05"):  # to the cent: price and loss together can come near the value
             return _ZERO
         said = self.need(d, "earlier_wash_sale")
         if said is not None and said > over + _SURE:
             self.against(d, ["earlier_wash_sale"], ["1e"])
             return None
+        if said and worth > paid + _SURE and shown > worth + _SURE and said > shown - worth + _SURE:
+            self.note("earlier_loss_can_hold_pay", document_id=d.id, amount=_dollars(said), room=_dollars(shown - worth))
+        if said and near and said > over - (moved := sum((money(x, "1g") for x in near), _ZERO)) + _SURE:  # wash_sales.py adds that loss
+            self.note("earlier_loss_can_hold_this_year", document_id=d.id, other=near[0].id, amount=_dollars(said), printed=_dollars(moved))
         return said
+
+    def term(self, s: Sale) -> Sale:
+        """Box 2 says long-term, and the days are a year or less. That can be wrong, counted from the grant: code T. But a broker also
+        counts the days of shares that were sold at a loss before (26 CFR 1.6045-1(d)(7)(ii)), here in a sale of last year."""
+        d, days = s.document, _days(s.document)
+        if s.many or s.rows or s.start or days is None or not d.boxes.get("2_long_term") or days[1] > _years(days[0], 1) or (
+                days[0] > date(self.facts.year, 1, 30) or self.passed_on(d)):
+            return s
+        if s.plan == OWN or self.said(d, "earlier_wash_sale"):
+            return replace(s, start=_years(days[1], -1) - timedelta(days=1))  # the broker's term: its own first day is on no paper
+        self.note("term_by_the_days", document_id=d.id)
+        return s
 
     # ── the cost ─────────────────────────────────────────────────────────────
     def split(self, d: FactDocument, p: FactDocument | None = None) -> Decimal | None:
@@ -896,6 +915,7 @@ class _Reader:
                 for d in self.sold:
                     self.too_little(d)
                 self.say_wash_sales(found)
+                found = [self.term(s) for s in found]
         # Until then the pay of an incentive option is not settled.
         found = self.check_pay(found if len(self.check.problems) == before else [s for s in found if s.document.id not in self.options])
         if self.facts.share_pay_left_out:
@@ -948,6 +968,8 @@ def asked_about(documents: list[FactDocument], answers: dict[str, Any], document
     if question not in AROUND or came is None or sold is None:
         return {}
     wash = WashSales(look)
+    if question == "taken_last_year":  # the new shares that a sale of this year and one of the year before can both reach
+        return {"first": wash.all_days(d)[0].isoformat(), "last": date(sold.year, 1, 30).isoformat()}
     first, last = wash.all_days(d) if question in SPLIT else around(sold)
     return {"first": first.isoformat(), "last": last.isoformat(), **({"on_papers": [
         {"day": day.isoformat(), "shares": f"{n.normalize():f}"} for day, n in wash.shown(d)]} if question == "replacement_shares" else {})}

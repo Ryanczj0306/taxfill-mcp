@@ -500,8 +500,8 @@ rules:
   rule: >-
     Counted as getting shares: more RSU shares that vest (D06), a purchase through the ESPP, the exercise of an option, a stock option newly given to the person (the texts name the option itself, D06), reinvested dividends, purchases in another account, purchases by the spouse, purchases in an IRA.
     For an IRA the loss is lost for good - refuse and explain. The sold shares are not counted as their own replacement (a reading, D07).
-    Every new share takes the loss of one sold share only. The losses go in the order of the sales, those of one day in the order in which the sold shares were acquired; new shares that have taken a loss are passed over for the next one. So an answer about new shares names each day and its number of shares: where the 61 days of two sales overlap, the same day is the same shares, and two numbers for one day contradict each other. Shares that were sold before the sale at a loss replace nothing (a reading, D29).
-  cases: [cs07, cs31, cs32, cs36, cs40, cs42, cs43, cs44, cs49, cs51, cs55, cs56, cs59, cs61, cs63, cs64]
+    Every new share takes the loss of one sold share only. The losses go in the order of the sales, those of one day in the order in which the sold shares were acquired; new shares that have taken a loss are passed over for the next one. So an answer about new shares names each day and its number of shares: where the 61 days of two sales overlap, the same day is the same shares, and two numbers for one day contradict each other. Shares that were sold before the sale at a loss replace nothing (a reading, D29). That a share takes one loss only holds across the turn of the year too.
+  cases: [cs07, cs31, cs32, cs36, cs40, cs42, cs43, cs44, cs49, cs51, cs55, cs56, cs59, cs61, cs63, cs64, cs65, cs66, cs67]
   source:
   - {text: p550_2025, page: '86-87', quote: 'Under this plan, you are given 10 shares of the corporation’s stock as a bonus award. You ... include the fair market value of the stock in your gross income as additional pay. You later sell these shares at a loss. If you receive another bonus award of substantially identical stock within 30 days of the sale, you cannot deduct your loss on the sale.'}
   - {text: p550_2025, page: 86, quote: 'If you sell stock and your spouse or a corporation you control buys substantially identical stock, you also have a wash sale.'}
@@ -514,7 +514,7 @@ rules:
   topic: wash sale, how much
   rule: >-
     Fewer new shares than sold shares: loss not allowed = loss x new shares / sold shares, matched in the order in which the shares came, the earliest first. So the papers never settle it alone: kept shares that no paper shows can have come before the ones on a paper, and they are always asked for, by their day. As many or more: the whole loss. Several sales at a loss: the earliest sale first. A gain on the same day is not reduced.
-  cases: [cs07, cs20, cs32, cs40, cs41, cs42, cs43, cs45, cs48, cs52, cs53, cs54, cs55, cs57, cs58, cs59, cs61, cs64]
+  cases: [cs07, cs20, cs32, cs40, cs41, cs42, cs43, cs45, cs48, cs52, cs53, cs54, cs55, cs57, cs58, cs59, cs61, cs64, cs66]
   source:
   - {text: reg_1091_1, place: (c), quote: 'The stock or securities acquired will be matched in accordance with the order of their acquisition (beginning with the earliest acquisition) with an equal number of the shares of stock or securities sold or otherwise disposed of.'}
   - {text: reg_1091_1, place: (b), quote: 'the provisions of this section shall be applied to the losses in the order in which the stock or securities the disposition of which resulted in the respective losses were disposed of (beginning with the earliest disposition)'}
@@ -537,9 +537,11 @@ rules:
     Were the new shares sold in the same year too, the amount goes into their cost on the same return: there the loss counts after all, unless that sale is a wash sale itself. The days go with it, share by share: a part of a sale can become long-term, and then it has a row of its own (cs45 to cs47).
     That holds for the rest of the same lot as well: shares that came on the day of the sold ones and were sold later in the year (D07).
     A broker that shows a loss in box 1g has already put it into the cost of the new shares in the same account, in box 1e and often in the adjusted cost too. Take that part out first, then add the right amount once.
-    That holds across the turn of the year: box 1e of shares that came by January 30 can hold a loss of last year, which belongs in the cost. Where the price stands on Form 3921 or 3922, the rest of box 1e has to be explained (Q13).
+    That holds across the turn of the year: box 1e of shares that came by January 30 can hold a loss of last year, which belongs in the cost. Where the price stands on Form 3921 or 3922, the rest of box 1e has to be explained (Q13). Box 1g of a sale of this year does not explain it: that loss can have gone to other shares.
+    Shares of December or January that took a loss of last year are passed over like any that took one (R31); only the person knows them (Q15).
+    The term of the broker can hold the days of shares that were sold at a loss last year. It stands where the answer to Q13 has such a loss or the shares were bought; else the days decide, and a note says so.
   must_not: ['add the loss to a cost of the broker that holds it already']
-  cases: [cs07, cs35, cs44, cs45, cs46, cs47, cs53, cs54, cs62, cs64]
+  cases: [cs07, cs35, cs44, cs45, cs46, cs47, cs53, cs54, cs62, cs64, cs65, cs67]
   source:
   - {text: reg_6045_1, place: (d)(6)(iii)(A), quote: 'The broker must increase the basis of the purchased covered security by the amount of loss disallowed on the sale transaction.'}
   - {text: p550_2025, page: 86, quote: 'add the disallowed loss to the cost of the new stock or securities (except in (4) above)'}
@@ -1084,7 +1086,14 @@ questions:
     zh: '这笔成本里，有多少是去年的卖出因为洗售转来的亏损？'
     where: 'box 1g of the Form 1099-B of last year'
     settles: R34
-    wrong_answer: 'A wrong 0 leaves the loss out, and the tax is too high. More than box 1e has above the price cannot be.'
+    wrong_answer: 'A wrong 0 leaves the loss out, and the tax is too high. More than box 1e has above the price cannot be. An answer with the discount of the plan in it counts that twice; where box 1e is above the value of the day, a note names both amounts.'
+  - id: Q15
+    when: 'the first free shares for a loss came by January 30 of the year (R31)'
+    en: 'Did shares that came from the first to the last of these days take over a loss from a sale of last year?'
+    zh: '这段时间得到的股票里，有没有接收过去年的卖出因为洗售转来的亏损？'
+    where: 'Form 8949 of last year, code W; box 1g of the Form 1099-B of last year'
+    settles: R31, R34
+    wrong_answer: 'A wrong "none" gives these shares a second loss: where they were sold this year and later ones were kept, the tax is too low. More shares than came on a day cannot be, and none beside a loss of last year in their cost cannot be either.'
   - id: Q14
     when: 'the names of two companies begin alike and are not the same, and a loss is near (R30)'
     en: 'Is this the same company?'
@@ -1167,7 +1176,7 @@ doubts:
 - {id: D30, point: 'Two lots that came on one day and were sold on one day with different losses, and too few new shares for both: 26 CFR 1.1091-1(b) goes by the order of the sales, then by that of the acquisitions, and neither decides.', reading_used: 'the larger loss of a share is taken first, and a note says that the confirmations of the broker can show the order'}
 - {id: D31, point: 'Of the new shares of one day some were sold later in the year and some are kept; the loss is not enough for all of them. 26 CFR 1.1091-1(c) goes by the day alone.', reading_used: 'those that were sold later in the year take it first'}
 - {id: D32, point: 'No text read says how "an equal number of the shares" (26 CFR 1.1091-1(c)) is counted when a split lies between the sale and the new shares.', reading_used: 'none: stop'}
-- {id: D33, point: 'New shares of January can have taken the loss of a sale of last December already (26 CFR 1.1091-1(e)). The papers of this year do not show it.', reading_used: 'they are free for the loss of this year. Where they are not, the tax comes out too high, and a note says so'}
+- {id: D33, point: 'New shares of December and January can have taken the loss of a sale of last year already (26 CFR 1.1091-1(e)). Only a part of the shares of one day took one, and some of that day were sold since: no text says which.', reading_used: 'the person says how many of each day (Q15). Those that were sold first count as the ones, the kept ones come last: the other way round the tax could come out too low'}
 - {id: D34, point: 'Two lots that were sold on one day at a loss and that each came within the 30 days of the other: each can be new for the other one, and the loss would go round.', reading_used: 'a share that was replaced itself takes no loss any more. The loss goes on into the shares that came besides, and where none are left it counts. A note says that the order of the sales can matter (cs64)'}
 notes:
 - 'The twelve cases cover R01 to R72 where a number can show the rule; rules without a case are marked by an empty list.'

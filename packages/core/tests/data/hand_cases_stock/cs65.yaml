@@ -1,0 +1,43 @@
+id: cs65_new_shares_that_a_loss_of_december_went_into
+scope: employer_stock_resident
+story: '50 shares of a purchase plan came on December 31, 2024 for 30 each, worth 36. All of them took over a loss of 250 from a sale of December, which the broker put into box 1e. On January 10 Alma sells 40 RSU shares for 400 less than their cost, and 40 new ones vest on January 15 and are kept. She sells the 50 on July 10.'
+facts:
+  tax_year: 2025
+  filing_status: single
+  people:
+  - name: Alma
+    born: '1990-03-03'
+    status: U.S. citizen
+    ssn: valid
+    blind: false
+  documents:
+  - form: W-2
+    for: Alma
+    from: Exemplar Employer
+    boxes: {'1': '100000.00', '2': '14000.00', '3': '99700.00', '4': '6181.40', '5': '99700.00', '6': '1445.65', 14a: RSU 20000}
+  - form: '3922'
+    for: Alma
+    from: Exemplar Robotics Inc.
+    boxes: {'1': 07/01/2024, '2': 12/31/2024, '3': '40.00', '4': '36.00', '5': '30.00', '6': '50', '7': '', '8': '30.00', corporation_name: Exemplar Robotics Inc.}
+  - form: 1099-B
+    for: Alma
+    from: Sample Brokerage LLC
+    boxes: {1a: 40 sh Exemplar Robotics Inc., 1b: 08/15/2024, 1c: 01/10/2025, 1d: '1600.00', 1e: '0.00', '5': true, 2_short_term: true}
+  - form: 1099-B
+    for: Alma
+    from: Sample Brokerage LLC
+    boxes: {1a: 50 sh Exemplar Robotics Inc., 1b: 12/31/2024, 1c: 07/10/2025, 1d: '1500.00', 1e: '1750.00', '12': true, 2_short_term: true}
+  about_the_sales:
+  - {share_source: rsu, adjusted_cost: 2000, taxed_as_pay: 2000, share_split: 1, replacement_shares: {2025-01-15: 40}, replacement_in_ira: false, taken_last_year: {2024-12-31: 50}}
+  - {share_source: espp, share_split: 1, taxed_as_pay: 300, earlier_wash_sale: 250, replacement_shares: 0}
+  answers: {}
+expected:
+  form: '1040'
+  some_lines: {1a: 100000, 7a: -550, '9': 99450, 12e: 15750, '15': 83700, '16': 13334, '24': 13334, 25a: 14000, '34': 666}
+working:
+- 'The 50 shares came first, but each took over a loss of December already and is passed over. The 400 go into the 40 shares of January 15, which are kept: nothing of them counts this year'
+- 'July: paid 1,500, pay 50 x (36 - 30) = 300, loss of December 250: cost 2,050. 1,500 - 2,050 = -550'
+- 'Tax from the table for 83,700: 5,578.50 + 22% x (83,725 - 48,475) = 13,333.50, rounded up 13,334'
+rules_used: [R04, R31, R34]
+must_not_be:
+- line 7a = -950 (the shares of December 31 took a second loss)

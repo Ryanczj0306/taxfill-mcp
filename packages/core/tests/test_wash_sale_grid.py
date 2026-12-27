@@ -113,6 +113,60 @@ def test_the_loss_counts_once_where_the_broker_has_moved_it(old, new, when):
     assert (amounts(done).get("7a", 0), amounts(done, "sched_1").get("8k", 0)) == (gain, pay)
 
 
+def after_december(new, sold_later, taken, day="2024-12-20"):
+    """40 shares go on January 10 for 10 less than their cost. 40 came on December 20, ``taken`` of them with a loss of last year in them
+    already, and 20 on January 15, which are kept."""
+    us = f"{day[5:7]}/{day[8:]}/{day[:4]}"
+    papers = [("W-2", "taxpayer", w2("100000", "15000")[2]), ("1099-B", "taxpayer", sold(
+        price="1600", came="08/15/2024", gone="01/10/2025", what=f"40 sh {NAME}")[2])]
+    said = {"d1.share_source": "rsu", "d1.adjusted_cost": D(2000), "d1.taxed_as_pay": D(2000), "d1.replacement_in_ira": False,
+            "d1.split_in_the_year": False, "d1.taken_last_year": [{"day": day, "shares": str(taken)}] if taken else []}
+    others = came(d0115=20)
+    if new == "espp_with_form":
+        papers.append(form("3922", us, 40, 45, D("38.25"), "taxpayer"))
+        papers[-1][2]["1"] = "07/01/2024"
+    elif not sold_later:
+        others = [{"day": day, "shares": "40"}, *others]
+    said["d1.replacement_shares"] = others
+    if sold_later:
+        id_ = f"d{len(papers)}"
+        paid = {"rsu": 0, "espp_with_form": 1530, "own_money": 1800}[new]
+        papers.append(("1099-B", "taxpayer", sold(price="2000", cost=str(paid), came=us, gone="07/10/2025", what=f"40 sh {NAME}", b12=True, b5=False)[2]))
+        said |= {f"{id_}.share_source": {"espp_with_form": "espp", "own_money": "own_money_beside_plan"}.get(new, new), f"{id_}.share_split": D(1),
+                 f"{id_}.adjusted_cost": D(1800), f"{id_}.taxed_as_pay": D(1800) if new == "rsu" else D(0), f"{id_}.replacement_shares": []}
+        if new != "rsu":
+            del said[f"{id_}.adjusted_cost"]
+    found = facts(*papers, sales_adjustments=False, foreign_trust=False, sold_employer_stock=True, incentive_shares_kept=False, **NUMBERS)
+    found.answers |= said
+    first = min(40, 40 - taken)       # the earliest shares that are free, then those of January 15
+    second = min(40 - first, 20)
+    gain = -10 * (40 - first - second) + (200 - 10 * first if sold_later else 0)
+    return found, gain, 270 if sold_later and new == "espp_with_form" else 0
+
+
+@pytest.mark.parametrize("taken", [0, 15, 40])
+@pytest.mark.parametrize("sold_later", [False, True])
+@pytest.mark.parametrize("new", NEW)
+def test_new_shares_that_a_loss_of_last_year_went_into(new, sold_later, taken):
+    found, gain, pay = after_december(new, sold_later, taken)
+    done = compute_return(found)
+    assert (amounts(done).get("7a", 0), amounts(done, "sched_1").get("8k", 0)) == (gain, pay)
+    assert ("last_year_loss_not_added" in noted(done)) == bool(sold_later and taken)
+
+
+def test_shares_of_the_day_of_the_sold_ones_that_took_a_loss_of_last_year():
+    """60 came on December 20 and 25 of them took a loss then. 40 go on January 10. They are the ones that count as used first, so the 20
+    that are kept are free and take 200 of the 400."""
+    found = facts(("W-2", "taxpayer", w2("100000", "15000")[2]), ("1099-B", "taxpayer", sold(
+        price="1600", came="12/20/2024", gone="01/10/2025", what=f"40 sh {NAME}")[2]), sales_adjustments=False, foreign_trust=False,
+        sold_employer_stock=True, **NUMBERS)
+    found.answers |= {"d1.share_source": "rsu", "d1.adjusted_cost": D(2000), "d1.taxed_as_pay": D(2000), "d1.replacement_in_ira": False,
+                      "d1.split_in_the_year": False, "d1.replacement_shares": [{"day": "2024-12-20", "shares": "20"}]}
+    for taken, gain in ((25, -200), (50, -300), (60, -400)):
+        found.answers["d1.taken_last_year"] = [{"day": "2024-12-20", "shares": str(taken)}]
+        assert amounts(compute_return(found))["7a"] == gain
+
+
 def part_two(found, sent, only):
     """What the draft of Part II says, without the list of the lines."""
     outcome, sent_on = sent.outcome, date(2026, 4, 10)
@@ -154,3 +208,11 @@ def test_a_return_with_the_right_cost_and_no_wash_sale_names_that_alone():
         for only in (None, ["f1040"]):
             assert part_two(found, sent, only) == ["Wash sales (section 1091): losses of $400 on shares are not allowed now, because I got other shares of the same company "
                             "within 30 days before or after the sales. They are in the cost of those other shares. The original return has $0."]
+
+
+@pytest.mark.parametrize("new,sold_later", product(NEW, (False, True)))
+def test_a_sent_return_where_last_year_had_taken_the_new_shares(new, sold_later):
+    found, *_ = after_december(new, sold_later, 40)
+    told = part_two(found, with_the_cost_on_the_paper(found), None)
+    assert all(text.startswith(_ON_SHARE_COST) for text in told)
+    assert any("losses of $200 on shares" in text for text in told)  # into the 20 shares of January 15
