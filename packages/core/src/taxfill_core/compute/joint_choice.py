@@ -79,7 +79,9 @@ def joint_closed(year: int, own: Residency | None, wages: bool | None) -> date:
     """The latest day that this can be. The law itself names June 15 for a nonresident without wages under withholding (IRC 6072(c)),
     which the person may have been while ``own`` or ``wages`` is not known. A weekend or a holiday in the District of Columbia moves "the last day
     prescribed ... for the performance of any act", also of one "within a prescribed period" (26 CFR 301.7503-1(a)). No text names
-    the joint return with either, so this day is not advised to anybody."""
+    the joint return with either, so this day is not advised to anybody. For a taxpayer "affected by a
+    federally declared disaster" the IRS "may specify a postponement period", also for filing (26 CFR 301.7508A-1(b)(1), (c)(1)(i)).
+    Nothing here knows of it, so the words for the person name it."""
     june = not wages and (own is None or own.status == "nonresident")
     return calc._roll_7503(date(year + 4, 6 if june else 4, 15))
 

@@ -62,7 +62,7 @@ export const jointChoice = {
   "joint.reason.sent_before_the_day":
     "It takes a First-Year Choice, and the return was sent before the day test for {next} was met. Generally it then does not count, and the person stays a nonresident for the whole year. An exception needs clear and convincing evidence of steps that were taken in time. Ask a tax professional.",
   "joint.reason.too_late_after_separate":
-    "You already sent a separate return for {year}. A joint return in its place is possible only within three years from the day the separate return was due, without the time that Form 4868 adds. That time is over.",
+    "You already sent a separate return for {year}. A joint return in its place is possible only within three years from the day the separate return was due, without the time that Form 4868 adds. That time is generally over. After a disaster the IRS can give people in the area more time. If that can be you, ask a tax professional.",
   "joint.family_alone.taxpayer":
     "One point about you is not settled. Your days on a family visa are left out of the day test. The rules leave them out for the family of a student or visitor on a visa of that kind, and by your answers your spouse was not one on all of those days. If they count, your tax residency can be different, and so can this choice. Ask a tax professional.",
   "joint.family_alone.spouse":

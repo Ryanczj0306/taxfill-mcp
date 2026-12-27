@@ -157,7 +157,7 @@ export const filed = {
   "questions.note.joint_return_not_open":
     "“Married filing jointly” is not on this list, because the choice that it takes is not open to you, or one of you did not choose it.",
   "questions.note.joint_return_too_late":
-    "“Married filing jointly” is not on this list. You already sent a separate return for this year, and the three years in which a joint return could take its place are over.",
+    "“Married filing jointly” is not on this list. You already sent a separate return for this year, and the three years in which a joint return could take its place are generally over. After a disaster the IRS can give people in the area more time. If that can be you, ask a tax professional.",
   "questions.note.joint_return_safe_day_over":
     "You already sent a separate return for this year, and the safe day for a joint return in its place is over. It may still be possible for a short time. Ask a tax professional before you rely on it.",
   "questions.note.joint_return_needs_choice":

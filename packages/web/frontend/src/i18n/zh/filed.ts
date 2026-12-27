@@ -139,7 +139,7 @@ export const filed: Record<keyof typeof english, string> = {
   "questions.note.used_on_return": "你的报税表用到了这一项。没有你的回答，TaxFill 就没法拿它来对比。",
   "questions.note.joint_return_not_open": "这里没有“夫妻合报”，因为合报需要的那项选择不适用于你们，或者你们当中有人没有选它。",
   "questions.note.joint_return_safe_day_over": "你已经提交过这一年分开报税的报税表，改成夫妻合报的稳妥日期已经过了。短时间内可能还可以，但请先咨询专业报税人士。",
-  "questions.note.joint_return_too_late": "这里没有“夫妻合报”。你已经提交过这一年分开报税的报税表，改成合报的三年时间已经过了。",
+  "questions.note.joint_return_too_late": "这里没有“夫妻合报”。你已经提交过这一年分开报税的报税表，改成合报的三年时间一般来说已经过了。发生灾害以后，国税局可能会给受灾地区的人延长时间。如果你可能属于这种情况，请咨询专业报税人士。",
   "questions.note.joint_return_needs_choice": "你们当中至少有一位不是全年都是税务居民。这种情况下，要两个人都作一项选择才能合报。如果选“夫妻合报”，会分别问两个人。",
   "questions.note.head_of_household_not_open":
     "“户主（Head of household）”不在这个列表里。它要求：税法上算未婚，家里一半以上的开支由你承担，并且有一个符合条件的孩子或近亲。按你的回答，其中有一项不满足。",
