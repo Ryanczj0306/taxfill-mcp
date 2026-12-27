@@ -2,9 +2,12 @@
 and the figures beside each test are worked by hand from the 2025 tables."""
 from __future__ import annotations
 
+from decimal import Decimal
+
 import pytest
 from checkup_client import ABROAD, OF_THE_COUPLE, ORDINARY, SENT, a_couple
 from forms_client import BANK_ABROAD, ENTERED, Forms
+from test_web_foreign_pages import read_back, steps_of, values
 
 # 60 RSU that were worth 4,200, taxed as pay on the Form W-2: a loss of 600, 10 a share. 20 new shares came six days later: 200 of it do not count.
 SALE = {"1a": "60 sh Exemplar Robotics", "1b": "03/03/2025", "1c": "06/10/2025", "1d": "3600", "1e": "0", "2_short_term": True, "5": True}
@@ -71,3 +74,51 @@ def test_part_ii_names_every_reason_of_both_parts(tmp_path):
     for part in ("I left out interest of $1,262", "$500", "My cost is $4,200", "Wash sales (section 1091)", "My Form W-2 shows $14,000"):
         assert part in told, part
     assert draft["explained"] is False  # the withholding and the U.S. bank need words of the person
+
+
+def amounts_on(view: dict, sheet: str, *lines: str) -> list[int]:
+    """Every one of them was found in its cell by :func:`read_back`."""
+    found = values(view, sheet)
+    return [int(Decimal(found[line])) for line in lines]
+
+
+def test_a_new_return_with_both_on_paper(tmp_path):
+    """9,000 / 7.129 = 1,262.45. 3,600 - 4,200 + 200 = -400. 100,000 + 1,262 - 400 = 100,862, less 15,750 is 85,112:
+    5,578.50 + 22% x (85,125 - 48,475) = 13,641.50, rounded up. 14,000 - 13,642 = 358. 276,000 / 6.998 = 39,439.8, rounded up."""
+    story = somebody(tmp_path, kind="new")
+    view, _ = read_back(story)
+    assert amounts_on(view, "f1040", "2b", "7a", "9", "15", "16", "24", "34") == [1262, -400, 100862, 85112, 13642, 13642, 358]
+    assert amounts_on(view, "f8949", *(f"short_term.1.row01.{c}" for c in "degh")) == [3600, 4200, 200, -400]
+    notes = {n["code"]: n["params"] for n in story.get("calculation")["computed"]["notes"]}
+    assert notes["fbar_accounts"]["total"] == "39440.00" and "wash_sales_worked_out" in notes
+    assert "fbar" in steps_of(story)
+
+
+def test_a_return_that_was_sent_without_both(tmp_path):
+    """14,247 - 13,642 = 605 in the person's favour: the shares take off 4,000 of income, and the interest adds 1,262."""
+    story = somebody(tmp_path)
+    view = story.get("checkup")
+    assert view["totals"]["difference"] == "605.00"
+    causes = {(d["form"], d["line"]): {r["code"] for r in d["reasons"]} - {"follows"} for d in view["line_diffs"]}
+    assert {at: codes for at, codes in causes.items() if codes} == {
+        ("f1040", "2b"): {"foreign_interest_left_out"}, ("f1040", "7a"): {"share_cost_as_printed", "wash_sale_not_on_return"}}
+
+
+def test_form_1040x_has_both_reasons_on_paper(tmp_path):
+    """Nothing else changed, so nobody is asked for words of their own, and Part II is long enough for a page behind the form."""
+    story = somebody(tmp_path)
+    draft = story.ok("POST", "checkup/amendment")
+    assert (draft["missing"], draft["explained"]) == ([], True)
+    told = "\n".join(text for text in draft["result"]["explanation"] if not text.startswith("1040-X line "))
+    assert told == (
+        "I left out interest of $1,262 (9,000.00 CNY at 7.129) from a bank account in China. The corrected return includes it, with Schedule B.\n"
+        "I sold shares that I received from my employer. The original return used the cost shown on Form 1099-B, $0. My cost is $4,200, of which "
+        "$4,200 was taxed as pay. The attached statement explains it sale by sale.\n"
+        "Wash sales (section 1091): losses of $200 on shares are not allowed now, because I got other shares of the same company within 30 days "
+        "before or after the sales. They are in the cost of those other shares. The original return has $0.")
+    view, _ = read_back(story, "amend")
+    assert [sheet["key"] for sheet in view["sheets"]] == ["f1040x", "f1040", "sched_b", "sched_d", "f8949"]
+    assert [s["code"] for s in view["statements"]] == ["share_cost"]
+    # Column A as sent, B the change, C as it should have been.
+    assert amounts_on(view, "f1040x", "1.original", "1.net_change", "1") == [103600, -2738, 100862]
+    assert amounts_on(view, "f1040x", "11.original", "11.net_change", "11") == [14247, -605, 13642]
