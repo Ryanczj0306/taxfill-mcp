@@ -49,7 +49,8 @@ SHARE_SOURCES = ("own_money", "own_money_beside_plan", "rsu", "restricted_stock"
 SHARE_ANSWERS = (
     "share_source", "adjusted_cost", "share_value", "share_count", "share_split", "share_price_paid", "taxed_as_pay", "plan_under_423",
     "section_83b_copy", "grant_work_abroad", "small_company_shares", "loss_in_a_lot", "replacement_shares", "replacement_in_ira",
-    "split_in_the_year", "split_day", "wash_sale_in_cost", "earlier_wash_sale", "taken_last_year", "same_company")
+    "split_in_the_year", "split_day", "wash_sale_in_cost", "earlier_wash_sale",
+    "last_year_loss_in_every_share", "taken_last_year", "same_company")
 # These and the questions about one document, whose key has its id: "<id>.student_wages_on_w2".
 ABOUT_DOCUMENTS = ABOUT_PAIRS | ABOUT_PAYSTUBS | {"student_wages_on_w2", "loan_in_own_name", *SHARE_ANSWERS}
 
@@ -130,8 +131,9 @@ QUESTIONS: tuple[Question, ...] = (
     Question("split_in_the_year", "yes_no", (False,)),
     Question("split_day", "date", ()),
     Question("wash_sale_in_cost", "money", (Decimal("0.00"),)),  # what box 1g of another sale has added to the broker's cost
-    Question("earlier_wash_sale", "money", (Decimal("0.00"),)),  # what a sale of last year has added to box 1e, above the price on Form 3922
-    # Of the shares that came by January 30: how many of each day a loss of last year went into. Asked once for a company.
+    Question("earlier_wash_sale", "money", (Decimal("0.00"),)),  # what a sale of last year has added to the cost, beside price and pay
+    Question("last_year_loss_in_every_share", "yes_no", (True,)),  # of a sale with that loss, where new shares came around it
+    # Of the shares that came by January 30: how many of each day a loss of last year went into, all or none of a day. Asked once for a company.
     Question("taken_last_year", "lots", ([],)),
     # Where two names only begin alike. A plain answer is none: a yes and a no both can lower the tax.
     Question("same_company", "yes_no", ()),

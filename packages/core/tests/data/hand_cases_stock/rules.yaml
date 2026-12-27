@@ -501,7 +501,7 @@ rules:
     Counted as getting shares: more RSU shares that vest (D06), a purchase through the ESPP, the exercise of an option, a stock option newly given to the person (the texts name the option itself, D06), reinvested dividends, purchases in another account, purchases by the spouse, purchases in an IRA.
     For an IRA the loss is lost for good - refuse and explain. The sold shares are not counted as their own replacement (a reading, D07).
     Every new share takes the loss of one sold share only. The losses go in the order of the sales, those of one day in the order in which the sold shares were acquired; new shares that have taken a loss are passed over for the next one. So an answer about new shares names each day and its number of shares: where the 61 days of two sales overlap, the same day is the same shares, and two numbers for one day contradict each other. Shares that were sold before the sale at a loss replace nothing (a reading, D29). That a share takes one loss only holds across the turn of the year too.
-  cases: [cs07, cs31, cs32, cs36, cs40, cs42, cs43, cs44, cs49, cs51, cs55, cs56, cs59, cs61, cs63, cs64, cs65, cs66, cs67]
+  cases: [cs07, cs31, cs32, cs36, cs40, cs42, cs43, cs44, cs49, cs51, cs55, cs56, cs59, cs61, cs63, cs64, cs65, cs66, cs67, cs68, cs71]
   source:
   - {text: p550_2025, page: '86-87', quote: 'Under this plan, you are given 10 shares of the corporation’s stock as a bonus award. You ... include the fair market value of the stock in your gross income as additional pay. You later sell these shares at a loss. If you receive another bonus award of substantially identical stock within 30 days of the sale, you cannot deduct your loss on the sale.'}
   - {text: p550_2025, page: 86, quote: 'If you sell stock and your spouse or a corporation you control buys substantially identical stock, you also have a wash sale.'}
@@ -537,11 +537,12 @@ rules:
     Were the new shares sold in the same year too, the amount goes into their cost on the same return: there the loss counts after all, unless that sale is a wash sale itself. The days go with it, share by share: a part of a sale can become long-term, and then it has a row of its own (cs45 to cs47).
     That holds for the rest of the same lot as well: shares that came on the day of the sold ones and were sold later in the year (D07).
     A broker that shows a loss in box 1g has already put it into the cost of the new shares in the same account, in box 1e and often in the adjusted cost too. Take that part out first, then add the right amount once.
-    That holds across the turn of the year: box 1e of shares that came by January 30 can hold a loss of last year, which belongs in the cost. Where the price stands on Form 3921 or 3922, the rest of box 1e has to be explained (Q13). Box 1g of a sale of this year does not explain it: that loss can have gone to other shares.
+    That holds across the turn of the year: box 1e of shares that came by January 30 can hold a loss of last year, which belongs in the cost. Where the price stands on Form 3921 or 3922, the rest of box 1e has to be explained (Q13). Box 1g of a sale of this year does not explain it: that loss can have gone to other shares. An adjusted cost can hold it too: what no Form W-2 has as pay is then that loss, and the Form W-2 is right (Q13).
+    The loss belongs to the shares that took it. The program knows only the sum for a sale, so with new shares around the sale each share must have taken a part (Q16); else it stops (D35).
     Shares of December or January that took a loss of last year are passed over like any that took one (R31); only the person knows them (Q15).
     The term of the broker can hold the days of shares that were sold at a loss last year. It stands where the answer to Q13 has such a loss or the shares were bought; else the days decide, and a note says so.
   must_not: ['add the loss to a cost of the broker that holds it already']
-  cases: [cs07, cs35, cs44, cs45, cs46, cs47, cs53, cs54, cs62, cs64, cs65, cs67]
+  cases: [cs07, cs35, cs44, cs45, cs46, cs47, cs53, cs54, cs62, cs64, cs65, cs67, cs69, cs70, cs71]
   source:
   - {text: reg_6045_1, place: (d)(6)(iii)(A), quote: 'The broker must increase the basis of the purchased covered security by the amount of loss disallowed on the sale transaction.'}
   - {text: p550_2025, page: 86, quote: 'add the disallowed loss to the cost of the new stock or securities (except in (4) above)'}
@@ -1081,12 +1082,19 @@ questions:
     settles: R34
     wrong_answer: 'A wrong 0 counts the loss twice and the tax is too low. More than box 1g cannot be.'
   - id: Q13
-    when: 'box 1e is higher than the price on Form 3921 or 3922, is not the value of the day, and the shares came by January 30 of the year (R34)'
+    when: 'the shares came by January 30 of the year, and their cost has more than price and pay: box 1e is higher than the price on Form 3921 or 3922 and is not the value of the day, or the adjusted cost has more than the Form W-2 has as pay (R34)'
     en: 'How much of this cost is a loss from a sale of last year (wash sale)?'
     zh: '这笔成本里，有多少是去年的卖出因为洗售转来的亏损？'
     where: 'box 1g of the Form 1099-B of last year'
     settles: R34
-    wrong_answer: 'A wrong 0 leaves the loss out, and the tax is too high. More than box 1e has above the price cannot be. An answer with the discount of the plan in it counts that twice; where box 1e is above the value of the day, a note names both amounts.'
+    wrong_answer: 'A wrong 0 leaves the loss out, and the tax is too high. More than what the cost has beside price and pay cannot be. An answer with the discount of the plan in it counts that twice; where box 1e is above the value of the day, a note names both amounts.'
+  - id: Q16
+    when: 'Q13 has a loss, and new shares came around the sale, or it has a gain, or the shares are of an incentive option (R34)'
+    en: 'Did all of these shares take over the loss of last year?'
+    zh: '这些股票是不是每一股都接收了去年转来的亏损？'
+    where: 'number of shares in the row with code W on Form 8949 of last year; the broker''s list of lots'
+    settles: R34, D35
+    wrong_answer: 'A wrong "yes" spreads the loss over all shares: a gain of some hides a loss of the others that does not count, and the tax can be too low.'
   - id: Q15
     when: 'the first free shares for a loss came by January 30 of the year (R31)'
     en: 'Did shares that came from the first to the last of these days take over a loss from a sale of last year?'
@@ -1140,6 +1148,7 @@ refuse_or_stop:
 - {when: nonresident (now or at the vesting) with work abroad between grant and vesting and the shares are sold, why: cost under section 83(c)(4), rule: R54}
 - {when: dual-status year, why: two sets of rules in one year, rule: R57}
 - {when: 'a stock split between a sale at a loss and the day on which the new shares that take it came or were sold', why: 'the numbers of shares on the two forms are not the same shares', rule: 'R32, R70'}
+- {when: 'only some of the shares of a day, or of a sale, took a loss of last year, and a loss of this year with new shares comes on top', why: 'no text says which of them were sold or kept', rule: 'R31, R34'}
 - {when: loss sale replaced by a purchase in an IRA, why: the loss is lost for good and no cost is raised, rule: R31}
 - {when: 'short sales, calls and puts, tender offers, mergers, spin-offs, shares received by gift, divorce or inheritance', why: other rules for cost and time, rule: R01}
 - {when: no paper shows the right cost, why: the program never writes 0 and never guesses, rule: R11}
@@ -1176,8 +1185,9 @@ doubts:
 - {id: D30, point: 'Two lots that came on one day and were sold on one day with different losses, and too few new shares for both: 26 CFR 1.1091-1(b) goes by the order of the sales, then by that of the acquisitions, and neither decides.', reading_used: 'the larger loss of a share is taken first, and a note says that the confirmations of the broker can show the order'}
 - {id: D31, point: 'Of the new shares of one day some were sold later in the year and some are kept; the loss is not enough for all of them. 26 CFR 1.1091-1(c) goes by the day alone.', reading_used: 'those that were sold later in the year take it first'}
 - {id: D32, point: 'No text read says how "an equal number of the shares" (26 CFR 1.1091-1(c)) is counted when a split lies between the sale and the new shares.', reading_used: 'none: stop'}
-- {id: D33, point: 'New shares of December and January can have taken the loss of a sale of last year already (26 CFR 1.1091-1(e)). Only a part of the shares of one day took one, and some of that day were sold since: no text says which.', reading_used: 'the person says how many of each day (Q15). Those that were sold first count as the ones, the kept ones come last: the other way round the tax could come out too low'}
+- {id: D33, point: 'New shares of December and January can have taken the loss of a sale of last year already (26 CFR 1.1091-1(e)). Only a part of the shares of one day took one, and some of that day were sold since: no text says which.', reading_used: 'none: the person says how many of each day (Q15). All or none of a day is worked out, some of a day stop'}
 - {id: D34, point: 'Two lots that were sold on one day at a loss and that each came within the 30 days of the other: each can be new for the other one, and the loss would go round.', reading_used: 'a share that was replaced itself takes no loss any more. The loss goes on into the shares that came besides, and where none are left it counts. A note says that the order of the sales can matter (cs64)'}
+- {id: D35, point: 'Shares with a loss of last year in their cost are sold at a loss again and replaced, and only some of them took that loss: 26 CFR 1.1091-1(c) matches the shares that are sold at a loss, and the paper has one cost for all.', reading_used: 'none: stop, unless every share took a part (Q16). Without new shares the sum of the sale is the same whichever took it'}
 notes:
 - 'The twelve cases cover R01 to R72 where a number can show the rule; rules without a case are marked by an empty list.'
 - 'Whoever exercised an incentive option and sold nothing brings no Form 1099-B; the general questions have to ask for Form 3921, because the minimum tax (R09) can be due without any sale.'

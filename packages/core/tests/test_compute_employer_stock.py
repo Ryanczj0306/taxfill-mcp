@@ -738,11 +738,12 @@ def test_box_1g_explains_a_cost_only_for_shares_that_were_still_there():
     found = given(one, two, paper, wages=wages, share_source="espp", share_split=1, taxed_as_pay=120, replacement_shares=[])
     found.answers |= {"d2.share_source": "espp", "d2.share_split": D(1), "d2.taxed_as_pay": D(180), "d2.earlier_wash_sale": D(150),
                       "d2.replacement_shares": [{"day": "2025-02-25", "shares": "30"}], "d2.replacement_in_ira": False,
-                      "d1.taken_last_year": [{"day": "2024-12-31", "shares": "50"}]}
+                      "d1.taken_last_year": [{"day": "2024-12-31", "shares": "50"}]}  # so nothing more is asked about each share
     assert codes(found) == {"earlier_wash_sale"}
     found.answers["d1.earlier_wash_sale"] = D(100)
     assert amounts(compute_return(found))["7a"] == -20  # 800 - (720 + 100); the 330 of the 30 shares moves on
     # With another price for each and a box 1g of 30, the true answer 100 is no contradiction: 900 - 820.
+    found.answers |= {"d1.last_year_loss_in_every_share": True, "d2.last_year_loss_in_every_share": True}
     for d, price in ((found.documents[1], "900"), (found.documents[2], "1020")):
         d.boxes["1d"] = price
     found.documents[2].boxes["1g"] = "30"
@@ -775,7 +776,7 @@ def test_a_loss_of_this_year_is_no_part_of_that_of_last_year():
     found.answers["d2.earlier_wash_sale"] = D(0)
     done = compute_return(found)
     assert amounts(done)["7a"] == -400 and "earlier_loss_can_hold_this_year" not in noted(done)  # 1,500 - (1,800 + 100)
-    found.answers |= {"d2.earlier_wash_sale": D(100), "d1.taken_last_year": [{"day": "2024-12-31", "shares": "10"}]}
+    found.answers |= {"d2.earlier_wash_sale": D(100), "d1.taken_last_year": [{"day": "2024-12-31", "shares": "50"}]}
     assert noted(compute_return(found))["earlier_loss_can_hold_this_year"] == {"document_id": "d2", "other": "d1", "amount": 100, "printed": 100}
 
 
@@ -785,7 +786,7 @@ def test_the_days_of_shares_sold_last_year_can_make_the_term_long():
     wages = w2("100000", "15000")
     wages[2].update({"3": "99700", "5": "99700"})
     lot = dict(what="50 sh Example Corp", price="2600", cost="1700", came="12/31/2024", gone="07/10/2025", b12=True, b5=False)
-    said = dict(share_source="espp", share_split=1, taxed_as_pay=300)
+    said = dict(share_source="espp", share_split=1, taxed_as_pay=300, last_year_loss_in_every_share=True)
     for short, loss, line in ((False, 200, "15"), (True, 200, "7"), (False, 0, "7")):
         done = compute_return(given(sold(short=short, **lot), paper, wages=wages, earlier_wash_sale=loss, **said))
         assert amounts(done, "sched_d")[line] == 800 - loss
@@ -930,7 +931,7 @@ def test_shares_that_took_a_loss_of_last_year_take_no_other():
     found = several((old, 800), (new, 800), d1__replacement_shares=[], d2__replacement_shares=[])
     assert codes(found) == {"taken_last_year"}
     assert employer_stock.asked_about(found.documents, found.answers, "d1", "taken_last_year") == {"first": "2024-12-17", "last": "2025-01-30"}
-    for taken, gain in ((0, 90), (20, 90), (5, 90)):  # all are sold: the loss counts at once, or with the new shares
+    for taken, gain in ((0, 90), (20, 90)):  # all are sold: the loss counts at once, or with the new shares
         found.answers["d1.taken_last_year"] = came(d0115=taken) if taken else []
         done = compute_return(found)
         assert amounts(done)["7a"] == gain
@@ -961,6 +962,18 @@ def test_a_loss_of_last_year_in_the_cost_and_none_in_the_shares_cannot_both_be()
     assert amounts(compute_return(found))["7a"] == -550
 
 
+def test_a_loss_that_holds_one_of_last_year_moves_only_into_kept_shares():
+    """30 shares of December 16 hold 240 of last year and lose 150 on July 1. The new 30 of July 10 would take the days of the shares sold
+    last year too, and no paper here has them: with those the shares can be long-term."""
+    old = sold(what="30 sh Example Corp", price="1740", came="12/16/2024", gone="07/01/2025"), 1890
+    new = sold(what="30 sh Example Corp", price="1900", came="07/10/2025", gone="11/20/2025"), 1700
+    said = dict(d1__taxed_as_pay=1650, d1__earlier_wash_sale=240, d1__last_year_loss_in_every_share=True)
+    done = compute_return(several(old, d1__replacement_shares=came(d0710=30), d1__replacement_in_ira=False, **said))
+    assert noted(done)["wash_sale_keep"] == {"document_id": "d1", "amount": 150, "shares": "30", "days": 0}
+    [stop] = problems(several(old, new, d1__replacement_shares=[], **said))
+    assert (stop.code, stop.params["other"]) == ("wash_sale_chain_not_covered", "d2")
+
+
 def test_the_loss_of_last_year_in_a_cost_is_no_missing_pay():
     """The shares of January 10 are on the Form W-2 with 1,650, and 240 more in their cost. Box 5 has room for the pay alone."""
     lot = sold(what="30 sh Example Corp", price="1740", came="01/10/2025", gone="07/01/2025")
@@ -974,6 +987,20 @@ def test_the_loss_of_last_year_in_a_cost_is_no_missing_pay():
     assert {k: noted(done)["share_cost"][k] for k in ("cost", "paid", "pay", "added")} == {"cost": 1890, "paid": 0, "pay": 1650, "added": 240}
     lot[2]["1b"] = "01/31/2025"  # out of reach of a sale of last year
     assert "share_pay_not_on_w2" in codes(given(lot, share_source="rsu", adjusted_cost=1890, taxed_as_pay=1650, replacement_shares=[]))
+
+
+def test_an_option_with_a_loss_of_last_year_asks_whether_every_share_took_it():
+    """Its pay is no more than the gain of each share: 100 shares of January 10 for 40, worth 90, sold for 60, with 480 of last year."""
+    lot = sold(price="6000", cost="4480", came="01/10/2025", gone="06/03/2025", b12=True, b5=False)
+    said = dict(share_source="incentive_option", share_split=1, taxed_as_pay=0, replacement_shares=[], earlier_wash_sale=480)
+    found = given(lot, iso(b2="01/10/2025"), **said)
+    found.answers["taxpayer.incentive_shares_kept"] = False
+    assert codes(found) == {"last_year_loss_in_every_share"}
+    found.answers["d1.last_year_loss_in_every_share"] = False
+    assert codes(found) == {"last_year_loss_in_some_shares"}
+    found.answers["d1.last_year_loss_in_every_share"] = True
+    done = compute_return(found)
+    assert (amounts(done, "sched_1")["8k"], amounts(done).get("7a", 0)) == (1520, 0)  # 60 - 40 - 4.80 a share
 
 
 def test_two_equal_sales_that_are_two_sales():

@@ -1,0 +1,43 @@
+id: cs69_the_shares_with_a_loss_of_last_year_in_a_row_of_their_own
+scope: employer_stock_resident
+story: 'The same as cs68, but the broker lists the 20 shares with the loss of December and the other 80 apart.'
+facts:
+  tax_year: 2025
+  filing_status: single
+  people:
+  - name: Alma
+    born: '1990-03-03'
+    status: U.S. citizen
+    ssn: valid
+    blind: false
+  documents:
+  - form: W-2
+    for: Alma
+    from: Exemplar Employer
+    boxes: {'1': '100000.00', '2': '14000.00', '3': '99700.00', '4': '6181.40', '5': '99700.00', '6': '1445.65'}
+  - form: '3922'
+    for: Alma
+    from: Exemplar Robotics Inc.
+    boxes: {'1': 07/01/2024, '2': 12/31/2024, '3': '20.00', '4': '20.00', '5': '17.00', '6': '100', '7': '', '8': '17.00', corporation_name: Exemplar Robotics Inc.}
+  - form: 1099-B
+    for: Alma
+    from: Sample Brokerage LLC
+    boxes: {1a: 20 sh Exemplar Robotics Inc., 1b: 12/31/2024, 1c: 09/10/2025, 1d: '440.00', 1e: '580.00', '12': true, 2_short_term: true}
+  - form: 1099-B
+    for: Alma
+    from: Sample Brokerage LLC
+    boxes: {1a: 80 sh Exemplar Robotics Inc., 1b: 12/31/2024, 1c: 09/10/2025, 1d: '1760.00', 1e: '1360.00', '12': true, 2_short_term: true}
+  about_the_sales:
+  - {share_source: espp, share_split: 1, taxed_as_pay: 60, earlier_wash_sale: 240, last_year_loss_in_every_share: true, replacement_shares: {2025-09-20: 20}, replacement_in_ira: false}
+  - {share_source: espp, share_split: 1, taxed_as_pay: 240}
+  answers: {}
+expected:
+  form: '1040'
+  some_lines: {1a: 100000, 7a: 160, '9': 100160, 12e: 15750, '15': 84410, '16': 13488, '24': 13488, 25a: 14000, '34': 512}
+working:
+- 'The 20: paid 340, pay 20 x (20 - 17) = 60, loss of December 240: cost 640. Sold for 440: the 200 go into the 20 shares of September 20'
+- 'The 80: paid 1,360, pay 240: cost 1,600. Sold for 1,760: +160'
+- 'Tax from the table for 84,410: 5,578.50 + 22% x (84,425 - 48,475) = 13,487.50, rounded up 13,488'
+rules_used: [R04, R31, R34]
+must_not_be:
+- line 7a = -40 (the loss of December as if each of the 100 shares had a part of it)

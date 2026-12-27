@@ -23,11 +23,15 @@ facts:
   - {share_source: rsu, adjusted_cost: 2000, taxed_as_pay: 2000, share_split: 1, replacement_shares: {2024-12-15: 40, 2025-01-15: 25}, replacement_in_ira: false, taken_last_year: {2024-12-15: 30}}
   answers: {}
 expected:
-  form: '1040'
-  some_lines: {1a: 100000, 7a: -50, '9': 99950, 12e: 15750, '15': 84200, '16': 13444, '24': 13444, 25a: 14000, '34': 556}
+  stop: last_year_loss_in_some_new_shares_not_covered
+  variants:
+  - why: 'All 40 took one: the 25 of January 15 take 250 of the 400, and 150 counts'
+    about_the_sales: [{taken_last_year: {2024-12-15: 40}}]
+    some_lines: {7a: -150, '9': 99850, '15': 84100, '24': 13422, '34': 578}
+  - why: 'None did: they take the 400'
+    about_the_sales: [{taken_last_year: 0}]
+    some_lines: {7a: 0, '9': 100000, '15': 84250, '24': 13455, '34': 545}
 working:
-- 'Free are 10 shares of December 15 and 25 of January 15: 35 of the 40 are replaced, 5 x 10 = 50 counts'
-- 'Tax from the table for 84,200: 5,578.50 + 22% x (84,225 - 48,475) = 13,443.50, rounded up 13,444'
+- '10 of the 40 shares are free, but no text says which: 26 CFR 1.1091-1(e) passes over the share that took a loss, and the paper has only their day'
+- 'Tax from the table for 84,100: 5,578.50 + 22% x (84,125 - 48,475) = 13,421.50, rounded up 13,422. For 84,250: 5,578.50 + 22% x (84,275 - 48,475) = 13,454.50, rounded up 13,455'
 rules_used: [R31, R32]
-must_not_be:
-- line 7a = 0 (all new shares taken as free)

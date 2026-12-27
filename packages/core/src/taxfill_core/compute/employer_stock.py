@@ -720,6 +720,10 @@ class _Reader:
         earlier = self.earlier_loss(d, price * count, value * count)
         if earlier is None:
             return None
+        if earlier and not (each := self.need(d, "last_year_loss_in_every_share")):  # the limit to the gain is that of each share
+            if each is False:
+                self.lack("last_year_loss_in_some_shares", d)
+            return None
         # "the excess (if any) of the amount realized ... over the adjusted basis" (IRC 422(c)(2)(B))
         spread, gain = max(_ZERO, value - price), max(_ZERO, (proceeds - earlier) / count - price)
         self.options[d.id] = option = _Option(p, count, price, value, spread, min(spread, gain), earlier / count)

@@ -14,7 +14,7 @@ from taxfill_core.checkup import CheckupFacts, FilingHistory, TaxPayment, amendm
 from taxfill_core.compute_return import compute_return
 from taxfill_core.packet import _ON_SHARE_COST
 from test_compute_common import NUMBERS, amounts, facts, w2
-from test_compute_employer_stock import came, noted, sold
+from test_compute_employer_stock import came, noted, problems, sold
 from test_hand_cases_stock import filed, with_the_cost_on_the_paper
 
 NAME = "Example Corp"
@@ -138,13 +138,13 @@ def after_december(new, sold_later, taken, day="2024-12-20"):
             del said[f"{id_}.adjusted_cost"]
     found = facts(*papers, sales_adjustments=False, foreign_trust=False, sold_employer_stock=True, incentive_shares_kept=False, **NUMBERS)
     found.answers |= said
-    first = min(40, 40 - taken)       # the earliest shares that are free, then those of January 15
+    first = 0 if taken else 40        # the earliest shares, if they are free, then those of January 15
     second = min(40 - first, 20)
     gain = -10 * (40 - first - second) + (200 - 10 * first if sold_later else 0)
     return found, gain, 270 if sold_later and new == "espp_with_form" else 0
 
 
-@pytest.mark.parametrize("taken", [0, 15, 40])
+@pytest.mark.parametrize("taken", [0, 40])
 @pytest.mark.parametrize("sold_later", [False, True])
 @pytest.mark.parametrize("new", NEW)
 def test_new_shares_that_a_loss_of_last_year_went_into(new, sold_later, taken):
@@ -152,19 +152,58 @@ def test_new_shares_that_a_loss_of_last_year_went_into(new, sold_later, taken):
     done = compute_return(found)
     assert (amounts(done).get("7a", 0), amounts(done, "sched_1").get("8k", 0)) == (gain, pay)
     assert ("last_year_loss_not_added" in noted(done)) == bool(sold_later and taken)
+    assert noted(done).get("new_shares_taken_last_year") == (
+        {"document_id": "d1", "date": "2024-12-20", "shares": "40"} if taken else None)
+
+
+@pytest.mark.parametrize("new,sold_later", product(NEW, (False, True)))
+def test_there_is_no_figure_where_last_year_took_a_part_of_the_new_shares(new, sold_later):
+    [stop] = problems(after_december(new, sold_later, 15)[0])
+    assert (stop.code, stop.kind) == ("last_year_loss_in_some_new_shares_not_covered", "out_of_scope")
+    assert stop.params == {"document_id": "d1", "person": "d1", "date": "2024-12-20", "shares": "15", "came": "40"}
 
 
 def test_shares_of_the_day_of_the_sold_ones_that_took_a_loss_of_last_year():
-    """60 came on December 20 and 25 of them took a loss then. 40 go on January 10. They are the ones that count as used first, so the 20
-    that are kept are free and take 200 of the 400."""
+    """60 came on December 20 and 40 of them go on January 10. All 60 took a loss, or none did: then the 20 that are kept take 200 of the 400."""
     found = facts(("W-2", "taxpayer", w2("100000", "15000")[2]), ("1099-B", "taxpayer", sold(
         price="1600", came="12/20/2024", gone="01/10/2025", what=f"40 sh {NAME}")[2]), sales_adjustments=False, foreign_trust=False,
         sold_employer_stock=True, **NUMBERS)
     found.answers |= {"d1.share_source": "rsu", "d1.adjusted_cost": D(2000), "d1.taxed_as_pay": D(2000), "d1.replacement_in_ira": False,
                       "d1.split_in_the_year": False, "d1.replacement_shares": [{"day": "2024-12-20", "shares": "20"}]}
-    for taken, gain in ((25, -200), (50, -300), (60, -400)):
-        found.answers["d1.taken_last_year"] = [{"day": "2024-12-20", "shares": str(taken)}]
+    for taken, gain in ((0, -200), (60, -400)):
+        found.answers["d1.taken_last_year"] = [{"day": "2024-12-20", "shares": str(taken)}] if taken else []
         assert amounts(compute_return(found))["7a"] == gain
+    found.answers["d1.taken_last_year"] = [{"day": "2024-12-20", "shares": "25"}]
+    assert [p.code for p in problems(found)] == ["last_year_loss_in_some_new_shares_not_covered"]
+
+
+# ── shares that hold a loss of last year and are sold ────────────────────────
+@pytest.mark.parametrize("price,every,new,gain", [
+    # 100 shares cost 20 each, pay included, and 240 of a loss of last year. By hand, as if each had 2.40 of it, or 20 of them 12.
+    (22, None, None, -40), (22, True, 20, -32), (22, False, 20, None),
+    (23, True, 20, 60), (23, True, None, 60), (23, False, None, 60), (23, False, 20, None)])
+def test_a_loss_of_last_year_in_shares_that_are_sold(price, every, new, gain):
+    """Where all are sold and none come, the sum is the same whichever took the loss. A gain in all can still hide a loss of 20 of them."""
+    paper = form("3922", "12/31/2024", 100, 20, 17, "taxpayer")
+    paper[2]["1"] = "07/01/2024"
+    found = facts(("W-2", "taxpayer", w2("100000", "15000")[2] | {"3": "99700", "5": "99700"}), paper, ("1099-B", "taxpayer", sold(
+        price=str(100 * price), cost="1940", came="12/31/2024", gone="09/10/2025", what=f"100 sh {NAME}", b12=True, b5=False)[2]),
+        sales_adjustments=False, foreign_trust=False, sold_employer_stock=True, **NUMBERS)
+    found.answers |= {"d2.share_source": "espp", "d2.share_split": D(1), "d2.taxed_as_pay": D(300), "d2.earlier_wash_sale": D(240),
+                      "d2.replacement_shares": came(d0920=new) if new else [], "d2.replacement_in_ira": False, "d2.split_in_the_year": False}
+    if every is None:
+        assert amounts(compute_return(found))["7a"] == gain  # nothing is asked where no new shares came
+        return
+    [asked] = problems(found) if price > 22 or new else [None]
+    assert asked.params["question"] == "last_year_loss_in_every_share"
+    found.answers["d2.last_year_loss_in_every_share"] = every
+    if gain is None:
+        assert [(p.code, p.kind) for p in problems(found)] == [("last_year_loss_in_some_shares", "missing")]
+        return
+    done = compute_return(found)
+    assert amounts(done)["7a"] == gain
+    if price == 22:  # the days of the shares sold last year are on no paper here
+        assert noted(done)["wash_sale_keep"] == {"document_id": "d2", "amount": 8, "shares": "20", "days": 0}
 
 
 def part_two(found, sent, only):

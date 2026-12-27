@@ -112,7 +112,7 @@ class WashSales:
         self.settled: set[str] = set()      # the sales whose loss has gone where it goes
         self.late: list[FactDocument] = []  # and those of them that a loss of the same day came to afterwards
         self.moved: set[str] = set()        # those whose loss went to shares that were not sold on the same day
-        self.known: set[tuple[str, date]] = set()  # (sale asked, day): new shares of which it is known what last year took
+        self.last_year: set[tuple[str, date]] = set()  # (sale asked, day): new shares that all took a loss of the year before
         self.spans: list[tuple[FactDocument, date, date]] = []  # a split after the one day and up to the other upsets what was counted
 
     # ── the new shares ───────────────────────────────────────────────────────
@@ -228,42 +228,55 @@ class WashSales:
         return [x for x in left if x.shares > 0]
 
     # ── what the year before has taken ───────────────────────────────────────
-    def early(self, day: date) -> bool:
-        """Whether a sale of the year before can have reached new shares of this day."""
-        return day <= date(self.r.facts.year, 1, 30)
-
     def without_last_year(self, d: FactDocument, lots: list[Lot]) -> bool:
-        """New shares that a loss of last December went into take no other (1.1091-1(e)). Only the person knows them. Of one day those
-        that were sold first are the ones, and the kept ones come last: the other way round the tax could come out too low. False: not known."""
+        """New shares that a loss of last December went into take no other (1.1091-1(e)). Only the person knows them. Where only some of
+        a day took one, no text says which of them were sold since: no figure. False: not known."""
         head = self.asked_once(d, "taken_last_year")
         if (told := self.r.need(head, "taken_last_year")) is None:
             return False
         taken = {date.fromisoformat(x["day"]): Decimal(x["shares"]) for x in told}
-        sold, (first, last) = sorted(self.of_company(d), key=lambda x: self.r.days(x)[1]), around(self.r.days(d)[1])
-        near = [day for day in taken if first <= day <= last or not self.early(day)]  # each has to be a day on which shares came
-        for day in sorted({*near, *(x.day for x in lots if self.early(x.day))}):
-            if (head.id, day) in self.known:
+        first, last = around(self.r.days(d)[1])
+        near = [day for day in taken if first <= day <= last or not self.r.early(day)]  # each has to be a day on which shares came
+        for day in sorted({*near, *(x.day for x in lots if self.r.early(x.day))}):
+            if (head.id, day) in self.last_year:
                 continue
-            self.known.add((head.id, day))
-            here, left = [x for x in sold if self.r.days(x)[0] == day] if self.early(day) else [], taken.get(day, _ZERO)
-            if not left and (other := next((x for x in here if self.r.said(x, "earlier_wash_sale")), None)):
-                self.r.check.add("missing", "facts_contradict", document_id=other.id, person=head.id, questions=["taken_last_year"], boxes=["1e"])
-                return False
-            for x in here if left else ():
-                if (count := self.r.count(x)) is None:
+            sold = [x for x in self.of_company(d) if self.r.days(x)[0] == day] if self.r.early(day) else []
+            if not (count := taken.get(day, _ZERO)):
+                if other := next((x for x in sold if self.r.said(x, "earlier_wash_sale")), None):
+                    self.r.check.add("missing", "facts_contradict", document_id=other.id, person=head.id, questions=["taken_last_year"], boxes=["1e"])
                     return False
-                if (part := min(left, count)) > 0:
-                    self.used[x.id], left = part, left - part
-                    if not self.r.said(x, "earlier_wash_sale"):
-                        self.r.note("last_year_loss_not_added", document_id=x.id)
-            for x in lots:
-                if x.day == day and x.sold_on is None and self.early(day):
-                    self.used[x.key] = min(left, x.shares)
-                    left -= self.used[x.key]
-            if left > 0:  # more than came on that day
+                continue
+            here = {x.id: self.r.count(x) for x in sold} | {
+                x.key: x.shares for x in lots if x.day == day and x.sold_on is None and self.r.early(day)}
+            if None in here.values():
+                return False
+            if count > (came := sum(here.values(), _ZERO)):
                 self.r.against(head, ["taken_last_year", "replacement_shares"])
                 return False
+            if count < came:
+                self.r.check.refuse("last_year_loss_in_some_new_shares_not_covered", document_id=head.id, person=head.id, date=day.isoformat(),
+                                    shares=f"{count.normalize():f}", came=f"{came.normalize():f}")
+                return False
+            self.used |= here
+            self.last_year.add((head.id, day))
+            self.r.note("new_shares_taken_last_year", document_id=head.id, date=day.isoformat(), shares=f"{count.normalize():f}")
+            for x in sold:
+                if not self.r.said(x, "earlier_wash_sale"):
+                    self.r.note("last_year_loss_not_added", document_id=x.id)
         return True
+
+    def all_took(self, d: FactDocument) -> bool:
+        return (self.asked_once(d, "taken_last_year").id, self.r.days(d)[0]) in self.last_year
+
+    def spread(self, d: FactDocument) -> bool:
+        """A loss of last year in the cost of these shares counts as the same for each. Where it went into some alone, those can have a
+        loss and the others a gain, and new shares take only the loss (IRC 1091(d); 1.1091-1(c))."""
+        return not self.r.said(d, "earlier_wash_sale") or self.all_took(d) or bool(self.r.need(d, "last_year_loss_in_every_share"))
+
+    def gain(self, d: FactDocument) -> None:
+        """A sale with a gain in all can have such shares too. Without new shares nothing hangs on it."""
+        if not self.spread(d) and self.r.said(d, "last_year_loss_in_every_share") is False and self.free(self.lots(d) or []):
+            self.r.lack("last_year_loss_in_some_shares", d)
 
     # ── the losses ───────────────────────────────────────────────────────────
     def loss(self, d: FactDocument, s: Sale, part: _Part, replaced: bool) -> Decimal:
@@ -299,11 +312,13 @@ class WashSales:
             done.add(d.id)
             if d.id not in self.parts:
                 if s.cost - (money(d, "1d") or _ZERO) < CENT and self.r.limited(d) is None:
+                    self.gain(d)
                     continue
                 if (count := self.r.count(d)) is None:
                     continue
                 self.parts[d.id] = [_Part(count, self.r.days(d)[0])]
             if not (losing := self.at_loss(d, s)):
+                self.gain(d)
                 continue
             if (lots := self.lots(d)) is None:
                 continue
@@ -365,7 +380,7 @@ class WashSales:
         sold, left = self.r.days(d)[1], sum((p.shares for p in losing), _ZERO)
         free, need = self.free(lots), left
         chosen = _first(free, need)
-        if any(self.early(x.day) for x in chosen):
+        if any(self.r.early(x.day) for x in chosen):
             if not self.without_last_year(d, lots):
                 return
             free = self.free(lots)
@@ -374,6 +389,10 @@ class WashSales:
             # Two lots of one day would each replace the other. No text says where that ends. Shares that were replaced themselves are
             # passed over: the loss goes on into what came besides, and with nothing left there all these shares are gone and it counts.
             chosen = _first([x._replace(shares=min(x.shares, self.open(x, sold))) for x in free], need)
+        if chosen and not self.spread(d):
+            if self.r.said(d, "last_year_loss_in_every_share") is False:
+                self.r.lack("last_year_loss_in_some_shares", d)
+            return
         left -= sum((x.shares for x in chosen), _ZERO)
         self.spans += [(d, min(sold, x.counted), max(sold, x.counted)) for x in chosen if x.counted != sold]
         replaced = sum((x.shares for x in chosen), _ZERO)
@@ -384,8 +403,9 @@ class WashSales:
         self.settled.add(d.id)
         asked = [*self.r.refs(self.asked(d), "replacement_shares"), *self.r.refs(
             self.asked_once(d, "split_in_the_year"), "split_in_the_year", "split_day")]
-        if any(self.early(x.day) for x in lots):
+        if any(self.r.early(x.day) for x in lots):
             asked += self.r.refs(self.asked_once(d, "taken_last_year"), "taken_last_year")
+        asked += self.r.refs(d, "last_year_loss_in_every_share")
         by_id[d.id] = replace(by_id[d.id], replaced=replaced, elsewhere=left > 0 and any(self.used.get(x.key) for x in lots),
                               gone=left > 0 and len(self.around(d)) > sum(x.sold_on is not None for x in lots),
                               inputs=(*by_id[d.id].inputs, *(r for r in asked if r not in by_id[d.id].inputs)))
@@ -409,6 +429,8 @@ class WashSales:
                 elif self.r.gains and not self.give(d, lot, here, part.lost, lot.day - held, by_id, done):
                     return
         for days, (shares, amount) in kept.items():
+            if self.r.said(d, "earlier_wash_sale") or self.all_took(d):
+                days = 0  # the days of the shares that were sold last year count as well, and no paper here has them
             self.r.note("wash_sale_keep", document_id=d.id, amount=dollars(amount), shares=f"{shares.normalize():f}", days=days)
         totals = [x.id for x in self.r.of_company(d) if not self.r.days(x)]
         if totals and any(x.key.startswith("told") for x in lots):
@@ -417,7 +439,9 @@ class WashSales:
     def give(self, d: FactDocument, lot: Lot, shares: Decimal, extra: Decimal, start: date, by_id: dict[str, Sale], done: set[str]) -> bool:
         """The loss into the cost of shares that were sold on this return too."""
         other = lot.sold_on
-        if other.id not in by_id and other.id not in self.r.out.plain:
+        # Of a loss that already had one of last year in it, the days of the shares sold then are missing: the term can be the long one.
+        days_missing = (self.r.said(d, "earlier_wash_sale") or self.all_took(d)) and not _long(start, self.r.days(other)[1])
+        if days_missing or other.id not in by_id and other.id not in self.r.out.plain:
             self.r.refuse("wash_sale_chain_not_covered", d, other=other.id)
             return False
         if other.id not in by_id:
