@@ -255,3 +255,16 @@ def test_a_sent_return_where_last_year_had_taken_the_new_shares(new, sold_later)
     told = part_two(found, with_the_cost_on_the_paper(found), None)
     assert all(text.startswith(_ON_SHARE_COST) for text in told)
     assert any("losses of $200 on shares" in text for text in told)  # into the 20 shares of January 15
+
+
+def test_a_sent_return_calls_no_cost_pay_where_nobody_was_asked():
+    """40 shares of January 17, worth 3,200, hold 80 of a loss of last year. Box 14 has the pay of more shares, so nobody asks."""
+    for label, whole in (("RSU 12000.00", True), ("RSU 3280.00", False)):
+        found = facts(("W-2", "taxpayer", {**w2("100000", "15000")[2], "14a": label}), ("1099-B", "taxpayer", sold(
+            price="3000", came="01/17/2025", gone="02/03/2025", what=f"40 sh {NAME}")[2]), sales_adjustments=False, foreign_trust=False,
+            sold_employer_stock=True, **NUMBERS)
+        found.answers |= {"d1.share_source": "rsu", "d1.adjusted_cost": D(3280), "d1.replacement_shares": []}
+        [told] = part_two(found, with_the_cost_on_the_paper(found), None)
+        made_of = "" if whole else ", of which $3,280 was taxed as pay"
+        assert told == ("I sold shares that I received from my employer. The original return used the cost shown on Form 1099-B, $0. "
+                        f"My cost is $3,280{made_of}. The attached statement explains it sale by sale.")

@@ -140,7 +140,7 @@ def test_a_sale_on_two_rows_is_one_entry_that_says_why():
         sales_adjustments=False, sold_employer_stock=True)
     for id_, cost in (("d1", 1000), ("d2", 2100)):
         given.answers |= {f"{id_}.share_source": "rsu", f"{id_}.adjusted_cost": D(cost), f"{id_}.taxed_as_pay": D(cost), f"{id_}.replacement_shares": []}
-    given.answers["d1.split_in_the_year"] = False
+    given.answers |= {"d1.split_in_the_year": False, "d2.wash_sale_in_cost": D(0)}
     made = packet(given)
     second, first = [text for text in cost_page(made).text if re.match(r"\d+\. ", text)]  # in the order of the rows
     assert first.startswith("2. 20 sh") and "Loss not allowed because of a wash sale: $200.00" in first
@@ -151,6 +151,19 @@ def test_a_sale_on_two_rows_is_one_entry_that_says_why():
     cells = made.sheet("f8949").cells
     assert [cells[f"short_term.1.row01.{c}"].value for c in "abcdeh"] == ["30 sh Example Corp", "06/02/2025", "11/10/2025", 1500, 1260, 240]
     assert [cells[f"long_term.1.row02.{c}"].value for c in "adefgh"] == ["20 sh Example Corp", 1000, 1040, "BT", 0, -40]
+
+
+def test_what_nobody_was_asked_about_is_not_called_pay():
+    """Box 14 covers the cost of shares of January and has more. Part of that cost can be the loss of a sale of the year before."""
+    for label, together in (("RSU 12000.00", True), ("RSU 3280.00", False)):
+        given = common.facts(("W-2", "taxpayer", {**common.w2("100000", "15000")[2], "14a": label}), ("1099-B", "taxpayer", {
+            "1a": "40 sh Example Corp", "1b": "01/17/2025", "1c": "02/03/2025", "1d": "3000", "1e": "0", "5": True, "2_short_term": True}),
+            sales_adjustments=False, sold_employer_stock=True)
+        given.answers |= {"d1.share_source": "rsu", "d1.adjusted_cost": D(3280), "d1.replacement_shares": []}
+        text = "\n".join(cost_page(packet(given)).text)
+        assert ("Amount paid, amount taxed as pay, and any loss of a sale in an earlier year (section 1091(d)), together: $3,280.00" in text) == together
+        assert ("and the loss of an earlier wash sale where there was one" in text) == together
+        assert ("Taxed as pay (Form W-2 for 2025): $3,280.00" in text) != together and "My cost: $3,280.00" in text
 
 
 def of_both():

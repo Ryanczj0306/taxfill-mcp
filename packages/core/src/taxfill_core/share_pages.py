@@ -81,12 +81,20 @@ def _date(d: FactDocument, name: str) -> str:
     return _day(date.fromisoformat(day))
 
 
+_ON_THIS_RETURN = "Taxed as pay (Schedule 1 (Form 1040), line 8k, of this return): {}"
+
+
 def _parts(sale: Sale, year: int) -> list[str]:
     """What the cost is made of. The lines add up to it, to the cent."""
     d, shown, added = sale.document, sale.shown, sale.cost - sale.paid - sale.pay
     out = []
     if sale.plan == OWN:
         out.append(f"Amount paid: {_dollars(sale.paid)}")
+    elif sale.unasked:  # what counts as pay can hold the loss of an earlier year, and this page is signed for
+        out.append(f"Amount paid, amount taxed as pay, and any loss of a sale in an earlier year (section 1091(d)), together: "
+                   f"{_dollars(sale.paid + sale.pay - sale.off_w2)}")
+        if sale.off_w2:
+            out.append(_ON_THIS_RETURN.format(_dollars(sale.off_w2)))
     # Shares that vest cost nothing or next to nothing: a cost that the broker shows is no price that was paid.
     elif sale.plan == RSU and shown:
         out.append(f"Amount paid and amount taxed as pay, together: {_dollars(sale.paid + sale.pay)}")
@@ -97,7 +105,7 @@ def _parts(sale: Sale, year: int) -> list[str]:
         if sale.pay > sale.off_w2 or not sale.pay:
             out.append(f"Taxed as pay{f' ({when})' if sale.pay else ''}: {_dollars(sale.pay - sale.off_w2)}")
         if sale.off_w2:
-            out.append(f"Taxed as pay (Schedule 1 (Form 1040), line 8k, of this return): {_dollars(sale.off_w2)}")
+            out.append(_ON_THIS_RETURN.format(_dollars(sale.off_w2)))
     if added:
         out.append(f"Loss of an earlier wash sale, added to the cost: {_dollars(added)}")
     return [*out, f"My cost: {_dollars(sale.cost)}", f"Cost shown on Form 1099-B: {_dollars(shown)}"]
@@ -173,8 +181,9 @@ def explanation(found: list[Row], facts: ReturnFacts, joint: bool) -> tuple[list
     """The paragraphs of the page, and the boxes and answers they rest on. On a joint return each sale is under the name of the
     person whose shares they are."""
     own = ", except those marked as bought with my own money" if any(row.sale.plan == OWN for row in found) else ""
+    earlier = ", and the loss of an earlier wash sale where there was one" if any(row.sale.unasked for row in found) else ""
     out: list[str | tuple[str, str, Blank]] = [
-        f"I received the shares below under plans of an employer{own}. My cost is the amount I paid plus the amount that was taxed as pay. "
+        f"I received the shares below under plans of an employer{own}. My cost is the amount I paid plus the amount that was taxed as pay{earlier}. "
         "Form 1099-B can show less, because a broker may not add the pay to the cost of shares granted or acquired after 2013 (26 CFR "
         "1.6045-1(d)(6)(ii)(A)). Amounts here have cents; those on the forms are whole dollars."]
     inputs: list[Ref] = []

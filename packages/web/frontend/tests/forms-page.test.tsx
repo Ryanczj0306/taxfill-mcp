@@ -531,6 +531,11 @@ test("why the return of somebody with shares from an employer changes, in the wo
     .toBe(translate("zh", "aid.why.share_cost", { before: "$0", after: "$12,000", amount: "$12,000" }));
   expect(readingOf(f, "I sold shares that I received from my employer. The original return used the cost shown on Form 1099-B, $0. My cost is $2,200, of which $1,800 was taxed as pay and $400 is the loss of another sale (wash sale, section 1091). The attached statement explains it sale by sale."))
     .toBe(translate("zh", "aid.why.share_cost_moved", { before: "$0", after: "$2,200", amount: "$1,800", moved: "$400" }));
+  // Nobody was asked whether a loss of an earlier year is in what counts as pay.
+  expect(readingOf(f, "I sold shares that I received from my employer. The original return used the cost shown on Form 1099-B, $0. My cost is $3,280. The attached statement explains it sale by sale."))
+    .toBe(translate("zh", "aid.why.share_cost_whole", { before: "$0", after: "$3,280" }));
+  expect(readingOf(f, "Amount paid, amount taxed as pay, and any loss of a sale in an earlier year (section 1091(d)), together: $3,280.00"))
+    .toBe(translate("zh", "aid.shares.together_earlier", { amount: "$3,280.00" }));
   expect(readingOf(f, "Wash sales (section 1091): losses of $400 on shares are not allowed now, because I got other shares of the same company within 30 days before or after the sales. They are in the cost of those other shares. The original return has $0."))
     .toBe(translate("zh", "aid.why.wash_sale", { before: "$0", amount: "$400" }));
   expect(readingOf(f, "Wash sales (section 1091): no loss on my shares is disallowed. The original return has $400."))

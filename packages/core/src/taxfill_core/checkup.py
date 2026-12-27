@@ -3625,7 +3625,7 @@ _WHY = {
     "state_tax_on_exempt_wages": "Of the state income tax of {state_tax}, I deduct the {expected} on wages that are taxed. The rest "
                                  "is on wages that are exempt by a treaty.",
     "share_cost_as_printed": "I sold shares that I received from my employer. The original return used the cost shown on Form 1099-B, "
-                             "{printed}. My cost is {cost}, of which {pay} was taxed as pay{moved}. The attached statement explains it sale by sale.",
+                             "{printed}. My cost is {cost}{made_of}. The attached statement explains it sale by sale.",
     "wash_sale_not_on_return": "Wash sales (section 1091): {wash}. The original return has {printed}.",
     "share_pay_not_on_return": "Pay of {amount} from shares of an employer purchase or option plan is not on a Form W-2 and was left "
                                "off the original return.",
@@ -3636,6 +3636,7 @@ _WHY = {
     "child_credit_lower": "The child tax credit for {year} is {child_amount} for each child. The original return used {used}.",
     "child_credit_higher": "The child tax credit for {year} is {child_amount} for each child. The original return used {used}.",
 }
+_MADE_OF = ", of which {} was taxed as pay"
 _MOVED = " and {} is the loss of another sale (wash sale, section 1091)"
 _WASH = ("losses of {} on shares are not allowed now, because I got other shares of the same company within 30 days before or after the sales. "
          "They are in the cost of those other shares")
@@ -3662,7 +3663,10 @@ def _why(d: LineDiff, causes: Mapping[str, dict[str, Any]], computed: ComputedRe
     def of_shares(code: str, params: dict[str, Any]) -> dict[str, str]:
         if code == "wash_sale_not_on_return":
             return {"wash": _WASH.format(_dollars(params["amount"])) if params["amount"] else "no loss on my shares is disallowed"}
-        return {"moved": _MOVED.format(_dollars(params["added"])) if params.get("added") else ""}
+        if code != "share_cost_as_printed" or any(n.params.get("unasked") and n.params["document_id"] in params["documents"]
+                                                  for n in computed.notes if n.code == "share_cost"):
+            return {"made_of": ""}  # a loss of an earlier year can be in what counts as pay here, and nobody was asked
+        return {"made_of": _MADE_OF.format(_dollars(params["pay"])) + (_MOVED.format(_dollars(params["added"])) if params.get("added") else "")}
 
     named = {code: params for code, params in causes.items() if code in _WHY and params.get("used", 0) is not None}
     out = [_WHY[code].format(kinds=" and ".join(_KINDS[k] for k in params.get("kinds", ())), year=computed.year, **{

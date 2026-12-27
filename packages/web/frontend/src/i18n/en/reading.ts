@@ -113,6 +113,8 @@ export const reading = {
     "I sold shares that I received from my employer. The original return used the cost shown on Form 1099-B, {before}. My cost is {after}, of which {amount} was taxed as pay. The attached statement explains it sale by sale.",
   "aid.why.share_cost_moved":
     "I sold shares that I received from my employer. The original return used the cost shown on Form 1099-B, {before}. My cost is {after}, of which {amount} was taxed as pay and {moved} is the loss of another sale (wash sale, section 1091). The attached statement explains it sale by sale.",
+  "aid.why.share_cost_whole":
+    "I sold shares that I received from my employer. The original return used the cost shown on Form 1099-B, {before}. My cost is {after}. The attached statement explains it sale by sale.",
   "aid.why.wash_sale":
     "Wash sales (section 1091): losses of {amount} on shares are not allowed now, because I got other shares of the same company within 30 days before or after the sales. They are in the cost of those other shares. The original return has {before}.",
   "aid.why.wash_sale_none": "Wash sales (section 1091): no loss on my shares is disallowed. The original return has {before}.",
@@ -120,6 +122,8 @@ export const reading = {
     "Pay of {amount} from shares of an employer purchase or option plan is not on a Form W-2 and was left off the original return.",
   "aid.shares.about":
     "I received the shares below under plans of an employer. My cost is the amount I paid plus the amount that was taxed as pay. Form 1099-B can show less, because a broker may not add the pay to the cost of shares granted or acquired after 2013 (26 CFR 1.6045-1(d)(6)(ii)(A)). Amounts here have cents; those on the forms are whole dollars.",
+  "aid.shares.about_earlier":
+    "I received the shares below under plans of an employer. My cost is the amount I paid plus the amount that was taxed as pay, and the loss of an earlier wash sale where there was one. Form 1099-B can show less, because a broker may not add the pay to the cost of shares granted or acquired after 2013 (26 CFR 1.6045-1(d)(6)(ii)(A)). Amounts here have cents; those on the forms are whole dollars.",
   "aid.shares.of": "Shares of: {value}",
   "aid.shares.sale": "{name} (sold by {payer})",
   "aid.shares.row_copy": "Form 8949 (copy {copy}), Part {part}, box {box}, row {line}",
@@ -130,6 +134,7 @@ export const reading = {
   "aid.shares.plan": "Plan: {value}",
   "aid.shares.paid": "Amount paid: {amount}",
   "aid.shares.together": "Amount paid and amount taxed as pay, together: {amount}",
+  "aid.shares.together_earlier": "Amount paid, amount taxed as pay, and any loss of a sale in an earlier year (section 1091(d)), together: {amount}",
   "aid.shares.taxed_w2": "Taxed as pay (Form W-2 for {year}): {amount}",
   "aid.shares.taxed_then": "Taxed as pay (Form W-2 of the year when the shares came): {amount}",
   "aid.shares.taxed_here": "Taxed as pay (Schedule 1 (Form 1040), line 8k, of this return): {amount}",
