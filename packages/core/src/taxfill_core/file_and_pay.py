@@ -2379,7 +2379,7 @@ def _other_state_form(
         return None, (
             f"No mailing address is given for {code} {other.label} ({y}): its own instructions were not read, and a "
             f"state's returns do not always share an address. Read it there{where}.{shown}"), []
-    citation = Citation(source=f"{paper[0]} (read 2026-12-23)", url=paper[1])
+    citation = Citation(source=f"{paper[0]} (read {paper[2] if len(paper) > 2 else '2026-12-23'})", url=paper[1])
     if other.address:
         return other.address, (
             f"Address: {code} {other.label} has its own, as {paper[0]} prints it; it is not the address of "

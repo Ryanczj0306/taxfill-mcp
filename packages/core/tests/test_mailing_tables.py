@@ -293,6 +293,32 @@ def test_a_return_whose_paper_was_not_read_gets_a_warning_and_no_address():
     assert r.mailing_address is None and "Form IT-203" in " ".join(r.notes)
 
 
+@pytest.mark.parametrize("code,name,year,paid,unpaid", [
+    ("id", "43", 2023, "PO Box 83784, Boise ID 83707-3784", "PO Box 56, Boise ID 83756-0056"),
+    *[("in", form, y, "P.O. Box 7224, Indianapolis, IN 46207-7224", "P.O. Box 40, Indianapolis, IN 46206-0040")
+      for form in ("IT-40PNR", "IT-40RNR") for y in (2023, 2024)],
+    *[("la", "IT-540B", y, "P.O. Box 3550, Baton Rouge, LA 70821-3550", "P.O. Box 3440, Baton Rouge, LA 70821-3440")
+      for y in (2023, 2024)],
+    *[("md", form, 2024, "PO Box 8888, Annapolis, MD 21401-8888", "110 Carroll Street, Annapolis, MD 21411-0001")
+      for form in ("505", "515")],
+    *[("ri", "RI-1040NR", y, "Providence, RI 02908-5807", "Providence, RI 02908-5806") for y in (2023, 2024)],
+])
+def test_nonresident_returns_of_earlier_years(code, name, year, paid, unpaid):
+    """Typed from each form's own paper of that year, which the checklist cites."""
+    for bottom_line, address in ((-500, paid), (0, unpaid)):
+        r = _one(name, year, bottom_line, jurisdiction=f"states/{code}")
+        assert address in r.mailing_address
+        assert any(c.source.endswith("(read 2026-12-27)") and str(year) in c.source for c in r.citations)
+
+
+def test_kentucky_740_np_r_of_2023_and_the_740_ez_that_is_gone():
+    r = _one("740-NP-R", 2023, 300, jurisdiction="states/ky")
+    assert r.mailing_address == "Kentucky Department of Revenue, Frankfort, KY 40620-0012"
+    for year in (2023, 2024, 2025):
+        r = _one("740-EZ", year, 300, jurisdiction="states/ky")
+        assert r.mailing_address is None and "last issued for 2017" in " ".join(r.notes)
+
+
 def test_every_states_own_name_for_the_resident_return_is_known():
     """The knowledge packs' own text, and every state form pack's key, must not fall to 'unknown' (schedules aside)."""
     for path in sorted((REPO / "knowledge/states").glob("*/20*.yaml")):

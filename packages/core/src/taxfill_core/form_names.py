@@ -101,7 +101,7 @@ def federal_form(name: str) -> str | None:
 # ── State returns ─────────────────────────────────────────────────────────────
 # A state's knowledge pack holds one mailing address, that of its resident return. This table says which names stand
 # for that return, which other returns the state has, and what their own papers print. Every address on a cited page was
-# read on 2026-12-23. Where the papers print another address than the resident return's, that address is here; where no
+# read on the day its entry has. Where the papers print another address than the resident return's, that address is here; where no
 # paper could be read for a year, `read` has no entry and the checklist says so.
 
 
@@ -110,7 +110,8 @@ class OtherReturn(NamedTuple):
 
     label: str
     keys: frozenset[str]
-    read: dict[int, tuple[str, str]] = {}  # tax year -> (the paper and page that print its address, link)
+    # tax year -> (the paper and page that print its address, link, and the day it was read when not 2026-12-23)
+    read: dict[int, tuple[str, str] | tuple[str, str, str]] = {}
     address: str | None = None             # its own address; None: the papers read print the resident return's
     refund_only: bool = False              # it only asks for a refund, and prints no due date
     last: int | None = None                # the last tax year it was issued for
@@ -128,6 +129,10 @@ def _by_year(paper: str, links: dict[int, str]) -> dict[int, tuple[str, str]]:
     return {year: (paper.format(year=year), link) for year, link in links.items()}
 
 
+_LATER = "2026-12-27"
+_IN = "https://forms.in.gov/Download.aspx?id="
+_MD_2024 = "https://www.marylandcomptroller.gov/content/dam/mdcomp/tax/forms/2024/"
+_RI = "https://tax.ri.gov/sites/g/files/xkgbur541/files/"
 _AZ = "https://azdor.gov/sites/default/files/document/FORMS_INDIVIDUAL_"
 _AZ_2023 = "https://azdor.gov/sites/default/files/2023-12/FORMS_INDIVIDUAL_2023_"
 _VA = "https://www.tax.virginia.gov/sites/default/files/vatax-pdf/"
@@ -218,6 +223,8 @@ STATE_RETURNS: dict[str, StateReturns] = {
     "IA": StateReturns("Iowa", "Form IA 1040", _set("1040"), one_form=True),
     "ID": StateReturns("Idaho", "Form 40", _set("40"), others=(
         OtherReturn("Form 43", _set("43"), {
+            2023: ("2023 Idaho individual income tax instructions, pp. 3 and 4",
+                   "https://tax.idaho.gov/wp-content/uploads/forms/EIN00046/EIN00046_11-06-2023.pdf", _LATER),
             2024: ("2024 Idaho individual income tax instructions, p. 5",
                    "https://tax.idaho.gov/wp-content/uploads/forms/EIN00046/EIN00046_10-23-2024.pdf"),
             2025: ("2025 Idaho individual income tax instructions, p. 5",
@@ -226,8 +233,12 @@ STATE_RETURNS: dict[str, StateReturns] = {
     "IL": StateReturns("Illinois", "Form IL-1040", _set("1040"), one_form=True),
     "IN": StateReturns("Indiana", "Form IT-40", _set("it40"), others=(
         OtherReturn("Form IT-40PNR", _set("it40pnr"), {
+            2023: ("2023 Form IT-40PNR booklet, p. 13", _IN + "15796", _LATER),
+            2024: ("2024 Form IT-40PNR booklet, p. 13", _IN + "16380", _LATER),
             2025: ("2025 Form IT-40PNR booklet, p. 13", "https://forms.in.gov/Download.aspx?id=16921")}),
         OtherReturn("Form IT-40RNR", _set("it40rnr"), {
+            2023: ("2023 Form IT-40RNR, p. 2", _IN + "15800", _LATER),
+            2024: ("2024 Form IT-40RNR, p. 2", _IN + "16348", _LATER),
             2025: ("2025 Form IT-40RNR, p. 2", "https://forms.in.gov/Download.aspx?id=16925")}),
     )),
     "KS": StateReturns("Kansas", "Form K-40", _set("k40"), one_form=True),
@@ -236,13 +247,20 @@ STATE_RETURNS: dict[str, StateReturns] = {
             2023: "https://revenue.ky.gov/Forms/Form%20740-NP%202023.pdf",
             2024: "https://revenue.ky.gov/Forms/740-NP%20(2024).pdf",
             2025: "https://revenue.ky.gov/Forms/25_42A740-NP.pdf"})),
-        OtherReturn("Form 740-NP-R", _set("740npr"), _by_year("{year} Form 740-NP-R, p. 1", {
-            y: f"https://revenue.ky.gov/Forms/740-NP-R%20({y}).pdf" for y in (2024, 2025)}),
+        OtherReturn("Form 740-NP-R", _set("740npr"), {
+            2023: ("2023 Form 740-NP-R, p. 1", "https://revenue.ky.gov/Forms/Form%20740-NPR%202023.pdf", _LATER),
+            **_by_year("{year} Form 740-NP-R, p. 1", {
+                y: f"https://revenue.ky.gov/Forms/740-NP-R%20({y}).pdf" for y in (2024, 2025)})},
             address="Kentucky Department of Revenue, Frankfort, KY 40620-0012", refund_only=True),
-        OtherReturn("Form 740-EZ", _set("740ez")),
+        # "2018 Kentucky Income Tax Changes" (Department of Revenue, November 13, 2018): forms changes: "Eliminated Form 740-EZ".
+        OtherReturn("Form 740-EZ", _set("740ez"), last=2017),
     )),
     "LA": StateReturns("Louisiana", "Form IT-540", _set("it540"), others=(
         OtherReturn("Form IT-540B", _set("it540b"), {
+            2023: ("2023 Form IT-540B instructions, p. 3",
+                   "https://dam.ldr.la.gov/taxforms/IT540Bi(2023).pdf", _LATER),
+            2024: ("2024 Form IT-540B instructions, p. 3",
+                   "https://dam.ldr.la.gov/taxforms/IT540Bi-2024-D10.pdf", _LATER),
             2025: ("2025 Form IT-540B instructions, p. 3",
                    "https://dam.ldr.la.gov/taxforms/IT540Bi-2025-Revised-7-26.pdf")}),
     )),
@@ -253,12 +271,14 @@ STATE_RETURNS: dict[str, StateReturns] = {
     "MD": StateReturns("Maryland", "Form 502", _set("502"), others=(
         OtherReturn("Form 505", _set("505"), {
             2023: ("2023 Form 505, p. 4", "https://www.marylandtaxes.gov/forms/23_forms/505.pdf"),
+            2024: ("2024 Form 505, p. 4", _MD_2024 + "505.pdf", _LATER),
             2025: ("2025 Maryland nonresident tax booklet, p. 15",
                    "https://www.marylandcomptroller.gov/content/dam/mdcomp/tax/instructions/2025/"
                    "nonresident-booklet.pdf")}),
         OtherReturn("Form 515", _set("515"), {
             2023: ("2023 Form 515 and instructions, PDF page 13",
                    "https://www.marylandtaxes.gov/forms/23_forms/515.pdf"),
+            2024: ("2024 Form 515 and instructions, PDF page 13", _MD_2024 + "515.pdf", _LATER),
             2025: ("2025 Form 515 and instructions, PDF page 14",
                    "https://www.marylandcomptroller.gov/content/dam/mdcomp/tax/forms/2025/515.pdf")}),
     )),
@@ -316,6 +336,9 @@ STATE_RETURNS: dict[str, StateReturns] = {
     "PA": StateReturns("Pennsylvania", "Form PA-40", _set("40"), one_form=True),
     "RI": StateReturns("Rhode Island", "Form RI-1040", _set("1040"), others=(
         OtherReturn("Form RI-1040NR", _set("1040nr"), {
+            2023: ("2023 Form RI-1040NR instructions, p. I-2", _RI + "2023-12/2023%20NR%20Instructions.pdf", _LATER),
+            2024: ("2024 Form RI-1040NR instructions, p. I-2",
+                   _RI + "2024-12/2024%20NR%20Instructions%20-%20Updated%2012092024.pdf", _LATER),
             2025: ("2025 Form RI-1040NR instructions, p. I-2",
                    "https://tax.ri.gov/sites/g/files/xkgbur541/files/2025-12/"
                    "2025%201040NR%20Instructions%20122025.pdf")}),
