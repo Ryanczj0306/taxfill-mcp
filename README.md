@@ -6,7 +6,7 @@ English · [简体中文](README.zh-CN.md)
 
 ![Status: pre-release](https://img.shields.io/badge/status-pre--release-orange)
 ![CI](https://github.com/Ryanczj0306/taxfill-mcp/actions/workflows/ci.yml/badge.svg)
-![Tests: 26,372 passing](https://img.shields.io/badge/tests-26%2C372%20passing-brightgreen)
+![Tests: 26,400 passing](https://img.shields.io/badge/tests-26%2C400%20passing-brightgreen)
 ![License: MIT](https://img.shields.io/badge/license-MIT-green)
 
 > [!WARNING]
