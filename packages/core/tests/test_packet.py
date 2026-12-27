@@ -507,7 +507,7 @@ def shares_from_the_employer():
         common.w2("110000", "15000"), common.sale(6000, long=False), common.sale(300, long=False, **{"1g": "100"}),
         common.sale(-400, long=False, **{"1a": "10 sh Other Inc", "1g": "100"}), common.sale(3000, long=False, reported=False),
         sales_adjustments=False, sold_employer_stock=True)
-    for id_, cost, pay in (("d1", 25000, 5000), ("d2", 24000, 4000), ("d4", 23000, 3000)):
+    for id_, cost, pay in (("d1", 25000, 25000), ("d2", 24000, 24000), ("d4", 23000, 23000)):
         given.answers |= {f"{id_}.share_source": "rsu", f"{id_}.adjusted_cost": D(cost), f"{id_}.taxed_as_pay": D(pay)}
     given.answers |= {"d2.replacement_shares": [{"day": "2025-05-20", "shares": "1"}], "d2.replacement_in_ira": False,
                       "d1.split_in_the_year": False, "d3.share_source": "own_money"}
@@ -521,7 +521,7 @@ def lots_and_a_smaller_wash_sale():
         common.w2("110000", "15000"), common.sale(-400, long=False, **{"1g": "400"}),
         common.sale(3000, long=False, reported=False, **{"1b": "VARIOUS", "1c": "VARIOUS"}),
         sales_adjustments=False, sold_employer_stock=True)
-    given.answers |= {f"{id_}.{name}": said for id_, cost, pay in (("d1", 20100, 100), ("d2", 23000, 23000)) for name, said in {
+    given.answers |= {f"{id_}.{name}": said for id_, cost, pay in (("d1", 20100, 20100), ("d2", 23000, 23000)) for name, said in {
         "share_source": "rsu", "adjusted_cost": D(cost), "taxed_as_pay": D(pay)}.items()}
     given.answers |= {"d1.replacement_shares": [{"day": "2025-05-20", "shares": "1"}], "d1.replacement_in_ira": False,
                       "d1.split_in_the_year": False, "d2.loss_in_a_lot": False}
@@ -1619,8 +1619,7 @@ def test_the_codes_for_shares_from_the_employer():
         "1e", "1g", "d2.adjusted_cost", "d2.taxed_as_pay", "d2.replacement_shares", "d1.split_in_the_year"} == {"1e", "d1.split_in_the_year"} | rests(
         first[row(2, "f")])
     assert rests(first[row(3, "g")]) == {"1g"} == rests(first[row(3, "f")])
-    assert rests(second[row(1, "e")]) == rests(second[row(1, "g")]) == {
-        "1e", "d4.adjusted_cost", "d4.taxed_as_pay"}
+    assert rests(second[row(1, "e")]) == {"d4.adjusted_cost", "d4.taxed_as_pay"} == rests(second[row(1, "g")]) - {"1e"}
 
 
 def test_overtime_beside_form_1040nr():

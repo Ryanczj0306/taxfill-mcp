@@ -1,0 +1,46 @@
+id: cs70_a_loss_of_last_year_in_the_adjusted_cost_is_no_pay
+scope: employer_stock_resident
+story: '30 RSU shares vested on December 16, 2024 at 55, and the Form W-2 of 2024 has the 1,650. They took over a loss of 240 from a sale of December. The broker prints an adjusted cost of 1,890. Alma sells them on July 1 for 1,740.'
+facts:
+  tax_year: 2025
+  filing_status: single
+  people:
+  - name: Alma
+    born: '1990-03-03'
+    status: U.S. citizen
+    ssn: valid
+    blind: false
+  documents:
+  - form: W-2
+    for: Alma
+    from: Exemplar Employer
+    boxes: {'1': '100000.00', '2': '14000.00', '3': '100000.00', '4': '6200.00', '5': '100000.00', '6': '1450.00'}
+  - form: 1099-B
+    for: Alma
+    from: Sample Brokerage LLC
+    boxes: {1a: 30 sh Exemplar Robotics Inc., 1b: 12/16/2024, 1c: 07/01/2025, 1d: '1740.00', 1e: '0.00', '5': true, 2_short_term: true}
+  about_the_sales:
+  - {share_source: rsu, adjusted_cost: 1890, taxed_as_pay: 1650, earlier_wash_sale: 240, replacement_shares: 0}
+  answers: {}
+expected:
+  form: '1040'
+  some_lines: {1a: 100000, 7a: -150, '9': 99850, 12e: 15750, '15': 84100, '16': 13422, '24': 13422, 25a: 14000, '34': 578}
+  variants:
+  - why: 'the broker prints the loss of December alone in box 1e'
+    boxes: [{1e: '240.00'}]
+    some_lines: {7a: -150, '24': 13422}
+  - why: 'the broker prints the whole adjusted cost in box 1e'
+    boxes: [{1e: '1890.00'}]
+    some_lines: {7a: -150, '24': 13422}
+  - why: 'no loss of last year: then 240 of pay is on no Form W-2'
+    about_the_sales: [{earlier_wash_sale: 0}]
+    stop: share_pay_not_on_w2
+  - why: 'more than the 240 that the Form W-2 leaves open'
+    about_the_sales: [{earlier_wash_sale: 300}]
+    stop: facts_contradict
+working:
+- '1,740 - (1,650 + 240) = -150. The 240 is a loss of a wash sale and no pay: the Form W-2 is right'
+- 'Tax from the table for 84,100: 5,578.50 + 22% x (84,125 - 48,475) = 13,421.50, rounded up 13,422'
+rules_used: [R02, R34, R41]
+must_not_be:
+- line 7a = 90 (the loss of December left out)

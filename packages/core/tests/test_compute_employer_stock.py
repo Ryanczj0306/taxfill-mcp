@@ -961,6 +961,21 @@ def test_a_loss_of_last_year_in_the_cost_and_none_in_the_shares_cannot_both_be()
     assert amounts(compute_return(found))["7a"] == -550
 
 
+def test_the_loss_of_last_year_in_a_cost_is_no_missing_pay():
+    """The shares of January 10 are on the Form W-2 with 1,650, and 240 more in their cost. Box 5 has room for the pay alone."""
+    lot = sold(what="30 sh Example Corp", price="1740", came="01/10/2025", gone="07/01/2025")
+    wages = w2("100000", "15000")
+    wages[2]["5"] = "1650"
+    found = given(lot, wages=wages, share_source="rsu", adjusted_cost=1890, taxed_as_pay=1650, replacement_shares=[])
+    assert codes(found) == {"earlier_wash_sale"}
+    found.answers["d1.earlier_wash_sale"] = D(240)
+    done = compute_return(found)
+    assert amounts(done)["7a"] == -150
+    assert {k: noted(done)["share_cost"][k] for k in ("cost", "paid", "pay", "added")} == {"cost": 1890, "paid": 0, "pay": 1650, "added": 240}
+    lot[2]["1b"] = "01/31/2025"  # out of reach of a sale of last year
+    assert "share_pay_not_on_w2" in codes(given(lot, share_source="rsu", adjusted_cost=1890, taxed_as_pay=1650, replacement_shares=[]))
+
+
 def test_two_equal_sales_that_are_two_sales():
     """Two grants of one size vest and are sold together."""
     lot = sold(what="30 sh Example Corp", price="1200", came="01/10/2025", gone="06/10/2025")

@@ -431,13 +431,17 @@ class _Reader:
         else:
             self.note("broker_loss_not_in_cost", document_id=d.id, other=others[0].id, amount=_dollars(left))
 
+    def early(self, came: date | None) -> bool:
+        """Whether a sale of the year before can have reached shares of this day. A total of many lots has none, and can have such shares."""
+        return came is None or came <= date(self.facts.year, 1, 30)
+
     def earlier_loss(self, d: FactDocument, paid: Decimal, worth: Decimal) -> Decimal | None:
         """What box 1e has above the price on Form 3921 or 3922 can be the loss of a sale of last year, which belongs in the cost (IRC
         1091(d)). ``worth``: these shares on the day they came, which some brokers print instead of the price. A loss in box 1g of this
         year can be in it too, or have gone to other shares, so it does not settle the question."""
         came, shown = _day(d, "1b"), printed(d)
         over, near = shown - paid, [x for x in self.passed_on(d) if _day(x, "1c") <= _day(d, "1c")]
-        if came is None or came > date(self.facts.year, 1, 30) or over <= _SURE:
+        if came is None or not self.early(came) or over <= _SURE:
             return _ZERO
         if not near and abs(shown - worth) <= Decimal("0.05"):  # to the cent: price and loss together can come near the value
             return _ZERO
@@ -456,7 +460,7 @@ class _Reader:
         counts the days of shares that were sold at a loss before (26 CFR 1.6045-1(d)(7)(ii)), here in a sale of last year."""
         d, days = s.document, _days(s.document)
         if s.many or s.rows or s.start or days is None or not d.boxes.get("2_long_term") or days[1] > _years(days[0], 1) or (
-                days[0] > date(self.facts.year, 1, 30) or self.passed_on(d)):
+                not self.early(days[0]) or self.passed_on(d)):
             return s
         if s.plan == OWN or self.said(d, "earlier_wash_sale"):
             return replace(s, start=_years(days[1], -1) - timedelta(days=1))  # the broker's term: its own first day is on no paper
@@ -563,9 +567,9 @@ class _Reader:
             return None
         cost, told = found
         shown = None if self.passed_on(d) else money(d, "1e")  # it is no price paid while a loss can be in it
-        if shown and shown < cost - _SURE:
+        if shown and shown < cost - _SURE and not (plan == RSU and shown * 100 > cost and not many and self.early(_day(d, "1b"))):
             paid = shown
-        elif plan == RSU:
+        elif plan == RSU:  # more than a par value is no price: a loss of last year can be in box 1e
             paid = _ZERO
         else:  # box 1e is empty or 0, or the broker has added the pay already: it does not say what was paid
             paid = self.need(d, "share_price_paid")
@@ -577,7 +581,8 @@ class _Reader:
             paid = min(paid, cost)
             if cost - paid <= _SURE and self.said(d, "section_83b_copy") != "with_copy":
                 self.note("share_paid_is_whole_cost", document_id=d.id, paid=_dollars(paid))
-        return Sale(d, plan, cost, paid, cost - paid, many=many, inputs=(*told, *refs, *self.refs(d, "share_price_paid", "taxed_as_pay")))
+        return Sale(d, plan, cost, paid, cost - paid, many=many, inputs=(*told, *refs, *self.refs(
+            d, "share_price_paid", "taxed_as_pay", "earlier_wash_sale")))
 
     def lots(self, d: FactDocument) -> bool:
         """A loss hides in a total of many lots, and with it a wash sale."""
@@ -778,6 +783,17 @@ class _Reader:
         now = s.plan in (ESPP, ISO) or came is None or came.year == self.facts.year
         return {"paystub": True} if now and any(d.projected for d in _of_owner(self.facts, s.document, "W-2")) else {}
 
+    def no_pay(self, s: Sale, missing: Decimal) -> Decimal | None:
+        """What is in the cost and on no Form W-2 can be the loss of a sale of last year, which the broker's adjusted cost has too (IRC
+        1091(d); 26 CFR 1.6045-1(d)(6)(iii)(A)): no pay, and the Form W-2 is right without it."""
+        if not self.early(_day(s.document, "1b")):
+            return _ZERO
+        said = self.need(s.document, "earlier_wash_sale")
+        if said is not None and said > missing + _SURE:
+            self.against(s.document, ["earlier_wash_sale", "taxed_as_pay", "adjusted_cost"])
+            return None
+        return said
+
     def of_the_day(self, mine: list[Sale], forms: list[FactDocument]) -> list[Sale]:
         year, five = self.facts.year, [a for d in forms if not d.projected and (a := money(d, "5"))]
         shown = {"V": sum(w2.box12_amounts(forms, frozenset({"V"})).values(), _ZERO), "rsu": _labels(forms, "rsu")}
@@ -787,14 +803,24 @@ class _Reader:
             dated = [s for s in these if (day := _day(s.document, "1b")) is None or day.year == year]
             total, on_form = sum((s.pay for s in dated), _ZERO), shown["V" if plan == OPTION else "rsu"]
             covered = on_form >= total - _SURE
-            now = [s for s in dated if _day(s.document, "1b") is not None]
+            unsettled = set()
             for s in these:
                 d = s.document
                 if s in dated and covered:
                     continue
                 paid = self.need_pay(s)
-                if paid is not None and paid < s.pay - _SURE:
-                    self.lack("share_pay_not_on_w2", d, amount=_dollars(s.pay - paid), **self.paystub(s))
+                if paid is None or paid >= s.pay - _SURE:
+                    continue
+                lost = self.no_pay(s, s.pay - paid)
+                if lost is None:
+                    unsettled.add(d.id)
+                elif paid < s.pay - lost - _SURE:
+                    self.lack("share_pay_not_on_w2", d, amount=_dollars(s.pay - lost - paid), **self.paystub(s))
+                elif lost:
+                    mine[mine.index(s)] = replace(s, pay=s.pay - lost)
+            ids = {s.document.id for s in dated} - unsettled
+            dated = [s for s in mine if s.document.id in ids]
+            total, now = sum((s.pay for s in dated), _ZERO), [s for s in dated if _day(s.document, "1b") is not None]
             # Box 14 has no fixed labels, and another Form W-2 may be missing: this is said and stops nothing.
             if 0 < on_form < total - _SURE and all((self.said(s.document, "taxed_as_pay") or _ZERO) >= s.pay - _SURE for s in dated):
                 self.note("share_pay_over_label", documents=[s.document.id for s in dated], amount=_dollars(total), printed=_dollars(on_form))
