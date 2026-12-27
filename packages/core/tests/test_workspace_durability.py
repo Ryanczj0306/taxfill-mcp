@@ -331,6 +331,25 @@ def test_a_file_or_a_dead_link_in_the_place_of_the_folder_is_said_at_once(tmp_pa
         Workspace.open(tmp_path, 2025)
 
 
+@pytest.mark.parametrize("name", ["documents", "drafts", "meta.json"])
+def test_a_dead_link_inside_the_folder_is_said_at_once(tmp_path, monkeypatch, name):
+    """Such as a link to a drive that is not connected."""
+    (tmp_path / "2025").mkdir()
+    (tmp_path / "2025" / name).symlink_to(tmp_path / "nowhere" / name)
+    monkeypatch.setattr(wsmod.time, "sleep", lambda _s: pytest.fail("no second try can help"))
+    with pytest.raises((FileExistsError, FileNotFoundError)):
+        Workspace.open(tmp_path, 2025)
+
+
+@pytest.mark.parametrize("name", ["documents", "drafts"])
+def test_a_file_in_the_place_of_a_folder_inside_is_said_at_once(tmp_path, monkeypatch, name):
+    (tmp_path / "2025").mkdir()
+    (tmp_path / "2025" / name).write_text("mine", encoding="utf-8")
+    monkeypatch.setattr(wsmod.time, "sleep", lambda _s: pytest.fail("no second try can help"))
+    with pytest.raises(FileExistsError):
+        Workspace.open(tmp_path, 2025)
+
+
 def test_programs_that_create_the_same_workspace_at_once_all_get_it(tmp_path):
     code = ("import sys, time\nfrom taxfill_core.workspace import Workspace\n"
             "print('ready', flush=True); sys.stdin.readline()\n"

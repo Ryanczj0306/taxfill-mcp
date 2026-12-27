@@ -353,8 +353,9 @@ class Workspace:
 
     def _cannot_be_made(self) -> bool:
         """What no second try changes: a file or a dead link where a folder is to be, or a drive that is not there."""
-        return not Path(self.year_root.anchor).exists() or any(
-            p.is_file() or (p.is_symlink() and not p.exists()) for p in (self.year_root, *self.year_root.parents))
+        folders = (self.root, self.documents_dir, self.drafts_dir, self.year_root, *self.year_root.parents)
+        return not Path(self.year_root.anchor).exists() or any(p.is_file() for p in folders) or any(
+            p.is_symlink() and not p.exists() for p in (*folders, self.meta_path))
 
     def _create(self, now: str, kind: str | None = None) -> None:
         """The layout, where it is missing. The caller holds the lock, so no purge is half done."""
