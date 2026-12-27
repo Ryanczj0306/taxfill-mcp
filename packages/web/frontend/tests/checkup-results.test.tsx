@@ -662,6 +662,22 @@ test("the headline names interest from abroad and from US forms where both are m
       cause(words, { form: "f1040", line: "2b", as_filed: "0.00", recomputed: difference, difference, root: true, reasons } as unknown as LineDiff);
     for (const amount of ["1,762", "1,262", "500"]) expect(said([abroad, us], "1762.00")).toContain(amount);
     expect(said([abroad], "1262.00")).not.toBe(said([abroad, us], "1262.00"));
+    // The row of another bank went down by $42: the line moved by less than what is missing.
+    expect(said([abroad, us], "1720.00")).toContain("1,762");
+  }
+});
+
+test("where another exchange rate can explain the interest, the page says so and names the one question", () => {
+  const view = structuredClone(fixture.checkup_differences!);
+  const line = (form: string, name: string, was: string, now: string) =>
+    ({ form, line: name, as_filed: was, recomputed: now, difference: "44.00", root: true, reasons: [{ code: "amount_differs", params: {}, caused_by: [] }] }) as unknown as LineDiff;
+  view.line_diffs = [line("sched_b", "2", "2707.00", "2744.00"), line("f1040", "2b", "2707.00", "2744.00")];
+  view.form_check.conditions = [];
+  view.unable = [];
+  for (const language of ["en", "zh"] as const) {
+    const said = (other_rate: CheckupView["other_rate"]) => { const { first, more } = headline(inWords(view, language), { ...view, other_rate }); return [first, ...more]; };
+    expect(said("asked")).toEqual([say(language)("head.interest_open", { was: "$2,707", now: "$2,744" })]);
+    expect(said(null)).not.toContain(said("asked")[0]);
   }
 });
 

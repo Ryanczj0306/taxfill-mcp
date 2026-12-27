@@ -51,7 +51,7 @@ export function HistoryForm({ id, year, record, onRecord, reload, back }: HalfPr
   const top = useRef<HTMLDivElement>(null);
   const after = useAfterDraw();
   const way = useWay(id, back);
-  const { married, view } = useAbout(id);
+  const { married, view, refresh } = useAbout(id);
   const words = useMemo(() => makeWords(t, locale, { id, year, documents: view?.documents ?? [] }), [locale, id, year, view]);
 
   const changed = !sameHistory(draft, saved);
@@ -126,6 +126,8 @@ export function HistoryForm({ id, year, record, onRecord, reload, back }: HalfPr
     try {
       const next = await saveHalf(record, halfOf, halfOf(record), (revision) => api.saveHistory(id, revision, history), reload);
       if (next) {
+        // This answer can bring a question. It is there before the page says that all is saved.
+        if (draft.interest_in_full !== saved.interest_in_full) await refresh();
         onRecord(next);
         const fresh = historyDraft(next.history);
         // What was typed while the answer was on its way stays, and is not saved yet.
@@ -165,6 +167,10 @@ export function HistoryForm({ id, year, record, onRecord, reload, back }: HalfPr
     </Asked>
   );
   const papers = (view?.fica.findings ?? []).filter((f) => f.code.startsWith("split_") || f.code === "withheld_while_exempt");
+  // The interest from abroad may be missing for more than this year.
+  const askBefore = view?.interest_abroad_in_doubt || draft.abroad_before !== null;
+  const ask8938 = (view?.interest_abroad_in_doubt && view.computed?.notes.some(({ code }) => code === "form_8938_due")) || draft.form_8938_sent !== null;
+  const open = turn === 0 || saved.interest_in_full === null ? undefined : askBefore && !saved.abroad_before ? "abroad_before" : ask8938 && !saved.form_8938_sent ? "form_8938_sent" : undefined;
   const ficaIds = [...new Set([...papers.map((f) => f.document_id), ...Object.keys(fica)])];
 
   return (
@@ -381,8 +387,8 @@ export function HistoryForm({ id, year, record, onRecord, reload, back }: HalfPr
           <Card>{yesNo("interest_in_full", t("history.interest_in_full"), t("history.interest_in_full_help"))}</Card>
         )}
 
-        {(view?.interest_abroad_in_doubt || draft.abroad_before !== null) && (
-          <Card>
+        {askBefore && (
+          <Card id={fieldId("abroad_before")}>
             <Asked label={t("history.abroad_before")} help={t("history.abroad_before_help")}>
               {(labelledBy) => (
                 <Choices
@@ -396,8 +402,8 @@ export function HistoryForm({ id, year, record, onRecord, reload, back }: HalfPr
           </Card>
         )}
 
-        {((view?.interest_abroad_in_doubt && view.computed?.notes.some(({ code }) => code === "form_8938_due")) || draft.form_8938_sent !== null) && (
-          <Card>
+        {ask8938 && (
+          <Card id={fieldId("form_8938_sent")}>
             <Asked label={t("history.form_8938_sent")} help={t("history.form_8938_sent_help")}>
               {(labelledBy) => (
                 <Choices
@@ -444,6 +450,11 @@ export function HistoryForm({ id, year, record, onRecord, reload, back }: HalfPr
           save={t("history.save")}
           onDiscard={discard}
           turn={turn}
+          first={
+            open && !changed
+              ? { text: t("history.asked_now"), beside: true, onClick: () => document.querySelector<HTMLElement>(`#${fieldId(open)} input`)?.focus() }
+              : undefined
+          }
           saved={
             turn > 0 || isAnswered(record.history)
               ? {
@@ -471,7 +482,8 @@ function useAbout(id: string) {
       current = false;
     };
   }, [id]);
-  return { married, view };
+  const refresh = () => loadView(id).then(setView, () => undefined);
+  return { married, view, refresh };
 }
 
 /** A line of the main form as it was filed; undefined while nobody has looked at it or it could not be read. */

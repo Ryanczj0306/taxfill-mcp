@@ -12,7 +12,7 @@ import { AllLines, keyOf } from "./difference";
 import { asideNotes, claimQuestion, claimWaits, differing, eitherWay, headline, interestOf, notesBeside, openNow, payBy, pending } from "./headline";
 import { Amounts, Disclosure, GoLink, LaterDays, Leaves, LINK, SaidList, Section, Steps, Trio } from "./parts";
 import type { CheckupView, FicaFinding, ReturnTotals } from "./types";
-import { type GoTo, isUnchecked, numbered, openLines, unableList, type Words } from "./words";
+import { type GoTo, isUnchecked, numbered, openLines, placeOf, unableList, type Words } from "./words";
 
 type Props = { words: Words; view: CheckupView };
 export const FICA = "checkup-fica";
@@ -241,6 +241,11 @@ const OWN_WORDS: Record<string, (words: Words, view: CheckupView, step: Note) =>
     ];
     return said.length > 0 ? words.sentences(said) : undefined;
   },
+  /** The question about the interest by name, and the rest only where more is open. */
+  add_history: (words, view, step) =>
+    view.other_rate === "asked"
+      ? words.sentences([words.t("results.next.interest"), ...(view.unable.some(({ code }) => placeOf(code) === "history") ? [words.say("next", step)] : [])])
+      : undefined,
   check_scholarship: (words, view, { params }) => (view.filed?.form === "1040" ? words.fill("results.next.scholarship_resident", params) : undefined),
   pay_balance: (words, view, { params }) => {
     const { totals, with_treaty: claim } = view;

@@ -784,6 +784,7 @@ export const returnCheck: Record<keyof typeof english, string> = {
   "history.abroad_before.not_sure": "不确定",
   "history.interest_in_full": "你提交的报税表，是不是包括了这里填的每一家银行、每一份美国税表的利息？",
   "history.interest_in_full_help": "第 2b 行的利息和这里算出的稍有不同。可能是因为汇率不同，也可能是漏了利息，或者金额抄错了。请核对每份美国税表的利息：报税表上用的金额不一样，也选“否”。如果当时附了 Schedule B，上面会列出每一家银行。",
+  "history.asked_now": "回答新出现的问题",
   "history.interest_in_full_short": "报税表包括了每一家银行和每一份税表的利息",
   "history.form_8938_sent": "你提交的报税表有没有附上 Form 8938？",
   "history.form_8938_sent_help": "这张表列出国外的账户和其他资产，英文标题是“Statement of Specified Foreign Financial Assets”。FBAR 是另一项申报，这里问的不是它。",

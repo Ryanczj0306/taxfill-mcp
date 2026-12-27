@@ -61,7 +61,8 @@ export function cause(words: Words, diff: LineDiff, computed?: CheckupView["comp
   const ready: Params = { was: words.amount(diff, diff.as_filed), now: words.amount(diff, diff.recomputed) };
   if (key !== "head.belongs_on_form") ready.line = words.short(diff);
   const [abroad, us] = ["foreign_interest_left_out", "other_interest_left_out"].map((code) => text(diff.reasons.find((r) => r.code === code)?.params.amount));
-  if (abroad && us) return words.t("head.interest_left_out", { amount: words.size(diff.difference), abroad: words.money(abroad), us: words.money(us) });
+  // Beside them a row can differ for a reason of its own, so the difference of the line is not their sum.
+  if (abroad && us) return words.t("head.interest_left_out", { amount: words.money(subtract(abroad, `-${us}`) ?? diff.difference), abroad: words.money(abroad), us: words.money(us) });
   if (reason && key === "head.left_out") {
     const about = text(params.about);
     ready.what = about ? words.t(keyOr(`about.${about}`, "form.other")) : words.short({ form: text(params.form), line: text(params.line) });
@@ -94,6 +95,13 @@ const weight = (view: CheckupView, diff: LineDiff) => {
   return own(diff) * (view.count_lines[form]?.includes(line) ? 2000 : TAX_LINE.test(`${form}.${line}`) ? 1 : 0.2);
 };
 
+/** Line 2b, where another exchange rate would explain it as well as a mistake: until the person has said which, that is all to say. */
+const interestOpen = (words: Words, view: CheckupView): string | undefined => {
+  const line = view.other_rate === "asked" ? view.line_diffs.find((d) => d.form === "f1040" && d.line === "2b") : undefined;
+  return line && words.t("head.interest_open", { was: words.money(line.as_filed), now: words.money(line.recomputed) });
+};
+const isInterest = ({ form, line }: LineDiff) => (form === "f1040" && line === "2b") || (form === "sched_b" && /^(interest_|[24]$)/.test(line));
+
 const once = (all: string[]) => [...new Set(all)];
 
 /** Every place where something differs, in words, the weightiest first. */
@@ -103,6 +111,7 @@ function causes(words: Words, view: CheckupView): string[] {
   const has = (code: string) => conditions.includes(code);
   const other = check.code === "other_form";
   const status = has("other_filing_status");
+  const waits = interestOpen(words, view);
   const roots = view.line_diffs
     .filter((d) => d.root && !(status && mainReason(d)?.code === "filing_status_differs"))
     .sort((a, b) => weight(view, b) - weight(view, a))
@@ -123,7 +132,7 @@ function causes(words: Words, view: CheckupView): string[] {
     ...(status && !has("married_filed_single") && !has("joint_return_of_two_nonresidents")
       ? [words.fill("head.filing_status_differs", { filed: filed_status, expected: expected_status })]
       : []),
-    ...roots.map((d) => cause(words, d, view.computed)),
+    ...roots.map((d) => (waits && isInterest(d) ? waits : cause(words, d, view.computed))),
     ...(roots.length > 0
       ? []
       : [

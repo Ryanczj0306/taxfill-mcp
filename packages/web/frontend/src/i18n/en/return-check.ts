@@ -958,6 +958,7 @@ export const returnCheck = {
   "history.abroad_before.not_sure": "I do not know",
   "history.interest_in_full": "Did the return you sent have the interest of every bank and every US form that is entered here?",
   "history.interest_in_full_help": "The interest on line 2b is a little different from the figure here. That can come from another exchange rate, or from interest that is missing or was copied wrongly. Compare the interest on each US form: if the return used another amount, answer No as well. If Schedule B was with your return, it lists each bank.",
+  "history.asked_now": "Answer the new question",
   "history.interest_in_full_short": "The return had the interest of every bank and form",
   "history.form_8938_sent": "Was Form 8938 with the return you sent?",
   "history.form_8938_sent_help": "It lists accounts and other assets abroad, under the title “Statement of Specified Foreign Financial Assets”. The FBAR is another report and is not meant here.",

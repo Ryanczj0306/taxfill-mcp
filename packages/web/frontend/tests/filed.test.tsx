@@ -1083,6 +1083,26 @@ test("whether all interest was there, and Form 8938 with it, is asked only where
   expect(lastPut().body).toMatchObject({ history: { interest_in_full: true, form_8938_sent: "no" } });
 });
 
+test("a question that follows from the answer about the interest is there once it is saved", async () => {
+  const view = structuredClone(ROUTES.checkup_differences);
+  filed.checkup = { ...view, other_rate: "asked", interest_abroad_in_doubt: false };
+  await open("/returns/r_1/filed/history");
+  const full = within(await screen.findByRole("radiogroup", { name: say("history.interest_in_full") }));
+  const before = { name: say("history.abroad_before") };
+  expect(screen.queryByRole("radiogroup", before)).toBeNull();
+  await userEvent.click(full.getByRole("radio", { name: say("no") }));
+  filed.checkup = { ...view, other_rate: null, interest_abroad_in_doubt: true };
+  await userEvent.click(button("history.save"));
+  const next = await screen.findByRole("button", { name: say("history.asked_now") });
+  await userEvent.click(next);
+  const asked = within(screen.getByRole("radiogroup", before));
+  expect(asked.getAllByRole("radio")[0]).toHaveFocus();
+  await userEvent.click(asked.getByRole("radio", { name: say("history.abroad_before.no") }));
+  await userEvent.click(button("history.save"));
+  await screen.findByText(say("history.saved"), { selector: "p.font-semibold" });
+  expect(screen.queryByRole("button", { name: say("history.asked_now") })).toBeNull();
+});
+
 test("what was typed about a W-2 that is gone is not sent, and cannot stand in the way", async () => {
   const gone = "d_00000000000000ff";
   historyDrafts.keep("r_1", DRAFT, {
