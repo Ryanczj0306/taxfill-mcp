@@ -389,7 +389,7 @@ _IN_BOTH_YEARS: dict[str, dict[str, Rules]] = {
         "short_term.box.[cghi] long_term.box.[fjkl]": _never("not_covered"),
         "*_term.1.*.a": _facts("@1a"), "*_term.1.*.b": _facts("@1b"), "*_term.1.*.c": _facts("@1c"),
         "*_term.1.*.f": _facts(  # box 2: of the Form 3921 or 3922 behind the cost
-            ".adjusted_cost .share_value .share_count .share_split .taxed_as_pay .replacement_shares .split_in_the_year .split_day .wash_sale_in_cost @2 @1g"),
+            ".adjusted_cost .share_value .share_count .share_split .taxed_as_pay .replacement_shares .split_in_the_year .split_day .wash_sale_in_cost .earlier_wash_sale .same_company @2 @1g"),
     },
     "f8959": _ID,
     # of its lines the calculator has those for the dividends of real estate funds: no business, and no trust
@@ -723,7 +723,7 @@ _X_STEPS = {
     "21": ("subtract_not_below_zero", "19", "11"), "22": ("subtract", "21", "23"),
 }
 _METHODS = {"tax_table": "Table", "tax_schedule": "TCW", "capital_gain_worksheet": "QDCGTW"}  # Form 1040-X line 6 (p. 8)
-_ON_SHARE_COST = tuple(_WHY[code].partition("{")[0] for code in ("share_cost_as_printed", "share_pay_not_on_return"))
+_ON_SHARE_COST = tuple(_WHY[code].partition("{")[0] for code in ("share_cost_as_printed", "share_pay_not_on_return", "wash_sale_not_on_return"))
 _NEW_STATUS = "Changing the filing status"  # "In Part II of Form 1040-X, you should state" this (i1040x p. 6)
 # More reasons for Part II, after the examples of i1040x p. 10, by the lines of the return where there is more than before.
 _REASONS = {

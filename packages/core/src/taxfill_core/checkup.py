@@ -204,8 +204,11 @@ REASON_CODES = frozenset({
                                 # state_wages, or None. The return deducts all of the state tax, the new figures not the part
                                 # on wages that a treaty exempts. The instructions give no way to divide it: a reading
     # Shares of an employer. Params: documents, printed (the cost on Form 1099-B), cost (the right one), pay (the part of it that is
-    # taxed as pay). The amount is just what it is with the printed cost.
+    # taxed as pay) and added (the part that is the loss of another sale). The amount is just what it is with the printed cost.
     "share_cost_as_printed",
+    # Params: documents, amount (the losses that do not count now) and printed (what box 1g has of them). The amount is just what it is
+    # with the wash sales of the broker.
+    "wash_sale_not_on_return",
     "share_pay_not_on_return",  # params: amount, documents; Schedule 1 line 8k: pay in shares that no Form W-2 has
     # An entry of Form W-2 that the return deducts and compute/w2.py does not count as state income tax. Params: amount,
     # documents, boxes.
@@ -950,6 +953,11 @@ def _signed(form: str, line: str, amount: int) -> int:
     return amount
 
 
+def _is_cell(node: tuple[str, str]) -> bool:
+    """A column of a row or of a part, on Form 8949 or Schedule D."""
+    return node[0].startswith("f8949") or node[0] == "sched_d" and "." in node[1]
+
+
 class _Filed:
     """Money lines of the filed forms. ``get`` gives None for a line that is not known, 0 for one read as blank."""
 
@@ -1220,8 +1228,10 @@ class _Trace:
         if told := self._state_tax_causes(node):
             return told
         explained = amount == expected or rule is not None and rule.work is None and any(self.differs(i) for i in rule.inputs)
-        if not explained and (named := self._treaty_cause(node) or self._child_cause(node) or self._share_cause(node)) is not None:
+        if not explained and (named := self._treaty_cause(node) or self._child_cause(node)) is not None:
             return [named]
+        if not explained and (told := self._share_causes(node)):
+            return told
         if (node == ("f1040", "12e") and self.split or node == ("f1040nr", "12")) and (
                 amount in _standard_amounts(self.computed.year)):
             line = self.line(node)
@@ -1342,37 +1352,56 @@ class _Trace:
             return Reason(code="share_pay_not_on_return", params={"amount": amount, "documents": added["documents"], **more})
         return None
 
-    def _share_cause(self, node: _Node) -> Reason | None:
+    def _share_causes(self, node: _Node) -> list[Reason]:
         """The filed amount is what the line comes to when the cost of these shares is the one that the broker printed, for all of
-        the sales or for some. A broker may not add the pay (26 CFR 1.6045-1(d)(6)(ii)(A))."""
+        the sales or for some, or with no more of a wash sale than box 1g has. A broker may not add the pay (26 CFR
+        1.6045-1(d)(6)(ii)(A)), and looks at one account alone (paragraph (d)(6)(iii))."""
         if node[0] == "sched_1" or node == (self.main, "8"):  # the pay itself
-            return None
-        for found, before in self._with_printed_costs():
-            if self._worked_on(before, node) == self.amount(node):
-                return Reason(code="share_cost_as_printed", params={"documents": list(found), **{
-                    k: sum(n.params[k] or 0 for n in self.computed.notes if n.code == "share_cost" and n.params["document_id"] in found)
-                    for k in ("printed", "cost", "pay")}})
-        return None
+            return []
+        for found, no_wash, before in self._as_the_broker_shows():
+            if self._worked_on(before, node) == self.amount(node) or _is_cell(node) and self._same_gain(before):
+                return self._broker_reasons(found, no_wash)
+        return []
+
+    def _broker_reasons(self, found: tuple[str, ...], no_wash: bool) -> list[Reason]:
+        out, notes = [], self.computed.notes
+        if found:
+            out.append(Reason(code="share_cost_as_printed", params={"documents": list(found), **{
+                k: sum(n.params[k] or 0 for n in notes if n.code == "share_cost" and n.params["document_id"] in found)
+                for k in ("printed", "cost", "pay", "added")}}))
+        wash = next((n.params for n in notes if n.code == "wash_sales_worked_out"), None)
+        if wash is not None and (no_wash or set(found) & set(wash["documents"])):  # a sale as the broker printed it has the broker's box 1g too
+            out.append(Reason(code="wash_sale_not_on_return", params={k: wash[k] for k in ("documents", "amount", "printed")}))
+        return out
+
+    def _same_gain(self, before: ComputedReturn) -> bool:
+        """The gains of the return that was sent, whatever row or line each sale stands on: a corrected sale can move to another one."""
+        gains = [n for n in ((self.main, "7a"), ("sched_d", "7"), ("sched_d", "15"), ("sched_d", "16"), ("sched_nec", "18")) if self.known(n)]
+        return all(self._worked_on(before, n) == self.amount(n) for n in gains) and any(self.differs(n) for n in gains)
 
     def _worked_on(self, done: ComputedReturn, node: _Node) -> int:
         line = done.forms.get(node[0], {}).get(node[1])
         return _signed(*node, line.amount) if line is not None else 0
 
-    def _with_printed_costs(self) -> list[tuple[tuple[str, ...], ComputedReturn]]:
-        """The return with the printed cost of all of the shares, or of some, and with or without the pay that no Form W-2 has:
-        first what agrees with the most lines that were sent, so that one sale is not named for another."""
+    def _as_the_broker_shows(self) -> list[tuple[tuple[str, ...], bool, ComputedReturn]]:
+        """The return with the printed cost of all of the shares, or of some, with or without the wash sales that the broker does not
+        show, and with or without the pay that no Form W-2 has: first what agrees with the most lines that were sent, so that one sale is
+        not named for another."""
         if self._printed is None:
             ids = [n.params["document_id"] for n in self.computed.notes if n.code == "share_cost" and n.params["cost"] != (n.params["printed"] or 0)]
             some = [c for size in (range(len(ids), 0, -1) if len(ids) < 5 else (len(ids), 1)) for c in itertools.combinations(ids, size)]
+            washes = [False, True] if any(n.code == "wash_sales_worked_out" for n in self.computed.notes) else [False]
             ways, tried = [False, True] if self.line(("sched_1", "8k")) else [False], []
-            for found, left_out in itertools.product(some, ways):
+            for no_wash, found, left_out in itertools.product(washes, [*some, ()], ways):
+                if not found and not no_wash:
+                    continue
                 try:
-                    tried.append((found, compute_return(self.facts.model_copy(update={
-                        "printed_cost": list(found), "share_pay_left_out": left_out}))))
+                    tried.append((found, no_wash, compute_return(self.facts.model_copy(update={
+                        "printed_cost": list(found), "share_pay_left_out": left_out, "wash_sales_left_out": no_wash}))))
                 except OutOfScope:
                     continue
             sent = [(form, name) for form in self.filed.forms for name in self.filed.money_lines(form) if self.known((form, name))]
-            self._printed = sorted(tried, key=lambda t: -sum(self._worked_on(t[1], n) == self.amount(n) for n in sent))
+            self._printed = sorted(tried, key=lambda t: -sum(self._worked_on(t[2], n) == self.amount(n) for n in sent))
         return self._printed
 
     def _children(self, node: _Node, amount: int, **more: Any) -> Reason:
@@ -3596,7 +3625,8 @@ _WHY = {
     "state_tax_on_exempt_wages": "Of the state income tax of {state_tax}, I deduct the {expected} on wages that are taxed. The rest "
                                  "is on wages that are exempt by a treaty.",
     "share_cost_as_printed": "I sold shares that I received from my employer. The original return used the cost shown on Form 1099-B, "
-                             "{printed}. My cost is {cost}, of which {pay} was taxed as pay. The attached statement explains it sale by sale.",
+                             "{printed}. My cost is {cost}, of which {pay} was taxed as pay{moved}. The attached statement explains it sale by sale.",
+    "wash_sale_not_on_return": "Wash sales (section 1091): {wash}. The original return has {printed}.",
     "share_pay_not_on_return": "Pay of {amount} from shares of an employer purchase or option plan is not on a Form W-2 and was left "
                                "off the original return.",
     "not_state_tax": "The original return deducted {amount} for {kinds} as state income tax. It is not deductible.",
@@ -3606,6 +3636,9 @@ _WHY = {
     "child_credit_lower": "The child tax credit for {year} is {child_amount} for each child. The original return used {used}.",
     "child_credit_higher": "The child tax credit for {year} is {child_amount} for each child. The original return used {used}.",
 }
+_MOVED = " and {} is the loss of another sale (wash sale, section 1091)"
+_WASH = ("losses of {} on shares are not allowed now, because I got other shares of the same company within 30 days before or after the sales. "
+         "They are in the cost of those other shares")
 _KINDS = {"qualified_dividends": "qualified dividends", "long_term_gain": "long-term capital gains",
           "voluntary_plan": "a voluntary or private insurance plan", "flat_local_tax": "a flat local tax"}
 _ABOUT_WORDS = {
@@ -3626,9 +3659,15 @@ _STATUS_WORDS = {
 
 def _why(d: LineDiff, causes: Mapping[str, dict[str, Any]], computed: ComputedReturn) -> list[str]:
     """The causes of this line that have words of their own. None of them when they do not explain all of it."""
+    def of_shares(code: str, params: dict[str, Any]) -> dict[str, str]:
+        if code == "wash_sale_not_on_return":
+            return {"wash": _WASH.format(_dollars(params["amount"])) if params["amount"] else "no loss on my shares is disallowed"}
+        return {"moved": _MOVED.format(_dollars(params["added"])) if params.get("added") else ""}
+
     named = {code: params for code, params in causes.items() if code in _WHY and params.get("used", 0) is not None}
     out = [_WHY[code].format(kinds=" and ".join(_KINDS[k] for k in params.get("kinds", ())), year=computed.year, **{
-        "treaty": _treaty_name(computed, params.get("amount")), **{k: _dollars(v) for k, v in params.items() if isinstance(v, int)},
+        "treaty": _treaty_name(computed, params.get("amount")), **of_shares(code, params),
+        **{k: _dollars(v) for k, v in params.items() if isinstance(v, int)},
     }) for code, params in named.items()]
     what = _ON_PAPER.get(d.line, ("",))[0]
     if d.form == "f1040nr" and what and causes.keys() & {"belongs_on_form", "not_taxed_here"}:
@@ -3667,8 +3706,16 @@ def _reasons(result: Checkup, was: FilingStatus, is_: FilingStatus, adjusted: bo
                    if name.endswith(".exempt_amount") and line.amount]
         return [*out, *(_CLAIMED.format(amount=_dollars(a), treaty=_treaty_name(result.computed, a)) for a in claimed)]
     left_out: dict[tuple[str, ...], tuple[list[str], list[str]]] = {}
-    others = []
-    for d in result.line_diffs:
+    others, diffs = [], result.line_diffs
+    if any(n.code in ("share_cost", "wash_sales_worked_out") for n in result.computed.notes):
+        # A corrected sale can stand on another row than before: two rows of one number are then two sales, and only the gain compares.
+        gain = [d for d in diffs if (d.form, d.line) in ((main, "7a") for main in _MAIN.values())]
+        cells = [d for d in diffs if _is_cell((d.form, d.line)) and not any(r.code in _WHY or r.code == "follows" for r in d.reasons)]
+        if gain and cells:
+            diffs = [d for d in diffs if d not in cells]
+            if not any(r.code != "follows" for d in gain for r in d.reasons):
+                diffs = [d if d not in gain else d.model_copy(update={"reasons": [Reason(code="amount_differs")]}) for d in diffs]
+    for d in diffs:
         causes = {r.code: r.params for r in d.reasons if r.code not in ("follows", "rounding", "filing_status_differs")}
         if not causes:
             continue

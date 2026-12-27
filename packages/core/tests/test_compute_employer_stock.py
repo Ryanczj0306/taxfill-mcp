@@ -72,6 +72,12 @@ def row(done, form="f8949", part="short"):
     return {c: lines.get(f"{part}_term.1.row01.{c}", words.get(f"{part}_term.1.row01.{c}")) for c in "defgh"}
 
 
+def labelled_w2():
+    wages = w2("100000", "15000")
+    wages[2]["14a"] = "RSU 12000"
+    return wages
+
+
 def noted(done):
     return {n.code: n.params for n in done.notes}
 
@@ -602,14 +608,16 @@ def test_two_purchases_on_one_day_that_the_cost_does_not_tell_apart():
     assert row(done)["e"] == 10000
 
 
-def test_losses_of_one_day_that_go_round_in_a_circle_are_refused():
-    """Two lots come within the 30 days and go on one day at a loss, so each is new for the other one. With more new shares no text says
-    where the loss ends."""
+def test_losses_of_one_day_that_could_go_round_end_in_the_shares_that_came_besides():
+    """Two lots come within the 30 days and go on one day at a loss of 10 a share, so each is new for the other one. A share that was
+    replaced takes no loss any more: 60 of the 160 go through the other lot, so a new share takes up to 20."""
     lots = [(sold(what=f"{n} sh Example Corp", price=str(40 * n), came=a, gone="06/02/2025"), 50 * n) for n, a in ((60, "05/15/2025"), (100, "05/20/2025"))]
-    found = several(*lots, d1__replacement_shares=came(d0615=200), d1__replacement_in_ira=False)
-    assert codes(found) == {"wash_sale_chain_not_covered"}
-    done = compute_return(several(*lots, d1__replacement_shares=[]))  # all are gone, so the whole loss counts
-    assert amounts(done)["7a"] == -1600
+    for new, gain in ((200, 0), (100, 0), (60, -400), (30, -1000)):
+        done = compute_return(several(*lots, d1__replacement_shares=came(d0615=new), d1__replacement_in_ira=False))
+        assert amounts(done)["7a"] == gain
+        assert ("order_of_sales_can_matter" in noted(done)) == (gain < 0)
+        assert sum(n.params["amount"] for n in done.notes if n.code == "wash_sale_keep") == 1600 + gain
+    assert amounts(compute_return(several(*lots, d1__replacement_shares=[])))["7a"] == -1600  # all are gone, so the whole loss counts
 
 
 def test_a_loss_that_leaves_the_other_lot_with_a_gain_needs_nothing_more():
@@ -677,6 +685,71 @@ def test_a_loss_that_the_broker_put_into_the_new_cost_counts_once():
     assert amounts(compute_return(found))["7a"] == 400
 
 
+def test_less_in_the_cost_than_the_broker_has_to_add():
+    """The loss is 1,000 and stands in box 1g. The 100 new shares cost 4,100 and box 1e has 5,100, so 0 is no answer that can be: the
+    broker adds the loss (26 CFR 1.6045-1(d)(6)(iii)(A)), and nothing else can have taken it."""
+    brokers = {"d1": "One Broker", "d2": "One Broker"}
+
+    def way(inside, **boxes):
+        old = sold(price="4000", cost="5000", came="01/10/2025", gone="05/20/2025", b1g="1000", b12=True, b5=False)
+        new = sold(price="4500", cost="5100", came="06/02/2025", gone="11/03/2025", b12=True, b5=False)
+        new[2].update(boxes)
+        found = given(old, new, espp(b1="01/02/2024", b2="06/28/2024"), share_source="own_money", replacement_shares=[], incentive_shares_kept=False)
+        found.answers |= {"d2.share_source": "own_money", "d2.replacement_shares": [], "d2.wash_sale_in_cost": D(inside)}
+        found.documents = [d.model_copy(update={"payer": brokers[d.id]}) if d.id in brokers else d for d in found.documents]
+        return found
+
+    assert amounts(compute_return(way(1000)))["7a"] == -600  # 4,500 - (4,100 + 1,000)
+    assert ("facts_contradict", "wash_sale_in_cost", "1g") in contradicted(way(0))
+    # Shares that the broker need not follow: it can be, and the person is asked to look again.
+    done = compute_return(way(0, **{"12": False}))
+    assert noted(done)["broker_loss_not_in_cost"] == {"document_id": "d2", "other": "d1", "amount": 1000}
+    brokers["d2"] = "Another Broker"  # it does not see the loss
+    assert "broker_loss_not_in_cost" not in noted(compute_return(way(0)))
+
+
+def test_the_loss_of_last_year_in_a_cost_with_a_paper():
+    """50 shares of December 31 for 30.60 each, worth 45, and 300 more in box 1e. Cost 1,530 + 720 + 300, sold for 2,000."""
+    paper = espp(b1="07/01/2024", b2="12/31/2024", b3="36", b4="45", b5="30.6", b6="50", b8="30.6")
+    lot = dict(what="50 sh Example Corp", price="2000", gone="07/10/2025", b12=True, b5=False)
+    wages = w2("100000", "15000")  # that pay is in box 1 and not in boxes 3 and 5
+    wages[2].update({"3": "99280", "5": "99280"})
+    said = dict(share_source="espp", share_split=1, taxed_as_pay=720, replacement_shares=[], wages=wages)
+    found = given(sold(cost="1830", came="12/31/2024", **lot), paper, **said)
+    assert codes(found) == {"earlier_wash_sale"}
+    for loss, gain in ((300, -550), (0, -250)):
+        assert amounts(compute_return(given(sold(cost="1830", came="12/31/2024", **lot), paper, earlier_wash_sale=loss, **said)))["7a"] == gain
+    found.answers["d1.earlier_wash_sale"] = D(320)
+    assert ("facts_contradict", "earlier_wash_sale", "1e") in contradicted(found)
+    # The value of the day in box 1e, or shares that came too late for a sale of last year, and nothing is asked.
+    assert amounts(compute_return(given(sold(cost="2250", came="12/31/2024", **lot), paper, **said)))["7a"] == -250
+    paper[2]["2"] = "02/03/2025"
+    assert amounts(compute_return(given(sold(cost="1830", came="02/03/2025", **lot), paper, **said)))["7a"] == -250
+
+
+# ── the names of the companies ───────────────────────────────────────────────
+@pytest.mark.parametrize("one,other,same", [
+    ("Example Corp", "EXAMPLE CORPORATION", True), ("Example Inc COM", "The Example, Inc.", True), ("Example Inc CL A", "Example Inc Class C", True),
+    ("Examples Airlines Group Inc", "Examples Express Co", None), ("Example Corp", "Sample Corp", False)])
+def test_when_two_names_are_one_company(one, other, same):
+    """Shares of another corporation are "ordinarily" not substantially identical (Pub. 550 (2025), p. 87). Names that only begin alike
+    are asked about."""
+    bought = sold(price="5000", cost="6000", came="05/10/2023", gone="03/10/2025", short=False, b12=True, b5=False, what=f"100 sh {one}")
+    paper = espp(b1="09/01/2024", b2="02/28/2025", b3="14", b4="14", b5="11.9", b8="11.9", corporation_name=other)
+    found = given(bought, paper, share_source="own_money")
+    if same is None:
+        assert codes(found) == {"same_company"}
+        assert employer_stock.asked_about(found.documents, found.answers, "d1", "same_company") == {"companies": [one, other]}
+        found.answers["d1.same_company"] = True
+    if same is not False:
+        assert codes(found) == {"replacement_shares"}
+        found.answers["d1.replacement_shares"] = []
+        assert amounts(compute_return(found))["7a"] == 0  # 100 of the plan came on February 28
+    if same is not True:
+        found.answers["d1.same_company"] = False
+        assert amounts(compute_return(found))["7a"] == -1000
+
+
 def test_no_box_1g_near_the_new_shares_and_nothing_is_asked_about_their_cost():
     old = sold(price="4000", came="01/10/2025", gone="05/20/2025"), 5000
     new = sold(price="4500", came="06/02/2025", gone="11/03/2025"), 4100
@@ -698,6 +771,21 @@ def test_bought_shares_at_a_loss_are_replaced_by_shares_from_the_employer():
     assert codes(found) == {"replacement_shares"}
     found.answers |= {"d1.replacement_shares": came(d0515=50), "d1.replacement_in_ira": False}
     assert amounts(compute_return(found))["7a"] == -500
+
+
+def test_a_loss_on_bought_shares_says_what_it_rests_on():
+    """The employer can have another name than the company whose shares it gives, and no paper shows it."""
+    bought = sold(price="4000", cost="5000", came="01/10/2025", gone="05/20/2025", b12=True, b5=False, what="100 sh Parent Holdings")
+    for seen, left in (("0", 1000), ("100", 900)):
+        bought[2]["1g"] = seen
+        done = compute_return(given(bought, wages=labelled_w2(), share_source="own_money"))
+        assert amounts(done)["7a"] == -left
+        assert noted(done)["bought_loss_without_wash_sale"] == {"documents": ["d1"], "amount": left}
+    bought[2]["1g"] = "1000"
+    done = compute_return(given(bought, wages=labelled_w2(), share_source="own_money"))
+    assert "bought_loss_without_wash_sale" not in noted(done)
+    done = compute_return(given(sold(cost="9000"), share_source="own_money"))
+    assert "bought_loss_without_wash_sale" not in noted(done)  # a gain
 
 
 def test_the_employer_on_the_w2_is_a_link_too():

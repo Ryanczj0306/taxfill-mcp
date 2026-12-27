@@ -1,0 +1,38 @@
+id: cs64_two_lots_of_one_day_and_enough_new_shares
+scope: employer_stock_resident
+story: '60 shares came on May 15 and 100 on May 20. All are sold on June 2 at a loss of 10 a share. 200 new ones come on June 15 and are kept.'
+facts:
+  tax_year: 2025
+  filing_status: single
+  people:
+  - name: Alma
+    born: '1990-03-03'
+    status: U.S. citizen
+    ssn: valid
+    blind: false
+  documents:
+  - form: W-2
+    for: Alma
+    from: Exemplar Employer
+    boxes: {'1': '100000.00', '2': '14000.00', '3': '100000.00', '4': '6200.00', '5': '100000.00', '6': '1450.00', 14a: RSU 20000}
+  - form: 1099-B
+    for: Alma
+    from: Sample Brokerage LLC
+    boxes: {1a: 60 sh Exemplar Robotics Inc., 1b: 05/15/2025, 1c: 06/02/2025, 1d: '2400.00', 1e: '0.00', '5': true, 2_short_term: true}
+  - form: 1099-B
+    for: Alma
+    from: Sample Brokerage LLC
+    boxes: {1a: 100 sh Exemplar Robotics Inc., 1b: 05/20/2025, 1c: 06/02/2025, 1d: '4000.00', 1e: '0.00', '5': true, 2_short_term: true}
+  about_the_sales:
+  - {share_source: rsu, adjusted_cost: 3000, taxed_as_pay: 3000, share_split: 1, replacement_shares: {2025-06-15: 200}, replacement_in_ira: false, split_in_the_year: false}
+  - {share_source: rsu, adjusted_cost: 5000, taxed_as_pay: 5000, share_split: 1, replacement_shares: {2025-06-15: 200}, replacement_in_ira: false, split_in_the_year: false}
+  answers: {}
+expected:
+  form: '1040'
+  some_lines: {1a: 100000, 7a: 0, '9': 100000, 12e: 15750, '15': 84250, '16': 13455, '24': 13455, 25a: 14000, '34': 545}
+working:
+- 'Each lot came within the 30 days before the sale of the other. Whatever the order, a loss that goes into a lot sold on that day has to go on, and 200 new shares are enough for all 160: none of the 1,600 counts'
+- 'Tax from the table for 84,250: 5,578.50 + 22% x (84,275 - 48,475) = 13,454.50, rounded up 13,455'
+rules_used: [R31, R32, R34]
+must_not_be:
+- line 7a = -1600 (the lots taken as the shares that replace each other)

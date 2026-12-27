@@ -1,0 +1,38 @@
+id: cs62_loss_of_last_year_in_the_cost
+scope: employer_stock_resident
+story: '50 shares of a purchase plan came on December 31, 2024 for 30.60 each, worth 45. Alma had sold others at a loss that month, and the broker added the 300 of that loss to box 1e: 1,830. She sells the 50 on July 10 for 2,000.'
+facts:
+  tax_year: 2025
+  filing_status: single
+  people:
+  - name: Alma
+    born: '1990-03-03'
+    status: U.S. citizen
+    ssn: valid
+    blind: false
+  documents:
+  - form: W-2
+    for: Alma
+    from: Exemplar Employer
+    boxes: {'1': '100000.00', '2': '14000.00', '3': '99280.00', '4': '6155.36', '5': '99280.00', '6': '1439.56'}
+  - form: '3922'
+    for: Alma
+    from: Exemplar Robotics Inc.
+    boxes: {'1': 07/01/2024, '2': 12/31/2024, '3': '36.00', '4': '45.00', '5': '30.60', '6': '50', '7': '', '8': '30.60', corporation_name: Exemplar Robotics Inc.}
+  - form: 1099-B
+    for: Alma
+    from: Sample Brokerage LLC
+    boxes: {1a: 50 sh Exemplar Robotics Inc., 1b: 12/31/2024, 1c: 07/10/2025, 1d: '2000.00', 1e: '1830.00', '12': true, 2_short_term: true}
+  about_the_sales:
+  - {share_source: espp, share_split: 1, taxed_as_pay: 720, earlier_wash_sale: 300, replacement_shares: 0}
+  answers: {}
+expected:
+  form: '1040'
+  some_lines: {1a: 100000, 7a: -550, '9': 99450, 12e: 15750, '15': 83700, '16': 13334, '24': 13334, 25a: 14000, '34': 666}
+working:
+- 'Paid 1,530, pay 50 x (45 - 30.60) = 720 (in box 1 of the Form W-2), loss of December 300: cost 2,550'
+- '2,000 - 2,550 = -550. No other shares came around July 10'
+- 'Tax from the table for 83,700: 5,578.50 + 22% x (83,725 - 48,475) = 13,333.50, rounded up 13,334'
+rules_used: [R04, R34]
+must_not_be:
+- line 7a = -250 (the loss of December left out)

@@ -123,7 +123,7 @@ class WashSales:
         """A sale without a name can be of any company. Where the return has several, box 1a has to say which."""
         names = [n for x in self.r.facts.documents if x.kind == "1099-B" and (n := self.r.company(x))]
         bare = [x for x in self.of_company(d) if not self.r.company(x)]
-        if not bare or all(self.r.one_company(names[0], n) for n in names[1:]):
+        if not bare or all(self.r.one_company(names[0], n, ask=False) for n in names[1:]):
             return True
         for x in bare:
             self.r.check.add("missing", "box_not_readable", document_id=x.id, box="1a")
@@ -167,6 +167,12 @@ class WashSales:
             (x for x in same if x.id in self.heads or self.r.unknown(x, "replacement_shares")), d)
         self.heads.add(head.id)
         return head
+
+    def none_told(self, d: FactDocument) -> bool:
+        """The answer says that no other shares came in the 61 days."""
+        said = [lots for x in self.of_company(d) if (lots := self.r.said(x, "replacement_shares")) is not None and self.r.days(x)[1] == self.r.days(d)[1]]
+        days = [date.fromisoformat(lot["day"]) for x in self.of_company(d) for lot in self.r.said(x, "replacement_shares") or ()]
+        return bool(said) and not any(abs(day - self.r.days(d)[1]) <= _WINDOW for day in days)
 
     def told(self, d: FactDocument) -> list[Lot] | None:
         """The other shares of the 61 days, which only the person knows. What was said for another sale is a fact of these days too."""
@@ -225,7 +231,7 @@ class WashSales:
         """Of one share. For an incentive option that was sold below its value the pay, and so the cost, hangs on whether the share was
         replaced (26 CFR 1.422-1(b)(2)(ii))."""
         option, price = self.r.limited(d), (money(d, "1d") or _ZERO) / self.count(d)
-        base = s.cost / self.count(d) if option is None else option.price + (option.spread if replaced else option.least)
+        base = s.cost / self.count(d) if option is None else option.price + option.earlier + (option.spread if replaced else option.least)
         return base + part.extra - price
 
     def count(self, d: FactDocument) -> Decimal:
@@ -321,11 +327,8 @@ class WashSales:
         free, need = self.free(lots), left
         chosen = _first(free, need)
         if any(x.shares > self.open(x, sold) for x in chosen):
-            # Two lots of one day would each replace the other. With nothing else left, all these shares are gone and the loss counts;
-            # with more new shares no text says where it ends.
-            if any(x.sold_on is None or self.r.days(x.sold_on)[1] != sold for x in free):
-                self.r.refuse("wash_sale_chain_not_covered", d, other=next(x.sold_on.id for x in chosen if x.shares > self.open(x, sold)))
-                return
+            # Two lots of one day would each replace the other. No text says where that ends. Shares that were replaced themselves are
+            # passed over: the loss goes on into what came besides, and with nothing left there all these shares are gone and it counts.
             chosen = _first([x._replace(shares=min(x.shares, self.open(x, sold))) for x in free], need)
         left -= sum((x.shares for x in chosen), _ZERO)
         self.spans += [(d, min(sold, x.counted), max(sold, x.counted)) for x in chosen if x.counted != sold]

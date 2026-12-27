@@ -1,0 +1,38 @@
+id: cs63_two_companies_that_begin_alike
+scope: employer_stock_resident
+story: 'Alma gets RSUs of Exemplar Robotics Inc. She also bought 100 shares of another company, Exemplar Rockets Corp., and sells them on March 10 at a loss of 1,000. 100 RSUs of her employer had vested on March 1 and are sold in September with a gain of 500.'
+facts:
+  tax_year: 2025
+  filing_status: single
+  people:
+  - name: Alma
+    born: '1990-03-03'
+    status: U.S. citizen
+    ssn: valid
+    blind: false
+  documents:
+  - form: W-2
+    for: Alma
+    from: Exemplar Robotics Inc.
+    boxes: {'1': '100000.00', '2': '14000.00', '3': '100000.00', '4': '6200.00', '5': '100000.00', '6': '1450.00', 14a: RSU 20000}
+  - form: 1099-B
+    for: Alma
+    from: Sample Brokerage LLC
+    boxes: {1a: 100 sh Exemplar Rockets Corp., 1b: 05/10/2023, 1c: 03/10/2025, 1d: '5000.00', 1e: '6000.00', '12': true, 2_long_term: true}
+  - form: 1099-B
+    for: Alma
+    from: Sample Brokerage LLC
+    boxes: {1a: 100 sh Exemplar Robotics Inc., 1b: 03/01/2025, 1c: 09/10/2025, 1d: '5500.00', 1e: '0.00', '5': true, 2_short_term: true}
+  about_the_sales:
+  - {share_source: own_money}
+  - {share_source: rsu, adjusted_cost: 5000, taxed_as_pay: 5000, share_split: 1, same_company: false}
+  answers: {}
+expected:
+  form: '1040'
+  some_lines: {1a: 100000, 7a: -500, '9': 99500, 12e: 15750, '15': 83750, '16': 13345, '24': 13345, 25a: 14000, '34': 655}
+working:
+- 'Shares of one corporation do not replace those of another: -1,000 counts. 5,500 - 5,000 = 500. Together -500'
+- 'Tax from the table for 83,750: 5,578.50 + 22% x (83,775 - 48,475) = 13,344.50, rounded up 13,345'
+rules_used: [R30, R31]
+must_not_be:
+- line 7a = 0 (as if it were one company, with the loss in a cost that is kept)

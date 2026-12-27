@@ -1,0 +1,33 @@
+id: cs61_employer_with_another_name
+scope: employer_stock_resident
+story: 'Alma works for Sample Search LLC, which gives her shares of its parent company, Exemplar Holdings Inc. She sells 100 shares of the parent that she had bought herself at a loss of 1,000. 15 new ones vest on June 25 and are kept. The broker shows no wash sale.'
+facts:
+  tax_year: 2025
+  filing_status: single
+  people:
+  - name: Alma
+    born: '1990-03-03'
+    status: U.S. citizen
+    ssn: valid
+    blind: false
+  documents:
+  - form: W-2
+    for: Alma
+    from: Sample Search LLC
+    boxes: {'1': '100000.00', '2': '14000.00', '3': '100000.00', '4': '6200.00', '5': '100000.00', '6': '1450.00', 14a: RSU 20000}
+  - form: 1099-B
+    for: Alma
+    from: Sample Brokerage LLC
+    boxes: {1a: 100 sh Exemplar Holdings Inc., 1b: 03/10/2023, 1c: 06/10/2025, 1d: '4000.00', 1e: '5000.00', '12': true, 2_long_term: true}
+  about_the_sales:
+  - {share_source: own_money_beside_plan, replacement_shares: {2025-06-25: 15}, replacement_in_ira: false, split_in_the_year: false}
+  answers: {}
+expected:
+  form: '1040'
+  some_lines: {1a: 100000, 7a: -850, '9': 99150, 12e: 15750, '15': 83400, '16': 13268, '24': 13268, 25a: 14000, '34': 732}
+working:
+- '15 of the 100 shares were replaced: 1,000 x 15 / 100 = 150 not allowed, 850 count'
+- 'Tax from the table for 83,400: 5,578.50 + 22% x (83,425 - 48,475) = 13,267.50, rounded up 13,268'
+rules_used: [R30, R31, R32]
+must_not_be:
+- line 7a = -1000 (the vested shares passed over)

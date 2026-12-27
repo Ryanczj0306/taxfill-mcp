@@ -118,6 +118,8 @@ class ReturnQuestion(_Model):
     last: str | None = Field(default=None, description="ISO day: the last of them.")
     on_papers: list[dict[str, str]] = Field(default_factory=list, description="``day`` and ``shares`` of what the papers show of these "
                                                                               "days. It is counted, and not to be entered again.")
+    companies: list[str] = Field(default_factory=list, description="Of ``same_company``: the name on this sale, then those that begin "
+                                                                   "alike, as printed.")
     treaty: TreatyOffer | None = None
 
     @property
@@ -301,6 +303,7 @@ class _Asked:
             variant=variant,
             amount=f"{people.income_limit(self.year)}.00" if question.id == "income_under_limit" else None if pay is None else f"{pay}.00",
             first=sale.get("first"), last=sale.get("last"), on_papers=sale.get("on_papers", []),
+            companies=sale.get("companies", []),
             year=more.pop("year", None) or sale.get("year") or (self.arrival_year() if question.id == _ARRIVAL else None),
             **{**({} if readable else {"problem": "answer_not_readable"}), **more})
 

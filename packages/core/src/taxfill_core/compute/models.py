@@ -175,6 +175,8 @@ class ReturnFacts(_Model):
         "that was sent did so. Never of a return that is worked out for somebody."))
     share_pay_left_out: bool = Field(default=False, exclude=True, description=(
         "For checkup.py too: the pay in shares that no Form W-2 has is not on the return either."))
+    wash_sales_left_out: bool = Field(default=False, exclude=True, description=(
+        "For checkup.py too: of wash sales the return has what the broker printed in box 1g, and nothing more."))
     by_choice: ByChoice | None = Field(default=None, description="``residency`` is then a resident's all year. None: by nobody's choice.")
 
 

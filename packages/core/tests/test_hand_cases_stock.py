@@ -345,7 +345,8 @@ def test_the_lines_that_the_shares_move(id_, tmp_path):
         held(wrong, sent)
         found = checkup(filed(wrong), given, today=hand_cases.TODAY)
         assert found.totals.difference == sent["24"] - expected["some_lines"]["24"]
-        assert {r.code for d in found.line_diffs for r in d.reasons} <= {"follows", "share_cost_as_printed", "share_pay_not_on_return"}
+        assert {r.code for d in found.line_diffs for r in d.reasons} <= {
+            "follows", "share_cost_as_printed", "share_pay_not_on_return", "wash_sale_not_on_return"}
 
 
 VARIANTS = [(i, n) for i, case in PEOPLE.items() for n in range(len(case["expected"].get("variants", ())))]
