@@ -72,5 +72,6 @@ The app says so and gives the reason. Nothing of it is guessed.
   interest was on the return stays when the entries change later.
 - **Form 8938.** Accounts that one may only sign for are added up with the others, so the app can name the form where it is not due.
 
-When one person has both parts, Part II of Form 1040-X names every reason, and the pages behind the return explain the shares and the banks each on
+When one person has both parts, Part II of Form 1040-X names every reason. Where the form itself changes, from 1040-NR to 1040 or back, no line is compared:
+Part II then says what the new return has about the shares and the interest, not what the old one had. The pages behind the return explain the shares and the banks each on
 their own.

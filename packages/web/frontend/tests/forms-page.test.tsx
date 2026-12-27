@@ -552,6 +552,17 @@ test("why the return of somebody with shares from an employer changes, in the wo
     .toBe(translate("zh", "aid.why.wash_sale_none", { before: "$400" }));
   expect(readingOf(f, "Pay of $900 from shares of an employer purchase or option plan is not on a Form W-2 and was left off the original return."))
     .toBe(translate("zh", "aid.why.share_pay", { amount: "$900" }));
+  // Where another form was filed, no line is compared, and nothing is said about the original return.
+  const sold = "I sold shares that I received from my employer. My cost is";
+  const attached = "The attached statement explains it sale by sale.";
+  for (const [text, key, params] of [
+    [`${sold} $4,200, of which $4,200 was taxed as pay. ${attached}`, "share_cost_new", { after: "$4,200", amount: "$4,200" }],
+    [`${sold} $2,200, of which $1,800 was taxed as pay and $400 is the loss of another sale (wash sale, section 1091). ${attached}`, "share_cost_moved_new", { after: "$2,200", amount: "$1,800", moved: "$400" }],
+    [`${sold} $3,280. ${attached}`, "share_cost_whole_new", { after: "$3,280" }],
+    ["Wash sales (section 1091): losses of $200 on shares are not allowed now, because I got other shares of the same company within 30 days before or after the sales. They are in the cost of those other shares.", "wash_sale_new", { amount: "$200" }],
+    ["Wash sales (section 1091): no loss on my shares is disallowed.", "wash_sale_none_new", {}],
+    ["Pay of $900 from shares of an employer purchase or option plan is not on a Form W-2. The corrected return includes it.", "share_pay_new", { amount: "$900" }],
+  ] as const) expect(readingOf(f, text), text).toBe(translate("zh", `aid.why.${key}`, params));
   const longer = "Because of a wash sale, the time that shares sold before were held counts too (section 1223(3)).";
   expect(readingOf(f, `${longer} 20 of these shares count as held since February 28, 2024.`)).toBe(translate("zh", "aid.shares.held", { count: "20", from: f.day("2024-02-28") }));
   expect(readingOf(f, `${longer} These shares count as held since February 28, 2024.`)).toBe(translate("zh", "aid.shares.held_one", { from: f.day("2024-02-28") }));

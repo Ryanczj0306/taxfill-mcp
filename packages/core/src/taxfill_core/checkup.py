@@ -1469,9 +1469,7 @@ class _Trace:
     def _broker_reasons(self, found: tuple[str, ...], no_wash: bool) -> list[Reason]:
         out, notes = [], self.computed.notes
         if found:
-            out.append(Reason(code="share_cost_as_printed", params={"documents": list(found), **{
-                k: sum(n.params[k] or 0 for n in notes if n.code == "share_cost" and n.params["document_id"] in found)
-                for k in ("printed", "cost", "pay", "added")}}))
+            out.append(Reason(code="share_cost_as_printed", params={**_cost_of_shares(self.computed, found), "documents": list(found)}))
         wash = next((n.params for n in notes if n.code == "wash_sales_worked_out"), None)
         if wash is not None and (no_wash or set(found) & set(wash["documents"])):  # a sale as the broker printed it has the broker's box 1g too
             out.append(Reason(code="wash_sale_not_on_return", params={k: wash[k] for k in ("documents", "amount", "printed")}))
@@ -3909,16 +3907,40 @@ _ALWAYS_TOLD = frozenset({"share_cost_as_printed", "share_pay_not_on_return", "w
                           "other_interest_left_out"})
 
 
+def _cost_of_shares(computed: ComputedReturn, documents: Iterable[str]) -> dict[str, Any]:
+    wanted = set(documents)
+    of = [n.params for n in computed.notes if n.code == "share_cost" and n.params["document_id"] in wanted]
+    return {"documents": [p["document_id"] for p in of], **{k: sum(p[k] or 0 for p in of) for k in ("printed", "cost", "pay", "added")}}
+
+
+def _of_shares(code: str, params: Mapping[str, Any], computed: ComputedReturn) -> dict[str, str]:
+    if code == "wash_sale_not_on_return":
+        return {"wash": _WASH.format(_dollars(params["amount"])) if params["amount"] else "no loss on my shares is disallowed"}
+    if code != "share_cost_as_printed" or any(n.params.get("unasked") and n.params["document_id"] in params["documents"]
+                                              for n in computed.notes if n.code == "share_cost"):
+        return {"made_of": ""}  # a loss of an earlier year can be in what counts as pay here, and nobody was asked
+    return {"made_of": _MADE_OF.format(_dollars(params["pay"])) + (_MOVED.format(_dollars(params["added"])) if params.get("added") else "")}
+
+
+def _shares_on_the_other_form(computed: ComputedReturn) -> list[str]:
+    """What the new return has about shares from an employer and the broker's papers do not. No line of the other form is compared, so
+    nothing is said about what the original return had."""
+    out, notes = [], computed.notes
+    if corrected := [n.params["document_id"] for n in notes if n.code == "share_cost" and n.params["cost"] != (n.params["printed"] or 0)]:
+        params = _cost_of_shares(computed, corrected)
+        out.append(f"I sold shares that I received from my employer. My cost is {_dollars(params['cost'])}"
+                   f"{_of_shares('share_cost_as_printed', params, computed)['made_of']}. The attached statement explains it sale by sale.")
+    for n in notes:
+        if n.code == "wash_sales_worked_out":
+            out.append(f"Wash sales (section 1091): {_of_shares('wash_sale_not_on_return', n.params, computed)['wash']}.")
+        elif n.code == "share_pay_added":
+            out.append(f"Pay of {_dollars(n.params['amount'])} from shares of an employer purchase or option plan is not on a Form W-2. "
+                       f"The corrected return includes it.")
+    return out
+
+
 def _why(d: LineDiff, causes: Mapping[str, dict[str, Any]], computed: ComputedReturn) -> list[str]:
     """The causes of this line that have words of their own. None of them when they do not explain all of it."""
-    def of_shares(code: str, params: dict[str, Any]) -> dict[str, str]:
-        if code == "wash_sale_not_on_return":
-            return {"wash": _WASH.format(_dollars(params["amount"])) if params["amount"] else "no loss on my shares is disallowed"}
-        if code != "share_cost_as_printed" or any(n.params.get("unasked") and n.params["document_id"] in params["documents"]
-                                                  for n in computed.notes if n.code == "share_cost"):
-            return {"made_of": ""}  # a loss of an earlier year can be in what counts as pay here, and nobody was asked
-        return {"made_of": _MADE_OF.format(_dollars(params["pay"])) + (_MOVED.format(_dollars(params["added"])) if params.get("added") else "")}
-
     named = {code: params for code, params in causes.items() if code in _WHY and params.get("used", 0) is not None}
     out = [_abroad_words(computed, params)] if (params := causes.get("foreign_interest_left_out")) else []
     if params := causes.get("other_interest_left_out"):
@@ -3926,7 +3948,7 @@ def _why(d: LineDiff, causes: Mapping[str, dict[str, Any]], computed: ComputedRe
         source = f"a {paper}" if len(params["documents"]) == 1 else paper.replace("Form", "Forms")
         out.append(f"{_capital(what)} of {_dollars(params['amount'])} from {source} was left off the original return.")
     out += [_WHY[code].format(kinds=" and ".join(_KINDS[k] for k in params.get("kinds", ())), year=computed.year, **{
-        "treaty": _treaty_name(computed, params.get("amount")), **of_shares(code, params),
+        "treaty": _treaty_name(computed, params.get("amount")), **_of_shares(code, params, computed),
         **{k: _dollars(v) for k, v in params.items() if isinstance(v, int)},
     }) for code, params in named.items()]
     what = _ON_PAPER.get(d.line, ("",))[0]
@@ -3970,6 +3992,7 @@ def _reasons(result: Checkup, was: FilingStatus, is_: FilingStatus, adjusted: bo
             who = "As U.S. residents we" if is_ == _JOINT else "As a U.S. resident I"
             out.append(f"{who} also report interest of {_dollars(irs_round(sum(abroad.values(), Decimal(0))))} from "
                        f"{'a bank account' if len(notes) == 1 else 'bank accounts'}{where}.")
+        out += _shares_on_the_other_form(result.computed)
         return [*out, *(_CLAIMED.format(amount=_dollars(a), treaty=_treaty_name(result.computed, a)) for a in claimed)]
     left_out: dict[tuple[str, ...], tuple[list[str], list[str]]] = {}
     others, diffs, always = [], result.line_diffs, set()

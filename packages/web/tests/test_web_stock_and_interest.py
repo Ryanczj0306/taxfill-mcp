@@ -135,3 +135,51 @@ def test_form_1040x_has_both_reasons_on_paper(tmp_path):
     # Column A as sent, B the change, C as it should have been.
     assert amounts_on(view, "f1040x", "1.original", "1.net_change", "1") == [103600, -2738, 100862]
     assert amounts_on(view, "f1040x", "11.original", "11.net_change", "11") == [14247, -605, 13642]
+
+
+def why(story) -> list[str]:
+    draft = story.ok("POST", "checkup/amendment")
+    assert draft["missing"] == []
+    return draft["result"]["explanation"]
+
+
+SHARES = ["I sold shares that I received from my employer. My cost is $4,200, of which $4,200 was taxed as pay. The attached statement explains it "
+          "sale by sale.",
+          "Wash sales (section 1091): losses of $200 on shares are not allowed now, because I got other shares of the same company within 30 days "
+          "before or after the sales. They are in the cost of those other shares."]
+
+
+def test_a_resident_who_sent_form_1040nr_with_both(tmp_path):
+    """Tax 13,642 as above. Sent: 100,000 without a standard deduction, 5,578.50 + 22% x (100,000 - 48,475) = 16,914, and 30% of 3,600."""
+    story = Forms(tmp_path, kind="checkup")
+    story.stay("H-1B", "2021-10-01", None, country="BR")
+    story.household()
+    story.document({"1": "100000", "2": "14000"})
+    story.document(SALE, "1099-B", payer="Example Broker")
+    story.document(BANK, BANK_ABROAD, payer="Example Bank of Hangzhou")
+    story.file({**dict.fromkeys(("1a", "1z", "9", "11a", "11b", "15"), "100,000"), **dict.fromkeys(("16", "18", "22"), "16,914"),
+                **dict.fromkeys(("23a", "23d"), "1,080"), "24": "17,994", **dict.fromkeys(("25a", "25d", "33"), "14,000"), "37": "3,994"}, "1040-NR")
+    story.finish(**SAID)
+    story.history(**{**SENT, "payments": [{"kind": "with_return", "amount": "3994", "paid_on": "2026-04-10"}]}, abroad_before="no")
+    assert story.get("checkup")["totals"]["difference"] == "4352.00"
+    told = why(story)
+    assert told[1:4] == ["As a U.S. resident I also report interest of $1,262 from a bank account in China.", *SHARES]
+
+
+def test_a_nonresident_who_sent_form_1040_with_the_shares(tmp_path):
+    """Schedule NEC has 3,000 of gain: the cost is 600 and no loss is left, so no wash sale is named."""
+    story = Forms(tmp_path, kind="checkup")
+    story.stay("F-1", "2023-08-15", "student", country="BR")
+    story.household()
+    story.document({"1": "60000", "2": "7000", "17": "2000"})
+    story.document(SALE, "1099-B", payer="Example Broker")
+    # 60,000 + 3,600 - 15,750 = 47,850: 1,192.50 + 12% x (47,875 - 11,925) = 5,506.50, rounded up.
+    story.file({**dict.fromkeys(("1a", "1z"), "60,000"), "7a": "3,600", **dict.fromkeys(("9", "11a", "11b"), "63,600"),
+                **dict.fromkeys(("12e", "14"), "15,750"), "15": "47,850", **dict.fromkeys(("16", "18", "22", "24"), "5,507"),
+                **dict.fromkeys(("25a", "25d", "33"), "7,000"), **dict.fromkeys(("34", "35a"), "1,493")})
+    story.finish(**{**SAID, "adjusted_cost": "600", "taxed_as_pay": "600"}, grant_work_abroad=False, tax_home_in_us=True)
+    story.history(**SENT, refund_received="1493")
+    # 60,000 - 2,000 = 58,000: 7,680, and 30% of 3,000 = 900. 8,580 - 5,507 = 3,073.
+    assert story.get("checkup")["totals"]["difference"] == "-3073.00"
+    assert why(story)[1] == ("I sold shares that I received from my employer. My cost is $600, of which $600 was taxed as pay. The attached statement "
+                             "explains it sale by sale.")
