@@ -743,7 +743,8 @@ Rules
   broker, by the answers `wash_sale_in_cost`; one note for the return),
   `broker_loss_taken_out {document_id, amount, cost}`, `adjusted_cost_below_box_1e {document_id, adjusted, printed}` (box 1e can have a loss that the
   adjusted cost lacks), `earlier_loss_not_asked {document_id}` (box 14 covers the cost of shares that came by January 30, so `earlier_wash_sale` was not asked,
-  and new shares came around the sale), `days_of_an_earlier_year_missing {document_id}` (the days are not known, and the tax is the same with either term). Steps: `share_cost`, `share_cost_adjustment`, `share_pay`, `share_part`.
+  and new shares came around the sale), `loss_under_a_gain {document_id, first, last}` (the same of a sale with a gain, and of older
+  shares of an ordinary option, where box 1e can hold such a loss beside the price: some shares can have a loss of their own that new shares would take, and nobody was asked), `days_of_an_earlier_year_missing {document_id}` (the days are not known, and the tax is the same with either term). Steps: `share_cost`, `share_cost_adjustment`, `share_pay`, `share_part`.
   A loss goes share by share into the new shares, with the days the old ones were held (`compute/wash_sales.py`). A sale whose shares then
   have two terms, or a gain beside a loss that does not count, stands on two rows of Form 8949.
 - **Interest from banks abroad** (`compute/foreign_interest.py`, `foreign_papers.py`). Nobody sends a U.S. form for it, so the person types two

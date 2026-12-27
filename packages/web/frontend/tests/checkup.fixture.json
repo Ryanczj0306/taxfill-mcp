@@ -648,6 +648,11 @@
     "amount",
     "documents"
    ],
+   "loss_under_a_gain": [
+    "document_id",
+    "first",
+    "last"
+   ],
    "main_home_not_answered": [],
    "medicare_tax_limit_while_married": [
     "amount"

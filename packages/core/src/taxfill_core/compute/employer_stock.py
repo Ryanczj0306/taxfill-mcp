@@ -851,7 +851,7 @@ class _Reader:
     def unasked(self, s: Sale) -> Sale:
         """The Form W-2 has pay for all of the cost, which is no proof: box 14 has the shares that were kept too. So a loss of an earlier
         year can be in an adjusted cost (IRC 1091(d)). The sum is the same, but its days count too (IRC 1223(3)), and it can be in some of
-        the shares alone. That matters where new shares came around the sale."""
+        the shares alone. That matters where new shares came around the sale. Nobody asks for those beside a gain."""
         d, days = s.document, _days(s.document)
         if self.said(d, "adjusted_cost") is None or self.paper_of(d) is not None or not self.early(_day(d, "1b")):
             return s
@@ -865,11 +865,26 @@ class _Reader:
             if not told and (s.replaced or any(gone > days[1] and came <= around(days[1])[1] and came >= around(days[1])[0] and x is not d
                                                for x, (came, gone) in same)):
                 self.note("earlier_loss_not_asked", document_id=d.id)
+            elif not told:
+                self.under_a_gain(s)
         return replace(s, unasked=True)
+
+    def under_a_gain(self, s: Sale) -> None:
+        """Some shares can have a loss of their own under the gain of all, and new shares take it away (IRC 1091(a) and (d)). Of a sale
+        with a gain nobody asks for new shares."""
+        d, days = s.document, _days(s.document)
+        said = any(n.code == "loss_under_a_gain" and n.params["document_id"] == d.id for n in self.out.notes)
+        if days is not None and (money(d, "1d") or _ZERO) > s.cost and self.said(d, "replacement_shares") is None and not said:
+            first, last = around(days[1])
+            self.note("loss_under_a_gain", document_id=d.id, first=first.isoformat(), last=last.isoformat())
 
     def of_the_day(self, mine: list[Sale], forms: list[FactDocument]) -> list[Sale]:
         year, five = self.facts.year, [a for d in forms if not d.projected and (a := money(d, "5"))]
         shown = {"V": sum(w2.box12_amounts(forms, frozenset({"V"})).values(), _ZERO), "rsu": _labels(forms, "rsu")}
+        for s in mine:  # box 1e stands as the price paid, and a broker can have added the loss of an earlier year to it
+            if s.plan == OPTION and s.paid and s.paid == s.shown and self.early(_day(s.document, "1b")) and not self.said(
+                    s.document, "earlier_wash_sale"):
+                self.under_a_gain(s)
         for plan in dict.fromkeys(s.plan for s in mine):
             these = [s for s in mine if s.plan == plan and s.pay > 0]
             # A total of many lots has no year of its own: only a paper that covers all of them says it for this one.

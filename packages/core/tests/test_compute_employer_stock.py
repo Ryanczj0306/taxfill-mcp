@@ -1013,6 +1013,31 @@ def test_a_loss_of_an_earlier_year_that_nobody_was_asked_about():
     assert "unasked" not in noted(compute_return(given(lot, wages=labelled_w2(), **said)))["share_cost"]
 
 
+def test_a_gain_can_hide_the_loss_of_some_shares():
+    """40 shares for 3,280 are sold for 3,400. With a loss of 480 of the year before in 10 of them, these cost 118 each and lose 330, and
+    new shares from January 4 to March 5 would take that loss: IRC 1091(a) and (d)."""
+    lot = sold(what="40 sh Example Corp", price="3400", came="01/17/2025", gone="02/03/2025")
+    said = {"share_source": "rsu", "adjusted_cost": D(3280)}
+    done = compute_return(given(lot, wages=labelled_w2(), **said))
+    assert amounts(done)["7a"] == 120
+    assert noted(done)["loss_under_a_gain"] == {"document_id": "d1", "first": "2025-01-04", "last": "2025-03-05"}
+    assert "loss_under_a_gain" not in noted(compute_return(given(lot, wages=labelled_w2(), replacement_shares=[], **said)))
+    just_these = labelled_w2()
+    just_these[2]["14a"] = "RSU 3280.00"
+    assert "loss_under_a_gain" not in noted(compute_return(given(lot, wages=just_these, **said)))
+    lot[2]["1b"] = "01/31/2025"  # no sale of the year before reaches these
+    assert "loss_under_a_gain" not in noted(compute_return(given(lot, wages=labelled_w2(), **said)))
+
+
+def test_the_price_in_box_1e_of_an_older_option_can_hold_a_loss():
+    lot = dict(what="40 sh Example Corp", came="03/17/2023", gone="02/03/2025", cost="1000")
+    said = {"share_source": "option", "adjusted_cost": D(3280), "taxed_as_pay": D(2280)}
+    done = compute_return(given(sold(price="3400", **lot), wages=labelled_w2(), **said))
+    assert amounts(done)["7a"] == 120 and "loss_under_a_gain" in noted(done)
+    done = compute_return(given(sold(price="3000", **lot), wages=labelled_w2(), replacement_shares=[], **said))
+    assert amounts(done)["7a"] == -280 and "loss_under_a_gain" not in noted(done)
+
+
 # ── shares bought with own money beside those of the employer ────────────────
 def test_bought_shares_at_a_loss_are_replaced_by_shares_from_the_employer():
     """The loss is 1,000 and the broker shows none of it as disallowed. 50 of the 100 shares came again on May 15, from the plan."""
