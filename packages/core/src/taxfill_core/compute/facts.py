@@ -155,6 +155,7 @@ def facts_of(
     problems += [p for p in more if not (asked and p.params.get("question") == "filing_status")]
     if status is not None and status != JOINT and _of_household(profile, "filing_status") == JOINT:
         notes.append(Note(code="joint_return_not_open", params={"reasons": couple.reasons if couple is not None else []}))
+    documents = whole_accounts(documents, status)
     dependents = _dependents(profile, interview, problems)
     if status is not None and printed("f1040", "credits_held_back", year):  # the forms from 2026 on
         answers |= _on_the_filing_day(profile, interview, status, year, today)
@@ -204,6 +205,15 @@ def facts_of(
                        # What the questionnaire settles is not asked again; an answer given to the question itself stays.
                        offered=[key for key in inside.offered if key not in answers or key in (interview.get("return_answers") or {})],
                        first_year_choice=choice, statuses=statuses, status_rests_on=rests_on, joint=couple)
+
+
+def whole_accounts(documents: list[FactDocument], status: str | None) -> list[FactDocument]:
+    """An account abroad in both names is on a separate return like one of the person's own, with all of its interest: whose the
+    interest is "is determined by local law" (Pub. 550 (2025), p. 5), which nobody reads here, and all of it is never too little.
+    The reports count the whole account for each owner (31 CFR 1010.350(e)(1)). A note says so."""
+    if status in (None, JOINT):
+        return documents
+    return [d.model_copy(update={"owner": "taxpayer"}) if d.kind in ABROAD and d.owner == "joint" else d for d in documents]
 
 
 def _either_way(facts: ReturnFacts, whole: ReturnFacts, couple: JointChoice, inside: Check, apart: Iterable[str]) -> None:

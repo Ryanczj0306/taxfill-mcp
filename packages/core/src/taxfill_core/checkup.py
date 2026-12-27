@@ -40,7 +40,7 @@ from taxfill_core import calc, filed_interest, foreign_papers
 from taxfill_core.calc import fica_principal_status, irs_round
 from taxfill_core.compute import foreign_interest, joint_choice, nonresident, residence
 from taxfill_core.compute.engine import compute_return, law, money
-from taxfill_core.compute.facts import CHOICE, facts_from_workspace, without_choice
+from taxfill_core.compute.facts import CHOICE, facts_from_workspace, whole_accounts, without_choice
 from taxfill_core.compute.household import why_married
 from taxfill_core.compute.investments import PAYERS
 from taxfill_core.compute.joint_choice import Sent
@@ -899,6 +899,8 @@ def known_facts(ws: Workspace, *, today: date | None = None) -> CheckupFacts:
                              for d in list_documents(ws)]
         except EnteredDocumentError:
             out.documents_damaged = True
+        if out.facts is not None:
+            out.documents = whole_accounts(out.documents, out.facts.filing_status)
     if profile.immigration is not None:
         out.statuses = [Period(start=p.start, end=p.end, name=p.status, student=nonresident.as_student(p.status.strip().upper())
                                and p.sub_status in (None, "student")) for p in profile.immigration.visa_timeline]
@@ -2265,7 +2267,7 @@ def _document_checks(filed: _Filed, form: str, status: FilingStatus | None, fact
     for d in facts.documents:
         if d.kind in _SILENT_KINDS:
             continue
-        if d.owner != "taxpayer" and not joint:
+        if d.owner != "taxpayer" and not joint and not (d.owner == "joint" and d.kind in foreign_papers.KINDS):
             unable.say("document_owner_not_compared", document_id=d.id)
             continue
         if d.kind in foreign_papers.KINDS and used:  # a nonresident's is on no line

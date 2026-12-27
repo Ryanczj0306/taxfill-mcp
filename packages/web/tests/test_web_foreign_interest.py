@@ -185,6 +185,58 @@ def test_a_couple_is_compared_without_the_question_about_the_deposit(tmp_path):
     assert found == {"joint_by_choice": ("68524.00", []), "without_choice": ("68472.00", [])}
 
 
+def filing_alone(root, *entries, kind="new") -> Checkup:
+    """A citizen, married to a citizen, on a separate return, with accounts of (owner, interest, highest balance) in yuan."""
+    story = started(root, kind=kind)
+    story.say("marital_status", "married")
+    story.say("us_status", "citizen", person="spouse")
+    for owner, interest, highest in entries:
+        story.document({**BANK, "interest": interest, "highest_balance": highest}, kind=KIND, payer=f"Example Bank {owner}", owner=owner)
+    return story
+
+
+ALONE = {**OF_THE_COUPLE, **SAID, "spouse_no_income_not_filing": False, "filing_status": "married_filing_separately"}
+
+
+def test_a_joint_account_on_a_separate_return_counts_in_full(tmp_path):
+    """9,000 / 7.129 = 1,262.45. 68,000 + 1,262 - 15,750 = 53,512: 5,578.50 + 22% x (53,525 - 48,475) = 6,689.50, rounded up.
+    The highest balance is 80,000 / 6.998 = 11,431.84."""
+    story = filing_alone(tmp_path, ("joint", "9000", "80000"))
+    assert story.settle(**ALONE)["problems"] == []
+    computed = story.get("calculation")["computed"]
+    lines = {n["line"]: n for n in computed["forms"]["f1040"]}
+    assert (lines["2b"]["amount"], lines["24"]["amount"]) == ("1262.00", "6690.00")
+    notes = {n["code"]: n["params"] for n in computed["notes"]}
+    assert "foreign_money_of_others" in notes and "fbar_due" in notes
+    assert (notes["fbar_accounts"]["person"], notes["fbar_accounts"]["total"]) == ("taxpayer", "11432.00")
+
+
+def test_an_own_and_a_joint_account_on_a_separate_return(tmp_path):
+    """(9,000 + 200) / 7.129 = 1,290.503, rounded up. 100,000 and 10,000 / 6.998 are 14,290 and 1,429: neither the own account nor the joint one may be lost."""
+    story = filing_alone(tmp_path, ("joint", "9000", "100000"), ("taxpayer", "200", "10000"))
+    assert story.settle(**ALONE)["problems"] == []
+    computed = story.get("calculation")["computed"]
+    assert next(n["amount"] for n in computed["forms"]["f1040"] if n["line"] == "2b") == "1291.00"
+    found = next(n["params"] for n in computed["notes"] if n["code"] == "fbar_accounts")
+    assert (found["total"], len(found["accounts"])) == ("15719.00", 2)
+
+
+def test_an_account_of_the_spouse_still_stops_a_separate_return(tmp_path):
+    story = filing_alone(tmp_path, ("spouse", "9000", "80000"))
+    assert [p["code"] for p in story.settle(**ALONE)["problems"]] == ["document_owner_not_covered"]
+
+
+def test_a_separate_return_that_was_sent_without_the_joint_account(tmp_path):
+    """The tax is 6,690 instead of 6,415: 275 more."""
+    story = filing_alone(tmp_path, ("joint", "9000", "80000"), kind="checkup")
+    story.file(SENT, status="married_filing_separately")
+    assert story.settle(**ALONE)["problems"] == []
+    view = story.get("checkup")
+    causes = [r["params"]["amount"] for d in view["line_diffs"] for r in d["reasons"] if r["code"] == "foreign_interest_left_out"]
+    assert (causes, view["totals"]["difference"]) == (["1262.00"], "-275.00")
+    assert "document_owner_not_compared" not in [u["code"] for u in view["unable"]]
+
+
 def test_a_us_bank_and_a_bank_abroad_were_both_left_out(tmp_path):
     """9,000 / 7.129 = 1,262.45, and 500 of a bank in the U.S. The question about earlier years is there, whatever was sent."""
     story = started(tmp_path)
