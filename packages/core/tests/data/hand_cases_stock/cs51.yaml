@@ -1,0 +1,39 @@
+id: cs51_two_lots_alike_with_two_losses
+scope: employer_stock_resident
+story: 'Two lots that came on March 17 are sold on July 15, one with a loss of 800 and one with a loss of 200. 10 new shares come on August 1.'
+facts:
+  tax_year: 2025
+  filing_status: single
+  people:
+  - name: Alma
+    born: '1990-03-03'
+    status: U.S. citizen
+    ssn: valid
+    blind: false
+  documents:
+  - form: W-2
+    for: Alma
+    from: Exemplar Employer
+    boxes: {'1': '100000.00', '2': '14000.00', '3': '100000.00', '4': '6200.00', '5': '100000.00', '6': '1450.00', 14a: RSU 20000}
+  - form: 1099-B
+    for: Alma
+    from: Sample Brokerage LLC
+    boxes: {1a: 20 sh Exemplar Robotics Inc., 1b: 03/17/2025, 1c: 07/15/2025, 1d: '1201.00', 1e: '0.00', '5': true, 2_short_term: true}
+  - form: 1099-B
+    for: Alma
+    from: Sample Brokerage LLC
+    boxes: {1a: 20 sh Exemplar Robotics Inc., 1b: 03/17/2025, 1c: 07/15/2025, 1d: '1200.00', 1e: '0.00', '5': true, 2_short_term: true}
+  about_the_sales:
+  - {share_source: rsu, adjusted_cost: 1401, taxed_as_pay: 1401, share_split: 1, replacement_shares: {2025-08-01: 10}, replacement_in_ira: false}
+  - {share_source: rsu, adjusted_cost: 2000, taxed_as_pay: 2000, share_split: 1, replacement_shares: {2025-08-01: 10}, replacement_in_ira: false}
+  answers: {}
+expected:
+  form: '1040'
+  some_lines: {1a: 100000, 7a: -600, 11a: 99400, '15': 83650, '16': 13323, '24': 13323, '33': 14000, '34': 677}
+  rows:
+  - {d: 1201, e: 1401, f: B, g: 0, h: -200}
+  - {d: 1200, e: 2000, f: BW, g: 400, h: -400}
+working:
+- 'No order of the two sales is known, and both lots came on one day. The larger loss is taken first, which never makes the tax too low (D30): 800 x 10/20 = 400 does not count'
+- '5,578.50 + 22% x (83,675 - 48,475) = 13,322.50, rounded up 13,323'
+rules_used: [R30, R31]

@@ -1,6 +1,6 @@
 id: cs31_twelve_lots_two_of_them_sold_on_one_day
 scope: employer_stock_resident
-story: Twelve vestings of 10 RSU shares at 100.00, two sold in each month from May to October. Nine have a gain of 100, three a loss of 20, 30 and 40. The losses of 20 and 40 are of July 20, and 10 other shares came within the 30 days around that day.
+story: Twelve vestings of 10 RSU shares at 100.00, two sold in each month from May to October. Nine have a gain of 100, three a loss of 20, 30 and 40. The losses of 20 and 40 are of July 20, and 10 other shares came on July 31.
 facts:
   tax_year: 2025
   filing_status: single
@@ -66,13 +66,13 @@ facts:
   about_the_sales:
   - {share_source: rsu, adjusted_cost: 1000, taxed_as_pay: 1000, share_split: 1, replacement_shares: 0}
   - {share_source: rsu, adjusted_cost: 1000, taxed_as_pay: 1000, share_split: 1, replacement_shares: 0}
-  - {share_source: rsu, adjusted_cost: 1000, taxed_as_pay: 1000, share_split: 1, replacement_shares: 10, replacement_in_ira: false}
+  - {share_source: rsu, adjusted_cost: 1000, taxed_as_pay: 1000, share_split: 1, replacement_shares: {2025-07-31: 10}, replacement_in_ira: false}
   - {share_source: rsu, adjusted_cost: 1000, taxed_as_pay: 1000, share_split: 1, replacement_shares: 0}
   - {share_source: rsu, adjusted_cost: 1000, taxed_as_pay: 1000, share_split: 1, replacement_shares: 0}
   - {share_source: rsu, adjusted_cost: 1000, taxed_as_pay: 1000, share_split: 1, replacement_shares: 0}
   - {share_source: rsu, adjusted_cost: 1000, taxed_as_pay: 1000, share_split: 1, replacement_shares: 0}
   - {share_source: rsu, adjusted_cost: 1000, taxed_as_pay: 1000, share_split: 1, replacement_shares: 0}
-  - {share_source: rsu, adjusted_cost: 1000, taxed_as_pay: 1000, share_split: 1, replacement_shares: 10, replacement_in_ira: false}
+  - {share_source: rsu, adjusted_cost: 1000, taxed_as_pay: 1000, share_split: 1, replacement_shares: {2025-07-31: 10}, replacement_in_ira: false}
   - {share_source: rsu, adjusted_cost: 1000, taxed_as_pay: 1000, share_split: 1, replacement_shares: 0}
   - {share_source: rsu, adjusted_cost: 1000, taxed_as_pay: 1000, share_split: 1, replacement_shares: 0}
   - {share_source: rsu, adjusted_cost: 1000, taxed_as_pay: 1000, share_split: 1, replacement_shares: 0}

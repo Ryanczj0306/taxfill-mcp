@@ -1,0 +1,45 @@
+id: cs42_purchase_plan_after_a_vesting
+scope: employer_stock_resident
+story: '20 shares are sold at a loss on April 20 and 20 on June 1. 20 came by vesting on April 5, and 20 through a purchase plan on May 5, with Form 3922. Both are kept.'
+facts:
+  tax_year: 2025
+  filing_status: single
+  people:
+  - name: Alma
+    born: '1990-03-03'
+    status: U.S. citizen
+    ssn: valid
+    blind: false
+  documents:
+  - form: W-2
+    for: Alma
+    from: Exemplar Employer
+    boxes: {'1': '100000.00', '2': '14000.00', '3': '100000.00', '4': '6200.00', '5': '100000.00', '6': '1450.00', 14a: RSU 20000}
+  - form: '3922'
+    for: Alma
+    from: Exemplar Robotics Inc.
+    boxes: {'1': 11/06/2024, '2': 05/05/2025, '3': '50', '4': '50', '5': '42.5', '6': '20', '8': '42.5', corporation_name: Exemplar Robotics Inc.}
+  - form: 1099-B
+    for: Alma
+    from: Sample Brokerage LLC
+    boxes: {1a: 20 sh Exemplar Robotics Inc., 1b: 01/08/2025, 1c: 04/20/2025, 1d: '800.00', 1e: '0.00', '5': true, 2_short_term: true}
+  - form: 1099-B
+    for: Alma
+    from: Sample Brokerage LLC
+    boxes: {1a: 20 sh Exemplar Robotics Inc., 1b: 01/09/2025, 1c: 06/01/2025, 1d: '800.00', 1e: '0.00', '5': true, 2_short_term: true}
+  about_the_sales:
+  - {share_source: rsu, adjusted_cost: 1200, taxed_as_pay: 1200, share_split: 1, replacement_shares: {2025-04-05: 20}, replacement_in_ira: false}
+  - {share_source: rsu, adjusted_cost: 1400, taxed_as_pay: 1400, share_split: 1, replacement_shares: 0}
+  answers: {}
+expected:
+  form: '1040'
+  some_lines: {1a: 100000, 7a: 0, 11a: 100000, '15': 84250, '16': 13455, '24': 13455, '33': 14000, '34': 545}
+  rows:
+  - {d: 800, e: 1200, f: BW, g: 400, h: 0}
+  - {d: 800, e: 1400, f: BW, g: 600, h: 0}
+working:
+- 'The loss of April 20 goes to the shares of April 5, that of June 1 to those of May 5'
+- '5,578.50 + 22% x (84,275 - 48,475) = 13,454.50, rounded up 13,455'
+rules_used: [R30, R31, R32]
+must_not_be:
+- line 7a = -600 (the shares of the form used up by the first sale)

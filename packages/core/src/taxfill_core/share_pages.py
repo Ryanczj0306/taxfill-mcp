@@ -78,8 +78,7 @@ def _date(d: FactDocument, name: str) -> str:
     day = read_day(d.boxes.get(name)) or ""
     if not day[:1].isdigit():
         return "on several days"
-    on = date.fromisoformat(day)
-    return f"{on:%B} {on.day}, {on.year}"
+    return _day(date.fromisoformat(day))
 
 
 def _parts(sale: Sale, year: int) -> list[str]:
@@ -112,8 +111,10 @@ def _wash(sale: Sale) -> list[str]:
     if box_1g - sale.disallowed < 1:
         return [f"Loss not allowed because of a wash sale: {_dollars(sale.disallowed)}"] if sale.disallowed else []
     said = f"Wash sale: Form 1099-B shows {_dollars(box_1g)} in box 1g. With my cost "
-    if loss <= 0:
+    if loss <= 0 and not sale.disallowed:
         return [f"{said}there is no loss, so no loss is disallowed."]
+    if sale.rows:  # some of the shares had a loss, whatever the whole sale had
+        loss = sum((max(Decimal(0), part.cost - part.proceeds) for part in sale.rows), Decimal(0))
     said += f"the loss is {_dollars(loss)}. "
     if not sale.disallowed:
         return [f"{said}None of these shares were replaced within 30 days before or after the sale{_ELSEWHERE if sale.elsewhere else ''}, "
@@ -122,26 +123,46 @@ def _wash(sale: Sale) -> list[str]:
             f"{sale.replaced.normalize():f}{_ELSEWHERE if sale.elsewhere else ''}, so {_dollars(sale.disallowed)} of the loss is not allowed."]
 
 
-def _sale(row: Row, number: int, facts: ReturnFacts) -> str:
-    sale, d = row.sale, row.sale.document
+def _place(row: Row) -> str:
     _, _, copy = row.sheet.removeprefix("sched_nec").removeprefix("f8949").partition("_")
     at = int(row.line.rpartition("row")[2])
     if row.box:
-        place = f"Form 8949{f' (copy {copy})' if copy else ''}, Part {'I' if row.line.startswith('short') else 'II'}, box {row.box}, row {at}"
-    else:
-        place = f"Schedule NEC (Form 1040-NR), line 16, row {at}"
+        return f"Form 8949{f' (copy {copy})' if copy else ''}, Part {'I' if row.line.startswith('short') else 'II'}, box {row.box}, row {at}"
+    return f"Schedule NEC (Form 1040-NR), line 16, row {at}"
+
+
+def _day(day: date) -> str:
+    return f"{day:%B} {day.day}, {day.year}"
+
+
+def _held(sale: Sale, on: list[Row]) -> list[str]:
+    """Why shares stand in Part II though column (b) has a later day: IRC 1223(3)."""
+    if not on[0].box:  # tax on Schedule NEC does not ask how long
+        return []
+    longer = "Because of a wash sale, the time that shares sold before were held counts too (section 1223(3)). "
+    if sale.start is not None:
+        return [f"{longer}These shares count as held since {_day(sale.start)}."]
+    came = read_day(sale.document.boxes.get("1b")) or ""
+    return [f"{longer}{part.shares.normalize():f} of these shares count as held since {_day(part.start)}."
+            for part in sale.rows if part.start.isoformat() < came]
+
+
+def _sale(on: list[Row], number: int, facts: ReturnFacts) -> str:
+    """One sale, on one row or divided into several."""
+    row = on[0]
+    sale, d = row.sale, row.sale.document
     many = "This row has the totals of many lots. The attached list has each of them."
     plan = _ESPP_HELD[sale.held] if sale.plan == ESPP and sale.held is not None else _PLANS[sale.plan]
     if facts.answers.get(f"{d.id}.section_83b_copy") == "with_copy":
         plan = f"restricted stock, taxed at the transfer by an election under section 83(b) ({_BY_DAY})"
     name = " ".join(str(d.boxes.get("1a") or "Shares").split())
-    out = [f"{number}. {name}{f' (sold by {d.payer.strip()})' if d.payer.strip() else ''}", place,
+    out = [f"{number}. {name}{f' (sold by {d.payer.strip()})' if d.payer.strip() else ''}", *map(_place, on),
            *([many] if sale.many else [f"Acquired {_date(d, '1b')}, sold {_date(d, '1c')}"]), f"Plan: {plan}", *_parts(sale, facts.year)]
     if not row.box:  # Schedule NEC has no place for what a cost is made of, nor for a wash sale
         proceeds = money(d, "1d") or Decimal(0)
         gain = proceeds - sale.cost
         out.append(f"Sales price: {_dollars(proceeds)}; {'gain' if gain >= 0 else 'loss'}: {_dollars(abs(gain))}")
-    return "\n".join([*out, *_wash(sale)])
+    return "\n".join([*out, *_held(sale, on), *_wash(sale)])
 
 
 def explanation(found: list[Row], facts: ReturnFacts, joint: bool) -> tuple[list[str | tuple[str, str, Blank]], list[Ref]]:
@@ -157,10 +178,11 @@ def explanation(found: list[Row], facts: ReturnFacts, joint: bool) -> tuple[list
         mine = [row for row in found if row.sale.document.owner == owner]
         if mine and joint:
             out.append((f"{owner}_shares", "Shares of", Blank(field=field)))
-        for row in mine:
+        for id_ in dict.fromkeys(row.sale.document.id for row in mine):
             number += 1
-            out.append(_sale(row, number, facts))
-            d = row.sale.document
+            on = [row for row in mine if row.sale.document.id == id_]
+            out.append(_sale(on, number, facts))
+            row, d = on[0], on[0].sale.document
             inputs += [ref for ref in (*(Ref(document_id=d.id, box=name) for name in ("1a", "1b", "1c", "1d", "1e", "1g") if d.boxes.get(name)),
                                        *row.sale.inputs) if ref not in inputs]
     return out, inputs

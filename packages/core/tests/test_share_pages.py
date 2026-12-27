@@ -131,6 +131,28 @@ def test_a_total_on_schedule_nec(tmp_path):
     assert entry.params == {"forms": ["sched_nec"], "boxes": []} and "efile_lots" not in steps(given)
 
 
+def test_a_sale_on_two_rows_is_one_entry_that_says_why():
+    """20 old shares lose 200, and 20 of 50 new ones take it with the 460 days that the old ones were held: February 15, 2024 to May 20,
+    2025. 50 are sold for 2,500: 30 cost 1,260, and 20 cost 840 + 200 = 1,040. A split sale goes into both parts of Form 8949."""
+    given = common.facts(common.w2("100000", "15000"), *(("1099-B", "taxpayer", {
+        "1a": f"{n} sh Example Corp", "1b": came, "1c": gone, "1d": price, "1e": "0", "5": True, term: True}) for n, came, gone, price, term in (
+            (20, "02/15/2024", "05/20/2025", "800", "2_long_term"), (50, "06/02/2025", "11/10/2025", "2500", "2_short_term"))),
+        sales_adjustments=False, sold_employer_stock=True)
+    for id_, cost in (("d1", 1000), ("d2", 2100)):
+        given.answers |= {f"{id_}.share_source": "rsu", f"{id_}.adjusted_cost": D(cost), f"{id_}.taxed_as_pay": D(cost), f"{id_}.replacement_shares": []}
+    given.answers["d1.split_after_sale"] = False
+    made = packet(given)
+    second, first = [text for text in cost_page(made).text if re.match(r"\d+\. ", text)]  # in the order of the rows
+    assert first.startswith("2. 20 sh") and "Loss not allowed because of a wash sale: $200.00" in first
+    lines = second.split("\n")
+    assert [line for line in lines if line.startswith("Form 8949")] == ["Form 8949, Part I, box B, row 1", "Form 8949, Part II, box E, row 2"]
+    assert "Because of a wash sale, the time that shares sold before were held counts too (section 1223(3)). 20 of these shares count as held since February 28, 2024." in lines
+    assert "Loss of an earlier wash sale, added to the cost: $200.00" in lines and "My cost: $2,300.00" in lines
+    cells = made.sheet("f8949").cells
+    assert [cells[f"short_term.1.row01.{c}"].value for c in "abcdeh"] == ["30 sh Example Corp", "06/02/2025", "11/10/2025", 1500, 1260, 240]
+    assert [cells[f"long_term.1.row02.{c}"].value for c in "adefgh"] == ["20 sh Example Corp", 1000, 1040, "BT", 0, -40]
+
+
 def of_both():
     """Each sold 10 shares that cost 20,000 and came by vesting; the broker shows 0."""
     (kind, _, boxes), (_, _, other) = common.sale(1000, long=False, reported=False, **{"1e": "0"}), common.sale(500, long=False, reported=False, **{"1e": "0"})

@@ -31,10 +31,10 @@ expected:
   form: 1040-NR
   some_lines: {1a: 65000, '15': 65000, '16': 9220, 23a: 90, '24': 9310, '33': 9000, '37': 310}
   variants:
-  - why: '20 of the 40 shares were replaced: 250 of the loss does not count, 30% x (800 - 250) = 165.'
+  - why: '20 other shares came on October 30: 250 of the loss does not count, 30% x (800 - 250) = 165.'
     about_the_sales:
     - {}
-    - {replacement_shares: 20, replacement_in_ira: false}
+    - {replacement_shares: {2025-10-30: 20}, replacement_in_ira: false}
     some_lines: {'16': 9220, 23a: 165, '24': 9385, '37': 385}
 working:
 - 30% x (800 - 500) = 90

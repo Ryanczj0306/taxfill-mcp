@@ -1,0 +1,39 @@
+id: cs48_some_of_the_new_shares_sold_for_the_tax
+scope: employer_stock_resident
+story: '40 shares come on June 2 and 15 of them are sold the same day for the tax. On June 10, 100 older ones are sold at a loss.'
+facts:
+  tax_year: 2025
+  filing_status: single
+  people:
+  - name: Alma
+    born: '1990-03-03'
+    status: U.S. citizen
+    ssn: valid
+    blind: false
+  documents:
+  - form: W-2
+    for: Alma
+    from: Exemplar Employer
+    boxes: {'1': '100000.00', '2': '14000.00', '3': '100000.00', '4': '6200.00', '5': '100000.00', '6': '1450.00', 14a: RSU 20000}
+  - form: 1099-B
+    for: Alma
+    from: Sample Brokerage LLC
+    boxes: {1a: 100 sh Exemplar Robotics Inc., 1b: 01/10/2025, 1c: 06/10/2025, 1d: '4000.00', 1e: '0.00', '5': true, 2_short_term: true}
+  - form: 1099-B
+    for: Alma
+    from: Sample Brokerage LLC
+    boxes: {1a: 15 sh Exemplar Robotics Inc., 1b: 06/02/2025, 1c: 06/02/2025, 1d: '615.00', 1e: '0.00', '5': true, 2_short_term: true}
+  about_the_sales:
+  - {share_source: rsu, adjusted_cost: 5000, taxed_as_pay: 5000, share_split: 1, replacement_shares: {2025-06-02: 25}, replacement_in_ira: false}
+  - {share_source: rsu, adjusted_cost: 615, taxed_as_pay: 615, share_split: 1, replacement_shares: 0}
+  answers: {}
+expected:
+  form: '1040'
+  some_lines: {1a: 100000, 7a: -750, 11a: 99250, '15': 83500, '16': 13290, '24': 13290, '33': 14000, '34': 710}
+  rows:
+  - {d: 4000, e: 5000, f: BW, g: 250, h: -750}
+  - {d: 615, e: 615, f: B, g: 0, h: 0}
+working:
+- '25 of the 40 were still there on June 10: 250 of 1,000 do not count (D29). Counting all 40 gives the same line 7a, -600 and -150'
+- '5,578.50 + 22% x (83,525 - 48,475) = 13,289.50, rounded up 13,290'
+rules_used: [R30, R32]

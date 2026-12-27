@@ -1,0 +1,39 @@
+id: cs41_kept_shares_and_a_smaller_lot
+scope: employer_stock_resident
+story: 'As the case before, but only 60 shares came on June 10.'
+facts:
+  tax_year: 2025
+  filing_status: single
+  people:
+  - name: Alma
+    born: '1990-03-03'
+    status: U.S. citizen
+    ssn: valid
+    blind: false
+  documents:
+  - form: W-2
+    for: Alma
+    from: Exemplar Employer
+    boxes: {'1': '100000.00', '2': '14000.00', '3': '100000.00', '4': '6200.00', '5': '100000.00', '6': '1450.00', 14a: RSU 20000}
+  - form: 1099-B
+    for: Alma
+    from: Sample Brokerage LLC
+    boxes: {1a: 100 sh Exemplar Robotics Inc., 1b: 01/10/2025, 1c: 05/20/2025, 1d: '4000.00', 1e: '0.00', '5': true, 2_short_term: true}
+  - form: 1099-B
+    for: Alma
+    from: Sample Brokerage LLC
+    boxes: {1a: 60 sh Exemplar Robotics Inc., 1b: 06/10/2025, 1c: 11/14/2025, 1d: '2700.00', 1e: '0.00', '5': true, 2_short_term: true}
+  about_the_sales:
+  - {share_source: rsu, adjusted_cost: 5000, taxed_as_pay: 5000, share_split: 1, replacement_shares: {2025-04-25: 100}, replacement_in_ira: false}
+  - {share_source: rsu, adjusted_cost: 2460, taxed_as_pay: 2460, share_split: 1, replacement_shares: 0}
+  answers: {}
+expected:
+  form: '1040'
+  some_lines: {1a: 100000, 7a: 240, 11a: 100240, '15': 84490, '16': 13499, '24': 13499, '33': 14000, '34': 501}
+  rows:
+  - {d: 4000, e: 5000, f: BW, g: 1000, h: 0}
+  - {d: 2700, e: 2460, f: B, g: 0, h: 240}
+working:
+- 'The loss of 1,000 goes to the 100 shares of April; 2,700 - 2,460 = 240'
+- '5,578.50 + 22% x (84,475 - 48,475) = 13,498.50, rounded up 13,499'
+rules_used: [R30, R32]

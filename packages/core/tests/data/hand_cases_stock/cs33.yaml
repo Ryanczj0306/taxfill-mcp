@@ -1,6 +1,6 @@
 id: cs33_return_sent_with_a_cost_of_0_and_a_wash_sale_that_was_missed
 scope: employer_stock_resident
-story: 100 RSU shares that vested at 70.00 are sold for 64.00; 50 others came within the 30 days. The return went out with the 0.00 of the broker.
+story: 100 RSU shares that vested at 70.00 are sold for 64.00; 50 others came on September 12. The return went out with the 0.00 of the broker.
 facts:
   tax_year: 2025
   filing_status: single
@@ -20,7 +20,7 @@ facts:
     from: Sample Brokerage LLC
     boxes: {1a: 100 sh Exemplar Robotics Inc., 1b: 03/14/2025, 1c: 08/20/2025, 1d: '6400.00', 1e: '0.00', '5': true, 2_short_term: true}
   about_the_sales:
-  - {share_source: rsu, adjusted_cost: 7000, taxed_as_pay: 7000, share_split: 1, replacement_shares: 50, replacement_in_ira: false}
+  - {share_source: rsu, adjusted_cost: 7000, taxed_as_pay: 7000, share_split: 1, replacement_shares: {2025-09-12: 50}, replacement_in_ira: false}
   answers: {}
 expected:
   form: '1040'

@@ -26,7 +26,7 @@ DATA = Path(__file__).parent / "data" / "hand_cases_stock"
 PLANS = {"RSU": "rsu", "ESPP": "espp", "NQSO": "option", "ISO": "incentive_option"}
 # Told in every case, and said to the calculator by another fact or by none.
 _ALWAYS = {"digital_assets": False, "foreign_accounts": False, "estimated_tax_paid": 0, "can_be_claimed_as_dependent": False}
-_READ_HERE = re.compile(r"itemize.*|cash_gifts_to_charity|return_already_sent|other_income|days_in_the_us_\d+|tax_home|treaty_with.*|"
+_READ_HERE = re.compile(r"incentive_shares_kept|itemize.*|cash_gifts_to_charity|return_already_sent|other_income|days_in_the_us_\d+|tax_home|treaty_with.*|"
                         r"changed_by.*|amended_before|day_of_the_amended.*|itemized.*|worked_outside.*|discount_is_in_box_1.*|incentive_option_shares.*|other_shares_of_the_same.*")
 
 
@@ -132,10 +132,8 @@ class _Stock(_Case):
                 r["8949_box"] == sale["letter"] if sale["letter"] else sale["1c"] == r["sold"] and sale["1b"] in map(str, r.values()))]
             here: dict[str, Any] = {
                 "small_company_shares": False, "loss_in_a_lot": any(r["proceeds"] < r["adjusted_cost"] for r in rows) if rows else None,
-                "replacement_shares": int(str(others).split()[0]) if others else others, "share_split": 1, "replacement_in_ira": False,
+                "replacement_shares": _by_day(others), "share_split": 1, "replacement_in_ira": False,
                 "grant_work_abroad": next((v for k, v in self.all_told.items() if k.startswith("worked_outside")), False)}
-            if here["replacement_shares"] is False:
-                here["replacement_shares"] = 0
             if rows:
                 adjusted = sum(Decimal(str(r["adjusted_cost"])) for r in rows)
                 paid = sum(Decimal(str(r.get("paid_per_share", 0))) * r["shares"] for r in rows)
@@ -156,6 +154,19 @@ class _Stock(_Case):
                 ("taxpayer.capital_loss_carryover_short", "taxpayer.capital_loss_carryover_long"), map(str, self.carried)))
             interview["return_answers"]["taxpayer.other_items"] = ["capital_loss_carryover"]
         return profile, interview
+
+
+def _by_day(others: Any) -> dict[str, int] | None:
+    """"40 shares on 2025-05-15 (vesting), still held ...": a day and its shares. False: none came."""
+    if not others:
+        return {} if others is False else None
+    found = re.match(r"([0-9]+) shares on ([0-9-]{10})\b", str(others))
+    return {found[2]: int(found[1])}
+
+
+def lots(by_day: Any) -> list[dict[str, str]]:
+    """The answer about other shares. 0 stands for none, as a person would say it."""
+    return [{"day": str(day), "shares": str(n)} for day, n in (by_day or {}).items()]
 
 
 def _status(words: str) -> str:
@@ -181,9 +192,10 @@ def settle(
     entered = [create_document(ws, kind=kind, owner=owner, payer=payer or f"Example Payer {i}", boxes=boxes).id
                for i, ((kind, owner, boxes), payer) in enumerate(zip(read.documents, read.payers), 1)]
     sales = [id_ for id_, (kind, *_) in zip(entered, read.documents) if kind == "1099-B"]
-    answers = {f"{id_}.{q}": v for id_, given in zip(sales, read.answers_of) for q, v in {**given, **(instead or {})}.items()}
+    answers = {f"{id_}.{q}": lots(v) if q == "replacement_shares" and v is not None else v for id_, given in zip(sales, read.answers_of)
+               for q, v in {"split_after_sale": False, **given, **(instead or {})}.items()}
     about_all = {**hand_cases.ORDINARY, "sold_employer_stock": True, "tax_home_in_us": True, "stay_over_a_year": True,
-                 "incentive_shares_kept": False, **(instead or {})}
+                 "incentive_shares_kept": case["facts"]["answers"].get("incentive_shares_kept", False), **(instead or {})}
     asked_of_shares: set[str] = set()
     done: set[str] = set()
     while True:

@@ -17,6 +17,7 @@ from taxfill_core.compute.household import still_married, without_spouse
 from taxfill_core.compute.models import FactDocument
 from taxfill_core.compute.shared import boxes, foreign_accounts, read_day, sale_day
 from taxfill_core.compute.sheet import Sheet, answer, box, line
+from taxfill_core.compute.wash_sales import years
 from taxfill_core.form_8949 import _term_from_dates, form_8949  # private: one count of "more than 1 year"
 from taxfill_core.schedule_b import schedule_b
 from taxfill_core.schedule_d import ScheduleDResult, schedule_d
@@ -274,15 +275,22 @@ def _transactions(w: Work, sold: list[FactDocument]) -> dict[str, Any] | None:
             codes.append({"code": "W", "amount": str(wash)})
         found = _term_from_dates(*map(date.fromisoformat, (acquired, day_sold))) if sale is not None and not many and all(
             day and day[0].isdigit() for day in (acquired, day_sold)) else None
-        if terms and found and found != terms[0]:  # the row goes to the right Part, with code T and nothing in column (g)
-            codes.append({"code": "T", "amount": "0"})
-        rows.append({
+        row = {
             "id": d.id, "source": d.id, "description": str(d.boxes.get("1a") or d.id), "date_acquired": acquired,
             "date_sold": day_sold, "proceeds": str(money(d, "1d")), "cost_basis": str(shown if wrong and reported else cost),
             "reported_on": "1099-B", "basis_reported_to_irs": bool(reported),
-            "reported_term": terms[0] if terms else None,
-            "term": terms[0] if terms and acquired == "VARIOUS" else codes and codes[-1]["code"] == "T" and found or None,
-            "adjustments": codes})
+            "reported_term": terms[0] if terms else None, "term": None, "adjustments": codes}
+        if sale is not None and sale.rows:
+            rows += _rows(row, sale, bool(reported))
+            continue
+        if sale is not None and sale.start is not None:
+            row, found = {**row, **_tacked(sale.start)}, "long"
+        if terms and found and found != terms[0]:  # the row goes to the right Part, with code T and nothing in column (g)
+            codes.append({"code": "T", "amount": "0"})
+            row["term"] = found
+        elif terms and acquired == "VARIOUS" or sale is not None and sale.start is not None:
+            row["term"] = found or terms[0]
+        rows.append(row)
     if waits or len(w.check.problems) > before or any(money(d, b) is None for d in sold for b in ("1d",)):
         return None
     out: dict[str, Any] = {"form_8949_pages": None, "direct": {}}
@@ -290,17 +298,45 @@ def _transactions(w: Work, sold: list[FactDocument]) -> dict[str, Any] | None:
         try:
             done = form_8949(w.year, rows)
         except ValueError as exc:  # its text names the sale; the person's own words stay here
-            named = [r["id"] for r in rows if r["id"] in str(exc)]
-            w.refuse("sales_not_covered", documents=named or [r["id"] for r in rows])
+            named = [r["source"] for r in rows if r["id"] in str(exc)]
+            w.refuse("sales_not_covered", documents=list(dict.fromkeys(named or [r["source"] for r in rows])))
             return None
         _form_8949(w, done)
         out |= {k: v for k, v in done.schedule_d_input.items() if v}
         for row, entry in (out["direct"] or {}).items():
-            totals.setdefault(row, []).extend(d for d in sold if d.id in entry["transaction_ids"])
+            totals.setdefault(row, []).extend(d for d in sold if d.id in entry["transaction_ids"])  # a divided sale has a code
     out["direct"] = {row: {
         "d": str(sum(boxes(group, "1d").values())), "e": str(sum(boxes(group, "1e").values())),
         "transaction_ids": [d.id for d in group]} for row, group in totals.items()} or None
     w.direct = totals
+    return out
+
+
+def _tacked(start: date) -> dict[str, str]:
+    """"Your holding period for the new stock or securities includes the holding period of the stock or securities sold" (Pub. 550
+    (2025), ch. 4, Wash Sales). Column (b) keeps the day the shares came."""
+    return {"holding_period_start": start.isoformat(), "holding_period_basis": "a wash sale of shares of the same company"}
+
+
+_PART = re.compile(r"(.+) part ([0-9]+)")
+
+
+def _rows(row: dict[str, Any], sale: employer_stock.Sale, reported: bool) -> list[dict[str, Any]]:
+    """The sale divided: each part with its share of the price and of the broker's cost, and with the codes that it needs."""
+    out = []
+    for n, part in enumerate(sale.rows, 1):
+        codes = []
+        if part.printed is not None and abs(sale.shown - sale.cost) >= Decimal("0.005"):
+            codes.append({"code": "B", "amount": str(part.printed - part.cost if reported else Decimal(0))})
+        if part.disallowed or sale.wash and not sale.disallowed:
+            codes.append({"code": "W", "amount": str(part.disallowed)})
+        came, gone = date.fromisoformat(row["date_acquired"]), date.fromisoformat(row["date_sold"])
+        term = "long" if gone > years(part.start, 1) else "short"
+        if row["reported_term"] and term != row["reported_term"]:
+            codes.append({"code": "T", "amount": "0"})
+        out.append({**row, "id": f"{row['id']} part {n}", "description": employer_stock.some_shares(sale.document, part.shares),
+                    "proceeds": str(part.proceeds), "cost_basis": str(part.printed if codes and codes[0]["code"] == "B" and reported else part.cost),
+                    "term": term, "adjustments": codes, **(_tacked(part.start) if part.start < came else {})})
     return out
 
 
@@ -343,20 +379,27 @@ def _basis_reported(w: Work, d: FactDocument) -> bool | None:
     return said.pop()
 
 
-def _cell(w: Work, form: str, name: str, column: str, d: FactDocument, value: Any, cited: Any) -> None:
+def _cell(w: Work, form: str, name: str, column: str, id_: str, value: Any, cited: Any) -> None:
     """One cell of a row: the amounts with their source, and as text the columns that no document has in these words."""
+    part = _PART.fullmatch(id_)
+    d = next(d for d in w.docs("1099-B") if d.id == (part[1] if part else id_))
     s, sale = w.s, w.shares.sales.get(d.id)
     words = w.entries.setdefault(form, {})
+    if part and column == "a":
+        words[name] = employer_stock.some_shares(d, sale.rows[int(part[2]) - 1].shares)
     if column == "a" and sale is not None and sale.many:
         words[name] = ", ".join(filter(None, (d.payer.strip(), "see attached statement")))
     elif column == "f" and sale is not None:
         words[name] = "".join(sorted({*str(value or ""), *("M" if sale.many else "")})) or None
     if not isinstance(value, int) or column not in "deg":
         return  # the other descriptions, the dates and the code of box 1g are in the document
+    shown = [box(d.id, "1e")] if d.boxes.get("1e") else []
+    if part and (column == "d" or column == "e" and value == calc.irs_round(sale.rows[int(part[2]) - 1].printed or 0) and shown):
+        s.put(form, name, value, "calculation", "share_part", [box(d.id, "1a"), *([box(d.id, "1d")] if column == "d" else shown)], [cited])
+        return
     if column == "d" or sale is None:
         s.put(form, name, value, "document", "sum_boxes", [box(d.id, {"d": "1d", "e": "1e", "g": "1g"}[column])], [cited])
         return
-    shown = [box(d.id, "1e")] if d.boxes.get("1e") else []
     if column == "e" and value == calc.irs_round(sale.shown or 0) and shown:
         s.put(form, name, value, "document", "sum_boxes", shown, [cited])
     elif column == "e":
@@ -380,7 +423,7 @@ def _form_8949(w: Work, done: Any) -> None:
             found = re.fullmatch(r"(short|long)_term\.1\.row([0-9]+)\.([a-g])", name)
             if found:
                 document = rows["I" if found[1] == "short" else "II"][int(found[2]) - 1]
-                _cell(w, form, name, found[3], next(d for d in w.docs("1099-B") if d.id == document), value, done.citation)
+                _cell(w, form, name, found[3], document, value, done.citation)
             elif s.derive(form, name) != value:
                 raise ValueError(f"Form 8949 {name}: form_8949 and the printed arithmetic differ")
     for texts in (w.entries.get(copy.form_key) for copy in done.copies):

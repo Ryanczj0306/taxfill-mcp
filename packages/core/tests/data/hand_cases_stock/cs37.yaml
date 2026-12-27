@@ -25,8 +25,12 @@ facts:
     boxes: {1a: 120 sh Exemplar Robotics Inc., 1b: 03/14/2025, 1c: 09/12/2025, 1d: '3600.00', 1e: '1200.00', '12': true, 2_short_term: true}
   about_the_sales:
   - {taxed_as_pay: 0}
-  answers: {}
+  answers: {incentive_shares_kept: true}
 expected:
   stop: incentive_shares_kept_not_covered
+  variants:
+  - why: 'She answers that she kept none. The form has 200 shares and the sale 120: either the answer is wrong or a Form 1099-B is still missing.'
+    incentive_shares_kept: false
+    stop: option_shares_not_all_sold
 working: []
 rules_used: [R09]

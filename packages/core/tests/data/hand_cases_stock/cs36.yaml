@@ -24,8 +24,8 @@ facts:
     from: Sample Brokerage LLC
     boxes: {1a: 100 sh Exemplar Robotics Inc., 1b: 02/14/2025, 1c: 06/20/2025, 1d: '11000.00', 1e: '0.00', '5': true, 2_short_term: true}
   about_the_sales:
-  - {share_source: rsu, adjusted_cost: 12000, taxed_as_pay: 12000, share_split: 1, replacement_shares: 100, replacement_in_ira: false}
-  - {share_source: rsu, adjusted_cost: 12000, taxed_as_pay: 12000, share_split: 1, replacement_shares: 100, replacement_in_ira: false, replacement_counted: 100}
+  - {share_source: rsu, adjusted_cost: 12000, taxed_as_pay: 12000, share_split: 1, replacement_shares: {2025-06-10: 100}, replacement_in_ira: false}
+  - {share_source: rsu, adjusted_cost: 12000, taxed_as_pay: 12000, share_split: 1, replacement_shares: {2025-06-10: 100}, replacement_in_ira: false}
   answers: {}
 expected:
   form: '1040'

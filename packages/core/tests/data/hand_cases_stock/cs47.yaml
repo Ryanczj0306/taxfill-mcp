@@ -1,0 +1,39 @@
+id: cs47_a_gain_that_becomes_long_term
+scope: employer_stock_resident
+story: '40 shares of November 2023 are sold on March 10 at a loss. 40 new ones come a week later and are sold in October for more.'
+facts:
+  tax_year: 2025
+  filing_status: single
+  people:
+  - name: Alma
+    born: '1990-03-03'
+    status: U.S. citizen
+    ssn: valid
+    blind: false
+  documents:
+  - form: W-2
+    for: Alma
+    from: Exemplar Employer
+    boxes: {'1': '100000.00', '2': '14000.00', '3': '100000.00', '4': '6200.00', '5': '100000.00', '6': '1450.00', 14a: RSU 20000}
+  - form: 1099-B
+    for: Alma
+    from: Sample Brokerage LLC
+    boxes: {1a: 40 sh Exemplar Robotics Inc., 1b: 11/15/2023, 1c: 03/10/2025, 1d: '3520.00', 1e: '0.00', '5': true, 2_long_term: true}
+  - form: 1099-B
+    for: Alma
+    from: Sample Brokerage LLC
+    boxes: {1a: 40 sh Exemplar Robotics Inc., 1b: 03/17/2025, 1c: 10/20/2025, 1d: '5200.00', 1e: '0.00', '5': true, 2_short_term: true}
+  about_the_sales:
+  - {share_source: rsu, adjusted_cost: 4000, taxed_as_pay: 4000, share_split: 1, replacement_shares: 0}
+  - {share_source: rsu, adjusted_cost: 3400, taxed_as_pay: 3400, share_split: 1, replacement_shares: 0}
+  answers: {}
+expected:
+  form: '1040'
+  some_lines: {1a: 100000, 7a: 1320, 11a: 101320, '15': 85570, '16': 13653, '24': 13653, '33': 14000, '34': 347}
+  rows:
+  - {d: 3520, e: 4000, f: BW, g: 480, h: 0}
+  - {d: 5200, e: 3880, f: BT, g: 0, h: 1320}
+working:
+- 'The loss of 480 goes into the new shares: 3,400 + 480 = 3,880, a gain of 1,320. With the days of the old shares it is long-term (IRC 1223(3))'
+- '85,570 - 1,320 = 84,250: 5,578.50 + 22% x (84,275 - 48,475) = 13,454.50, rounded up 13,455; 1,320 x 15% = 198; 13,653'
+rules_used: [R14, R30, R34]

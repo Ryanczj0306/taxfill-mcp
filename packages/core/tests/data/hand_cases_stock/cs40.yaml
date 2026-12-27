@@ -1,0 +1,41 @@
+id: cs40_kept_shares_that_came_first
+scope: employer_stock_resident
+story: '100 shares that vested at 50.00 are sold for 40.00 on May 20. 100 others came on April 25 and are kept, and 100 on June 10, which are sold in November for more.'
+facts:
+  tax_year: 2025
+  filing_status: single
+  people:
+  - name: Alma
+    born: '1990-03-03'
+    status: U.S. citizen
+    ssn: valid
+    blind: false
+  documents:
+  - form: W-2
+    for: Alma
+    from: Exemplar Employer
+    boxes: {'1': '100000.00', '2': '14000.00', '3': '100000.00', '4': '6200.00', '5': '100000.00', '6': '1450.00', 14a: RSU 20000}
+  - form: 1099-B
+    for: Alma
+    from: Sample Brokerage LLC
+    boxes: {1a: 100 sh Exemplar Robotics Inc., 1b: 01/10/2025, 1c: 05/20/2025, 1d: '4000.00', 1e: '0.00', '5': true, 2_short_term: true}
+  - form: 1099-B
+    for: Alma
+    from: Sample Brokerage LLC
+    boxes: {1a: 100 sh Exemplar Robotics Inc., 1b: 06/10/2025, 1c: 11/14/2025, 1d: '4500.00', 1e: '0.00', '5': true, 2_short_term: true}
+  about_the_sales:
+  - {share_source: rsu, adjusted_cost: 5000, taxed_as_pay: 5000, share_split: 1, replacement_shares: {2025-04-25: 100}, replacement_in_ira: false}
+  - {share_source: rsu, adjusted_cost: 4100, taxed_as_pay: 4100, share_split: 1, replacement_shares: 0}
+  answers: {}
+expected:
+  form: '1040'
+  some_lines: {1a: 100000, 7a: 400, 11a: 100400, '15': 84650, '16': 13543, '24': 13543, '33': 14000, '34': 457}
+  rows:
+  - {d: 4000, e: 5000, f: BW, g: 1000, h: 0}
+  - {d: 4500, e: 4100, f: B, g: 0, h: 400}
+working:
+- 'The 100 shares of April are the earliest, so the whole loss of 1,000 goes into their cost (26 CFR 1.1091-1(c)); those of June keep their cost: 4,500 - 4,100 = 400'
+- '5,578.50 + 22% x (84,675 - 48,475) = 13,542.50, rounded up 13,543'
+rules_used: [R30, R32]
+must_not_be:
+- line 7a = -600 (the loss in the cost of the shares of June, although others came first)

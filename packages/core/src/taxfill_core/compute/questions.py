@@ -49,14 +49,14 @@ SHARE_SOURCES = ("own_money", "rsu", "restricted_stock", "espp", "option", "ince
 SHARE_ANSWERS = (
     "share_source", "adjusted_cost", "share_value", "share_count", "share_split", "share_price_paid", "taxed_as_pay", "plan_under_423",
     "section_83b_copy", "grant_work_abroad", "small_company_shares", "loss_in_a_lot", "replacement_shares", "replacement_in_ira",
-    "replacement_counted", "replacement_before")
+    "split_after_sale")
 # These and the questions about one document, whose key has its id: "<id>.student_wages_on_w2".
 ABOUT_DOCUMENTS = ABOUT_PAIRS | ABOUT_PAYSTUBS | {"student_wages_on_w2", "loan_in_own_name", *SHARE_ANSWERS}
 
 # No longer asked. An answer that is still in a file is passed over: the questions in its place ask for more than it said.
 RETIRED = frozenset({"stock_pay_not_in_cost"})
 
-Control = Literal["yes_no", "date", "words", "money", "number", "choice", "items", "amounts"]
+Control = Literal["yes_no", "date", "words", "money", "number", "lots", "choice", "items", "amounts"]
 
 
 @dataclass(frozen=True)
@@ -124,10 +124,9 @@ QUESTIONS: tuple[Question, ...] = (
     Question("grant_work_abroad", "yes_no", (False,)),
     Question("small_company_shares", "yes_no", (False,)),
     Question("loss_in_a_lot", "yes_no", (False,)),
-    Question("replacement_shares", "number", (Decimal(0),)),  # got from 30 days before to 30 days after the sale
+    Question("replacement_shares", "lots", ([],)),  # got from 30 days before to 30 days after the sale, and on no paper entered
     Question("replacement_in_ira", "yes_no", (False,)),
-    Question("replacement_counted", "number", (Decimal(0),)),  # of these, those that the answer for the sale before has too
-    Question("replacement_before", "number", (Decimal(0),)),  # and those that came before shares that were sold in the year too
+    Question("split_after_sale", "yes_no", (False,)),  # between a sale at a loss and that of new shares that the loss goes to
     # Beside a refund of state income tax: the return of the year that tax was for had itemized deductions.
     Question("itemized_refund_year", "yes_no", (True, False)),
     Question("foreign_pay_for_us_work", "yes_no", (True, False)),  # of a nonresident, beside income from outside the U.S.
@@ -160,6 +159,9 @@ _MONEY = re.compile(r"\$?(?:[0-9]{1,3},[0-9]{3}|[0-9]{1,2}(?:,[0-9]{3}){2}|[0-9]
 _NUMBER = re.compile(r"\$?(?:[0-9]{1,3}(?:,[0-9]{3}){1,2}|[0-9]{1,8})(?:\.[0-9]{1,6})?")
 
 
+_DAY = re.compile(r"[0-9]{4}-[0-9]{2}-[0-9]{2}")
+
+
 def is_none(words: Any) -> bool:
     """An answer in words that says "nothing". Anything longer is not guessed at."""
     return isinstance(words, str) and unicodedata.normalize("NFKC", words).strip().rstrip(".").casefold() in _NONE
@@ -182,6 +184,21 @@ def _number(value: Any) -> Decimal:
     return Decimal(text.replace(",", "").removeprefix("$"))
 
 
+def _lots(value: Any) -> list[dict[str, str]]:
+    """Shares day by day: [{"day": "2025-05-15", "shares": "40"}], the earliest first. No shares at all are []."""
+    if not isinstance(value, list) or len(value) > 200:
+        raise ValueError("not a list of days")
+    out = []
+    for lot in value:
+        if not isinstance(lot, dict) or set(lot) != {"day", "shares"} or not isinstance(lot["day"], str) or not _DAY.fullmatch(lot["day"]):
+            raise ValueError("not a day with a number of shares")
+        shares = _number(lot["shares"])
+        if not shares:
+            raise ValueError("a day without shares")
+        out.append({"day": date.fromisoformat(lot["day"]).isoformat(), "shares": f"{shares.normalize():f}"})
+    return sorted(out, key=lambda lot: lot["day"])
+
+
 def read_answer(question: Question, value: Any) -> Any:
     """A stored answer in its own type. ValueError, without the value, when it is not one the question takes."""
     if question.control == "yes_no" and isinstance(value, bool):
@@ -193,7 +210,9 @@ def read_answer(question: Question, value: Any) -> Any:
         if question.above_zero and not number:
             raise ValueError("0 is not an answer to this question")
         return number
-    if question.control == "date" and question.stored and isinstance(value, str) and re.fullmatch(r"[0-9]{4}-[0-9]{2}-[0-9]{2}", value):
+    if question.control == "lots":
+        return _lots(value)
+    if question.control == "date" and question.stored and isinstance(value, str) and _DAY.fullmatch(value):
         return date.fromisoformat(value)
     if question.control == "words" and question.stored and isinstance(value, str) and 0 < len(value.strip()) <= 60:
         return value.strip()

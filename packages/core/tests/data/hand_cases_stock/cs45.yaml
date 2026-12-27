@@ -1,0 +1,40 @@
+id: cs45_some_of_the_new_shares_sold_in_the_year
+scope: employer_stock_resident
+story: '100 shares of February 2024 are sold on May 20 at a loss. 60 came on June 2, 20 of them are sold in November and 40 are kept.'
+facts:
+  tax_year: 2025
+  filing_status: single
+  people:
+  - name: Alma
+    born: '1990-03-03'
+    status: U.S. citizen
+    ssn: valid
+    blind: false
+  documents:
+  - form: W-2
+    for: Alma
+    from: Exemplar Employer
+    boxes: {'1': '100000.00', '2': '14000.00', '3': '100000.00', '4': '6200.00', '5': '100000.00', '6': '1450.00', 14a: RSU 20000}
+  - form: 1099-B
+    for: Alma
+    from: Sample Brokerage LLC
+    boxes: {1a: 100 sh Exemplar Robotics Inc., 1b: 02/15/2024, 1c: 05/20/2025, 1d: '4000.00', 1e: '0.00', '5': true, 2_long_term: true}
+  - form: 1099-B
+    for: Alma
+    from: Sample Brokerage LLC
+    boxes: {1a: 20 sh Exemplar Robotics Inc., 1b: 06/02/2025, 1c: 11/10/2025, 1d: '900.00', 1e: '0.00', '5': true, 2_short_term: true}
+  about_the_sales:
+  - {share_source: rsu, adjusted_cost: 5000, taxed_as_pay: 5000, share_split: 1, replacement_shares: {2025-06-02: 40}, replacement_in_ira: false}
+  - {share_source: rsu, adjusted_cost: 840, taxed_as_pay: 840, share_split: 1, replacement_shares: 0}
+  answers: {}
+expected:
+  form: '1040'
+  some_lines: {1a: 100000, 7a: -540, 11a: 99460, '15': 83710, '16': 13334, '24': 13334, '33': 14000, '34': 666}
+  rows:
+  - {d: 4000, e: 5000, f: BW, g: 600, h: -400}
+  - {d: 900, e: 1040, f: BT, g: 0, h: -140}
+working:
+- '60 of 100 were replaced: 600 of 1,000 do not count. The 20 that were sold take 200: 840 + 200 = 1,040'
+- 'They also take over the days of the old shares, so their loss of 140 is long-term (IRC 1223(3))'
+- '5,578.50 + 22% x (83,725 - 48,475) = 13,333.50, rounded up 13,334'
+rules_used: [R30, R32, R34]

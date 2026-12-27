@@ -1,0 +1,40 @@
+id: cs43_all_sold_on_a_day_and_20_more_later
+scope: employer_stock_resident
+story: '100 shares and the 60 that came on May 15 are all sold on June 2 at a loss. 20 more come on June 10 and are kept.'
+facts:
+  tax_year: 2025
+  filing_status: single
+  people:
+  - name: Alma
+    born: '1990-03-03'
+    status: U.S. citizen
+    ssn: valid
+    blind: false
+  documents:
+  - form: W-2
+    for: Alma
+    from: Exemplar Employer
+    boxes: {'1': '100000.00', '2': '14000.00', '3': '100000.00', '4': '6200.00', '5': '100000.00', '6': '1450.00', 14a: RSU 20000}
+  - form: 1099-B
+    for: Alma
+    from: Sample Brokerage LLC
+    boxes: {1a: 100 sh Exemplar Robotics Inc., 1b: 01/10/2025, 1c: 06/02/2025, 1d: '4000.00', 1e: '0.00', '5': true, 2_short_term: true}
+  - form: 1099-B
+    for: Alma
+    from: Sample Brokerage LLC
+    boxes: {1a: 60 sh Exemplar Robotics Inc., 1b: 05/15/2025, 1c: 06/02/2025, 1d: '2400.00', 1e: '0.00', '5': true, 2_short_term: true}
+  about_the_sales:
+  - {share_source: rsu, adjusted_cost: 5000, taxed_as_pay: 5000, share_split: 1, replacement_shares: {2025-06-10: 20}, replacement_in_ira: false}
+  - {share_source: rsu, adjusted_cost: 2700, taxed_as_pay: 2700, share_split: 1, replacement_shares: {2025-06-10: 20}, replacement_in_ira: false}
+  answers: {}
+expected:
+  form: '1040'
+  some_lines: {1a: 100000, 7a: -1100, 11a: 98900, '15': 83150, '16': 13213, '24': 13213, '33': 14000, '34': 787}
+  rows:
+  - {d: 4000, e: 5000, f: BW, g: 800, h: -200}
+  - {d: 2400, e: 3300, f: B, g: 0, h: -900}
+working:
+- 'Of the 100, 60 were replaced by the lot of May 15 and 20 by the shares of June 10: 800 of 1,000 do not count. 600 of it goes into the lot that was sold too: 2,700 + 600 = 3,300'
+- '-200 - 900 = -1,100; the 200 that are missing are in the cost of the 20 kept shares'
+- '5,578.50 + 22% x (83,175 - 48,475) = 13,212.50, rounded up 13,213'
+rules_used: [R30, R31, R32, R34]

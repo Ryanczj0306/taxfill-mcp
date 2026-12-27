@@ -14,7 +14,7 @@ from __future__ import annotations
 import re
 from collections.abc import Iterable
 from dataclasses import dataclass, field, replace
-from datetime import date, timedelta
+from datetime import date
 from decimal import Decimal
 from types import SimpleNamespace
 from typing import Any
@@ -25,9 +25,15 @@ from taxfill_core.compute.models import FactDocument, Note, Ref, ReturnFacts
 from taxfill_core.compute.questions import SHARE_SOURCES
 from taxfill_core.compute.sheet import answer, box
 from taxfill_core.compute.shared import EXCHANGE, read_day
+from taxfill_core.compute.wash_sales import CENT as _cent
+from taxfill_core.compute.wash_sales import Row, WashSales, around
+from taxfill_core.compute.wash_sales import cents as _cents
+from taxfill_core.compute.wash_sales import dollars as _dollars
+from taxfill_core.compute.wash_sales import years as _years
 from taxfill_core.knowledge import Citation
 
-__all__ = ["CITATIONS", "OWN", "PAPERS", "Sale", "Shares", "all_sold", "asked_about", "is_many", "kept_options", "paper_names_a_plan", "printed", "work"]
+__all__ = ["CITATIONS", "OWN", "PAPERS", "Sale", "Shares", "all_sold", "asked_about", "is_many", "kept_options", "paper_names_a_plan", "printed", "some_shares",
+           "work"]
 
 OWN, RSU, RESTRICTED, ESPP, OPTION, ISO, OTHER = SHARE_SOURCES
 PAPERS = {"3921": ISO, "3922": ESPP}
@@ -35,10 +41,10 @@ _PRICE = {"3921": "3", "3922": "5"}      # what was paid for one share
 _NUMBER = {"3921": "5", "3922": "6"}     # how many came
 _SURE = Decimal(1)                       # amounts of two papers that differ by no more than their rounding
 _SHARES = Decimal("0.0005")
-_WINDOW = timedelta(days=30)
 _ZERO = Decimal(0)
 _SPLITS = tuple(map(Decimal, ("1.5", *"2 3 4 5 6 7 8 10 15 20 25 50 100".split())))  # what one share usually becomes
 _ROUND_SHARES = (Decimal("0.85"), Decimal("0.90"), Decimal("0.95"))  # what a plan's price is of the value
+AROUND = frozenset({"replacement_shares", "replacement_in_ira", "split_after_sale"})  # questions about the days around a sale
 _DEFERRED = frozenset({"GG", "HH"})      # box 12: section 83(i), pay that is taxed in a later year
 # Salary put into a retirement plan is in box 5 and not in box 1 (General Instructions for Forms W-2 and W-3 (2025), p. 18).
 _IN_BOX_5_ALONE = frozenset({"D", "E", "F", "G", "S"})
@@ -68,6 +74,8 @@ class Sale:
     held: bool | None = None  # of a purchase plan: whether both holding periods were kept, where a paper says it
     replaced: Decimal = _ZERO  # how many of the shares a wash sale is about
     elsewhere: bool = False  # there are more in the 61 days, and an earlier loss has gone to them
+    start: date | None = None  # the holding period counts from there, and that makes it another term: days of shares sold at a loss
+    rows: tuple[Row, ...] = ()  # where not all shares have the same term, or some have a gain and some a loss that does not count
     inputs: tuple[Ref, ...] = ()
 
     @property
@@ -90,18 +98,6 @@ class _Option:
     value: Decimal
     spread: Decimal
     least: Decimal
-
-
-@dataclass
-class _Told:
-    """Shares that the answer for one day of sales tells of and no paper shows. They stand on one line in the order they came, and
-    each window of 61 days is a stretch of it, because the windows are equally long: from ``start``, ``size`` of them."""
-
-    company: str
-    day: date
-    said: Decimal
-    start: Decimal
-    size: Decimal
 
 
 @dataclass
@@ -140,13 +136,6 @@ def _number(d: FactDocument, name: str) -> Decimal | None:
         return None
 
 
-def _years(day: date, more: int) -> date:
-    try:
-        return day.replace(year=day.year + more)
-    except ValueError:  # February 29
-        return date(day.year + more, 2, 28)
-
-
 def is_many(d: FactDocument) -> bool:
     """A broker's total of many sales has no single day."""
     return _day(d, "1c") is None or _day(d, "1b") is None
@@ -161,8 +150,19 @@ def _told(d: FactDocument) -> Decimal | None:
     return Decimal(found[1].replace(",", "")) if found else None
 
 
+def _days(d: FactDocument) -> tuple[date, date] | None:
+    """The day the shares came and the day they were sold. None for a total of many lots."""
+    came, gone = _day(d, "1b"), _day(d, "1c")
+    return None if came is None or gone is None else (came, gone)
+
+
 def _company(d: FactDocument) -> str:
     return w2.same_name(_COUNT.sub("", str(d.boxes.get("1a") or ""), count=1))
+
+
+def some_shares(d: FactDocument, shares: Decimal) -> str:
+    """Column (a) of Form 8949 for a part of a sale: "40 sh Example Corp"."""
+    return f"{shares.normalize():f} sh {_COUNT.sub('', str(d.boxes.get('1a') or 'Shares'), count=1).strip()}"
 
 
 def _one_company(a: str, b: str) -> bool:
@@ -194,10 +194,6 @@ class _Reader:
         self.check, self.facts, self.sold = check, check.facts, sold
         self.out = Shares()
         self.options: dict[str, _Option] = {}
-        self.used: dict[tuple[date, str | None], Decimal] = {}  # of the shares on papers, those that a loss has gone to
-        self.heads: set[str] = set()
-        self.told: list[_Told] = []
-        self.front: dict[str, Decimal] = {}  # and of the told ones, by company: all before this place on the line
 
     # what is asked of one sale
     def said(self, d: FactDocument, question: str) -> Any:
@@ -420,6 +416,8 @@ class _Reader:
                 self.against(d, ["share_price_paid", "adjusted_cost" if self.said(d, "adjusted_cost") is not None else "share_value"])
                 return None
             paid = min(paid, cost)
+            if cost - paid <= _SURE and self.said(d, "section_83b_copy") != "with_copy":
+                self.note("share_paid_is_whole_cost", document_id=d.id, paid=_dollars(paid))
         return Sale(d, plan, cost, paid, cost - paid, many=many, inputs=(*told, *refs, *self.refs(d, "share_price_paid", "taxed_as_pay")))
 
     def lots(self, d: FactDocument) -> bool:
@@ -606,6 +604,12 @@ class _Reader:
             return None
         return self.need(d, "taxed_as_pay")
 
+    def paystub(self, s: Sale) -> dict[str, bool]:
+        """There is no Form W-2 for this pay yet: a pay stub stands in for it."""
+        came = _day(s.document, "1b")
+        now = s.plan in (ESPP, ISO) or came is None or came.year == self.facts.year
+        return {"paystub": True} if now and any(d.projected for d in _of_owner(self.facts, s.document, "W-2")) else {}
+
     def of_the_day(self, mine: list[Sale], forms: list[FactDocument]) -> list[Sale]:
         year, five = self.facts.year, [a for d in forms if not d.projected and (a := money(d, "5"))]
         shown = {"V": sum(w2.box12_amounts(forms, frozenset({"V"})).values(), _ZERO), "rsu": _labels(forms, "rsu")}
@@ -622,7 +626,10 @@ class _Reader:
                     continue
                 paid = self.need_pay(s)
                 if paid is not None and paid < s.pay - _SURE:
-                    self.lack("share_pay_not_on_w2", d, amount=_dollars(s.pay - paid))
+                    self.lack("share_pay_not_on_w2", d, amount=_dollars(s.pay - paid), **self.paystub(s))
+            # Box 14 has no fixed labels, and another Form W-2 may be missing: this is said and stops nothing.
+            if 0 < on_form < total - _SURE and all((self.said(s.document, "taxed_as_pay") or _ZERO) >= s.pay - _SURE for s in dated):
+                self.note("share_pay_over_label", documents=[s.document.id for s in dated], amount=_dollars(total), printed=_dollars(on_form))
             if five and now and sum(five) < sum(s.pay for s in now) - _SURE:  # this pay is in box 5 too, which has no limit
                 self.lack("share_pay_not_on_w2", now[0].document, amount=_dollars(sum(s.pay for s in now) - sum(five)))
         return mine
@@ -669,226 +676,41 @@ class _Reader:
         out = [replace(s, off_w2=s.pay - on_form[s.document.id]) if s.pay > 0 else s for s in mine]
         left = [s for s in out if s.off_w2 >= Decimal("0.5")]
         if left:
-            self.note("share_pay_added", documents=[s.document.id for s in left], amount=_dollars(sum(s.off_w2 for s in left)))
+            self.note("share_pay_added", documents=[s.document.id for s in left], amount=_dollars(sum(s.off_w2 for s in left)),
+                      **self.paystub(left[0]))
         return [replace(s, off_w2=_ZERO) if s not in left else s for s in out]
 
-    # ── wash sales ───────────────────────────────────────────────────────────
-    def of_company(self, sale: FactDocument) -> list[FactDocument]:
-        """Every sale of this company's shares that has a day of its own."""
-        mine = _company(sale)
-        return [d for d in self.facts.documents if d.kind == "1099-B" and not is_many(d) and _one_company(mine, _company(d))]
+    # ── for wash_sales.py ────────────────────────────────────────────────────
+    company, one_company, days = staticmethod(_company), staticmethod(_one_company), staticmethod(_days)
 
-    def arrivals(self, sale: FactDocument) -> list[tuple[date, Decimal, str | None]]:
-        """(day, shares, the Form 1099-B they were sold on) of the shares of this company that the papers show, besides the ones
-        that were sold here. What was left of the same lot is among them, also where it was sold later in the year; what went
-        with these shares, or before them, does not replace them."""
-        out: list[tuple[date, Decimal, str | None]] = []
-        mine, day, gone = _company(sale), _day(sale, "1b"), _day(sale, "1c")
-        for d in self.of_company(sale):
-            came, count = _day(d, "1b"), self.shares(d)
-            if d.id != sale.id and count and (came != day or _day(d, "1c") > gone):
-                out.append((came, count, d.id))
+    def limited(self, d: FactDocument) -> _Option | None:
+        """The option of a sale whose pay is limited to the gain, unless the shares were replaced."""
+        option = self.options.get(d.id)
+        return option if option is not None and option.least < option.spread else None
+
+    def bought(self, d: FactDocument) -> Sale:
+        """Shares from the market that a loss has gone to: their cost is no longer the broker's alone."""
+        return Sale(d, OWN, printed(d), paid=printed(d))
+
+    def rests(self, code: str, d: FactDocument, amount: Decimal) -> None:
+        first, last = around(_day(d, "1c"))
+        self.note(code, document_id=d.id, amount=_dollars(amount), first=first.isoformat(), last=last.isoformat())
+
+    def kept_on_papers(self, sale: FactDocument) -> list[tuple[str, date, Decimal]]:
+        """(id, day, shares) of what each Form 3921 or 3922 of this company has besides the shares that were sold on this return."""
+        mine, out = _company(sale), []
         for p in self.facts.documents:
             came = _day(p, "2") if p.kind in PAPERS else None
-            number = _number(p, _NUMBER[p.kind]) if came else None
-            if not number or _name(p) and mine and not _one_company(mine, _name(p)):
-                continue
-            if (kept := self.left_of(p)) > 0:
-                out.append((came, kept, None))
-        return sorted(out, key=lambda x: (x[0], x[2] is None))
+            if came and _number(p, _NUMBER[p.kind]) and not (_name(p) and mine and not _one_company(mine, _name(p))) and (
+                    kept := self.left_of(p)) > 0:
+                out.append((p.id, came, kept))
+        return out
 
     def left_of(self, p: FactDocument) -> Decimal:
         """The shares of a Form 3921 or 3922 that were not sold on this return."""
         sold = self.from_paper(p)
         split = max((self.said(d, "share_split") or Decimal(1) for d in sold), default=Decimal(1))
         return (_number(p, _NUMBER[p.kind]) or _ZERO) * split - sum((self.shares(d) or _ZERO for d in sold), _ZERO)
-
-    def in_window(self, d: FactDocument) -> list[tuple[date, Decimal, str | None]]:
-        sold = _day(d, "1c")
-        return [x for x in self.arrivals(d) if abs(x[0] - sold) <= _WINDOW]
-
-    def free(self, d: FactDocument) -> list[tuple[date, Decimal, str | None]]:
-        """Of these, what no other loss has gone to: "The acquisition of any share of stock ... which results in the
-        nondeductibility of a loss ... shall be disregarded in determining the deductibility of any other loss" (26 CFR 1.1091-1(e))."""
-        left = [(day, n - self.used.get((day, id_), _ZERO), id_) for day, n, id_ in self.in_window(d)]
-        return [x for x in left if x[1] > 0]
-
-    def asked(self, d: FactDocument) -> FactDocument:
-        """The sale that the question about other shares is asked of: one for all sales of this company on a day."""
-        same = [x for x in self.of_company(d) if _day(x, "1c") == _day(d, "1c")]
-        if told := [x for x in same if self.said(x, "replacement_shares") is not None]:  # two answers after a day was changed: the larger
-            return max(told, key=lambda x: self.said(x, "replacement_shares"))
-        first = next((x for x in same if x.id in self.heads or self.unknown(x, "replacement_shares")), d)
-        self.heads.add(first.id)
-        return first
-
-    def told_of(self, d: FactDocument) -> _Told | None:
-        """The other shares of the 61 days that only the answer has."""
-        company, sold = _company(d), _day(d, "1c")
-        before = [t for t in self.told if _one_company(t.company, company)]
-        if before and before[-1].day == sold:
-            return before[-1]
-        head = self.asked(d)
-        said = self.need(head, "replacement_shares")
-        if said is None:
-            return None
-        if said and self.need(head, "replacement_in_ira"):
-            # Rev. Rul. 2008-5: lost for good, and no cost goes up
-            self.check.refuse("loss_replaced_in_ira_not_covered", document_id=d.id, person=head.id)
-            return None
-        shown = self.in_window(head)
-        size = max(_ZERO, said - sum((n for _, n, _ in shown), _ZERO))
-        last = before[-1] if before else None
-        start = last.start + last.size if last else _ZERO
-        if last and last.size and size and sold - last.day <= 2 * _WINDOW:
-            # The windows of the two sales overlap: some shares can be in both answers.
-            both = self.need(head, "replacement_counted")
-            if both is None:
-                return None
-            if both > min(said, last.said):
-                self.against(head, ["replacement_counted", "replacement_shares"])
-                return None
-            on_paper = sum((n for day, n, _ in shown if abs(day - last.day) <= _WINDOW), _ZERO)
-            start -= min(max(_ZERO, both - on_paper), last.size, size)
-        self.told.append(found := _Told(last.company if last else company, sold, said, start, size))
-        return found
-
-    def replaced(self, d: FactDocument) -> tuple[Decimal, bool] | None:
-        """(how many of the sold shares were replaced from 30 days before to 30 days after the sale, whether a no of the person is
-        all that says so). What the papers show counts, whatever the answer is. None: not known yet."""
-        count = self.count(d)
-        if count is None:
-            return None
-        there = sum((n for _, n, _ in self.free(d)), _ZERO)
-        if there >= count:
-            return count, False
-        told = self.told_of(d)
-        if told is None:
-            return None
-        shown = self.in_window(d)
-        if not told.said and not shown and (money(d, "1g") or _ZERO) > 0:
-            self.against(d, ["replacement_shares"], ["1g"])  # the broker saw other shares
-            return None
-        return min(count, there + self.left_told(told)), not told.said and not shown
-
-    def left_told(self, told: _Told) -> Decimal:
-        return max(_ZERO, told.start + told.size - max(told.start, self.front.get(told.company, _ZERO)))
-
-    def rests(self, code: str, d: FactDocument, amount: Decimal) -> None:
-        first, last = _around(d)
-        self.note(code, document_id=d.id, amount=_dollars(amount), first=first, last=last)
-
-    def wash(self, found: list[Sale]) -> list[Sale]:
-        """Section 1091, "in the order in which the stock ... were disposed of (beginning with the earliest disposition)", on one
-        day in the order they were acquired (26 CFR 1.1091-1(b)). The loss goes to the new shares "in accordance with the order of
-        their acquisition" (1.1091-1(c)), into their cost, with the days the old ones were held (Pub. 550 (2025), ch. 4, Wash Sales)."""
-        by_id = {s.document.id: s for s in found}
-        done: set[str] = set()
-        # Bought shares that an earlier loss went to are in the row as well: their cost is no longer the broker's.
-        while waiting := [s.document for s in by_id.values() if not s.many and s.document.id not in done]:
-            d = min(waiting, key=lambda d: (_day(d, "1c"), _day(d, "1b")))
-            done.add(d.id)
-            s, proceeds, option = by_id[d.id], money(d, "1d") or _ZERO, self.options.get(d.id)
-            limited = option is not None and option.least < option.spread
-            if not limited and s.cost - proceeds < _cent:
-                continue
-            if (known := self.replaced(d)) is None:
-                continue
-            k, bare = known
-            count = self.count(d)
-            if limited:
-                added = s.cost - _cents(option.price * count)  # an earlier wash sale
-                if bare:
-                    self.rests("share_pay_rests_on_answer", d, (option.spread - option.least) * count)
-                if (worked := self.option_sale(d, option, k)) is None:
-                    continue
-                s = by_id[d.id] = replace(worked, cost=worked.cost + added, inputs=(*worked.inputs, *(r for r in s.inputs if r not in worked.inputs)))
-            loss = s.cost - proceeds
-            if loss < _cent:
-                continue
-            if bare:
-                self.rests("share_loss_rests_on_answer", d, loss)
-            if k < count and self.spoken_for(d):
-                s = by_id[d.id] = replace(s, elsewhere=True)
-            if not k:
-                continue
-            taken = loss * k / count
-            if limited:  # the replaced shares have the whole spread as pay, and all of the loss is theirs
-                taken = min(loss, max(_ZERO, option.value * count + added - proceeds) * k / count)
-            taken = _cents(taken)
-            by_id[d.id] = replace(s, disallowed=taken, replaced=k, inputs=(*s.inputs, *self.refs(
-                self.asked(d), "replacement_shares", "replacement_counted")))
-            self.pass_on(d, k, taken, by_id)
-        for s in by_id.values():
-            printed_ = money(s.document, "1g")
-            if printed_ and s.disallowed < printed_ - _SURE:
-                self.note("wash_sale_smaller_than_box_1g", document_id=s.document.id, amount=_dollars(s.disallowed),
-                          printed=_dollars(printed_))
-        return list(by_id.values())
-
-    def spoken_for(self, d: FactDocument) -> bool:
-        told = self.told_on(d)
-        return any(self.used.get((day, id_)) for day, _, id_ in self.in_window(d)) or (
-            told is not None and self.left_told(told) < told.size)
-
-    def told_on(self, d: FactDocument) -> _Told | None:
-        """What :meth:`told_of` has found for the day of this sale."""
-        return next((t for t in reversed(self.told) if t.day == _day(d, "1c") and _one_company(t.company, _company(d))), None)
-
-    def in_order(self, d: FactDocument, k: Decimal) -> list[tuple[date | None, Decimal, str | None]] | None:
-        """The shares that this loss goes to, the earliest first. The days of those that only an answer tells of are not known. They
-        matter where others were sold in the year too, and not all of them are needed: then it is asked how many came first."""
-        shown, told = self.free(d), self.told_on(d)
-        left = self.left_told(told) if told is not None else _ZERO
-        first = next((i for i, x in enumerate(shown) if x[2] is not None), None)
-        if told is None or not left or first is None or k >= sum((n for _, n, _ in shown), left):
-            return [*shown, (None, left, None)]
-        if (before := self.need(d, "replacement_before")) is None:
-            return None
-        if before > told.said:
-            self.against(d, ["replacement_before", "replacement_shares"])
-            return None
-        on_paper = sum((n for day, n, _ in self.in_window(d) if day < shown[first][0]), _ZERO)
-        gone = max(_ZERO, self.front.get(told.company, _ZERO) - told.start)  # the first of them, to an earlier loss
-        early = min(left, max(_ZERO, before - on_paper - gone))
-        sure = sum((n for _, n, _ in shown[:first + 1]), early)
-        if k > sure and left > early and any(id_ for *_, id_ in shown[first + 1:]):
-            self.refuse("wash_sale_chain_not_covered", d, other=next(id_ for *_, id_ in shown[first + 1:] if id_))
-            return None
-        return [*shown[:first], (None, early, None), *shown[first:], (None, left - early, None)]
-
-    def pass_on(self, d: FactDocument, k: Decimal, taken: Decimal, by_id: dict[str, Sale]) -> None:
-        """The loss into the cost of the new shares: on this return where they were sold in the year too, else a note to keep."""
-        sold, came, kept, away = _day(d, "1c"), _day(d, "1b"), _ZERO, _ZERO
-        order = self.in_order(d, k)
-        whole, left = taken, k
-        for day, n, id_ in order or ():
-            here = min(n, left)
-            if here <= 0:
-                continue
-            left -= here
-            if day is None:
-                told = self.told_on(d)
-                self.front[told.company] = max(told.start, self.front.get(told.company, _ZERO)) + here
-            else:
-                self.used[day, id_] = self.used.get((day, id_), _ZERO) + here
-            if id_ is None:
-                kept += here
-                continue
-            other = next(x for x in self.facts.documents if x.id == id_)
-            gone, start = _day(other, "1c"), day - (sold - came)
-            # Sold before this sale, or long-term by the days of the old shares: the lot would be on two rows.
-            if gone < sold or (gone > _years(day, 1)) != (gone > _years(start, 1)) or id_ not in by_id and id_ not in self.out.plain:
-                self.refuse("wash_sale_chain_not_covered", d, other=id_)
-                return
-            more = _cents(whole * here / k) if left or kept else taken - away
-            away += more
-            new = by_id.get(id_) or Sale(other, OWN, printed(other), paid=printed(other))
-            by_id[id_] = replace(new, cost=new.cost + more, inputs=(*new.inputs, *(
-                self.refs(d, "adjusted_cost", "share_value") or [box(d.id, "1d")])))
-            self.out.plain.discard(id_)
-        if kept > 0:
-            self.note("wash_sale_keep", document_id=d.id, amount=_dollars(taken - away), shares=f"{kept.normalize():f}", days=(sold - came).days)
 
     # ── all of it ────────────────────────────────────────────────────────────
     def run(self) -> Shares:
@@ -898,17 +720,19 @@ class _Reader:
             self.check.refuse("deferred_share_pay_not_covered")
         # A loss can go into the cost of any other sale, so all of them have to be read first.
         if len(self.check.problems) == before:
-            found = self.wash(found)
+            found = WashSales(self).work(found)
         # Until then the pay of an incentive option is not settled.
         found = self.check_pay(found if len(self.check.problems) == before else [s for s in found if s.document.id not in self.options])
         if self.facts.share_pay_left_out:
             found = [replace(s, off_w2=_ZERO) for s in found]
-        found = [replace(s, cost=printed(s.document), disallowed=_ZERO) if s.document.id in as_printed else s for s in found]
+        found = [replace(s, cost=printed(s.document), disallowed=_ZERO, start=None, rows=()) if s.document.id in as_printed else s for s in found]
         self.out.sales |= {s.document.id: s for s in found}
         for s in found:
             if s.plan != OWN:
+                count = None if s.many else self.shares(s.document)
                 self.note("share_cost", document_id=s.document.id, printed=None if s.shown is None else _dollars(s.shown), cost=_dollars(s.cost),
-                          paid=_dollars(s.paid), pay=_dollars(s.pay), added=_dollars(s.cost - s.paid - s.pay))
+                          paid=_dollars(s.paid), pay=_dollars(s.pay), added=_dollars(s.cost - s.paid - s.pay), on_return=_dollars(s.off_w2),
+                          each=f"{s.cost / count:.2f}" if count else None)
             if s.many and not (s.shown is not None and abs(s.shown - s.cost) < _cent and s.document.boxes.get("12")):
                 self.note("list_of_lots_needed", document_id=s.document.id)
         # Whatever came of the questions: no sale of these shares goes on with the broker's cost and without a word.
@@ -918,30 +742,13 @@ class _Reader:
         return self.out
 
 
-_cent = Decimal("0.005")
-
-
-def _cents(amount: Decimal) -> Decimal:
-    return amount.quantize(Decimal("0.01"), rounding="ROUND_HALF_UP")
-
-
-def _dollars(amount: Decimal) -> int:
-    return int(amount.quantize(Decimal(1), rounding="ROUND_HALF_UP"))
-
-
-def _around(d: FactDocument) -> tuple[str, str]:
-    """The 61 days: "beginning 30 days before the date of such sale ... and ending 30 days after such date" (IRC 1091(a))."""
-    sold = _day(d, "1c")
-    return (sold - _WINDOW).isoformat(), (sold + _WINDOW).isoformat()
-
-
 def _labels(forms: Iterable[FactDocument], kind: str) -> Decimal:
     return sum((amount for d in forms for label, amount in w2.box14_amounts(d) if w2.SHARE_PAY.get(label) == kind), _ZERO)
 
 
 def asked_about(documents: list[FactDocument], answers: dict[str, Any], document_id: str, question: str) -> dict[str, Any]:
-    """What a question about one sale names beside it: ``first`` and ``last`` of the 61 days, the ``other`` Form 1099-B, or the
-    ``year`` of the Form W-2 to look at. ``answers``: those about the sales, in their own types."""
+    """What a question about one sale names beside it: ``first`` and ``last`` of the days it is about, the new shares ``on_papers``,
+    which are not to be entered again, or the ``year`` of the Form W-2 to look at. ``answers``: those about the sales, in their own types."""
     facts = SimpleNamespace(documents=documents, answers=answers, unknown=[])
     look, d = _Reader(Check(facts), []), next((x for x in documents if x.id == document_id), None)  # type: ignore[arg-type]
     if d is None or d.kind != "1099-B":
@@ -952,19 +759,19 @@ def asked_about(documents: list[FactDocument], answers: dict[str, Any], document
         of_sale = (PAPERS[paper.kind] if paper is not None else look.said(d, "share_source")) in (ESPP, ISO) and (
             look.said(d, "plan_under_423") is not False)
         day = sold if of_sale else came
-        return {"year": day.year} if day is not None else {}
-    if not question.startswith("replacement_") or came is None or sold is None:
+        if day is None:
+            return {}
+        stub = any(x.kind == "paystub" and (paid := _day(x, "pay_date")) and paid.year == day.year for x in documents if x.owner == d.owner)
+        return {"year": day.year, **({"paystub": True} if stub else {})}
+    if question not in AROUND or came is None or sold is None:
         return {}
-    first, last = _around(d)
-    out = {"first": first, "last": last}
-    others = [x for x in look.of_company(d) if x.id != d.id]
-    if question == "replacement_counted":
-        before = [x for x in others if 0 < (sold - _day(x, "1c")).days <= 60 and look.said(x, "replacement_shares")]
-        out |= {"other": max(before, key=lambda x: _day(x, "1c")).id} if before else {}
-    elif question == "replacement_before":
-        lots = [id_ for _, _, id_ in look.in_window(d) if id_ is not None]
-        out |= {"other": lots[0]} if lots else {}
-    return out
+    wash = WashSales(look)
+    if question == "split_after_sale":
+        later = [x for x in wash.on_papers(d, ask=False) or () if x.sold_on is not None and _day(x.sold_on, "1c") > sold]
+        return {"first": sold.isoformat(), "last": max((_day(x.sold_on, "1c") for x in later), default=sold).isoformat()}
+    first, last = around(sold)
+    return {"first": first.isoformat(), "last": last.isoformat(), **({"on_papers": [
+        {"day": day.isoformat(), "shares": f"{n.normalize():f}"} for day, n in wash.shown(d)]} if question == "replacement_shares" else {})}
 
 
 def all_sold(facts: ReturnFacts, p: FactDocument) -> bool:
@@ -987,11 +794,12 @@ def kept_options(check: Check, sold: list[FactDocument]) -> None:
         came, splits = _number(p, "5"), [facts.answers.get(f"{d.id}.share_split") or Decimal(1) for d in sold if _day(d, "1b") == used]
         if came is None:
             check.need_box(p, "5")
-        elif gone < came * max(splits, default=Decimal(1)) - _SHARES and (gone or not sold or not any(
-                _day(d, "1b") == used for d in sold)):
+        elif kept := check.need("incentive_shares_kept"):
             check.refuse("incentive_shares_kept_not_covered", document_id=p.id)
-        elif check.need("incentive_shares_kept"):
-            check.refuse("incentive_shares_kept_not_covered", document_id=p.id)
+        elif kept is False and gone < came * max(splits, default=Decimal(1)) - _SHARES and (gone or not any(_day(d, "1b") == used for d in sold)):
+            # The answer says that all were sold, and the entries do not have them all: a Form 1099-B can still be on its way.
+            check.add("missing", "option_shares_not_all_sold", document_id=p.id, question="incentive_shares_kept",
+                      shares=f"{(came * max(splits, default=Decimal(1))).normalize():f}", sold=f"{gone.normalize():f}")
 
 
 def work(check: Check, sold: Iterable[FactDocument], *, gains: bool = True) -> Shares:

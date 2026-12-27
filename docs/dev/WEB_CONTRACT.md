@@ -672,16 +672,15 @@ Rules
   | `share_count` | number above 0 | the cost is worked out by the share and box 1a does not say how many |
   | `share_split` | number above 0 | the same, unless the shares were sold on the day they came or the broker's cost shows that there was none |
   | `share_price_paid` | money | `restricted_stock`, `option` or a plan outside section 423, when box 1e is empty, 0 or not below the cost |
-  | `taxed_as_pay` | money | neither code V nor box 14 shows the pay. The question names the pay (`amount`, variant `with_amount`) and the `year` of the Form W-2 |
+  | `taxed_as_pay` | money | neither code V nor box 14 shows the pay. The question names the pay (`amount`, variant `with_amount`) and the `year` of the Form W-2; while only a pay stub is there for that year, the variants are `paystub` and `paystub_with_amount` |
   | `plan_under_423` | yes_no | `espp` without a Form 3922 or a label |
   | `section_83b_copy` | choice: `no`, `with_copy`, `without_copy` | `restricted_stock` |
   | `grant_work_abroad` | yes_no | the shares came while the person may have been a nonresident, and no paper dates the grant after the arrival |
   | `small_company_shares` | yes_no | held for more than five years |
   | `loss_in_a_lot` | yes_no | the form adds up several sales |
-  | `replacement_shares` | number | the sale has a loss, or an incentive option was sold below the value of its day, and the papers do not show that all were replaced. Once for all sales of a company on one day; `first` and `last` are the 61 days |
-  | `replacement_in_ira` | yes_no | after a number above 0 |
-  | `replacement_counted` | number | an earlier sale with a loss, 60 days before at most, has new shares in its answer too (the second id in `documents`): how many are the same |
-  | `replacement_before` | number | not all new shares are needed for the loss, and some of them were sold in the year too (the second id in `documents`): how many came before those |
+  | `replacement_shares` | lots: `[{day, shares}]`, `[]` for none | the sale has a loss, or an incentive option was sold below the value of its day. Always, whatever the papers show: kept shares that no paper has can have come first. Once for all sales of a company on one day; `first` and `last` are the 61 days, and `on_papers` `[{day, shares}]` is what the papers show of them, which is counted and not to be entered again |
+  | `replacement_in_ira` | yes_no | after an answer with shares |
+  | `split_after_sale` | yes_no | the loss goes into shares that were sold on a later day (`first`: this sale, `last`: that one). Yes is refused |
 
   The questions about new shares come when everything before them is settled. For an incentive option `taxed_as_pay` comes after them.
 
@@ -694,18 +693,27 @@ Rules
   `share_costs_disagree {document_id, adjusted, worked}` for the cost and `share_pay_over_w2 {document_id, amount, room}` for pay that box 1
   has no room for. Another paper or another look at an answer settles those, so their kind is `missing`, and so is that of
   `share_paper_not_clear`, `share_cost_not_shown`, `section_83b_copy_needed`, `option_kind_not_clear`, `lot_with_a_loss_in_a_total`,
-  `share_lots_apart` and `share_pay_not_on_w2 {amount}`, each with `{document_id}`. Refused, `out_of_scope`: `share_source_not_covered`,
+  `share_lots_apart` and `share_pay_not_on_w2 {amount}`, each with `{document_id}` (the last with `paystub: true` while a pay stub stands in
+  for the Form W-2). Of the answers about new shares:
+  `other_shares_day_outside {document_id, date, first, last}`, and `other_shares_differ {document_id, other, date}` for one day with two
+  numbers. Of a Form 3921 with more shares than the sales have, after the answer that none was kept: `option_shares_not_all_sold
+  {document_id, shares, sold}`. Refused, `out_of_scope`: `split_after_loss_not_covered`, `share_source_not_covered`,
   `small_company_shares_not_covered`, `share_pay_from_abroad_not_covered`, `loss_replaced_in_ira_not_covered` and
   `wash_sale_chain_not_covered {other}`. Without a sale of their own: `incentive_shares_kept_not_covered`,
   `deferred_share_pay_not_covered`, `stay_under_a_year_not_covered`.
 
-  Notes: `share_cost {document_id, printed, cost, paid, pay, added}` for every such sale (`added`: what an earlier wash sale put into
-  it), `list_of_lots_needed {document_id}`, `share_price_fell_or_split {document_id, value, price}`,
+  Notes: `share_cost {document_id, printed, cost, paid, pay, added, on_return, each}` for every such sale (`added`: what an earlier wash sale put into
+  it; `on_return`: the part of `pay` that goes on line 8k; `each`: the cost of one share),
+  `share_paid_is_whole_cost {document_id, paid}`, `share_pay_over_label {documents, amount, printed}` (more pay by the answers than box 14 or
+  code V shows), `order_of_sales_can_matter {documents, date}` (several losses of one day and too few new shares for all),
+  `list_of_lots_needed {document_id}`, `share_price_fell_or_split {document_id, value, price}`,
   `share_cost_far_from_price {document_id, adjusted, amount}` (the cost is 1.5 times the price or more, or a tenth of it or less),
   `form_3922_box_8_worked_out {document_id, price}`, `share_pay_added {documents, amount}` (Schedule 1 line 8k),
   `share_pay_may_be_on_w2 {document_id, amount}`, `share_loss_rests_on_answer` and `share_pay_rests_on_answer`
   `{document_id, amount, first, last}`, `wash_sale_keep {document_id, amount, shares, days}`,
-  `wash_sale_smaller_than_box_1g {document_id, amount, printed}`. Steps: `share_cost`, `share_cost_adjustment`, `share_pay`.
+  `wash_sale_smaller_than_box_1g {document_id, amount, printed}`. Steps: `share_cost`, `share_cost_adjustment`, `share_pay`, `share_part`.
+  A loss goes share by share into the new shares, with the days the old ones were held (`compute/wash_sales.py`). A sale whose shares then
+  have two terms, or a gain beside a loss that does not count, stands on two rows of Form 8949.
 - **Those shares on the paper** (`share_pages.py`). Column (e) is the broker's cost with code B and the difference in (g) where the
   IRS has it (box 12 of Form 1099-B), else the cost worked out here, B and 0; code W adds the loss that does not count.
   - `statement.share_cost`, one page of our own, last of all: each sale that stands on a row of Form 8949 or on Schedule NEC line 16,

@@ -1209,10 +1209,12 @@ def _gains(s: Sheet, facts: ReturnFacts, entries: dict[str, dict[str, str]]) -> 
         else:
             s.put(NEC, f"{row}.e", cost, "document", "sum_boxes", [box(d.id, "1e")])
         if price != cost:
-            column, less = "g" if price > cost else "f", _not_allowed(facts, d)
-            s.put(NEC, f"{row}.{column}", abs(price - cost) - less, "calculation", "share_cost_adjustment" if less else "subtract",
+            less = _not_allowed(facts, d)
+            gain = price - cost + less  # above 0 also where some of the shares had a loss that does not count
+            column = "g" if gain > 0 else "f"
+            s.put(NEC, f"{row}.{column}", abs(gain), "calculation", "share_cost_adjustment" if less else "subtract",
                   [line(NEC, f"{row}.d"), line(NEC, f"{row}.e"), *(sale.inputs if less else ())])
-            total[column] += abs(price - cost) - less
+            total[column] += abs(gain)
         for column, name in (("a", "1a"), ("b", "1b"), ("c", "1c")):
             if d.boxes.get(name):
                 entries.setdefault(NEC, {})[f"{row}.{column}"] = str(d.boxes[name])

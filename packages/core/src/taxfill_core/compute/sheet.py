@@ -47,6 +47,7 @@ OPS = (
     "capital_gain_worksheet",       # tax with qualified dividends or a net capital gain at their own rates
     "share_cost",                   # Form 8949 and Schedule NEC: what was paid for shares of an employer, and what was taxed as pay
     "share_cost_adjustment",        # Form 8949, column (g): the reported cost less that one, and a loss that a wash sale moves on
+    "share_part",                   # Form 8949: a sale on two rows, because its shares have two terms or a gain and a loss
     "share_pay",                    # Schedule 1 line 8k: pay in shares that no Form W-2 shows
     "capital_loss_limit",
     "itemized_deductions",          # Form 1040 line 12e from Schedule A

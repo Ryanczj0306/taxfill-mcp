@@ -1,6 +1,6 @@
 id: cs20_two_vestings_and_new_shares_for_a_part_of_the_loss
 scope: employer_stock_resident
-story: 50 shares that vested at 100.00 and 50 that vested at 140.00 are sold for 130.00 on one day; 20 more vest within the 30 days.
+story: 50 shares that vested at 100.00 and 50 that vested at 140.00 are sold for 130.00 on one day; 20 more had vested five days before.
 facts:
   tax_year: 2025
   filing_status: single
@@ -25,7 +25,7 @@ facts:
     boxes: {1a: 50 sh Exemplar Robotics Inc., 1b: 02/14/2025, 1c: 08/20/2025, 1d: '6500.00', 1e: '0.00', '5': true, 2_short_term: true}
   about_the_sales:
   - {share_source: rsu, adjusted_cost: 5000, taxed_as_pay: 5000, share_split: 1, replacement_shares: 0}
-  - {share_source: rsu, adjusted_cost: 7000, taxed_as_pay: 7000, share_split: 1, replacement_shares: 20, replacement_in_ira: false}
+  - {share_source: rsu, adjusted_cost: 7000, taxed_as_pay: 7000, share_split: 1, replacement_shares: {2025-08-15: 20}, replacement_in_ira: false}
   answers: {}
 expected:
   form: '1040'

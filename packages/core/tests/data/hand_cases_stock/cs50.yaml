@@ -1,0 +1,37 @@
+id: cs50_student_with_kept_shares_that_came_first
+scope: employer_stock_nonresident
+story: 'F-1 student all year. 100 shares are sold on May 20 at a loss, 100 came on April 25 and are kept, and 100 on June 10, which are sold in November with a gain of 1,000.'
+facts:
+  tax_year: 2025
+  filing_status: single
+  people:
+  - name: Alma
+    born: '1990-03-03'
+    status: F-1 student since 2023-08-20
+    ssn: valid
+    blind: false
+  documents:
+  - form: W-2
+    for: Alma
+    from: Exemplar Employer
+    boxes: {'1': '60000.00', '2': '9000.00', 14a: RSU 9100}
+  - form: 1099-B
+    for: Alma
+    from: Sample Brokerage LLC
+    boxes: {1a: 100 sh Exemplar Robotics Inc., 1b: 01/10/2025, 1c: 05/20/2025, 1d: '4000.00', 1e: '0.00', '5': true, 2_short_term: true}
+  - form: 1099-B
+    for: Alma
+    from: Sample Brokerage LLC
+    boxes: {1a: 100 sh Exemplar Robotics Inc., 1b: 06/10/2025, 1c: 11/14/2025, 1d: '5100.00', 1e: '0.00', '5': true, 2_short_term: true}
+  about_the_sales:
+  - {share_source: rsu, adjusted_cost: 5000, taxed_as_pay: 5000, share_split: 1, replacement_shares: {2025-04-25: 100}, replacement_in_ira: false, grant_work_abroad: false}
+  - {share_source: rsu, adjusted_cost: 4100, taxed_as_pay: 4100, share_split: 1, replacement_shares: 0, grant_work_abroad: false}
+  answers: {}
+expected:
+  form: 1040-NR
+  some_lines: {1a: 60000, 23a: 300}
+working:
+- 'The loss of 1,000 goes into the shares of April, so nothing is taken from the gain of 1,000: 30% x 1,000 = 300'
+rules_used: [R30, R49, R50]
+must_not_be:
+- line 23a = 0 (the loss in the cost of the shares of June)

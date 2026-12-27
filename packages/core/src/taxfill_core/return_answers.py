@@ -84,10 +84,11 @@ class ReturnQuestion(_Model):
 
     id: str
     person: str
-    control: Literal["yes_no", "money", "number", "choice", "items", "amounts", "date", "words"]
+    control: Literal["yes_no", "money", "number", "lots", "choice", "items", "amounts", "date", "words"]
     options: list[str] = Field(default_factory=list)
     state: Literal["open", "unknown", "answered"]
-    value: Any = Field(default=None, description="JSON: money as '6800.00', a number as '12.5', a date as '2026-12-31'.")
+    value: Any = Field(default=None, description="JSON: money as '6800.00', a number as '12.5', a date as '2026-12-31', "
+                                                 "shares by day as [{'day': '2026-05-15', 'shares': '40'}].")
     needed: bool = Field(description="The return cannot be computed before it is answered.")
     optional: bool = Field(default=False, description="The return is worked without an answer: a choice or claim the law "
                                                       "offers, or something that changes no tax.")
@@ -99,7 +100,7 @@ class ReturnQuestion(_Model):
                                   "third: it was the status, and the answers about the home no longer fit. used_on_return: the "
                                   "return that was sent uses this treaty claim. The last: only ``compare_choice`` needs it.")
     variant: Literal["until_death", "joint", "joint_choice", "only_taxpayer", "only_spouse", "with_form_w7", "own_child", "other_child", "elsewhere", "relative", "own_child_unlisted",
-                     "other_child_unlisted", "with_amount"] | None = Field(
+                     "other_child_unlisted", "with_amount", "paystub", "paystub_with_amount"] | None = Field(
         default=None, description="Other words: the spouse died in the year, or a joint return counts what both spouses have. "
                                   "The next four, of a dependent: which rule says who can list the person (people.CLAIMS); "
                                   "own_child also where the home of a child decides about a surviving spouse. "
@@ -107,14 +108,16 @@ class ReturnQuestion(_Model):
                                   "joint_choice: a First-Year Choice that comes before a joint return by choice. only_: of whom "
                                   "alone the accounts abroad count, because the other one is a resident by the couple's choice "
                                   "alone. with_form_w7: the first joint return can bring the application for a number. "
-                                  "with_amount: ``amount`` is the pay in the shares, to look for on the Form W-2.")
+                                  "with_amount: ``amount`` is the pay in the shares, to look for on the Form W-2. paystub: on the "
+                                  "pay stub that stands in for it.")
     amount: str | None = Field(default=None, description="The dollars the question names, as '5200.00': the year's income limit, or "
                                                          "the pay in shares while ``taxed_as_pay`` is open.")
-    documents: list[str] = Field(default_factory=list, description="The documents it is about. A second Form 1099-B is another sale "
-                                                                   "that the question compares with.")
+    documents: list[str] = Field(default_factory=list, description="The documents it is about.")
     year: int | None = None
-    first: str | None = Field(default=None, description="ISO day. Of a question about other shares: the first of the 61 days.")
+    first: str | None = Field(default=None, description="ISO day. Of a question about the days around a sale: the first of them.")
     last: str | None = Field(default=None, description="ISO day: the last of them.")
+    on_papers: list[dict[str, str]] = Field(default_factory=list, description="``day`` and ``shares`` of what the papers show of these "
+                                                                              "days. It is counted, and not to be entered again.")
     treaty: TreatyOffer | None = None
 
     @property
@@ -284,18 +287,20 @@ class _Asked:
         value, readable = self.value(key, question)
         pay = more.pop("amount", None)
         sale = self.of_sale(person, question.id) if question.id in SHARE_ANSWERS else {}
-        others = [sale.pop("other")] if "other" in sale else []
+        variant = self.variant(question.id, person) if pay is None else "with_amount"
+        if sale.get("paystub"):
+            variant = "paystub" if pay is None else "paystub_with_amount"
         state = "answered" if value is not None else "unknown" if key in self.unknown else "open"
         self.found[key] = ReturnQuestion(
             id=question.id, person=person, control=question.control, state=state,
             options=self.statuses if question is FILING_STATUS else list(question.options),
             value=value, needed=needed and state != "unknown", treaty=self.treaty() if question.id in _TREATY else None,
-            documents=[*person.split("+"), *others] if question.id in ABOUT_DOCUMENTS else [],
+            documents=person.split("+") if question.id in ABOUT_DOCUMENTS else [],
             note=more.pop("note", None) or (
                 self.joint if question is FILING_STATUS and residence.married_for_year(self.profile, self.year) else None),
-            variant=self.variant(question.id, person) if pay is None else "with_amount",
+            variant=variant,
             amount=f"{people.income_limit(self.year)}.00" if question.id == "income_under_limit" else None if pay is None else f"{pay}.00",
-            first=sale.get("first"), last=sale.get("last"),
+            first=sale.get("first"), last=sale.get("last"), on_papers=sale.get("on_papers", []),
             year=more.pop("year", None) or sale.get("year") or (self.arrival_year() if question.id == _ARRIVAL else None),
             **{**({} if readable else {"problem": "answer_not_readable"}), **more})
 

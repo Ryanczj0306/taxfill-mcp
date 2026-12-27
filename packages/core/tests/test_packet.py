@@ -509,7 +509,7 @@ def shares_from_the_employer():
         sales_adjustments=False, sold_employer_stock=True)
     for id_, cost, pay in (("d1", 25000, 5000), ("d2", 24000, 4000), ("d4", 23000, 3000)):
         given.answers |= {f"{id_}.share_source": "rsu", f"{id_}.adjusted_cost": D(cost), f"{id_}.taxed_as_pay": D(pay)}
-    given.answers |= {"d2.replacement_shares": D(1), "d2.replacement_in_ira": False, "d3.share_source": "own_money"}
+    given.answers |= {"d2.replacement_shares": [{"day": "2025-05-20", "shares": "1"}], "d2.replacement_in_ira": False, "d3.share_source": "own_money"}
     return given
 
 
@@ -522,7 +522,7 @@ def lots_and_a_smaller_wash_sale():
         sales_adjustments=False, sold_employer_stock=True)
     given.answers |= {f"{id_}.{name}": said for id_, cost, pay in (("d1", 20100, 100), ("d2", 23000, 23000)) for name, said in {
         "share_source": "rsu", "adjusted_cost": D(cost), "taxed_as_pay": D(pay)}.items()}
-    given.answers |= {"d1.replacement_shares": D(1), "d1.replacement_in_ira": False, "d2.loss_in_a_lot": False}
+    given.answers |= {"d1.replacement_shares": [{"day": "2025-05-20", "shares": "1"}], "d1.replacement_in_ira": False, "d2.loss_in_a_lot": False}
     return given
 
 

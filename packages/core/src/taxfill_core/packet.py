@@ -389,7 +389,7 @@ _IN_BOTH_YEARS: dict[str, dict[str, Rules]] = {
         "short_term.box.[cghi] long_term.box.[fjkl]": _never("not_covered"),
         "*_term.1.*.a": _facts("@1a"), "*_term.1.*.b": _facts("@1b"), "*_term.1.*.c": _facts("@1c"),
         "*_term.1.*.f": _facts(  # box 2: of the Form 3921 or 3922 behind the cost
-            ".adjusted_cost .share_value .share_count .share_split .taxed_as_pay .replacement_shares @2 @1g"),
+            ".adjusted_cost .share_value .share_count .share_split .taxed_as_pay .replacement_shares .split_after_sale @2 @1g"),
     },
     "f8959": _ID,
     # of its lines the calculator has those for the dividends of real estate funds: no business, and no trust
@@ -1432,10 +1432,11 @@ class _Builder:
         self.shares()
         for line in [line for line in self.computed.forms[key] if re.search(r"\.row\d+\.[dg]$", line)]:
             # A row for many lots names the broker and the list behind it, and has no days (i8949 p. 4, Exception 2).
-            many = "M" in self.words(key).get(line[:-1] + "f", "") or line[:-1] + "a" in self.words(key)
+            what = self.words(key).get(line[:-1] + "a", "")  # of a part of a sale: its shares, not all that box 1a has
+            many = "M" in self.words(key).get(line[:-1] + "f", "") or what.endswith("see attached statement")
             if many and line.endswith("d"):
                 self.leave_empty(key, line[:-1] + "b", line[:-1] + "c")
-            for column in "abc" if line.endswith("d") and not many else "":
+            for column in ("bc" if what else "abc") if line.endswith("d") and not many else "":
                 self.from_document(key, line[:-1] + column)
             if line.endswith("g"):  # the calculator's codes for shares of an employer, else W with the loss of a wash sale
                 self.put(key, line[:-1] + "f", self.words(key).get(line[:-1] + "f", "W"), self.source(key, line[:-1] + "f"))

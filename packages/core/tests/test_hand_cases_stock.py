@@ -150,7 +150,7 @@ def test_the_wash_sale_with_a_cost_that_was_reported(tmp_path):
 
 
 def test_an_incentive_option_with_other_shares_bought_in_time(tmp_path):
-    done, *_ = work("cs06", tmp_path, instead={"replacement_shares": 200})
+    done, *_ = work("cs06", tmp_path, instead={"replacement_shares": {"2025-09-26": 200}})
     key = CASES["cs06"]["expected"]["if_he_had_bought_200_other_shares_of_the_company_on_2025-09-26_at_23.00_with_his_own_money"]
     assert {k: lines_of(done).get(k, 0) for k in key["lines"]} == key["lines"]
     assert amounts(done, "sched_1") == key["schedule_1"]
@@ -304,7 +304,7 @@ def of_person(id_, root, variant=None):
         for given, others in zip(read.answers_of, variant.get("about_the_sales", ())):
             given |= others
 
-    instead = {"stay_over_a_year": variant["stay_over_a_year"]} if "stay_over_a_year" in variant else {}
+    instead = {q: variant[q] for q in ("stay_over_a_year", "incentive_shares_kept") if q in variant}
     return stock_cases.settle(PEOPLE[id_], root, instead=instead, change=change)
 
 
