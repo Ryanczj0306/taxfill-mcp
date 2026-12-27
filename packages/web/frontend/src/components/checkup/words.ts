@@ -370,7 +370,7 @@ export function makeWords(t: T, locale: string, { id, year, documents, interview
       : note.code === "foreign_interest_in_two_parts" && list(note.params.not_counted).length === 0 ? "all"
       : note.code === "item_not_covered" && note.params.item === "interest_or_dividends" ? "interest_or_dividends"
       : note.code === "deposit_taxed_at_the_end" && note.params.short === true ? "short"
-      : note.code === "deposit_counted_twice" && note.params.ended === true ? "ended"
+      : note.code === "deposit_counted_twice" && note.params.which !== "running" ? String(note.params.which)
       : note.code === "foreign_interest_stays_low" && note.params.deposits === true ? "beside_deposits"
       : note.code === "deposit_money_not_entered" && note.params.said === "long_deposit" ? "long_deposit"
       // The sum of the highest balances is over the limit, and the person has said that no single day was.

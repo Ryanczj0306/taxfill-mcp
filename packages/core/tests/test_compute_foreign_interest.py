@@ -342,6 +342,8 @@ def test_a_deposit_that_ended_into_the_account_of_the_same_bank():
     (matured(interest="1500", first="2024-06-18"), "1520", True),           # one year, typed as a long deposit
     (deposit("60000", "2022-06-18", "2025-06-18", "4680", tax_withheld="156"), "3000", True),  # tax of three years came off
     (deposit("60000", "2022-06-18", "2025-06-18", "4680", country="Hong Kong"), "4700", False),
+    (matured(), "4679", True),   # typed a little off
+    (matured(), "4400", False),  # 94% of it
 ])
 def test_the_interest_of_a_deposit_is_in_the_list_of_the_account_too(ended, interest, asked):
     given = facts(ended, bank(interest, "64700"), **INTO_ACCOUNT)
@@ -353,6 +355,12 @@ def test_the_interest_of_a_deposit_is_in_the_list_of_the_account_too(ended, inte
     assert refused(given) == [("deposit_interest_counted_twice", {"document_id": "d2"})]
     given.answers["d2.deposit_interest_in_account"] = False
     compute_return(given)
+
+
+def test_on_a_joint_return_the_account_can_be_the_spouses():
+    """The interest of both goes on one line 2b there."""
+    given = facts(matured(), bank("4700", "64700", owner="spouse"), **INTO_ACCOUNT, status=common.JOINT)
+    assert ("d2", "deposit_interest_in_account") in common.asked(given)
 
 
 def test_the_note_about_little_interest_leaves_out_the_deposits():
@@ -389,7 +397,7 @@ def test_a_deposit_that_ended_on_december_31_into_the_account():
     given = one_bank(facts(ended, bank("500", "216000", balance_december_31="216000"), **said))
     assert common.asked(given) == {("d2", "deposit_in_balance")}
     given.answers["d2.deposit_in_balance"] = True
-    assert refused(given) == [("deposit_counted_twice", {"document_id": "d2", "ended": True})]
+    assert refused(given) == [("deposit_counted_twice", {"document_id": "d2", "which": "ended"})]
     given.answers["d2.deposit_in_balance"] = False
     assert notes(compute_return(given), "form_8938_due")[0]["year_end"] == 61732
     # Taken out of that day, and left in the highest balance: the return goes on without another word about it.
@@ -400,6 +408,32 @@ def test_a_deposit_that_ended_on_december_31_into_the_account():
     # Far below or above the limit either way, nobody is asked.
     small = one_bank(facts(matured("60000", "4680", "2025-12-31", "2022-12-31"), bank("50", "64700", balance_december_31="64700"), **said))
     compute_return(small)
+
+
+def test_a_deposit_that_ended_on_december_31_into_another_bank():
+    """The same sums as above, and the money went to another bank on that day."""
+    said = {"d1.deposit_ended_early": False, "d1.deposit_earlier_years": "declared"}
+    given = facts(matured("200000", "16000", "2025-12-31", "2022-12-31"), bank("500", "216000", balance_december_31="216000"), **said)
+    assert common.asked(given) == {("d2", "deposit_in_balance")}
+    given.answers["d2.deposit_in_balance"] = True
+    assert refused(given) == [("deposit_counted_twice", {"document_id": "d2", "which": "ended"})]
+    given.documents[2].boxes["balance_december_31"] = "0"
+    del given.answers["d2.deposit_in_balance"]
+    assert not notes(compute_return(given), "form_8938_due")
+
+
+def test_a_running_deposit_beside_one_that_ended_on_december_31():
+    """In the balance of 280,000 yuan are the 216,000 of the one and the 60,000 of the other. Three entries: 556,000 yuan, 79,451 dollars.
+    Without the two sums in the account: 280,000 yuan, 40,012 dollars."""
+    said = {"d1.deposit_ended_early": False, "d1.deposit_earlier_years": "declared", "d2.deposit_ended_early": False}
+    given = one_bank(facts(matured("200000", "16000", "2025-12-31", "2022-12-31"), deposit("60000", interest="4000"),
+                           bank("500", "280000", balance_december_31="280000"), **said))
+    assert common.asked(given) == {("d3", "deposit_in_balance")}
+    given.answers["d3.deposit_in_balance"] = True
+    assert refused(given) == [("deposit_counted_twice", {"document_id": "d3", "which": "both"})]
+    del given.answers["d3.deposit_in_balance"]
+    given.documents[3].boxes |= {"highest_balance": "220000", "balance_december_31": "4000"}
+    assert not notes(compute_return(given), "form_8938_due")
 
 
 def test_a_deposit_that_ended_on_january_1_has_nothing_left():

@@ -163,7 +163,7 @@ def test_a_deposit_that_ended_on_december_31_into_the_account(tmp_path):
     page = story.settle(**said, deposit_in_balance=True)
     asked = next(q for q in page["questions"] if q["id"] == "deposit_in_balance")
     assert (asked["person"], asked["variant"]) == (account, "ended")
-    assert [(p["code"], p["params"]["ended"]) for p in page["problems"]] == [("deposit_counted_twice", True)]
+    assert [(p["code"], p["params"]["which"]) for p in page["problems"]] == [("deposit_counted_twice", "ended")]
     entry = next(d for d in story.get("documents")["documents"] if d["id"] == account)
     story.ok("PUT", f"documents/{account}", {"owner": "taxpayer", "payer": "Example Bank", "revision": entry["revision"],
                                              "boxes": {**boxes, "balance_december_31": "0"}})

@@ -85,7 +85,7 @@ WORDS = {
     "accounts", "at_least", "average", "counted", "country", "currency", "deposits", "ended", "foreign", "foreign_left", "not_counted", "provisional", "said", "short", "since", "word",
     "about", "answered", "because", "box", "boxes", "by", "check", "counted_from", "date", "day", "document_id", "document_kind", "documents", "due", "extended", "filed", "filed_on", "first",
     "filing_status", "form", "forms", "half", "income_code", "item", "items", "kind", "kinds", "last", "last_day", "line", "lines", "names", "op", "other", "owner", "pages",
-    "paid_on", "pay_days", "periods", "person", "persons", "places", "question", "questions", "reasons", "relation", "residency", "seems", "statuses", "time", "until", "w2_code", "why"}
+    "paid_on", "pay_days", "periods", "person", "persons", "places", "question", "questions", "reasons", "relation", "residency", "seems", "statuses", "time", "until", "w2_code", "which", "why"}
 
 
 def _constants(node: ast.AST | None) -> set[str]:

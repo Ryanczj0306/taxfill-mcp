@@ -567,6 +567,7 @@ export const checkup: Record<keyof typeof english, string> = {
   "problem.deposit_money_not_entered.long_deposit": "{document_id}：按你的回答，这笔存款到期后，{foreign} {currency} 转成了国外另一笔长期存款。这里没有从那一天或当年之后开始的存款。请在文件页面补填。如果新的存款到第二年才开始，在那之前钱就在账户里，请改选进了账户的那个回答。",
   "problem.deposit_interest_counted_twice": "{document_id}：按你的回答，这个账户的利息里包括了一笔已经单独填了一份的存款的利息。请把那笔利息从这一份里去掉；银行从那笔利息里预扣的税也要去掉。",
   "problem.deposit_counted_twice.ended": "{document_id}：按你的回答，12 月 31 日的余额里有一笔存款的钱，那笔存款正好在这一天到期，而且已经单独填了一份。请把这笔钱从 12 月 31 日的余额里去掉。最高余额不用改。",
+  "problem.deposit_counted_twice.both": "{document_id}：按你的回答，这个账户的余额里包括了已经单独填了一份的存款。如果是还没到期的，请从两个余额里都去掉。如果正好在 12 月 31 日到期，只从 12 月 31 日的余额里去掉。",
   "problem.deposit_counted_twice": "{document_id}：按你的回答，这个账户的余额里包括了一笔还没到期、已经单独填了一份的存款。请把那笔存款从余额里去掉。",
   "problem.year_end_balance_needed": "{document_id}：请填 12 月 31 日的余额。报税表要不要附上 Form 8938，要看这一天的金额。所有国外账户合计的限额是 {limit}。",
   "problem.foreign_entry_names_a_fund": "{document_id}：名称里有“{word}”，看起来是基金或理财产品，不是银行存款。这类产品在美国税法上另有规定，常常要填 Form 8621，TaxFill 不计算。如果它是普通存款，请只填银行名称。",

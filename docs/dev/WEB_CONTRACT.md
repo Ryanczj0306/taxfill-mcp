@@ -743,8 +743,8 @@ Rules
     in an earlier year.
   - A deposit that ended on December 31 counts in full for that day, once together with one that begins on it. In a year of two parts the highest
     balance does not decide Form 8938 alone: only the days as a resident count, so `foreign_accounts_over_day_limit` is asked.
-  - `deposit_interest_in_account` of an account in the country and the currency of a deposit that ended in the year, with interest that is at least as
-    much: the bank writes the interest of the deposit into the list of the account too. Needed; a yes is `deposit_interest_counted_twice {document_id}` until
+  - `deposit_interest_in_account` of an account in the country and the currency of a deposit that ended in the year, with interest that is at least 95% as
+    much (60% if the bank took tax off), on a joint return of either spouse: the bank writes the interest of the deposit into the list of the account too. Needed; a yes is `deposit_interest_counted_twice {document_id}` until
     it is taken out. No question and no tax where the deposit ended before the first day as a resident.
   - All interest of an account in the person's name is counted, also on money of the parents (`foreign_money_of_others`).
   - A new or changed entry drops the answers to `foreign_interest_left_out`, `foreign_accounts_over_day_limit` and every `deposit_in_balance` and `deposit_interest_in_account` and a no to
@@ -755,9 +755,9 @@ Rules
     `foreign_entry_names_a_fund {document_id, word}`, `interest_credits_differ`, `deposit_of_another_year`, `deposit_ended_early_not_covered`,
     `deposit_before_residency_not_covered` and `deposit_parts_not_declared`, each of these with `{document_id}`.
     `long_deposit_not_entered`; `deposit_interest_needed` (no interest is entered), `deposit_money_not_entered {document_id, said, foreign, currency}` (the money went on abroad
-    in something that is not entered; `said`: the answer) and `deposit_counted_twice {document_id, ended}` (`ended`: only the balance of December 31 has it too, of a deposit that ended on that day; the question
-    then has the variant `ended`); `year_end_balance_needed {document_id, limit}` where Form 8938 depends on it.
-  - Notes: `foreign_interest_counted {document_id, foreign, currency, rate, average, dollars, country}` (`average`: "irs", "treasury", "so_far", where the rate is from), `long_deposit_part` (the same and
+    in something that is not entered; `said`: the answer) and `deposit_counted_twice {document_id, which}` (`which`: "running", "ended" on December 31, so that only the balance of that day has it too, or "both", as the variant
+    of the question); `year_end_balance_needed {document_id, limit}` where Form 8938 depends on it.
+  - Notes: `foreign_interest_counted {document_id, foreign, currency, rate, average, dollars, country}` (`average`: "irs", "treasury", "so_far", or "filed", the rate of a return that was sent: where the rate is from), `long_deposit_part` (the same and
     `foreign_left` and `percent`, what the deposit pays a year), `foreign_interest_in_two_parts {document_id, since, currency, counted, not_counted}` (lists of `{day, amount}`),
     `foreign_bank_tax_not_credited {document_id, taken_off, percent, at_most}` (the last two null without a known treaty limit),
     `foreign_tax_credit_needs_form_1116 {amount}` in place of the credit for the tax on Forms 1099, `foreign_interest_not_taxed_here` for a

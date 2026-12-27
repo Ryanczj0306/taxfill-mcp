@@ -38,7 +38,7 @@ from taxfill_core.knowledge import Citation
 if TYPE_CHECKING:
     from taxfill_core.compute.common import Work
 
-__all__ = ["ANSWERS", "DOCUMENTS", "QUESTIONS", "Abroad", "accounts", "countries", "day_limit", "dollars", "ended_with_the_year", "income",
+__all__ = ["ANSWERS", "DOCUMENTS", "QUESTIONS", "Abroad", "accounts", "beside", "countries", "day_limit", "dollars", "income",
            "nonresident_notes", "not_known", "papers", "payer", "yearly_parts", "yield_percent"]
 
 PRODUCTS, ALL_ENTERED, LEFT_OUT = "foreign_account_products", "foreign_accounts_all_entered", "foreign_interest_left_out"
@@ -76,6 +76,7 @@ _LOW_IN = {"INR": Decimal("4")}  # where banks pay more, the interest of one yea
 _FORM_8938 = {True: (100_000, 150_000), False: (50_000, 75_000)}  # joint return or not: on December 31, on any day
 _LOW, _HIGH = Decimal("0.001"), Decimal("0.1")   # of the highest balance. In no text: they bring up a question and change no figure
 _FAIR = Decimal("0.9")                # "a reasonable approximation of the greatest value" (FinCEN, FBAR instructions, p. 10)
+_ABOUT = Decimal("0.95")              # of the interest: typed amounts can be off a little. In no text
 _AFTER_TAX = Decimal("0.6")           # of the interest: what may have arrived after the tax of all years of a deposit. In no text
 _CHANGED = 5_000                      # dollars: a rise of 4% then makes the $200 of IRC 988(e)(2)
 _TREATY = {"china": 10, "india": 15}  # percent of the interest that country may keep: Article 10(2); Article 11(2)(b)
@@ -241,16 +242,16 @@ def _interest_twice(w: Work, found: Abroad) -> None:
              and (found.since is None or a.last >= found.since)]
     for a in found.held:
         whole = money(a.document, "interest") or Decimal(0)
-        if not a.is_deposit and any(_holds_interest(a.document, whole, d) for d in ended) and w.need(IN_INTEREST, a.document.id):
+        if not a.is_deposit and any(_holds_interest(a.document, whole, d, w.joint) for d in ended) and w.need(IN_INTEREST, a.document.id):
             w.check.add("missing", "deposit_interest_counted_twice", document_id=a.document.id)
 
 
-def _holds_interest(account: FactDocument, whole: Decimal, deposit: FactDocument) -> bool:
-    """At any bank, because one bank can be written in two ways."""
+def _holds_interest(account: FactDocument, whole: Decimal, deposit: FactDocument, together: bool) -> bool:
+    """At any bank, because one bank can be written in two ways, and on a joint return of either spouse."""
     paid = money(deposit, "interest_at_end") or Decimal(0)
-    return whole >= paid * (_AFTER_TAX if money(deposit, "tax_withheld") else 1) > 0 and all(
+    return whole >= paid * (_AFTER_TAX if money(deposit, "tax_withheld") else _ABOUT) > 0 and all(
         account.boxes.get(name) == deposit.boxes.get(name) for name in ("country", "currency")) and (
-        account.owner == deposit.owner or "joint" in (account.owner, deposit.owner))
+        together or account.owner == deposit.owner or "joint" in (account.owner, deposit.owner))
 
 
 # ── a deposit for more than one year ─────────────────────────────────────────
@@ -486,35 +487,51 @@ def _counted_twice(w: Work, found: Abroad, mine: dict[Any, list[_Account]], show
     report hangs on it; where one is due anyway (``shown``), the amounts to copy do. Money that a deposit paid into the account
     when it ended was in both, one after the other: each counts it. On the last day of the year, though, it is in one of them only,
     and Form 8938 asks for the value on that day (its instructions (Rev. November 2021), p. 4)."""
+    end, limit = date(w.year, 12, 31), _FORM_8938[w.joint][0]
+    running: dict[str, list[_Account]] = {}
+    ended: dict[str, list[_Account]] = {}
     for a in found.held:
-        if not a.is_deposit and ended_with_the_year(a.document, [b.document for b in found.held], w.year):
-            paid = [b.highest or 0 for b in found.held if b.is_deposit and _same_bank(a.document, b.document)]
-            total = _at_year_end(found.held, w.year)
-            if (a.year_end or 0) >= min(paid) * _FAIR and total > _FORM_8938[w.joint][0] >= total - sum(paid) and w.need(IN_BALANCE, a.document.id):
-                w.check.add("missing", "deposit_counted_twice", document_id=a.document.id, ended=True)
-    twice = {a.document.id: inside for a in found.held if not a.is_deposit and (inside := [
-        b for b in found.held if b.is_deposit and _same_bank(a.document, b.document) and (a.highest or 0) >= b.paid_in > 0
-        and not b.to_account and b.last != date(w.year, 12, 31)])}
-    deposits = {b.document.id: b for inside in twice.values() for b in inside}
-    if not deposits:
-        return
-    def hangs(sums: Iterable[int], doubled: Iterable[int], limit: int) -> bool:
-        return any(total > limit >= total - more for total, more in zip(sums, doubled, strict=True))
+        if a.is_deposit:
+            continue
+        for b in found.held:
+            if b.last == end:
+                if _may_have_gone_to(a.document, b.document) and (a.year_end or 0) >= (b.highest or 0) * _FAIR:
+                    ended.setdefault(a.document.id, []).append(b)
+            elif b.is_deposit and _same_bank(a.document, b.document) and (a.highest or 0) >= b.paid_in > 0 and not b.to_account:
+                running.setdefault(a.document.id, []).append(b)
 
-    each = [(_sum(a.highest for a in held), _sum(a.highest for a in held if a.document.id in deposits)) for held in mine.values()]
-    needed = hangs([t for t, _ in each], [m for _, m in each], FBAR_OVER) or hangs(
-        [_at_year_end(found.held, w.year)], [_at_year_end(list(deposits.values()), w.year)], _FORM_8938[w.joint][0])
-    if not needed and not shown:
-        return
-    for id_ in twice:
-        if (w.need if needed else w.check.offer)(IN_BALANCE, id_):
-            w.check.add("missing", "deposit_counted_twice", document_id=id_, ended=False)
+    def once(*lists: Iterable[list[_Account]]) -> list[_Account]:
+        return list({b.document.id: b for some in lists for inside in some for b in inside}.values())
+
+    def hangs(total: int, more: int, limit: int) -> bool:
+        return total > limit >= total - more
+
+    during = {b.document.id for b in once(running.values())}
+    fbar = any(hangs(_sum(a.highest for a in held), _sum(a.highest for a in held if a.document.id in during), FBAR_OVER) for held in mine.values())
+    form_8938 = hangs(_at_year_end(found.held, w.year), _at_year_end(once(running.values(), ended.values()), w.year), limit)
+    documents = [a.document for a in found.held]
+    for a in found.held:
+        if (id_ := a.document.id) in running and (fbar or form_8938 or shown) or id_ in ended and form_8938:
+            if (w.need if fbar or form_8938 else w.check.offer)(IN_BALANCE, id_):
+                w.check.add("missing", "deposit_counted_twice", document_id=id_, which=beside(a.document, documents, w.year))
 
 
-def ended_with_the_year(account: FactDocument, documents: Iterable[FactDocument], year: int) -> bool:
-    """The deposits at the bank of this account ended on December 31, all of them."""
-    days = [foreign_papers.read_day(str(d.boxes.get("last_day") or "")) for d in documents if d.kind == DEPOSIT and _same_bank(account, d)]
-    return bool(days) and all(day == date(year, 12, 31) for day in days)
+def beside(account: FactDocument, documents: Iterable[FactDocument], year: int) -> str:
+    """Which deposits may be in the balances of this account: "running" ones at its bank, one that "ended" on December 31, or "both"."""
+    running = ended = False
+    for d in documents:
+        if d.kind != DEPOSIT:
+            continue
+        if foreign_papers.read_day(str(d.boxes.get("last_day") or "")) == date(year, 12, 31):
+            ended = ended or _may_have_gone_to(account, d)
+        else:
+            running = running or _same_bank(account, d)
+    return "both" if running and ended else "ended" if ended else "running"
+
+
+def _may_have_gone_to(account: FactDocument, deposit: FactDocument) -> bool:
+    """At another bank too, or at the same one written in another way."""
+    return account.boxes.get("currency") == deposit.boxes.get("currency")
 
 
 def _same_bank(a: FactDocument, b: FactDocument) -> bool:

@@ -26,7 +26,7 @@ from taxfill_core.checkup import CheckupFacts, claims_on, known_facts, return_se
 from taxfill_core.compute import joint_choice, people, residence
 from taxfill_core.compute.employer_stock import asked_about
 from taxfill_core.compute.facts import people_on_list
-from taxfill_core.compute.foreign_interest import day_limit, ended_with_the_year, yield_percent
+from taxfill_core.compute.foreign_interest import beside, day_limit, yield_percent
 from taxfill_core.compute.joint_choice import CHOOSE, PEOPLE, both_choose
 from taxfill_core.compute.models import FilingStatus, Problem
 from taxfill_core.compute.questions import ABOUT_DOCUMENTS, ABOUT_PAIRS, SHARE_ANSWERS, Question, read_answer
@@ -103,7 +103,7 @@ class ReturnQuestion(_Model):
                                   "third: it was the status, and the answers about the home no longer fit. used_on_return: the "
                                   "return that was sent uses this treaty claim. The last: only ``compare_choice`` needs it.")
     variant: Literal["until_death", "joint", "joint_choice", "only_taxpayer", "only_spouse", "with_form_w7", "own_child", "other_child", "elsewhere", "relative", "own_child_unlisted",
-                     "other_child_unlisted", "with_amount", "paystub", "paystub_with_amount", "deposit", "ended"] | None = Field(
+                     "other_child_unlisted", "with_amount", "paystub", "paystub_with_amount", "deposit", "ended", "both"] | None = Field(
         default=None, description="Other words: the spouse died in the year, or a joint return counts what both spouses have. "
                                   "The next four, of a dependent: which rule says who can list the person (people.CLAIMS); "
                                   "own_child also where the home of a child decides about a surviving spouse. "
@@ -342,7 +342,7 @@ class _Asked:
     def variant(self, id_: str, person: str) -> Any:
         if id_ == "deposit_in_balance":
             entry = next(d for d in self.given.documents if d.id == person)
-            return "ended" if ended_with_the_year(entry, self.given.documents, self.year) else None
+            return None if (which := beside(entry, self.given.documents, self.year)) == "running" else which
         if id_ == "foreign_accounts_over_10000" and (one := self.only_us_person()) is not None:
             return f"only_{one}"
         if id_ == "has_itin_or_atin" and person == "spouse" and self.couple:

@@ -53,7 +53,7 @@
    ],
    "deposit_counted_twice": [
     "document_id",
-    "ended"
+    "which"
    ],
    "deposit_ended_early_not_covered": [
     "document_id",
