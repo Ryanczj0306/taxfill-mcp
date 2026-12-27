@@ -537,8 +537,8 @@ person checks, signs and files.
     the largest limit only ($10,000, in TY2025 $40,000, in the TY2026 draft $40,400) and failed every married person with a
     separate return who took half of it, which is right. If you raised line 1b because of it, put it back. `verify_form` on the
     schedule alone now refuses only more than the largest limit.
-  - Form 1040-NR, line 1k: interest that a treaty exempts and that had tax withheld stands on Schedule NEC at 0% and not on line 1k
-    (Instructions for Form 1040-NR (2025), line 2b). The check against Schedule OI is then skipped with the reason, and no failure.
+  - Form 1040-NR, line 1k: interest that a treaty exempts and that had tax withheld, and gambling winnings that a treaty exempts, stand on
+    Schedule NEC at 0% and not on line 1k (Instructions for Form 1040-NR (2025), line 2b and Schedule NEC, line 11). The check against Schedule OI is then skipped with the reason, and no failure.
   - What cannot be checked is listed as skipped, with the reason and what to compare by hand.
 - **Corrected: the federal income on a state return, in `verify_filing`.** For TY2023-2026 the check held it against Form 1040
   even when the state wants another amount, and asked you to put that amount on the state form. If you followed it, look at the
@@ -708,8 +708,10 @@ person checks, signs and files.
   - A spouse who is a resident only by this choice does not count for the FBAR, and the question about accounts abroad says so.
   - Not worked out, and said where it matters: Forms 1116 and 2555, a tax treaty of the spouse, and a choice once a spouse has
     died. Where an official text leaves a point open, the app names it. In core: `compute/joint_choice.py` and `compute/joint_compare.py`.
-  - After a separate return a joint one is possible until April 15, three years on, without any extension (IRC 6013(b)(2)(A)). From the
-    next day on it is no longer offered or compared, to any couple, and the app says why.
+  - After a separate return a joint one is possible for three years from the day the return was due, without any extension (IRC
+    6013(b)(2)(A)). The day that is shown is April 15. The law can move it from a weekend or a holiday, and names June 15 for a nonresident
+    without wages under withholding; until then the app still offers the joint return and says that the safe day is over. After
+    that it is no longer offered or compared, to any couple, and the app says why.
 - **The web app works out interest from banks abroad.** Until now everybody whose account abroad paid interest got no figure. The person types what
   the bank credited, in its own currency, and TaxFill changes it into dollars (yearly average rates of the IRS for 2025, Treasury rates known so far for
   2026) and puts it on line 2b and Schedule B. A deposit for more than one year that pays at the end is spread over its years. In a year that began
@@ -768,7 +770,7 @@ person checks, signs and files.
   - The check of a sent return asks when the number in dollars on the return is the number typed here in another currency. It names a row of Schedule B by its
     payer, not by its place in the list.
   - Two losses in a row that are both in the broker's cost bring no note any more.
-  - A gain on shares can hide a loss that does not count, when a loss of an earlier year went into some of them only. A note says so.
+  - A sale of shares without a loss can hide one that does not count, when a loss of an earlier year went into some of them only. A note says so.
   - A sale of such shares in both names is not halved when a couple compares two separate returns. The app says that it cannot be divided.
   - A separate return that was sent with half of the interest of a joint account abroad is told that half can be right.
   - Where a sent return was on the wrong form, 1040-NR or 1040, Part II also names the cost of the shares and wash sales.
@@ -836,7 +838,8 @@ person checks, signs and files.
   that says why. A state form that is not one of the state's returns (Virginia's 760IP, New Jersey's NJ-630) no longer
   gets the return's address; New Jersey's NJ-1040NR, D.C.'s D-40B and Kentucky's 740-NP-R get their own; a nonresident
   return whose instructions were not read gets a warning instead. `filing_summary` follows.
-  A form that is named with another year than `tax_year`, such as "Form 1040 2024" for 2025, gets no address of either year. The
+  A form that is named with another year than `tax_year`, such as "Form 1040 2024" for 2025, gets no address of either year. Form 1040-X is not
+  printed for one year: a year in its name is read as the edition, and a note says for which return the checklist is. The
   nonresident returns of Idaho (2023), Indiana, Louisiana and Rhode Island (2023 and 2024), Maryland (2024) and Kentucky's 740-NP-R
   (2023) now have theirs, each from its own papers.
 - **A rehearsal fill of a final 2026 form no longer calls the form a draft.** Its stamp reads "REHEARSAL — PLANNING ONLY —

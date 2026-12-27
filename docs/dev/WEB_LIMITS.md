@@ -47,7 +47,7 @@ The app says so and gives the reason. Nothing of it is guessed.
   them. It stops where it sees that the tax depends on them. Elsewhere a gain can stand as short-term though it is long-term, which
   makes the tax too high. Only some of these cases have a note.
 - **Some shares of a lot hold a loss of an earlier year, and others do not.** For shares of January whose pay is covered by the label on the Form W-2, and for
-  older option shares, the app cannot see it and does not ask. The tax can then be too low. Beside a gain a note says so. For January shares it also
+  older option shares, the app cannot see it and does not ask. The tax can then be too low. Where the sale shows no loss, a note says so. For January shares it also
   says so beside a loss, where new shares came around the sale; for older option shares with a loss there is no note.
 - **A loss that the broker already put into the cost.** The app asks how much it is. The note about a loss that is not in the cost needs
   the same broker name on both Forms 1099-B, and many people whose answer of 0 is true will see it too. An answer above 0 that is too small makes the
