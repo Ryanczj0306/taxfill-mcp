@@ -706,6 +706,18 @@ person checks, signs and files.
   - A spouse who is a resident only by this choice does not count for the FBAR, and the question about accounts abroad says so.
   - Not worked out, and said where it matters: Forms 1116 and 2555, a tax treaty of the spouse, and a choice once a spouse has
     died. Where an official text leaves a point open, the app names it. In core: `compute/joint_choice.py` and `compute/joint_compare.py`.
+- **The web app works out shares from an employer that were sold:** RSUs, restricted stock, ESPP, ordinary and incentive options, for
+  residents and nonresidents. The cost on the broker's Form 1099-B leaves out what was taxed as pay, so the same money would be
+  taxed twice.
+  - The cost is what was paid and what was taxed as pay, from Forms 3921 and 3922, box 14 of the W-2 and the broker's extra pages.
+    A question comes only where no paper settles it. An answer that a paper contradicts is not used, and the app says so.
+  - The sale stands on Form 8949 with its codes (B, W, T, M), or on Schedule NEC with the cost as it should be.
+  - Pay from an ESPP or an incentive option that is on no W-2 goes on Schedule 1, line 8k.
+  - A loss does not count for as many shares as came in the 61 days around the sale. It moves into the cost of the new shares.
+  - The check of a sent return finds the printed cost, or a 0, that was taken over, and the draft of the amended one explains it.
+  - Refused, each with its reason: incentive option shares kept past the end of the year (alternative minimum tax), pay for work
+    abroad, a total with a loss in it, shares replaced in an IRA, pay put off by section 83(i), shares of a small company held for
+    more than five years. Somebody who sold no such shares gets no new question. In core: `compute/employer_stock.py`.
 - **The web app as a Mac app.** `desktop/build.py` puts `taxfill web`, a Python of its own and a small window into `TaxFill.app` and
   a disk image, for Apple silicon and macOS 13.3 or later. The app is signed ad hoc and not notarized, and no built copy is part of
   a release. The build flow for Windows is not verified: nobody has run it. A one-page guide in Chinese and English says how to
@@ -942,8 +954,8 @@ person checks, signs and files.
   - *On a joint return* the questions about accounts abroad, other income and costs, and tax already paid said only "you". They
     name the spouse now. A couple whose wife had an account abroad or sent in $1,500 of estimated tax could leave it out.
   - *Shares from an employer* (RSUs, ESPP, options) were taxed twice when Form 1099-B prints a cost of 0: $6,000 for a student on
-    OPT who sold $20,000 of vested shares. The pay on Form W-2 is asked for now and counts as cost. For residents, who were
-    turned away, the return is worked out with code B on Form 8949.
+    OPT who sold $20,000 of vested shares. The pay counts as cost now (see "shares from an employer" above). If you answered how
+    much of it Form 1099-B leaves out, that question is gone: open the check again and answer the new ones.
   - *A home, land or other property that was sold*, also abroad, has an option of its own among the other items and stops with
     its own reason. Until now nothing named it, and a gain could stay out of the return without a word.
   - *State income tax paid beside the W-2*, such as with last year's state return, counts for a nonresident too, and the words
