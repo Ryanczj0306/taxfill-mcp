@@ -331,7 +331,7 @@ export const checkup: Record<keyof typeof english, string> = {
   "note.adjusted_cost_below_box_1e": "{document_id}调整后的成本是 {adjusted}，第 1e 格却更多，是 {printed}。第 1e 格里可能有另一笔卖出因为洗售（Wash sale）转来的亏损，而调整后的成本里没有。这样税就会多算。是这种情况的话，请把那笔亏损加进调整后的成本。",
   "note.earlier_loss_not_asked": "{document_id}调整后的成本里，可能有往年卖出因为洗售（Wash sale）转来的亏损。如果你在得到这批股票前后 30 天内，亏损卖出过同一家公司的股票，就有这种可能。W-2 上的股票收入足够抵上全部成本，所以 TaxFill 没有问，把成本都当作工资。如果有这样的亏损，当时卖出的股票持有的天数也要算进来，这里的长期或短期就可能不对。如果只有一部分股票接收了亏损，税还可能少算。请看一下卖出那一年的 Form 1099-B 第 1g 格。",
   "note.loss_under_a_gain":
-    "{document_id}上的股票合起来没有亏损。但它们的成本里，可能有往年卖出因为洗售（Wash sale）转来的亏损，而且可能只在其中一部分股票里，那部分股票单独算就可能是亏的。如果你在 {first} 到 {last} 之间还得到过这家公司的其他股票，这部分亏损现在可能不能算，这里的税就少算了。TaxFill 没有问这一点。券商的明细上有每股的成本。",
+    "{document_id}上的股票合起来没有亏损。但它们的成本里，可能有往年卖出因为洗售（Wash sale）转来的亏损，而且可能只在其中一部分股票里，那部分股票单独算就可能是亏的。如果你在 {first} 到 {last} 之间还得到过这家公司的其他股票，这部分亏损现在可能不能算，这里的税就可能少算了。TaxFill 没有问这一点。券商的明细上有每股的成本。",
   "note.days_of_an_earlier_year_missing": "转到{document_id}上的股票里的亏损，本身已经包括往年卖出因为洗售（Wash sale）转来的亏损。往年卖出的股票持有的天数也要算进来，但这里的文件上都没有。TaxFill 按持有一年或更短处理。不管算长期还是短期，今年的税都一样。如果有亏损留到明年，它可能属于长期。",
   "note.wash_sale_smaller_than_box_1g": "{document_id}的第 1g 格写的洗售（Wash sale）亏损是 {printed}，按调整后的成本是 {amount}。报税表后面要附一份说明，解释为什么不同，TaxFill 会写好。",
   "note.care_provider_needed":
