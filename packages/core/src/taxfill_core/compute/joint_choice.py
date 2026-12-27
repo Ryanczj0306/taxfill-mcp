@@ -28,7 +28,7 @@ from taxfill_core.compute.questions import Question
 from taxfill_core.schemas.profile import Profile
 
 __all__ = ["ANSWERS", "CHOOSE", "EARLIER", "OWED_BEFORE", "QUESTIONS", "REASONS", "TOO_LATE", "TOGETHER", "TOGETHER_BEFORE", "Sent", "ask", "both_choose",
-           "foreign_pay", "joint_until", "notes", "possible", "settle", "taken", "terms", "turned_down", "with_choice", "without"]
+           "foreign_pay", "joint_closed", "joint_until", "notes", "possible", "settle", "taken", "terms", "turned_down", "with_choice", "without"]
 
 PEOPLE: tuple[Person, ...] = get_args(Person)
 CHOOSE, EARLIER = "joint_choice", "earlier_joint_choice"
@@ -70,14 +70,25 @@ REASONS = frozenset({TOO_LATE, "nobody_a_resident", "spouse_died", "choice_ended
 def joint_until(year: int) -> date:
     """The last day for a joint return after a separate one: not "after the expiration of 3 years from the last date prescribed by
     law for filing the return for such taxable year (determined without regard to any extension of time granted to either
-    spouse)", IRC 6013(b)(2)(A). April 15 also for whom June 15 was named, and not moved from a weekend: the earlier day is safe."""
+    spouse)", IRC 6013(b)(2)(A). April 15 also for whom June 15 was named, and not moved from a weekend: the earlier day is safe.
+    It is the day that is shown. Nothing is refused before :func:`joint_closed`."""
     return date(year + 4, 4, 15)
+
+
+def joint_closed(year: int, own: Residency | None, wages: bool | None) -> date:
+    """The latest day that this can be. The law itself names June 15 for a nonresident without wages under withholding (IRC 6072(c)),
+    which the person may have been while ``own`` or ``wages`` is not known. A weekend or a holiday in the District of Columbia moves "the last day
+    prescribed ... for the performance of any act", also of one "within a prescribed period" (26 CFR 301.7503-1(a)). No text names
+    the joint return with either, so this day is not advised to anybody."""
+    june = not wages and (own is None or own.status == "nonresident")
+    return calc._roll_7503(date(year + 4, 6 if june else 4, 15))
 
 
 class Sent(NamedTuple):
     """A return that was sent: the main form, the day, whether a joint one had the statement of the choice, and whether there was more
     time to file. None: not known. ``joint``: it was a joint one. ``spouse_filed``: beside a separate one the spouse sent one too.
-    ``due`` and ``longer``: its last day without and with Form 4868, where they are not the usual ones."""
+    ``due`` and ``longer``: its last day without and with Form 4868, where they are not the usual ones. ``wages``: it has wages or
+    tax withheld from them."""
 
     form: str
     filed_on: date | None = None
@@ -87,14 +98,19 @@ class Sent(NamedTuple):
     spouse_filed: bool | None = None
     due: date | None = None
     longer: date | None = None
+    wages: bool | None = None
 
     @property
     def statement_open(self) -> bool:
         """A joint return, and nobody has said whether both signed the statement of the choice."""
         return bool(self.joint) and self.statement is None
 
-    def too_late(self, year: int, today: date) -> bool:
-        """The time for a joint return in place of this separate one is over. Of one spouse is enough: IRC 6013(b)(1)."""
+    def too_late(self, year: int, today: date, own: Residency | None) -> bool:
+        """The time for a joint return in place of this separate one is over for sure. Of one spouse is enough: IRC 6013(b)(1)."""
+        return self.joint is False and today > joint_closed(year, own, self.wages)
+
+    def past_the_safe_day(self, year: int, today: date) -> bool:
+        """The day that is shown is over. The time itself may not be: :meth:`too_late`."""
         return self.joint is False and today > joint_until(year)
 
     def last_days(self, year: int) -> tuple[date, date | None]:
@@ -174,7 +190,7 @@ def settle(
     def found(state: str, **more: Any) -> JointChoice:
         return JointChoice(state=state, sides=sides, **more)
 
-    late = [TOO_LATE] if sent is not None and sent.too_late(year, today) else []
+    late = [TOO_LATE] if sent is not None and sent.too_late(year, today, own) else []
     if any(s.residency is None for s in sides) or open_:
         return found("not_settled", problems=open_)
     if all(s.january_1 == s.december_31 == "resident" for s in sides):

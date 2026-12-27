@@ -8,7 +8,7 @@ from hand_cases import DAY, TOLD, _a, _money, amounts, compare
 
 from taxfill_core.checkup import TaxPayment, amendment_draft, checkup, checkup_facts, days_of, left_after, return_sent
 from taxfill_core.compute import joint_choice, joint_compare
-from taxfill_core.compute.models import FactDocument
+from taxfill_core.compute.models import FactDocument, Residency
 from taxfill_core.compute_return import compare_choice, compute_return, facts_from_workspace
 from taxfill_core.entered_documents import create_document
 from taxfill_core.filed_return import as_filed, load_filed_return, save_filed_return, save_history
@@ -838,8 +838,13 @@ def test_a_joint_return_after_a_separate_one_has_three_years_from_the_due_date(s
     claims = [d for d in days if d.code.startswith("refund_claim")]
     assert [(d.code, d.date, d.params["counted_from"], d.later) for d in claims] == [("refund_claim_joint", date(2029, 4, 15), "2026-04-15", [])]
     assert calendar.claimable(calendar.latest, None) is None
-    after, _ = days_of(filed, given, history, date(2029, 4, 16), compute_return(given.facts))
-    assert after.claimable(after.latest, None) == 0
+    # April 15, 2029 is a Sunday and April 16 a holiday in D.C.: for sure it is over on the 18th (26 CFR 301.7503-1(a)).
+    for day, for_sure in ((date(2029, 4, 16), False), (date(2029, 4, 17), False), (date(2029, 4, 18), True)):
+        after, days = days_of(filed, given, history, day, compute_return(given.facts))
+        assert (after.claimable(after.known, None), after.claimable(after.latest, None)) == (0, 0 if for_sure else None)
+        [claim] = [d for d in days if d.code == "refund_claim_joint"]
+        assert (claim.date, claim.passed, claim.unsure) == (date(2029, 4, 15), for_sure, not for_sure)
+        assert [(x.why, x.until) for x in claim.later] == ([] if for_sure else [("joint_day", date(2029, 4, 17))])
 
 
 def test_a_couple_of_two_residents_has_the_same_last_day_for_a_joint_return(tmp_path):
@@ -897,9 +902,9 @@ def test_the_last_day_for_a_joint_return_is_there_before_its_figures(tmp_path):
         assert {d.code: d.date for d in days if d.code.startswith("refund_claim")} == expected
 
 
-@pytest.mark.parametrize("today, late", [(date(2029, 4, 15), False), (date(2029, 4, 16), True)])
+@pytest.mark.parametrize("today, late", [(date(2029, 4, 15), False), (date(2029, 4, 16), False), (date(2029, 4, 17), False), (date(2029, 4, 18), True)])
 def test_no_joint_return_is_offered_once_its_time_is_over(today, late, tmp_path):
-    # IRC 6013(b)(2)(A): three years from April 15, 2026, without any extension.
+    # IRC 6013(b)(2)(A): three years from April 15, 2026, without any extension. April 15, 2029 is a Sunday, and the 16th a holiday.
     ws, given, filed, history = apart(tmp_path, "2026-10-10", today=today, extended=True)
     asked = {q.id for q in return_questions(ws, today=today, sent=True).questions}
     assert (compare_choice(ws, today=today, sent=return_sent(ws)) is None) == late
@@ -911,15 +916,20 @@ def test_no_joint_return_is_offered_once_its_time_is_over(today, late, tmp_path)
         assert (given.joint.state, given.joint.reasons) == ("not_open", ["too_late_after_separate"])
         assert [n.params for n in given.facts.notes if n.code == "joint_return_not_open"] == [{"reasons": ["too_late_after_separate"]}]
         assert checkup(filed, given, history, today=today).form_check.expected_status == "married_filing_separately"
+    safe_day_over = [n.params for n in given.facts.notes if n.code == "joint_return_safe_day_over"]
+    assert safe_day_over == ([{"day": "2029-04-15"}] if today in (date(2029, 4, 16), date(2029, 4, 17)) else [])
+    if not late:
+        together = compare_choice(ws, today=today, sent=return_sent(ws)).ways[0]
+        assert ("joint_return_safe_day_over" in codes(together.notes)) == bool(safe_day_over)
 
 
 @pytest.mark.parametrize("couple, before, state", [((RR, RR), None, "not_needed"), ((RR, NN), "g_in_force", "in_force"),
                                                    ((RR, NN), None, "not_open")])
 def test_the_time_ends_for_every_couple(couple, before, state, tmp_path):
     ws = worked(tmp_path, *couple, before=before)[1]
-    for sent, today, open_ in ((joint_choice.Sent("1040", joint=False), date(2029, 4, 15), True),
-                               (joint_choice.Sent("1040", joint=False), date(2029, 4, 16), False),
-                               (joint_choice.Sent("1040", joint=True, statement=True), date(2029, 4, 16), True), (None, date(2029, 4, 16), True)):
+    for sent, today, open_ in ((joint_choice.Sent("1040", joint=False), date(2029, 4, 17), True),
+                               (joint_choice.Sent("1040", joint=False), date(2029, 4, 18), False),
+                               (joint_choice.Sent("1040", joint=True, statement=True), date(2029, 4, 18), True), (None, date(2029, 4, 18), True)):
         found = facts_from_workspace(ws, today=today, sent=sent)
         assert ("married_filing_jointly" in found.statuses) == open_, (sent, today)
         if not open_:
@@ -929,12 +939,48 @@ def test_the_time_ends_for_every_couple(couple, before, state, tmp_path):
             assert compare_choice(ws, today=today, sent=sent) is None
 
 
+@pytest.mark.parametrize("wages, last", [(None, date(2029, 6, 15)), (False, date(2029, 6, 15)), (True, date(2029, 4, 17))])
+def test_a_nonresident_without_wages_has_until_june(wages, last, tmp_path):
+    """IRC 6072(c) names June 15 for a nonresident without wages under withholding, and is no extension. June 15, 2029 is a Friday."""
+    ws = worked(tmp_path, NN, RR)[1]
+    sent = joint_choice.Sent("1040-NR", joint=False, wages=wages)
+    for today, open_ in ((last, True), (last + timedelta(days=1), False)):
+        found = facts_from_workspace(ws, today=today, sent=sent)
+        assert ("married_filing_jointly" in found.statuses, "too_late_after_separate" in found.joint.reasons) == (open_, not open_)
+
+
+@pytest.mark.parametrize("year, own, wages, last", [
+    (2025, "resident", None, date(2029, 4, 17)), (2025, "dual_status", None, date(2029, 4, 17)), (2025, "nonresident", None, date(2029, 6, 15)),
+    (2025, None, None, date(2029, 6, 15)), (2025, None, True, date(2029, 4, 17)),
+    (2026, "resident", None, date(2030, 4, 15)), (2026, "nonresident", False, date(2030, 6, 17))])  # June 15, 2030 is a Saturday
+def test_the_latest_day_that_the_law_can_mean(year, own, wages, last):
+    assert joint_choice.joint_closed(year, own and Residency(status=own), wages) == last
+
+
+@pytest.mark.parametrize("line, wages", [({"state": "blank"}, False), ({"state": "amount", "amount": "500.00"}, True), ({"state": "unread"}, None)])
+def test_the_return_that_was_sent_says_whether_there_were_wages(line, wages, tmp_path):
+    ws = Workspace.open(tmp_path, 2025)
+    save_filed_return(ws, {"form": "1040-NR", "filing_status": "married_filing_separately", "lines": {"f1040nr": {
+        "1a": line, "9": {"state": "amount", "amount": "500.00"}, "25a": {"state": "blank"}}}}, revision="")
+    assert return_sent(ws).wages is wages
+
+
+def test_two_residents_are_told_that_the_safe_day_is_over(tmp_path):
+    ws = worked(tmp_path, RR, RR, status="married_filing_separately", today=date(2029, 4, 16))[1]
+    save_filed_return(ws, {"form": "1040", "filing_status": "married_filing_separately", "lines": {"f1040": {
+        "1a": {"state": "amount", "amount": "90000.00"}}}}, revision="")
+    for today, note in ((date(2029, 4, 15), None), (date(2029, 4, 16), "joint_return_safe_day_over"), (date(2029, 4, 17), "joint_return_safe_day_over"),
+                        (date(2029, 4, 18), "joint_return_too_late")):
+        [asked] = [q for q in return_questions(ws, today=today, sent=True).questions if q.id == "filing_status"]
+        assert (asked.note, "married_filing_jointly" in asked.options) == (note, note != "joint_return_too_late")
+
+
 def test_the_list_of_statuses_says_that_the_time_is_over(tmp_path):
-    ws, *_ = apart(tmp_path, "2026-04-10", today=date(2029, 4, 16))
+    ws, *_ = apart(tmp_path, "2026-04-10", today=date(2029, 4, 18))
     profile = ws.load_profile()
     profile["household"]["filing_status"] = _a("married_filing_separately")
     ws.save_answers(profile=profile, interview=ws.load_interview(), expected_revision=None)
-    for today, note in ((date(2029, 4, 15), "joint_return_needs_choice"), (date(2029, 4, 16), "joint_return_too_late")):
+    for today, note in ((date(2029, 4, 15), "joint_return_needs_choice"), (date(2029, 4, 17), "joint_return_needs_choice"), (date(2029, 4, 18), "joint_return_too_late")):
         [asked] = [q for q in return_questions(ws, today=today, sent=True).questions if q.id == "filing_status"]
         assert (asked.note, "married_filing_jointly" in asked.options) == (note, note == "joint_return_needs_choice")
 

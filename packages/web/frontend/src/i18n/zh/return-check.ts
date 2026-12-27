@@ -330,6 +330,7 @@ export const returnCheck: Record<keyof typeof english, string> = {
     "要求退钱的更正申报，要在这一天之前（含当天）寄出，也就是提交后的三年内。提前交的报税表，按截止日期那天提交来算。在重病、灾害等特殊情况下，时间可能更长。寄出并不等于国税局会同意。",
   "deadline.refund_claim_joint": "用合报代替分开报税的最后日期（从{counted_from}起算）",
   "deadline.refund_claim_joint.passed": "这一天已经过了。一般来说，分开报税不能再改成合报，申请过延期或者后来交过税也不会多出时间。",
+  "deadline.refund_claim_joint.unsure": "这一天已经过了。只有下面这一条成立，而且那一条写的日期还没有过，才可能还来得及用合报代替分开报税。申请过延期或者后来交过税，都不会多出时间。请先咨询专业报税人士。",
   "deadline.refund_claim_joint.ahead":
     "要用合报代替分开报的那份，并要求退税，必须在这一天之前（含当天）寄出，也就是报税截止日期后的三年内。申请过延期或者后来交过税，都不会多出时间。如果国税局给你们当中任何一位寄过欠税通知（Notice of deficiency），期限可能更早结束，请咨询专业报税人士。",
   "deadline.refund_claim_prepaid": "预扣或预缴的税，期限更早",
@@ -363,6 +364,8 @@ export const returnCheck: Record<keyof typeof english, string> = {
   "deadline.later.disaster": "国税局因为灾害给了你所在的地方更多时间。会晚多少，要看它的通知。",
   "deadline.later.disaster_payment": "那份灾害通知也让人晚一些交税款。",
   "deadline.later.weekend": "这一天是周末或节假日，下一个工作日寄出可能也还算。国税局只对拖到这时才第一次提交的报税表这样说明，没有提到更正申报，所以不要依赖更晚的日期。",
+  "deadline.later.joint_day":
+    "最后一天是周末或节假日时，会顺延到下一个工作日；没有需要预扣美国所得税的工资的非税务居民，从 6 月 15 日起算。这两点是法律的一般规定，但用合报代替分开报税是不是也这样，官方没有说明。",
   "deadline.later.together": "符合其中不止一条。",
 
   // The money

@@ -143,7 +143,7 @@ def facts_of(
         joint = "chosen"  # also while something else about the choice is still asked
     elif couple is not None and (couple.state == "not_open" or couple.state == "open" and joint_choice.turned_down(answers)):
         joint = "not_open" if couple.state == "open" else joint_choice.terms(couple)
-    late = sent is not None and sent.too_late(year, today)
+    late = sent is not None and sent.too_late(year, today, residency)
     if late:
         joint = "not_open"
     # The choice of an earlier joint return makes the spouse a resident on every later return, also on one of the filer's own:
@@ -159,6 +159,8 @@ def facts_of(
     if status is not None and status != JOINT and _of_household(profile, "filing_status") == JOINT:
         notes.append(Note(code="joint_return_not_open", params={
             "reasons": [joint_choice.TOO_LATE] if late else couple.reasons if couple is not None else []}))
+    if status == JOINT and sent is not None and sent.past_the_safe_day(year, today):
+        notes.append(Note(code="joint_return_safe_day_over", params={"day": joint_choice.joint_until(year).isoformat()}))
     documents = whole_accounts(documents, status)
     dependents = _dependents(profile, interview, problems)
     if status is not None and printed("f1040", "credits_held_back", year):  # the forms from 2026 on

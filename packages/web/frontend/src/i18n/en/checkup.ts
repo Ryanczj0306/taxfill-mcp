@@ -669,6 +669,8 @@ export const checkup = {
     "Either of you can end the choice for this year until {date}, including that day. IRS Publication 519 names this day. The regulation speaks of the due date with an extension, which would be {extended}. Once it has ended, neither of you can make it again.",
   "note.first_year_choice_after_the_time":
     "In general, the First-Year Choice counts only on a return sent in time, with an extension until {date} at the latest. By your days and today’s date, that is no longer possible. Ask a tax professional before you use this column.",
+  "note.joint_return_safe_day_over":
+    "You already sent a separate return, and the safe day for a joint return in its place, {day}, is over. A joint return may still be possible for a short time: when that day is a weekend or a holiday, or when you were a nonresident for tax without wages that US income tax has to be withheld from. No official text says so for a joint return. Ask a tax professional before you rely on it.",
   "note.joint_return_can_be_changed_until":
     "You have chosen the joint return. In general, it can be changed into separate returns only until the due date, {date}. If you had more time to file, that time ran until {extended}. Ask a tax professional before you count on that later day.",
   "note.joint_return_can_be_changed_until.date":

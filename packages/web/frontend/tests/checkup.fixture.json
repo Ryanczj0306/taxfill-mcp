@@ -627,6 +627,9 @@
    "joint_return_not_open": [
     "reasons"
    ],
+   "joint_return_safe_day_over": [
+    "day"
+   ],
    "last_year_loss_not_added": [
     "document_id"
    ],
@@ -1237,6 +1240,7 @@
    "disaster_payment": [],
    "extension": [],
    "form_2350": [],
+   "joint_day": [],
    "nonresident": [],
    "other_form": [],
    "together": [],
@@ -5235,6 +5239,7 @@
   "head_of_household_not_open",
   "joint_return_needs_choice",
   "joint_return_not_open",
+  "joint_return_safe_day_over",
   "joint_return_too_late",
   "used_on_return"
  ],

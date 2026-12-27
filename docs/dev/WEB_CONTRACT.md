@@ -743,7 +743,7 @@ Rules
   broker, by the answers `wash_sale_in_cost`; one note for the return),
   `broker_loss_taken_out {document_id, amount, cost}`, `adjusted_cost_below_box_1e {document_id, adjusted, printed}` (box 1e can have a loss that the
   adjusted cost lacks), `earlier_loss_not_asked {document_id}` (box 14 covers the cost of shares that came by January 30, so `earlier_wash_sale` was not asked,
-  and new shares came around the sale), `loss_under_a_gain {document_id, first, last}` (the same of a sale with a gain, and of older
+  and new shares came around the sale), `loss_under_a_gain {document_id, first, last}` (the same of a sale without a loss, and of older
   shares of an ordinary option, where box 1e can hold such a loss beside the price: some shares can have a loss of their own that new shares would take, and nobody was asked), `days_of_an_earlier_year_missing {document_id}` (the days are not known, and the tax is the same with either term). Steps: `share_cost`, `share_cost_adjustment`, `share_pay`, `share_part`.
   A loss goes share by share into the new shares, with the days the old ones were held (`compute/wash_sales.py`). A sale whose shares then
   have two terms, or a gain beside a loss that does not count, stands on two rows of Form 8949.
@@ -1022,7 +1022,11 @@ WithTheExtension: tax, paid, to_pay
   First-Year Choice stays open until the last day with Form 4868, and after it unless nobody sent a return for the spouse
   (`history.spouse_filed` false). Who fails the rules of the First-Year Choice files as a nonresident, but for
   clear and convincing evidence of steps taken in time (26 CFR 301.7701(b)-4(c)(3)(v), (vi)). That is said, and nothing is worked.
-  `too_late_after_separate`: a separate return was sent, and April 15 plus three years is over (IRC 6013(b)(2)(A)). It is the only
+  `too_late_after_separate`: a separate return was sent, and three years from its last day are over (IRC 6013(b)(2)(A)) by the latest
+  day that this can be (`joint_choice.joint_closed`): April 15, or June 15 for a nonresident of whom no wages under withholding are
+  known (IRC 6072(c)), moved from a weekend or a holiday (26 CFR 301.7503-1(a)). The day that is shown stays April 15
+  (`joint_until`); from the next day until then the joint return is offered with the note `joint_return_safe_day_over {day}`, and the
+  deadline `refund_claim_joint` is `unsure` with `joint_day` in `later`. It is the only
   reason then, and it also comes with `in_force` and `not_needed`: from the next day on no joint return is offered or compared,
   to any couple.
 - **`Side.family_alone`**: the days of a family are left out only while the visa is "derived from and dependent on" that of an exempt
@@ -1648,7 +1652,7 @@ would read is a link, and 409 `answers_damaged` when the answers or `meta.json` 
 - `ReturnQuestion`: `{id, person, control: "yes_no" | "money" | "number" | "choice" | "items" | "amounts" | "date" | "words" | "country", options, state: "open" |
   "unknown" | "answered", value, needed, optional, documents, year?, treaty?: {country, citations}, problem?:
   "facts_contradict" | "answer_not_readable", note?: "joint_return_needs_choice" | "joint_return_not_open" | "joint_return_too_late" |
-  "head_of_household_not_open" | "used_on_return" | "for_the_comparison", variant?: "until_death" | "joint" | "own_child" | "other_child" |
+  "joint_return_safe_day_over" | "head_of_household_not_open" | "used_on_return" | "for_the_comparison", variant?: "until_death" | "joint" | "own_child" | "other_child" |
   "elsewhere" | "relative" | "own_child_unlisted" | "other_child_unlisted" | "joint_choice" |
   "only_taxpayer" | "only_spouse" | "with_form_w7" | "with_amount",
   amount?, first?, last?}`. `variant` is another wording (`until_death`: `resident_all_year` and `blind` of a spouse who died in the year; `joint`: what a

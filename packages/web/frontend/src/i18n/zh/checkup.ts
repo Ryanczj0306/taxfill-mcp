@@ -573,6 +573,8 @@ export const checkup: Record<keyof typeof english, string> = {
   "note.choice_can_be_ended_until": "你们任何一个人都可以在{date}之前（含当天）结束今年的这项选择。这个日期来自国税局第 519 号出版物；法规写的是延期之后的截止日期，也就是{extended}。结束以后，两个人都不能再作。",
   "note.first_year_choice_after_the_time":
     "“首年选择”（First-Year Choice）一般只有随报税表按时寄出才有效，算上延期，最晚是{date}。按你们的天数和今天的日期，已经赶不上了。用这一栏之前，请先咨询专业报税人士。",
+  "note.joint_return_safe_day_over":
+    "你已经提交过分开报税的报税表。改成夫妻合报，稳妥的最后日期是{day}，这一天已经过了。有两种情况可能还可以晚一点：这一天是周末或节假日，或者你当时是非税务居民，而且没有需要预扣美国所得税的工资。对改成合报，官方没有这样说明，所以不要自己认定还来得及，请先咨询专业报税人士。",
   "note.joint_return_can_be_changed_until":
     "你们已经选择了合报。一般来说，只有在截止日期{date}之前（含当天）才能改成分开报税。如果当时有更多时间（申请过延期，或者住在国外），期限是{extended}。要按这个较晚的日期来办，请先咨询专业报税人士。",
   "note.joint_return_can_be_changed_until.date": "你们已经选择了合报。一般来说，只有在截止日期{date}之前（含当天）才能改成分开报税。",

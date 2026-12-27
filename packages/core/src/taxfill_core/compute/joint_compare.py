@@ -389,6 +389,8 @@ def compare_choice(ws: Workspace, *, today: date | None = None, sent: joint_choi
         _summed(together)
     if joint.state == "open" and answers.get(f"{ME}.{joint_choice.EARLIER}") is None:
         together.notes.append(Note(code="earlier_choice_not_answered"))
+    if sent is not None and sent.past_the_safe_day(year, today):
+        together.notes.append(Note(code="joint_return_safe_day_over", params={"day": joint_choice.joint_until(year).isoformat()}))
     ways, (due, extended, *_) = [together], calc._return_due_date(year)
     if joint.state == "open" and option.first_year_choices and sent is None and max(today, option.day or today) > extended:
         # Made on a return in time: 26 CFR 301.7701(b)-4(c)(3)(v) and (vi), Pub. 519 (2025) p. 11.

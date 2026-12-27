@@ -407,6 +407,8 @@ export const returnCheck = {
     "Last day for a joint return in place of the separate one, counted from {counted_from}",
   "deadline.refund_claim_joint.passed":
     "This day is over. In general, a joint return can no longer take the place of a separate one, and neither an extension nor a later payment gives more time.",
+  "deadline.refund_claim_joint.unsure":
+    "This day is over. A joint return in place of the separate one may still be in time if the point below holds and the day given there is not over. Neither an extension nor a later payment gives more time. Ask a tax professional before you rely on it.",
   "deadline.refund_claim_joint.ahead":
     "A joint return in place of the separate one, and the refund it asks for, has to be sent by this day at the latest, including that day: three years after the return was due. Neither an extension nor a later payment gives more time. If the IRS has sent one of you a notice of deficiency, ask a tax professional: it can end earlier.",
   "deadline.refund_claim_prepaid": "Earlier day for tax that was withheld or prepaid",
@@ -457,6 +459,8 @@ export const returnCheck = {
   "deadline.later.disaster_payment": "The notice about the disaster also gives more time to pay the tax.",
   "deadline.later.weekend":
     "The next working day may still count, because this day falls on a weekend or a holiday. The IRS says so only for a first return that is sent at the very end of the three years. It says nothing about an amended return, so do not rely on the later day.",
+  "deadline.later.joint_day":
+    "The day moves when it falls on a weekend or a holiday, and for nonresidents without wages that US income tax has to be withheld from it is counted from June 15. The law says both in general, but no official text says so for a joint return in place of a separate one.",
   "deadline.later.together": "More than one of these is true.",
 
   // The money

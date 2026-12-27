@@ -82,7 +82,7 @@ NOTE_CODES = frozenset({
     "investment_tax_election_made", "investment_tax_election_too_late", "earlier_choice_not_answered", "first_year_choice_after_the_time", "investment_tax_form_of_each", "joint_choice_name_not_settled", "joint_return_not_before",
     "joint_return_not_open", "spouse_treaty_not_checked", "fbar_without_accounts_of", "choice_can_be_ended_until",
     "dependents_with_the_taxpayer", "extension_payment_left_out", "foreign_accounts_left_out", "foreign_accounts_not_divided", "foreign_pay_taken_as_before_the_move",
-    "joint_accounts_halved", "joint_return_can_be_changed_until",
+    "joint_accounts_halved", "joint_return_can_be_changed_until", "joint_return_safe_day_over",
     "fbar_accounts", "fbar_not_due", "foreign_accounts_may_be_missing", "foreign_bank_tax_not_credited", "foreign_interest_counted",
     "foreign_interest_in_two_parts", "foreign_interest_looks_high", "foreign_interest_looks_low", "foreign_interest_not_taxed_here",
     "foreign_money_changed", "foreign_rates_provisional", "foreign_tax_credit_needs_form_1116", "form_8938_due", "form_8938_under_limits",
