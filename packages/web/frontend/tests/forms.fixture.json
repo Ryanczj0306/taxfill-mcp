@@ -1958,9 +1958,11 @@
   "work_only_in_us"
  ],
  "calculator_notes": [
+  "adjusted_cost_below_box_1e",
   "age_amount_while_married",
   "bought_loss_without_wash_sale",
   "broker_loss_not_in_cost",
+  "broker_loss_taken_out",
   "capital_loss_left_for_next_year",
   "capital_loss_limit_while_married",
   "care_costs_left_out",
@@ -1970,6 +1972,7 @@
   "claim_stays_with_you",
   "closer_connection_not_considered",
   "credits_need_a_tax_number",
+  "days_of_an_earlier_year_missing",
   "deductions_need_a_joint_return",
   "deductions_not_allowed_for_nonresident",
   "dependents_not_allowed_for_nonresident",

@@ -45,6 +45,9 @@
    "claimed_as_dependent_not_covered": [],
    "community_property_not_covered": [],
    "credit_after_disallowance_not_covered": [],
+   "days_of_an_earlier_year_not_covered": [
+    "document_id"
+   ],
    "deferred_share_pay_not_covered": [],
    "dependents_not_covered": [],
    "dependents_of_a_dependent_not_covered": [],
@@ -321,6 +324,11 @@
    ]
   },
   "note": {
+   "adjusted_cost_below_box_1e": [
+    "adjusted",
+    "document_id",
+    "printed"
+   ],
    "age_amount_while_married": [
     "amount"
    ],
@@ -332,6 +340,11 @@
     "amount",
     "document_id",
     "other"
+   ],
+   "broker_loss_taken_out": [
+    "amount",
+    "cost",
+    "document_id"
    ],
    "capital_loss_left_for_next_year": [
     "long_term",
@@ -355,6 +368,9 @@
    "closer_connection_not_considered": [],
    "credits_need_a_tax_number": [
     "person"
+   ],
+   "days_of_an_earlier_year_missing": [
+    "document_id"
    ],
    "deductions_need_a_joint_return": [],
    "deductions_not_allowed_for_nonresident": [],
