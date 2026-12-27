@@ -102,13 +102,15 @@ def is_foster_child(d: Dependent) -> bool:
     return _word(d) in _FOSTER
 
 
-def _taken(d: Dependent, *, joint: bool = False) -> bool:
+def _taken(d: Dependent, *, joint: bool = False, nobodys: bool = False) -> bool:
     """Somebody else claims this person, and by right. Of your own child alone two more answers count: the other parent has them by
     Form 8332, which is another matter, or nobody comes first. The second is a parent's: a stepparent alone comes after the
-    child's parents (Instructions for Form 1040 (2025), p. 21), and on a ``joint`` return one of the two is a parent."""
+    child's parents (Instructions for Form 1040 (2025), p. 21), and on a ``joint`` return one of the two is a parent.
+    Form 8332 is a parent's too, and explains no stepparent's no about a child who is ``nobodys`` dependent anyway."""
     own = is_own_child(d) and not is_foster_child(d)
     parent = own and (joint or _word(d) not in _STEP)
-    return d.can_be_claimed is False and not (own and d.released_to_other_parent or parent and d.who_comes_first == "neither")
+    released = (parent if nobodys else own) and d.released_to_other_parent
+    return d.can_be_claimed is False and not (released or parent and d.who_comes_first == "neither")
 
 
 @dataclass(frozen=True)
@@ -140,7 +142,7 @@ class Member:
 
     @property
     def taken(self) -> bool:
-        return _taken(self.row, joint=self.joint)
+        return _taken(self.row, joint=self.joint, nobodys=self.nobodys)
 
     @property
     def makes_a_surviving_spouse(self) -> bool:
@@ -185,9 +187,11 @@ def _look(place: int, d: Dependent, year: int, filers: list[date], joint: bool, 
             question = "joint_return"
         said = getattr(d, question)
         if question == "can_be_claimed" and d.released_to_other_parent and (for_credit or row.us_status is False) and (
-                said is None or relation in ("child", "stepchild")):
+                said is None or relation == "child" or joint and relation == "stepchild"):
             # The form gives the other parent the tax credits of a dependent, which this child brings nobody. The child counts for
             # head of household and the earned income credit "without regard to section 152(e)" (IRC 2(b)(1)(A)(i), 32(c)(3)(A)).
+            # Only a parent can sign it, and a stepparent alone is none ("biological or adoptive": Instructions for Form 1040 (2025),
+            # p. 21), so their recorded no has another reason: one of the child's parents comes first (IRC 152(c)(4)).
             return True
         if said is None and asked is not None:
             asked.append(question)

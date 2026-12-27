@@ -1155,6 +1155,9 @@ person checks, signs and files.
     without a child: with $5,000 of wages in 2025 $384 too much.
   - *The alternative minimum tax beside itemized deductions*: where only box 17 of a W-2 shows state tax, the range now also holds
     the case that the total has more of it, such as real estate tax. Before, it said so only where no state tax was recorded at all.
+  - *A stepchild on the return of the stepparent alone*: Form 8332 can only be signed by a parent. Where the child cannot be a
+    dependent and only such a form was recorded, the estimate gave head of household and the earned income credit all the same.
+    Now it gives neither, as the exact calculator does (IRC 152(e); Instructions for Form 1040 (2025), p. 21).
   What to do: if this is you, ask for the estimate again.
 - **The checkup of a return that was sent gives the right reason for a deduction.** It said that itemized deductions "come to more"
   also where they are less, for example $6,000 against a standard deduction of $23,625 that is not open because the spouse itemizes

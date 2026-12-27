@@ -184,14 +184,17 @@ def test_form_8332_does_not_take_head_of_household_from_a_child_who_is_no_citize
         lee = _person(what, "2015-05-05", released_to_other_parent=True, **(facts | {"is_us_citizen_national_or_resident": False}))
         return _filer(None, lee, spouse=spouse, paid_home_cost=True)
     pay = dict(wages=60_000, federal_withholding=5_000)
-    for profile in (told(), told(can_be_claimed=False), told("stepchild", can_be_claimed=False), told("grandchild"),
+    for profile in (told(), told(can_be_claimed=False), told("stepchild"), told("grandchild"),
                     told(can_be_claimed=False, spouse=_nonresident_spouse())):
         est = _estimate(profile, year, **pay)
         assert (est.point, est.filing_status_used) == (back, HOH)
     # No parent has the claim to a grandchild by that form alone, but a recorded no stands.
-    est = _estimate(told("grandchild", can_be_claimed=False), year, **pay)
-    assert (est.point, est.filing_status_used) == (owed, "single")
+    # Nor does a stepparent alone sign it: "parent" is "a biological or adoptive parent" (p. 21), who comes first (IRC 152(c)(4)).
+    for other in ("grandchild", "stepchild"):
+        est = _estimate(told(other, can_be_claimed=False), year, **pay)
+        assert (est.point, est.filing_status_used) == (owed, "single")
     assert _amount(_estimate(told(can_be_claimed=False), year, wages=20_000), "eitc") == -credit
+    assert not _amount(_estimate(told("stepchild", can_be_claimed=False), year, wages=20_000), "eitc")
 
 
 def test_the_earned_income_credit_of_a_child_who_is_no_dependent():
