@@ -34,10 +34,10 @@ export function person(page: Page, words: (typeof LANGUAGES)[number][1]) {
     nextStep: (key: MessageKey) => expect(page.getByRole("heading", { level: 2, name: t(key), exact: true })).toBeVisible(),
 
     /** Who the person is. */
-    async single() {
+    async single(accountsAbroad = false) {
       await go.pick("us_status", t("q.us_status.option.citizen"));
       await go.next("household");
-      await this.rest("Quillon Zyzzyva", "1995-03-01", "TX", "1040");
+      await this.rest("Quillon Zyzzyva", "1995-03-01", "TX", "1040", accountsAbroad);
     },
     async student() {
       await go.pick("us_status", t("q.us_status.option.neither"));
@@ -58,15 +58,15 @@ export function person(page: Page, words: (typeof LANGUAGES)[number][1]) {
       await go.next("household");
     },
     /** From the household on: alone, all year in one state, nothing out of the ordinary. */
-    async rest(name: string, born: string, state: string, form: string) {
+    async rest(name: string, born: string, state: string, form: string, accountsAbroad = false) {
       await go.alone(name, born);
       await go.next("states");
       await go.oneState(state);
-      await this.toResult(form);
+      await this.toResult(form, accountsAbroad);
     },
-    async toResult(form: string) {
+    async toResult(form: string, accountsAbroad = false) {
       await go.next("documents");
-      await go.noOtherMoney(false);
+      await go.noOtherMoney(accountsAbroad);
       await go.next("earlier");
       await go.earlierForms(form);
       await go.next("result");
