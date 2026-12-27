@@ -226,6 +226,7 @@ def _transactions(w: Work, sold: list[FactDocument]) -> dict[str, Any] | None:
     rows: list[dict[str, Any]] = []
     totals: dict[str, list[FactDocument]] = {}
     waits = False
+    different = {id_ for key, said in w.facts.answers.items() if said == "different" for id_ in key.partition(".")[0].split("+")}
     for d in sold:
         reported = _basis_reported(w, d)
         terms = [name for name in ("short", "long") if d.boxes.get(f"2_{name}_term")]
@@ -279,7 +280,8 @@ def _transactions(w: Work, sold: list[FactDocument]) -> dict[str, Any] | None:
             "id": d.id, "source": d.id, "description": str(d.boxes.get("1a") or d.id), "date_acquired": acquired,
             "date_sold": day_sold, "proceeds": str(money(d, "1d")), "cost_basis": str(shown if wrong and reported else cost),
             "reported_on": "1099-B", "basis_reported_to_irs": bool(reported),
-            "reported_term": terms[0] if terms else None, "term": None, "adjustments": codes}
+            "reported_term": terms[0] if terms else None, "term": None, "adjustments": codes,
+            "allow_identical": d.id in different}
         if sale is not None and sale.rows:
             rows += _rows(row, sale, bool(reported))
             continue
