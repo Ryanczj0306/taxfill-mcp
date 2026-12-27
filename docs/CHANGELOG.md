@@ -712,6 +712,8 @@ person checks, signs and files.
   as a nonresident only the interest from the first day of residency on counts. From the balances it says whether the FBAR or Form 8938 is
   due. Funds, wealth management products and recurring deposits still get no figure, and tax that a bank abroad took is named and not credited (Form 1116).
   A checkup says when such interest is missing on a return that was sent, and the draft of Form 1040-X adds it.
+  The steps have the FBAR on its own, with its days, its address and the amounts to copy. TaxFill does not make Form 8938: when it is due, the page
+  does not call the file ready, and the steps say where to get the form. Payers beyond the rows of Schedule B go on a page of their own.
 - **The web app works out shares from an employer that were sold:** RSUs, restricted stock, ESPP, ordinary and incentive options, for
   residents and nonresidents. The cost on the broker's Form 1099-B leaves out what was taxed as pay, so the same money would be
   taxed twice.

@@ -35,8 +35,9 @@ packages/web/frontend/e2e/             Playwright, every spec in Chromium and in
                                        story.spec.ts (a return from the first question on, server killed twice),
                                        checkup-story.spec.ts (two whole checkups in zh and en, one with the server killed
                                        on the way, one from a PDF), forms-story.spec.ts (eight people from the home
-                                       card to the paper, in zh on a phone and in en on a desk) and shares-story.spec.ts
-                                       (a cost of 0 on a return that was sent, up to Form 1040-X). The figures of the
+                                       card to the paper, in zh on a phone and in en on a desk), shares-story.spec.ts
+                                       (a cost of 0 on a return that was sent, up to Form 1040-X) and
+                                       interest-story.spec.ts (a bank in China left out of such a return). The figures of the
                                        stories are worked out by hand in the files. steps.ts and person.ts: what a person does, shared
                                        by the stories; look.ts: one page fits its window, and axe finds nothing
 packages/web/tests/                    pytest
@@ -367,6 +368,10 @@ Document = {"id": "d_...", "kind": "W-2", "owner": "taxpayer" | "spouse" | "join
   "checks": [{"code": "...", "boxes": ["4"], "params": {}}]}
 ```
 
+The box `country` of a bank abroad is an ISO code of two letters ("CN") in these calls and in every note and step that goes to the
+page. The workspace holds the English name, which Schedule B prints: browsers do not agree on English names. The U.S. and its
+territories are no country abroad (31 CFR 1010.350(d) and 1010.100(hhh)): `country_not_readable`.
+
 `PUT` replaces owner, payer and all boxes; the kind cannot change. Amounts are strings: `6,800.00` is read, `6800,00` is
 refused. `owners` has no `joint` for one person's documents (W-2, IRA and HSA forms). Text that looks like an SSN, TIN
 or EIN (nine digits, alone or grouped 3-2-4, 2-7, 3-6 or 3-3-3 with spaces, dots or dashes) is refused in every box,
@@ -650,7 +655,7 @@ Rules
   `other_itemized_not_covered`, `sale_in_another_year {document_id}`, `sales_adjustments_not_covered`,
   `sales_not_covered {documents}`, `schedule_b_not_covered`, `separated_spouse_care_not_covered`,
   `spouse_not_resident_all_year`, `student_or_disabled_spouse_not_covered {person}`, `tips_beyond_box_7_not_covered
-  {person}`, `tips_over_wage_base_not_covered {person}`, `too_many_payers_not_covered`, `unlisted_child_not_covered`.
+  {person}`, `tips_over_wage_base_not_covered {person}`, `unlisted_child_not_covered`.
 - **Ticked items that do not stop**: `state_tax_refund` (or Form 1099-G box 2) asks `itemized_refund_year`, and a no leaves it out
   with the note `state_refund_not_taxed`. `roth_ira_contribution` and `gift_from_abroad` bring the notes
   `roth_ira_changes_nothing` and `form_3520_due` (the last on Form 1040 only). On Form 1040-NR `foreign_income` asks
@@ -744,6 +749,14 @@ Rules
     `fbar_not_due {total}`; `form_8938_due {highest, year_end, limit_year_end, limit_any_day}` (`year_end` null when a balance is missing),
     `form_8938_under_limits {highest, ...}`, `form_8938_year_end_missing {documents, ...}`, else `form_8938_not_checked`. With `form_8938_due` the
     paper has `by_hand.form_8938 {sequence}`, and with `fbar_due` the step `leave_out` names the `fbar`.
+  - Step `form_8938 {year, url, instructions, sequence, highest, year_end}` in `assemble`, needed: TaxFill does not make this form. The page
+    does not call the file ready while it is due, and says what is missing.
+  - Step `fbar {year, date, until, time "open" | "extended" | "late", each, amended, accounts: [{person, total, accounts: [{bank, country, amount}]}], url}`
+    in the part `beside` of `FilingSteps`, which is there with a stamp and for an estimate too: the report waits for no page of the return.
+    `each`: both of a couple send one. `amended`: it may have been sent already.
+  - `statement.more_payers {count}`: Schedule B has 14 rows for interest and 15 for dividends. With more, the last row says "See attached
+    statement" with the sum of the rest, and a page of our own lists these. Countries go on in the second line of 7b, and what
+    does not fit there either is `statement.foreign_accounts`.
 - **Those shares on the paper** (`share_pages.py`). Column (e) is the broker's cost with code B and the difference in (g) where the
   IRS has it (box 12 of Form 1099-B), else the cost worked out here, B and 0; code W adds the loss that does not count.
   - `statement.share_cost`, one page of our own, last of all: each sale that stands on a row of Form 8949 or on Schedule NEC line 16,
@@ -1388,6 +1401,7 @@ WithTheExtension: tax, paid, to_pay
   - With the reason `foreign_interest_left_out` it asks whether earlier years lack such interest too, or the IRS wrote about it
     (`history.abroad_before`: "no", "yes", "not_sure"): `abroad_before_unknown` while open, and any other answer than "no" is
     `abroad_before_not_covered {said}`, because which procedure fits is not for a program to say.
+    Where Form 8938 was due with the return as well, the draft stops with `form_8938_left_out`.
   - For a citizen, or someone with a green card all year, Form 1040 is settled without a result of the residency tool. Of a
     citizen Part II says "U.S. citizen or resident", where the op would say "resident alien".
   - Column A is the return as it stands now, so after a change the lines "as adjusted" (`irs_adjusted.columns`) are asked
