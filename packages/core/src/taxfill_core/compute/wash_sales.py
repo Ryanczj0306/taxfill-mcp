@@ -336,6 +336,7 @@ class WashSales:
                 self.r.refuse("wash_sale_chain_not_covered", d, other=next(x.key for x in lots if x.sold_on is not None))
         for s in by_id.values():
             self.more_than_the_losses(s.document, by_id)
+            self.passed_on_again(s, by_id)
         if self.r.check.problems or self.split_between():
             return list(by_id.values())
         self.say_if_the_order_matters(by_id)
@@ -449,19 +450,25 @@ class WashSales:
     def costs_are_known(self, d: FactDocument, losing: list[_Part], lots: list[Lot], chosen: list[Lot], by_id: dict[str, Sale]) -> bool:
         """The broker can have put this loss into the cost of the new shares already, and box 1g "may be blank" where the sold ones
         are not covered (Form 1099-B (2025), Box 5). Asked of all shares of the day of those that take it here, for its rows need not
-        be in this order. It sees its own account alone: where the loss goes to shares that can be in another one, asked of all."""
+        be in this order. It sees its own account alone: where the loss goes to shares that can be in another one, asked of all, and
+        also of those that a loss of last year has gone to: that sale can have been in another one."""
         def account(x: FactDocument) -> tuple[str, str, str]:  # each plan can have one of its own
             return x.owner, same_name(x.payer), by_id[x.id].plan if x.id in by_id else "own_money"
 
         lost = sum((p.shares * self.loss(d, by_id[d.id], p, True) for p in losing), _ZERO)
         if lost <= _SURE:
             return True
-        days, known, told = {x.day for x in chosen}, True, []
         apart = any(x.sold_on is None or account(x.sold_on) != account(d) for x in chosen)
+        days, before = {x.day for x in chosen}, {day for _, day in self.last_year}
+        count = sum((x.shares for x in lots if x.day in before) if not chosen else (x.shares for x in chosen), _ZERO)
+        share = min(Decimal(1), count / sum((p.shares for p in losing), _ZERO))
+        return self.cost_is_known(d, [x for x in lots if apart or x.day in days | before], lost * share, by_id)
+
+    def cost_is_known(self, d: FactDocument, lots: list[Lot], lost: Decimal, by_id: dict[str, Sale]) -> bool:
+        """Whether it is said how much of a loss on ``d`` is in the cost of these shares."""
+        known, told = True, []
         for x in lots:
-            if (other := x.sold_on) is None or not (apart or x.day in days):
-                continue
-            if not self.r.cost_can_hold_a_loss(other) or self.costs_as_much(d, other, by_id):
+            if (other := x.sold_on) is None or not self.r.cost_can_hold_a_loss(other) or self.costs_as_much(d, other, by_id):
                 continue
             if other.id in by_id and self.r.label_has_just_these(by_id[other.id], by_id.values()):
                 continue
@@ -472,9 +479,16 @@ class WashSales:
             self.r.cost_open.add(other.id)
             known = False
         if known and told and not money(d, "1g"):
-            count = sum((p.shares for p in losing), _ZERO)
-            self.unprinted.append((lost * min(Decimal(1), sum((x.shares for x in chosen), _ZERO) / count), told))
+            self.unprinted.append((lost, told))
         return known
+
+    def passed_on_again(self, s: Sale, by_id: dict[str, Sale]) -> None:
+        """A loss that the broker has put into these shares makes a loss of its own when they are sold, and it goes on into the next ones
+        there. By the law it can have stopped at shares that the broker does not see."""
+        d = s.document
+        if (inside := self.r.said(d, "wash_sale_in_cost") or _ZERO) > _SURE and self.r.days(d) and (
+                lost := min(inside, s.cost + inside - (money(d, "1d") or _ZERO))) > _SURE:
+            self.cost_is_known(d, self.on_papers(d, ask=False) or [], lost, by_id)
 
     def say_what_is_not_in_the_cost(self) -> None:
         """With a box 1g, :meth:`_Reader.too_little` does this. Without one nothing on paper tells that a 0 is wrong, and then the loss
@@ -516,7 +530,9 @@ class WashSales:
                 loss = sum((p.shares * max(_ZERO, self.loss(x, s, p, True)) for p in self.parts[x.id]), _ZERO)
             else:
                 loss = max(_ZERO, s.cost - price if s is not None else _ZERO)
-            limit += max(money(x, "1g") or _ZERO, loss, (money(x, "1e") or _ZERO) - price)  # by the cost of the broker too
+            # By the cost of the broker too, with what it has put into that one before.
+            theirs = s.cost + (self.r.said(x, "wash_sale_in_cost") or _ZERO) - price if s is not None else _ZERO
+            limit += max(money(x, "1g") or _ZERO, loss, theirs, (money(x, "1e") or _ZERO) - price)
         if self.r.said(d, "wash_sale_in_cost") > limit + _SURE:
             self.r.too_much(d)
 

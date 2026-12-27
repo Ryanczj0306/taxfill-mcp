@@ -501,7 +501,7 @@ rules:
     Counted as getting shares: more RSU shares that vest (D06), a purchase through the ESPP, the exercise of an option, a stock option newly given to the person (the texts name the option itself, D06), reinvested dividends, purchases in another account, purchases by the spouse, purchases in an IRA.
     For an IRA the loss is lost for good - refuse and explain. The sold shares are not counted as their own replacement (a reading, D07).
     Every new share takes the loss of one sold share only. The losses go in the order of the sales, those of one day in the order in which the sold shares were acquired; new shares that have taken a loss are passed over for the next one. So an answer about new shares names each day and its number of shares: where the 61 days of two sales overlap, the same day is the same shares, and two numbers for one day contradict each other. Shares that were sold before the sale at a loss replace nothing (a reading, D29). That a share takes one loss only holds across the turn of the year too.
-  cases: [cs07, cs31, cs32, cs36, cs40, cs42, cs43, cs44, cs49, cs51, cs55, cs56, cs59, cs61, cs63, cs64, cs65, cs66, cs67, cs68, cs71, cs73, cs74, cs77]
+  cases: [cs07, cs31, cs32, cs36, cs40, cs42, cs43, cs44, cs49, cs51, cs55, cs56, cs59, cs61, cs63, cs64, cs65, cs66, cs67, cs68, cs71, cs73, cs74, cs77, cs78, cs79]
   source:
   - {text: p550_2025, page: '86-87', quote: 'Under this plan, you are given 10 shares of the corporation’s stock as a bonus award. You ... include the fair market value of the stock in your gross income as additional pay. You later sell these shares at a loss. If you receive another bonus award of substantially identical stock within 30 days of the sale, you cannot deduct your loss on the sale.'}
   - {text: p550_2025, page: 86, quote: 'If you sell stock and your spouse or a corporation you control buys substantially identical stock, you also have a wash sale.'}
@@ -514,7 +514,7 @@ rules:
   topic: wash sale, how much
   rule: >-
     Fewer new shares than sold shares: loss not allowed = loss x new shares / sold shares, matched in the order in which the shares came, the earliest first. So the papers never settle it alone: kept shares that no paper shows can have come before the ones on a paper, and they are always asked for, by their day. As many or more: the whole loss. Several sales at a loss: the earliest sale first. A gain on the same day is not reduced.
-  cases: [cs07, cs20, cs32, cs40, cs41, cs42, cs43, cs45, cs48, cs52, cs53, cs54, cs55, cs57, cs58, cs59, cs61, cs64, cs66, cs77]
+  cases: [cs07, cs20, cs32, cs40, cs41, cs42, cs43, cs45, cs48, cs52, cs53, cs54, cs55, cs57, cs58, cs59, cs61, cs64, cs66, cs77, cs78]
   source:
   - {text: reg_1091_1, place: (c), quote: 'The stock or securities acquired will be matched in accordance with the order of their acquisition (beginning with the earliest acquisition) with an equal number of the shares of stock or securities sold or otherwise disposed of.'}
   - {text: reg_1091_1, place: (b), quote: 'the provisions of this section shall be applied to the losses in the order in which the stock or securities the disposition of which resulted in the respective losses were disposed of (beginning with the earliest disposition)'}
@@ -537,7 +537,7 @@ rules:
     Were the new shares sold in the same year too, the amount goes into their cost on the same return: there the loss counts after all, unless that sale is a wash sale itself. The days go with it, share by share: a part of a sale can become long-term, and then it has a row of its own (cs45 to cs47).
     That holds for the rest of the same lot as well: shares that came on the day of the sold ones and were sold later in the year (D07).
     A broker that shows a loss in box 1g has already put it into the cost of the new shares in the same account, in box 1e and often in the adjusted cost too. Take that part out first, then add the right amount once.
-    Box 1g can also be empty though the cost holds the loss: for shares that are not covered it may be blank. So the question comes wherever a loss of this year goes into shares whose cost is the broker's (Q12, cs75). The broker sees its own account alone, so the cost can hold a loss that belongs to other shares: it is taken out there and added nowhere else, also where shares bought with own money show a gain (cs77).
+    Box 1g can also be empty though the cost holds the loss: for shares that are not covered it may be blank. So the question comes wherever a loss of this year goes into shares whose cost is the broker's (Q12, cs75). The broker sees its own account alone, so the cost can hold a loss that belongs to other shares: it is taken out there and added nowhere else, also where shares bought with own money show a gain (cs77). With the loss in their cost these shares can be sold at a loss by the broker's figures, and it goes on into the next ones there: the question follows it (cs78). It also comes for shares of January that took a loss of last year, for that sale can have been in another account (cs79).
     That holds across the turn of the year: box 1e of shares that came by January 30 can hold a loss of last year or of any year before, which belongs in the cost until the shares are sold (cs72). Where the price stands on Form 3921 or 3922, the rest of box 1e has to be explained (Q13). Box 1g of a sale of this year does not explain it: that loss can have gone to other shares. An adjusted cost can hold it too: what no Form W-2 has as pay is then that loss, and the Form W-2 is right (Q13).
     Where box 14 has more pay than the shares cost, it proves nothing: a note names the loss where it could change something, and the papers for the IRS do not call all of the cost pay (cs76). Where box 14 has just the pay of all shares of the year that were sold, no loss is in their costs.
     The loss belongs to the shares that took it. The program knows only the sum for a sale, so with new shares around the sale each share must have taken a part (Q16); else it stops (D35).
@@ -545,7 +545,7 @@ rules:
     The term of the broker can hold the days of shares that were sold at a loss last year. It stands where the answer to Q13 has such a loss or the shares were bought; else the days decide, and a note says so.
     Where such shares are sold at a loss and the new ones are sold in the same year, no paper has all the days. There is a figure where the tax is the same with either term (D36, cs73).
   must_not: ['add the loss to a cost of the broker that holds it already']
-  cases: [cs07, cs35, cs44, cs45, cs46, cs47, cs53, cs54, cs62, cs64, cs65, cs67, cs69, cs70, cs71, cs72, cs73, cs74, cs75, cs76, cs77]
+  cases: [cs07, cs35, cs44, cs45, cs46, cs47, cs53, cs54, cs62, cs64, cs65, cs67, cs69, cs70, cs71, cs72, cs73, cs74, cs75, cs76, cs77, cs78, cs79]
   source:
   - {text: f1099b_2025, page: 5, quote: 'If checked, the securities sold were noncovered securities and boxes 1b, 1e, 1f, 1g, and 2 may be blank.'}
   - {text: reg_6045_1, place: (d)(6)(iii)(A), quote: 'The broker must increase the basis of the purchased covered security by the amount of loss disallowed on the sale transaction.'}
@@ -1079,7 +1079,7 @@ questions:
     settles: R32, R70
     wrong_answer: 'A wrong "no" counts the shares after the split as if they were those before it, and too much of the loss counts now. A split between the days stops, one outside them changes nothing.'
   - id: Q12
-    when: 'the cost of the new shares comes from box 1e or from the adjusted cost, and a sale within the 30 days before or after they came has an amount in box 1g, or its loss goes into these shares, or can have gone into them in the account of the broker (R34). Not where box 14 or a share of the same lot shows that the cost has no loss'
+    when: 'the cost of the new shares comes from box 1e or from the adjusted cost, and a sale within the 30 days before or after they came has an amount in box 1g, or its loss goes into these shares, or can have gone into them in the account of the broker, also from one lot to the next (R34). Not where box 14 or a share of the same lot shows that the cost has no loss'
     en: 'How much of the loss from another sale is in the adjusted cost you entered, or in box 1e if you entered none?'
     zh: '你填的调整后的成本里（没有填过就看第 1e 格），已经包括了多少另一笔卖出的亏损？'
     where: 'confirmation of the purchase (what was paid), or the value on the day the shares came x number of shares'

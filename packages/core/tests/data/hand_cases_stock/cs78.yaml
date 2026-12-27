@@ -1,0 +1,45 @@
+id: cs78_a_loss_that_the_broker_passed_on_twice
+scope: employer_stock_resident
+story: '30 RSU shares of March 3 (at 70) are sold on April 10 for 1,740, a loss of 360. 40 shares of March 20 are with another broker and are kept. The broker of the RSU knows nothing of them and adds the 360 to the 30 shares of April 15 (at 60). They go on May 12 for 1,800, just their value, but by the cost of the broker 360 are lost again, and it adds them to the 30 shares of May 15 (at 60). Those go on August 20 for 2,000. Box 1g stays empty, and box 14 has more pay than all these shares were worth.'
+facts:
+  tax_year: 2025
+  filing_status: single
+  people:
+  - name: Alma
+    born: '1990-03-03'
+    status: U.S. citizen
+    ssn: valid
+    blind: false
+  documents:
+  - form: W-2
+    for: Alma
+    from: Exemplar Employer
+    boxes: {'1': '100000.00', '2': '14000.00', '3': '100000.00', '4': '6200.00', '5': '100000.00', '6': '1450.00', 14a: 'RSU 12000.00'}
+  - form: 1099-B
+    for: Alma
+    from: Sample Brokerage LLC
+    boxes: {1a: 30 sh Exemplar Robotics Inc., 1b: 03/03/2025, 1c: 04/10/2025, 1d: '1740.00', 1e: '0.00', '5': true, 2_short_term: true}
+  - form: 1099-B
+    for: Alma
+    from: Sample Brokerage LLC
+    boxes: {1a: 30 sh Exemplar Robotics Inc., 1b: 04/15/2025, 1c: 05/12/2025, 1d: '1800.00', 1e: '0.00', '5': true, 2_short_term: true}
+  - form: 1099-B
+    for: Alma
+    from: Sample Brokerage LLC
+    boxes: {1a: 30 sh Exemplar Robotics Inc., 1b: 05/15/2025, 1c: 08/20/2025, 1d: '2000.00', 1e: '0.00', '5': true, 2_short_term: true}
+  about_the_sales:
+  - {share_source: rsu, adjusted_cost: 2100, replacement_shares: {2025-03-20: 40}, replacement_in_ira: false, split_in_the_year: false}
+  - {share_source: rsu, adjusted_cost: 2160, wash_sale_in_cost: 360}
+  - {share_source: rsu, adjusted_cost: 2160, wash_sale_in_cost: 360}
+  answers: {}
+expected:
+  form: '1040'
+  some_lines: {1a: 100000, 7a: 200, '9': 100200, 12e: 15750, '15': 84450, '16': 13499, '24': 13499, 25a: 14000, '34': 501}
+working:
+- 'April: 1,740 - 2,100 = -360. The new shares of March 20 came first (section 1.1091-1(c)), and 30 of them take it. They are kept'
+- 'May: the cost is 2,160 - 360 = 1,800, and 1,800 - 1,800 = 0. No loss goes on by the law'
+- 'August: the cost is 2,160 - 360 = 1,800. 2,000 - 1,800 = 200'
+- 'Tax from the table for 84,450: 5,578.50 + 22% x (84,475 - 48,475) = 13,498.50, rounded up 13,499'
+rules_used: [R02, R31, R32, R34]
+must_not_be:
+- line 7a = -160 (the 360 left in the cost of the last shares)

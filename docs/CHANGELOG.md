@@ -726,7 +726,8 @@ person checks, signs and files.
     a part of a sale long-term, the sale stands on two rows of Form 8949. In core: `compute/wash_sales.py`.
   - A broker that shows a wash sale in box 1g has put that loss into the cost of the new shares already. The app asks how much of it is
     there, so that it counts once. It asks the same where box 1g is empty and the app moves a loss of this year into shares with an
-    adjusted cost: brokers may leave that box blank for shares from an employer. A note names what is not in the cost by the answers.
+    adjusted cost: brokers may leave that box blank for shares from an employer. It follows a loss that the broker passed on from lot to
+    lot, and takes it out where it belongs to shares in another account. A note names what is not in the cost by the answers.
     A loss of any earlier year can be in the cost too, and is asked for where the cost has more than the price and the pay on the
     Form W-2. It is no pay, so the Form W-2 is not blamed.
     Where box 14 has more pay than the shares cost, that is not asked: a note names it, and the papers for the IRS do not call all of the

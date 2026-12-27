@@ -1,0 +1,40 @@
+id: cs79_new_shares_of_january_took_a_loss_of_december_and_the_broker_added_another
+scope: employer_stock_resident
+story: '30 RSU shares of January 10 (at 60) took over a loss of 300 from a sale of December at another broker. Alma sells 30 shares of November 3 (at 70) on January 20 for 1,740, a loss of 360. The broker of these does not know the sale of December. It adds the 360 to the shares of January 10 and leaves box 1g empty. Her adjusted cost of them has both, 2,460. She sells them on August 20 for 2,500.'
+facts:
+  tax_year: 2025
+  filing_status: single
+  people:
+  - name: Alma
+    born: '1990-03-03'
+    status: U.S. citizen
+    ssn: valid
+    blind: false
+  documents:
+  - form: W-2
+    for: Alma
+    from: Exemplar Employer
+    boxes: {'1': '100000.00', '2': '14000.00', '3': '100000.00', '4': '6200.00', '5': '100000.00', '6': '1450.00'}
+  - form: 1099-B
+    for: Alma
+    from: Sample Brokerage LLC
+    boxes: {1a: 30 sh Exemplar Robotics Inc., 1b: 11/03/2024, 1c: 01/20/2025, 1d: '1740.00', 1e: '0.00', '5': true, 2_short_term: true}
+  - form: 1099-B
+    for: Alma
+    from: Sample Brokerage LLC
+    boxes: {1a: 30 sh Exemplar Robotics Inc., 1b: 01/10/2025, 1c: 08/20/2025, 1d: '2500.00', 1e: '0.00', '5': true, 2_short_term: true}
+  about_the_sales:
+  - {share_source: rsu, adjusted_cost: 2100, taxed_as_pay: 2100, replacement_shares: 0, taken_last_year: {2025-01-10: 30}, split_in_the_year: false}
+  - {share_source: rsu, adjusted_cost: 2460, taxed_as_pay: 1800, earlier_wash_sale: 300, wash_sale_in_cost: 360}
+  answers: {}
+expected:
+  form: '1040'
+  some_lines: {1a: 100000, 7a: 40, '9': 100040, 12e: 15750, '15': 84290, '16': 13455, '24': 13455, 25a: 14000, '34': 545}
+working:
+- 'January: 1,740 - 2,100 = -360. The shares of January 10 have taken a loss already and take no other (section 1.1091-1(e)), and no more came. So it counts'
+- 'August: the cost is 1,800 + 300 = 2,100. 2,500 - 2,100 = 400'
+- 'Together 400 - 360 = 40'
+- 'Tax from the table for 84,290: 5,578.50 + 22% x (84,275 - 48,475) = 13,454.50, rounded up 13,455'
+rules_used: [R02, R31, R34]
+must_not_be:
+- line 7a = -320 (the 360 counted, and in the cost as well)
