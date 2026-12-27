@@ -870,11 +870,11 @@ class _Reader:
         return replace(s, unasked=True)
 
     def under_a_gain(self, s: Sale) -> None:
-        """Some shares can have a loss of their own under the gain of all, and new shares take it away (IRC 1091(a) and (d)). Of a sale
-        with a gain nobody asks for new shares."""
+        """Some shares can have a loss of their own under the gain of all, or under a result of nothing, and new shares take it away (IRC
+        1091(a) and (d)). Of a sale without a loss nobody asks for new shares."""
         d, days = s.document, _days(s.document)
         said = any(n.code == "loss_under_a_gain" and n.params["document_id"] == d.id for n in self.out.notes)
-        if days is not None and (money(d, "1d") or _ZERO) > s.cost and self.said(d, "replacement_shares") is None and not said:
+        if days is not None and (money(d, "1d") or _ZERO) >= s.cost and self.said(d, "replacement_shares") is None and not said:
             first, last = around(days[1])
             self.note("loss_under_a_gain", document_id=d.id, first=first.isoformat(), last=last.isoformat())
 

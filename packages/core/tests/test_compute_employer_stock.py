@@ -1022,6 +1022,8 @@ def test_a_gain_can_hide_the_loss_of_some_shares():
     assert amounts(done)["7a"] == 120
     assert noted(done)["loss_under_a_gain"] == {"document_id": "d1", "first": "2025-01-04", "last": "2025-03-05"}
     assert "loss_under_a_gain" not in noted(compute_return(given(lot, wages=labelled_w2(), replacement_shares=[], **said)))
+    even = compute_return(given(sold(what="40 sh Example Corp", price="3280", came="01/17/2025", gone="02/03/2025"), wages=labelled_w2(), **said))
+    assert amounts(even).get("7a", 0) == 0 and "loss_under_a_gain" in noted(even)  # the same loss under a result of nothing
     just_these = labelled_w2()
     just_these[2]["14a"] = "RSU 3280.00"
     assert "loss_under_a_gain" not in noted(compute_return(given(lot, wages=just_these, **said)))
@@ -1034,6 +1036,8 @@ def test_the_price_in_box_1e_of_an_older_option_can_hold_a_loss():
     said = {"share_source": "option", "adjusted_cost": D(3280), "taxed_as_pay": D(2280)}
     done = compute_return(given(sold(price="3400", **lot), wages=labelled_w2(), **said))
     assert amounts(done)["7a"] == 120 and "loss_under_a_gain" in noted(done)
+    done = compute_return(given(sold(price="3280", **lot), wages=labelled_w2(), **said))
+    assert amounts(done).get("7a", 0) == 0 and "loss_under_a_gain" in noted(done)
     done = compute_return(given(sold(price="3000", **lot), wages=labelled_w2(), replacement_shares=[], **said))
     assert amounts(done)["7a"] == -280 and "loss_under_a_gain" not in noted(done)
 
