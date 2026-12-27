@@ -3803,6 +3803,7 @@ _ON_PAPER = {
     "25a": ("federal income tax withheld", "Form W-2"), "25b": ("federal income tax withheld", "Form 1099"),
     "25g": ("federal income tax withheld", "Form 1042-S"),
 }
+_PLURAL = ("wages", "ordinary dividends", "qualified dividends")
 _CLAIMED = "I claim the exemption of {amount} of income under {treaty}."
 # Causes that have words of their own; the amounts are those of the reason. The names are those of the 2025 forms.
 _WHY = {
@@ -4014,7 +4015,7 @@ def _reasons(result: Checkup, was: FilingStatus, is_: FilingStatus, adjusted: bo
         what = " and ".join([", ".join(amounts[:-1]), amounts[-1]] if amounts[1:] else amounts)
         paper = max(names, key=len)  # of Form 1099 and Form 1099-INT, the second
         source = f"a {paper}" if len(papers) == 1 else paper.replace("Form", "Forms")
-        out.append(f"{_capital(what)} from {source} {'were' if amounts[1:] else 'was'} left off the original return.")
+        out.append(f"{_capital(what)} from {source} {'were' if amounts[1:] or what.startswith(_PLURAL) else 'was'} left off the original return.")
     told = [*out, *others]
     first = [t for t in told if t not in always][:4]
     return [t for t in told if t in always or t in first]

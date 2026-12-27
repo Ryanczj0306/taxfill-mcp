@@ -495,6 +495,9 @@ def test_the_explanation_begins_with_the_cause():
     plain = filed(**as_computed(facts()))
     two = facts(w2(b1="68000.00", b2="6800.00"), bank("a", "410.00"), bank("b", "300.00"), **BANK)
     assert first(plain, two, 385)[0] == ["Taxable interest of $710 from Forms 1099-INT was left off the original return."]
+    # A second job without any tax withheld, and dividends: more than one, also as the only amount.
+    second = facts(w2(b1="68000.00", b2="6800.00"), w2("d2", "Second Employer", b1="5000.00", b2="0.00"))
+    assert first(plain, second, 385)[0] == ["Wages of $5,000 from a Form W-2 were left off the original return."]
     # Not from a paper: the line and both amounts. 17,000 instead of 15,750: 51,000, at 51,025: 6,139.50 -> 6,140.
     deduction = filed(**as_computed(facts(), l12e=17000, l14=17000, l15=51000, l16=6140, l18=6140, l22=6140, l24=6140, l34=660, l35a=660))
     assert first(deduction, facts(), 660)[0] == [
