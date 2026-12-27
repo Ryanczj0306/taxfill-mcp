@@ -108,11 +108,18 @@ def read_currency(text: str) -> str | None:
     return code if code in CURRENCIES else None
 
 
+_IN_THE_US = frozenset({
+    "us", "usa", "united states", "united states of america", "puerto rico", "guam", "american samoa", "northern mariana islands",
+    "virgin islands (us)", "u.s. virgin islands", "us virgin islands", "us minor outlying islands"})
+
+
 def read_country(text: str) -> str | None:
-    """A name in English, as Schedule B prints it. The branch of a foreign bank in the U.S. is no account abroad."""
+    """A name in English, as Schedule B prints it. The branch of a foreign bank in the U.S. is no account abroad. A bank
+    in Puerto Rico or Guam is none either: abroad is what is "outside of the United States as defined in 31 CFR 1010.100(hhh)"
+    (1010.350(d)), and that has "the Territories and Insular Possessions" in it."""
     name = " ".join(text.split())
     known = re.fullmatch(r"[A-Za-z][A-Za-z .,'()-]{1,59}", name)
-    return name if known and name.casefold() not in ("us", "usa", "united states", "united states of america") else None
+    return name if known and name.casefold() not in _IN_THE_US else None
 
 
 def read_day(text: str) -> date | None:

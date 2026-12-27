@@ -11,7 +11,7 @@ from taxfill_core import foreign_papers
 from taxfill_core.compute import foreign_interest
 from taxfill_core.compute.foreign_interest import yearly_parts
 from taxfill_core.compute_return import FactDocument, compute_return
-from taxfill_core.foreign_papers import CURRENCIES, DEPOSIT, INTEREST, fund_word, rates
+from taxfill_core.foreign_papers import CURRENCIES, DEPOSIT, INTEREST, fund_word, rates, read_country
 from test_compute_common import _read_the_law_once, amounts, codes, refused, w2  # noqa: F401
 
 SAID = {"foreign_accounts": True, "foreign_trust": False, "foreign_account_products": "bank_interest", "foreign_accounts_all_entered": True}
@@ -102,6 +102,12 @@ def test_the_mean_of_three_quarters_stands_in_for_2026():
 ])
 def test_every_stop(entries, said, code):
     assert codes(facts(*entries, **said)) == {code}
+
+
+@pytest.mark.parametrize("name", ["United States", "USA", "Puerto Rico", "Guam", "U.S. Virgin Islands"])
+def test_a_bank_in_the_us_or_its_territories_is_not_abroad(name):
+    assert read_country(name) is None  # 31 CFR 1010.100(hhh)
+    assert read_country("Virgin Islands (British)") and read_country("Hong Kong")
 
 
 def test_the_name_of_a_fund_stops():

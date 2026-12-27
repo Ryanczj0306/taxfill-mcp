@@ -182,10 +182,14 @@ def history(**more):
                             "disaster": False, "refund_received": 210, "payments": [], "abroad_before": "no", **more})
 
 
-def checked(root, **more):
+def checked(root, balance=None, **more):
     done, _, ws = work(case("fb11"), root)
     today = date(2026, 11, 30)
     given = checkup_facts(ws, today=today)
+    if balance:
+        papers = [d.model_copy(update={"boxes": {**d.boxes, "highest_balance": balance, "balance_december_31": balance}}) if d.kind in KINDS else d
+                  for d in given.facts.documents]
+        given = given.model_copy(update={"facts": given.facts.model_copy(update={"documents": papers})})
     first, paper = sent_without(done, given)
     return first, paper, history(**more), checkup(paper, given, history=history(**more), today=today)
 
@@ -223,6 +227,12 @@ def test_earlier_years_that_are_wrong_too_are_for_a_professional(said, missing, 
     _, paper, told, found = checked(tmp_path, abroad_before=said)
     draft = amendment_draft(found, paper, told)
     assert draft.result is None and missing in {m.code for m in draft.missing}
+
+
+def test_a_return_without_form_8938_is_for_a_professional(tmp_path):
+    _, paper, told, found = checked(tmp_path, balance="420000")  # 420,000 / 6.998 = 60,018, over 50,000 on December 31
+    draft = amendment_draft(found, paper, told)
+    assert draft.result is None and {m.code for m in draft.missing} == {"form_8938_left_out"}
 
 
 # ── on paper ─────────────────────────────────────────────────────────────────

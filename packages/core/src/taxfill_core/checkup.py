@@ -369,6 +369,7 @@ AMENDMENT_CODES = frozenset({
     "original_arithmetic",              # params: form, line
     "abroad_before_unknown",
     "abroad_before_not_covered",        # params: said; earlier years, or a letter: which procedure fits is not decided here
+    "form_8938_left_out",               # that form was due as well, and the return without the interest had none either
     "amended_before_unknown", "irs_change_unknown", "adjusted_columns_missing", "adjusted_return_not_covered",
     "already_changed",                  # by the IRS or an amendment, to the very totals worked out here
     "joint_to_separate_not_covered",
@@ -3504,9 +3505,12 @@ def amendment_draft(result: Checkup, filed: FiledReturn, history: FilingHistory 
         missing.say("joint_return_not_open" if closed else "joint_to_separate_not_covered")
     # Which of the procedures for accounts abroad fits then is a question for a professional ("consult with professional tax or
     # legal advisors": IRS, Options available for U.S. taxpayers with undisclosed foreign financial assets).
-    if history.abroad_before in ("yes", "not_sure") and any(
-            r.code == "foreign_interest_left_out" for d in result.line_diffs for r in d.reasons):
+    left_out = any(r.code == "foreign_interest_left_out" for d in result.line_diffs for r in d.reasons)
+    if left_out and history.abroad_before in ("yes", "not_sure"):
         missing.say("abroad_before_not_covered", said=history.abroad_before)
+    # Without that form the time in which the IRS can assess the tax does not end (IRC 6501(c)(8)(A)).
+    if left_out and any(note.code == "form_8938_due" for note in result.computed.notes):
+        missing.say("form_8938_left_out")
     if missing:  # no answer and no line would change that, so nothing else is asked for
         out.missing = list(missing)
         return out
@@ -3516,7 +3520,7 @@ def amendment_draft(result: Checkup, filed: FiledReturn, history: FilingHistory 
         missing.say("amended_before_unknown")
     if history.irs_changed is None:
         missing.say("irs_change_unknown")
-    if any(r.code == "foreign_interest_left_out" for d in result.line_diffs for r in d.reasons) and history.abroad_before is None:
+    if left_out and history.abroad_before is None:
         missing.say("abroad_before_unknown")
     columns = history.irs_adjusted.columns if history.irs_adjusted else None
     if adjusted and columns is None:
