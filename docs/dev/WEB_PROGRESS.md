@@ -130,3 +130,12 @@ is invented. A phase starts only after the gate of the phase before it has passe
   dates say that it is over. The First-Year Choice of 2026 is not worked out. A notice of deficiency is not asked about.
 - **One browser test failed once on GitHub, not explained:** WebKit, "FAMILY: a draft with places left open", waiting for "Saved on
   this computer". 176 runs here did not repeat it, the rerun passed. CI now prints what the page showed.
+- **2026-12-27, shares from an employer and interest from banks abroad passed.** Rules and cases were written from the official
+  texts before any code and worked again by a second person. Both parts then went through repair and a look by somebody new until
+  nobody found a wrong tax from true answers: eight looks at the shares, six at the interest, one at both joined. Most findings
+  about shares were wash sales: which new shares take a loss, and a loss that the broker had already put into the cost. In the last
+  looks, 1,000 invented people with shares (924 the same gain, 64 stopped with a reason, 12 with a long-term gain taken as
+  short-term, which can only make the tax too high) and 520 with accounts abroad (519 the same, one a dollar apart). Returns with
+  neither part give the figures they gave before.
+- **Open from these parts:** [WEB_LIMITS.md](WEB_LIMITS.md). WebKit can hang while it opens its first page after many starts on this
+  computer; the server answers meanwhile, the repeated runs pass, the cause is not known.
