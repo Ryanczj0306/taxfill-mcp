@@ -666,7 +666,7 @@ Rules
 
   | Question | Control | When |
   |---|---|---|
-  | `share_source` | choice: `own_money`, `rsu`, `restricted_stock`, `espp`, `option`, `incentive_option`, `other` | no Form 3921 or 3922 of that day and company fits the broker's cost |
+  | `share_source` | choice: `own_money`, `own_money_beside_plan`, `rsu`, `restricted_stock`, `espp`, `option`, `incentive_option`, `other` | no Form 3921 or 3922 of that day and company fits the broker's cost |
   | `adjusted_cost` | money | no form of the plan gives the cost |
   | `share_value` | number above 0 | `adjusted_cost` is unknown, and the sale is one lot |
   | `share_count` | number above 0 | the cost is worked out by the share and box 1a does not say how many |
@@ -680,7 +680,13 @@ Rules
   | `loss_in_a_lot` | yes_no | the form adds up several sales |
   | `replacement_shares` | lots: `[{day, shares}]`, `[]` for none | the sale has a loss, or an incentive option was sold below the value of its day. Always, whatever the papers show: kept shares that no paper has can have come first. Once for all sales of a company on one day; `first` and `last` are the 61 days, and `on_papers` `[{day, shares}]` is what the papers show of them, which is counted and not to be entered again |
   | `replacement_in_ira` | yes_no | after an answer with shares |
-  | `split_after_sale` | yes_no | the loss goes into shares that were sold on a later day (`first`: this sale, `last`: that one). Yes is refused |
+  | `wash_sale_in_cost` | money, 0 for none | the shares came within 30 days of another sale that has box 1g, and their cost comes from box 1e or `adjusted_cost`: the broker has added that loss to it already (26 CFR 1.6045-1(d)(6)(iii)(A)). More than box 1g is `facts_contradict` |
+  | `split_in_the_year` | yes_no | new shares came, or were sold, on another day than the sale whose loss they take. Once for a company, at its first sale; `first` and `last` are the 61 days of all its sales |
+  | `split_day` | date | after a yes. `first` and `last` as above. A day between the two days that are matched is refused, any other changes nothing |
+
+  Shares bought with own money keep the broker's figures. But a loss on them is worked as one on plan shares when the person has shares
+  of the same company from an employer: by another sale, a Form 3921 or 3922, the name on a Form W-2 with a label of box 14, or the
+  answer `own_money_beside_plan`.
 
   The questions about new shares come when everything before them is settled. For an incentive option `taxed_as_pay` comes after them.
 
@@ -697,7 +703,7 @@ Rules
   for the Form W-2). Of the answers about new shares:
   `other_shares_day_outside {document_id, date, first, last}`, and `other_shares_differ {document_id, other, date}` for one day with two
   numbers. Of a Form 3921 with more shares than the sales have, after the answer that none was kept: `option_shares_not_all_sold
-  {document_id, shares, sold}`. Refused, `out_of_scope`: `split_after_loss_not_covered`, `share_source_not_covered`,
+  {document_id, shares, sold}`. Refused, `out_of_scope`: `split_around_loss_not_covered {document_id, date}`, `share_source_not_covered`,
   `small_company_shares_not_covered`, `share_pay_from_abroad_not_covered`, `loss_replaced_in_ira_not_covered` and
   `wash_sale_chain_not_covered {other}`. Without a sale of their own: `incentive_shares_kept_not_covered`,
   `deferred_share_pay_not_covered`, `stay_under_a_year_not_covered`.
@@ -705,7 +711,9 @@ Rules
   Notes: `share_cost {document_id, printed, cost, paid, pay, added, on_return, each}` for every such sale (`added`: what an earlier wash sale put into
   it; `on_return`: the part of `pay` that goes on line 8k; `each`: the cost of one share),
   `share_paid_is_whole_cost {document_id, paid}`, `share_pay_over_label {documents, amount, printed}` (more pay by the answers than box 14 or
-  code V shows), `order_of_sales_can_matter {documents, date}` (several losses of one day and too few new shares for all),
+  code V shows), `loss_of_last_december {document_id, year}` (the loss
+  went into shares of January, which a loss of last December may have taken), `new_shares_in_a_total {document_id, documents}` (entered
+  new shares count as kept, and a total of the same company may hold their sale), `order_of_sales_can_matter {documents, date}` (several losses of one day and too few new shares for all),
   `list_of_lots_needed {document_id}`, `share_price_fell_or_split {document_id, value, price}`,
   `share_cost_far_from_price {document_id, adjusted, amount}` (the cost is 1.5 times the price or more, or a tenth of it or less),
   `form_3922_box_8_worked_out {document_id, price}`, `share_pay_added {documents, amount}` (Schedule 1 line 8k),

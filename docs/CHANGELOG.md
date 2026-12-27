@@ -724,10 +724,14 @@ person checks, signs and files.
     first take it first. So the other shares are asked for day by day, whatever the papers show, and the question lists what they
     show. New shares that were sold in the year take the loss along, with the days that the old ones were held. Where that makes only
     a part of a sale long-term, the sale stands on two rows of Form 8949. In core: `compute/wash_sales.py`.
+  - A broker that shows a wash sale in box 1g has put that loss into the cost of the new shares already. The app asks how much of it is
+    there, so that it counts once. It asks only when such a sale is near.
+  - A loss on shares of the employer that were bought with own money is replaced by plan shares like any other, also where the broker
+    shows nothing. A paper of the plan or the answer about the source tells the app that they belong together.
   - A cost far away from the price brings a note: the paper may be about another number of shares, or from before a split.
   - The check of a sent return finds the printed cost, or a 0, that was taken over, and the draft of the amended one explains it.
   - Refused, each with its reason: incentive option shares kept past the end of the year (alternative minimum tax), pay for work
-    abroad, a total with a loss in it, shares replaced in an IRA, a stock split between a loss and the sale of the new shares, pay put off by section 83(i), shares of a small company held for
+    abroad, a total with a loss in it, shares replaced in an IRA, a stock split between a loss and the day the new shares came or were sold, pay put off by section 83(i), shares of a small company held for
     more than five years. Somebody who sold no such shares gets no new question. In core: `compute/employer_stock.py`.
 - **The web app as a Mac app.** `desktop/build.py` puts `taxfill web`, a Python of its own and a small window into `TaxFill.app` and
   a disk image, for Apple silicon and macOS 13.3 or later. The app is signed ad hoc and not notarized, and no built copy is part of
