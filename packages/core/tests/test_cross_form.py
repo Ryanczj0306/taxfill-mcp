@@ -442,6 +442,10 @@ def test_other_income_that_a_treaty_exempts_goes_on_schedule_nec_too(year):
     for line in ("11d", "5d", "7d", "1a.d", "12d"):
         right = result({"d.rate": "0", line: 300})
         assert right.status == "SKIPPED" and f"line {line}: 300" in right.detail and "tax was withheld" not in right.detail
+        # Line 1k: "all your income that is exempt from tax by an income tax treaty, including both effectively connected income and not
+        # effectively connected income". Only gambling winnings and interest have a sentence that sends them to the schedule.
+        assert (f"Check line {line}:" in right.detail) == (line != "11d") and "That is right" not in right.detail
+        assert ("Gambling winnings that a treaty exempts go there" in right.detail) == (line == "11d")
     assert result({"d.rate": "0%", "2c.d": 100, "11d": 200}).status == "SKIPPED"
     assert result({"d.rate": "15", "e.rate": "0", "7d": 900, "7e": 300}).status == "SKIPPED"
     # Interest that the law itself exempts can stand beside it, at 0% and not in item L.
