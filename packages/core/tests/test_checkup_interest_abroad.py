@@ -71,6 +71,13 @@ def test_the_same_number_beside_other_interest():
     assert named(found)["same_number_in_dollars"] == {"amount": 5000, "currency": "CNY", "documents": ["d1", "d2"]}
 
 
+def test_the_same_number_where_other_interest_is_missing_too():
+    """9,000 on line 2b, and beside the 9,000 yuan 500 of a bank in the U.S., or 3,000 yuan of a second bank, that the return lacks."""
+    for other in (us("500"), bank("3000")):
+        found, _ = sent(9000, bank("9000"), other)
+        assert named(found)["same_number_in_dollars"] == {"amount": 9000, "currency": "CNY", "documents": ["d1"]}
+
+
 def test_what_is_no_number_of_another_currency():
     """Another amount, an account in dollars, interest that was left out, and a bank whose difference is a dollar or two."""
     for reported, entry in ((1500, bank("9000")), (500, bank("400", currency="USD")), (0, bank("9000")), (2, bank("2"))):

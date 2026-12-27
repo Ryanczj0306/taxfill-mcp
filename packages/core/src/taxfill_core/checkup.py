@@ -1393,20 +1393,26 @@ class _Trace:
             return []  # what the rows lack is said there, and this line has a mistake of its own
         return self._interest_left_out(self.right(node) - self.amount(node), whole=self.amount(node) == 0)
 
-    def _same_number(self, node: _Node) -> list[Reason]:
-        """The return has the number of a foreign currency as dollars, or the person typed dollars here as that currency. Nobody but the
-        person knows which. One entry decides, or all of them in one currency."""
+    def _abroad_behind(self, node: _Node) -> list[tuple[str, Decimal, str]]:
+        """The entries abroad with their interest and currency: those of a row of Schedule B, or all of them for a line with the sum."""
         row = (m := _PAYER_ROW.fullmatch(node[1])) is not None and node[0] == "sched_b" and m[1] == "interest"
         if not row and node not in _INTEREST_LINES and node != (self.main, "2b"):
             return []
         behind = {r.document_id for r in self.line(node).source.inputs} if row and self.line(node) is not None else None
+        return [(n.params["document_id"], Decimal(n.params["foreign"]), n.params["currency"]) for n in self.computed.notes
+                if n.code in ("foreign_interest_counted", "long_deposit_part") and (behind is None or n.params["document_id"] in behind)]
+
+    def _same_number(self, node: _Node) -> list[Reason]:
+        """The return has the number of a foreign currency as dollars, or the person typed dollars here as that currency. Nobody but the
+        person knows which. One entry decides, or all of them in one currency."""
         worth, other = foreign_interest.dollars(self.computed.notes), self.amount(node) - self.right(node)
-        entries = [(n.params["document_id"], Decimal(n.params["foreign"]), n.params["currency"]) for n in self.computed.notes
-                   if n.code in ("foreign_interest_counted", "long_deposit_part") and n.params["currency"] != "USD"
-                   and (behind is None or n.params["document_id"] in behind)]
+        entries = [e for e in self._abroad_behind(node) if e[2] != "USD"]
         choices = [[e] for e in entries] + ([entries] if len(entries) > 1 and len({e[2] for e in entries}) == 1 else [])
         # With a difference of a dollar or two any small amount would fit.
-        fits = [some for some in choices if abs(sum((e[1] - worth[e[0]] for e in some), Decimal(0)) - other) <= 1 and abs(other) > 2]
+        choices = [some for some in choices if abs(sum((e[1] - worth[e[0]] for e in some), Decimal(0))) > 2 and abs(other) > 2]
+        fits = [some for some in choices if abs(sum((e[1] - worth[e[0]] for e in some), Decimal(0)) - other) <= 1] or [
+            # Another paper is missing too: then the line is just that number.
+            some for some in choices if abs(sum((e[1] for e in some), Decimal(0)) - self.amount(node)) <= 1]
         if len(fits) != 1:
             return []
         return [Reason(code="same_number_in_dollars", params={
