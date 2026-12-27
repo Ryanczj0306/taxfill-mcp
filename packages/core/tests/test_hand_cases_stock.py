@@ -1,6 +1,6 @@
 """Shares from an employer against returns worked by hand by someone who had not seen the calculator (ADR-0003): cs01 to cs12, line
 by line, with the variants the cases name, the wrong answers they warn of (``must_not_be``), and the same returns as somebody
-sends them who takes the broker's cost over."""
+sends them who takes the broker's cost over. Then the people from cs13 on, with the lines that their shares move."""
 import re
 from datetime import date
 from decimal import Decimal
@@ -18,6 +18,7 @@ from taxfill_core.line_boxes import federal_pack
 from taxfill_core.read_return import combine, filed_from_entries
 
 CASES = {id_: stock_cases.load(id_) for id_ in stock_cases.ids()}
+PEOPLE = {id_: stock_cases.load(id_) for id_ in stock_cases.people()}
 RETURNS = [i for i in CASES if i != "cs10"]  # cs10 amends the return of cs09
 # The questions about shares that each case leads to; the number is that of the Form 1099-B.
 _PARENTHESES = ("6", "14", "21", "17f")  # Schedule D and Schedule NEC print these for losses
@@ -287,3 +288,84 @@ def test_nothing_is_said_about_the_sale_while_a_question_is_open(tmp_path):
     result = checkup(filed(done), checkup_facts(ws, today=hand_cases.TODAY), today=hand_cases.TODAY)
     assert (result.computed, result.line_diffs, result.totals.difference) == (None, [], None)
     assert [p.params["question"] for p in result.problems] == ["adjusted_cost"]
+
+
+# ── the people from cs13 on ──────────────────────────────────────────────────
+def of_person(id_, root, variant=None):
+    """The person, or the ``variant`` of one: other boxes on a Form 1099-B, other answers about a sale."""
+    variant = variant or {}
+
+    def change(read):
+        sales = [boxes for kind, _, boxes in read.documents if kind == "1099-B"]
+        for boxes, others in zip(sales, variant.get("boxes", ())):
+            boxes |= others
+            for name in [n for n, value in boxes.items() if value is None]:
+                del boxes[name]
+        for given, others in zip(read.answers_of, variant.get("about_the_sales", ())):
+            given |= others
+
+    instead = {"stay_over_a_year": variant["stay_over_a_year"]} if "stay_over_a_year" in variant else {}
+    return stock_cases.settle(PEOPLE[id_], root, instead=instead, change=change)
+
+
+def rows(done):
+    """Every sale on Form 8949 in the order of the paper, the long-term ones after the short-term ones."""
+    out = []
+    for form in sorted(f for f in done.forms if form_of(f) == "f8949"):
+        cells = {**amounts(done, form), **done.entries.get(form, {})}
+        for start in sorted({n.rpartition(".")[0] for n in cells if ".1.row" in n}):
+            out.append((not start.startswith("short"), form, start, {c: cells.get(f"{start}.{c}") for c in "defgh"}))
+    return [row for *_, row in sorted(out, key=lambda x: x[:3])]
+
+
+def held(done, key):
+    got = {**amounts(done, "sched_1"), **lines_of(done)}
+    assert {n: got.get(n, 0) for n in key} == key
+
+
+@pytest.mark.parametrize("id_", [i for i in PEOPLE if "some_lines" in PEOPLE[i]["expected"]])
+def test_the_lines_that_the_shares_move(id_, tmp_path):
+    case, expected = PEOPLE[id_], PEOPLE[id_]["expected"]
+    result, _, ws = of_person(id_, tmp_path)
+    assert result.problems == []
+    done = compute_return(result.facts)
+    assert done.form == expected["form"]
+    held(done, expected["some_lines"])
+    if "rows" in expected:
+        by_day = sorted(rows(done), key=lambda row: str(row))
+        assert by_day == sorted(expected["rows"], key=lambda row: str({c: row[c] for c in "defgh"}))
+    for text in case.get("must_not_be", ()):
+        for line, wrong in re.findall(r"\bline (\w+) = (-?\d+)", text):
+            assert lines_of(done).get(line, 0) != int(wrong), text
+    if sent := expected.get("as_sent"):
+        given = checkup_facts(ws, today=hand_cases.TODAY)
+        wrong = with_the_cost_on_the_paper(given.facts)
+        if id_ == "cs33":  # nobody saw the wash sale either
+            wrong = compute_return(given.facts.model_copy(update={"printed_cost": [d.id for d in given.facts.documents if d.kind == "1099-B"]}))
+        held(wrong, sent)
+        found = checkup(filed(wrong), given, today=hand_cases.TODAY)
+        assert found.totals.difference == sent["24"] - expected["some_lines"]["24"]
+        assert {r.code for d in found.line_diffs for r in d.reasons} <= {"follows", "share_cost_as_printed", "share_pay_not_on_return"}
+
+
+VARIANTS = [(i, n) for i, case in PEOPLE.items() for n in range(len(case["expected"].get("variants", ())))]
+
+
+@pytest.mark.parametrize("id_,number", VARIANTS)
+def test_a_variant_of_a_person(id_, number, tmp_path):
+    variant = PEOPLE[id_]["expected"]["variants"][number]
+    result, *_ = of_person(id_, tmp_path, variant)
+    if "stop" in variant:
+        assert [p.code for p in result.problems] == [variant["stop"]]
+        return
+    assert result.problems == [], variant["why"]
+    done = compute_return(result.facts)
+    held(done, variant["some_lines"])
+    if key := variant.get("share_cost"):
+        assert next(n.params for n in done.notes if n.code == "share_cost").items() >= key.items()
+
+
+@pytest.mark.parametrize("id_", [i for i in PEOPLE if "stop" in PEOPLE[i]["expected"]])
+def test_who_gets_no_figure_and_why(id_, tmp_path):
+    result, *_ = of_person(id_, tmp_path)
+    assert result.facts is None and PEOPLE[id_]["expected"]["stop"] in {p.code for p in result.problems}

@@ -1,0 +1,38 @@
+id: cs14_restricted_stock_with_an_election
+scope: employer_stock_resident
+story: 1,000 restricted shares were bought for 1.00 on March 1, 2023, when they were worth 3.00. The section 83(b) election was sent in time and she has the copy. Sold for 9.00 in March 2025.
+facts:
+  tax_year: 2025
+  filing_status: single
+  people:
+  - name: Alma
+    born: '1990-03-03'
+    status: U.S. citizen
+    ssn: valid
+    blind: false
+  documents:
+  - form: W-2
+    for: Alma
+    from: Exemplar Employer
+    boxes: {'1': '70000.00', '2': '8000.00', '3': '70000.00', '4': '4340.00', '5': '70000.00', '6': '1015.00'}
+  - form: 1099-B
+    for: Alma
+    from: Sample Brokerage LLC
+    boxes: {1a: 1000 sh Exemplar Robotics Inc., 1b: 03/01/2023, 1c: 03/20/2025, 1d: '9000.00', 1e: '1000.00', '5': true, 2_long_term: true}
+  about_the_sales:
+  - {share_source: restricted_stock, section_83b_copy: with_copy, adjusted_cost: 3000, taxed_as_pay: 2000}
+  answers: {}
+expected:
+  form: '1040'
+  some_lines: {1a: 70000, 7a: 6000, 11a: 76000, '15': 60250, '16': 7755, '24': 7755, '33': 8000, '34': 245}
+  rows:
+  - {d: 9000, e: 3000, f: B, g: 0, h: 6000}
+  variants:
+  - why: Without the copy nobody can say what the value was.
+    about_the_sales:
+    - {section_83b_copy: without_copy}
+    stop: section_83b_copy_needed
+working:
+- Pay of the day of the transfer 1,000 x (3.00 - 1.00) = 2,000; cost 1,000 + 2,000 = 3,000; gain 9,000 - 3,000 = 6,000, long-term
+- '60,250 - 6,000 = 54,250: 5,578.50 + 22% x (54,275 - 48,475) = 6,854.50, rounded up 6,855; 6,000 x 15% = 900; 7,755'
+rules_used: [R03]

@@ -1,0 +1,41 @@
+id: cs28_purchase_plan_outside_section_423
+scope: employer_stock_resident
+story: 80 shares for 51.00 through a plan that is not under section 423, worth 60.00 on the day of the purchase; sold for 66.00. The discount of 720 is on the W-2.
+facts:
+  tax_year: 2025
+  filing_status: single
+  people:
+  - name: Alma
+    born: '1990-03-03'
+    status: U.S. citizen
+    ssn: valid
+    blind: false
+  documents:
+  - form: W-2
+    for: Alma
+    from: Exemplar Employer
+    boxes: {'1': '72000.00', '2': '8000.00', '3': '72000.00', '4': '4464.00', '5': '72000.00', '6': '1044.00'}
+  - form: 1099-B
+    for: Alma
+    from: Sample Brokerage LLC
+    boxes: {1a: 80 sh Exemplar Robotics Inc., 1b: 03/31/2025, 1c: 09/15/2025, 1d: '5280.00', 1e: '4080.00', '12': true, 2_short_term: true}
+  about_the_sales:
+  - {share_source: espp, plan_under_423: false, adjusted_cost: 4800, taxed_as_pay: 720}
+  answers: {}
+expected:
+  form: '1040'
+  some_lines: {1a: 72000, 7a: 480, '8': 0, 11a: 72480, '15': 56730, '16': 7394, '24': 7394, '33': 8000, '34': 606}
+  rows:
+  - {d: 5280, e: 4080, f: B, g: -720, h: 480}
+  variants:
+  - why: The broker leaves box 1e empty and reports no cost.
+    boxes:
+    - {1e: null, '12': null, '5': true}
+    about_the_sales:
+    - {share_price_paid: 4080}
+    some_lines: {7a: 480, '24': 7394}
+    share_cost: {printed: null, cost: 4800, paid: 4080, pay: 720}
+working:
+- Pay 80 x 9.00 = 720 in the year of the purchase; cost 4,800; gain 480
+- 5,578.50 + 22% x (56,725 - 48,475) = 7,393.50, rounded up 7,394
+rules_used: [R71]

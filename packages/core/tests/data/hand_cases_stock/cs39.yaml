@@ -1,0 +1,30 @@
+id: cs39_resident_for_a_part_of_the_year
+scope: employer_stock_resident
+story: On H-1B since April 1, 2025, the first stay in the US. A year with two statuses and a Form 1099-B.
+facts:
+  tax_year: 2025
+  filing_status: single
+  people:
+  - name: Alma
+    born: '1990-03-03'
+    status: H-1B since 2025-04-01
+    ssn: valid
+    blind: false
+    days_in_us:
+      '2025': 275
+  documents:
+  - form: W-2
+    for: Alma
+    from: Exemplar Employer
+    boxes: {'1': '60000.00', '2': '6000.00', '3': '60000.00', '4': '3720.00', '5': '60000.00', '6': '870.00', 14a: RSU 3000}
+  - form: 1099-B
+    for: Alma
+    from: Sample Brokerage LLC
+    boxes: {1a: 30 sh Exemplar Robotics Inc., 1b: 06/16/2025, 1c: 10/15/2025, 1d: '3500.00', 1e: '0.00', '5': true, 2_short_term: true}
+  about_the_sales:
+  - {share_source: rsu, adjusted_cost: 3000, taxed_as_pay: 3000, share_split: 1, replacement_shares: 0}
+  answers: {}
+expected:
+  stop: document_kind_not_covered
+working: []
+rules_used: [R57]

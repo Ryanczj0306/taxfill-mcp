@@ -1,0 +1,33 @@
+id: cs27_ten_for_one_split
+scope: employer_stock_resident
+story: 10 RSU shares vested at 1,200.00 in March 2024. The company split its shares 10 for 1. 100 shares are sold for 130.00. The confirmation of the vesting is the only paper about the cost.
+facts:
+  tax_year: 2025
+  filing_status: single
+  people:
+  - name: Alma
+    born: '1990-03-03'
+    status: U.S. citizen
+    ssn: valid
+    blind: false
+  documents:
+  - form: W-2
+    for: Alma
+    from: Exemplar Employer
+    boxes: {'1': '85000.00', '2': '11000.00', '3': '85000.00', '4': '5270.00', '5': '85000.00', '6': '1232.50'}
+  - form: 1099-B
+    for: Alma
+    from: Sample Brokerage LLC
+    boxes: {1a: 100 sh Exemplar Robotics Inc., 1b: 03/15/2024, 1c: 07/10/2025, 1d: '13000.00', 1e: '0.00', '5': true, 2_long_term: true}
+  about_the_sales:
+  - {share_source: rsu, adjusted_cost: null, share_value: 1200, share_split: 10, taxed_as_pay: 12000}
+  answers: {}
+expected:
+  form: '1040'
+  some_lines: {1a: 85000, 7a: 1000, 11a: 86000, '15': 70250, '16': 10305, '24': 10305, '33': 11000, '34': 695}
+working:
+- 1,200.00 / 10 x 100 = 12,000; gain 1,000, long-term
+- '70,250 - 1,000 = 69,250: 5,578.50 + 22% x (69,275 - 48,475) = 10,154.50, rounded up 10,155; 150; 10,305'
+rules_used: [R70]
+must_not_be:
+- 'line 7a = -3000 (the split left out: a loss that nobody had)'

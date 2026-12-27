@@ -150,7 +150,7 @@ rules:
     and never the pay twice. A share bought with own money has its price as cost.
   check: ['Is there a plan behind the shares? Then the amount of the pay has to be known before the gain is worked out']
   must_not: ['take box 1e over unseen', 'take the pay out of the wages instead of raising the cost']
-  cases: [cs01, cs02, cs03, cs04, cs05, cs06, cs07, cs08, cs09, cs11, cs12]
+  cases: [cs01, cs02, cs03, cs04, cs05, cs06, cs07, cs08, cs09, cs11, cs12, cs13, cs20, cs21, cs22, cs30, cs31, cs33, cs34]
   source:
   - {text: irc_1012, place: (a), quote: 'The basis of property shall be the cost of such property'}
   - {text: reg_83_4, place: (b)(1), quote: 'such person’s basis for the property shall reflect any amount paid for such property and any amount includible in the gross income of the person who performed the services'}
@@ -174,8 +174,8 @@ rules:
     Restricted stock (real shares from the first day that can still be lost): pay = value on the day of vesting less the price paid; right cost = price paid + pay.
     With a section 83(b) choice filed within 30 days after the transfer: pay = value on the day of the transfer less the price paid, in the year of the transfer; right cost = price paid + that pay; later vesting changes nothing.
   ask: ['Was a "section 83(b) election" (Form 15620 or a letter) sent to the IRS within 30 days after the shares were given? Only when the plan says restricted stock (award), not RSU']
-  must_not: ['offer the choice for RSU or options', 'a second pay at vesting when the choice was made']
-  cases: []
+  must_not: ['offer the choice for RSU or options', 'a second pay at vesting when the choice was made', 'take the price paid as 0 because box 1e is empty or 0, or already has the pay in it: ask what was paid (R13)']
+  cases: [cs13, cs14]
   source:
   - {text: irc_83, place: (a), quote: 'the fair market value of such property (determined without regard to any restriction other than a restriction which by its terms will never lapse) at the first time the rights of the person having the beneficial interest in such property are transferable or are not subject to a substantial risk of forfeiture, whichever occurs earlier'}
   - {text: p525_2025, page: 13, quote: 'When the property becomes substantially vested, you must include its FMV, minus any amount you paid for it, in your income for that year.'}
@@ -190,7 +190,7 @@ rules:
     Right cost = price paid + that pay = value on the day of the purchase.
   check: ['Form 3922: box 4 - box 5, times the number of shares sold', 'grant date box 1, day on which the shares came box 2. Box 7 is another day: the one on which the person first passed the shares on, to a broker or to a buyer; both periods and short or long are never counted from it']
   must_not: ['limit the pay to the gain (that is the rule for incentive options, R08)', 'pay in the year of the purchase']
-  cases: [cs03, cs08]
+  cases: [cs03, cs08, cs19, cs32]
   source:
   - {text: p525_2025, page: 13, quote: 'If you don’t satisfy the holding period requirement, your ordinary income is the amount by which the stock’s FMV when you exercised the option exceeded the option price. This ordinary income isn’t limited to your gain from the sale of the stock. Increase your basis in the stock by the amount of this ordinary income.'}
   - {text: irc_421, place: (b), quote: 'shall be treated as an increase in income or a deduction from income in the taxable year of such individual or of such employer corporation in which such disposition occurred'}
@@ -205,7 +205,7 @@ rules:
     (b) price of the sale less the price paid. Right cost = price paid + that pay. The rest of the gain is long-term.
   check: ['the selling price before fees decides (b)', 'per share, then times the number of shares sold', 'box 8 is empty, but the price cannot have been fixed at the grant: box 5 is below 85% of box 3, or not below box 3, or a round share (85, 90 or 95%) of box 4 and not of box 3. Then box 8 is missing; the price as if bought at the grant is the same share (box 5 / box 4) of box 3. Show it and ask the employer for a corrected Form 3922']
   must_not: ['value at the purchase - price paid (R04)', 'value at the grant - price really paid when the price moved (cs04: 9.40 instead of 6.00)', 'read an empty box 8 as a fixed price without the check above (the pay can come out too low)']
-  cases: [cs04, cs08]
+  cases: [cs04, cs08, cs15, cs16, cs17]
   source:
   - {text: irc_423, place: (c), quote: 'an amount equal to the lesser of— (1) the excess of the fair market value of the share at the time of such disposition or death over the amount paid for the share under the option, or (2) the excess of the fair market value of the share at the time the option was granted over the option price'}
   - {text: irc_423, place: (c), quote: 'If the option price is not fixed or determinable at the time the option is granted, then for purposes of this subsection, the option price shall be determined as if the option were exercised at such time.'}
@@ -221,7 +221,7 @@ rules:
   rule: >-
     ESPP share sold for less than was paid: after both holding periods there is no pay, the cost stays the price paid, the loss is a long-term capital loss. Sold too early there is still pay (R04): right cost = value on the day of the purchase, so the capital loss is larger than the loss in money.
   must_not: ['pay 0 for a sale that is too early because "I lost money"']
-  cases: []
+  cases: [cs15, cs16, cs18]
   source:
   - {text: p525_2025, page: 13, quote: 'If you have a loss from the sale, it’s a capital loss, and you don’t have any ordinary income.'}
   - {text: p525_2025, page: 13, quote: 'This ordinary income isn’t limited to your gain from the sale of the stock.'}
@@ -265,7 +265,7 @@ rules:
     (minimum tax on Form 6251 line 2i, a second cost for the minimum tax, Form 8801). Say so before any figure is shown.
   ask: ['Only when a Form 3921 is there or the plan says ISO: do you still have shares of this exercise on December 31?']
   must_not: ['silently leave the minimum tax out']
-  cases: []
+  cases: [cs37]
   source:
   - {text: irc_56, place: (b)(3), quote: 'Section 421 shall not apply to the transfer of stock acquired pursuant to the exercise of an incentive stock option'}
   - {text: p525_2025, page: 12, quote: 'Enter this adjustment on Form 6251, line 2i.'}
@@ -275,7 +275,7 @@ rules:
     Count from the day after the shares came to the person (vesting, purchase, exercise) up to and including the day of the sale. Not more than 1 year is short-term, more than 1 year is long-term. The time since the grant never counts for RSU and options.
     The two years after the grant matter only for the kind of income of ESPP and incentive options (R04, R05, R08).
   must_not: ['count from the grant', 'long-term on the day one year later (February 20 to February 20 is not more than 1 year)']
-  cases: [cs01, cs02, cs03, cs04, cs05, cs06, cs07, cs08, cs11, cs12]
+  cases: [cs01, cs02, cs03, cs04, cs05, cs06, cs07, cs08, cs11, cs12, cs21]
   source:
   - {text: reg_83_4, place: (a), quote: 'the holding period of transferred property to which section 83(a) applies shall begin just after such property is substantially vested'}
   - {text: i8949_2025, page: 2, quote: 'To figure the holding period, begin counting on the day after you received the property and include the day you disposed of it.'}
@@ -307,6 +307,7 @@ rules:
     So a low or empty box 1e is no mistake of the broker; the person has to correct it on Form 8949.
     But for older grants (before 2014) the broker may have added the pay, and for noncovered shares a printed cost is voluntary, whatever it is: there box 1e can already be the right cost.
     Therefore the right cost is never "box 1e + pay" unseen. It is worked out on its own (paid + pay) and then compared with box 1e.
+    What was paid can be read from box 1e only where the box is above 0 and below the right cost. Otherwise it is asked, except for RSU, which cost nothing.
   check: ['box 1e / number of shares = price paid: the pay is missing there; = value on the day of the vesting, purchase or exercise: the pay is already in it and nothing is added']
   must_not: ['tell the person to ask the broker for a corrected Form 1099-B because the pay is missing', 'add the pay to a box 1e that already contains it (the cost is too high, the tax too low)']
   cases: [cs01, cs02, cs03, cs04, cs05, cs06, cs08, cs09]
@@ -324,7 +325,7 @@ rules:
   rule: >-
     Only box 12 decides whether the cost was reported to the IRS. Shares from RSU were not bought for cash, so they are "noncovered" (box 5 checked) and the cost is usually not reported; shares bought through an ESPP or an option for cash are covered and the price paid is reported.
     Read the boxes, never infer them from the plan: brokers differ.
-  cases: [cs01, cs07, cs08, cs11, cs12]
+  cases: [cs01, cs07, cs08, cs11, cs12, cs30]
   source:
   - {text: reg_6045_1, place: (a)(15)(i)(A), quote: 'acquired for cash in an account on or after January 1, 2011'}
   - {text: i1099b_2025, page: 12, quote: 'If you check this box, you do not have to complete boxes 1b, 1e, 1f, 1g, and 2, and you do not have to check box 12.'}
@@ -412,7 +413,7 @@ rules:
   topic: wrong term
   rule: >-
     Is the term of the broker wrong (for example counted from the grant)? The sale goes to the right part with the letter of the same kind (A to D, B to E), code T, (g) = 0 for this reason. With a wrong cost as well: code BT and the amount for B. Term unknown: the dates decide, no code.
-  cases: []
+  cases: [cs21]
   source:
   - {text: i8949_2025, page: 10, quote: 'Report the transaction on the correct part of Form 8949, and enter -0- in column (g) on that part of the form if there are no adjustments needed for the transaction.'}
 - id: R24
@@ -484,7 +485,7 @@ rules:
   ask: ['For a lot with a loss after the correction, and for incentive option shares as in R08: did you get or buy shares of this company from (sale - 30 days) to (sale + 30 days) - vesting, ESPP purchase, option, dividends put into new shares, another broker, an IRA, your spouse?']
   check: ['lots, Forms 3922 and vestings that the papers show inside the 61 days are counted whatever the answer is, and shown to the person', 'the 30 days after the sale are not over yet: the result is provisional, ask again after them']
   must_not: ['ask for sales with a gain (except R08)', 'look only at the total of a section', 'start from the loss or gain that the broker printed (R33, D14)', 'rely on an empty box 1g']
-  cases: [cs06, cs07]
+  cases: [cs06, cs07, cs20, cs31, cs33, cs35, cs36]
   source:
   - {text: irc_1091, place: (a), quote: 'within a period beginning 30 days before the date of such sale or disposition and ending 30 days after such date'}
   - {text: i1040sd_2025, page: 5, quote: 'you can’t deduct a loss from a wash sale even if it isn’t reported on Form 1099-B or Form 1099-DA (or substitute statement)'}
@@ -494,20 +495,22 @@ rules:
   topic: wash sale, what counts as getting shares
   rule: >-
     Counted as getting shares: more RSU shares that vest (D06), a purchase through the ESPP, the exercise of an option, a stock option newly given to the person (the texts name the option itself, D06), reinvested dividends, purchases in another account, purchases by the spouse, purchases in an IRA.
-    For an IRA the loss is lost for good - refuse and explain. Shares are used only once. The sold shares are not counted as their own replacement (a reading, D07).
-  cases: [cs07]
+    For an IRA the loss is lost for good - refuse and explain. The sold shares are not counted as their own replacement (a reading, D07).
+    Every new share takes the loss of one sold share only. The losses go in the order of the sales, those of one day in the order in which the sold shares were acquired; new shares that have taken a loss are passed over for the next one. So an answer about new shares belongs to a day of sales, and where the 61 days of two sales overlap, the shares in both answers count once.
+  cases: [cs07, cs31, cs32, cs36]
   source:
   - {text: p550_2025, page: '86-87', quote: 'Under this plan, you are given 10 shares of the corporation’s stock as a bonus award. You ... include the fair market value of the stock in your gross income as additional pay. You later sell these shares at a loss. If you receive another bonus award of substantially identical stock within 30 days of the sale, you cannot deduct your loss on the sale.'}
   - {text: p550_2025, page: 86, quote: 'If you sell stock and your spouse or a corporation you control buys substantially identical stock, you also have a wash sale.'}
   - {text: i1040sd_2025, page: 5, quote: '3. Enter into a contract or option to acquire substantially identical stock or securities, or'}
   - {text: reg_1091_1, place: (f), quote: 'comprehends cases where the taxpayer has entered into a contract or option within the 61-day period to acquire by purchase or by such an exchange'}
   - {text: i1040sd_2025, page: 5, quote: '4. Acquire substantially identical stock or securities for your individual retirement arrangement (IRA) or Roth IRA.'}
-  - {text: reg_1091_1, place: (e), quote: 'shall be disregarded in determining the deductibility of any other loss'}
+  - {text: reg_1091_1, place: (e), quote: 'The acquisition of any share of stock or any security which results in the nondeductibility of a loss under the provisions of this section shall be disregarded in determining the deductibility of any other loss.'}
+  - {text: reg_1091_1, place: (b), quote: 'If the order of disposition of stock or securities disposed of at a loss on the same day cannot be determined, the stock or securities will be considered to have been disposed of in the order in which they were originally acquired (beginning with the earliest acquisition).'}
 - id: R32
   topic: wash sale, how much
   rule: >-
     Fewer new shares than sold shares: loss not allowed = loss x new shares / sold shares, matched in the order in which the shares came, the earliest first. As many or more: the whole loss. Several sales at a loss: the earliest sale first. A gain on the same day is not reduced.
-  cases: [cs07]
+  cases: [cs07, cs20, cs32]
   source:
   - {text: reg_1091_1, place: (c), quote: 'The stock or securities acquired will be matched in accordance with the order of their acquisition (beginning with the earliest acquisition) with an equal number of the shares of stock or securities sold or otherwise disposed of.'}
   - {text: reg_1091_1, place: (b), quote: 'the provisions of this section shall be applied to the losses in the order in which the stock or securities the disposition of which resulted in the respective losses were disposed of (beginning with the earliest disposition)'}
@@ -528,7 +531,8 @@ rules:
   rule: >-
     The loss not allowed is added to the cost of the new shares, and the days of the sold shares are added to their holding period. The program writes both down for the next sale (a line "keep for later").
     Were the new shares sold in the same year too, the amount goes into their cost on the same return: there the loss counts after all, unless that sale is a wash sale itself.
-  cases: [cs07]
+    That holds for the rest of the same lot as well: shares that came on the day of the sold ones and were sold later in the year (D07).
+  cases: [cs07, cs35]
   source:
   - {text: p550_2025, page: 86, quote: 'add the disallowed loss to the cost of the new stock or securities (except in (4) above)'}
   - {text: p550_2025, page: 86, quote: 'This adjustment postpones the loss deduction until the disposition of the new stock or securities.'}
@@ -589,10 +593,11 @@ rules:
   rule: >-
     ESPP (both kinds) and incentive options sold too early: the employer should put the pay in box 1, but often does not, above all after the person has left. Then the pay goes on Schedule 1 line 8k -> line 10 -> Form 1040 line 8, and the cost is raised by the same amount.
     First ask the employer for a corrected Form W-2. No social security tax on this pay. A nonresident uses the same line 8k, for the part from the United States (R53).
+    With a pay stub in place of the Form W-2 (an estimate for the running year) there is no box 5 to compare with: the figures say nothing then.
   ask: ['Is the ESPP (ISO) discount in box 1, and which amount? See box 14, the last pay statement of the year, or the supplement ("reported on Form W-2")']
   check: ['The numbers of the Form W-2 can contradict a "yes": this pay is in box 1 but never in box 5 (R42), salary put into a retirement plan is in box 5 but not in box 1. So on the Form W-2 of this employer box 1 + box 12 codes D, E, F, G and S - box 5 is at least all ESPP and incentive option pay of the year (in cs03 and cs08 equal to it). If it is smaller, that pay is not (or not all) in box 1', 'The comparison never proves a "yes", and it is no use when boxes 3 to 6 are empty (R55), when only a part of the year was free of social security tax, or with a deferred compensation plan (D26)']
   must_not: ['declare the whole difference as gain because it is not on the W-2', 'raise the cost without declaring the pay', 'accept a "yes" that the numbers contradict']
-  cases: [cs04]
+  cases: [cs04, cs15, cs16, cs17, cs19]
   source:
   - {text: p525_2025, page: 12, quote: 'Enter on Schedule 1 (Form 1040), line 8k, any income from the exercise of stock options not otherwise reported on Form 1040 or 1040-SR, line 1a.'}
   - {text: p525_2025, page: 12, quote: 'if the Form W-2 doesn’t include the ordinary income in box 1, you must report the ordinary income as wages on Schedule 1 (Form 1040), line 8k, for the year of the sale or other disposition of the stock'}
@@ -613,7 +618,7 @@ rules:
   ask: ['Only when no paper shows it (Q4)']
   check: ['this pay is also in box 5, which has no upper limit: a box 5 smaller than the pay from RSU and nonqualified options of the year means that it is missing (not for F-1 and J-1, R55)']
   must_not: ['raise the cost and say nothing about the missing pay', 'put it on line 8k and forget the social security tax']
-  cases: []
+  cases: [cs38]
   source:
   - {text: reg_83_4, place: (b)(1), quote: 'any amount includible in the gross income of the person who performed the services', note: 'the cost follows the pay that has to be declared; pay that was forgotten has to be declared and not only added to the cost'}
   - {text: i1040_2025, page: 25, quote: 'If you lose your Form W-2 or it is incorrect, ask your employer for a new one.'}
@@ -648,7 +653,7 @@ rules:
   rule: >-
     The adjusted gross income falls with the right cost. So also credits, the taxable part of social security, the net investment income tax (above 200,000 single, 250,000 joint, 125,000 separate) and the state return must be worked out again after the correction, never before.
     The net investment income tax counts only the corrected gain; the pay is not investment income.
-  cases: []
+  cases: [cs22]
   source:
   - {text: irc_1411, place: (c)(1)(A)(iii), quote: 'net gain (to the extent taken into account in computing taxable income) attributable to the disposition of property other than property held in a trade or business'}
   - {text: irc_1411, place: (b), quote: 'in the case of a taxpayer making a joint return under section 6013 or a surviving spouse (as defined in section 2(a)), $250,000'}
@@ -657,7 +662,7 @@ rules:
   rule: >-
     Nonresident alien all year who only works here as an employee: the gain on company shares is not connected with the U.S. work. It goes on Schedule NEC line 16 -> 17 -> 18 -> line 9, never on Form 1040-NR line 7a, Schedule D or Form 8949.
   must_not: ['0/15% rates', 'offset against wages', 'Form 8949 for a nonresident of this kind']
-  cases: [cs09]
+  cases: [cs09, cs23]
   source:
   - {text: p519_2025, page: 27, quote: 'If you are engaged in a U.S. trade or business only because you perform personal services in the United States during the tax year, income and gains from assets, and gains and losses from the sale or exchange of capital assets, are generally not effectively connected with your trade or business.'}
   - {text: reg_864_4, place: (c)(6)(i), quote: 'unless there is a direct economic relationship between his holding of the asset'}
@@ -673,7 +678,7 @@ rules:
     Fewer than 183 days: no U.S. tax on the gain and no entry on Schedule NEC; the pay in the W-2 is taxed all the same.
   check: ['days in the United States in the year (already known from the status questions)']
   must_not: ['say "F-1 days do not count, so the gain is free"']
-  cases: [cs09]
+  cases: [cs09, cs26]
   source:
   - {text: irc_871, place: (a)(2), quote: 'In the case of a nonresident alien individual present in the United States for a period or periods aggregating 183 days or more during the taxable year, there is hereby imposed for such year a tax of 30 percent of the amount by which his gains, derived from sources within the United States, from the sale or exchange at any time during such year of capital assets exceed his losses'}
   - {text: reg_871_7, place: (d)(3)(ii), quote: 'a calendar day during any portion of which the nonresident alien individual is physically present in the United States'}
@@ -689,7 +694,7 @@ rules:
     Only gains from U.S. sources count. For shares the tax home decides, not the company and not the broker. Whoever comes to study or work for longer than one year has the tax home here from the day of the arrival, so the gain is from U.S. sources.
     Only if the program or the work clearly ends in less than one year and the person does not mean to stay, the tax home stays abroad; then the gain is foreign and not taxed, even with 183 days or more in the year.
   check: ['first arrival more than one year before the sale: the tax home is here, nothing to ask', 'later arrival and 183 days or more in the year: look at the planned length of the whole stay (Form I-20, Form DS-2019, work contract). Less than one year: stop and say that the gain may be free; neither 30% nor 0 is entered unseen']
-  cases: [cs09]
+  cases: [cs09, cs23]
   source:
   - {text: irc_865, place: (g)(1)(A)(i)(II), quote: 'is a nonresident alien and has a tax home (as so defined) in the United States'}
   - {text: p519_2025, page: 20, quote: 'If you do not have a tax home in the United States, the gain or loss is generally considered to be from sources outside the United States.'}
@@ -701,7 +706,7 @@ rules:
     Schedule NEC line 16 has no columns for codes and adjustments. (d) = box 1d, (e) = the right cost at once, (f) or (g) the result. The difference to the Form 1099-B is explained on an attached statement (statement_texts, S2): every lot, printed cost, pay on the W-2, right cost.
     The form itself allows an attached statement in column (a). Many lots: one row "see attached statement" with the totals of gains and of losses (D08).
   must_not: ['invent a code column', 'cost 0 because the form has no place for a correction']
-  cases: [cs09, cs10]
+  cases: [cs09, cs10, cs23, cs24, cs25]
   source:
   - {text: f1040nrn_2025, page: 1, quote: 'Kind of property and description (if necessary, attach statement of descriptive details not shown below)'}
   - {text: f1040nrn_2025, page: 1, quote: 'Cost or other basis'}
@@ -709,7 +714,7 @@ rules:
   topic: nonresident, losses
   rule: >-
     Losses of the year count only against gains of the same year on Schedule NEC; a loss in the end is 0, nothing is taken from wages, nothing is carried to another year and no old loss is used. The wash sale rule applies here too: only the allowed part of a loss is entered.
-  cases: []
+  cases: [cs24, cs25]
   source:
   - {text: irc_871, place: (a)(2), quote: 'such losses shall be determined without the benefits of the capital loss carryover provided in section 1212'}
   - {text: irc_871, place: (a)(2), quote: 'gains and losses shall be taken into account only if, and to the extent that, they would be recognized and taken into account if such gains and losses were effectively connected'}
@@ -780,7 +785,7 @@ rules:
   topic: dual-status year
   rule: >-
     A year with a resident and a nonresident part (for example the year of the first arrival with a work visa, or a First-Year Choice) and shares sold or vested in it: refuse. The day of each sale and vesting decides which rules apply, and all days of the year count for the 183 days.
-  cases: []
+  cases: [cs39]
   source:
   - {text: reg_871_7, place: (d)(3)(i), quote: 'shall be made by taking into account the entire taxable year, and not just that part of the taxable year during which he has the status of a nonresident alien individual'}
 - id: R58
@@ -790,7 +795,7 @@ rules:
     Attach the corrected Form 1040 (complete), the new Schedule D and Form 8949 for all sales of the year, and the explanation. One Form 1040-X for each year.
   check: ['numbers of the return as sent, not of a draft', 'any letter of the IRS that changed the return']
   must_not: ['send a second Form 1040 alone', 'change the wages']
-  cases: [cs01]
+  cases: [cs01, cs33]
   source:
   - {text: i1040x, page: 1, quote: 'For paper-filed Forms 1040-X, you must attach, to your completed Form 1040-X, a completed and updated Form 1040, 1040-SR, or 1040-NR, with your changes.'}
   - {text: i1040x, page: 7, quote: 'Column A. Enter the amounts from your original return'}
@@ -862,7 +867,7 @@ rules:
   topic: correction in the other direction
   rule: >-
     If the check shows that pay was never declared (ESPP not on the W-2) or a wash sale was missed, the correction may raise the tax. It is shown just the same, with interest from the due date, and never netted in silence.
-  cases: []
+  cases: [cs17]
   source:
   - {text: i1040x, page: 3, quote: 'The IRS will charge you interest on taxes not paid by their due date'}
 - id: R66
@@ -876,7 +881,7 @@ rules:
   rule: >-
     The rules of 2025 hold for 2026: same lines on Schedule D (final) and the same boxes and note on Form 8949 (draft). New are the amounts (standard deduction 16,100 / 32,200 / 24,150; 0% limit 49,450 single and separate, 98,900 joint, 66,200 head of household; 15% limit 545,500 single, 306,850 separate, 613,700 joint, 579,600 head of household), the Tax Table, box 14a of the Form W-2 and lines 12f and 24a to 24c of Form 1040.
     The rule on box 1e (R13) stands word for word in the Instructions for Form 1099-B of 2026. The estimate says that the instructions for Form 8949 of 2026 are not out.
-  cases: [cs12]
+  cases: [cs12, cs34]
   source:
   - {text: f1040_2026, page: 2, quote: '16,100'}
   - {text: rp2025_32, page: 13, quote: '49,450'}
@@ -911,7 +916,7 @@ rules:
   ask: ['Only when the value per share comes from a paper of the day of the vesting, purchase or exercise, not from the list of the broker for the sold lot (Q9)']
   check: ['more shares sold from a lot than its paper shows: there was a split', 'price of the sale two thirds of the value on the paper or less: show both prices and ask about a split (own check, no text)', 'the cost of the whole lot is the same before and after the split']
   must_not: ['value per share before the split x number of shares after the split']
-  cases: []
+  cases: [cs27]
   source:
   - {text: i8949_2025, page: 7, quote: 'Also, adjust your basis for any stock splits.'}
   - {text: irs_faq_split, quote: 'Your overall basis doesn’t change as a result of a stock split, but your per share basis changes.'}
@@ -928,7 +933,7 @@ rules:
     The paper decides: Form 3922 belongs to a plan under section 423. Without Form 3922 and without a plan paper that names section 423: ask for it and stop until it is there.
   check: ['Form 3922 is there: R04 or R05', 'the discount is also in box 5 of the Form W-2 of the year of the purchase: a plan outside section 423', 'bought abroad as a nonresident without a Form W-2: no Form 3922 is sent, only the plan paper can decide']
   must_not: ['declare the discount a second time in the year of the sale', 'take a plan under section 423 for one outside it (the pay of the year of the sale would be missing)']
-  cases: []
+  cases: [cs28]
   source:
   - {text: am2020_004, page: 10, quote: 'The Ruling holds that the excess of the fair market value of the stock credited to an employee’s account, on the date of the crediting of such stock to the employee''s account, over the amount of the employee''s contributions to the account is "wages" for purposes of FICA, FUTA, and income tax withholding.', note: 'footnote 11 on Rev. Rul. 78-185, a plan "not qualifying under I.R.C. §§ 401 or 423"'}
   - {text: i3921, page: 2, quote: 'exercise of an option granted under an employee stock purchase plan and described in section 423(c) (where the exercise price is less than 100% of the value of the stock on the date of grant, or is not fixed or determinable on the date of grant), must, for that calendar year, file Form 3922 for each transfer made during that year'}
@@ -939,7 +944,7 @@ rules:
   rule: >-
     Income tax that the broker kept back from the sale (box 4 of Form 1099-B, "backup withholding") is tax already paid: Form 1040 or Form 1040-NR line 25b. Column (d) stays the full box 1d. A nonresident enters it as well when no tax is due on the gain (fewer than 183 days).
   must_not: ['leave box 4 out', 'take it out of the proceeds']
-  cases: []
+  cases: [cs26, cs29]
   source:
   - {text: f1099b_2025, page: 7, quote: 'Include this amount on your income tax return as tax withheld.'}
   - {text: i1040_2025, page: 39, quote: 'include the amount withheld in the total on line 25b. This should be shown in box 4 of Form 1099'}
@@ -1044,6 +1049,27 @@ questions:
     where: Form W-2 box 14, last pay statement of the year (column for the whole year)
     settles: R40, R41
     wrong_answer: 'A wrong "yes" raises the cost by money that nobody taxed: the tax is too low. Therefore an amount from a paper and not a bare "yes". For ESPP and incentive options the numbers can contradict it: box 1 + box 12 codes D, E, F, G, S - box 5 is smaller than the pay (R40). Nothing found: ESPP or incentive option on line 8k (R40), RSU or nonqualified option stop (R41). A wrong "no" taxes the pay twice; box 1 + those codes - box 5 equal to the pay to the cent speaks for a "yes".'
+  - id: Q10
+    when: 'restricted stock, an ordinary option or a plan outside section 423, and box 1e is empty, 0 or already the right cost (R13)'
+    en: 'How much did you pay for the shares of this sale?'
+    zh: '这笔卖出的股票，您当初付了多少钱？'
+    where: award letter, exercise confirmation (exercise price x number of shares)
+    settles: R03, R07, R71
+    wrong_answer: 'The cost stays the same. Too much makes the pay that has to be on a Form W-2 too small, and pay that is on none stays unseen. An amount above the right cost contradicts it.'
+  - id: Q11
+    when: 'two sales with a loss of shares of one company, 60 days apart at most, and both answers about new shares name some (R31)'
+    en: 'How many of the new shares are in both answers?'
+    zh: '两次回答里，有多少股新股票是重复的？'
+    where: list of vestings, statements of the broker
+    settles: R31, R32
+    wrong_answer: 'Too many make the loss that counts now too large: the tax is too low. A number above either answer contradicts them.'
+  - id: Q12
+    when: 'not all new shares are needed for the loss, and some of them were sold in the same year (R34)'
+    en: 'How many of the new shares came before those that were sold as well?'
+    zh: '有多少股新股票，比那批也已经卖出的更早得到？'
+    where: list of vestings, statements of the broker
+    settles: R32, R34
+    wrong_answer: 'It moves a part of the loss between this year and a later one.'
   - id: Q5
     when: a Form 3921 is there, or the plan says ISO, or an option was used and box 12 has no code V
     en: 'On December 31, did you still own shares that you got this year with this incentive option?'
@@ -1092,7 +1118,7 @@ doubts:
 - {id: D04, point: 'Line for ESPP or ISO pay that is not on the W-2: Pub. 525 p. 12 says Schedule 1 line 8k, the Form 1040 instructions p. 91 say line 8k for income "not otherwise reported on ... line 1h", without saying that stock belongs on 1h. Settled for ESPP: the passage of Pub. 525 stands under "Statutory Stock Options" and names both cases of a purchase plan, and an answer on irs.gov about plans under section 423 names line 8k (R40).', reading_used: line 8k; ask the employer for a corrected Form W-2 first}
 - {id: D05, point: 'No official text says which price of the vesting day an employer must take (close, average of high and low, close of the day before). Pub. 551 p. 10 ties the cost to the amount included in income.', reading_used: the value that the employer taxed}
 - {id: D06, point: 'Wash sale: the law speaks of shares acquired "by purchase or by an exchange". That vesting shares count rests on Pub. 550 pp. 86-87 (bonus award). Whether already the grant of an RSU is a "contract or option to acquire" is nowhere said. A stock option is an "option to acquire" by its name (26 CFR 1.1091-1(f); Schedule D instructions p. 5, no. 3), but options given by an employer are not mentioned; the same holds for the start of an ESPP offering.', reading_used: 'the day of vesting counts, the grant of an RSU does not; a stock option given within the 61 days counts with the number of its shares; the person is told that an RSU grant or the start of an ESPP offering within the 61 days is an open point'}
-- {id: D07, point: 'Part of a freshly vested lot is sold at a tiny loss (fees, lower price) and the rest is kept: by the words of section 1091 the kept shares were acquired within 30 days. Rev. Rul. 56-602 (1956-2 C.B. 527) deals with the sale of a part of a lot bought less than 30 days before; its text was not found on an official site and was not read. That the sold shares are not their own replacement is not said in the texts read either; the regulation only matches acquired shares with "an equal number" of sold ones.', reading_used: 'treat it as a wash sale as far as shares of the lot are kept (the loss moves into their cost); if the whole lot is sold and nothing else came, it is none. After a fall of the price the amount can be large: then show it and name the ruling'}
+- {id: D07, point: 'Part of a freshly vested lot is sold at a tiny loss (fees, lower price) and the rest is kept: by the words of section 1091 the kept shares were acquired within 30 days. Rev. Rul. 56-602 (1956-2 C.B. 527) deals with the sale of a part of a lot bought less than 30 days before; its text was not found on an official site and was not read. That the sold shares are not their own replacement is not said in the texts read either; the regulation only matches acquired shares with "an equal number" of sold ones.', reading_used: 'treat it as a wash sale as far as shares of the lot are kept (the loss moves into their cost); if the whole lot is sold and nothing else came, it is none. After a fall of the price the amount can be large: then show it. The ruling is not named, because its text was not read'}
 - {id: D08, point: 'Schedule NEC: no code column, no words on wrong costs, on many lots or on wash sales, and Form 8949 is not mentioned for it.', reading_used: 'right cost in (e), attached statement with every lot; many lots: totals of gains and of losses in one row each'}
 - {id: D09, point: 'May the printed pages of the broker serve as the statement for code M? Only if they contain "all the same information ... in a similar format", so also code and adjustment for each lot; most supplements have the adjusted cost but no code.', reading_used: the program prints its own list}
 - {id: D10, point: 'Form 1040-X for Form 1040-NR sent electronically: the instructions name only Schedule 2 for line 10; the tax of Schedule NEC is not mentioned. On paper no line of the corrected Form 1040-NR is named for the payment sent with the first return.', reading_used: 'line 10 for the tax of Schedule NEC (then line 11 is the total tax); on paper the payment is named in Part II and no refund line is filled beyond the form''s own result'}

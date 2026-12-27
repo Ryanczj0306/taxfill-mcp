@@ -1,0 +1,37 @@
+id: cs32_loss_of_purchase_plan_shares_and_a_vesting
+scope: employer_stock_resident
+story: 100 ESPP shares, bought for 42.50 on June 30 at a value of 60.00, are sold for 55.00 on August 15. Five days later 40 RSU shares vest.
+facts:
+  tax_year: 2025
+  filing_status: single
+  people:
+  - name: Alma
+    born: '1990-03-03'
+    status: U.S. citizen
+    ssn: valid
+    blind: false
+  documents:
+  - form: W-2
+    for: Alma
+    from: Exemplar Employer
+    boxes: {'1': '71750.00', '2': '8000.00', '3': '70000.00', '4': '4340.00', '5': '70000.00', '6': '1015.00', 14a: ESPP DISQ 1750}
+  - form: '3922'
+    for: Alma
+    from: Exemplar Robotics Inc.
+    boxes: {'1': 01/02/2025, '2': 06/30/2025, '3': '50', '4': '60', '5': '42.5', '6': '100', corporation_name: Exemplar Robotics Inc., '8': '42.5'}
+  - form: 1099-B
+    for: Alma
+    from: Sample Brokerage LLC
+    boxes: {1a: 100 sh Exemplar Robotics Inc., 1b: 06/30/2025, 1c: 08/15/2025, 1d: '5500.00', 1e: '4250.00', '12': true, 2_short_term: true}
+  about_the_sales:
+  - {replacement_shares: 40, replacement_in_ira: false}
+  answers: {}
+expected:
+  form: '1040'
+  some_lines: {1a: 71750, 7a: -300, '8': 0, 11a: 71450, '15': 55700, '16': 7174, '24': 7174, '33': 8000, '34': 826}
+  rows:
+  - {d: 5500, e: 4250, f: BW, g: -1550, h: -300}
+working:
+- Pay 100 x 17.50 = 1,750; cost 6,000; loss 500, of which 500 x 40/100 = 200 does not count
+- 5,578.50 + 22% x (55,725 - 48,475) = 7,173.50, rounded up 7,174
+rules_used: [R04, R31, R32]

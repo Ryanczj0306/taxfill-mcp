@@ -1,0 +1,35 @@
+id: cs18_purchase_plan_kept_long_enough_and_sold_at_a_loss
+scope: employer_stock_resident
+story: 'ESPP under section 423: 100 shares for 40.80, 85% of 48.00; kept long enough and sold for 35.00, less than was paid.'
+facts:
+  tax_year: 2025
+  filing_status: single
+  people:
+  - name: Alma
+    born: '1990-03-03'
+    status: U.S. citizen
+    ssn: valid
+    blind: false
+  documents:
+  - form: W-2
+    for: Alma
+    from: Exemplar Employer
+    boxes: {'1': '60000.00', '2': '6000.00', '3': '60000.00', '4': '3720.00', '5': '60000.00', '6': '870.00'}
+  - form: '3922'
+    for: Alma
+    from: Exemplar Robotics Inc.
+    boxes: {'1': 01/02/2023, '2': 06/30/2023, '3': '50', '4': '48', '5': '40.8', '6': '100', corporation_name: Exemplar Robotics Inc., '8': '42.5'}
+  - form: 1099-B
+    for: Alma
+    from: Sample Brokerage LLC
+    boxes: {1a: 100 sh Exemplar Robotics Inc., 1b: 06/30/2023, 1c: 08/15/2025, 1d: '3500.00', 1e: '4080.00', '12': true, 2_long_term: true}
+  about_the_sales:
+  - {replacement_shares: 0}
+  answers: {}
+expected:
+  form: '1040'
+  some_lines: {1a: 60000, 7a: -580, 11a: 59420, '15': 43670, '16': 5003, '24': 5003, '33': 6000, '34': 997}
+working:
+- No gain, so no pay; loss 3,500 - 4,080 = -580
+- 1,192.50 + 12% x (43,675 - 11,925) = 5,002.50, rounded up 5,003
+rules_used: [R06]

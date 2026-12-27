@@ -1,0 +1,37 @@
+id: cs17_purchase_plan_pay_left_off_a_return_that_was_sent
+scope: employer_stock_resident
+story: The sale of cs16 with wages of 90,000. The return went out with the cost of the broker and without the pay.
+facts:
+  tax_year: 2025
+  filing_status: single
+  people:
+  - name: Alma
+    born: '1990-03-03'
+    status: U.S. citizen
+    ssn: valid
+    blind: false
+  documents:
+  - form: W-2
+    for: Alma
+    from: Exemplar Employer
+    boxes: {'1': '90000.00', '2': '12000.00', '3': '90000.00', '4': '5580.00', '5': '90000.00', '6': '1305.00'}
+  - form: '3922'
+    for: Alma
+    from: Exemplar Robotics Inc.
+    boxes: {'1': 07/01/2022, '2': 06/30/2023, '3': '20', '4': '30', '5': '25.5', '6': '100', corporation_name: Exemplar Robotics Inc.}
+  - form: 1099-B
+    for: Alma
+    from: Sample Brokerage LLC
+    boxes: {1a: 100 sh Exemplar Robotics Inc., 1b: 06/30/2023, 1c: 08/15/2025, 1d: '3200.00', 1e: '2550.00', '12': true, 2_long_term: true}
+  about_the_sales:
+  - {taxed_as_pay: 0}
+  answers: {}
+expected:
+  form: '1040'
+  some_lines: {1a: 90000, 7a: 350, '8': 300, 11a: 90650, '15': 74900, '16': 11374, '24': 11374, '33': 12000, '34': 626}
+  as_sent: {7a: 650, '8': 0, 11a: 90650, '15': 74900, '16': 11353, '24': 11353}
+working:
+- 'Right: 74,900 - 350 = 74,550: 5,578.50 + 22% x (74,575 - 48,475) = 11,320.50, rounded up 11,321; 350 x 15% = 52.50; together 11,373.50, rounded up 11,374'
+- 'As sent: gain 650 and no pay: 74,900 - 650 = 74,250: 11,255 (cs13); 650 x 15% = 97.50; 11,352.50, rounded up 11,353'
+- 21 more to pay
+rules_used: [R05, R40, R65]

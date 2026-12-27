@@ -1,0 +1,33 @@
+id: cs33_return_sent_with_a_cost_of_0_and_a_wash_sale_that_was_missed
+scope: employer_stock_resident
+story: 100 RSU shares that vested at 70.00 are sold for 64.00; 50 others came within the 30 days. The return went out with the 0.00 of the broker.
+facts:
+  tax_year: 2025
+  filing_status: single
+  people:
+  - name: Alma
+    born: '1990-03-03'
+    status: U.S. citizen
+    ssn: valid
+    blind: false
+  documents:
+  - form: W-2
+    for: Alma
+    from: Exemplar Employer
+    boxes: {'1': '88000.00', '2': '12000.00', '3': '88000.00', '4': '5456.00', '5': '88000.00', '6': '1276.00', 14a: RSU 7000}
+  - form: 1099-B
+    for: Alma
+    from: Sample Brokerage LLC
+    boxes: {1a: 100 sh Exemplar Robotics Inc., 1b: 03/14/2025, 1c: 08/20/2025, 1d: '6400.00', 1e: '0.00', '5': true, 2_short_term: true}
+  about_the_sales:
+  - {share_source: rsu, adjusted_cost: 7000, taxed_as_pay: 7000, share_split: 1, replacement_shares: 50, replacement_in_ira: false}
+  answers: {}
+expected:
+  form: '1040'
+  some_lines: {1a: 88000, 7a: -300, 11a: 87700, '15': 71950, '16': 10749, '24': 10749, '33': 12000, '34': 1251}
+  as_sent: {7a: 6400, 11a: 94400, '15': 78650, '16': 12223, '24': 12223}
+working:
+- Loss 600, of which 300 does not count
+- '71,950: 5,578.50 + 22% x (71,975 - 48,475) = 10,748.50, rounded up 10,749'
+- 'As sent: gain 6,400: 78,650: 5,578.50 + 22% x (78,675 - 48,475) = 12,222.50, rounded up 12,223; 1,474 too much'
+rules_used: [R01, R30, R58]

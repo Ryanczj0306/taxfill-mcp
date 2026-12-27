@@ -1,0 +1,39 @@
+id: cs20_two_vestings_and_new_shares_for_a_part_of_the_loss
+scope: employer_stock_resident
+story: 50 shares that vested at 100.00 and 50 that vested at 140.00 are sold for 130.00 on one day; 20 more vest within the 30 days.
+facts:
+  tax_year: 2025
+  filing_status: single
+  people:
+  - name: Alma
+    born: '1990-03-03'
+    status: U.S. citizen
+    ssn: valid
+    blind: false
+  documents:
+  - form: W-2
+    for: Alma
+    from: Exemplar Employer
+    boxes: {'1': '100000.00', '2': '14000.00', '3': '100000.00', '4': '6200.00', '5': '100000.00', '6': '1450.00', 14a: RSU 9640}
+  - form: 1099-B
+    for: Alma
+    from: Sample Brokerage LLC
+    boxes: {1a: 50 sh Exemplar Robotics Inc., 1b: 02/15/2024, 1c: 08/20/2025, 1d: '6500.00', 1e: '0.00', '5': true, 2_long_term: true}
+  - form: 1099-B
+    for: Alma
+    from: Sample Brokerage LLC
+    boxes: {1a: 50 sh Exemplar Robotics Inc., 1b: 02/14/2025, 1c: 08/20/2025, 1d: '6500.00', 1e: '0.00', '5': true, 2_short_term: true}
+  about_the_sales:
+  - {share_source: rsu, adjusted_cost: 5000, taxed_as_pay: 5000, share_split: 1, replacement_shares: 0}
+  - {share_source: rsu, adjusted_cost: 7000, taxed_as_pay: 7000, share_split: 1, replacement_shares: 20, replacement_in_ira: false}
+  answers: {}
+expected:
+  form: '1040'
+  some_lines: {1a: 100000, 7a: 1200, 11a: 101200, '15': 85450, '16': 13635, '24': 13635, '33': 14000, '34': 365}
+  rows:
+  - {d: 6500, e: 5000, f: B, g: 0, h: 1500}
+  - {d: 6500, e: 7000, f: BW, g: 200, h: -300}
+working:
+- 'Long-term gain 1,500; short-term loss 500, of which 500 x 20/50 = 200 does not count: -300; together 1,200'
+- '85,450 - 1,200 = 84,250: 5,578.50 + 22% x (84,275 - 48,475) = 13,454.50, rounded up 13,455; 1,200 x 15% = 180; 13,635'
+rules_used: [R01, R30, R32]

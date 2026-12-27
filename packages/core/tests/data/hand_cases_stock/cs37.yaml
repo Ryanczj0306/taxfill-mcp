@@ -1,0 +1,32 @@
+id: cs37_incentive_option_with_shares_kept
+scope: employer_stock_resident
+story: '200 shares through an incentive option in 2025, 120 of them sold in the year: the other 80 can bring the alternative minimum tax.'
+facts:
+  tax_year: 2025
+  filing_status: single
+  people:
+  - name: Alma
+    born: '1990-03-03'
+    status: U.S. citizen
+    ssn: valid
+    blind: false
+  documents:
+  - form: W-2
+    for: Alma
+    from: Exemplar Employer
+    boxes: {'1': '60000.00', '2': '6000.00', '3': '60000.00', '4': '3720.00', '5': '60000.00', '6': '870.00'}
+  - form: '3921'
+    for: Alma
+    from: Exemplar Robotics Inc.
+    boxes: {'1': 03/01/2024, '2': 03/14/2025, '3': '10', '4': '30', '5': '200', transferor_name: Exemplar Robotics Inc.}
+  - form: 1099-B
+    for: Alma
+    from: Sample Brokerage LLC
+    boxes: {1a: 120 sh Exemplar Robotics Inc., 1b: 03/14/2025, 1c: 09/12/2025, 1d: '3600.00', 1e: '1200.00', '12': true, 2_short_term: true}
+  about_the_sales:
+  - {taxed_as_pay: 0}
+  answers: {}
+expected:
+  stop: incentive_shares_kept_not_covered
+working: []
+rules_used: [R09]

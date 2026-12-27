@@ -1,0 +1,42 @@
+id: cs24_student_with_a_gain_and_a_loss
+scope: employer_stock_nonresident
+story: 'F-1 student all year. RSU shares: a gain of 800 in July and a loss of 500 in October.'
+facts:
+  tax_year: 2025
+  filing_status: single
+  people:
+  - name: Alma
+    born: '1990-03-03'
+    status: F-1 student since 2023-08-20
+    ssn: valid
+    blind: false
+  documents:
+  - form: W-2
+    for: Alma
+    from: Exemplar Employer
+    boxes: {'1': '65000.00', '2': '9000.00', 14a: RSU 9000}
+  - form: 1099-B
+    for: Alma
+    from: Sample Brokerage LLC
+    boxes: {1a: 50 sh Exemplar Robotics Inc., 1b: 01/15/2025, 1c: 07/15/2025, 1d: '5800.00', 1e: '0.00', '5': true, 2_short_term: true}
+  - form: 1099-B
+    for: Alma
+    from: Sample Brokerage LLC
+    boxes: {1a: 40 sh Exemplar Robotics Inc., 1b: 04/15/2025, 1c: 10/15/2025, 1d: '3500.00', 1e: '0.00', '5': true, 2_short_term: true}
+  about_the_sales:
+  - {share_source: rsu, adjusted_cost: 5000, taxed_as_pay: 5000, share_split: 1, replacement_shares: 0, grant_work_abroad: false}
+  - {share_source: rsu, adjusted_cost: 4000, taxed_as_pay: 4000, share_split: 1, replacement_shares: 0, grant_work_abroad: false}
+  answers: {}
+expected:
+  form: 1040-NR
+  some_lines: {1a: 65000, '15': 65000, '16': 9220, 23a: 90, '24': 9310, '33': 9000, '37': 310}
+  variants:
+  - why: '20 of the 40 shares were replaced: 250 of the loss does not count, 30% x (800 - 250) = 165.'
+    about_the_sales:
+    - {}
+    - {replacement_shares: 20, replacement_in_ira: false}
+    some_lines: {'16': 9220, 23a: 165, '24': 9385, '37': 385}
+working:
+- 30% x (800 - 500) = 90
+- 5,578.50 + 22% x (65,025 - 48,475) = 9,219.50, rounded up 9,220
+rules_used: [R49, R50]

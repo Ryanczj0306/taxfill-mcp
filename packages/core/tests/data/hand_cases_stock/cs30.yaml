@@ -1,0 +1,45 @@
+id: cs30_couple_with_shares_of_two_companies
+scope: employer_stock_resident
+story: Joint return of two residents on H-1B. She sells 50 RSU shares with a long-term gain of 2,000, he sells 60 of another company with a short-term loss of 700.
+facts:
+  tax_year: 2025
+  filing_status: married filing jointly
+  people:
+  - name: Alma
+    born: '1990-03-03'
+    status: H-1B since 2022-01-10
+    ssn: valid
+    blind: false
+  - name: Bo
+    born: '1991-04-04'
+    status: H-1B since 2022-01-10
+    ssn: valid
+    blind: false
+  documents:
+  - form: W-2
+    for: Alma
+    from: Exemplar Employer
+    boxes: {'1': '120000.00', '2': '19000.00', '3': '120000.00', '4': '7440.00', '5': '120000.00', '6': '1740.00', 14a: RSU 5000}
+  - form: W-2
+    for: Bo
+    from: Exemplar Employer
+    boxes: {'1': '110000.00', '2': '17000.00', '3': '110000.00', '4': '6820.00', '5': '110000.00', '6': '1595.00', 14a: RSU 6000}
+  - form: 1099-B
+    for: Alma
+    from: Sample Brokerage LLC
+    boxes: {1a: 50 sh Exemplar Robotics Inc., 1b: 02/15/2024, 1c: 08/20/2025, 1d: '7000.00', 1e: '0.00', '5': true, 2_long_term: true}
+  - form: 1099-B
+    for: Bo
+    from: Sample Brokerage LLC
+    boxes: {1a: 60 sh Other Inc., 1b: 02/15/2025, 1c: 08/20/2025, 1d: '5300.00', 1e: '0.00', '5': true, 2_short_term: true}
+  about_the_sales:
+  - {share_source: rsu, adjusted_cost: 5000, taxed_as_pay: 5000, share_split: 1, replacement_shares: 0}
+  - {share_source: rsu, adjusted_cost: 6000, taxed_as_pay: 6000, share_split: 1, replacement_shares: 0}
+  answers: {}
+expected:
+  form: '1040'
+  some_lines: {1a: 230000, 7a: 1300, 11a: 231300, '15': 199800, '16': 33693, '24': 33693, '33': 36000, '34': 2307}
+working:
+- 2,000 - 700 = 1,300, all of it long-term
+- '199,800 - 1,300 = 198,500: 11,157 + 22% x (198,500 - 96,950) = 33,498; 1,300 x 15% = 195; 33,693'
+rules_used: [R01, R14]

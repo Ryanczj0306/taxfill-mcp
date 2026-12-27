@@ -1,0 +1,36 @@
+id: cs19_purchase_plan_sold_early_at_a_loss
+scope: employer_stock_resident
+story: 'ESPP under section 423: 100 shares for 40.80 on June 30, worth 48.00 that day; sold for 35.00 in September. The W-2 has the pay.'
+facts:
+  tax_year: 2025
+  filing_status: single
+  people:
+  - name: Alma
+    born: '1990-03-03'
+    status: U.S. citizen
+    ssn: valid
+    blind: false
+  documents:
+  - form: W-2
+    for: Alma
+    from: Exemplar Employer
+    boxes: {'1': '60720.00', '2': '6000.00', '3': '60000.00', '4': '3720.00', '5': '60000.00', '6': '870.00', 14a: ESPP DISQ 720}
+  - form: '3922'
+    for: Alma
+    from: Exemplar Robotics Inc.
+    boxes: {'1': 01/02/2025, '2': 06/30/2025, '3': '50', '4': '48', '5': '40.8', '6': '100', corporation_name: Exemplar Robotics Inc., '8': '42.5'}
+  - form: 1099-B
+    for: Alma
+    from: Sample Brokerage LLC
+    boxes: {1a: 100 sh Exemplar Robotics Inc., 1b: 06/30/2025, 1c: 09/30/2025, 1d: '3500.00', 1e: '4080.00', '12': true, 2_short_term: true}
+  about_the_sales:
+  - {replacement_shares: 0}
+  answers: {}
+expected:
+  form: '1040'
+  some_lines: {1a: 60720, 7a: -1300, '8': 0, 11a: 59420, '15': 43670, '16': 5003, '24': 5003, '33': 6000, '34': 997}
+  rows:
+  - {d: 3500, e: 4080, f: B, g: -720, h: -1300}
+working:
+- Pay 100 x (48.00 - 40.80) = 720, no matter what the sale brought; cost 4,080 + 720 = 4,800; loss 3,500 - 4,800 = -1,300
+rules_used: [R04, R40]

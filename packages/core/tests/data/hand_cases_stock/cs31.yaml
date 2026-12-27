@@ -1,0 +1,89 @@
+id: cs31_twelve_lots_two_of_them_sold_on_one_day
+scope: employer_stock_resident
+story: Twelve vestings of 10 RSU shares at 100.00, two sold in each month from May to October. Nine have a gain of 100, three a loss of 20, 30 and 40. The losses of 20 and 40 are of July 20, and 10 other shares came within the 30 days around that day.
+facts:
+  tax_year: 2025
+  filing_status: single
+  people:
+  - name: Alma
+    born: '1990-03-03'
+    status: U.S. citizen
+    ssn: valid
+    blind: false
+  documents:
+  - form: W-2
+    for: Alma
+    from: Exemplar Employer
+    boxes: {'1': '95000.00', '2': '13000.00', '3': '95000.00', '4': '5890.00', '5': '95000.00', '6': '1377.50', 14a: RSU 12000}
+  - form: 1099-B
+    for: Alma
+    from: Sample Brokerage LLC
+    boxes: {1a: 10 sh Exemplar Robotics Inc., 1b: 01/02/2025, 1c: 05/20/2025, 1d: '1100.00', 1e: '0.00', '5': true, 2_short_term: true}
+  - form: 1099-B
+    for: Alma
+    from: Sample Brokerage LLC
+    boxes: {1a: 10 sh Exemplar Robotics Inc., 1b: 01/03/2025, 1c: 06/20/2025, 1d: '1100.00', 1e: '0.00', '5': true, 2_short_term: true}
+  - form: 1099-B
+    for: Alma
+    from: Sample Brokerage LLC
+    boxes: {1a: 10 sh Exemplar Robotics Inc., 1b: 01/04/2025, 1c: 07/20/2025, 1d: '980.00', 1e: '0.00', '5': true, 2_short_term: true}
+  - form: 1099-B
+    for: Alma
+    from: Sample Brokerage LLC
+    boxes: {1a: 10 sh Exemplar Robotics Inc., 1b: 01/05/2025, 1c: 08/20/2025, 1d: '1100.00', 1e: '0.00', '5': true, 2_short_term: true}
+  - form: 1099-B
+    for: Alma
+    from: Sample Brokerage LLC
+    boxes: {1a: 10 sh Exemplar Robotics Inc., 1b: 01/06/2025, 1c: 09/20/2025, 1d: '1100.00', 1e: '0.00', '5': true, 2_short_term: true}
+  - form: 1099-B
+    for: Alma
+    from: Sample Brokerage LLC
+    boxes: {1a: 10 sh Exemplar Robotics Inc., 1b: 01/07/2025, 1c: 10/20/2025, 1d: '970.00', 1e: '0.00', '5': true, 2_short_term: true}
+  - form: 1099-B
+    for: Alma
+    from: Sample Brokerage LLC
+    boxes: {1a: 10 sh Exemplar Robotics Inc., 1b: 01/08/2025, 1c: 05/20/2025, 1d: '1100.00', 1e: '0.00', '5': true, 2_short_term: true}
+  - form: 1099-B
+    for: Alma
+    from: Sample Brokerage LLC
+    boxes: {1a: 10 sh Exemplar Robotics Inc., 1b: 01/09/2025, 1c: 06/20/2025, 1d: '1100.00', 1e: '0.00', '5': true, 2_short_term: true}
+  - form: 1099-B
+    for: Alma
+    from: Sample Brokerage LLC
+    boxes: {1a: 10 sh Exemplar Robotics Inc., 1b: 01/10/2025, 1c: 07/20/2025, 1d: '960.00', 1e: '0.00', '5': true, 2_short_term: true}
+  - form: 1099-B
+    for: Alma
+    from: Sample Brokerage LLC
+    boxes: {1a: 10 sh Exemplar Robotics Inc., 1b: 01/11/2025, 1c: 08/20/2025, 1d: '1100.00', 1e: '0.00', '5': true, 2_short_term: true}
+  - form: 1099-B
+    for: Alma
+    from: Sample Brokerage LLC
+    boxes: {1a: 10 sh Exemplar Robotics Inc., 1b: 01/12/2025, 1c: 09/20/2025, 1d: '1100.00', 1e: '0.00', '5': true, 2_short_term: true}
+  - form: 1099-B
+    for: Alma
+    from: Sample Brokerage LLC
+    boxes: {1a: 10 sh Exemplar Robotics Inc., 1b: 01/13/2025, 1c: 10/20/2025, 1d: '1100.00', 1e: '0.00', '5': true, 2_short_term: true}
+  about_the_sales:
+  - {share_source: rsu, adjusted_cost: 1000, taxed_as_pay: 1000, share_split: 1, replacement_shares: 0}
+  - {share_source: rsu, adjusted_cost: 1000, taxed_as_pay: 1000, share_split: 1, replacement_shares: 0}
+  - {share_source: rsu, adjusted_cost: 1000, taxed_as_pay: 1000, share_split: 1, replacement_shares: 10, replacement_in_ira: false}
+  - {share_source: rsu, adjusted_cost: 1000, taxed_as_pay: 1000, share_split: 1, replacement_shares: 0}
+  - {share_source: rsu, adjusted_cost: 1000, taxed_as_pay: 1000, share_split: 1, replacement_shares: 0}
+  - {share_source: rsu, adjusted_cost: 1000, taxed_as_pay: 1000, share_split: 1, replacement_shares: 0}
+  - {share_source: rsu, adjusted_cost: 1000, taxed_as_pay: 1000, share_split: 1, replacement_shares: 0}
+  - {share_source: rsu, adjusted_cost: 1000, taxed_as_pay: 1000, share_split: 1, replacement_shares: 0}
+  - {share_source: rsu, adjusted_cost: 1000, taxed_as_pay: 1000, share_split: 1, replacement_shares: 10, replacement_in_ira: false}
+  - {share_source: rsu, adjusted_cost: 1000, taxed_as_pay: 1000, share_split: 1, replacement_shares: 0}
+  - {share_source: rsu, adjusted_cost: 1000, taxed_as_pay: 1000, share_split: 1, replacement_shares: 0}
+  - {share_source: rsu, adjusted_cost: 1000, taxed_as_pay: 1000, share_split: 1, replacement_shares: 0}
+  answers: {}
+expected:
+  form: '1040'
+  some_lines: {1a: 95000, 7a: 830, 11a: 95830, '15': 80080, '16': 12531, '24': 12531, '33': 13000, '34': 469}
+working:
+- 'On one day the order is that in which the shares were acquired (26 CFR 1.1091-1(b)): the ten new ones take the loss of 20 of the lot of January 4, and none is left for the 40 of January 10'
+- 900 - 90 + 20 = 830
+- 5,578.50 + 22% x (80,075 - 48,475) = 12,530.50, rounded up 12,531
+rules_used: [R01, R30, R31]
+must_not_be:
+- line 7a = 870 (the ten new shares counted for both losses)

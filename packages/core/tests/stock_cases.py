@@ -1,9 +1,9 @@
-"""The hand-worked sales of shares from an employer, ``data/hand_cases_stock/`` (cs01 to cs12), put into a workspace as a person
-would: the Forms W-2, 1099-B, 3921 and 3922 as documents, and each question answered only once it is asked, from the page that has
+"""The hand-worked sales of shares from an employer, ``data/hand_cases_stock/``, put into a workspace as a person would: the Forms W-2, 1099-B, 3921 and 3922 as documents, and each question answered only once it is asked, from the page that has
 the answer (the broker's supplement, the list of vestings).
 
 They were worked from the official texts by someone who had not seen the calculator (ADR-0003). ``rules.yaml`` has the rules with
-their sources."""
+their sources. cs01 to cs12 have every line of the return and the papers in words; from cs13 on the papers stand box by box, with
+the answers about each sale in ``about_the_sales``, and only the lines that the shares move."""
 from __future__ import annotations
 
 import copy
@@ -31,6 +31,16 @@ _READ_HERE = re.compile(r"itemize.*|cash_gifts_to_charity|return_already_sent|ot
 
 
 def ids() -> list[str]:
+    """The cases with every line."""
+    return [i for i in _all() if "about_the_sales" not in load(i)["facts"]]
+
+
+def people() -> list[str]:
+    """Those with the lines that matter, or with the reason why there is no figure."""
+    return [i for i in _all() if "about_the_sales" in load(i)["facts"]]
+
+
+def _all() -> list[str]:
     return sorted(p.stem for p in DATA.glob("cs*.yaml"))
 
 
@@ -61,11 +71,14 @@ class _Stock(_Case):
             person["citizen_and_resident_of"] = "Brazil"  # without a treaty, as in cs09; the others name no country
         facts["filing_status"] = facts["filing_status"].replace("_", " ")
         super().__init__(case)
-        self.answers_of = self._given()
+        self.answers_of = [dict(a) for a in facts["about_the_sales"]] if "about_the_sales" in facts else self._given()
 
     def _document(self, d: dict[str, Any]) -> None:
         kind = d["form"]
-        if kind.startswith("supplement") and isinstance(d["rows"][0], list):  # cs08: forty lots
+        if "boxes" in d:
+            self.payers.append(d["from"])
+            self.documents.append((kind, self._owner(d["for"]), d["boxes"]))
+        elif kind.startswith("supplement") and isinstance(d["rows"][0], list):  # cs08: forty lots
             self.lots += [dict(zip(d["row_is"], row)) for row in d["rows"]]
         elif kind.startswith("supplement"):
             self.lots += d["rows"]

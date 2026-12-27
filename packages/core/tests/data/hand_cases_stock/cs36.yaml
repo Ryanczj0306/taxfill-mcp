@@ -1,0 +1,41 @@
+id: cs36_two_sales_and_the_same_new_shares
+scope: employer_stock_resident
+story: Two vestings of 100 RSU shares at 120.00 are sold for 110.00, one on June 3 and one on June 20. 100 shares that came on June 10 are within the 30 days of both.
+facts:
+  tax_year: 2025
+  filing_status: single
+  people:
+  - name: Alma
+    born: '1990-03-03'
+    status: U.S. citizen
+    ssn: valid
+    blind: false
+  documents:
+  - form: W-2
+    for: Alma
+    from: Exemplar Employer
+    boxes: {'1': '100000.00', '2': '14000.00', '3': '100000.00', '4': '6200.00', '5': '100000.00', '6': '1450.00', 14a: RSU 24000}
+  - form: 1099-B
+    for: Alma
+    from: Sample Brokerage LLC
+    boxes: {1a: 100 sh Exemplar Robotics Inc., 1b: 01/14/2025, 1c: 06/03/2025, 1d: '11000.00', 1e: '0.00', '5': true, 2_short_term: true}
+  - form: 1099-B
+    for: Alma
+    from: Sample Brokerage LLC
+    boxes: {1a: 100 sh Exemplar Robotics Inc., 1b: 02/14/2025, 1c: 06/20/2025, 1d: '11000.00', 1e: '0.00', '5': true, 2_short_term: true}
+  about_the_sales:
+  - {share_source: rsu, adjusted_cost: 12000, taxed_as_pay: 12000, share_split: 1, replacement_shares: 100, replacement_in_ira: false}
+  - {share_source: rsu, adjusted_cost: 12000, taxed_as_pay: 12000, share_split: 1, replacement_shares: 100, replacement_in_ira: false, replacement_counted: 100}
+  answers: {}
+expected:
+  form: '1040'
+  some_lines: {1a: 100000, 7a: -1000, 11a: 99000, '15': 83250, '16': 13235, '24': 13235, '33': 14000, '34': 765}
+  rows:
+  - {d: 11000, e: 12000, f: BW, g: 1000, h: 0}
+  - {d: 11000, e: 12000, f: B, g: 0, h: -1000}
+working:
+- 'The 100 new shares take the loss of the earlier sale. For the later one they are "disregarded" (26 CFR 1.1091-1(e)): its loss of 1,000 counts'
+- 5,578.50 + 22% x (83,275 - 48,475) = 13,234.50, rounded up 13,235
+rules_used: [R30, R31]
+must_not_be:
+- line 7a = 0 (the same shares counted twice)

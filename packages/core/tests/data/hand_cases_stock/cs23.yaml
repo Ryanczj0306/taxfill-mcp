@@ -1,0 +1,37 @@
+id: cs23_student_whose_stay_is_longer_than_a_year
+scope: employer_stock_nonresident
+story: F-1 student, first arrival on March 1, 2025, for more than a year; 306 days in 2025. 30 RSU shares, gain 500.
+facts:
+  tax_year: 2025
+  filing_status: single
+  people:
+  - name: Alma
+    born: '1990-03-03'
+    status: F-1 student since 2025-03-01
+    ssn: valid
+    blind: false
+    days_in_us:
+      '2025': 306
+  documents:
+  - form: W-2
+    for: Alma
+    from: Exemplar Employer
+    boxes: {'1': '40000.00', '2': '5000.00', 14a: RSU 3000}
+  - form: 1099-B
+    for: Alma
+    from: Sample Brokerage LLC
+    boxes: {1a: 30 sh Exemplar Robotics Inc., 1b: 06/16/2025, 1c: 10/15/2025, 1d: '3500.00', 1e: '0.00', '5': true, 2_short_term: true}
+  about_the_sales:
+  - {share_source: rsu, adjusted_cost: 3000, taxed_as_pay: 3000, share_split: 1, replacement_shares: 0, grant_work_abroad: false}
+  answers: {}
+expected:
+  form: 1040-NR
+  some_lines: {1a: 40000, '15': 40000, '16': 4565, 23a: 150, '24': 4715, '33': 5000, '34': 285}
+  variants:
+  - why: 'She meant to stay for a year or less: where the gain has its source is then another question.'
+    stay_over_a_year: false
+    stop: stay_under_a_year_not_covered
+working:
+- '183 days or more, main place of work in the US: 30% x 500 = 150'
+- 1,192.50 + 12% x (40,025 - 11,925) = 4,564.50, rounded up 4,565
+rules_used: [R46, R48, R49]

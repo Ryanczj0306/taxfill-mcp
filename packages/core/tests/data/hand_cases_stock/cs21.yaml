@@ -1,0 +1,33 @@
+id: cs21_the_broker_ticks_the_wrong_term
+scope: employer_stock_resident
+story: 40 RSU shares that vested on February 20 are sold on August 28 of the same year. The broker ticks long-term.
+facts:
+  tax_year: 2025
+  filing_status: single
+  people:
+  - name: Alma
+    born: '1990-03-03'
+    status: U.S. citizen
+    ssn: valid
+    blind: false
+  documents:
+  - form: W-2
+    for: Alma
+    from: Exemplar Employer
+    boxes: {'1': '75000.00', '2': '8000.00', '3': '75000.00', '4': '4650.00', '5': '75000.00', '6': '1087.50', 14a: RSU 3600}
+  - form: 1099-B
+    for: Alma
+    from: Sample Brokerage LLC
+    boxes: {1a: 40 sh Exemplar Robotics Inc., 1b: 02/20/2025, 1c: 08/28/2025, 1d: '4040.00', 1e: '0.00', '5': true, 2_long_term: true}
+  about_the_sales:
+  - {share_source: rsu, adjusted_cost: 3600, taxed_as_pay: 3600, share_split: 1, replacement_shares: 0}
+  answers: {}
+expected:
+  form: '1040'
+  some_lines: {1a: 75000, 7a: 440, 11a: 75440, '15': 59690, '16': 8043, '24': 8043, '33': 8000, '37': 43}
+  rows:
+  - {d: 4040, e: 3600, f: BT, g: 0, h: 440}
+working:
+- 'Held for about six months: short-term. The row goes to Part I with code T'
+- 5,578.50 + 22% x (59,675 - 48,475) = 8,042.50, rounded up 8,043
+rules_used: [R01, R10, R23]

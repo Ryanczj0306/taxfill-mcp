@@ -1,0 +1,31 @@
+id: cs22_investment_tax
+scope: employer_stock_resident
+story: 'Wages of 198,000 and a gain of 5,000 from RSU shares: 3,000 over the 200,000 of Form 8960.'
+facts:
+  tax_year: 2025
+  filing_status: single
+  people:
+  - name: Alma
+    born: '1990-03-03'
+    status: U.S. citizen
+    ssn: valid
+    blind: false
+  documents:
+  - form: W-2
+    for: Alma
+    from: Exemplar Employer
+    boxes: {'1': '198000.00', '2': '40000.00', '3': '176100.00', '4': '10918.20', '5': '198000.00', '6': '2871.00', 14a: RSU 12000}
+  - form: 1099-B
+    for: Alma
+    from: Sample Brokerage LLC
+    boxes: {1a: 100 sh Exemplar Robotics Inc., 1b: 03/14/2025, 1c: 08/28/2025, 1d: '17000.00', 1e: '0.00', '5': true, 2_short_term: true}
+  about_the_sales:
+  - {share_source: rsu, adjusted_cost: 12000, taxed_as_pay: 12000, share_split: 1, replacement_shares: 0}
+  answers: {}
+expected:
+  form: '1040'
+  some_lines: {1a: 198000, 7a: 5000, 11a: 203000, '15': 187250, '16': 37787, '24': 37901, '33': 40000, '34': 2099}
+working:
+- '187,250: 17,651 + 24% x (187,250 - 103,350) = 37,787'
+- 3.8% of the smaller of 5,000 and 3,000 = 114; with cost 0 it would be 3.8% of 15,000
+rules_used: [R01, R45]
