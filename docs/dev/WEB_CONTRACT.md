@@ -681,7 +681,8 @@ Rules
   | `replacement_shares` | lots: `[{day, shares}]`, `[]` for none | the sale has a loss, or an incentive option was sold below the value of its day. Always, whatever the papers show: kept shares that no paper has can have come first. Once for all sales of a company on one day; `first` and `last` are the 61 days, and `on_papers` `[{day, shares}]` is what the papers show of them, which is counted and not to be entered again |
   | `replacement_in_ira` | yes_no | after an answer with shares |
   | `wash_sale_in_cost` | money, 0 for none | the shares came within 30 days of another sale that has box 1g, and their cost comes from box 1e or `adjusted_cost`: the broker has added that loss to it already (26 CFR 1.6045-1(d)(6)(iii)(A)). More than box 1g is `facts_contradict`, and so is less where nothing else can have taken the loss; where it can be, the note `broker_loss_not_in_cost` asks for another look |
-  | `earlier_wash_sale` | money, 0 for none | box 1e is above the price on Form 3921 or 3922, is not the value of the day, and the shares came by January 30 of the year: it can hold a loss of the year before. More than what box 1e has above the price is `facts_contradict` |
+  | `earlier_wash_sale` | money, 0 for none | box 1e is above the price on Form 3921 or 3922, is not the value of the day (or a box 1g of this year is near), and the shares came by January 30 of the year: it can hold a loss of the year before. More than what box 1e has above the price is `facts_contradict` |
+  | `taken_last_year` | lots: `[{day, shares}]`, `[]` for none | the first free new shares for a loss came by January 30 of the year: a loss of the year before can have gone into them, and a share takes only one (26 CFR 1.1091-1(e)). Of each day the number that took one. Once for a company; `first` and `last` are the days that a sale of this year and one of the year before can both reach. More than came that day, a day on which none came, or none beside an `earlier_wash_sale` above 0 is `facts_contradict` |
   | `same_company` | yes_no | a loss or box 1g is near, and the names of the two companies only begin alike. `companies` has the name on this sale and those it is compared with. Names that are equal but for the legal form or the class of the shares are one company, and all others are two |
   | `split_in_the_year` | yes_no | new shares came, or were sold, on another day than the sale whose loss they take. Once for a company, at its first sale; `first` and `last` are the 61 days of all its sales |
   | `split_day` | date | after a yes. `first` and `last` as above. A day between the two days that are matched is refused, any other changes nothing |
@@ -714,8 +715,11 @@ Rules
   Notes: `share_cost {document_id, printed, cost, paid, pay, added, on_return, each}` for every such sale (`added`: what an earlier wash sale put into
   it; `on_return`: the part of `pay` that goes on line 8k; `each`: the cost of one share),
   `share_paid_is_whole_cost {document_id, paid}`, `share_pay_over_label {documents, amount, printed}` (more pay by the answers than box 14 or
-  code V shows), `loss_of_last_december {document_id, year}` (the loss
-  went into shares of January, which a loss of last December may have taken), `new_shares_in_a_total {document_id, documents}` (entered
+  code V shows), `last_year_loss_not_added {document_id}` (by the answer
+  `taken_last_year` these sold shares took a loss of the year before, and `earlier_wash_sale` has none), `earlier_loss_can_hold_pay
+  {document_id, amount, room}` (box 1e is only `room` above the value of the day), `earlier_loss_can_hold_this_year
+  {document_id, other, amount, printed}` (a box 1g of this year can be in the answer), `term_by_the_days {document_id}` (box 2 says long-term
+  and the days do not; a loss of the year before could explain it), `new_shares_in_a_total {document_id, documents}` (entered
   new shares count as kept, and a total of the same company may hold their sale), `order_of_sales_can_matter {documents, date}` (several losses of one day and too few new shares for all),
   `list_of_lots_needed {document_id}`, `share_price_fell_or_split {document_id, value, price}`,
   `share_cost_far_from_price {document_id, adjusted, amount}` (the cost is 1.5 times the price or more, or a tenth of it or less),
