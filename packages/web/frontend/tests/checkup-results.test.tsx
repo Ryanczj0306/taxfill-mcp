@@ -546,7 +546,7 @@ test("every code the engine can send becomes a sentence in both languages", () =
       "printed", "room", "value", "worked"].map((name) => [name, "1.00"])),
     income_code: "18", w2_code: "Q", year: 2025, op: "copy", places: "", limit: "40000.00",
     check: "1a", kind: "dividends", usual: 30, days: 86, needed: 90, window: 120, pay_days: 2,
-    first: "2025-02-01", last: "2025-04-02", other: "d_2", shares: "10",
+    first: "2025-02-01", last: "2025-04-02", other: "d_2", shares: "10", sold: "6",
   };
   const documents: CheckupView["documents"] = [
     { id: "d_1", kind: "1099-B", payer: "Example Broker", owner: "taxpayer" },

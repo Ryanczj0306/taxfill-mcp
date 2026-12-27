@@ -135,7 +135,7 @@ function Draft({ words, draft, again, busy }: DraftProps & { again: () => Promis
             </Section>
           ))}
           <Section id="amendment-explanation" title={t("amendment.explanation")}>
-            <p className="text-muted">{t("amendment.explanation_help")}</p>
+            <p className="text-muted">{t(draft.explained ? "amendment.explanation_help.explained" : "amendment.explanation_help")}</p>
             <div lang="en">
               <BulletList items={result.explanation} />
             </div>

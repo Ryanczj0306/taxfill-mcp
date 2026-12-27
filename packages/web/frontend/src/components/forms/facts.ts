@@ -24,7 +24,7 @@ const COLUMNS = /^(1|2|3|4a|4b|5|6|7|8|1[0-5]|25|27)$/;
 /** The parts of an answer that are a visa or a status. */
 const STATUS = new Set(["status", "visa", "before", "after", "visa_on_last_day"]);
 /** Numbers of shares, which are saved like amounts. */
-const NUMBERS = new Set(["share_count", "share_split", "replacement_shares"]);
+const NUMBERS = new Set(["share_count", "share_split"]);
 
 /** The words for the places of one packet, and what stands behind each. */
 export function makeFacts(words: Words, view: FormsView, documents: TaxDocument[]) {
@@ -79,7 +79,8 @@ export function makeFacts(words: Words, view: FormsView, documents: TaxDocument[
     if (Array.isArray(held))
       return held.length === 0 ? t("no") : words.several(held.map((row: unknown) => {
         if (typeof row !== "object" || row === null) return inWords(asked, row) ?? "";
-        const { start, end, status, article, months } = row as Record<string, string | null>;
+        const { start, end, status, article, months, day, shares } = row as Record<string, string | null>;
+        if (day && shares) return t("lots.lot", { day: words.day(day), shares });
         if (article && months != null) return t("answer.pair", { name: t("paper.months_for", { which: article }), value: months });
         if (start) return t("answer.pair", { name: words.visa(String(status)), value: words.span({ start, end: end ?? null }) });
         return words.join(Object.entries(row).flatMap(([part, value]) => {

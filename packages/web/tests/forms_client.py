@@ -131,7 +131,7 @@ def shares_from_an_employer(root: Path, client=None) -> Forms:
     for sale, plan, cost in ((lots, "rsu", "21000"), (loss, "restricted_stock", "2010")):
         story.answer("share_source", plan, person=sale)
         story.answer("adjusted_cost", cost, person=sale)
-    story.finish(loss_in_a_lot=False, section_83b_copy="no", share_price_paid="2005", replacement_shares="1", replacement_in_ira=False)
+    story.finish(loss_in_a_lot=False, section_83b_copy="no", share_price_paid="2005", replacement_shares=[{"day": "2025-05-20", "shares": "1"}], replacement_in_ira=False)
     return story
 
 

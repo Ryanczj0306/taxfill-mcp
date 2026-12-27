@@ -5,16 +5,17 @@ import { Sources } from "@/components/common";
 import { Choices, CountrySelect, DateInput, Field, Input, MoneyInput, More, Problem } from "@/components/fields";
 import { ConflictNote, questionAnchor, UnknownNote } from "@/components/interview/question-card";
 import { ItemList } from "@/components/return-questions/item-list";
+import { LotsEditor } from "@/components/return-questions/lots";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { keyOr, useI18n, type MessageKey, type Params } from "@/i18n";
-import type { ApiError, ReturnQuestion, ReturnQuestions } from "@/lib/api";
+import type { ApiError, ReturnQuestion, ReturnQuestions, ShareLot } from "@/lib/api";
 import { useCardFocus } from "@/lib/card-focus";
 import { today } from "@/lib/days";
 import { formatDate, formatMoney } from "@/lib/format";
 import { keyOf, type AnswerStore } from "@/lib/interview-store";
 import { countries, countryName } from "@/lib/places";
-import { amountProblem, canSkip, isElection, isReadable, type AmountsDraft, type ItemsDraft } from "@/lib/return-questions";
+import { amountProblem, canSkip, isElection, isReadable, type AmountsDraft, type ItemsDraft, type LotsDraft } from "@/lib/return-questions";
 import { noteText, type T } from "@/lib/text";
 
 type Store = AnswerStore<ReturnQuestion, ReturnQuestions>;
@@ -32,7 +33,7 @@ export function sayQuestion(t: T, words: Words, q: ReturnQuestion) {
     name: words.person(q.person),
     ...(q.year !== undefined && { from_year: q.year }),
     ...(q.documents[0] !== undefined && { document: words.paper(q.documents[0]) }),
-    other: q.documents[1] !== undefined ? words.paper(q.documents[1]) : t("questions.other_sale"),
+    ...(q.documents[1] !== undefined && { other: words.paper(q.documents[1]) }),
     ...(q.first !== undefined && { first: words.day(q.first) }),
     ...(q.last !== undefined && { last: words.day(q.last) }),
     ...(q.amount !== undefined && { limit: formatMoney(q.amount) }),
@@ -90,7 +91,7 @@ export function ReturnQuestionCard({
   const editing = store.isEditing(question);
   const election = isElection(question);
   const unfinished = !isReadable(question, draft);
-  const refusal = problem && (problem.code === "invalid_request" ? t("code.answer_not_readable") : noteText(t, problem, locale));
+  const refusal = problem && (problem.code === "invalid_request" ? (say("refused") ?? t("code.answer_not_readable")) : noteText(t, problem, locale));
   const [help, why] = [say("help"), say("why")];
   const country = question.treaty && (countries(locale).find((c) => c.code === question.treaty!.country)?.name ?? question.treaty.country);
   const wrong = refusal ?? (showProblems && unfinished && editing ? t("interview.unfinished") : undefined);
@@ -168,6 +169,7 @@ export function ReturnQuestionCard({
             labelledBy={`${id}-prompt`}
             inputId={`${id}-control`}
             about={about}
+            showProblems={showProblems}
           />
         )}
         <Problem id={`${id}-problem`}>{wrong}</Problem>
@@ -213,6 +215,10 @@ export function describe(t: T, locale: string, { control, state, value }: Return
       return String(value);
     case "date":
       return formatDate(String(value), locale);
+    case "lots":
+      return (value as ShareLot[]).length === 0
+        ? t("lots.none")
+        : (value as ShareLot[]).map(({ day, shares }) => t("lots.lot", { day: formatDate(day, locale), shares })).join(t("answer.separator"));
     case "country":
       return countryName(locale, value);
     case "items":
@@ -236,6 +242,7 @@ function ControlFor({
   labelledBy,
   inputId,
   about,
+  showProblems,
 }: {
   question: ReturnQuestion;
   draft: unknown;
@@ -248,6 +255,7 @@ function ControlFor({
   labelledBy: string;
   inputId: string;
   about: { "aria-describedby"?: string; "aria-invalid"?: true };
+  showProblems: boolean;
 }): ReactNode {
   const { t } = useI18n();
   switch (question.control) {
@@ -304,6 +312,17 @@ function ControlFor({
       );
     case "country":
       return <CountrySelect id={inputId} value={draft as string} onChange={(event) => onChange(event.target.value, true)} className="max-w-96" {...about} />;
+    case "lots": {
+      const lots = draft as LotsDraft;
+      return (
+        <>
+          <LotsEditor question={question} draft={lots} onChange={onChange} labelledBy={labelledBy} about={about} showProblems={showProblems} />
+          {lots.none === false && (
+            <SaveList editing={editing} ready={isReadable(question, lots)} onSave={() => onChange({ ...lots, done: true }, true)} />
+          )}
+        </>
+      );
+    }
     case "items": {
       const items = draft as ItemsDraft;
       return (

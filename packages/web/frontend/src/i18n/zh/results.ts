@@ -194,6 +194,7 @@ export const results: Record<keyof typeof en, string> = {
   "amendment.new_form": "新的 {form} 上的全部金额",
   "amendment.explanation": "“更改说明”（Explanation of Changes）的草稿",
   "amendment.explanation_help": "表格是英文的，所以这里也用英文。请先读懂，再用你自己的话写。",
+  "amendment.explanation_help.explained": "TaxFill 会把这段话写进 Form 1040-X 的 Part II。表格是英文的，所以这里也用英文。请先读懂，不符合的地方在报税表页面上改。",
   "amendment.status": "报税身份也变了，从“{filed}”换成“{expected}”。",
   "amendment.open.title": "还有 {count} 行没有确定",
   "amendment.open.title_one": "还有 1 行没有确定",
@@ -298,7 +299,7 @@ export const results: Record<keyof typeof en, string> = {
   "head.treaty_amount_not_claimed": "你的报税表按税收协定让 {amount} 免税。你符合条件吗？这里还没有回答。",
   "head.treaty_amount_not_covered": "你的报税表按税收协定让 {amount} 免税，而 TaxFill 不计算这种申请。",
   "head.treaty_exemption_not_on_return": "按你的回答，税收协定可以让 {amount} 免税，而你的报税表没有用。",
-  "head.share_cost_as_printed": "你的报税表对公司给的股票用了券商写的成本 {printed}。加上当作工资计税的部分，成本是 {cost}：{documents}。",
+  "head.share_cost_as_printed": "你的报税表对雇主给的股票用了券商写的成本 {printed}。加上当作工资计税的部分，成本是 {cost}：{documents}。",
   "head.share_pay_not_on_return": "你的报税表漏了 {amount} 的股票收入，它不在任何 W-2 上：{documents}。",
   "head.treaty_amount_differs": "按你的回答，税收协定可以免税的金额是 {expected}，报税表上是另一个数字。",
   "head.state_tax_on_exempt_wages":

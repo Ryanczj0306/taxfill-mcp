@@ -34,11 +34,12 @@ def test_the_cost_left_at_zero_is_found_and_explained(tmp_path):
     assert story.answer("taxed_as_pay", "12000", person=sale).status_code == 200
     page = story.get("return-questions")
     others = next(q for q in page["questions"] if q["id"] == "replacement_shares")
-    assert (others["control"], others["person"], others["state"]) == ("number", sale, "open")
+    assert (others["control"], others["person"], others["state"]) == ("lots", sale, "open")
     assert "first" in others and "last" in others
-    assert story.answer("replacement_shares", "-1", person=sale).status_code == 422
-    saved = story.answer("replacement_shares", "0", person=sale).json()
-    assert next(q for q in saved["questions"] if q["id"] == "replacement_shares")["value"] == "0"
+    for refused in ("0", [{"day": "2025-05-20", "shares": "0"}], [{"day": "05/20/2025", "shares": "4"}], [{"day": "2025-05-20"}]):
+        assert story.answer("replacement_shares", refused, person=sale).status_code == 422
+    saved = story.answer("replacement_shares", [], person=sale).json()
+    assert next(q for q in saved["questions"] if q["id"] == "replacement_shares")["value"] == []
     story.settle()
 
     view = story.get("checkup")
@@ -52,6 +53,7 @@ def test_the_cost_left_at_zero_is_found_and_explained(tmp_path):
     story.history(**HISTORY)
     draft = story.ok("POST", "checkup/amendment")
     assert draft["result"] is not None and draft["explained"] is True
+    assert draft["papers"] == ["W-2"]  # its pay is what the cost was missing
 
 
 def test_who_sold_no_such_shares_is_asked_nothing_more(tmp_path):
@@ -75,17 +77,40 @@ def test_a_question_about_a_sale_names_its_days_the_year_and_the_amount(tmp_path
     story, first = started(tmp_path)
     later = {**SALE, "1b": "02/14/2025", "1c": "06/20/2025"}
     second = story.document(later, kind="1099-B", payer="Example Broker")["id"]
-    said = dict(sold_employer_stock=True, share_source="rsu", adjusted_cost="12000", replacement_shares="50", replacement_in_ira=False)
-    page = story.settle(**said, taxed_as_pay=None, replacement_counted=None)
+    said = dict(sold_employer_stock=True, share_source="rsu", adjusted_cost="12000", replacement_shares=[{"day": "2025-06-10", "shares": "50"}],
+                replacement_in_ira=False)
+    page = story.settle(**said, taxed_as_pay=None)
     asked = {(q["person"], q["id"]): q for q in page["questions"]}
     around = asked[first, "replacement_shares"]
     assert (around["first"], around["last"], around["documents"]) == ("2025-05-04", "2025-07-03", [first])
-    counted = asked[second, "replacement_counted"]
-    assert (counted["first"], counted["documents"], counted["state"]) == ("2025-05-21", [second, first], "open")
-
-    page = story.settle(**said, taxed_as_pay=None, replacement_counted="50")
-    pay = next(q for q in page["questions"] if (q["person"], q["id"]) == (first, "taxed_as_pay"))
+    assert around["on_papers"] == []
+    assert (asked[second, "replacement_shares"]["first"], asked[second, "replacement_shares"]["documents"]) == ("2025-05-21", [second])
+    pay = asked[first, "taxed_as_pay"]
     assert (pay["year"], pay["amount"], pay["variant"]) == (2025, "12000.00", "with_amount")
+
+
+def test_new_shares_on_a_paper_stand_beside_the_question(tmp_path):
+    """The lot of May 20 was sold in September. Whoever is asked for other shares sees that it is counted."""
+    story, first = started(tmp_path)
+    story.document({**SALE, "1a": "40 sh Example Systems", "1b": "05/20/2025", "1c": "09/20/2025", "1d": "6000"}, kind="1099-B", payer="Example Broker")
+    page = story.settle(sold_employer_stock=True, share_source="rsu", adjusted_cost="12000", replacement_shares=None, taxed_as_pay="0")
+    around = next(q for q in page["questions"] if (q["person"], q["id"]) == (first, "replacement_shares"))
+    assert around["on_papers"] == [{"day": "2025-05-20", "shares": "40"}]
+
+
+def test_with_a_pay_stub_nobody_is_asked_about_a_form_w2_that_has_not_come(tmp_path):
+    story = Checkup(tmp_path, kind="new", year=2026)
+    story.say("us_status", "citizen")
+    story.household(extension=None)
+    story.document({"pay_date": "12/18/2026", "gross_ytd": "68000", "federal_withholding_ytd": "6800"}, kind="paystub")
+    sale = story.document({**SALE, "1b": "03/13/2026", "1c": "06/03/2026"}, kind="1099-B", payer="Example Broker")["id"]
+    page = story.settle(sold_employer_stock=True, share_source="rsu", adjusted_cost="12000", taxed_as_pay=None, replacement_shares=[],
+                        job_goes_on=True, pay_frequency="semimonthly", citizen_or_work_authorized=True)
+    pay = next(q for q in page["questions"] if (q["person"], q["id"]) == (sale, "taxed_as_pay"))
+    assert pay["variant"] == "paystub_with_amount" and pay["amount"] == "12000.00"
+    saved = story.answer("taxed_as_pay", "0", person=sale).json()
+    [left] = [p for p in saved["problems"] if p["code"] == "share_pay_not_on_w2"]
+    assert left["params"]["paystub"] is True and left["params"]["amount"] == "12000.00"
 
 
 def test_what_a_paper_can_settle_leads_back_to_its_answer(tmp_path):

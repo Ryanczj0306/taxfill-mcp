@@ -1,4 +1,4 @@
-import { api, type Interview, type ReturnQuestion, type ReturnQuestions } from "@/lib/api";
+import { api, type Interview, type ReturnQuestion, type ReturnQuestions, type ShareLot } from "@/lib/api";
 import { isDay } from "@/lib/days";
 import { isMarried } from "@/lib/interview";
 import { AnswerStore, interviewStore, keyOf } from "@/lib/interview-store";
@@ -9,6 +9,9 @@ import { paperSettled } from "@/lib/paper-questions";
  *  its button, or with the one that leads on. */
 export type ItemsDraft = { picked: string[]; none: boolean; done: boolean };
 export type AmountsDraft = { typed: Record<string, string>; done: boolean };
+/** `none`: null while neither side is picked. */
+export type LotsDraft = { none: boolean | null; rows: ShareLot[]; done: boolean };
+export const EMPTY_LOT: ShareLot = { day: "", shares: "" };
 
 const record = (value: unknown): Record<string, unknown> =>
   typeof value === "object" && value !== null && !Array.isArray(value) ? (value as Record<string, unknown>) : {};
@@ -25,6 +28,10 @@ export function toDraft({ control, value }: ReturnQuestion): unknown {
       return typeof value === "string" ? printMoney(value) : "";
     case "number":
       return typeof value === "string" ? value : "";
+    case "lots": {
+      const rows = Array.isArray(value) ? (value as ShareLot[]) : [];
+      return { none: Array.isArray(value) ? rows.length === 0 : null, rows, done: value !== null } satisfies LotsDraft;
+    }
     case "items": {
       const picked = Array.isArray(value) ? (value as string[]) : [];
       return { picked, none: Array.isArray(value) && picked.length === 0, done: value !== null } satisfies ItemsDraft;
@@ -44,9 +51,19 @@ const positive = (typed: string) => {
 };
 export const amountProblem = (typed: string) => positive(typed) === undefined;
 
+/** What is wrong with one day of shares. One day has one number: the calculator compares it with what was said for other sales. */
+export function lotProblem({ first, last }: Pick<ReturnQuestion, "first" | "last">, { day, shares }: ShareLot, before: ShareLot[]) {
+  if (!isDay(day)) return "day";
+  if ((first && day < first) || (last && day > last)) return "outside";
+  if (before.some((lot) => lot.day === day)) return "twice";
+  const number = readNumber(shares);
+  if (!number) return "shares";
+  return Number(number) === 0 ? "zero" : undefined;
+}
+
 /** The answer to send; null for one taken back; undefined while it is unfinished or cannot be read. */
-export function toValue({ control }: ReturnQuestion, draft: unknown): unknown {
-  switch (control) {
+export function toValue(question: ReturnQuestion, draft: unknown): unknown {
+  switch (question.control) {
     case "yes_no":
       return draft;
     case "choice":
@@ -61,6 +78,13 @@ export function toValue({ control }: ReturnQuestion, draft: unknown): unknown {
     case "number": {
       const number = readNumber(draft as string);
       return number === "" ? null : number;
+    }
+    case "lots": {
+      const { none, rows, done } = draft as LotsDraft;
+      if (!done) return undefined;
+      if (none !== false) return none ? [] : null;
+      if (rows.length === 0 || rows.some((row, at) => lotProblem(question, row, rows.slice(0, at)))) return undefined;
+      return rows.map(({ day, shares }) => ({ day, shares: readNumber(shares) }));
     }
     case "items": {
       const { picked, none, done } = draft as ItemsDraft;

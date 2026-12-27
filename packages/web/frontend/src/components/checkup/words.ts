@@ -298,11 +298,25 @@ export function makeWords(t: T, locale: string, { id, year, documents, interview
     const out: Params = {};
     for (const [param, value] of Object.entries(params)) if (value != null && !(param in ready)) out[param] = one(key, param, value, params);
     Object.assign(out, ready);
-    if (key === "problem.facts_contradict")
+    if (key === "problem.facts_contradict" && params.boxes && params.questions)
+      out.places = t("place.boxes_and_answers", { document_id: paper(params.document_id), boxes: join(list(params.boxes).map(box)), questions: String(out.questions ?? "") });
+    else if (key === "problem.facts_contradict")
       out.places = params.boxes
         ? t(boxed("place.boxes", params.boxes), { document_id: paper(params.document_id), boxes: join(list(params.boxes).map(box)) })
         : t("place.answers", { questions: String(out.questions ?? "") });
     return t(params.box === undefined ? key : boxed(key, params.box), out);
+  };
+  /** What the cost of shares from an employer is made of: only the parts that there are. */
+  const costOfShares = (params: Record<string, unknown>) => {
+    const [paid, pay, taxed, added] = ["paid", "pay", "on_return", "added"].map((name) => Number(params[name] ?? 0)) as [number, number, number, number];
+    const parts = ([["paid", paid], ["pay", pay - taxed], ["on_return", taxed], ["added", added]] as const)
+      .filter(([, amount]) => amount >= 0.005)
+      .map(([name, amount]) => t(`note.share_cost.${name}`, { amount: money(String(amount.toFixed(2))) }));
+    return sentences([
+      fill("note.share_cost", { document_id: params.document_id, cost: params.cost }, { parts: parts.join(t("note.share_cost.and")) }),
+      ...(params.each == null ? [] : [t("note.share_cost.each", { amount: money(String(params.each)) })]),
+      params.printed == null ? t("note.share_cost.no_cost") : t("note.share_cost.printed", { amount: money(String(params.printed)) }),
+    ]);
   };
   /** The sentence for a code of an area, or one that carries the code when this version has none. */
   const say = (area: string, note: Note, beside: Record<string, unknown> = {}): string => {
@@ -313,8 +327,10 @@ export function makeWords(t: T, locale: string, { id, year, documents, interview
       : note.code === "joint_return_can_be_changed_until" && note.params.extended === null ? "date"
       : note.code === "first_year_choice_waits" && note.params.day === null ? (note.params.by === null ? "open_late" : "open")
       : note.code === "first_year_choice_waits" && note.params.by === null ? "late"
-      : note.code === "share_cost" && note.params.printed === null ? "no_cost"
+      : note.code === "wash_sale_keep" && note.params.days === 0 ? "no_days"
+      : note.params.paystub ? "paystub"
       : note.code === "joint_return_not_open" && list(note.params.reasons).length === 0 ? "declined" : undefined;
+    if (area === "note" && note.code === "share_cost") return costOfShares(note.params);
     if (bare) return fill(keyOr(`${area}.${note.code}.${bare}`, general), note.params);
     // Some boxes of a form have their own sentence.
     const kind = documents.find((d) => d.id === note.params.document_id)?.kind;

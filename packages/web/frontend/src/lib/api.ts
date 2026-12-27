@@ -257,12 +257,14 @@ export type FiledRecord = {
 };
 
 // ── a checkup: what the calculator still asks ──────────────────────────────
+/** Shares that came on one day. */
+export type ShareLot = { day: string; shares: string };
 export type ReturnQuestion = {
   id: string;
   /** Sent back as it is: a person, `dependent_2`, a document's id, or two ids joined by "+". */
   person: string;
-  /** `number`: of shares, or for one share. The value is a decimal string with up to six places. */
-  control: "yes_no" | "money" | "number" | "choice" | "items" | "amounts" | "date" | "country";
+  /** `number`: of shares, or for one share. The value is a decimal string with up to six places. `lots`: `ShareLot[]`. */
+  control: "yes_no" | "money" | "number" | "lots" | "choice" | "items" | "amounts" | "date" | "country";
   options: string[];
   state: "open" | "answered" | "unknown";
   value: unknown;
@@ -279,9 +281,11 @@ export type ReturnQuestion = {
   variant?: string;
   /** The amount that the question compares with, or that it asks to look for. */
   amount?: string;
-  /** ISO days: the 61 days that a question about other shares is about. */
+  /** ISO days: the first and the last that a question about the time around a sale is about. */
   first?: string;
   last?: string;
+  /** Of these days, what the papers show and the calculator counts already. */
+  on_papers?: ShareLot[];
 };
 /** The returns with the choice and without it. `amounts` are those of all returns of the way together, null with `problems`. */
 export type JointWay = {

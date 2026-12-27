@@ -136,6 +136,8 @@ export const reading = {
   "aid.shares.gain": "Sales price: {before}; gain: {amount}",
   "aid.shares.loss": "Sales price: {before}; loss: {amount}",
   "aid.shares.wash": "Loss not allowed because of a wash sale: {amount}",
+  "aid.shares.held_one": "Because of a wash sale, the time that shares sold before were held counts too (section 1223(3)). These shares count as held since {from}.",
+  "aid.shares.held": "Because of a wash sale, the time that shares sold before were held counts too (section 1223(3)). {count} of these shares count as held since {from}.",
   "aid.shares.wash_no_loss":
     "Wash sale: Form 1099-B shows {before} in box 1g. With my cost there is no loss, so no loss is disallowed.",
   "aid.shares.wash_kept":

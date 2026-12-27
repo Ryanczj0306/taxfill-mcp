@@ -627,15 +627,65 @@ test("an answer refused at the last moment keeps the person on the page", async 
 });
 
 test("a number of shares takes parts of a share and no dollar sign of its own", async () => {
-  only({ id: "replacement_shares", control: "number", documents: [] });
+  only({ id: "share_count", control: "number", documents: [] });
   await open();
-  await userEvent.type(screen.getByRole("textbox", { name: /30 days before/ }), "1,250.5");
+  await userEvent.type(screen.getByRole("textbox", { name: /How many shares/ }), "1,250.5");
   await pause();
   expect(sent).toMatchObject([{ value: "1250.5" }]);
   const shares = question({ control: "number", state: "answered", value: "0.123456" });
   expect(toValue(shares, toDraft(shares))).toBe("0.123456");
   expect(toValue(shares, "")).toBeNull();
   for (const wrong of ["-3", "12,5", "ten", "0.1234567", "999888777"]) expect(toValue(shares, wrong), wrong).toBeUndefined();
+});
+
+const AROUND = { id: "replacement_shares", control: "lots" as const, documents: [], first: "2025-05-04", last: "2025-07-03" };
+
+test("other shares are entered day by day, beside what the papers show", async () => {
+  only({ ...AROUND, person: fake.documents[0]!.id, documents: [fake.documents[0]!.id], on_papers: [{ day: "2025-05-20", shares: "40" }] });
+  await open();
+  expect(screen.getByText(say("lots.on_papers"))).toBeVisible();
+  expect(screen.getByText(say("lots.lot", { day: "May 20, 2025", shares: "40" }))).toBeVisible();
+  await userEvent.click(screen.getByRole("radio", { name: say("lots.some") }));
+  await userEvent.type(screen.getByLabelText(say("lots.day")), "2025-06-10");
+  await userEvent.type(screen.getByRole("textbox", { name: say("lots.shares") }), "0");
+  expect(screen.getByText(say("lots.zero"))).toBeVisible();
+  expect(screen.getByRole("button", { name: say("questions.save_list") })).toBeDisabled();
+  await userEvent.type(screen.getByRole("textbox", { name: say("lots.shares") }), "20");
+  await userEvent.click(screen.getByRole("button", { name: say("questions.save_list") }));
+  await pause();
+  expect(sent).toMatchObject([{ value: [{ day: "2025-06-10", shares: "20" }] }]);
+  await clean();
+});
+
+test("that no other shares came is one click", async () => {
+  only(AROUND);
+  await open();
+  await userEvent.click(screen.getByRole("radio", { name: say("lots.none") }));
+  await pause();
+  expect(sent).toMatchObject([{ value: [] }]);
+});
+
+test("a day of other shares is one of the 61 days, once, with a number", () => {
+  const asked = question(AROUND);
+  const rows = (...lots: [string, string][]) => ({ none: false, rows: lots.map(([day, shares]) => ({ day, shares })), done: true });
+  expect(toValue(asked, rows(["2025-05-04", "10"], ["2025-07-03", "1,000.5"]))).toEqual([
+    { day: "2025-05-04", shares: "10" }, { day: "2025-07-03", shares: "1000.5" }]);
+  for (const wrong of [rows(["2025-05-03", "10"]), rows(["2025-07-04", "10"]), rows(["2025-06-01", "0"]), rows(["2025-06-01", ""]), rows(["", "5"]),
+    rows(["2025-06-01", "5"], ["2025-06-01", "6"]), rows()]) expect(toValue(asked, wrong)).toBeUndefined();
+  const stored = question({ ...AROUND, state: "answered", value: [{ day: "2025-06-10", shares: "20" }] });
+  expect(toValue(stored, toDraft(stored))).toEqual(stored.value);
+  expect(toDraft(question({ ...AROUND, state: "answered", value: [] }))).toMatchObject({ none: true });
+});
+
+test("0 where it is not possible is refused in words", async () => {
+  only({ id: "share_split", control: "number", documents: [] });
+  await open();
+  const answer = fake.checkup.handle.bind(fake.checkup);
+  fake.checkup.handle = (method, rest, body) =>
+    rest === "/return-answers" ? { status: 422, body: { error: { code: "invalid_request", params: { fields: ["body.value"] } } } } : answer(method, rest, body);
+  await userEvent.type(screen.getByRole("textbox"), "0");
+  await pause();
+  expect(await screen.findByText(say("q.share_split.refused"))).toBeVisible();
 });
 
 test("values are read back as they were sent", () => {

@@ -220,6 +220,7 @@ export const results = {
   "amendment.new_form": "All amounts on the new {form}",
   "amendment.explanation": "Draft text for “Explanation of Changes”",
   "amendment.explanation_help": "It is in English because the form is. Read it and put it into your own words.",
+  "amendment.explanation_help.explained": "TaxFill writes this in Part II of Form 1040-X. It is in English because the form is. Read it, and on the page with the forms change what does not fit.",
   "amendment.status": "The filing status changes too, from “{filed}” to “{expected}”.",
   "amendment.open.title": "{count} lines are not settled yet",
   "amendment.open.title_one": "One line is not settled yet",

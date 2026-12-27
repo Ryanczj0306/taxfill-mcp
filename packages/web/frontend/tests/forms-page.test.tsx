@@ -400,7 +400,7 @@ test("the parts of a cost stand beside the row of its own sale, and the page say
   // The number of shares is no money.
   const { unmount } = await show("forms_shares", "f8949.short_term.1.row01.g");
   const asked = screen.getByRole("link", { name: new RegExp(en("q.replacement_shares.name")) });
-  expect(asked.parentElement!.parentElement!.textContent!.endsWith(`${en("q.replacement_shares.name")}1`)).toBe(true);
+  expect(asked.parentElement!.parentElement!.textContent!.endsWith(`${en("q.replacement_shares.name")}${en("lots.lot", { day: "May 20, 2025", shares: "1" })}`)).toBe(true);
   unmount();
   await show("forms_shares");
   expect(screen.getByRole("main")).toHaveTextContent(en("by_hand.list_of_lots", { boxes: "B" }));
@@ -531,6 +531,9 @@ test("why the return of somebody with shares from an employer changes, in the wo
     .toBe(translate("zh", "aid.why.share_cost", { before: "$0", after: "$12,000", amount: "$12,000" }));
   expect(readingOf(f, "Pay of $900 from shares of an employer purchase or option plan is not on a Form W-2 and was left off the original return."))
     .toBe(translate("zh", "aid.why.share_pay", { amount: "$900" }));
+  const longer = "Because of a wash sale, the time that shares sold before were held counts too (section 1223(3)).";
+  expect(readingOf(f, `${longer} 20 of these shares count as held since February 28, 2024.`)).toBe(translate("zh", "aid.shares.held", { count: "20", from: f.day("2024-02-28") }));
+  expect(readingOf(f, `${longer} These shares count as held since February 28, 2024.`)).toBe(translate("zh", "aid.shares.held_one", { from: f.day("2024-02-28") }));
 });
 
 test("where the form takes the smaller of several amounts, the page does not say copied", async () => {

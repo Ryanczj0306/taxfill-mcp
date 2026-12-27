@@ -8,7 +8,7 @@ import { returnQuestions as returnQuestionsEn } from "../src/i18n/en/return-ques
 import { formKey, lineName } from "../src/i18n/lines";
 import { zh } from "../src/i18n/zh";
 import { makeWords } from "../src/components/checkup/words";
-import { translate } from "../src/i18n";
+import { translate, type MessageKey, type Params } from "../src/i18n";
 import fixture from "./checkup.fixture.json";
 
 // checkup.fixture.json is written from the engine by packages/web/tests/test_web_checkup_codes.py --write.
@@ -32,8 +32,8 @@ const EXTRA: Record<string, RegExp> = {
   deadline: /\.(passed|unsure|ahead)$|^interest_from\.disaster$/,
   // the sentence of one box of one form, and of a box without a number, as on a pay stub
   // the pay days of a pay stub, behind its note; a form that shows no cost; a day that is not known, and a couple who did not choose
-  note: /^pay_days(\.(passed|none))?$|^joint_return_not_(before\.open|open\.declined)$|^joint_return_can_be_changed_until\.date$|^share_cost\.no_cost$/,
-  problem: /^(document_box_missing|box_not_readable)\.[^.]+\.\w+$|\.(named|current|ytd)$|^first_year_choice_waits\.(open|late|open_late)$/,
+  note: /^pay_days(\.(passed|none))?$|^joint_return_not_(before\.open|open\.declined)$|^joint_return_can_be_changed_until\.date$|^share_cost\.(paid|pay|on_return|added|and|each|printed|no_cost)$|^share_pay_added\.paystub$|^wash_sale_keep\.no_days$/,
+  problem: /^(document_box_missing|box_not_readable)\.[^.]+\.\w+$|\.(named|current|ytd)$|^first_year_choice_waits\.(open|late|open_late)$|^share_pay_not_on_w2\.paystub$/,
   diff: /^(other|follows\.(unchecked|too)|age_or_blindness\.hint|child_credit_used|(state_tax_limit_reduced|itemized_over_state_tax_limit)\.half|seems)$/,
 };
 
@@ -41,7 +41,9 @@ test.each(Object.keys(codes))("every code of %s has a text that uses only what i
   for (const [code, params] of Object.entries(codes[area]!)) {
     const key = `${area}.${code}`;
     expect(texts, key).toHaveProperty([key]);
-    for (const name of placeholders(key)) expect([...params, ...(BESIDE[area] ?? [])], `${key} {${name}}`).toContain(name);
+    // What a cost is made of is put together from the parts that there are.
+    const made = key === "note.share_cost" ? ["parts"] : [];
+    for (const name of placeholders(key)) expect([...params, ...made, ...(BESIDE[area] ?? [])], `${key} {${name}}`).toContain(name);
   }
 });
 
@@ -153,7 +155,7 @@ test("a question about a pay stub says which one", () => {
 });
 
 const OF_A_SALE = ["share_source", "share_price_paid", "adjusted_cost", "share_value", "share_count", "share_split", "taxed_as_pay", "plan_under_423",
-  "section_83b_copy", "grant_work_abroad", "small_company_shares", "loss_in_a_lot", "replacement_shares", "replacement_in_ira"];
+  "section_83b_copy", "grant_work_abroad", "small_company_shares", "loss_in_a_lot", "replacement_shares", "replacement_in_ira", "split_after_sale"];
 
 test("a question about one sale says which one, in its first words", () => {
   for (const id of OF_A_SALE) {
@@ -170,13 +172,33 @@ test("the question about other shares names what people forget: RSUs, the same d
   expect(chinese["q.replacement_shares.prompt"]).toMatch(/前 30 天.*之后 30 天/);
 });
 
+test("what a cost is made of names only the parts that there are, and what a share cost", () => {
+  for (const [language, t] of [["en", (key: MessageKey, params?: Params) => translate("en", key, params)], ["zh", (key: MessageKey, params?: Params) => translate("zh", key, params)]] as const) {
+    const words = makeWords(t as never, language, { id: "r_1", year: 2025, documents: [] });
+    const cost = (params: object) => words.say("note", { code: "share_cost", params: { document_id: "d", printed: "0.00", each: "120.00", on_return: "0.00", added: "0.00", ...params } });
+    const plain = cost({ cost: "12000.00", paid: "0.00", pay: "12000.00" });
+    expect(plain).toContain(t("note.share_cost.pay", { amount: "$12,000" }));
+    expect(plain).toContain("$120");
+    expect(plain).not.toMatch(/\$0 (that|of)|你付的/);
+    // 150 of the pay stands on line 8k, and a loss of 200 came along.
+    const moved = cost({ cost: "1350.00", paid: "850.00", pay: "300.00", on_return: "150.00", added: "200.00", printed: null });
+    for (const [part, amount] of [["paid", "$850"], ["pay", "$150"], ["on_return", "$150"], ["added", "$200"]] as const)
+      expect(moved).toContain(t(`note.share_cost.${part}`, { amount }));
+    expect(moved).toContain(t("note.share_cost.no_cost"));
+    const both = words.say("problem", { code: "facts_contradict", params: { document_id: "d", person: "d", boxes: ["1g"], questions: ["replacement_shares"] } });
+    expect(both).toContain("1g");
+    expect(both).toContain(t("q.replacement_shares.name"));
+    expect(words.say("note", { code: "wash_sale_keep", params: { document_id: "d", amount: "10.00", shares: "5", days: 0 } })).not.toMatch(/\b0\b/);
+  }
+});
+
 test("a question names only what the page knows", () => {
   const special: Record<string, string[]> = {
     same_document: ["document", "other"],
     student_wages_on_w2: ["document"],
     ...Object.fromEntries(OF_A_SALE.map((id) => [id, ["document"]])),
     taxed_as_pay: ["document", "from_year", "limit"],
-    ...Object.fromEntries(["replacement_shares", "replacement_counted", "replacement_before"].map((id) => [id, ["document", "other", "first", "last"]])),
+    ...Object.fromEntries(["replacement_shares", "split_after_sale"].map((id) => [id, ["document", "first", "last"]])),
     loan_in_own_name: ["document"],
     student_arrival_in_time: ["from_year"],
     same_job: ["document", "other"],

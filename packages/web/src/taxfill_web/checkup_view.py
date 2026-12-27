@@ -11,6 +11,7 @@ from datetime import date
 from decimal import Decimal
 from typing import Any
 
+from taxfill_core import share_pages
 from taxfill_core.checkup import (
     AMENDMENT_CODES,
     TOTAL_NOTES,
@@ -615,6 +616,9 @@ def _goes_with(draft: AmendmentDraft, checked: Checkup, saved: SavedReturn | Non
     if whole and computed.form == "1040-NR":
         out += [{"form": form, "lines": []} for code, form in _BESIDE_1040NR.items() if code in notes]
     named = {id_ for d in checked.line_diffs for r in d.reasons for id_ in r.params.get("documents", ())}
+    if facts.facts is not None:  # the Form W-2 whose pay is in the cost of shares that changes
+        pay = share_pages.pay_papers(facts.facts, computed)
+        named |= {paper for sale in named & pay.keys() for paper in pay[sale]}
     kinds = {d.kind for d in facts.documents if draft.switch or d.id in named}
     return {"attach": out, "papers": [kind for kind in _PAPERS if kind in kinds]}
 
