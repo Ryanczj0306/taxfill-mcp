@@ -714,6 +714,9 @@ person checks, signs and files.
   A checkup says when such interest is missing on a return that was sent, and the draft of Form 1040-X adds it.
   The steps have the FBAR on its own, with its days, its address and the amounts to copy. TaxFill does not make Form 8938: when it is due, the page
   does not call the file ready, and the steps say where to get the form. Payers beyond the rows of Schedule B go on a page of their own.
+  Nothing is worked out in silence where interest can be missing: a deposit that shows no interest yet, one that ended and went on in another, accounts
+  that are not entered. The page shows the dollars beside each amount while it is typed. For seven currencies that the IRS does not list (the
+  dong and the Philippine peso among them), the average of the quarterly Treasury rates is used, and the page says so.
 - **The web app works out shares from an employer that were sold:** RSUs, restricted stock, ESPP, ordinary and incentive options, for
   residents and nonresidents. The cost on the broker's Form 1099-B leaves out what was taxed as pay, so the same money would be
   taxed twice.
