@@ -538,7 +538,7 @@ export const returnQuestions = {
   "q.dividend_adjustments.name": "Special cases of dividends",
   "q.dividend_adjustments.prompt": "Does any of your dividends need an adjustment?",
   "q.dividend_adjustments.help":
-    "For example: some of it belongs to someone else, you held shares for about 60 days or less around the dividend, or box 2b, 2c or 2d of Form 1099-DIV has an amount. If you simply held shares or funds for longer and those boxes are empty, the answer is no.",
+    "For example: some of it belongs to someone else, you held shares for about 60 days or less around the dividend, or box 2b, 2c or 2d of Form 1099-DIV has an amount. Also dividends on shares from an employer that had not vested yet, when the W-2 has them already. If you simply held shares or funds for longer and those boxes are empty, the answer is no.",
   "q.dividend_adjustments.why": "The tax on the dividends can then be different, and TaxFill cannot tell by how much.",
   "q.nondividend_over_basis.name": "Payments above what the shares cost",
   "q.nondividend_over_basis.prompt":
@@ -549,7 +549,7 @@ export const returnQuestions = {
   "q.sales_adjustments.name": "Special cases of sales",
   "q.sales_adjustments.prompt": "Is there anything special about the investments you sold?",
   "q.sales_adjustments.help":
-    "Answer yes if the cost on Form 1099-B is wrong for something you bought yourself, or is missing and you do not know what you paid. Also if you sold something you were given or inherited, or collectibles, or if you traded futures, options on an index or foreign currency contracts (boxes 8 to 11 of Form 1099-B). For ordinary shares and funds whose cost is as you paid it, the answer is no. It is also no for shares from an employer: their cost is asked for on its own.",
+    "Answer yes if the cost on Form 1099-B is wrong for something you bought yourself, or is missing and you do not know what you paid. Also if you sold something that is on no Form 1099-B, got more for it than box 1d shows, or sold something you were given or inherited, or collectibles, or if you traded futures, options on an index or foreign currency contracts (boxes 8 to 11 of Form 1099-B). For ordinary shares and funds whose cost is as you paid it, the answer is no. It is also no for shares from an employer: their cost is asked for on its own.",
   "q.sales_adjustments.why":
     "In these cases the gain on the form is often too high or is taxed by other rules, and it has to be worked out by hand.",
   "q.sold_employer_stock.name": "Shares from the employer",
@@ -588,13 +588,18 @@ export const returnQuestions = {
   "q.share_split.name": "Stock split",
   "q.share_split.prompt": "One share on the day you got the shares on {document}: how many was it when you sold?",
   "q.share_split.help":
-    "Without a stock split, enter 1. After a split of 4 for 1, enter 4. In the monthly statements the number of shares then jumps without a purchase.",
+    "Without a stock split, enter 1, not 0. After a split of 4 for 1, enter 4. In the monthly statements the number of shares then jumps without a purchase.",
   "q.share_split.why":
     "The papers of that day count the shares before the split. Left out, a split makes the cost several times too high and the tax too low.",
+  "q.share_price_paid.name": "What you paid for the shares",
+  "q.share_price_paid.prompt": "How much did you pay for the shares sold on {document}?",
+  "q.share_price_paid.help": "The total for the shares in this sale. For an option it is the exercise price times the number of shares. Leave out what was kept back for taxes. Enter 0 if you paid nothing.",
+  "q.share_price_paid.why": "What you paid was never taxed as pay. Only the rest of the value can be on a W-2.",
   "q.taxed_as_pay.name": "Pay in shares on a W-2",
   "q.taxed_as_pay.prompt": "How much of the value of the shares on {document} is in box 1 of a W-2?",
   "q.taxed_as_pay.help":
     "Look at box 14 of the W-2, or at the last pay statement of the year, for “RSU”, “ESPP”, “ISO” or “DISQ”. For RSUs and ordinary options it is the W-2 of the year you got the shares, for an ESPP or an ISO that of the year you sold them. Enter only what belongs to the shares sold here, and 0 if no W-2 has it.",
+  "q.taxed_as_pay.help.with_amount": "By your other entries, {limit} of their value counts as pay for {from_year}. Look for it on the W-2 for {from_year}, or on the last pay statement of that year: box 14 with “RSU”, “ESPP”, “ISO” or “DISQ”, or box 12 with code V. The amount there can cover more shares. Enter only what belongs to the shares sold here, and 0 if no W-2 has it.",
   "q.taxed_as_pay.why": "Only what is taxed as pay counts as a cost. If nobody taxed the amount you enter, your tax comes out too low.",
   "q.plan_under_423.name": "Kind of purchase plan",
   "q.plan_under_423.prompt": "Were the shares on {document} bought through a plan under section 423?",
@@ -627,14 +632,22 @@ export const returnQuestions = {
     "A loss does not count now if you got other shares of the same company around that day. In a total this cannot be seen.",
   "q.replacement_shares.name": "Other shares around the sale",
   "q.replacement_shares.prompt":
-    "How many other shares of this company did you get or buy, from 30 days before the sale on {document} until 30 days after it?",
+    "From {first} to {last}, how many other shares of this company did you get or buy? That is from 30 days before the sale on {document} to 30 days after it.",
   "q.replacement_shares.help":
-    "RSUs often vest every three months, so look at the calendar. Count vestings, purchases through a plan, options you used or were given, dividends paid in shares, other brokers, IRAs and your spouse. Shares that came together with the ones you sold count too, if you kept them. Enter 0 if there were none.",
+    "RSUs often vest every three months, so look at the calendar. Count vestings, purchases through a plan, options you used or were given, dividends paid in shares, other brokers, IRAs and your spouse. Shares that came together with the ones you sold count too, if you kept them. One answer covers every sale of this company on that day. For a new grant of RSUs, or the start of a purchase period, the rules do not say clearly whether it counts; TaxFill does not count it. Enter 0 if there were none.",
   "q.replacement_shares.why":
     "A loss does not count now for as many shares as came in that time (wash sale). It moves into the cost of the new shares.",
   "q.replacement_in_ira.name": "Shares bought in an IRA",
   "q.replacement_in_ira.prompt": "Were any of the shares that came around the sale on {document} bought in an IRA, yours or your spouse’s?",
   "q.replacement_in_ira.why": "The loss is then gone and moves into no other cost.",
+  "q.replacement_counted.name": "Shares in both answers",
+  "q.replacement_counted.prompt": "Of the other shares you counted for the sale on {document}, how many did you also count for the sale on {other}?",
+  "q.replacement_counted.help": "The two sales are less than 61 days apart, so shares that came on or after {first} can be in both answers. Enter 0 if there are none.",
+  "q.replacement_counted.why": "New shares can take the loss of only one sale.",
+  "q.replacement_before.name": "New shares that came first",
+  "q.replacement_before.prompt": "Of the other shares you counted for the sale on {document}, how many came earlier than the shares on {other}?",
+  "q.replacement_before.help": "Shares of the same day do not count as earlier. Enter 0 if none came earlier.",
+  "q.replacement_before.why": "The loss moves into the new shares in the order they came, and the shares on {other} were sold as well. So it matters which came first.",
   "q.incentive_shares_kept.name": "ISO shares you kept",
   "q.incentive_shares_kept.prompt":
     "On December 31, {year}, did you still own shares that you got in {year} with an incentive stock option (ISO)?",

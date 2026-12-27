@@ -596,6 +596,7 @@ export const returnCheck: Record<keyof typeof english, string> = {
   "questions.answered": "已回答",
   "questions.contradicts": "这个回答和另一个回答或某份文件对不上，请再看一下。",
   "questions.not_readable": "保存的回答读不出来，请重新回答。",
+  "questions.other_sale": "另一笔卖出",
   "questions.treaty": "你的国家的税收协定",
   "questions.place.questionnaire": "去这一题",
   "questions.place.documents": "去“税务文件”页面",

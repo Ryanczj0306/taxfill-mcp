@@ -142,6 +142,8 @@ export const reading = {
     "Wash sale: Form 1099-B shows {before} in box 1g. With my cost the loss is {after}. None of these shares were replaced within 30 days before or after the sale, so no loss is disallowed.",
   "aid.shares.wash_less":
     "Wash sale: Form 1099-B shows {before} in box 1g. With my cost the loss is {after}. The number of these shares that were replaced within 30 days before or after the sale is {count}, so {amount} of the loss is not allowed.",
+  "aid.shares.wash_kept_elsewhere": "Wash sale: Form 1099-B shows {before} in box 1g. With my cost the loss is {after}. None of these shares were replaced within 30 days before or after the sale, not counting shares that already took the loss of another sale (26 CFR 1.1091-1(e)), so no loss is disallowed.",
+  "aid.shares.wash_less_elsewhere": "Wash sale: Form 1099-B shows {before} in box 1g. With my cost the loss is {after}. The number of these shares that were replaced within 30 days before or after the sale is {count}, not counting shares that already took the loss of another sale (26 CFR 1.1091-1(e)), so {amount} of the loss is not allowed.",
   "aid.why.left_off": "{what} from {paper} were left off the original return.",
   "aid.why.left_off_one": "{what} from {paper} was left off the original return.",
   "aid.why.paper": "{what}: {before} on the original return. My {paper} shows {after}.",

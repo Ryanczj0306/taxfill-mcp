@@ -659,6 +659,29 @@ test("the questions about a grown son show with the limit that the server sends"
   await clean();
 });
 
+test("two sales of one broker have two names, as long as it takes to tell them apart", () => {
+  const sale = (id: string, what: string, came: string, gone: string, price: string) => ({
+    id, kind: "1099-B", payer: "Example Broker", owner: "taxpayer" as const, boxes: { "1a": what, "1b": came, "1c": gone, "1d": price } });
+  const en = (key: MessageKey, params?: Params) => translate("en", key, params);
+  const zh = (key: MessageKey, params?: Params) => translate("zh", key, params);
+  const a = sale("a", "100 sh Example Corp", "03/14/2025", "06/03/2025", "12000.00");
+  const named = (t: typeof en, locale: string, ...documents: ReturnType<typeof sale>[]) => {
+    const { paper } = makeWords(t as never, locale, { id: "r_1", year: 2025, documents });
+    return documents.map((d) => paper(d.id));
+  };
+  expect(named(en, "en", a)).toEqual(["1099-B from Example Broker"]);
+  expect(named(en, "en", a, sale("b", "50 sh Example Corp", "02/14/2025", "06/03/2025", "6000.00"))).toEqual([
+    "1099-B from Example Broker (100 sh Example Corp, sold Jun 3, 2025)", "1099-B from Example Broker (50 sh Example Corp, sold Jun 3, 2025)"]);
+  const twins = named(en, "en", a, sale("b", "100 sh Example Corp", "02/14/2025", "06/03/2025", "12000.00"));
+  expect(twins[0]).toMatch(/received Mar 14, 2025/);
+  expect(new Set(twins).size).toBe(2);
+  expect(named(zh, "zh-CN", a, sale("b", "50 sh Example Corp", "02/14/2025", "06/03/2025", "6000.00"))[0]).toMatch(/^1099-B（Example Broker：100 sh Example Corp、2025年6月3日 卖出）$/);
+  // The other pages get the same from the server.
+  const { paper } = makeWords(en as never, "en", { id: "r_1", year: 2025, documents: ["b", "c"].map((id, i) => ({ id, kind: "1099-B", payer: "", owner: "taxpayer",
+    sale: { what: "Example Corp", came: null, gone: `2025-06-0${i + 1}`, price: "10.00" } })) });
+  expect(paper("c")).toBe("1099-B (Example Corp, sold Jun 2, 2025)");
+});
+
 test("every question the calculator can ask has complete words for each kind of person", () => {
   const ids = codeList.questions.filter((q) => q.stored).map((q) => q.id);
   for (const lang of LANGUAGES) {
@@ -666,7 +689,7 @@ test("every question the calculator can ask has complete words for each kind of 
     const words = makeWords(t as never, lang, { id: "r_1", year: 2025, documents: [{ id: "d_1", kind: "W-2", payer: "Example LLC", owner: "taxpayer" }, { id: "d_2", kind: "W-2", payer: "Sample Inc", owner: "taxpayer" }] });
     for (const id of ids)
       for (const person of ["taxpayer", "spouse", "dependent_1", "d_1"]) {
-        const { prompt, say: part } = sayQuestion(t as never, words, question({ id, person, year: 2025, documents: ["d_1", "d_2"], amount: "5200.00" }));
+        const { prompt, say: part } = sayQuestion(t as never, words, question({ id, person, year: 2025, documents: ["d_1", "d_2"], amount: "5200.00", first: "2025-05-04", last: "2025-07-03" }));
         for (const text of [prompt, part("help"), part("why")]) expect(text ?? "", `${lang} ${id} ${person}`).not.toMatch(/\{\w+\}/);
         expect(prompt).not.toBe(t("q.other.prompt", { id }));
       }

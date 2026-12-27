@@ -201,7 +201,7 @@ export const checkup = {
   "problem.option_kind_not_clear":
     "No paper shows which kind of option the shares on {document_id} came from. An incentive option (ISO) comes with Form 3921, and one of the ordinary kind with code V in box 12 of the W-2. Add the paper, or ask the employer.",
   "problem.lot_with_a_loss_in_a_total":
-    "{document_id} adds up several sales, and one of them was at a loss. Enter each sale on its own, with its dates, amounts and cost.",
+    "{document_id} adds up several sales, and at least one of them was at a loss. Enter each sale on its own, with its dates, amounts and cost.",
   "problem.share_lots_apart":
     "What you paid for the shares on {document_id} cannot be told from the entries. Enter each sale on its own, with its dates and the cost in box 1e, and add Form 3921 or 3922.",
   "problem.share_costs_disagree":
@@ -333,6 +333,8 @@ export const checkup = {
     "Not all of your loss from sales could be used this year. Left for next year: {short_term} short-term and {long_term} long-term. Keep a note of it.",
   "note.share_cost":
     "The cost of the shares on {document_id} is {cost} here: you paid {paid}, and {pay} was taxed as pay. The broker’s form shows {printed}.",
+  "note.share_cost.no_cost": "The cost of the shares on {document_id} is {cost} here: you paid {paid}, and {pay} was taxed as pay. The broker’s form shows no cost.",
+  "note.share_cost_far_from_price": "For the shares on {document_id}, the adjusted cost is {adjusted}, and they were sold for {amount}. That is far apart. Check that you entered the cost of just this sale: not that of the whole statement, and not that of one share.",
   "note.list_of_lots_needed":
     "{document_id} adds up several sales. A list with the dates, amounts, cost and adjustment of each one has to go with the return. The broker’s pages can serve if they show the same as the columns of Form 8949. TaxFill does not write this list.",
   "note.share_price_fell_or_split":
@@ -340,7 +342,7 @@ export const checkup = {
   "note.form_3922_box_8_worked_out":
     "Box 8 of {document_id} is empty. By the other boxes, the price on the first day of the plan’s period was {price} a share, and the figures use that.",
   "note.share_pay_added":
-    "Of the discount on the shares you sold ({documents}), {amount} is on no W-2. It is still pay, so it is added on Schedule 1, line 8k, and it counts in the cost.",
+    "Of the pay in the shares you sold ({documents}), {amount} is on no W-2. It is still taxed, so it is added on Schedule 1, line 8k, and it counts in the cost. Ask the employer first whether a corrected W-2 (Form W-2c) will come. If that one has the amount, change your answer.",
   "note.share_pay_may_be_on_w2":
     "By your answer, no W-2 has the pay of {amount} from the shares on {document_id}. But box 1 is higher than box 5 by just this amount. It may be in box 1 already, and then it is taxed twice here. Ask the employer.",
   "note.share_loss_rests_on_answer":

@@ -747,6 +747,7 @@ export const returnCheck = {
   "questions.answered": "Answered",
   "questions.contradicts": "This answer does not fit another answer or a document. Look at it again.",
   "questions.not_readable": "The saved answer cannot be read. Please answer again.",
+  "questions.other_sale": "the other sale",
   "questions.treaty": "The treaty with your country",
   "questions.place.questionnaire": "Go to this question",
   "questions.place.documents": "Go to the documents",

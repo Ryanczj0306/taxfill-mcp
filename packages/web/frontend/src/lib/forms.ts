@@ -1,3 +1,4 @@
+import type { Sale } from "@/components/checkup/papers";
 import type { Problem, Ref, ReturnTotals, Source } from "@/components/checkup/types";
 import { at, request, send, type Citation, type Elsewhere, type HouseholdConclusion, type Note, type Outcome, type Owner, type ReturnRow } from "@/lib/api";
 
@@ -10,7 +11,7 @@ export type Goal = "file" | "amend" | "compare" | "estimate";
 export const isFiling = (goal: Goal) => goal === "file" || goal === "amend";
 /** Why every page would be stamped. None: it is not. */
 export type StampReason = "estimate" | "comparison" | "too_early" | "check_failed" | "not_checked" | "question_open" | "by_hand_open";
-export type DocumentName = { id: string; kind: string; payer: string | null; owner: Owner };
+export type DocumentName = { id: string; kind: string; payer: string | null; owner: Owner; sale?: Sale };
 
 /** Why there are no figures. `amendment`: what the draft of the amended return still needs, which its own page explains. */
 export type FormsProblem = Note & { kind: Problem["kind"] | "amendment"; because?: Because[] };

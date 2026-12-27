@@ -277,8 +277,11 @@ export type ReturnQuestion = {
   note?: string;
   /** Another wording of the same question: `prompt.<variant>`. */
   variant?: string;
-  /** The amount that the question compares with. */
+  /** The amount that the question compares with, or that it asks to look for. */
   amount?: string;
+  /** ISO days: the 61 days that a question about other shares is about. */
+  first?: string;
+  last?: string;
 };
 /** The returns with the choice and without it. `amounts` are those of all returns of the way together, null with `problems`. */
 export type JointWay = {

@@ -27,17 +27,19 @@ from taxfill_core.checkup import (
     Unable,
 )
 from taxfill_core.compute.codes import REFUSED_FOR
+from taxfill_core.compute.engine import money as box_money
 from taxfill_core.compute.joint_choice import COUNTRY
 from taxfill_core.compute.lines import count_lines as counted
-from taxfill_core.compute.models import STATUS_OF_BOX, ComputedReturn, Note, Problem, Ref, Source
+from taxfill_core.compute.models import STATUS_OF_BOX, ComputedReturn, FactDocument, Note, Problem, Ref, Source
 from taxfill_core.compute.questions import ITEMIZED
+from taxfill_core.compute.shared import read_day
 from taxfill_core.compute.years import RETURN_YEARS
 from taxfill_core.filed_return import ADJUSTED_LINES, FiledRecord, SavedReturn, from_reading, to_confirm
 from taxfill_core.form_1040x import Form1040XResult
 from taxfill_core.form_1040x_nr import AmendNRResult
 from taxfill_core.knowledge import Citation
 from taxfill_core.line_boxes import federal_pack
-from taxfill_core.packet import ON_PAPER, spouse_died_in
+from taxfill_core.packet import ON_PAPER, shares_alone, spouse_died_in
 from taxfill_core.read_return import BLOCKING_CODES, COUNT_LINES, KEY_LINES, MAIN_FORMS, FiledReturn
 from taxfill_core.return_answers import FILING_STATUS, ReturnQuestion, ReturnQuestions
 from taxfill_core.schemas.profile import Profile
@@ -125,8 +127,17 @@ def _said(found: Note | Problem | Reason | Unable | Any) -> dict[str, Any]:
     return {"code": found.code, "params": _params(found.params)}
 
 
+def document_name(d: FactDocument) -> dict[str, Any]:
+    """What a sentence calls a paper. A broker sends one Form 1099-B for many sales, so each of them says which one it is."""
+    sale = {} if d.kind != "1099-B" else {
+        "what": " ".join(str(d.boxes.get("1a") or "").split()) or None,
+        **{name: day if (day := read_day(d.boxes.get(box))) and day[0].isdigit() else None for name, box in (("came", "1b"), ("gone", "1c"))},
+        "price": money(box_money(d, "1d"))}
+    return {"id": d.id, "kind": d.kind, "payer": d.payer, "owner": d.owner, **({"sale": sale} if sale else {})}
+
+
 def problem(found: Problem) -> dict[str, Any]:
-    because = _because(found) if found.kind == "out_of_scope" else []
+    because = _because(found) if found.kind == "out_of_scope" or found.code in REFUSED_FOR else []
     return {**_said(found), "kind": found.kind, **({"because": because} if because else {})}
 
 
@@ -224,8 +235,9 @@ def from_code(id_: str, value: Any) -> Any:
 
 
 def _question(q: ReturnQuestion) -> dict[str, Any]:
-    out = q.model_dump(mode="json", exclude={"treaty", "year", "problem", "note", "variant", "amount"})
-    for name in ("year", "problem", "note", "variant", "amount"):
+    named = ("year", "problem", "note", "variant", "amount", "first", "last")
+    out = q.model_dump(mode="json", exclude={"treaty", *named})
+    for name in named:
         if getattr(q, name) is not None:
             out[name] = getattr(q, name)
     if q.id == COUNTRY:
@@ -541,7 +553,7 @@ def checkup(result: Checkup, record: FiledRecord, given: FiledReturn, facts: Che
         "residency": None if result.residency is None else {
             "status": result.residency.status, "starting_date": _day(result.residency.starting_date),
             "first_year_choice": facts.first_year_choice},
-        "documents": [{"id": d.id, "kind": d.kind, "payer": d.payer, "owner": d.owner} for d in facts.documents],
+        "documents": [document_name(d) for d in facts.documents],
         "form_check": {
             "code": check.code, "filed": check.filed, "expected": check.expected, "residency": check.residency,
             "conditions": check.conditions, "filed_status": check.filed_status, "expected_status": check.expected_status,
@@ -659,7 +671,8 @@ def amendment(draft: AmendmentDraft, checked: Checkup, saved: SavedReturn | None
     joint = checked.computed is not None and checked.computed.filing_status == "married_filing_jointly"
     alone = not joint or spouse_died_in(profile, checked.year) is not None
     return {"op": draft.op, "form": draft.form, "signers": ["taxpayer"] if alone else ["taxpayer", "spouse"], "switch": draft.switch, "filed_status": draft.filed_status,
-            "expected_status": draft.expected_status, "further": draft.further, "missing": [_said(m) for m in draft.missing],
+            "expected_status": draft.expected_status, "further": draft.further,
+            "explained": result is not None and shares_alone(draft), "missing": [_said(m) for m in draft.missing],
             "open_lines": _open_lines(draft, saved), "blank_fits": draft.blank_fits, "direction": totals.direction,
             "notes": [_said(n) for n in totals.notes if n.code in _DRAFT_NOTES], "totals": _totals(totals),
             "open": [{"code": code, "params": {}} for code in _DRAFT_OPEN if code in checked.form_check.conditions] + (

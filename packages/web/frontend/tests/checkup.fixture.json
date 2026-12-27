@@ -128,7 +128,8 @@
     "last_day"
    ],
    "loss_replaced_in_ira_not_covered": [
-    "document_id"
+    "document_id",
+    "person"
    ],
    "lot_with_a_loss_in_a_total": [
     "document_id"
@@ -204,7 +205,6 @@
    "share_costs_disagree": [
     "adjusted",
     "document_id",
-    "person",
     "worked"
    ],
    "share_lots_apart": [
@@ -484,6 +484,11 @@
     "paid",
     "pay",
     "printed"
+   ],
+   "share_cost_far_from_price": [
+    "adjusted",
+    "amount",
+    "document_id"
    ],
    "share_loss_rests_on_answer": [
     "amount",
@@ -2149,6 +2154,18 @@
    "stored": true
   },
   {
+   "id": "replacement_before",
+   "control": "number",
+   "options": [],
+   "stored": true
+  },
+  {
+   "id": "replacement_counted",
+   "control": "number",
+   "options": [],
+   "stored": true
+  },
+  {
    "id": "replacement_in_ira",
    "control": "yes_no",
    "options": [],
@@ -2223,6 +2240,12 @@
   {
    "id": "share_count",
    "control": "number",
+   "options": [],
+   "stored": true
+  },
+  {
+   "id": "share_price_paid",
+   "control": "money",
    "options": [],
    "stored": true
   },

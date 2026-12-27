@@ -31,8 +31,8 @@ const BESIDE: Record<string, string[]> = {
 const EXTRA: Record<string, RegExp> = {
   deadline: /\.(passed|unsure|ahead)$|^interest_from\.disaster$/,
   // the sentence of one box of one form, and of a box without a number, as on a pay stub
-  // the pay days of a pay stub, behind its note; a day that is not known, and a couple who did not choose
-  note: /^pay_days(\.(passed|none))?$|^joint_return_not_(before\.open|open\.declined)$|^joint_return_can_be_changed_until\.date$/,
+  // the pay days of a pay stub, behind its note; a form that shows no cost; a day that is not known, and a couple who did not choose
+  note: /^pay_days(\.(passed|none))?$|^joint_return_not_(before\.open|open\.declined)$|^joint_return_can_be_changed_until\.date$|^share_cost\.no_cost$/,
   problem: /^(document_box_missing|box_not_readable)\.[^.]+\.\w+$|\.(named|current|ytd)$|^first_year_choice_waits\.(open|late|open_late)$/,
   diff: /^(other|follows\.(unchecked|too)|age_or_blindness\.hint|child_credit_used|(state_tax_limit_reduced|itemized_over_state_tax_limit)\.half|seems)$/,
 };
@@ -152,7 +152,7 @@ test("a question about a pay stub says which one", () => {
   }
 });
 
-const OF_A_SALE = ["share_source", "adjusted_cost", "share_value", "share_count", "share_split", "taxed_as_pay", "plan_under_423",
+const OF_A_SALE = ["share_source", "share_price_paid", "adjusted_cost", "share_value", "share_count", "share_split", "taxed_as_pay", "plan_under_423",
   "section_83b_copy", "grant_work_abroad", "small_company_shares", "loss_in_a_lot", "replacement_shares", "replacement_in_ira"];
 
 test("a question about one sale says which one, in its first words", () => {
@@ -175,6 +175,8 @@ test("a question names only what the page knows", () => {
     same_document: ["document", "other"],
     student_wages_on_w2: ["document"],
     ...Object.fromEntries(OF_A_SALE.map((id) => [id, ["document"]])),
+    taxed_as_pay: ["document", "from_year", "limit"],
+    ...Object.fromEntries(["replacement_shares", "replacement_counted", "replacement_before"].map((id) => [id, ["document", "other", "first", "last"]])),
     loan_in_own_name: ["document"],
     student_arrival_in_time: ["from_year"],
     same_job: ["document", "other"],

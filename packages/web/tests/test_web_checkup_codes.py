@@ -46,7 +46,7 @@ FROM_VARIABLES = {
     **{code: ["document_id"] for code in (
         "share_paper_not_clear", "share_cost_not_shown", "share_source_not_covered", "small_company_shares_not_covered",
         "section_83b_copy_needed", "option_kind_not_clear", "lot_with_a_loss_in_a_total", "share_lots_apart", "share_pay_not_on_w2",
-        "share_pay_from_abroad_not_covered", "loss_replaced_in_ira_not_covered", "wash_sale_chain_not_covered")},
+        "share_costs_disagree", "share_pay_from_abroad_not_covered", "loss_replaced_in_ira_not_covered", "wash_sale_chain_not_covered")},
     **dict.fromkeys(("share_loss_rests_on_answer", "share_pay_rests_on_answer"), ["amount", "document_id", "first", "last"]),
     "share_cost_as_printed": ["cost", "documents", "pay", "printed"],
     "residency_not_covered": ["residency"], "question_unknown": ["person", "question"], "one_document_left_out": ["documents"], "one_document_twice": ["documents"],
@@ -66,7 +66,7 @@ FROM_VARIABLES = {
 }
 # Where an area's codes are said, and by what. The checks of checkup.py say theirs with ``say`` or a model.
 SAID_IN = {
-    "problem": (("compute/**/*.py",), {"add", "say", "refuse", "_out", "_missing", "Problem"}),
+    "problem": (("compute/**/*.py",), {"add", "say", "refuse", "lack", "_out", "_missing", "Problem"}),
     "note": (("compute/**/*.py",), {"note", "Note"}),
     "read": (("read_return.py",), {"_problem", "_Refused"}),
     "doccheck": (("checkup.py",), {"DocumentCheck"}),

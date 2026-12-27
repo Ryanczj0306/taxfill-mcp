@@ -113,6 +113,8 @@ export const reading: Record<keyof typeof english, string> = {
   "aid.shares.wash_no_loss": "Wash sale：Form 1099-B 第 1g 格写的是 {before}。按我的成本没有亏损，所以没有不能算的亏损。",
   "aid.shares.wash_kept": "Wash sale：Form 1099-B 第 1g 格写的是 {before}。按我的成本，亏损是 {after}。卖出前后 30 天内没有补进股票，所以亏损都能算。",
   "aid.shares.wash_less": "Wash sale：Form 1099-B 第 1g 格写的是 {before}。按我的成本，亏损是 {after}。卖出前后 30 天内补进了 {count} 股，所以有 {amount} 的亏损不能算。",
+  "aid.shares.wash_kept_elsewhere": "Wash sale：Form 1099-B 第 1g 格写的是 {before}。按我的成本，亏损是 {after}。卖出前后 30 天内补进的股票都已经接收了另一笔卖出的亏损（26 CFR 1.1091-1(e)），所以亏损都能算。",
+  "aid.shares.wash_less_elsewhere": "Wash sale：Form 1099-B 第 1g 格写的是 {before}。按我的成本，亏损是 {after}。卖出前后 30 天内补进了 {count} 股，不包括已经接收了另一笔亏损的股票（26 CFR 1.1091-1(e)），所以有 {amount} 的亏损不能算。",
   "aid.why.left_off": "原来的报税表漏了 {paper} 上的金额：{what}。",
   "aid.why.left_off_one": "原来的报税表漏了 {paper} 上的金额：{what}。",
   "aid.why.paper": "{what}：原来的报税表上是 {before}，我的 {paper} 上是 {after}。",

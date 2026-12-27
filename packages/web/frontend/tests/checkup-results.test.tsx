@@ -1177,6 +1177,12 @@ test("a draft says in order what is to be done with it", async () => {
     en("amendment.step.wait"), en("amendment.step.state")]);
 });
 
+test("where TaxFill writes the reason, nobody is told to find words for it", async () => {
+  await draft({ ...drafts.amendment!, explained: true });
+  expect(section("amendment.steps")).toHaveTextContent("writes the reason in Part II");
+  expect(section("amendment.steps")).not.toHaveTextContent("in your own words");
+});
+
 test.each([
   // The figures of one of them beside their joint return.
   ["separate_beside_joint", { still_open: null }, "Ask a tax professional before you pay anything by it."],

@@ -176,7 +176,7 @@ export const checkup: Record<keyof typeof english, string> = {
   "problem.small_company_shares_not_covered": "{document_id}上的收益，可能因为是小公司的股票而部分或全部免税。TaxFill 不计算这种情况，可以请专业人士帮忙。",
   "problem.section_83b_copy_needed": "{document_id}上的股票，你寄过 section 83(b) election。没有副本就不知道成本是多少。雇主那里应该有一份，拿到后请修改回答。",
   "problem.option_kind_not_clear": "没有文件能说明{document_id}上的股票来自哪一种期权。激励性股票期权（ISO）有 Form 3921，普通期权在 W-2 第 12 格有代码 V。请补上文件，或者问雇主。",
-  "problem.lot_with_a_loss_in_a_total": "{document_id}是几笔卖出的合计，其中有亏损。请把每一笔分开输入，写上日期、金额和成本。",
+  "problem.lot_with_a_loss_in_a_total": "{document_id}是几笔卖出的合计，其中至少有一笔亏损。请把每一笔分开输入，写上日期、金额和成本。",
   "problem.share_lots_apart": "从填写的内容看不出{document_id}上的股票当初花了多少钱。请把每一笔卖出分开输入，写上日期和第 1e 格的成本，并补上 Form 3921 或 3922。",
   "problem.share_costs_disagree": "{document_id}上的股票，你填的调整后成本是 {adjusted}，而按 Form 3921 或 3922 算出来是 {worked}。请再看一遍，改掉有错的那一处。",
   "problem.incentive_shares_kept_not_covered":
@@ -287,10 +287,12 @@ export const checkup: Record<keyof typeof english, string> = {
   "note.capital_loss_left_for_next_year":
     "你卖出投资的亏损，今年没有全部用完。留到下一年的部分：短期 {short_term}，长期 {long_term}。请记下来。",
   "note.share_cost": "这里，{document_id}上股票的成本是 {cost}：你付了 {paid}，另外 {pay} 已当作工资计税。券商的表上写的是 {printed}。",
+  "note.share_cost.no_cost": "这里，{document_id}上股票的成本是 {cost}：你付了 {paid}，另外 {pay} 已当作工资计税。券商的表上没有写成本。",
+  "note.share_cost_far_from_price": "{document_id}上的股票，调整后的成本是 {adjusted}，卖出金额是 {amount}，相差很大。请核对填的是不是这一笔的成本，而不是整份文件的合计，也不是一股的成本。",
   "note.list_of_lots_needed": "{document_id}是几笔卖出的合计。报税表后面要附一份明细，写明每一笔的日期、金额、成本和调整。券商的明细如果包括 Form 8949 各栏的内容，也可以用。TaxFill 不生成这份明细。",
   "note.share_price_fell_or_split": "{document_id}上的股票，得到时每股值 {value}，卖出时是 {price}。如果公司在这期间拆分过股票，这里的成本就偏高了。请核对关于拆分的回答。",
   "note.form_3922_box_8_worked_out": "{document_id}的第 8 格是空的。按其他几格推算，在计划开始那天每股的价格是 {price}，这里用的是这个数。",
-  "note.share_pay_added": "你卖出的股票（{documents}）有 {amount} 的折扣不在任何 W-2 上。它仍然算工资，所以写在 Schedule 1 第 8k 行，同时算进了成本。",
+  "note.share_pay_added": "你卖出的股票（{documents}）有 {amount} 的工资部分不在任何 W-2 上。它仍然要交税，所以写在 Schedule 1 第 8k 行，同时算进了成本。请先问雇主会不会出更正的 W-2（Form W-2c）。如果那上面有这笔钱，请修改回答。",
   "note.share_pay_may_be_on_w2": "按你的回答，{document_id}上的股票有 {amount} 的收入不在任何 W-2 上。但 W-2 第 1 格正好比第 5 格多这么多，可能已经算在里面了。那样的话，这里就重复计税了。请问一下雇主。",
   "note.share_loss_rests_on_answer": "{document_id}上 {amount} 的亏损，只有在 {first} 到 {last} 之间没有得到同一家公司的其他股票时才能算。这期间归属的 RSU 也要算在内。",
   "note.share_pay_rests_on_answer": "{document_id}上的期权股票，卖出价低于得到时的价值，所以这里算作工资的部分少了 {amount}。只有在 {first} 到 {last} 之间没有得到同一家公司的其他股票时才是这样。",

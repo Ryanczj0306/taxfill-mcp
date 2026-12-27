@@ -14,7 +14,7 @@ from taxfill_core.filing_steps import FilingSteps, choice_too_late, pay_ahead_by
 from taxfill_core.packet_models import ByHand, Cell, CellAt, CellSource, Packet, PaperCheck, PaperQuestion
 from taxfill_core.packet_pdf import FilledSheet
 from taxfill_core.return_review import PAGE_TEXT, CellState, Change, Review, Reviewed, known_besides, review
-from taxfill_web.checkup_view import _cited, _computed, _params, _refs, count_lines, money
+from taxfill_web.checkup_view import _cited, _computed, _params, _refs, count_lines, document_name, money
 from taxfill_web.countries import COUNTRIES, code_of
 from taxfill_web.library import goals
 from taxfill_web.packets import Made, State
@@ -138,7 +138,7 @@ def _check(check: PaperCheck) -> dict[str, Any]:
 
 
 def documents(found: list[FactDocument]) -> list[dict[str, Any]]:
-    return [{"id": d.id, "kind": d.kind, "payer": d.payer, "owner": d.owner} for d in found]
+    return [document_name(d) for d in found]
 
 
 def details(packet: Packet) -> list[str]:

@@ -31,7 +31,7 @@ export const forms = {
   "forms.role.behind": "The new return behind Form 1040-X",
   "forms.role.draft": "Rests on a draft of the IRS and can still change",
   "forms.pages.own": "Pages added by TaxFill",
-  "forms.pages.own.hint": "The instructions of the forms ask for these explanations. They are in English, because the IRS reads them.",
+  "forms.pages.own.hint": "These pages explain or list what does not fit on the forms, and they go with the return. They are in English, because the IRS reads them.",
   "forms.done.title": "Every item is checked",
   "forms.done.open_one": "Every item is checked, one question is still open",
   "forms.done.open": "Every item is checked, {count} questions are still open",

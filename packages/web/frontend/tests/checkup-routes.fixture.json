@@ -7853,6 +7853,7 @@
   "filed_status": "single",
   "expected_status": "single",
   "further": false,
+  "explained": false,
   "missing": [],
   "open_lines": [],
   "blank_fits": true,
@@ -8113,6 +8114,7 @@
   "filed_status": "single",
   "expected_status": "single",
   "further": false,
+  "explained": false,
   "missing": [
    {
     "code": "amended_before_unknown",
@@ -8209,6 +8211,7 @@
   "filed_status": "single",
   "expected_status": "single",
   "further": false,
+  "explained": false,
   "missing": [],
   "open_lines": [],
   "blank_fits": true,
@@ -8519,6 +8522,7 @@
   "filed_status": "single",
   "expected_status": "single",
   "further": false,
+  "explained": false,
   "missing": [],
   "open_lines": [],
   "blank_fits": true,
@@ -12566,6 +12570,7 @@
   "filed_status": "married_filing_jointly",
   "expected_status": "married_filing_separately",
   "further": false,
+  "explained": false,
   "missing": [
    {
     "code": "joint_return_not_open",
@@ -13837,6 +13842,7 @@
   "filed_status": "single",
   "expected_status": "single",
   "further": true,
+  "explained": false,
   "missing": [],
   "open_lines": [],
   "blank_fits": true,
@@ -15244,6 +15250,7 @@
   "filed_status": "single",
   "expected_status": "single",
   "further": false,
+  "explained": false,
   "missing": [
    {
     "code": "already_changed",
@@ -16113,6 +16120,7 @@
   "filed_status": "single",
   "expected_status": "single",
   "further": false,
+  "explained": false,
   "missing": [],
   "open_lines": [],
   "blank_fits": true,
@@ -17238,6 +17246,7 @@
   "filed_status": "single",
   "expected_status": "single",
   "further": false,
+  "explained": false,
   "missing": [],
   "open_lines": [],
   "blank_fits": true,
@@ -27100,6 +27109,7 @@
   "filed_status": "single",
   "expected_status": "single",
   "further": false,
+  "explained": false,
   "missing": [
    {
     "code": "treaty_claim_left_out",
@@ -27940,6 +27950,7 @@
   "filed_status": "single",
   "expected_status": "single",
   "further": true,
+  "explained": false,
   "missing": [],
   "open_lines": [],
   "blank_fits": true,
@@ -28751,6 +28762,7 @@
   "filed_status": "single",
   "expected_status": "married_filing_separately",
   "further": true,
+  "explained": false,
   "missing": [],
   "open_lines": [],
   "blank_fits": true,
@@ -28994,6 +29006,7 @@
   "filed_status": "single",
   "expected_status": "single",
   "further": false,
+  "explained": false,
   "missing": [
    {
     "code": "line_not_given",
@@ -30371,6 +30384,7 @@
   "filed_status": "married_filing_separately",
   "expected_status": "married_filing_jointly",
   "further": false,
+  "explained": false,
   "missing": [
    {
     "code": "spouse_return_left_out",

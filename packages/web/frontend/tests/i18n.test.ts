@@ -23,7 +23,7 @@ test("both languages use the same placeholders", () => {
 test("no text is empty or left in the other language", () => {
   const same = new Set(["app.name", "lang.en", "start.command", "kind.numbered", "money.sign", "list.separator", "answer.pair", "aid.part.amount", "states.option", "answer.separator", "line.with_column", "visa.activity.opt",
     // Only brackets: the sentences around it are written without spaces.
-    "results.paper", "results.line",
+    "results.paper", "results.paper.sale", "results.paper.sale_alone", "results.line",
     // A name and an amount, both filled in.
     "head.not_deducted.item"]);
   for (const key of keys) {

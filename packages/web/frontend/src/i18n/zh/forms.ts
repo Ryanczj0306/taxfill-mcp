@@ -29,7 +29,7 @@ export const forms: Record<keyof typeof english, string> = {
   "forms.role.behind": "附在 Form 1040-X 后面的新报税表",
   "forms.role.draft": "用到了国税局的草稿，以后还可能变化",
   "forms.pages.own": "TaxFill 附加的页面",
-  "forms.pages.own.hint": "表格的说明要求附上这些内容。它们是英文的，因为是给国税局看的。",
+  "forms.pages.own.hint": "这些页面解释或列出表格上写不下的内容，要和报税表一起交。它们是英文的，因为是给国税局看的。",
   "forms.done.title": "每一项都看过了",
   "forms.done.open_one": "每一项都看过了，还有一个问题没有回答",
   "forms.done.open": "每一项都看过了，还有 {count} 个问题没有回答",

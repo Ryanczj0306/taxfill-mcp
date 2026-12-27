@@ -231,7 +231,9 @@ function steps({ t, form, size, day, join, sentences }: Words, draft: AmendmentV
   return [
     t("amendment.step.check"),
     sentences([
-      threeColumns ? t("amendment.step.fill") : t("amendment.step.fill_new", { form: name }),
+      threeColumns
+        ? t(draft.explained ? "amendment.step.fill.explained" : "amendment.step.fill")
+        : t(draft.explained ? "amendment.step.fill_new.explained" : "amendment.step.fill_new", { form: name }),
       ...(draft.signers.length > 1 ? [t("amendment.step.both_sign")] : []),
     ]),
     sentences([

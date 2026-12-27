@@ -32,7 +32,9 @@ export function sayQuestion(t: T, words: Words, q: ReturnQuestion) {
     name: words.person(q.person),
     ...(q.year !== undefined && { from_year: q.year }),
     ...(q.documents[0] !== undefined && { document: words.paper(q.documents[0]) }),
-    ...(q.documents[1] !== undefined && { other: words.paper(q.documents[1]) }),
+    other: q.documents[1] !== undefined ? words.paper(q.documents[1]) : t("questions.other_sale"),
+    ...(q.first !== undefined && { first: words.day(q.first) }),
+    ...(q.last !== undefined && { last: words.day(q.last) }),
     ...(q.amount !== undefined && { limit: formatMoney(q.amount) }),
   };
   // Some things are asked otherwise while the year is running, and some rules are others from 2026 on.

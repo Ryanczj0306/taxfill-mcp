@@ -1,5 +1,6 @@
 // CheckupView and AmendmentView in docs/dev/WEB_CONTRACT.md. Money is a decimal string.
-import type { Citation, Note, Outcome, Owner, Person } from "@/lib/api";
+import type { Citation, Note, Outcome, Person } from "@/lib/api";
+import type { Paper } from "./papers";
 
 /** One input of a line: a line of a form, a box of a document, or an answer ("taxpayer.birth_date"). */
 export type Ref = { form?: string; line?: string; document_id?: string; box?: string; question?: string };
@@ -119,7 +120,7 @@ export type CheckupView = {
   to_confirm: LineRef[];
   unread: LineRef[];
   residency: { status: string; starting_date: string | null; first_year_choice: string | null } | null;
-  documents: { id: string; kind: string; payer: string; owner: Owner }[];
+  documents: Paper[];
   form_check: {
     code: string;
     filed: string | null;
@@ -197,6 +198,8 @@ export type AmendmentView = {
   expected_status: string | null;
   /** A refund was paid or is on its way, so another one is a further one. */
   further: boolean;
+  /** TaxFill writes the reason for Part II of Form 1040-X itself, and asks for none. */
+  explained: boolean;
   missing: Note[];
   /** The lines the draft waits for. */
   open_lines: (LineRef & { state: "not_given" | "unread" | "to_confirm" })[];

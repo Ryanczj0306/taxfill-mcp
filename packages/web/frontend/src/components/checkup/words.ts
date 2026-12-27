@@ -8,9 +8,10 @@ import { type Back, checkupPath, documentsPath, filedPath, identityPath, linesPa
 import { countryName } from "@/lib/places";
 import type { Because } from "@/lib/forms";
 import { questionText, sentences, type T } from "@/lib/text";
+import { whichSale, type Paper } from "./papers";
 import type { CheckupView, Direction, LineRef, Problem, Reason, Ref } from "./types";
 
-type Known = { id: string; year: number; documents: CheckupView["documents"]; interview?: Interview; counts?: CheckupView["count_lines"];
+type Known = { id: string; year: number; documents: Paper[]; interview?: Interview; counts?: CheckupView["count_lines"];
   /** The page these words stand on: where a link to another page leads back to. */
   back?: Back };
 type Place = "filed" | "lines" | "history" | "questions" | "documents" | "identity" | "results";
@@ -64,6 +65,9 @@ export function makeWords(t: T, locale: string, { id, year, documents, interview
     if (!found) return t("doc.damaged.name");
     // A form goes by its number, a pay stub by its name.
     const kind = /\d/.test(found.kind) ? found.kind : t(keyOr(`kindname.${found.kind}`, "kindname.other"));
+    const sale = join(whichSale(found, documents).map(([part, value]) =>
+      part === "what" ? value : part === "price" ? t("results.sale.price", { price: money(value) }) : t(`results.sale.${part}`, { date: day(value) })));
+    if (sale) return found.payer ? t("results.paper.sale", { kind, payer: found.payer, sale }) : t("results.paper.sale_alone", { kind, sale });
     return found.payer ? t("results.paper", { kind, payer: found.payer }) : kind;
   };
   /** Who sent it, for a sentence about them. */
@@ -309,6 +313,7 @@ export function makeWords(t: T, locale: string, { id, year, documents, interview
       : note.code === "joint_return_can_be_changed_until" && note.params.extended === null ? "date"
       : note.code === "first_year_choice_waits" && note.params.day === null ? (note.params.by === null ? "open_late" : "open")
       : note.code === "first_year_choice_waits" && note.params.by === null ? "late"
+      : note.code === "share_cost" && note.params.printed === null ? "no_cost"
       : note.code === "joint_return_not_open" && list(note.params.reasons).length === 0 ? "declined" : undefined;
     if (bare) return fill(keyOr(`${area}.${note.code}.${bare}`, general), note.params);
     // Some boxes of a form have their own sentence.
