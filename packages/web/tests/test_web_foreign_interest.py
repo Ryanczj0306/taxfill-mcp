@@ -3,7 +3,7 @@ sent without it. All data is invented."""
 from __future__ import annotations
 
 from checkup_client import SENT as HISTORY
-from checkup_client import WRITE, Checkup
+from checkup_client import ABROAD, OF_THE_COUPLE, ORDINARY, WRITE, Checkup, a_couple
 
 BANK = {"country": "CN", "currency": "CNY", "interest": "4562.56", "highest_balance": "276000"}
 KIND = "Foreign bank interest"
@@ -170,6 +170,19 @@ def test_a_deposit_that_ended_on_december_31_into_the_account(tmp_path):
     assert story.settle(**said)["problems"] == []
     codes = [n["code"] for n in story.get("calculation")["computed"]["notes"]]
     assert "form_8938_due" not in codes and "fbar_due" in codes
+
+
+def test_a_couple_is_compared_without_the_question_about_the_deposit(tmp_path):
+    """Half of a joint deposit has 2,340 yuan of interest, and the account of one of them 3,000: only on the return of that one it
+    looks as if the deposit were in it. Joint 736.08 and 3,000: 103.25 + 420.81 = 524; alone 368.04 and 3,000: 51.63 + 420.81 = 472."""
+    story = a_couple(tmp_path / "ws", ABROAD)
+    story.document({**DEPOSIT, "first_day": "2022-06-18", "last_day": "2025-06-18"}, kind="Foreign bank deposit", payer="Example Bank", owner="joint")
+    story.document({**BANK, "interest": "3000", "highest_balance": "150000"}, kind=KIND, payer="Example Bank")
+    page = story.settle(**{**ORDINARY, **OF_THE_COUPLE, **SAID}, foreign_accounts_over_10000=False, deposit_ended_early=False,
+                        deposit_earlier_years="declared", deposit_money_after="left", joint_choice=None, filing_status=None)
+    assert "deposit_interest_in_account" not in [q["id"] for q in page["questions"]]
+    found = {w["way"]: (w["amounts"]["income"], w["problems"]) for w in story.get("joint-choice")["ways"]}
+    assert found == {"joint_by_choice": ("68524.00", []), "without_choice": ("68472.00", [])}
 
 
 def test_a_us_bank_and_a_bank_abroad_were_both_left_out(tmp_path):
