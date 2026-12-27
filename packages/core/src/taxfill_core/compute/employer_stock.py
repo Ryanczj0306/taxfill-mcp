@@ -381,7 +381,7 @@ class _Reader:
             if d.id not in self.out.plain or (shown := money(d, "1e")) is None or (price := money(d, "1d")) is None:
                 continue
             lost, many = shown >= price + _cent, is_many(d)
-            if not (lost or many or self.passed_on(d)):
+            if not (lost or many or self.passed_on(d) or self.said(d, "wash_sale_in_cost")):  # a loss that is in box 1e has to come out
                 continue
             if not self.beside_a_plan(d):
                 if (counts := shown - price - (money(d, "1g") or _ZERO)) >= _cent:
@@ -444,10 +444,8 @@ class _Reader:
             self.against(d, ["wash_sale_in_cost"], ["1e"])
 
     def cost_can_hold_a_loss(self, d: FactDocument) -> bool:
-        """The cost is one that the broker worked out, and no box 1g has led to the question about it. The price on Form 3921 or 3922 and
-        the value of a share have no loss in them."""
-        return not self.passed_on(d) and (
-            self.said(d, "adjusted_cost") is not None and self.paper_of(d) is None or self.said(d, "share_source") in (OWN, OWN_TOO))
+        """The cost is one that the broker worked out. The price on Form 3921 or 3922 and the value of a share have no loss in them."""
+        return self.said(d, "adjusted_cost") is not None and self.paper_of(d) is None or self.said(d, "share_source") in (OWN, OWN_TOO)
 
     def too_little(self, d: FactDocument) -> None:
         """Less was told than box 1g has, though the broker has to add it: for covered shares of one account (26 CFR

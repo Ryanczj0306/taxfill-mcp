@@ -118,6 +118,7 @@ class WashSales:
         self.moved: set[str] = set()        # those whose loss went to shares that were not sold on the same day
         self.last_year: set[tuple[str, date]] = set()  # (sale asked, day): new shares that all took a loss of the year before
         self.spans: list[tuple[FactDocument, date, date]] = []  # a split after the one day and up to the other upsets what was counted
+        self.unprinted: list[tuple[Decimal, list[FactDocument]]] = []  # a loss without a box 1g, and the sold shares whose cost can hold it
 
     # ── the new shares ───────────────────────────────────────────────────────
     def of_company(self, sale: FactDocument) -> list[FactDocument]:
@@ -338,6 +339,7 @@ class WashSales:
         if self.r.check.problems or self.split_between():
             return list(by_id.values())
         self.say_if_the_order_matters(by_id)
+        self.say_what_is_not_in_the_cost()
         return [self.finished(s) for s in by_id.values()]
 
     # ── a split ──────────────────────────────────────────────────────────────
@@ -451,21 +453,49 @@ class WashSales:
         def account(x: FactDocument) -> tuple[str, str, str]:  # each plan can have one of its own
             return x.owner, same_name(x.payer), by_id[x.id].plan if x.id in by_id else "own_money"
 
-        if sum((p.shares * self.loss(d, by_id[d.id], p, True) for p in losing), _ZERO) <= _SURE:
+        lost = sum((p.shares * self.loss(d, by_id[d.id], p, True) for p in losing), _ZERO)
+        if lost <= _SURE:
             return True
-        days, known = {x.day for x in chosen}, True
+        days, known, told = {x.day for x in chosen}, True, []
         apart = any(x.sold_on is None or account(x.sold_on) != account(d) for x in chosen)
         for x in lots:
             if (other := x.sold_on) is None or not (apart or x.day in days):
                 continue
-            if not self.r.cost_can_hold_a_loss(other) or self.r.said(other, "wash_sale_in_cost") is not None or self.costs_as_much(d, other, by_id):
+            if not self.r.cost_can_hold_a_loss(other) or self.costs_as_much(d, other, by_id):
                 continue
             if other.id in by_id and self.r.label_has_just_these(by_id[other.id], by_id.values()):
+                continue
+            if self.r.said(other, "wash_sale_in_cost") is not None:
+                told += [other] if (other.owner, same_name(other.payer)) == (d.owner, same_name(d.payer)) else []
                 continue
             self.r.need(other, "wash_sale_in_cost")
             self.r.cost_open.add(other.id)
             known = False
+        if known and told and not money(d, "1g"):
+            count = sum((p.shares for p in losing), _ZERO)
+            self.unprinted.append((lost * min(Decimal(1), sum((x.shares for x in chosen), _ZERO) / count), told))
         return known
+
+    def say_what_is_not_in_the_cost(self) -> None:
+        """With a box 1g, :meth:`_Reader.too_little` does this. Without one nothing on paper tells that a 0 is wrong, and then the loss
+        counts twice (IRC 1091(d))."""
+        groups: list[tuple[Decimal, dict[str, FactDocument]]] = []  # losses that can be in the cost of the same shares
+        for lost, told in self.unprinted:
+            here, apart = {x.id: x for x in told}, []
+            for group in groups:
+                if here.keys() & group[1].keys():
+                    lost, here = lost + group[0], group[1] | here
+                else:
+                    apart.append(group)
+            groups = [*apart, (lost, here)]
+        amount, documents = _ZERO, []
+        for lost, here in groups:
+            printed = {x.id: money(x, "1g") or _ZERO for d in here.values() for x in self.r.passed_on(d)}
+            inside = sum((self.r.said(d, "wash_sale_in_cost") for d in here.values()), _ZERO)
+            if (left := lost - max(_ZERO, inside - sum(printed.values(), _ZERO))) > _SURE:
+                amount, documents = amount + left, [*documents, *here]
+        if documents:
+            self.r.note("loss_told_not_in_cost", documents=[d.id for d in self.r.sold if d.id in documents], amount=dollars(amount))
 
     def costs_as_much(self, d: FactDocument, other: FactDocument, by_id: dict[str, Sale]) -> bool:
         """Shares of one lot, and a share of either sale costs the same: the loss on the one is not in the other."""

@@ -1,0 +1,39 @@
+id: cs77_own_shares_whose_cost_holds_a_loss_that_belongs_to_others
+scope: employer_stock_resident
+story: '30 RSU shares of March 3 (at 70) are sold on April 10 for 1,740, a loss of 360. 40 shares of March 20 are with another broker and are kept. On April 15 Alma buys 40 shares for 2,400 at the broker of the RSU. It knows nothing of the other 40, adds the 360 to the cost of these and leaves box 1g empty, because the RSU shares are not covered. She sells them on August 20 for 2,800.'
+facts:
+  tax_year: 2025
+  filing_status: single
+  people:
+  - name: Alma
+    born: '1990-03-03'
+    status: U.S. citizen
+    ssn: valid
+    blind: false
+  documents:
+  - form: W-2
+    for: Alma
+    from: Exemplar Employer
+    boxes: {'1': '100000.00', '2': '14000.00', '3': '100000.00', '4': '6200.00', '5': '100000.00', '6': '1450.00'}
+  - form: 1099-B
+    for: Alma
+    from: Sample Brokerage LLC
+    boxes: {1a: 30 sh Exemplar Robotics Inc., 1b: 03/03/2025, 1c: 04/10/2025, 1d: '1740.00', 1e: '0.00', '5': true, 2_short_term: true}
+  - form: 1099-B
+    for: Alma
+    from: Sample Brokerage LLC
+    boxes: {1a: 40 sh Exemplar Robotics Inc., 1b: 04/15/2025, 1c: 08/20/2025, 1d: '2800.00', 1e: '2760.00', '12': true, 2_short_term: true}
+  about_the_sales:
+  - {share_source: rsu, adjusted_cost: 2100, taxed_as_pay: 2100, replacement_shares: {2025-03-20: 40}, replacement_in_ira: false, split_in_the_year: false}
+  - {share_source: own_money_beside_plan, wash_sale_in_cost: 360}
+  answers: {}
+expected:
+  form: '1040'
+  some_lines: {1a: 100000, 7a: 400, '9': 100400, 12e: 15750, '15': 84650, '16': 13543, '24': 13543, 25a: 14000, '34': 457}
+working:
+- 'April: 1,740 - 2,100 = -360. Of the new shares those of March 20 came first (section 1.1091-1(c)), so 30 of them take the loss, and it waits in the shares that were kept'
+- 'August: the 40 shares cost 2,760 - 360 = 2,400. 2,800 - 2,400 = 400'
+- 'Tax from the table for 84,650: 5,578.50 + 22% x (84,675 - 48,475) = 13,542.50, rounded up 13,543'
+rules_used: [R02, R31, R32, R34]
+must_not_be:
+- line 7a = 40 (the 360 counted in the kept shares and in these)

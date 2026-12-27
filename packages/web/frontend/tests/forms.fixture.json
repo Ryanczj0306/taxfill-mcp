@@ -2032,6 +2032,7 @@
   "joint_return_not_before",
   "joint_return_not_open",
   "last_year_loss_not_added",
+  "loss_told_not_in_cost",
   "medicare_tax_limit_while_married",
   "medicare_tax_limit_while_married_same_tax",
   "new_shares_in_a_total",

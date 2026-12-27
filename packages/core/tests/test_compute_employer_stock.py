@@ -905,6 +905,53 @@ def test_own_shares_at_the_same_broker_can_be_in_another_account():
     assert amounts(compute_return(found))["7a"] == -200
 
 
+def at_brokers(found, **others):
+    """Every Form 1099-B from one broker, but for those named."""
+    found.documents = [d.model_copy(update={"payer": others.get(d.id, "One Broker")}) if d.kind == "1099-B" else d for d in found.documents]
+    return found
+
+
+def test_a_loss_in_the_cost_of_own_shares_that_belongs_to_others():
+    """100 shares lose 1,000. 100 that are kept came first and take it (26 CFR 1.1091-1(c)). The broker does not know them and has put
+    it into shares bought on the market for 4,100, which have a gain by box 1e as well."""
+    old = sold(price="4000", came="01/31/2025", gone="05/20/2025"), 5000
+    own = sold(price="5300", came="06/02/2025", gone="11/04/2025", b1e="5100"), 5100
+
+    def way(old, own, **said):
+        found = several(old, own, **{"d1__replacement_shares": came(d0501=100), "d1__replacement_in_ira": False, "d2__replacement_shares": [], **said})
+        for name in ("adjusted_cost", "taxed_as_pay"):
+            del found.answers[f"d2.{name}"]
+        found.answers["d2.share_source"] = "own_money_beside_plan"
+        return at_brokers(found)
+
+    for printed in ({}, {"b1g": "1000"}):
+        old = sold(price="4000", came="01/31/2025", gone="05/20/2025", **printed), 5000
+        done = compute_return(way(old, own, d2__wash_sale_in_cost=1000))
+        assert amounts(done)["7a"] == 1200  # 5,300 - 4,100
+        assert not {"loss_told_not_in_cost", "broker_loss_not_in_cost"} & set(noted(done))
+        # By the answer 0 the loss is in both. That can be, and one note asks for another look.
+        done = compute_return(way(old, own, d2__wash_sale_in_cost=0))
+        assert amounts(done)["7a"] == 200
+        assert {"loss_told_not_in_cost", "broker_loss_not_in_cost"} & set(noted(done)) == {"broker_loss_not_in_cost" if printed else "loss_told_not_in_cost"}
+
+
+def test_the_part_of_a_loss_that_is_not_in_the_cost_by_the_answers():
+    """20 shares lose 200, with box 1g, and 15 lose 180, without one. 40 new shares take both, worth 3,400."""
+    one = sold(what="20 sh Example Corp", price="1800", came="02/03/2025", gone="03/10/2025", b1g="200"), 2000
+    two = sold(what="15 sh Example Corp", price="1320", came="02/03/2025", gone="03/12/2025"), 1500
+    new = sold(what="40 sh Example Corp", price="3800", came="03/20/2025", gone="06/25/2025"), 3780
+
+    def way(inside, **others):
+        found = several(one, two, new, **{f"d{n}__replacement_shares": [] for n in (1, 2, 3)}, d3__wash_sale_in_cost=inside)
+        found.answers["d3.taxed_as_pay"] = D(3780) - inside
+        return noted(compute_return(at_brokers(found, **others)))
+
+    assert "loss_told_not_in_cost" not in way(380)
+    for inside in (200, 0):  # what the answer has is that of box 1g first
+        assert way(inside)["loss_told_not_in_cost"] == {"documents": ["d3"], "amount": 180}
+    assert "loss_told_not_in_cost" not in way(0, d3="Another Broker")  # it does not know of the sales
+
+
 def test_the_broker_can_have_moved_more_than_was_lost():
     """Its cost of the old shares is 3,000, and it moved a loss of 100. Without a loss inside, the cost is 2,800, and nothing was lost."""
     old = sold(what="40 sh Example Corp", price="2900", came="02/18/2025", gone="05/06/2025", b1e="3000"), 2800

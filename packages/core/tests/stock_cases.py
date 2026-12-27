@@ -3,7 +3,7 @@ the answer (the broker's supplement, the list of vestings).
 
 They were worked from the official texts by someone who had not seen the calculator (ADR-0003). ``rules.yaml`` has the rules with
 their sources. cs01 to cs12 have every line of the return and the papers in words; from cs13 on the papers stand box by box, with
-the answers about each sale in ``about_the_sales``, and only the lines that the shares move. cs61 to cs76 were worked by hand from
+the answers about each sale in ``about_the_sales``, and only the lines that the shares move. cs61 to cs77 were worked by hand from
 the same texts too, but by somebody who knew the calculator."""
 from __future__ import annotations
 

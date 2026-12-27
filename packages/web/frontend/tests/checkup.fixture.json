@@ -506,6 +506,10 @@
    "list_of_lots_needed": [
     "document_id"
    ],
+   "loss_told_not_in_cost": [
+    "amount",
+    "documents"
+   ],
    "main_home_not_answered": [],
    "medicare_tax_limit_while_married": [
     "amount"

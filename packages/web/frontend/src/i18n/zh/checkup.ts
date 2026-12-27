@@ -325,6 +325,7 @@ export const checkup: Record<keyof typeof english, string> = {
   "note.wash_sales_worked_out": "洗售（Wash sale）由 TaxFill 重新计算。现在不能算的亏损，这里是 {amount}，第 1g 格写的是 {printed}（{documents}）。这笔亏损没有消失，它在新股票的成本里。",
   "note.bought_loss_without_wash_sale": "你自己买的股票有 {amount} 的亏损，这里算进去了（{documents}）。如果雇主也给你这家公司的股票，其中一部分现在可能不能算。雇主的名字可能和公司不一样，比如 Google 和 Alphabet。这种情况下，请修改“怎么得到这些股票”的回答。",
   "note.broker_loss_not_in_cost": "{other}的第 1g 格写着洗售（Wash sale）亏损。按你的回答，其中 {amount} 不在{document_id}上的股票成本里。如果券商其实加进去了，这里就算了两次，税会少算。请再核对一次成本。",
+  "note.loss_told_not_in_cost": "TaxFill 把另一笔卖出的亏损转进了新股票的成本（洗售，Wash sale）。按你的回答，这类亏损中最多有 {amount} 不在券商给出的成本里（{documents}）。即使第 1g 格是空的，券商也可能已经加进去了。那样这里就算了两次，税会少算。如果股票是雇主给的，请拿调整后的成本和得到股票那天的价值比一比。如果是自己买的，请拿第 1e 格和你付的钱比一比。",
   "note.broker_loss_taken_out": "按你的回答，TaxFill 从{document_id}的调整后的成本里减去了另一笔卖出的亏损 {amount}，剩下 {cost}。这应该是得到股票那天，这些股票一共值多少钱。如果当时值得更多，说明调整后的成本里没有这笔亏损，税就会多算。这时请把回答改成 0。",
   "note.adjusted_cost_below_box_1e": "{document_id}调整后的成本是 {adjusted}，第 1e 格却更多，是 {printed}。第 1e 格里可能有另一笔卖出因为洗售（Wash sale）转来的亏损，而调整后的成本里没有。这样税就会多算。是这种情况的话，请把那笔亏损加进调整后的成本。",
   "note.earlier_loss_not_asked": "{document_id}调整后的成本里，可能有往年卖出因为洗售（Wash sale）转来的亏损。如果你在得到这批股票前后 30 天内，亏损卖出过同一家公司的股票，就有这种可能。W-2 上的股票收入足够抵上全部成本，所以 TaxFill 没有问，把成本都当作工资。如果有这样的亏损，当时卖出的股票持有的天数也要算进来，这里的长期或短期就可能不对。如果只有一部分股票接收了亏损，税还可能少算。请看一下卖出那一年的 Form 1099-B 第 1g 格。",
