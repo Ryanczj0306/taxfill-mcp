@@ -680,7 +680,7 @@ Rules
   | `loss_in_a_lot` | yes_no | the form adds up several sales |
   | `replacement_shares` | lots: `[{day, shares}]`, `[]` for none | the sale has a loss, or an incentive option was sold below the value of its day. Always, whatever the papers show: kept shares that no paper has can have come first. Once for all sales of a company on one day; `first` and `last` are the 61 days, and `on_papers` `[{day, shares}]` is what the papers show of them, which is counted and not to be entered again |
   | `replacement_in_ira` | yes_no | after an answer with shares |
-  | `wash_sale_in_cost` | money, 0 for none | the shares came within 30 days of another sale that has box 1g, and their cost comes from box 1e or `adjusted_cost`: the broker has added that loss to it already (26 CFR 1.6045-1(d)(6)(iii)(A)). More than box 1g is `facts_contradict`, and so is less where nothing else can have taken the loss; where it can be, the note `broker_loss_not_in_cost` asks for another look. With an `adjusted_cost` the answer is about that one: `facts_contradict` where box 1e less the answer is the adjusted cost, or where `taxed_as_pay` is above the cost without it; else the note `broker_loss_taken_out` names that cost |
+  | `wash_sale_in_cost` | money, 0 for none | the shares came within 30 days of another sale that has box 1g, or whose loss (above $1) TaxFill moves into them or into shares that can be in another account, and their cost comes from box 1e or `adjusted_cost`: the broker can have added that loss to it already (26 CFR 1.6045-1(d)(6)(iii)(A)), and box 1g may be blank for shares that are not covered. Without a box 1g it is not asked where the label of the Form W-2 has just the pay of all shares of the year that were sold, or where the losing shares are of the same lot and cost as much a share; it comes when everything else about the losing sale is said. More than box 1g, or than those sales can have lost, is `facts_contradict`, and so is less where nothing else can have taken the loss; where it can be, the note `broker_loss_not_in_cost` asks for another look. With an `adjusted_cost` the answer is about that one: `facts_contradict` where box 1e less the answer is the adjusted cost, or where `taxed_as_pay` is above the cost without it; else the note `broker_loss_taken_out` names that cost |
   | `earlier_wash_sale` | money, 0 for none | the shares came by January 30 of the year, or the form adds up several sales, and their cost has more than price and pay: box 1e is above the price on Form 3921 or 3922 and is not the value of the day (or a box 1g of this year is near), or `adjusted_cost` is above what `taxed_as_pay` and the price explain. It can hold a loss of a sale in any earlier year, which is no pay. More than that difference is `facts_contradict` |
   | `last_year_loss_in_every_share` | yes_no | `earlier_wash_sale` is above 0, and the sale has a gain, or a loss that new shares would take, or is one of an incentive option; not after `taken_last_year` has said it of that day. A no stops (`last_year_loss_in_some_shares`), but for a gain only where new shares came around the sale |
   | `taken_last_year` | lots: `[{day, shares}]`, `[]` for none | the first free new shares for a loss came by January 30 of the year: a loss of the year before can have gone into them, and a share takes only one (26 CFR 1.1091-1(e)). Of each day the number that took one. Once for a company; `first` and `last` are the days that a sale of this year and one of the year before can both reach. All shares of a day are passed over; some of a day stop (`last_year_loss_in_some_new_shares_not_covered`). More than came that day, a day on which none came, or none beside an `earlier_wash_sale` above 0 is `facts_contradict` |
@@ -715,7 +715,7 @@ Rules
   and the tax depends on them. Without a sale of their own: `incentive_shares_kept_not_covered`,
   `deferred_share_pay_not_covered`, `stay_under_a_year_not_covered`.
 
-  Notes: `share_cost {document_id, printed, cost, paid, pay, added, on_return, each}` for every such sale (`added`: what an earlier wash sale put into
+  Notes: `share_cost {document_id, printed, cost, paid, pay, added, on_return, each}`, with `unasked: true` where a loss of an earlier year can be in `pay` and nobody was asked, for every such sale (`added`: what an earlier wash sale put into
   it; `on_return`: the part of `pay` that goes on line 8k; `each`: the cost of one share),
   `share_paid_is_whole_cost {document_id, paid}`, `share_pay_over_label {documents, amount, printed}` (more pay by the answers than box 14 or
   code V shows), `last_year_loss_not_added {document_id}` (by the answer
@@ -735,7 +735,8 @@ Rules
   `wash_sales_worked_out {documents, amount, printed}` (the wash sales are not those of box 1g, or a loss is in the cost of bought shares),
   `bought_loss_without_wash_sale {documents, amount}`, `broker_loss_not_in_cost {document_id, other, amount}`,
   `broker_loss_taken_out {document_id, amount, cost}`, `adjusted_cost_below_box_1e {document_id, adjusted, printed}` (box 1e can have a loss that the
-  adjusted cost lacks), `days_of_an_earlier_year_missing {document_id}` (the days are not known, and the tax is the same with either term). Steps: `share_cost`, `share_cost_adjustment`, `share_pay`, `share_part`.
+  adjusted cost lacks), `earlier_loss_not_asked {document_id}` (box 14 covers the cost of shares that came by January 30, so `earlier_wash_sale` was not asked,
+  and new shares came around the sale), `days_of_an_earlier_year_missing {document_id}` (the days are not known, and the tax is the same with either term). Steps: `share_cost`, `share_cost_adjustment`, `share_pay`, `share_part`.
   A loss goes share by share into the new shares, with the days the old ones were held (`compute/wash_sales.py`). A sale whose shares then
   have two terms, or a gain beside a loss that does not count, stands on two rows of Form 8949.
 - **Those shares on the paper** (`share_pages.py`). Column (e) is the broker's cost with code B and the difference in (g) where the
@@ -743,7 +744,8 @@ Rules
   - `statement.share_cost`, one page of our own, last of all: each sale that stands on a row of Form 8949 or on Schedule NEC line 16,
     with its place, plan, what was paid, what was taxed as pay and where that stands, an earlier wash sale, the cost, box 1e, and why a
     wash sale is smaller than box 1g (Instructions for Form 8949, pp. 6 and 10). Of a couple the sales are under the name of each.
-    What was paid and taxed is one amount where no paper tells them apart. A sale that is only in the sums of Schedule D line 1a or 8a has none.
+    What was paid and taxed is one amount where no paper tells them apart, and so is what can hold a loss of an earlier year that nobody
+    was asked about: neither this page nor Part II of Form 1040-X calls that pay. A sale that is only in the sums of Schedule D line 1a or 8a has none.
   - `by_hand.list_of_lots {forms, boxes}`, needed: the person adds the list behind each row with code M, one for each letter, or behind
     a row of Schedule NEC (`boxes` empty). TaxFill has only the totals. Column (a) refers to it, (b) and (c) are empty.
   - Step `efile_lots {url}`, not needed: who files electronically with the totals of Form 8949 mails the lists with Form 8453.

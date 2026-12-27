@@ -725,8 +725,11 @@ person checks, signs and files.
     show. New shares that were sold in the year take the loss along, with the days that the old ones were held. Where that makes only
     a part of a sale long-term, the sale stands on two rows of Form 8949. In core: `compute/wash_sales.py`.
   - A broker that shows a wash sale in box 1g has put that loss into the cost of the new shares already. The app asks how much of it is
-    there, so that it counts once. It asks only when such a sale is near. A loss of any earlier year can be in the cost too, and is asked
+    there, so that it counts once. It asks the same where box 1g is empty and the app moves a loss of this year into shares with an
+    adjusted cost: brokers may leave that box blank for shares from an employer. A loss of any earlier year can be in the cost too, and is asked
     for where the cost has more than the price and the pay on the Form W-2. It is no pay, so the Form W-2 is not blamed.
+    Where box 14 has more pay than the shares cost, that is not asked: a note names it, and the papers for the IRS do not call all of the
+    cost pay.
   - New shares of December and January can have taken a loss of the year before, and then they take no other. The app asks how many
     of each day did. It asks only when a loss of this year would go into them. Where only some shares of a day or of a sale have
     such a loss and a new wash sale comes on top, the app stops and says why. It also stops where the tax depends on days that only papers of an
