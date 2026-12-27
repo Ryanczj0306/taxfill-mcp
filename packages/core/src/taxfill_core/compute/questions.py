@@ -47,8 +47,9 @@ ABOUT_PAYSTUBS = frozenset({SAME_JOB, "job_goes_on", "job_last_day", "pay_freque
 # About the shares on one Form 1099-B (employer_stock.py). Each is asked only where no paper settles it.
 SHARE_SOURCES = ("own_money", "rsu", "restricted_stock", "espp", "option", "incentive_option", "other")
 SHARE_ANSWERS = (
-    "share_source", "adjusted_cost", "share_value", "share_count", "share_split", "taxed_as_pay", "plan_under_423", "section_83b_copy",
-    "grant_work_abroad", "small_company_shares", "loss_in_a_lot", "replacement_shares", "replacement_in_ira")
+    "share_source", "adjusted_cost", "share_value", "share_count", "share_split", "share_price_paid", "taxed_as_pay", "plan_under_423",
+    "section_83b_copy", "grant_work_abroad", "small_company_shares", "loss_in_a_lot", "replacement_shares", "replacement_in_ira",
+    "replacement_counted", "replacement_before")
 # These and the questions about one document, whose key has its id: "<id>.student_wages_on_w2".
 ABOUT_DOCUMENTS = ABOUT_PAIRS | ABOUT_PAYSTUBS | {"student_wages_on_w2", "loan_in_own_name", *SHARE_ANSWERS}
 
@@ -62,7 +63,7 @@ Control = Literal["yes_no", "date", "words", "money", "number", "choice", "items
 class Question:
     """``neutral``: the answers that change nothing on any return. ``stored``: kept in ``return_answers``; the others are
     read from the profile and interview.json and are answered in the questionnaire. ``without``: the note of a return that
-    was worked without the answer, for a question that may stay open (``Check.offer``)."""
+    was worked without the answer, for a question that may stay open (``Check.offer``). ``above_zero``: a number that is never 0."""
 
     id: str
     control: Control
@@ -70,6 +71,7 @@ class Question:
     options: tuple[str, ...] = ()
     stored: bool = True
     without: str = ""
+    above_zero: bool = False
 
 
 def _known(id_: str, control: Control, neutral: tuple[Any, ...] = (False,), **more: str) -> Question:
@@ -112,9 +114,10 @@ QUESTIONS: tuple[Question, ...] = (
     # Each about one Form 1099-B; the person is its id.
     Question("share_source", "choice", ("own_money",), SHARE_SOURCES),
     Question("adjusted_cost", "money", ()),       # of the whole sale, from the broker's supplement
-    Question("share_value", "number", ()),        # of one share on the day it became the person's own
-    Question("share_count", "number", ()),
-    Question("share_split", "number", (Decimal(1),)),  # what one share of that day has become
+    Question("share_value", "number", (), above_zero=True),        # of one share on the day it became the person's own
+    Question("share_count", "number", (), above_zero=True),
+    Question("share_split", "number", (Decimal(1),), above_zero=True),  # what one share of that day has become
+    Question("share_price_paid", "money", ()),    # of the whole sale, where box 1e does not have it
     Question("taxed_as_pay", "money", ()),        # the part of the cost that is in box 1 of a Form W-2
     Question("plan_under_423", "yes_no", (True, False)),
     Question("section_83b_copy", "choice", ("no",), ("no", "with_copy", "without_copy")),
@@ -123,6 +126,8 @@ QUESTIONS: tuple[Question, ...] = (
     Question("loss_in_a_lot", "yes_no", (False,)),
     Question("replacement_shares", "number", (Decimal(0),)),  # got from 30 days before to 30 days after the sale
     Question("replacement_in_ira", "yes_no", (False,)),
+    Question("replacement_counted", "number", (Decimal(0),)),  # of these, those that the answer for the sale before has too
+    Question("replacement_before", "number", (Decimal(0),)),  # and those that came before shares that were sold in the year too
     # Beside a refund of state income tax: the return of the year that tax was for had itemized deductions.
     Question("itemized_refund_year", "yes_no", (True, False)),
     Question("foreign_pay_for_us_work", "yes_no", (True, False)),  # of a nonresident, beside income from outside the U.S.
@@ -184,7 +189,10 @@ def read_answer(question: Question, value: Any) -> Any:
     if question.control == "money":
         return _money(value)
     if question.control == "number":
-        return _number(value)
+        number = _number(value)
+        if question.above_zero and not number:
+            raise ValueError("0 is not an answer to this question")
+        return number
     if question.control == "date" and question.stored and isinstance(value, str) and re.fullmatch(r"[0-9]{4}-[0-9]{2}-[0-9]{2}", value):
         return date.fromisoformat(value)
     if question.control == "words" and question.stored and isinstance(value, str) and 0 < len(value.strip()) <= 60:

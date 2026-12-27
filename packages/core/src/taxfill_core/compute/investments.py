@@ -224,6 +224,7 @@ def _transactions(w: Work, sold: list[FactDocument]) -> dict[str, Any] | None:
             w.check.need_box(d, "1e")
     rows: list[dict[str, Any]] = []
     totals: dict[str, list[FactDocument]] = {}
+    waits = False
     for d in sold:
         reported = _basis_reported(w, d)
         terms = [name for name in ("short", "long") if d.boxes.get(f"2_{name}_term")]
@@ -253,6 +254,8 @@ def _transactions(w: Work, sold: list[FactDocument]) -> dict[str, Any] | None:
         for name, day in () if many else (("1b", acquired), ("1c", day_sold)):
             if not d.boxes.get(name):
                 w.check.need_box(d, name)
+            elif sale is None and d.id not in shares.plain and str(d.boxes[name]).strip().upper() == "VARIOUS":
+                waits = True  # a total of shares from an employer, with a problem of its own already
             elif day is None or name == "1c" and not day[0].isdigit():
                 w.check.add("missing", "box_not_readable", document_id=d.id, box=name)
         if acquired == "VARIOUS" and not terms:
@@ -280,7 +283,7 @@ def _transactions(w: Work, sold: list[FactDocument]) -> dict[str, Any] | None:
             "reported_term": terms[0] if terms else None,
             "term": terms[0] if terms and acquired == "VARIOUS" else codes and codes[-1]["code"] == "T" and found or None,
             "adjustments": codes})
-    if len(w.check.problems) > before or any(money(d, b) is None for d in sold for b in ("1d",)):
+    if waits or len(w.check.problems) > before or any(money(d, b) is None for d in sold for b in ("1d",)):
         return None
     out: dict[str, Any] = {"form_8949_pages": None, "direct": {}}
     if rows:

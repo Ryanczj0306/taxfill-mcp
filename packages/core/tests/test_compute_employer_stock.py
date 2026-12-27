@@ -1,13 +1,14 @@
 """Shares from an employer: which question comes when, what a paper settles, and every refusal. All data is invented; the whole
 returns are in test_hand_cases_stock.py."""
 from decimal import Decimal as D
+from itertools import product
 from pathlib import Path
 
 import pytest
 
 from taxfill_core import calc, form_8949, schedule_b, schedule_d
-from taxfill_core.compute import engine
-from taxfill_core.compute.questions import SHARE_ANSWERS
+from taxfill_core.compute import employer_stock, engine
+from taxfill_core.compute.questions import QUESTIONS, SHARE_ANSWERS, read_answer
 from taxfill_core.compute_return import FactDocument, OutOfScope, Residency, compute_return
 from test_compute_common import NUMBERS, amounts, facts, w2
 from test_compute_nonresident_income import facts as of_a_nonresident
@@ -139,6 +140,13 @@ def test_a_total_of_many_lots():
     done = compute_return(given(total, loss_in_a_lot=False, **RSU))
     assert "list_of_lots_needed" in noted(done) and row(done)["f"] == "BM"
     assert codes(given(total, loss_in_a_lot=True, **RSU)) == {"lot_with_a_loss_in_a_total"}
+    # A total that lost money has a lot that did, whatever the answer is.
+    assert codes(given(total, loss_in_a_lot=False, **{**RSU, "adjusted_cost": 13000, "taxed_as_pay": 13000})) == {"lot_with_a_loss_in_a_total"}
+
+
+def test_one_sale_whose_first_day_is_empty_is_no_total():
+    found = problems(given(sold(came=""), loss_in_a_lot=False, **RSU))
+    assert ("document_box_missing", "1b") in {(p.code, p.params.get("box")) for p in found}
 
 
 # ── a purchase plan ──────────────────────────────────────────────────────────
@@ -220,17 +228,23 @@ def test_an_incentive_option_refused():
 # ── every other refusal ──────────────────────────────────────────────────────
 @pytest.mark.parametrize("code,about,sale", [
     ("share_source_not_covered", {"share_source": "other"}, {}),
-    ("share_cost_not_shown", {"share_source": "rsu", "adjusted_cost": 0}, {}),
-    ("share_cost_not_shown", {"share_source": "rsu", "unknown": ["adjusted_cost", "share_value"]}, {}),
-    ("option_kind_not_clear", {"share_source": "option"}, {}),
-    ("section_83b_copy_needed", {**RSU, "share_source": "restricted_stock", "section_83b_copy": "without_copy"}, {}),
-    ("share_pay_not_on_w2", {**RSU, "taxed_as_pay": 9000}, {}),
     ("small_company_shares_not_covered", {**RSU, "small_company_shares": True}, {"came": "03/14/2018", "short": False}),
     ("loss_replaced_in_ira_not_covered", {**RSU, "replacement_shares": 5, "replacement_in_ira": True}, {"price": "11000"}),
 ])
 def test_a_refusal_names_the_sale_and_the_answer_behind_it(code, about, sale):
     found = problems(given(sold(**sale), **about))
     assert [(p.code, p.params["document_id"]) for p in found if p.kind == "out_of_scope"] == [(code, "d1")]
+
+
+@pytest.mark.parametrize("code,about", [
+    ("share_cost_not_shown", {"share_source": "rsu", "adjusted_cost": 0}),
+    ("share_cost_not_shown", {"share_source": "rsu", "unknown": ["adjusted_cost", "share_value"]}),
+    ("option_kind_not_clear", {"share_source": "option"}),
+    ("section_83b_copy_needed", {**RSU, "share_source": "restricted_stock", "share_price_paid": 0, "section_83b_copy": "without_copy"}),
+    ("share_pay_not_on_w2", {**RSU, "taxed_as_pay": 9000}),
+])
+def test_what_a_paper_or_an_answer_can_settle_is_missing_and_not_out_of_scope(code, about):
+    assert [(p.code, p.kind, p.params["document_id"]) for p in problems(given(sold(), **about))] == [(code, "missing", "d1")]
 
 
 def test_pay_put_off_by_section_83i_is_refused():
@@ -241,9 +255,187 @@ def test_pay_put_off_by_section_83i_is_refused():
 
 def test_a_restricted_award_asks_for_the_election_and_an_rsu_does_not():
     said = {**RSU, "share_source": "restricted_stock"}
-    assert codes(given(sold(), **said)) == {"section_83b_copy"}
+    assert codes(given(sold(), **said)) == {"section_83b_copy", "share_price_paid"}
     for answer in ("no", "with_copy"):
-        assert row(compute_return(given(sold(), section_83b_copy=answer, **said)))["e"] == 12000
+        assert row(compute_return(given(sold(), section_83b_copy=answer, share_price_paid=0, **said)))["e"] == 12000
+
+
+def test_what_was_paid_is_asked_where_the_broker_does_not_say_it():
+    """Of a value of 12,000 only what is over the price paid was pay (IRC 83(a)). Box 1e is 0, empty, or the right cost already."""
+    said = {**RSU, "share_source": "restricted_stock", "section_83b_copy": "no", "taxed_as_pay": 9000}
+    for cost in ("0", "", "12000"):
+        assert codes(given(sold(cost=cost), **said)) == {"share_price_paid"}
+        done = compute_return(given(sold(cost=cost), share_price_paid=3000, **said))
+        note = noted(done)["share_cost"]
+        assert (note["cost"], note["paid"], note["pay"]) == (12000, 3000, 9000)
+    assert "share_price_paid" not in codes(given(sold(cost="3000"), **{**said, "taxed_as_pay": 0}))  # box 1e has it
+    assert ("facts_contradict", "share_price_paid", "adjusted_cost") in contradicted(given(sold(), share_price_paid=12500, **said))
+    option = {**said, "share_source": "option"}
+    assert codes(given(sold(came="03/14/2024", short=False), **option)) == {"share_price_paid"}
+
+
+# ── no sale without a word ───────────────────────────────────────────────────
+@pytest.mark.parametrize("question", ["share_split", "share_count", "share_value"])
+def test_no_answer_of_zero_leaves_the_cost_of_the_broker(question):
+    """However a 0 gets there: the row never stands with a cost of 0 and without a word."""
+    said = {"share_source": "rsu", "taxed_as_pay": 11000, "share_value": 110, "share_split": 1, "share_count": 100, question: 0}
+    assert ("facts_contradict", question) in contradicted(given(sold(what="Example Corp"), unknown=["adjusted_cost"], **said))
+    with pytest.raises(ValueError):
+        read_answer(next(q for q in QUESTIONS if q.id == question), "0")
+
+
+def test_whatever_the_answers_are_every_sale_is_worked_out_stands_or_has_a_problem():
+    papers = {"none": (), "espp": (espp(),), "iso": (iso(),)}
+    for name, paper in papers.items():
+        for source, came, cost, count in product(("rsu", "restricted_stock", "option", "espp", "incentive_option", "own_money", "other"),
+                                                 ("03/14/2025", "06/30/2025", "VARIOUS"), ("", "0", "8500"), ("100 sh ", "")):
+            found = given(sold(came=came, cost=cost, gone="10/01/2025", what=f"{count}Example Corp"), *paper, share_source=source,
+                          unknown=["adjusted_cost"], share_value=90, share_split=1, share_count=100, section_83b_copy="no", share_price_paid=0,
+                          taxed_as_pay=0, plan_under_423=True, loss_in_a_lot=False, replacement_shares=0)
+            check = engine.Check(found)
+            sales = [d for d in found.documents if d.kind == "1099-B"]
+            out = employer_stock.work(check, sales)
+            assert check.problems or "d1" in out.sales or "d1" in out.plain, (name, source, came, cost, count)
+
+
+# ── slips of typing ──────────────────────────────────────────────────────────
+def test_a_cost_far_from_the_price_gets_a_note():
+    """The total of the statement for one of its sales, or the cost of one share for all of them."""
+    for cost, named in ((12500, False), (18000, True), (120, True), (1300, False)):
+        done = compute_return(given(sold(), share_source="rsu", adjusted_cost=cost, taxed_as_pay=cost, replacement_shares=0))
+        assert ("share_cost_far_from_price" in noted(done)) == named, cost
+
+
+def test_bought_on_the_market_beside_a_paper_of_the_same_day_and_company():
+    bought = {**ESPP, "cost": "0"}
+    assert ("facts_contradict", "share_source", "1b", "1e") in contradicted(given(sold(**bought), espp(), share_source="own_money"))
+    assert ("facts_contradict", "share_source", "1e") in contradicted(given(sold(), share_source="own_money"))
+    done = compute_return(given(sold(**{**ESPP, "cost": "9100"}), espp(), share_source="own_money"))  # a purchase of its own
+    assert row(done)["e"] == 9100
+
+
+# ── splits that the papers show ──────────────────────────────────────────────
+def test_a_split_that_the_cost_of_the_broker_shows():
+    # Ten shares of today for one of the form: 100 of them cost 850 and were worth 1,000.
+    after = sold(**{**ESPP, "price": "1200", "cost": "850"})
+    said = {"share_source": "espp", "taxed_as_pay": 0}
+    assert ("facts_contradict", "share_split", "1e") in contradicted(given(after, espp(), share_split=1, **said))
+    done = compute_return(given(after, espp(), share_split=10, **said))
+    assert row(done)["e"] == 1000 and amounts(done, "sched_1")["8k"] == 150
+
+
+def test_more_shares_sold_in_two_sales_than_the_form_has():
+    two = [sold(**{**ESPP, "price": "7200", "cost": "0", "what": f"{n} sh Example Corp", "gone": day}) for n, day in ((60, "10/01/2025"), (70, "10/02/2025"))]
+    said = {q: v for s in ("d1", "d2") for q, v in ((f"{s}.share_source", "espp"), (f"{s}.share_split", D(1)), (f"{s}.taxed_as_pay", D(0)))}
+    found = given(*two, espp())
+    found.answers |= said
+    assert ("facts_contradict", "share_split", "1a") in contradicted(found)
+
+
+def test_the_paper_of_the_same_company_is_the_one_that_counts():
+    other = espp(b3="50", b4="40", b5="34", bcorporation_name="Other Inc")
+    done = compute_return(given(sold(**{**ESPP, "cost": "0"}), other, espp(), share_source="espp", share_split=1, taxed_as_pay=0))
+    assert row(done)["e"] == 10000
+
+
+# ── a pay stub ───────────────────────────────────────────────────────────────
+def test_the_boxes_worked_out_from_a_pay_stub_contradict_nothing():
+    found = given(sold(**ESPP), espp(), taxed_as_pay=1500)
+    assert codes(found) == {"share_pay_over_w2"}
+    found.documents[0] = found.documents[0].model_copy(update={"projected": {"5": {}}})
+    assert not amounts(compute_return(found), "sched_1")
+
+
+# ── a wash sale and what the new shares have taken already ───────────────────
+def several(*sales, **answers):
+    """RSU sales d1, d2 ... whose cost and pay are the third of each; ``answers``: d1__replacement_shares=5."""
+    found = given(*(s for s, _ in sales))
+    for n, (_, cost) in enumerate(sales, 1):
+        found.answers |= {f"d{n}.share_source": "rsu", f"d{n}.adjusted_cost": D(cost), f"d{n}.taxed_as_pay": D(cost)}
+    found.answers |= {k.replace("__", "."): D(v) if type(v) is int else v for k, v in answers.items()}
+    return found
+
+
+def disallowed(done, rows):
+    lines = amounts(done, "f8949")
+    return [lines.get(f"short_term.1.row{n:02}.g", 0) for n in range(1, rows + 1)]
+
+
+LOSS = dict(price="11000")
+
+
+def test_the_same_new_shares_take_the_loss_of_one_sale_and_not_of_two():
+    """"The acquisition of any share of stock ... which results in the nondeductibility of a loss ... shall be disregarded in
+    determining the deductibility of any other loss" (26 CFR 1.1091-1(e)). 1,000 of loss on each lot of 100."""
+    one_day = (sold(**LOSS, came="01/14/2025"), 12000), (sold(**LOSS, came="02/14/2025"), 12000)
+    assert [p.params for p in problems(several(*one_day))] == [{"question": "replacement_shares", "person": "d1"}]
+    done = compute_return(several(*one_day, d1__replacement_shares=100, d1__replacement_in_ira=False))
+    assert disallowed(done, 2) == [1000, 0] and amounts(done)["7a"] == -1000
+    done = compute_return(several(*one_day, d1__replacement_shares=120, d1__replacement_in_ira=False))
+    assert disallowed(done, 2) == [1000, 200]
+
+
+def test_two_answers_can_count_the_same_new_shares():
+    days = (sold(**LOSS, came="01/14/2025"), 12000), (sold(**LOSS, came="02/14/2025", gone="06/20/2025"), 12000)
+    said = dict(d1__replacement_shares=50, d1__replacement_in_ira=False, d2__replacement_shares=50, d2__replacement_in_ira=False)
+    asked = [p.params for p in problems(several(*days, **said)) if p.params.get("question") == "replacement_counted"]
+    assert [p["person"] for p in asked] == ["d2"]
+    for both, second in ((50, 0), (20, 300), (0, 500)):
+        assert disallowed(compute_return(several(*days, **said, d2__replacement_counted=both)), 2) == [500, second], both
+    assert ("facts_contradict", "replacement_counted", "replacement_shares") in contradicted(several(*days, **said, d2__replacement_counted=60))
+    far = days[0], (sold(**LOSS, came="02/14/2025", gone="08/10/2025"), 12000)
+    assert disallowed(compute_return(several(*far, **said)), 2) == [500, 500]
+
+
+def test_a_loss_goes_into_shares_of_the_same_day_that_were_sold_later():
+    """60 of 100 shares go at a loss within 30 days of the vesting day, the other 40 go in September."""
+    first = sold(what="60 sh Example Corp", price="6600", came="05/20/2025", gone="06/03/2025")
+    rest = sold(what="40 sh Example Corp", price="5200", came="05/20/2025", gone="09/30/2025")
+    found = several((first, 7200), (rest, 4800), d1__replacement_shares=0)
+    done = compute_return(found)
+    lines = amounts(done, "f8949")
+    assert lines["short_term.1.row01.g"] == 400  # 600 x 40 / 60
+    assert lines["short_term.1.row02.e"] == 5200 and amounts(done)["7a"] == -200
+    # The other way round nothing is left that could take it.
+    found = several((rest, 4800), (sold(what="60 sh Example Corp", price="6600", came="05/20/2025", gone="10/10/2025"), 7200), d2__replacement_shares=0)
+    assert disallowed(compute_return(found), 2) == [0, 0]
+
+
+def test_the_order_of_new_shares_is_asked_where_it_decides():
+    later = sold(price="13500", came="05/20/2025", gone="09/30/2025"), 12000
+    many = sold(what="200 sh Example Corp", price="22000", came="01/14/2025"), 24000
+    said = dict(d1__replacement_shares=250, d1__replacement_in_ira=False)
+    assert codes(several(many, later, **said)) == {"replacement_before"}
+    # 200 replaced, 2,000 of loss. 150 others came first: 50 of the lot that was sold take a quarter; none before: all 100 a half.
+    for before, cost in ((150, 12500), (0, 13000), (120, 12800)):
+        done = compute_return(several(many, later, **said, d1__replacement_before=before))
+        assert amounts(done, "f8949")["short_term.1.row02.e"] == cost, before
+        assert noted(done)["wash_sale_keep"]["amount"] == 2000 - (cost - 12000)
+
+
+def test_bought_shares_that_a_loss_went_to_are_looked_at_again():
+    bought = sold(price="11500", cost="11200", came="05/20/2025", gone="09/30/2025", b12=True, b5=False)
+    found = given(sold(**LOSS), bought, **RSU)
+    found.answers["d2.share_source"] = "own_money"
+    assert [p.params["person"] for p in problems(found)] == ["d2"]  # 11,200 + 1,000 is a loss now
+    found.answers["d2.replacement_shares"] = D(0)
+    assert amounts(compute_return(found))["7a"] == -700
+
+
+def test_a_form_3922_whose_shares_are_all_sold_has_nothing_to_keep():
+    assert "espp_purchase_not_taxed" not in noted(compute_return(given(sold(**ESPP), espp(), taxed_as_pay=0)))
+    part = sold(**{**ESPP, "what": "60 sh Example Corp", "cost": "5100", "price": "7200"})
+    assert "espp_purchase_not_taxed" in noted(compute_return(given(part, espp(), taxed_as_pay=0)))
+
+
+def test_what_a_question_about_a_sale_names():
+    days = (sold(**LOSS, came="01/14/2025"), 12000), (sold(**LOSS, came="02/14/2025", gone="06/20/2025"), 12000)
+    found = several(*days, d1__replacement_shares=50)
+    about = lambda id_, q: employer_stock.asked_about(found.documents, found.answers, id_, q)  # noqa: E731
+    assert about("d1", "replacement_shares") == {"first": "2025-05-04", "last": "2025-07-03"}
+    assert about("d2", "replacement_counted") == {"first": "2025-05-21", "last": "2025-07-20", "other": "d1"}
+    assert about("d1", "taxed_as_pay") == {"year": 2025} and about("d0", "taxed_as_pay") == {}
+    assert [p.params["amount"] for p in problems(given(sold(), share_source="rsu", adjusted_cost=12000)) if p.code == "question_open"] == [12000]
 
 
 def test_two_purchases_on_one_day_that_the_cost_does_not_tell_apart():

@@ -783,6 +783,13 @@ def spouse_died_in(profile: Profile | None, year: int) -> int | None:
     return died.value if answered(died) and died.value in (year, year + 1) else None
 
 
+def shares_alone(draft: AmendmentDraft) -> bool:
+    """The draft names the cost of shares from an employer, or their pay, and nothing else: that is the whole reason."""
+    given = [text for text in draft.explanation if text not in draft.result.explanation_points
+             and not text.startswith("Amending Form 1040-NR")]  # the draft adds the year to that one
+    return bool(given) and all(text.startswith(_ON_SHARE_COST) for text in given)
+
+
 class _Running(NamedTuple):
     """A paragraph with a count that goes on every day, and ``same``, what stays: :attr:`Statement.running`."""
 
@@ -1619,7 +1626,7 @@ class _Builder:
         # The last one: none of the lines on the front changes.
         words = [said or "\n".join(self.draft.explanation) or "The corrected return is attached."]
         # These drafts begin with the reason: "I was a nonresident alien for 2025", "My spouse and I choose under section 6013(h)".
-        if not said and not self.draft.switch and not self.choosing and not self.shares_alone():
+        if not said and not self.draft.switch and not self.choosing and not shares_alone(self.draft):
             if reason := self.ask("change_reason", X, "explanation", options=self.reasons()):
                 words, told = [reason, *words], [Ref(question=f"{ME}.change_reason")]
         if self.new_status() and _NEW_STATUS.casefold() not in " ".join(words).casefold():
@@ -1634,12 +1641,6 @@ class _Builder:
             self.statement("explanation", "Form 1040-X, Part II: Explanation of Changes", *text.split("\n"))
             text, page = _SEE_PAGE, "explanation"
         self.put(X, "explanation", text, source, page=page)
-
-    def shares_alone(self) -> bool:
-        """The draft names the cost of shares from an employer, or their pay, and nothing else: that is the whole reason."""
-        given = [text for text in self.draft.explanation if text not in self.draft.result.explanation_points
-                 and not text.startswith("Amending Form 1040-NR")]  # the draft adds the year to that one
-        return bool(given) and all(text.startswith(_ON_SHARE_COST) for text in given)
 
     def new_status(self) -> bool:
         before, now = (self.draft.result.inputs[each]["filing_status"] for each in ("original", "corrected"))

@@ -12,6 +12,7 @@ treaty that this return uses is no offer any more either: without the answer it 
 """
 from __future__ import annotations
 
+import contextlib
 import hashlib
 from collections.abc import Callable, Mapping, Sequence
 from datetime import date
@@ -23,10 +24,11 @@ from pydantic import BaseModel, ConfigDict, Field
 
 from taxfill_core.checkup import CheckupFacts, claims_on, known_facts, return_sent
 from taxfill_core.compute import joint_choice, people, residence
+from taxfill_core.compute.employer_stock import asked_about
 from taxfill_core.compute.facts import people_on_list
 from taxfill_core.compute.joint_choice import CHOOSE, PEOPLE, both_choose
 from taxfill_core.compute.models import FilingStatus, Problem
-from taxfill_core.compute.questions import ABOUT_DOCUMENTS, ABOUT_PAIRS, Question, read_answer
+from taxfill_core.compute.questions import ABOUT_DOCUMENTS, ABOUT_PAIRS, SHARE_ANSWERS, Question, read_answer
 from taxfill_core.compute.years import RETURN_YEARS
 from taxfill_core.compute_return import all_questions, compare_choice
 from taxfill_core.filed_return import FiledReturnError, as_filed, load_filed_return
@@ -97,17 +99,22 @@ class ReturnQuestion(_Model):
                                   "third: it was the status, and the answers about the home no longer fit. used_on_return: the "
                                   "return that was sent uses this treaty claim. The last: only ``compare_choice`` needs it.")
     variant: Literal["until_death", "joint", "joint_choice", "only_taxpayer", "only_spouse", "with_form_w7", "own_child", "other_child", "elsewhere", "relative", "own_child_unlisted",
-                     "other_child_unlisted"] | None = Field(
+                     "other_child_unlisted", "with_amount"] | None = Field(
         default=None, description="Other words: the spouse died in the year, or a joint return counts what both spouses have. "
                                   "The next four, of a dependent: which rule says who can list the person (people.CLAIMS); "
                                   "own_child also where the home of a child decides about a surviving spouse. "
                                   "The two unlisted: a child who is nobody's dependent and still counts for one person. "
                                   "joint_choice: a First-Year Choice that comes before a joint return by choice. only_: of whom "
                                   "alone the accounts abroad count, because the other one is a resident by the couple's choice "
-                                  "alone. with_form_w7: the first joint return can bring the application for a number.")
-    amount: str | None = Field(default=None, description="The dollars the question names, as '5200.00': the year's income limit.")
-    documents: list[str] = Field(default_factory=list, description="The documents it is about.")
+                                  "alone. with_form_w7: the first joint return can bring the application for a number. "
+                                  "with_amount: ``amount`` is the pay in the shares, to look for on the Form W-2.")
+    amount: str | None = Field(default=None, description="The dollars the question names, as '5200.00': the year's income limit, or "
+                                                         "the pay in shares while ``taxed_as_pay`` is open.")
+    documents: list[str] = Field(default_factory=list, description="The documents it is about. A second Form 1099-B is another sale "
+                                                                   "that the question compares with.")
     year: int | None = None
+    first: str | None = Field(default=None, description="ISO day. Of a question about other shares: the first of the 61 days.")
+    last: str | None = Field(default=None, description="ISO day: the last of them.")
     treaty: TreatyOffer | None = None
 
     @property
@@ -275,18 +282,31 @@ class _Asked:
         if key in self.found or not self.about(person, question.id) or (question is FILING_STATUS and not self.statuses):
             return
         value, readable = self.value(key, question)
+        pay = more.pop("amount", None)
+        sale = self.of_sale(person, question.id) if question.id in SHARE_ANSWERS else {}
+        others = [sale.pop("other")] if "other" in sale else []
         state = "answered" if value is not None else "unknown" if key in self.unknown else "open"
         self.found[key] = ReturnQuestion(
             id=question.id, person=person, control=question.control, state=state,
             options=self.statuses if question is FILING_STATUS else list(question.options),
             value=value, needed=needed and state != "unknown", treaty=self.treaty() if question.id in _TREATY else None,
-            documents=person.split("+") if question.id in ABOUT_DOCUMENTS else [],
+            documents=[*person.split("+"), *others] if question.id in ABOUT_DOCUMENTS else [],
             note=more.pop("note", None) or (
                 self.joint if question is FILING_STATUS and residence.married_for_year(self.profile, self.year) else None),
-            variant=self.variant(question.id, person),
-            amount=f"{people.income_limit(self.year)}.00" if question.id == "income_under_limit" else None,
-            year=more.pop("year", None) or (self.arrival_year() if question.id == _ARRIVAL else None),
+            variant=self.variant(question.id, person) if pay is None else "with_amount",
+            amount=f"{people.income_limit(self.year)}.00" if question.id == "income_under_limit" else None if pay is None else f"{pay}.00",
+            first=sale.get("first"), last=sale.get("last"),
+            year=more.pop("year", None) or sale.get("year") or (self.arrival_year() if question.id == _ARRIVAL else None),
             **{**({} if readable else {"problem": "answer_not_readable"}), **more})
+
+    def of_sale(self, document_id: str, question: str) -> dict[str, Any]:
+        """:func:`~taxfill_core.compute.employer_stock.asked_about` with the stored answers, as far as they can be read."""
+        said: dict[str, Any] = {}
+        for key, raw in self.stored.items():
+            if (known := self.known.get(key.partition(".")[2])) is not None and known.id in SHARE_ANSWERS:
+                with contextlib.suppress(ValueError):
+                    said[key] = read_answer(known, raw)
+        return asked_about(self.given.documents, said, document_id, question)
 
     def only_us_person(self) -> str | None:
         """Whose accounts abroad alone count for the FBAR on a joint return by choice: see joint_choice.only_by_choice."""
@@ -322,7 +342,7 @@ class _Asked:
             asked = p.params.get("question")
             if asked in known and p.code in (
                     "question_open", "question_unknown", "possible_duplicate_document", "answer_not_readable"):
-                self.add(known[asked], p.params.get("person", "taxpayer"), needed=True, year=p.params.get("year"))
+                self.add(known[asked], p.params.get("person", "taxpayer"), needed=True, year=p.params.get("year"), amount=p.params.get("amount"))
         for person in self.couple:
             self.add(known[CHOOSE], person, needed=False, optional=True)
         for p in [p for way in self.compared.ways for p in way.problems] if self.compared is not None else ():

@@ -88,9 +88,8 @@ def _parts(sale: Sale, year: int) -> list[str]:
     out = []
     if sale.plan == OWN:
         out.append(f"Amount paid: {_dollars(sale.paid)}")
-    # Which part was paid shows only where a paper has it: shares that vest cost nothing or next to nothing, and the broker's cost is
-    # the price paid where it is lower than the right one.
-    elif sale.plan == RSU and shown or sale.plan in (RESTRICTED, OPTION) and not sale.paid:
+    # Shares that vest cost nothing or next to nothing: a cost that the broker shows is no price that was paid.
+    elif sale.plan == RSU and shown:
         out.append(f"Amount paid and amount taxed as pay, together: {_dollars(sale.paid + sale.pay)}")
     else:
         of_sale, came = sale.plan in (ESPP, ISO), read_day(d.boxes.get("1b")) or ""
@@ -105,6 +104,9 @@ def _parts(sale: Sale, year: int) -> list[str]:
     return [*out, f"My cost: {_dollars(sale.cost)}", f"Cost shown on Form 1099-B: {_dollars(shown)}"]
 
 
+_ELSEWHERE = ", not counting shares that already took the loss of another sale (26 CFR 1.1091-1(e))"
+
+
 def _wash(sale: Sale) -> list[str]:
     box_1g, loss = money(sale.document, "1g") or Decimal(0), sale.cost - (money(sale.document, "1d") or Decimal(0))
     if box_1g - sale.disallowed < 1:
@@ -114,9 +116,10 @@ def _wash(sale: Sale) -> list[str]:
         return [f"{said}there is no loss, so no loss is disallowed."]
     said += f"the loss is {_dollars(loss)}. "
     if not sale.disallowed:
-        return [f"{said}None of these shares were replaced within 30 days before or after the sale, so no loss is disallowed."]
+        return [f"{said}None of these shares were replaced within 30 days before or after the sale{_ELSEWHERE if sale.elsewhere else ''}, "
+                "so no loss is disallowed."]
     return [f"{said}The number of these shares that were replaced within 30 days before or after the sale is "
-            f"{sale.replaced.normalize():f}, so {_dollars(sale.disallowed)} of the loss is not allowed."]
+            f"{sale.replaced.normalize():f}{_ELSEWHERE if sale.elsewhere else ''}, so {_dollars(sale.disallowed)} of the loss is not allowed."]
 
 
 def _sale(row: Row, number: int, facts: ReturnFacts) -> str:

@@ -1350,7 +1350,7 @@ class _Trace:
         for found, before in self._with_printed_costs():
             if self._worked_on(before, node) == self.amount(node):
                 return Reason(code="share_cost_as_printed", params={"documents": list(found), **{
-                    k: sum(n.params[k] for n in self.computed.notes if n.code == "share_cost" and n.params["document_id"] in found)
+                    k: sum(n.params[k] or 0 for n in self.computed.notes if n.code == "share_cost" and n.params["document_id"] in found)
                     for k in ("printed", "cost", "pay")}})
         return None
 
@@ -1362,7 +1362,7 @@ class _Trace:
         """The return with the printed cost of all of the shares, or of some, and with or without the pay that no Form W-2 has:
         first what agrees with the most lines that were sent, so that one sale is not named for another."""
         if self._printed is None:
-            ids = [n.params["document_id"] for n in self.computed.notes if n.code == "share_cost" and n.params["cost"] != n.params["printed"]]
+            ids = [n.params["document_id"] for n in self.computed.notes if n.code == "share_cost" and n.params["cost"] != (n.params["printed"] or 0)]
             some = [c for size in (range(len(ids), 0, -1) if len(ids) < 5 else (len(ids), 1)) for c in itertools.combinations(ids, size)]
             ways, tried = [False, True] if self.line(("sched_1", "8k")) else [False], []
             for found, left_out in itertools.product(some, ways):

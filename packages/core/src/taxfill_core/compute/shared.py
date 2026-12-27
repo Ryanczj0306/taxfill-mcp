@@ -230,13 +230,19 @@ def check_state_refund(check: Check) -> None:
         check.refuse("item_not_covered", item="state_tax_refund")
 
 
+def _shares_left(facts: ReturnFacts) -> bool:
+    from taxfill_core.compute.employer_stock import all_sold  # it reads days with this module
+
+    return any(d.kind == "3922" and not all_sold(facts, d) for d in facts.documents)
+
+
 def item_notes(facts: ReturnFacts) -> list[Note]:
     """Gifts from abroad: "More than $100,000 from a nonresident alien individual or a foreign estate" (Instructions for Form
     3520 (Rev. December 2025), p. 2), of a U.S. person only."""
     ticked = facts.answers.get(f"{ME}.other_items") or ()
     out = [code for item, code in _HARMLESS.items() if item in ticked and (item != "gift_from_abroad" or facts.form == "1040")]
     out += ["roth_ira_changes_nothing"] if _roth_ira(facts) and "roth_ira_changes_nothing" not in out else []
-    out += ["espp_purchase_not_taxed"] if any(d.kind == "3922" for d in facts.documents) else []
+    out += ["espp_purchase_not_taxed"] if _shares_left(facts) else []
     out += ["state_refund_not_taxed"] if _state_refund(facts) else []
     return [Note(code=code) for code in out]
 
