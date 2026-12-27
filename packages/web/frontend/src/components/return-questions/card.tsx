@@ -202,7 +202,7 @@ export function ReturnQuestionCard({
 }
 
 /** A saved answer in one line. */
-export function describe(t: T, locale: string, { control, state, value }: ReturnQuestion, option: (code: string) => string): string {
+export function describe(t: T, locale: string, { id, control, state, value }: ReturnQuestion, option: (code: string) => string): string {
   if (state === "unknown") return t("interview.dont_know");
   if (state === "open" || value === null) return t("answer.none");
   switch (control) {
@@ -218,7 +218,7 @@ export function describe(t: T, locale: string, { control, state, value }: Return
       return formatDate(String(value), locale);
     case "lots":
       return (value as ShareLot[]).length === 0
-        ? t("lots.none")
+        ? t(id === "taken_last_year" ? "lots.none_taken" : "lots.none")
         : (value as ShareLot[]).map(({ day, shares }) => t("lots.lot", { day: formatDate(day, locale), shares })).join(t("answer.separator"));
     case "country":
       return countryName(locale, value);

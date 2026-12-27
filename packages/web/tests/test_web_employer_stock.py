@@ -102,6 +102,21 @@ def test_a_split_is_asked_about_once_and_its_day_after_a_yes(tmp_path):
     assert "split_around_loss_not_covered" in {p["code"] for p in page["problems"]}
 
 
+def test_new_shares_of_january_are_asked_about_a_loss_of_the_year_before(tmp_path):
+    story, first = started(tmp_path)
+    second = story.document({**SALE, "1b": "08/14/2024", "1c": "01/16/2025"}, kind="1099-B", payer="Example Broker")["id"]
+    said = dict(sold_employer_stock=True, share_source="rsu", adjusted_cost="12000", taxed_as_pay="12000", replacement_in_ira=False,
+                replacement_shares=None, taken_last_year=None)
+    story.settle(**said)
+    assert story.answer("replacement_shares", [], person=first).status_code == 200
+    assert story.answer("replacement_shares", [{"day": "2025-01-15", "shares": "50"}], person=second).status_code == 200
+    page = story.settle(**said)
+    [asked] = [q for q in page["questions"] if q["id"] == "taken_last_year"]
+    assert (asked["control"], asked["state"], asked["person"], asked["first"], asked["last"]) == ("lots", "open", second, "2024-12-17", "2025-01-30")
+    assert story.answer("taken_last_year", [{"day": "2025-01-15", "shares": "50"}], person=second).status_code == 200
+    assert "taken_last_year" not in {p["params"].get("question") for p in story.settle(**said)["problems"]}
+
+
 def test_new_shares_on_a_paper_stand_beside_the_question(tmp_path):
     """The lot of May 20 was sold in September. Whoever is asked for other shares sees that it is counted."""
     story, first = started(tmp_path)

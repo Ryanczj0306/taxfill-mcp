@@ -575,8 +575,13 @@ export const returnQuestions: Record<keyof typeof english, string> = {
   "q.earlier_wash_sale.name": "上一年卖出转来的亏损",
   "q.earlier_wash_sale.prompt": "{document}上的成本里，有多少是 {year} 年以前的卖出因为洗售（Wash sale）转来的亏损？",
   "q.earlier_wash_sale.help":
-    "第 1e 格比计划的表上你付的钱多。如果你在得到这批股票前后不久，亏损卖出过同一家公司的股票，券商可能把那笔亏损加到了这里。{year} 年前一年的 Form 1099-B 第 1g 格会写。没有这样的卖出就填 0。",
+    "第 1e 格比计划的表上你付的钱多。如果你在得到这批股票前后不久，亏损卖出过同一家公司的股票，券商可能把那笔亏损加到了这里。{year} 年前一年的 Form 1099-B 第 1g 格会写。购股计划的折扣不要算进来：有些券商在第 1e 格写的是得到股票那天的价值。{year} 年的卖出转来的亏损也不要算，TaxFill 会自己计算。没有这样的卖出就填 0。",
   "q.earlier_wash_sale.why": "那笔亏损在卖出的那一年没有算，现在属于成本。不加上它，税就会多算。",
+  "q.taken_last_year.name": "已经接收过上一年亏损的新股票",
+  "q.taken_last_year.prompt": "{document}上的公司，从 {first} 到 {last} 得到的股票里，有没有接收过 {year} 年以前的卖出因为洗售（Wash sale）转来的亏损？",
+  "q.taken_last_year.help":
+    "如果你或配偶在 {year} 年的前一年亏损卖出过这家公司的股票，而这些股票是在那次卖出前后 30 天内得到的，就是有。那一年的 Form 8949 上会有代码 W。亏损卖出多少股，就有多少股新股票接收亏损，先得到的先接收。请填得到这些股票的日期，以及那天的股票里有多少股接收了亏损。那一年年底以前已经卖掉的不要填。没有这样的卖出就选“没有”。同一家公司的股票，只用回答这一次。",
+  "q.taken_last_year.why": "一股只能接收一次亏损。接收过的，{year} 年的亏损就要转到后面得到的新股票里。",
   "q.same_company.name": "是不是同一家公司",
   "q.same_company.prompt": "{document}上是 {company} 的股票。它和 {others} 是同一家公司吗？",
   "q.same_company.help":

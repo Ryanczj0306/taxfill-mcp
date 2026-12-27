@@ -156,7 +156,7 @@ test("a question about a pay stub says which one", () => {
 });
 
 const OF_A_SALE = ["share_source", "share_price_paid", "adjusted_cost", "share_value", "share_count", "share_split", "taxed_as_pay", "plan_under_423",
-  "section_83b_copy", "grant_work_abroad", "small_company_shares", "loss_in_a_lot", "replacement_shares", "replacement_in_ira", "split_in_the_year", "split_day", "wash_sale_in_cost", "earlier_wash_sale", "same_company"];
+  "section_83b_copy", "grant_work_abroad", "small_company_shares", "loss_in_a_lot", "replacement_shares", "replacement_in_ira", "split_in_the_year", "split_day", "wash_sale_in_cost", "earlier_wash_sale", "taken_last_year", "same_company"];
 
 test("a question about one sale says which one, in its first words", () => {
   for (const id of OF_A_SALE) {
@@ -208,7 +208,7 @@ test("a question names only what the page knows", () => {
     ...Object.fromEntries(OF_A_SALE.map((id) => [id, ["document"]])),
     taxed_as_pay: ["document", "from_year", "limit"],
     same_company: ["document", "company", "others"],
-    ...Object.fromEntries(["replacement_shares", "split_in_the_year", "split_day"].map((id) => [id, ["document", "first", "last"]])),
+    ...Object.fromEntries(["replacement_shares", "split_in_the_year", "split_day", "taken_last_year"].map((id) => [id, ["document", "first", "last"]])),
     loan_in_own_name: ["document"],
     student_arrival_in_time: ["from_year"],
     same_job: ["document", "other"],

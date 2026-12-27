@@ -661,8 +661,13 @@ export const returnQuestions = {
   "q.earlier_wash_sale.name": "Loss from a sale in the year before",
   "q.earlier_wash_sale.prompt": "How much of the cost on {document} is a loss from a sale in the year before {year} (wash sale)?",
   "q.earlier_wash_sale.help":
-    "Box 1e is higher than what you paid by the form of the plan. If you sold shares of this company at a loss shortly before or after you got these, the broker may have added that loss here. Box 1g of the Form 1099-B for the year before {year} shows it. Enter 0 if there was no such sale.",
+    "Box 1e is higher than what you paid by the form of the plan. If you sold shares of this company at a loss shortly before or after you got these, the broker may have added that loss here. Box 1g of the Form 1099-B for the year before {year} shows it. The discount of the plan is not part of it: some brokers print the value of the shares on that day in box 1e. Leave out a loss from a sale in {year} too. TaxFill works that out itself. Enter 0 if there was no such sale.",
   "q.earlier_wash_sale.why": "That loss did not count in the year of the sale. It is part of the cost now, and without it the tax is too high.",
+  "q.taken_last_year.name": "New shares that took over a loss of the year before",
+  "q.taken_last_year.prompt": "Did shares of the company on {document} that came from {first} to {last} take over a loss from a sale in the year before {year} (wash sale)?",
+  "q.taken_last_year.help":
+    "That is so if you or your spouse sold shares of this company at a loss in the year before {year}, and these came within 30 days before or after that sale. Form 8949 of that year then has code W. As many new shares took over a loss as were sold at a loss, those that came first before the others. Enter the days on which these shares came, and how many of each day took over a loss. Leave out shares that you sold before the end of that year. If there was no such sale, choose no. One answer covers every sale of this company.",
+  "q.taken_last_year.why": "One share can take over only one loss. A loss of {year} then goes to the new shares that came after them.",
   "q.same_company.name": "Same company",
   "q.same_company.prompt": "The shares on {document} are of {company}. Is that the same company as {others}?",
   "q.same_company.help":

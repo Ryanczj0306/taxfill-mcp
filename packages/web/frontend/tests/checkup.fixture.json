@@ -359,6 +359,17 @@
     "amount"
    ],
    "earlier_choice_not_answered": [],
+   "earlier_loss_can_hold_pay": [
+    "amount",
+    "document_id",
+    "room"
+   ],
+   "earlier_loss_can_hold_this_year": [
+    "amount",
+    "document_id",
+    "other",
+    "printed"
+   ],
    "education_credit_not_open": [],
    "education_credits_income_too_high": [],
    "education_credits_need_a_joint_return": [],
@@ -460,12 +471,11 @@
    "joint_return_not_open": [
     "reasons"
    ],
-   "list_of_lots_needed": [
+   "last_year_loss_not_added": [
     "document_id"
    ],
-   "loss_of_last_december": [
-    "document_id",
-    "year"
+   "list_of_lots_needed": [
+    "document_id"
    ],
    "main_home_not_answered": [],
    "medicare_tax_limit_while_married": [
@@ -595,6 +605,9 @@
    ],
    "student_needs_a_work_number": [
     "person"
+   ],
+   "term_by_the_days": [
+    "document_id"
    ],
    "tips_and_overtime_not_on_separate_return": [],
    "tips_by_employer_needed": [],
@@ -2414,6 +2427,12 @@
   {
    "id": "supports_self",
    "control": "yes_no",
+   "options": [],
+   "stored": true
+  },
+  {
+   "id": "taken_last_year",
+   "control": "lots",
    "options": [],
    "stored": true
   },

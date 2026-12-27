@@ -24,7 +24,7 @@ W2 = {"1": "68000", "2": "6800"}
 ORDINARY = {
     "any_w2": True, "blind": False, "claimed_as_dependent": False, "other_items": [], "worked_outside_us": False,
     "interest_adjustments": False, "dividend_adjustments": False, "sales_adjustments": False, "sold_employer_stock": False, "foreign_trust": False,
-    "loan_in_own_name": True, "split_in_the_year": False,
+    "loan_in_own_name": True, "split_in_the_year": False, "taken_last_year": [],
     "interest_from_bank_deposits": True, "main_home_in_us": True, "ssn_valid_for_work": True,
     "charity_not_cash": "0", "foreign_tax_credit": "claim", "foreign_tax_creditable": True,
     "foreign_income_all_on_us_forms": True, "foreign_shares_held_16_days": True, "treaty_exemption": "do_not_claim", "community_property_state": False,

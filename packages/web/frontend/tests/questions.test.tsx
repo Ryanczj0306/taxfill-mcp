@@ -665,6 +665,19 @@ test("that no other shares came is one click", async () => {
   expect(sent).toMatchObject([{ value: [] }]);
 });
 
+test("which new shares took over a loss of the year before is asked in words of its own", async () => {
+  only({ ...AROUND, id: "taken_last_year", person: fake.documents[0]!.id, documents: [fake.documents[0]!.id], first: "2024-12-11", last: "2025-01-30" });
+  await open();
+  expect(screen.getByRole("radio", { name: say("lots.none_taken") })).toBeVisible();
+  await userEvent.click(screen.getByRole("radio", { name: say("lots.some") }));
+  await userEvent.type(screen.getByLabelText(say("lots.day")), "2024-12-31");
+  await userEvent.type(screen.getByRole("textbox", { name: say("lots.shares_taken") }), "50");
+  await userEvent.click(screen.getByRole("button", { name: say("questions.save_list") }));
+  await pause();
+  expect(sent).toMatchObject([{ value: [{ day: "2024-12-31", shares: "50" }] }]);
+  await clean();
+});
+
 test("a day of other shares is one of the 61 days, once, with a number", () => {
   const asked = question(AROUND);
   const rows = (...lots: [string, string][]) => ({ none: false, rows: lots.map(([day, shares]) => ({ day, shares })), done: true });

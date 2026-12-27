@@ -25,6 +25,7 @@ export function LotsEditor({
   showProblems: boolean;
 }) {
   const { t, locale } = useI18n();
+  const taken = question.id === "taken_last_year"; // how many of these shares took over a loss, not how many came
   const area = useRef<HTMLDivElement>(null);
   const focusRow = useNewRow(area, draft.rows.length);
   const set = (at: number, change: Partial<LotsDraft["rows"][number]>) =>
@@ -52,7 +53,7 @@ export function LotsEditor({
             : onChange({ none: false, rows: draft.rows.length > 0 ? draft.rows : [EMPTY_LOT], done: false })
         }
         options={[
-          { value: "none", text: t(question.on_papers?.length ? "lots.no_more" : "lots.none") },
+          { value: "none", text: t(taken ? "lots.none_taken" : question.on_papers?.length ? "lots.no_more" : "lots.none") },
           { value: "some", text: t("lots.some") },
         ]}
       />
@@ -82,7 +83,7 @@ export function LotsEditor({
                           : wrong === "outside" ? t("lots.outside", { first: say(question.first ?? ""), last: say(question.last ?? "") })
                           : t(wrong === "twice" ? "lots.twice" : "row.problem.date")}
                       />
-                      <Field label={t("lots.shares")} problem={wrong === "zero" ? t("lots.zero") : wrong === "shares" ? t("lots.bad_shares") : undefined}>
+                      <Field label={t(taken ? "lots.shares_taken" : "lots.shares")} problem={wrong === "zero" ? t("lots.zero") : wrong === "shares" ? t("lots.bad_shares") : undefined}>
                         {(ids) => (
                           <Input
                             inputMode="decimal"
