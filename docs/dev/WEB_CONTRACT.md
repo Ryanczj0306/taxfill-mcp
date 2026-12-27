@@ -681,8 +681,9 @@ Rules
   | `replacement_shares` | lots: `[{day, shares}]`, `[]` for none | the sale has a loss, or an incentive option was sold below the value of its day. Always, whatever the papers show: kept shares that no paper has can have come first. Once for all sales of a company on one day; `first` and `last` are the 61 days, and `on_papers` `[{day, shares}]` is what the papers show of them, which is counted and not to be entered again |
   | `replacement_in_ira` | yes_no | after an answer with shares |
   | `wash_sale_in_cost` | money, 0 for none | the shares came within 30 days of another sale that has box 1g, and their cost comes from box 1e or `adjusted_cost`: the broker has added that loss to it already (26 CFR 1.6045-1(d)(6)(iii)(A)). More than box 1g is `facts_contradict`, and so is less where nothing else can have taken the loss; where it can be, the note `broker_loss_not_in_cost` asks for another look |
-  | `earlier_wash_sale` | money, 0 for none | box 1e is above the price on Form 3921 or 3922, is not the value of the day (or a box 1g of this year is near), and the shares came by January 30 of the year: it can hold a loss of the year before. More than what box 1e has above the price is `facts_contradict` |
-  | `taken_last_year` | lots: `[{day, shares}]`, `[]` for none | the first free new shares for a loss came by January 30 of the year: a loss of the year before can have gone into them, and a share takes only one (26 CFR 1.1091-1(e)). Of each day the number that took one. Once for a company; `first` and `last` are the days that a sale of this year and one of the year before can both reach. More than came that day, a day on which none came, or none beside an `earlier_wash_sale` above 0 is `facts_contradict` |
+  | `earlier_wash_sale` | money, 0 for none | the shares came by January 30 of the year, or the form adds up several sales, and their cost has more than price and pay: box 1e is above the price on Form 3921 or 3922 and is not the value of the day (or a box 1g of this year is near), or `adjusted_cost` is above what `taxed_as_pay` and the price explain. It can hold a loss of the year before, which is no pay. More than that difference is `facts_contradict` |
+  | `last_year_loss_in_every_share` | yes_no | `earlier_wash_sale` is above 0, and the sale has a gain, or a loss that new shares would take, or is one of an incentive option; not after `taken_last_year` has said it of that day. A no stops (`last_year_loss_in_some_shares`), but for a gain only where new shares came around the sale |
+  | `taken_last_year` | lots: `[{day, shares}]`, `[]` for none | the first free new shares for a loss came by January 30 of the year: a loss of the year before can have gone into them, and a share takes only one (26 CFR 1.1091-1(e)). Of each day the number that took one. Once for a company; `first` and `last` are the days that a sale of this year and one of the year before can both reach. All shares of a day are passed over; some of a day stop (`last_year_loss_in_some_new_shares_not_covered`). More than came that day, a day on which none came, or none beside an `earlier_wash_sale` above 0 is `facts_contradict` |
   | `same_company` | yes_no | a loss or box 1g is near, and the names of the two companies only begin alike. `companies` has the name on this sale and those it is compared with. Names that are equal but for the legal form or the class of the shares are one company, and all others are two |
   | `split_in_the_year` | yes_no | new shares came, or were sold, on another day than the sale whose loss they take. Once for a company, at its first sale; `first` and `last` are the 61 days of all its sales |
   | `split_day` | date | after a yes. `first` and `last` as above. A day between the two days that are matched is refused, any other changes nothing |
@@ -702,12 +703,13 @@ Rules
   A value or number that a paper contradicts is `facts_contradict {document_id, questions, boxes}`, or
   `share_costs_disagree {document_id, adjusted, worked}` for the cost and `share_pay_over_w2 {document_id, amount, room}` for pay that box 1
   has no room for. Another paper or another look at an answer settles those, so their kind is `missing`, and so is that of
-  `share_paper_not_clear`, `share_cost_not_shown`, `section_83b_copy_needed`, `option_kind_not_clear`, `lot_with_a_loss_in_a_total`,
+  `share_paper_not_clear`, `share_cost_not_shown`, `section_83b_copy_needed`, `option_kind_not_clear`, `lot_with_a_loss_in_a_total`, `last_year_loss_in_some_shares`,
   `share_lots_apart` and `share_pay_not_on_w2 {amount}`, each with `{document_id}` (the last with `paystub: true` while a pay stub stands in
   for the Form W-2). Of the answers about new shares:
   `other_shares_day_outside {document_id, date, first, last}`, and `other_shares_differ {document_id, other, date}` for one day with two
   numbers. Of a Form 3921 with more shares than the sales have, after the answer that none was kept: `option_shares_not_all_sold
-  {document_id, shares, sold}`. Refused, `out_of_scope`: `split_around_loss_not_covered {document_id, date}`, `share_source_not_covered`,
+  {document_id, shares, sold}`. Refused, `out_of_scope`: `split_around_loss_not_covered {document_id, date}`,
+  `last_year_loss_in_some_new_shares_not_covered {document_id, date, shares, came}`, `share_source_not_covered`,
   `small_company_shares_not_covered`, `share_pay_from_abroad_not_covered`, `loss_replaced_in_ira_not_covered` and
   `wash_sale_chain_not_covered {other}`. Without a sale of their own: `incentive_shares_kept_not_covered`,
   `deferred_share_pay_not_covered`, `stay_under_a_year_not_covered`.
@@ -716,7 +718,8 @@ Rules
   it; `on_return`: the part of `pay` that goes on line 8k; `each`: the cost of one share),
   `share_paid_is_whole_cost {document_id, paid}`, `share_pay_over_label {documents, amount, printed}` (more pay by the answers than box 14 or
   code V shows), `last_year_loss_not_added {document_id}` (by the answer
-  `taken_last_year` these sold shares took a loss of the year before, and `earlier_wash_sale` has none), `earlier_loss_can_hold_pay
+  `taken_last_year` these sold shares took a loss of the year before, and `earlier_wash_sale` has none), `new_shares_taken_last_year
+  {document_id, date, shares}` (by that answer no loss of this year goes into the shares of this day), `earlier_loss_can_hold_pay
   {document_id, amount, room}` (box 1e is only `room` above the value of the day), `earlier_loss_can_hold_this_year
   {document_id, other, amount, printed}` (a box 1g of this year can be in the answer), `term_by_the_days {document_id}` (box 2 says long-term
   and the days do not; a loss of the year before could explain it), `new_shares_in_a_total {document_id, documents}` (entered
@@ -725,7 +728,8 @@ Rules
   `share_cost_far_from_price {document_id, adjusted, amount}` (the cost is 1.5 times the price or more, or a tenth of it or less),
   `form_3922_box_8_worked_out {document_id, price}`, `share_pay_added {documents, amount}` (Schedule 1 line 8k),
   `share_pay_may_be_on_w2 {document_id, amount}`, `share_loss_rests_on_answer` and `share_pay_rests_on_answer`
-  `{document_id, amount, first, last}`, `wash_sale_keep {document_id, amount, shares, days}`,
+  `{document_id, amount, first, last}`, `wash_sale_keep {document_id, amount, shares, days}` (`days` is 0 where
+  a loss of the year before is in the sold shares: the days before it are on no paper here),
   `wash_sale_smaller_than_box_1g {document_id, amount, printed}`,
   `wash_sales_worked_out {documents, amount, printed}` (the wash sales are not those of box 1g, or a loss is in the cost of bought shares),
   `bought_loss_without_wash_sale {documents, amount}`, `broker_loss_not_in_cost {document_id, other, amount}`. Steps: `share_cost`, `share_cost_adjustment`, `share_pay`, `share_part`.
