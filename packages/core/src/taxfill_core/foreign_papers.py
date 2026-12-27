@@ -51,13 +51,16 @@ _AVERAGE_2025 = {
 _DECEMBER_31_2025 = {
     "CNY": "6.998", "INR": "89.854", "HKD": "7.784", "TWD": "31.324", "JPY": "156.61", "KRW": "1443.75", "CAD": "1.369",
     "GBP": "0.743", "EUR": "0.851", "SGD": "1.285", "AUD": "1.495", "BRL": "5.477", "MXN": "17.956", "THB": "31.66"}
-# March 31, June 30 and September 30, 2026. The IRS has no average for 2026 yet, so their mean stands in for it.
+# March 31, June 30 and September 30, 2026, as in force on these days. The IRS has no average for 2026 yet, so their mean stands in.
 _QUARTERS_2026 = {
     "CNY": ("6.902", "6.785", "6.705"), "INR": ("93.924", "94.66", "95.83"), "HKD": ("7.839", "7.842", "7.846"),
-    "TWD": ("32.002", "31.834", "31.864"), "JPY": ("159.41", "162.38", "157.09"), "KRW": ("1524.5", "1367.46", "1355.01"),
+    "TWD": ("32.002", "31.834", "31.864"), "JPY": ("159.41", "162.38", "157.09"), "KRW": ("1524.5", "1550.88", "1355.01"),
     "CAD": ("1.393", "1.424", "1.418"), "GBP": ("0.756", "0.756", "0.752"), "EUR": ("0.87", "0.877", "0.881"),
-    "SGD": ("1.289", "1.295", "1.277"), "AUD": ("1.453", "1.451", "1.435"), "BRL": ("5.254", "5.174", "5.781"),
+    "SGD": ("1.289", "1.295", "1.277"), "AUD": ("1.453", "1.451", "1.435"), "BRL": ("5.254", "5.174", "5.205"),
     "MXN": ("18.028", "17.454", "18.134"), "THB": ("32.79", "33.2", "33.58")}
+# A rate that the Treasury changed after the last of these days, in force from December 15, 2026: nearer to what the last day of the
+# year will have, so it is for balances.
+_NEWER_2026 = {"BRL": "5.781"}
 # Not in the table of the IRS, which "accepts any posted exchange rate that is used consistently": the mean of the Treasury's
 # rates at the ends of the quarters, first of 2025, then of 2026 as far as they are known.
 _QUARTERS = {
@@ -102,14 +105,14 @@ def rates(currency: str, year: int) -> Rates | None:
     if year == 2025 and currency in _QUARTERS:
         return _of_quarters(_QUARTERS[currency][0], "treasury")
     if year == 2026 and currency in _QUARTERS_2026:
-        return _of_quarters(_QUARTERS_2026[currency], "so_far")
+        return _of_quarters(_QUARTERS_2026[currency], "so_far", _NEWER_2026.get(currency))
     return None
 
 
-def _of_quarters(quarters: tuple[str, ...], name: str) -> Rates:
+def _of_quarters(quarters: tuple[str, ...], name: str, newer: str | None = None) -> Rates:
     known = [Decimal(rate) for rate in quarters]
     mean = (sum(known, Decimal(0)) / len(known)).quantize(Decimal("0.001"), ROUND_HALF_UP)
-    return Rates(mean, known[-1], provisional=name == "so_far", average_name=name)
+    return Rates(mean, Decimal(newer) if newer else known[-1], provisional=name == "so_far", average_name=name)
 
 
 def rate_table() -> dict[str, dict[str, list[str]]]:

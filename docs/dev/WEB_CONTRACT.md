@@ -724,7 +724,7 @@ Rules
   `balance_december_31`) and `Foreign bank deposit` (`payer_name`, `country`, `currency`, `deposit_amount`, `first_day`, `last_day`,
   `interest_at_end`, `tax_withheld`), for a term of more than one year with all interest at the end. Amounts are in the currency of the account.
   - Income is divided by the yearly average rate of the IRS, balances by the Treasury's rate of December 31, each account rounded up. For 2026 both
-    are provisional (`foreign_rates_provisional {year}`). Seven currencies are not in the table of the IRS (BDT, IDR, MYR, NPR, PHP, PKR, VND): the
+    are provisional (`foreign_rates_provisional {year}`): the mean of the ends of the quarters, and the newest rate. Seven currencies are not in the table of the IRS (BDT, IDR, MYR, NPR, PHP, PKR, VND): the
     mean of the Treasury's quarterly rates stands in. `rates` of these kinds, `{year: {currency: [for income, for balances]}}`, is only for the
     dollars that the page shows beside a box.
   - Line 2b, Schedule B Parts I and III (a row for each bank and country, step `add_with_cents` on line 2), and all that hangs on them: the

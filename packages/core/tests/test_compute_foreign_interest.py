@@ -101,6 +101,13 @@ def test_the_mean_of_three_quarters_stands_in_for_2026():
     assert (rates("CNY", 2026).average, rates("CNY", 2026).last) == (D("6.797"), D("6.705"))
 
 
+def test_a_rate_that_the_treasury_changed_within_a_quarter():
+    """The mean is of the ends of the quarters: (1,524.5 + 1,550.88 + 1,355.01) / 3 = 1,476.7967 won, and not the 1,367.46 in force from
+    August 31; (5.254 + 5.174 + 5.205) / 3 = 5.211 real. For balances the newest one counts, in force from December 15."""
+    assert (rates("KRW", 2026).average, rates("KRW", 2026).last) == (D("1476.797"), D("1355.01"))
+    assert (rates("BRL", 2026).average, rates("BRL", 2026).last) == (D("5.211"), D("5.781"))
+
+
 # ── the stops ────────────────────────────────────────────────────────────────
 @pytest.mark.parametrize(("entries", "said", "code"), [
     ([bank()], {"foreign_account_products": "something_else"}, "foreign_account_income_not_covered"),
