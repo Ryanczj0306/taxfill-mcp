@@ -2057,6 +2057,7 @@
   "joint_return_can_be_changed_until",
   "joint_return_not_before",
   "joint_return_not_open",
+  "joint_return_safe_day_over",
   "last_year_loss_not_added",
   "long_deposit_part",
   "loss_told_not_in_cost",
