@@ -680,13 +680,16 @@ Rules
   | `loss_in_a_lot` | yes_no | the form adds up several sales |
   | `replacement_shares` | lots: `[{day, shares}]`, `[]` for none | the sale has a loss, or an incentive option was sold below the value of its day. Always, whatever the papers show: kept shares that no paper has can have come first. Once for all sales of a company on one day; `first` and `last` are the 61 days, and `on_papers` `[{day, shares}]` is what the papers show of them, which is counted and not to be entered again |
   | `replacement_in_ira` | yes_no | after an answer with shares |
-  | `wash_sale_in_cost` | money, 0 for none | the shares came within 30 days of another sale that has box 1g, and their cost comes from box 1e or `adjusted_cost`: the broker has added that loss to it already (26 CFR 1.6045-1(d)(6)(iii)(A)). More than box 1g is `facts_contradict` |
+  | `wash_sale_in_cost` | money, 0 for none | the shares came within 30 days of another sale that has box 1g, and their cost comes from box 1e or `adjusted_cost`: the broker has added that loss to it already (26 CFR 1.6045-1(d)(6)(iii)(A)). More than box 1g is `facts_contradict`, and so is less where nothing else can have taken the loss; where it can be, the note `broker_loss_not_in_cost` asks for another look |
+  | `earlier_wash_sale` | money, 0 for none | box 1e is above the price on Form 3921 or 3922, is not the value of the day, and the shares came by January 30 of the year: it can hold a loss of the year before. More than what box 1e has above the price is `facts_contradict` |
+  | `same_company` | yes_no | a loss or box 1g is near, and the names of the two companies only begin alike. `companies` has the name on this sale and those it is compared with. Names that are equal but for the legal form or the class of the shares are one company, and all others are two |
   | `split_in_the_year` | yes_no | new shares came, or were sold, on another day than the sale whose loss they take. Once for a company, at its first sale; `first` and `last` are the 61 days of all its sales |
   | `split_day` | date | after a yes. `first` and `last` as above. A day between the two days that are matched is refused, any other changes nothing |
 
   Shares bought with own money keep the broker's figures. But a loss on them is worked as one on plan shares when the person has shares
   of the same company from an employer: by another sale, a Form 3921 or 3922, the name on a Form W-2 with a label of box 14, or the
-  answer `own_money_beside_plan`.
+  answer `own_money_beside_plan`. The employer can have another name than that company, so `own_money` says that no employer gives
+  shares of it, and the note `bought_loss_without_wash_sale` says how much rests on that.
 
   The questions about new shares come when everything before them is settled. For an incentive option `taxed_as_pay` comes after them.
 
@@ -719,7 +722,9 @@ Rules
   `form_3922_box_8_worked_out {document_id, price}`, `share_pay_added {documents, amount}` (Schedule 1 line 8k),
   `share_pay_may_be_on_w2 {document_id, amount}`, `share_loss_rests_on_answer` and `share_pay_rests_on_answer`
   `{document_id, amount, first, last}`, `wash_sale_keep {document_id, amount, shares, days}`,
-  `wash_sale_smaller_than_box_1g {document_id, amount, printed}`. Steps: `share_cost`, `share_cost_adjustment`, `share_pay`, `share_part`.
+  `wash_sale_smaller_than_box_1g {document_id, amount, printed}`,
+  `wash_sales_worked_out {documents, amount, printed}` (the wash sales are not those of box 1g, or a loss is in the cost of bought shares),
+  `bought_loss_without_wash_sale {documents, amount}`, `broker_loss_not_in_cost {document_id, other, amount}`. Steps: `share_cost`, `share_cost_adjustment`, `share_pay`, `share_part`.
   A loss goes share by share into the new shares, with the days the old ones were held (`compute/wash_sales.py`). A sale whose shares then
   have two terms, or a gain beside a loss that does not count, stands on two rows of Form 8949.
 - **Those shares on the paper** (`share_pages.py`). Column (e) is the broker's cost with code B and the difference in (g) where the
@@ -1205,7 +1210,8 @@ WithTheExtension: tax, paid, to_pay
   | `not_state_tax` | `amount`, `documents`, `boxes`, `kinds` (`voluntary_plan`, `flat_local_tax`): deducted as state income tax, and none |
   | `wa_cares_deducted` | `amount`, `documents`, `boxes`. No official text says whether it counts: a reading too |
   | `new_york_insurance_deducted` | `amount`, `documents`, `boxes`. It depends on the insurer, whom the form does not name: open too |
-  | `share_cost_as_printed` | `documents`, `printed`, `cost`, `pay`: the line is what it comes to with the broker's cost of these sales |
+  | `share_cost_as_printed` | `documents`, `printed`, `cost`, `pay`, `added` (loss of another sale in the cost): the line is what it comes to with the broker's cost of these sales |
+  | `wash_sale_not_on_return` | `documents`, `amount`, `printed`: the line is what it comes to with no more of a wash sale than box 1g has |
   | `share_pay_not_on_return` | `amount`, `documents`: pay that is on no Form W-2, missing on Schedule 1 line 8k |
   | `line_left_out` | `form`, `line`, `amount`, `documents`, `boxes`, `questions`, `about` |
 
