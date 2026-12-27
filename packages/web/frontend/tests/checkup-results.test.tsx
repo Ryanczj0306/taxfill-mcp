@@ -597,6 +597,25 @@ test("a box that the paper may leave blank has a sentence that never says to ent
   }
 });
 
+test("the papers of banks abroad and their boxes go by the names that stand on their pages", () => {
+  const entry = (id: string, kind: string) => ({ id, kind, payer: "Example Bank", owner: "taxpayer" as const, boxes: {} });
+  const documents = [entry("d_1", "Foreign bank interest"), entry("d_2", "Foreign bank deposit")] as CheckupView["documents"];
+  const boxes = { d_1: ["interest", "highest_balance"], d_2: ["interest_at_end", "tax_withheld"] };
+  const zhNames = { d_1: ["利息", "最高余额"], d_2: ["到期利息", "银行扣下的税"] };
+  const words = makeWords(say("zh"), "zh", { id: "r_1", year: 2025, documents });
+  for (const { id, kind } of documents) {
+    const contradict = words.say("problem", { code: "facts_contradict", params: { document_id: id, boxes: boxes[id as "d_1"] } });
+    for (const name of zhNames[id as "d_1"]) expect(contradict).toContain(name);
+    expect(contradict).not.toMatch(/interest|balance|withheld/);
+    const compared = words.say("unable", { code: "document_kind_not_compared", params: { document_id: id, document_kind: kind } });
+    expect(compared).not.toContain("Foreign bank");
+  }
+  // The highest value of each account is added, although one sum of money was in both.
+  const accounts = (ids: string[]) => words.say("note", { code: "fbar_accounts", params: { person: "taxpayer", total: "17868.00", accounts: ids.map((document_id) => ({ document_id, amount: "8934.00" })) } });
+  expect(accounts(["d_1", "d_2"])).toContain("各算一次");
+  expect(accounts(["d_1", "d_1"])).not.toContain("各算一次");
+});
+
 test("two deposits at one bank are told apart by their last days, and a rate says where it is from", () => {
   const deposit = (id: string, last_day: string) => ({ id, kind: "Foreign bank deposit", payer: "Example Bank", owner: "taxpayer" as const, boxes: { last_day } });
   const documents = [deposit("d_1", "2025-03-01"), deposit("d_2", "2028-03-01")] as CheckupView["documents"];

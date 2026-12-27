@@ -367,7 +367,7 @@ export const checkup: Record<keyof typeof english, string> = {
     "你回答说{person}不能算在你这边，但这里仍然算上了{person}：{person}有半年以上和你同住，按你的回答，另一位家长和其他人都不比你优先。如果别人的报税表上也有{person}，国税局（IRS）可能会要求你们双方提供证明。",
   "note.form_2120_needed":
     "{person}由你们几个人一起供养，所以报税时要附上 Form 2120，写明其他几个人是谁。他们签过字的声明要自己留好。TaxFill 不生成这张表。{person}不能让你用“户主”（Head of household）身份。",
-  "note.fbar_due": "你在美国以外的账户合计超过了 1 万美元。需要另外在网上提交海外账户报告 FBAR（FinCEN Form 114），网址是 bsaefiling.fincen.gov，免费。这只是申报，不是交税。截止日期是第二年的 4 月 15 日，错过的话自动延到 10 月 15 日，不用申请。每个账户要填银行名称和地址、账号，以及全年最高金额。报税表上也要写是哪个国家（Schedule B 第 7b 行）。",
+  "note.fbar_due": "你在美国以外的各个账户，全年最高金额加起来超过了 1 万美元。需要另外在网上提交海外账户报告 FBAR（FinCEN Form 114），网址是 bsaefiling.fincen.gov，免费。这只是申报，不是交税。截止日期是第二年的 4 月 15 日，错过的话自动延到 10 月 15 日，不用申请。每个账户要填银行名称和地址、账号，以及全年最高金额。报税表上也要写是哪个国家（Schedule B 第 7b 行）。",
   "note.form_8938_not_checked": "如果国外的资产更多，可能还要交 Form 8938。TaxFill 只能检查银行账户，而且要在这里输入所有账户和余额。具体限额见 Form 8938 的填表说明。",
   "note.foreign_tax_credit_not_claimed": "你的税表上有外国税。按你的选择，这里的数字没有用外国税收抵免。",
   "note.foreign_tax_over_the_tax_is_lost":
@@ -607,6 +607,7 @@ export const checkup: Record<keyof typeof english, string> = {
   "note.foreign_money_changed": "如果你把超过大约 5,000 美元的外币换成了美元，而这种货币在你得到之后升值了，汇兑收益可能要交税（单次超过 200 美元时）。TaxFill 不计算这一项。",
   "note.foreign_rates_provisional": "{year} 年的平均汇率还没有公布。国外的利息先按财政部目前已公布汇率的平均数折算，余额按其中最近的一个折算。数字以后还可能有小的变化。",
   "note.fbar_accounts": "{person}的 FBAR（FinCEN Form 114）要用到每个账户全年的最高金额，合计 {total}：{accounts}。账号和银行地址请看自己的资料。",
+  "note.fbar_accounts.deposits": "{person}的 FBAR（FinCEN Form 114）要用到每个账户全年的最高金额，合计 {total}：{accounts}。同一笔钱从一个账户转到另一个账户，也要在两个账户里各算一次，所以这个合计可能比你实际有过的钱多。账号和银行地址请看自己的资料。",
   "note.fbar_of_a_child": "孩子名下的国外账户算孩子的，不算在这里。如果孩子的账户合计超过 1 万美元，孩子要单独提交一份 FBAR（FinCEN Form 114）。孩子太小时，由父母代为提交。",
   "note.fbar_not_due": "按你填的余额，你的国外账户合计最多是 {total}，没有超过 1 万美元，所以不用提交 FBAR（FinCEN Form 114）。但因为有国外账户，报税表还是要附上 Schedule B。",
   "note.fbar_not_due.provisional": "按你填的余额和目前最新的汇率，你的国外账户合计最多是 {total}，没有超过 1 万美元。但要不要提交 FBAR（FinCEN Form 114），最后要看财政部 12 月 31 日的汇率。汇率公布后请再看一次。因为有国外账户，报税表都要附上 Schedule B。",

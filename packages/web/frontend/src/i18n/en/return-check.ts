@@ -533,6 +533,8 @@ export const returnCheck = {
     "Your documents are not all entered, or a question about them is open. An amount can look different only because of that.",
   "unable.document_kind_not_compared":
     "{document_id} was not compared with the return. TaxFill has no rule for Form {document_kind} here.",
+  "unable.document_kind_not_compared.named":
+    "{document_id} was not compared with the return. TaxFill has no rule for “{document_kind}” here.",
   "unable.income_code_not_compared":
     "{document_id} was not compared, because of its income code {income_code}. Look for it on the return yourself.",
   "unable.statutory_wages_not_compared":
@@ -922,9 +924,9 @@ export const returnCheck = {
     "Compare your payments with your account on irs.gov. By your entries, you paid {amount} more than your return asks for.",
   "next.check_repayment":
     "Look again at what your employer paid back. By your entries, it is more Social Security and Medicare tax than was withheld.",
-  "next.file_fbar": "File the FBAR (FinCEN Form 114) online, apart from the return: your accounts outside the US came to more than $10,000. It is due on April 15 after the year. Part III of Schedule B belongs to the return too.",
-  "next.file_fbar.extended": "File the FBAR (FinCEN Form 114) online, apart from the return: your accounts outside the US came to more than $10,000. April 15 has passed, and you have until October 15 without asking for it. Part III of Schedule B belongs to the return too.",
-  "next.file_fbar.late": "Your accounts outside the US came to more than $10,000, so an FBAR (FinCEN Form 114) was due, and its last day, October 15 after the year, has passed. If you have not sent it, send it online as soon as you can and choose on the form why it is late. If the IRS or FinCEN has written to you about it, talk to a tax professional first. Part III of Schedule B belongs to the return too.",
+  "next.file_fbar": "File the FBAR (FinCEN Form 114) online, apart from the return: the highest values of your accounts outside the US add up to more than $10,000. It is due on April 15 after the year. Part III of Schedule B belongs to the return too.",
+  "next.file_fbar.extended": "File the FBAR (FinCEN Form 114) online, apart from the return: the highest values of your accounts outside the US add up to more than $10,000. April 15 has passed, and you have until October 15 without asking for it. Part III of Schedule B belongs to the return too.",
+  "next.file_fbar.late": "The highest values of your accounts outside the US add up to more than $10,000, so an FBAR (FinCEN Form 114) was due, and its last day, October 15 after the year, has passed. If you have not sent it, send it online as soon as you can and choose on the form why it is late. If the IRS or FinCEN has written to you about it, talk to a tax professional first. Part III of Schedule B belongs to the return too.",
   "next.check_fbar":
     "Find out whether your accounts outside the US came to more than $10,000 together at any time in the year. If they did, the FBAR (FinCEN Form 114) is due online, apart from the return.",
   "next.keep_papers": "Nothing to do now. Keep your W-2 and a copy of the return for at least three years.",
@@ -945,7 +947,7 @@ export const returnCheck = {
   "diff.other_interest_left_out": "Interest of {amount} from a US form is not on the return: {documents}.",
   "amend.abroad_before_unknown": "Say whether interest from accounts abroad was left out in earlier years too, or whether the IRS wrote to you about it.",
   "amend.abroad_before_not_covered": "TaxFill makes no draft here. When interest from abroad was missing in more than one year, or the IRS has written about it, there are several procedures, and which one fits is a question for a tax professional. Ask before you send anything.",
-  "amend.interest_in_full_unknown": "Say whether your return had the interest of every bank and every US form. The amount on line 2b can come from another exchange rate, or from interest that is missing.",
+  "amend.interest_in_full_unknown": "Say whether your return had the interest of every bank and every US form. The amount on line 2b can come from another exchange rate, or from interest that is missing or was copied wrongly.",
   "amend.form_8938_unknown": "Say whether Form 8938 was with your return. Your accounts abroad held so much that it was due.",
   "amend.form_8938_left_out": "TaxFill makes no draft here. Your accounts abroad held so much that Form 8938 was due with the return as well. By your answer it was not with the return, or you do not know. TaxFill does not make that form. The time in which the IRS can go back to this year ends only three years after it has the form. A tax professional can say how to hand in both. Ask before you send anything.",
   "history.abroad_before": "Did you have accounts abroad in earlier years too, as a US tax resident, with their interest left off your returns? Or did the IRS write to you about it?",
@@ -955,7 +957,7 @@ export const returnCheck = {
   "history.abroad_before.yes": "Yes",
   "history.abroad_before.not_sure": "I do not know",
   "history.interest_in_full": "Did the return you sent have the interest of every bank and every US form that is entered here?",
-  "history.interest_in_full_help": "The interest on line 2b is a little different from the figure here. That can come from another exchange rate, or from interest that is missing. If Schedule B was with your return, it lists each bank.",
+  "history.interest_in_full_help": "The interest on line 2b is a little different from the figure here. That can come from another exchange rate, or from interest that is missing or was copied wrongly. Compare the interest on each US form: if the return used another amount, answer No as well. If Schedule B was with your return, it lists each bank.",
   "history.interest_in_full_short": "The return had the interest of every bank and form",
   "history.form_8938_sent": "Was Form 8938 with the return you sent?",
   "history.form_8938_sent_help": "It lists accounts and other assets abroad, under the title “Statement of Specified Foreign Financial Assets”. The FBAR is another report and is not meant here.",

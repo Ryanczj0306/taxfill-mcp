@@ -67,11 +67,12 @@ export function makeWords(t: T, locale: string, { id, year, documents, interview
     if (name === "joint") return join([t("person.taxpayer"), t("person.spouse")]);
     return join(name.split("+").map(paper));
   };
+  /** A form goes by its number, a pay stub by its name. */
+  const kindName = (kind: unknown) => (/\d/.test(String(kind)) ? String(kind) : t(keyOr(`kindname.${String(kind)}`, "kindname.other")));
   const paper = (doc: unknown): string => {
     const found = documents.find((d) => d.id === doc);
     if (!found) return t("doc.damaged.name");
-    // A form goes by its number, a pay stub by its name.
-    const kind = /\d/.test(found.kind) ? found.kind : t(keyOr(`kindname.${found.kind}`, "kindname.other"));
+    const kind = kindName(found.kind);
     const sale = join(whichSale(found, documents).map(([part, value]) =>
       part === "what" ? value : part === "price" ? t("results.sale.price", { price: money(value) }) : t(`results.sale.${part}`, { date: day(value) })));
     const ends = depositEnd(found);
@@ -234,7 +235,7 @@ export function makeWords(t: T, locale: string, { id, year, documents, interview
   /** What the amount of a schedule is for, and the boxes or answers it comes from. */
   const origin = ({ about, documents: from, boxes, questions }: Record<string, unknown>) => {
     const papers = (Array.isArray(from) ? from : []).map((doc) =>
-      t(boxed("results.box", boxes), { document: paper(doc), box: join(list(boxes).map(box)) }),
+      t(boxed("results.box", boxes), { document: paper(doc), box: join(list(boxes).map((one) => box(one, doc))) }),
     );
     const answers = papers.length > 0 || !Array.isArray(questions) ? [] : questions.map((q) => question(q));
     return several([...(typeof about === "string" ? [t(keyOr(`about.${about}`, "form.other"))] : []), ...papers, ...answers]);
@@ -263,6 +264,8 @@ export function makeWords(t: T, locale: string, { id, year, documents, interview
       case "documents":
       case "other":
         return names(key.startsWith("note.") ? bank : paper);
+      case "document_kind":
+        return names(kindName);
       case "box":
       case "boxes":
         return names((one) => box(one, all.document_id ?? list(all.documents)[0]));
@@ -333,11 +336,12 @@ export function makeWords(t: T, locale: string, { id, year, documents, interview
     const out: Params = {};
     for (const [param, value] of Object.entries(params)) if (value != null && !(param in ready)) out[param] = one(key, param, value, params);
     Object.assign(out, ready);
+    const boxes = join(list(params.boxes).map((one) => box(one, params.document_id)));
     if (key === "problem.facts_contradict" && params.boxes && params.questions)
-      out.places = t("place.boxes_and_answers", { document_id: paper(params.document_id), boxes: join(list(params.boxes).map(box)), questions: String(out.questions ?? "") });
+      out.places = t("place.boxes_and_answers", { document_id: paper(params.document_id), boxes, questions: String(out.questions ?? "") });
     else if (key === "problem.facts_contradict")
       out.places = params.boxes
-        ? t(boxed("place.boxes", params.boxes), { document_id: paper(params.document_id), boxes: join(list(params.boxes).map(box)) })
+        ? t(boxed("place.boxes", params.boxes), { document_id: paper(params.document_id), boxes })
         : t("place.answers", { questions: String(out.questions ?? "") });
     return t(params.box === undefined ? key : boxed(key, params.box), out);
   };
@@ -379,6 +383,9 @@ export function makeWords(t: T, locale: string, { id, year, documents, interview
       : note.code === "file_fbar" && note.params.time !== "open" ? String(note.params.time)
       : note.code === "form_8938_due" && note.params.year_end === null ? "open"
       : note.code === "form_8938_due" && note.params.at_least === true ? "at_least"
+      : note.code === "document_kind_not_compared" && !/\d/.test(String(note.params.document_kind)) ? "named"
+      // One sum went from one of these into another, and each still counts with its highest value.
+      : note.code === "fbar_accounts" && (note.params.accounts as Held[]).length > 1 && (note.params.accounts as Held[]).some((held) => documents.some((d) => d.id === held.document_id && d.kind === DEPOSIT_ABROAD)) ? "deposits"
       : note.params.paystub ? "paystub"
       : note.code === "joint_return_not_open" && list(note.params.reasons).length === 0 ? "declined" : undefined;
     if (area === "note" && note.code === "share_cost") return costOfShares(note.params);

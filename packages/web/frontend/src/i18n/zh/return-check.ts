@@ -419,6 +419,8 @@ export const returnCheck: Record<keyof typeof english, string> = {
     "文件还没有输入完整，或者还有关于文件的问题没回答。有些金额可能只是因为这个才显得不同。",
   "unable.document_kind_not_compared":
     "{document_id}没有和报税表对比，TaxFill 在这里没有 {document_kind} 表的对比规则。",
+  "unable.document_kind_not_compared.named":
+    "{document_id}没有和报税表对比，TaxFill 在这里没有“{document_kind}”的对比规则。",
   "unable.income_code_not_compared":
     "{document_id}没有对比，因为它的收入代码是 {income_code}。请自己在报税表上找这笔收入。",
   "unable.statutory_wages_not_compared":
@@ -749,9 +751,9 @@ export const returnCheck: Record<keyof typeof english, string> = {
     "在 irs.gov 的个人账户里查一下：按你的回答，申请延期时付过 {expected}，而报税表上写的是 {on_return}（Schedule 3 第 10 行）。",
   "next.check_payments": "把付过的钱和 irs.gov 个人账户里的记录对一下。按你填的内容，你付的钱比报税表上要交的多 {amount}。",
   "next.check_repayment": "再看一下雇主退还的金额。按你填的内容，退还的社会安全税和医疗保险税比预扣的还多。",
-  "next.file_fbar": "另外在网上提交 FBAR（FinCEN Form 114）：你在美国以外的账户合计超过了 1 万美元。它和报税表分开，截止日期是第二年的 4 月 15 日。报税表里也要有 Schedule B 第三部分。",
-  "next.file_fbar.extended": "另外在网上提交 FBAR（FinCEN Form 114）：你在美国以外的账户合计超过了 1 万美元。4 月 15 日已经过了，截止日期自动延到 10 月 15 日，不用申请。报税表里也要有 Schedule B 第三部分。",
-  "next.file_fbar.late": "你在美国以外的账户合计超过了 1 万美元，所以应该提交 FBAR（FinCEN Form 114），而最后期限，也就是第二年的 10 月 15 日，已经过了。如果还没有提交，请尽快在网上补交，并在表上选择晚交的原因。如果国税局或 FinCEN 已经为此来信，请先咨询专业报税人士。报税表里也要有 Schedule B 第三部分。",
+  "next.file_fbar": "另外在网上提交 FBAR（FinCEN Form 114）：你在美国以外的各个账户，全年最高金额加起来超过了 1 万美元。它和报税表分开，截止日期是第二年的 4 月 15 日。报税表里也要有 Schedule B 第三部分。",
+  "next.file_fbar.extended": "另外在网上提交 FBAR（FinCEN Form 114）：你在美国以外的各个账户，全年最高金额加起来超过了 1 万美元。4 月 15 日已经过了，截止日期自动延到 10 月 15 日，不用申请。报税表里也要有 Schedule B 第三部分。",
+  "next.file_fbar.late": "你在美国以外的各个账户，全年最高金额加起来超过了 1 万美元，所以应该提交 FBAR（FinCEN Form 114），而最后期限，也就是第二年的 10 月 15 日，已经过了。如果还没有提交，请尽快在网上补交，并在表上选择晚交的原因。如果国税局或 FinCEN 已经为此来信，请先咨询专业报税人士。报税表里也要有 Schedule B 第三部分。",
   "next.check_fbar":
     "查一下你在美国以外的账户，这一年里合计有没有超过 1 万美元。超过的话，要另外在网上提交 FBAR（FinCEN Form 114），它和报税表分开。",
   "next.keep_papers": "现在不用做什么。请把 W-2 和报税表的副本至少保存三年。",
@@ -771,7 +773,7 @@ export const returnCheck: Record<keyof typeof english, string> = {
   "diff.other_interest_left_out": "美国税表上的利息 {amount} 没有写在报税表上：{documents}。",
   "amend.abroad_before_unknown": "请说明以前年度有没有漏报国外账户的利息，或者国税局有没有为此来信。",
   "amend.abroad_before_not_covered": "TaxFill 在这种情况下不生成草稿。如果不止一年漏报了国外的利息，或者国税局已经为此来信，就有几种不同的处理办法，适合哪一种要由专业报税人士判断。请先咨询，再寄出任何材料。",
-  "amend.interest_in_full_unknown": "请说明你的报税表是不是包括了每一家银行、每一份美国税表的利息。第 2b 行的金额不同，可能是因为汇率不同，也可能是漏了利息。",
+  "amend.interest_in_full_unknown": "请说明你的报税表是不是包括了每一家银行、每一份美国税表的利息。第 2b 行的金额不同，可能是因为汇率不同，也可能是漏了利息或抄错了金额。",
   "amend.form_8938_unknown": "请说明你的报税表有没有附上 Form 8938。你的国外账户金额较大，当时应该附上这张表。",
   "amend.form_8938_left_out": "TaxFill 在这种情况下不生成草稿。你的国外账户金额较大，当时报税表还应该附上 Form 8938。按你的回答，当时没有附上，或者你不确定。TaxFill 不生成这张表。交上这张表满三年，国税局追查这一年的期限才会结束。两样怎么一起补交，专业报税人士可以告诉你。请先咨询，再寄出任何材料。",
   "history.abroad_before": "以前年度你已经是美国税务居民时，是不是也有国外账户，而当时没有申报利息？或者国税局有没有为此来信？",
@@ -781,7 +783,7 @@ export const returnCheck: Record<keyof typeof english, string> = {
   "history.abroad_before.yes": "有",
   "history.abroad_before.not_sure": "不确定",
   "history.interest_in_full": "你提交的报税表，是不是包括了这里填的每一家银行、每一份美国税表的利息？",
-  "history.interest_in_full_help": "第 2b 行的利息和这里算出的稍有不同。可能是因为汇率不同，也可能是漏了利息。如果当时附了 Schedule B，上面会列出每一家银行。",
+  "history.interest_in_full_help": "第 2b 行的利息和这里算出的稍有不同。可能是因为汇率不同，也可能是漏了利息，或者金额抄错了。请核对每份美国税表的利息：报税表上用的金额不一样，也选“否”。如果当时附了 Schedule B，上面会列出每一家银行。",
   "history.interest_in_full_short": "报税表包括了每一家银行和每一份税表的利息",
   "history.form_8938_sent": "你提交的报税表有没有附上 Form 8938？",
   "history.form_8938_sent_help": "这张表列出国外的账户和其他资产，英文标题是“Statement of Specified Foreign Financial Assets”。FBAR 是另一项申报，这里问的不是它。",
