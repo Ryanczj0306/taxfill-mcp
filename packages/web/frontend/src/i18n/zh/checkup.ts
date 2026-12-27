@@ -335,7 +335,7 @@ export const checkup: Record<keyof typeof english, string> = {
   "note.days_of_an_earlier_year_missing": "转到{document_id}上的股票里的亏损，本身已经包括往年卖出因为洗售（Wash sale）转来的亏损。往年卖出的股票持有的天数也要算进来，但这里的文件上都没有。TaxFill 按持有一年或更短处理。不管算长期还是短期，今年的税都一样。如果有亏损留到明年，它可能属于长期。",
   "note.wash_sale_smaller_than_box_1g": "{document_id}的第 1g 格写的洗售（Wash sale）亏损是 {printed}，按调整后的成本是 {amount}。报税表后面要附一份说明，解释为什么不同，TaxFill 会写好。",
   "note.care_provider_needed":
-    "照护抵免还需要照护者的姓名、地址和税号（Form 2441 第一部分）。缺少这些，国税局可以拒绝。",
+    "照护抵免还需要照护者的姓名、地址和税号（Form 2441 第一部分，Part I）。缺少这些，国税局可以拒绝。",
   "note.care_statement_needed": "Form 2441 只能写三个人，其他人要写在另附的说明里。",
   "note.child_credit_income_too_high":
     "你的收入超过了子女税收抵免（Child tax credit）和其他受抚养人抵免的范围，所以这里是 0。",
@@ -360,7 +360,7 @@ export const checkup: Record<keyof typeof english, string> = {
   "note.student_loan_interest_needs_a_joint_return":
     "学生贷款利息在这里没有扣除。法律规定，已婚的人只有合报才能扣除，用“户主”身份也不行。表格说明只提到夫妻分报不能扣除，单看这句话，可以扣除 {amount}。",
   "note.unmarried_by_law_on_separate_return":
-    "在某些规则下，法律把你当作未婚：最后六个月你和配偶分开住，而且孩子住的家一半以上的开支由你承担。但报税表上没有对应的选项。这个孩子由你们几个人一起供养，所以你不能用“户主”（Head of household）身份。表格说明只看你勾选的“夫妻分报”（Married filing separately），这里的数字也照这样算。按法律，即使配偶用分项扣除，你也可以有标准扣除，还可以用夫妻分报时不能用的一些扣除和抵免，比如学生贷款利息。想用其中任何一项，请先问专业报税人员。",
+    "在某些规则下，法律把你当作未婚：最后六个月你和配偶分开住，而且孩子住的家一半以上的开支由你承担。但报税表上没有对应的选项。这个孩子由你们几个人一起供养，所以你不能用“户主”（Head of household）身份。表格说明只看你勾选的“夫妻分报”（Married filing separately），这里的数字也照这样算。按法律，即使配偶用分项扣除，你也可以有标准扣除，还可以用夫妻分报时不能用的一些扣除和抵免，比如学生贷款利息。想用其中任何一项，请先问专业报税人士。",
   "note.capital_loss_limit_while_married":
     "你已婚，又没有和配偶合报，所以卖出投资的亏损，每年最多只能抵减 $1,500 的其他收入。Schedule D 上只写了夫妻分报适用这个上限，单看这句话，你今年可以用 {amount}。没用完的部分留到下一年。",
   "note.itemized_limits_while_married":
@@ -372,9 +372,9 @@ export const checkup: Record<keyof typeof english, string> = {
   "note.spouse_age_as_head_of_household":
     "你的标准扣除多了一些，因为你的配偶年满 65 岁或失明，没有收入，也不是任何人的受抚养人。只要没有和配偶合报，法律就允许这样算，国税局第 501 号出版物（Publication 501）也这样写。但 Form 1040 的说明写着，用“户主”身份的人不要勾选配偶的方框。单看这句话，标准扣除是 {amount}。国税局可能会就这些方框来信询问，或去掉多出的部分。",
   "note.medicare_tax_limit_while_married":
-    "附加医疗保险税（Additional Medicare Tax，Form 8959）在这里从 $125,000 的工资开始算，因为对这项税来说，法律仍把你当作已婚而没有合报的人。表上给“户主”写的是 $200,000。按那个数，税会少 {amount}。",
+    "额外医疗保险税（Additional Medicare Tax，Form 8959）在这里从 $125,000 的工资开始算，因为对这项税来说，法律仍把你当作已婚而没有合报的人。表上给“户主”写的是 $200,000。按那个数，税会少 {amount}。",
   "note.medicare_tax_limit_while_married_same_tax":
-    "附加医疗保险税（Additional Medicare Tax，Form 8959）在这里从 $125,000 的工资开始算，因为对这项税来说，法律仍把你当作已婚而没有合报的人。表上给“户主”写的是 $200,000。按哪个数算，税都一样，所以表上不用改。",
+    "额外医疗保险税（Additional Medicare Tax，Form 8959）在这里从 $125,000 的工资开始算，因为对这项税来说，法律仍把你当作已婚而没有合报的人。表上给“户主”写的是 $200,000。按哪个数算，税都一样，所以表上不用改。",
   "note.investment_tax_limit_while_married":
     "净投资收入税（Net investment income tax，Form 8960）在这里从 $125,000 的收入开始算。表格说明写明，配偶是非税务居民的人，在这项税上按夫妻分报算。如果按说明里“户主”的 $200,000，税会少 {amount}。",
   "note.investment_tax_limit_while_married_same_tax":
@@ -388,7 +388,7 @@ export const checkup: Record<keyof typeof english, string> = {
     "你回答说{person}不能算在你这边，但这里仍然算上了{person}：{person}有半年以上和你同住，按你的回答，另一位家长和其他人都不比你优先。如果别人的报税表上也有{person}，国税局（IRS）可能会要求你们双方提供证明。",
   "note.form_2120_needed":
     "{person}由你们几个人一起供养，所以报税时要附上 Form 2120，写明其他几个人是谁。他们签过字的声明要自己留好。TaxFill 不生成这张表。{person}不能让你用“户主”（Head of household）身份。",
-  "note.fbar_due": "你在美国以外的各个账户，全年最高金额加起来超过了 1 万美元。需要另外在网上提交海外账户报告 FBAR（FinCEN Form 114），网址是 bsaefiling.fincen.gov，免费。这只是申报，不是交税。截止日期是第二年的 4 月 15 日，错过的话自动延到 10 月 15 日，不用申请。每个账户要填银行名称和地址、账号，以及全年最高金额。报税表上也要写是哪个国家（Schedule B 第 7b 行）。",
+  "note.fbar_due": "你在美国以外的各个账户，全年最高金额加起来超过了 1 万美元。需要另外在网上提交国外账户报告 FBAR（FinCEN Form 114），网址是 bsaefiling.fincen.gov，免费。这只是申报，不是交税。截止日期是第二年的 4 月 15 日，错过的话自动延到 10 月 15 日，不用申请。每个账户要填银行名称和地址、账号，以及全年最高金额。报税表上也要写是哪个国家（Schedule B 第 7b 行）。",
   "note.form_8938_not_checked": "如果国外的资产更多，可能还要交 Form 8938。TaxFill 只能检查银行账户，而且要在这里输入所有账户和余额。具体限额见 Form 8938 的填表说明。",
   "note.foreign_tax_credit_not_claimed": "你的税表上有外国税。按你的选择，这里的数字没有用外国税收抵免。",
   "note.foreign_tax_over_the_tax_is_lost":
@@ -484,7 +484,7 @@ export const checkup: Record<keyof typeof english, string> = {
   "note.dual_status_statement_withholding":
     "请在 Form 1040 第 25d 行旁边写上“Stmt”和 {amount}。这是非税务居民那段时间预扣的税，数字来自后附的 Form 1040-NR。",
   "note.education_credit_not_open": "非税务居民不能用学费抵免，所以学费不影响这份报税表。",
-  "note.fbar_not_decided": "你在美国以外的账户加起来有没有超过 $10,000，还没有确定。这不影响税额，只决定要不要另外申报海外账户（FBAR，FinCEN Form 114）。",
+  "note.fbar_not_decided": "你在美国以外的账户加起来有没有超过 $10,000，还没有确定。这不影响税额，只决定要不要另外申报国外账户（FBAR，FinCEN Form 114）。",
   "note.first_year_choice_closed":
     "因为报税表提交的方式或时间，这一年一般不能再作“首年选择”（First-Year Choice）。只有很少的例外：能拿出清楚、有说服力的证据，证明自己当时采取了合理的步骤来遵守规定。如果你可能符合，请咨询专业报税人士。",
   "note.scholarship_above_tuition":

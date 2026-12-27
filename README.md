@@ -119,7 +119,9 @@ filing, and it lists what to wait for and by when. It also checks a 2025
 federal return you have already filed. You type in its main lines, or the app reads the PDF your tax program saved; it
 compares them with your papers, works out the tax again, gives reasons and sources, and fills in an amended return for
 you to check. For a couple of whom at least one was not a tax resident all year, it shows the joint return by choice
-(section 6013) beside the returns without it, and leaves the choice to the two of them. There is also a practice run on a
+(section 6013) beside the returns without it, and leaves the choice to the two of them. It works out the cost of sold shares that
+came from an employer (RSUs, ESPP, options), and the interest from bank deposits abroad in dollars; what it refuses, and where its
+figures can still be wrong, is in [its limits](docs/dev/WEB_LIMITS.md). There is also a practice run on a
 made-up person. It leaves out state tax and sends nothing. It answers only on your own computer (127.0.0.1). The one-page
 [guide](docs/web-app/GUIDE.md) says how to use and remove it;
 how to build it: [browser](docs/USER_GUIDE.md#the-web-app-taxfill-web), [Mac app](desktop/README.md).

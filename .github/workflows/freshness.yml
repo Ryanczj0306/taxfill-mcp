@@ -36,6 +36,7 @@ jobs:
     # or a revised form (scripts/check_drift.py — digest + reachability).
     # ubuntu-24.04 on purpose, never the floating image: see the `test` job in ci.yml.
     runs-on: ubuntu-24.04
+    timeout-minutes: 45   # it takes 5 to 20; GitHub's own limit is six hours
     steps:
       - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09  # v5.1.0
       - uses: astral-sh/setup-uv@1c37ad07a6a961277cf70c0d37d6f313000f5884  # v10.3.0
@@ -52,6 +53,7 @@ jobs:
     # fetch -> fill -> verify. Kept out of the push-blocking `test` job so PR
     # CI stays fast and non-flaky; run here weekly instead of never.
     runs-on: ubuntu-24.04
+    timeout-minutes: 150   # it takes 60 to 90, and hosts that refuse the runner are waited for
     steps:
       - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09  # v5.1.0
       - uses: astral-sh/setup-uv@1c37ad07a6a961277cf70c0d37d6f313000f5884  # v10.3.0
@@ -101,6 +103,7 @@ jobs:
     # job or opens a freshness-red issue. The summary goes to the run page; the JSON report is an artifact. Mismatches go
     # to a JS2c-style fix tranche (.github/CONTRIBUTING.md, "A quote is checked against its source"); JK26 adds --strict.
     runs-on: ubuntu-24.04
+    timeout-minutes: 30   # it takes 2 to 6
     steps:
       - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09  # v5.1.0
       - uses: astral-sh/setup-uv@1c37ad07a6a961277cf70c0d37d6f313000f5884  # v10.3.0
@@ -137,9 +140,12 @@ jobs:
   report:
     # JT0c: any red (a NEW failure, or an expired quarantine row) opens a `freshness red` issue, or
     # comments on the open one, so a red is a tracked item and not only a failure email.
+    # A job that ran into its timeout-minutes ends as `cancelled`, which failure() passes over; a run that a person
+    # cancelled opens nothing.
     needs: [drift, network-tests]
-    if: failure()
+    if: ${{ !cancelled() && (contains(needs.*.result, 'failure') || contains(needs.*.result, 'cancelled')) }}
     runs-on: ubuntu-24.04
+    timeout-minutes: 10
     permissions:
       issues: write
     steps:

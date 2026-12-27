@@ -20,6 +20,12 @@ const LINES: Record<string, string> = {
   wages: "1a", "tax-exempt interest": "2a", "taxable interest": "2b", interest: "2b", "qualified dividends": "3a", "ordinary dividends": "3b", dividends: "3b",
   "adjusted gross income": "11a", "taxable income": "15", "federal income tax withheld": "25d",
 };
+/** The entries about banks abroad write some countries in another way than Intl does. */
+const ALSO: Record<string, string> = {
+  "Hong Kong": "HK", Macau: "MO", Myanmar: "MM", Turkey: "TR", "East Timor": "TL", Palestine: "PS", "Virgin Islands (UK)": "VG",
+  "Democratic Republic of the Congo": "CD", "Republic of the Congo": "CG", "Turks and Caicos Is": "TC", "Saint Vincent and the Grenadines": "VC",
+};
+const plain = (name: string) => name.normalize("NFD").replace(/\p{M}/gu, "").replaceAll("&", "and").replaceAll("’", "'").replace(/^St\. /, "Saint ");
 const english = new Intl.DisplayNames(["en"], { type: "region" });
 
 /** One paragraph of the paper in the words of the page, or undefined where only the person's own words stand. */
@@ -40,14 +46,26 @@ export function readingOf(f: Facts, text: string): string | undefined {
     if (/^_+$/.test(value)) return "____________";
     if (value === "none") return t("q.none.option");
     if (value === "Yes" || value === "No") return t(value === "Yes" ? "yes" : "no");
-    const country = TREATY[value] ?? COUNTRIES.find((code) => english.of(code) === value);
+    const country = TREATY[value] ?? ALSO[value] ?? COUNTRIES.find((code) => plain(english.of(code) ?? code) === plain(value));
     if (country) return countryName(locale, country);
     const status = keyOr(`q.filing_status.option.${value.toLowerCase().replaceAll(" ", "_")}`, "q.other.option");
     if (status !== "q.other.option") return t(status);
     return named(value) ?? find(value, true) ?? value;
   };
+  /** "China and Trinidad and Tobago": the name of a country can have the word that joins them. */
+  const lands = (value: string): string[] => {
+    const words = value.split(" and ");
+    for (let n = words.length - 1; n > 0; n--) {
+      const first = words.slice(0, n).join(" and ");
+      if (said(first) !== first) return [said(first), ...lands(words.slice(n).join(" and "))];
+    }
+    return [said(value)];
+  };
+  /** "Form W-2", "Forms 1099-INT and my bank account in China": what stands after "my" or "from". */
+  const papers = (value: string) =>
+    f.join(value.split(" and my ").map((one) => said(one.startsWith("bank account ") ? `a ${one}` : one)));
   const list = (value: string) => {
-    const whole = named(value);
+    const whole = named(value) ?? (/^(Schedule B, line|a bank account|bank accounts) /.test(value) ? said(value) : undefined);
     if (whole) return whole;
     const parts = value.split(/, (?=\D)| and /);
     return parts.length > 1 ? f.join(parts.map(said)) : said(value);
@@ -58,7 +76,10 @@ export function readingOf(f: Facts, text: string): string | undefined {
       const found = sentence.looks.exec(from);
       if (!found) continue;
       const params: Params = {};
-      for (const [name, value] of Object.entries(found.groups ?? {})) params[name] = name === "what" || name === "kinds" ? list(value) : said(value);
+      for (const [name, value] of Object.entries(found.groups ?? {})) params[name] = name === "what" || name === "kinds" ? list(value)
+        : name === "paper" ? papers(value)
+        : name === "countries" ? f.join(lands(value))
+        : name === "rates" ? f.join(value.split("; ").map(said)) : said(value);
       if (sentence.key === "aid.x.row") params.label = line("f1040x", String(params.line)) ?? params.label ?? "";
       return t(sentence.key, params);
     }

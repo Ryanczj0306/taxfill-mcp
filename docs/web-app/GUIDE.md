@@ -53,20 +53,23 @@ Delete your data first if you do not want to keep it. Quit TaxFill and drag it f
 terminal, delete the folder `taxfill-app` in your home folder. What is left: `taxfill-workspace` if you kept your data, your PDFs,
 and small items named `org.taxfill.desktop` in the folder `~/Library` (in `Caches`, `WebKit`, `Preferences`, perhaps also
 `HTTPStorages` and `Saved Application State`). They hold none of your tax information, and you can delete them. To get
-there: in Finder, hold down Option, open the Go menu and choose Library. macOS also keeps small caches of its own for the app, without
-your tax information; you need not do anything about them. The terminal way can leave downloads of pip in
-`~/Library/Caches/pip`.
+there: in Finder, hold down Option, open the Go menu and choose Library. macOS also keeps small caches of its own, without your tax
+information. The terminal way can leave downloads of pip in `~/Library/Caches/pip`.
 
 ## Supported
 
 - Federal returns for 2025, and estimates for 2026
 - Tax residents, nonresidents, and years with both
 - Common pay, interest, dividends, sales of shares, scholarships
+- Sold shares from an employer (RSUs, ESPP, options) and interest from bank deposits abroad, with some exceptions
+- A joint return by choice for a couple who were not both tax residents all year
 - A Mac with an Apple chip (M series) and macOS 13.3 or later
 
 ## Not supported
 
 - State returns
-- Freelance work or a business, rent, crypto, the sale of a home, and other less common cases. TaxFill says so and gives no figure
+- Freelance work or a business, rent, crypto, the sale of a home, funds or shares abroad, and other less common cases. Where
+  TaxFill sees one, it says so and gives no figure
+- The FBAR (accounts abroad) and Form 8938: TaxFill says when they are due, and you send or add them yourself
 - Scans and photos of papers: you type in the figures
 - Macs with an Intel chip. Nobody has tried it on Windows

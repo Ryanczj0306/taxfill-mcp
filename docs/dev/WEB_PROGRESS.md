@@ -136,5 +136,8 @@ is invented. A phase starts only after the gate of the phase before it has passe
   looks, 1,000 invented people with shares (924 the same gain, 64 stopped with a reason, 12 with a long-term gain taken as
   short-term, which can only make the tax too high) and 520 with accounts abroad (519 the same, one a dollar apart). Returns with
   neither part give the figures they gave before.
-- **Open from these parts:** [WEB_LIMITS.md](WEB_LIMITS.md). WebKit can hang while it opens its first page after many starts on this
-  computer; the server answers meanwhile, the repeated runs pass, the cause is not known.
+- **Open from these parts:** [WEB_LIMITS.md](WEB_LIMITS.md).
+- **2026-12-27, why WebKit hung after many starts:** it is Playwright's WebKit (26.4, on a Mac), not the server. One browser stopped loading at
+  about the 64th page that was opened in it one after another (somewhere from the 82nd to the 189th with a new browser context each time),
+  with a plain Node server just as with TaxFill; no request reached the server any more. One page that loaded more than 6,000 times did not stop, and neither did a new browser for each start (144 and 197
+  starts). So repeat tests in parts or with more workers. The Mac app keeps one page. Safari and the WebKit of macOS were not tried.

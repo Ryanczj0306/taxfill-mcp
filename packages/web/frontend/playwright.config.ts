@@ -9,6 +9,9 @@ import { defineConfig } from "@playwright/test";
 // and more time for each wait. test.setTimeout() in a test overrides `timeout`.
 const ci = !!process.env.CI;
 
+// One browser of Playwright's WebKit 26 on a Mac stops loading pages at about the 64th page that is opened in it one after another
+// (later, but still, with a new context each time), whatever server it asks: no request comes any more. A worker has one browser,
+// so repeat tests in parts (--repeat-each) or with more workers. A new browser, or one page that goes on loading, does not stop.
 export default defineConfig({
   testDir: "e2e",
   testMatch: "*.spec.ts",

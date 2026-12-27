@@ -1185,6 +1185,16 @@ person checks, signs and files.
   `maintained_home_for_dependent_child` was enough. The return calculator now looks at the list of dependents too. With $60,000 of
   wages and a foster child: head of household, $4,175 back instead of $5,254.
   What to do: check the filing status of a 2024 or 2025 return if this is you.
+- **`workspace_save` says when the saved profile cannot be read later.** The answer then has the field `profile_problems` with the places
+  that do not fit, never their values. The profile is saved all the same, and any other answer is as before.
+- **Two programs can open the same workspace at the same moment.** `Workspace.open` tries again when another program makes or deletes the
+  folder just then. A folder that cannot be made is still reported at once.
+- **The web app explains more of Part II of Form 1040-X in Chinese.** The sentences about interest from banks abroad have a Chinese reading
+  beside the English text that is printed.
+- **What may change while the output is frozen (December 1, 2026 to April 15, 2027).** The shape of the answers stays. A wrong value is
+  corrected, and since December 2026 that includes: an optional input fact without which a figure cannot be right; the name or number of
+  a box that the paper form prints otherwise; a relation of a state form, or a check between forms, that failed a correct return;
+  and a sentence of a tool description that has become false. The rule and the cases are KG8 in [ROADMAP.md](dev/ROADMAP.md).
 
 ### Not in this release
 

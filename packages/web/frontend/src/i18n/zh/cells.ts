@@ -132,8 +132,8 @@ export const cells: Record<keyof typeof english, string> = {
 
   // Schedule 8812, Forms 2441, 8863 and 8949
   "line.sched_8812.12.ask": "抵免大于因收入减少的部分",
-  "line.sched_8812.19.ask": "工作收入超过 2500 美元",
-  "line.sched_8812.20.next.ask": "第 16b 行达到 5100 美元",
+  "line.sched_8812.19.ask": "工作收入超过 2,500 美元",
+  "line.sched_8812.20.next.ask": "第 16b 行达到 5,100 美元",
   "line.f2441.qualifying_persons.more_than_three": "被照护者超过三位",
   "line.f2441.qualifying_person.disabled": "第 {n} 位被照护者：超过 12 岁并且有残疾（第 2 行）",
   "line.f2441.22.ask": "照护福利中有一部分来自自己的生意",

@@ -568,6 +568,31 @@ test("why the return of somebody with shares from an employer changes, in the wo
   expect(readingOf(f, `${longer} These shares count as held since February 28, 2024.`)).toBe(translate("zh", "aid.shares.held_one", { from: f.day("2024-02-28") }));
 });
 
+test("why the return of somebody with a bank abroad changes, in the words of the page", () => {
+  const f = facts("zh", view("forms_compare"));
+  const wrote = "The corrected return includes it, with Schedule B.";
+  for (const [text, meaning] of [
+    [`I left out interest of $640 (4,562.56 CNY at 7.129) from a bank account in China. ${wrote}`,
+      "我漏报了 $640 的利息（4,562.56 CNY，按汇率 7.129 换算），来自中国的一个银行账户。更正后的报税表包括了这笔利息，并附上 Schedule B。"],
+    [`I left out interest of $700 from bank accounts in Hong Kong and Trinidad and Tobago. ${wrote}`,
+      `我漏报了 $700 的利息，来自${f.join(["中国香港特别行政区", "特立尼达和多巴哥"])}的几个银行账户。更正后的报税表包括了这笔利息，并附上 Schedule B。`],
+    [`I left out interest of $700 from bank accounts outside the United States. ${wrote}`,
+      "我漏报了 $700 的利息，来自美国以外的几个银行账户。更正后的报税表包括了这笔利息，并附上 Schedule B。"],
+    ["As a U.S. resident I also report interest of $640 from a bank account in India.", "作为美国税务居民，我还要申报 $640 的利息，来自印度的一个银行账户。"],
+    ["As U.S. residents we also report interest of $640 from a bank account outside the United States.",
+      "作为美国税务居民，我们还要申报 $640 的利息，来自美国以外的一个银行账户。"],
+  ] as const) expect(readingOf(f, text), text).toBe(meaning);
+  // Which paper is missing is not known; and a row of Schedule B.
+  const both = readingOf(f, "Taxable interest: $40 on the original return. My Form 1099-INT and my bank accounts in China and India show $700.");
+  expect(both).toBe(translate("zh", "aid.why.papers", {
+    what: translate("zh", "line.f1040.2b"), before: "$40", after: "$700", paper: f.join(["Form 1099-INT", `${f.join(["中国", "印度"])}的几个银行账户`]),
+  }));
+  expect(readingOf(f, "Taxable interest: $0 on the original return. My bank account in China shows $640.")).toContain("中国的一个银行账户");
+  expect(readingOf(f, "Schedule B, line 1, Example Bank (China): $0 on the original return. It should be $640."))
+    .toBe("Schedule B 第 1 行，Example Bank (China)：原来的报税表上是 $0，应该是 $640。");
+  expect(readingOf(f, "Schedule B, line 1: $0 on the original return. It should be $640.")).toBe("Schedule B 第 1 行：原来的报税表上是 $0，应该是 $640。");
+});
+
 test("where the form takes the smaller of several amounts, the page does not say copied", async () => {
   const now = view("forms_compare");
   const cell = now.cells.f1040!.find(({ line }) => line === "16")!;

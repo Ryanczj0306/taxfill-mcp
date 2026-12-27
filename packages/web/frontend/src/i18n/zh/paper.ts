@@ -279,5 +279,5 @@ export const paper: Record<keyof typeof english, string> = {
   "pq.change_reason.name": "更正的原因",
   "pq.change_reason.prompt": "为什么要更正这份报税表？",
   "pq.change_reason.help": "用你自己的话写，但要用英文，因为是给国税局看的。哪一行改了什么，会自动加在下面。",
-  "pq.change_reason.why": "Form 1040-X 的第二部分要求写明每处更正的原因。",
+  "pq.change_reason.why": "Form 1040-X 的第二部分（Part II）要求写明每处更正的原因。",
 };

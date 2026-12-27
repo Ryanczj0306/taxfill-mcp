@@ -197,6 +197,12 @@ released. On one page, for people: [guide](web-app/GUIDE.md) · [使用说明](w
   return has to wait for a First-Year Choice, it says until when, and what Form 4868 takes. It gives no figure where another
   country taxes pay for work abroad, where one of them claims to live in another country under a tax treaty, or for a choice
   that is made or still in force once a spouse has died;
+- shares that came from your employer (RSUs, restricted stock, ESPP, options) and were sold: it works out their cost, because the
+  Form 1099-B often leaves out what was already taxed as pay, and moves the loss of a wash sale. A page for the IRS explains the cost
+  sale by sale. Where one Form 1099-B stands for many lots, you add the broker's list of the sales;
+- interest from bank deposits abroad: you type it in the currency of the account, and the app changes it into dollars. It says
+  whether the report about accounts abroad (FBAR) or Form 8938 is due. You send the FBAR and get Form 8938 yourself. It gives no figure
+  for funds, wealth management products, shares or insurance abroad;
 - the 2026 estimate, where those rules cover your facts: what will probably come out, on the official forms. Until the
   W-2 comes, your latest pay stub stands in for it, with the pay days still to come in the year. The app says what the
   estimate counts on, which forms still rest on an IRS draft, and which credits the IRS may not pay out to you. If you
@@ -206,8 +212,9 @@ released. On one page, for people: [guide](web-app/GUIDE.md) · [使用说明](w
 - the practice run: a made-up person whose filed return is compared, line by line, with their W-2, each line opening to
   its source. It saves nothing.
 
-It leaves out state tax and sends nothing. Where its rules do not cover your situation, it says so and gives no figure.
-Every result is a draft for you to check.
+It leaves out state tax and sends nothing. Where it sees that its rules do not cover your situation, it says so and gives no figure.
+Some limits remain, and a figure can be wrong: [what it works out, and what it does not](dev/WEB_LIMITS.md). Every result is a draft
+for you to check.
 
 Your agent and the CLI see the answers and the list of documents of a year's own return ("Prepare a return"), and the
 app shows what they saved. A checkup or an amendment is seen by the app only. The box figures you type stay in files
