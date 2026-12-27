@@ -987,6 +987,17 @@ def test_a_loss_that_holds_one_of_last_year_and_the_days_that_no_paper_has():
             assert amounts(compute_return(found))["7a"] == gain
 
 
+def test_the_adjusted_cost_and_a_loss_that_the_broker_put_into_box_1e():
+    old = sold(what="30 sh Example Corp", price="1500", cost="1800", came="02/14/2025", gone="05/16/2025", b1g="300"), 1800
+    new = sold(what="30 sh Example Corp", price="1650", cost="0", came="05/15/2025", gone="10/10/2025"), 1830
+    done = compute_return(several(old, new, d1__replacement_shares=[], d2__replacement_shares=[], d2__taxed_as_pay=1530, d2__wash_sale_in_cost=300))
+    assert amounts(done)["7a"] == -180
+    assert noted(done)["broker_loss_taken_out"] == {"document_id": "d2", "amount": 300, "cost": 1530}
+    # No box 1g is near: box 1e has 100 more than the adjusted cost, and only a loss can be that.
+    done = compute_return(given(sold(price="1700", cost="1630", came="05/15/2025"), share_source="rsu", adjusted_cost=1530, taxed_as_pay=1530))
+    assert noted(done)["adjusted_cost_below_box_1e"] == {"document_id": "d1", "adjusted": 1530, "printed": 1630}
+
+
 def test_the_loss_of_last_year_in_a_cost_is_no_missing_pay():
     """The shares of January 10 are on the Form W-2 with 1,650, and 240 more in their cost. Box 5 has room for the pay alone."""
     lot = sold(what="30 sh Example Corp", price="1740", came="01/10/2025", gone="07/01/2025")

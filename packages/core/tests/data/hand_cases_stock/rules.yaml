@@ -501,7 +501,7 @@ rules:
     Counted as getting shares: more RSU shares that vest (D06), a purchase through the ESPP, the exercise of an option, a stock option newly given to the person (the texts name the option itself, D06), reinvested dividends, purchases in another account, purchases by the spouse, purchases in an IRA.
     For an IRA the loss is lost for good - refuse and explain. The sold shares are not counted as their own replacement (a reading, D07).
     Every new share takes the loss of one sold share only. The losses go in the order of the sales, those of one day in the order in which the sold shares were acquired; new shares that have taken a loss are passed over for the next one. So an answer about new shares names each day and its number of shares: where the 61 days of two sales overlap, the same day is the same shares, and two numbers for one day contradict each other. Shares that were sold before the sale at a loss replace nothing (a reading, D29). That a share takes one loss only holds across the turn of the year too.
-  cases: [cs07, cs31, cs32, cs36, cs40, cs42, cs43, cs44, cs49, cs51, cs55, cs56, cs59, cs61, cs63, cs64, cs65, cs66, cs67, cs68, cs71, cs73]
+  cases: [cs07, cs31, cs32, cs36, cs40, cs42, cs43, cs44, cs49, cs51, cs55, cs56, cs59, cs61, cs63, cs64, cs65, cs66, cs67, cs68, cs71, cs73, cs74]
   source:
   - {text: p550_2025, page: '86-87', quote: 'Under this plan, you are given 10 shares of the corporation’s stock as a bonus award. You ... include the fair market value of the stock in your gross income as additional pay. You later sell these shares at a loss. If you receive another bonus award of substantially identical stock within 30 days of the sale, you cannot deduct your loss on the sale.'}
   - {text: p550_2025, page: 86, quote: 'If you sell stock and your spouse or a corporation you control buys substantially identical stock, you also have a wash sale.'}
@@ -543,7 +543,7 @@ rules:
     The term of the broker can hold the days of shares that were sold at a loss last year. It stands where the answer to Q13 has such a loss or the shares were bought; else the days decide, and a note says so.
     Where such shares are sold at a loss and the new ones are sold in the same year, no paper has all the days. There is a figure where the tax is the same with either term (D36, cs73).
   must_not: ['add the loss to a cost of the broker that holds it already']
-  cases: [cs07, cs35, cs44, cs45, cs46, cs47, cs53, cs54, cs62, cs64, cs65, cs67, cs69, cs70, cs71, cs72, cs73]
+  cases: [cs07, cs35, cs44, cs45, cs46, cs47, cs53, cs54, cs62, cs64, cs65, cs67, cs69, cs70, cs71, cs72, cs73, cs74]
   source:
   - {text: reg_6045_1, place: (d)(6)(iii)(A), quote: 'The broker must increase the basis of the purchased covered security by the amount of loss disallowed on the sale transaction.'}
   - {text: p550_2025, page: 86, quote: 'add the disallowed loss to the cost of the new stock or securities (except in (4) above)'}
@@ -1077,11 +1077,11 @@ questions:
     wrong_answer: 'A wrong "no" counts the shares after the split as if they were those before it, and too much of the loss counts now. A split between the days stops, one outside them changes nothing.'
   - id: Q12
     when: 'the cost of the new shares comes from box 1e or from the adjusted cost, and a sale within the 30 days before or after they came has an amount in box 1g (R34)'
-    en: 'How much of the loss from another sale is already in this cost?'
-    zh: '这笔成本里，已经包括了多少另一笔卖出的亏损？'
+    en: 'How much of the loss from another sale is in the adjusted cost you entered, or in box 1e if you entered none?'
+    zh: '你填的调整后的成本里（没有填过就看第 1e 格），已经包括了多少另一笔卖出的亏损？'
     where: 'confirmation of the purchase (what was paid), or the value on the day the shares came x number of shares'
     settles: R34
-    wrong_answer: 'A wrong 0 counts the loss twice and the tax is too low. More than box 1g cannot be.'
+    wrong_answer: 'A wrong 0 counts the loss twice and the tax is too low. More than box 1g cannot be. A loss that only box 1e has and that is taken out of the adjusted cost makes the tax too high: box 1e and the pay can show that, and else a note names the cost without it (cs74).'
   - id: Q13
     when: 'the shares came by January 30 of the year, and their cost has more than price and pay: box 1e is higher than the price on Form 3921 or 3922 and is not the value of the day, or the adjusted cost has more than the Form W-2 has as pay (R34)'
     en: 'How much of this cost is a loss from a sale before this year (wash sale)?'

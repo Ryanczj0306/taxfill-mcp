@@ -413,6 +413,14 @@ class _Reader:
         if inside > sum((money(x, "1g") for x in others), _ZERO) + _SURE or inside >= cost:
             self.check.add("missing", "facts_contradict", document_id=others[0].id, person=d.id, questions=["wash_sale_in_cost"], boxes=["1g"])
             return None
+        if inside > _SURE and self.said(d, "adjusted_cost") is not None:  # box 1e can have the loss where the adjusted cost has none
+            if abs(printed(d) - inside - cost) <= _SURE:
+                self.against(d, ["wash_sale_in_cost", "adjusted_cost"], ["1e"])
+                return None
+            if (self.said(d, "taxed_as_pay") or _ZERO) > cost - inside + _SURE:
+                self.against(d, ["wash_sale_in_cost", "adjusted_cost", "taxed_as_pay"])
+                return None
+            self.note("broker_loss_taken_out", document_id=d.id, amount=_dollars(inside), cost=_dollars(cost - inside))
         return cost - inside
 
     def too_little(self, d: FactDocument) -> None:
@@ -494,6 +502,11 @@ class _Reader:
             return None
         return said
 
+    def below_box_1e(self, d: FactDocument, cost: Decimal) -> None:
+        """A loss that the broker has put into box 1e belongs in the adjusted cost too. One of this year is asked about."""
+        if printed(d) > cost + _SURE and not self.passed_on(d):
+            self.note("adjusted_cost_below_box_1e", document_id=d.id, adjusted=_dollars(cost), printed=_dollars(printed(d)))
+
     def by_value(self, d: FactDocument) -> tuple[Decimal, list[Ref]] | None:
         """The supplement's cost, or without one the value of a share on the day times the number of shares."""
         if (cost := self.adjusted(d)) is not None:
@@ -501,6 +514,7 @@ class _Reader:
             price = money(d, "1d")
             if price and (cost >= price * Decimal("1.5") or cost * 10 <= price):
                 self.note("share_cost_far_from_price", document_id=d.id, adjusted=_dollars(cost), amount=_dollars(price))
+            self.below_box_1e(d, cost)
             bare = self.without_wash(d, cost)
             return None if bare is None else (bare, self.refs(d, "adjusted_cost", "wash_sale_in_cost"))
         if self.said(d, "adjusted_cost") is not None:
@@ -616,6 +630,7 @@ class _Reader:
         if not shown or self.passed_on(d):  # the price paid is on neither paper, and the pay of the year hangs on it
             self.lack("share_lots_apart", d)
             return None
+        self.below_box_1e(d, cost)
         return Sale(d, ESPP, cost, min(shown, cost), max(_ZERO, cost - shown), many=many,
                     inputs=(*self.refs(d, "adjusted_cost", "plan_under_423", "taxed_as_pay"),))
 

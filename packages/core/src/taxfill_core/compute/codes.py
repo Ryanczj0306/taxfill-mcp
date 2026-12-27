@@ -64,7 +64,7 @@ NOTE_CODES = frozenset({
     "payer_treated_as_us_person", "projected_from_paystub", "sales_tax_not_considered",
     "share_cost", "share_loss_rests_on_answer", "share_pay_added", "share_pay_may_be_on_w2", "share_pay_rests_on_answer",
     "share_paid_is_whole_cost", "share_pay_over_label", "order_of_sales_can_matter", "last_year_loss_not_added", "new_shares_taken_last_year", "earlier_loss_can_hold_pay", "earlier_loss_can_hold_this_year", "term_by_the_days", "new_shares_in_a_total",
-    "bought_loss_without_wash_sale", "broker_loss_not_in_cost", "days_of_an_earlier_year_missing", "wash_sales_worked_out",
+    "bought_loss_without_wash_sale", "broker_loss_not_in_cost", "broker_loss_taken_out", "adjusted_cost_below_box_1e", "days_of_an_earlier_year_missing", "wash_sales_worked_out",
     "share_price_fell_or_split", "schedule_eic_needed", "schedule_oi_open", "scholarship_above_tuition", "scholarship_more_than_tuition", "school_details_needed",
     "social_security_withheld_while_exempt", "spouse_age_as_head_of_household", "spouse_must_itemize_too", "standard_deduction_while_married", "state_tax_on_exempt_wages_left_out",
     "student_loan_interest_not_allowed", "student_loan_interest_needs_a_joint_return", "student_loan_interest_not_for_a_dependent",
