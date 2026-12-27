@@ -680,8 +680,8 @@ Rules
   | `loss_in_a_lot` | yes_no | the form adds up several sales |
   | `replacement_shares` | lots: `[{day, shares}]`, `[]` for none | the sale has a loss, or an incentive option was sold below the value of its day. Always, whatever the papers show: kept shares that no paper has can have come first. Once for all sales of a company on one day; `first` and `last` are the 61 days, and `on_papers` `[{day, shares}]` is what the papers show of them, which is counted and not to be entered again |
   | `replacement_in_ira` | yes_no | after an answer with shares |
-  | `wash_sale_in_cost` | money, 0 for none | the shares came within 30 days of another sale that has box 1g, and their cost comes from box 1e or `adjusted_cost`: the broker has added that loss to it already (26 CFR 1.6045-1(d)(6)(iii)(A)). More than box 1g is `facts_contradict`, and so is less where nothing else can have taken the loss; where it can be, the note `broker_loss_not_in_cost` asks for another look |
-  | `earlier_wash_sale` | money, 0 for none | the shares came by January 30 of the year, or the form adds up several sales, and their cost has more than price and pay: box 1e is above the price on Form 3921 or 3922 and is not the value of the day (or a box 1g of this year is near), or `adjusted_cost` is above what `taxed_as_pay` and the price explain. It can hold a loss of the year before, which is no pay. More than that difference is `facts_contradict` |
+  | `wash_sale_in_cost` | money, 0 for none | the shares came within 30 days of another sale that has box 1g, and their cost comes from box 1e or `adjusted_cost`: the broker has added that loss to it already (26 CFR 1.6045-1(d)(6)(iii)(A)). More than box 1g is `facts_contradict`, and so is less where nothing else can have taken the loss; where it can be, the note `broker_loss_not_in_cost` asks for another look. With an `adjusted_cost` the answer is about that one: `facts_contradict` where box 1e less the answer is the adjusted cost, or where `taxed_as_pay` is above the cost without it; else the note `broker_loss_taken_out` names that cost |
+  | `earlier_wash_sale` | money, 0 for none | the shares came by January 30 of the year, or the form adds up several sales, and their cost has more than price and pay: box 1e is above the price on Form 3921 or 3922 and is not the value of the day (or a box 1g of this year is near), or `adjusted_cost` is above what `taxed_as_pay` and the price explain. It can hold a loss of a sale in any earlier year, which is no pay. More than that difference is `facts_contradict` |
   | `last_year_loss_in_every_share` | yes_no | `earlier_wash_sale` is above 0, and the sale has a gain, or a loss that new shares would take, or is one of an incentive option; not after `taken_last_year` has said it of that day. A no stops (`last_year_loss_in_some_shares`), but for a gain only where new shares came around the sale |
   | `taken_last_year` | lots: `[{day, shares}]`, `[]` for none | the first free new shares for a loss came by January 30 of the year: a loss of the year before can have gone into them, and a share takes only one (26 CFR 1.1091-1(e)). Of each day the number that took one. Once for a company; `first` and `last` are the days that a sale of this year and one of the year before can both reach. All shares of a day are passed over; some of a day stop (`last_year_loss_in_some_new_shares_not_covered`). More than came that day, a day on which none came, or none beside an `earlier_wash_sale` above 0 is `facts_contradict` |
   | `same_company` | yes_no | a loss or box 1g is near, and the names of the two companies only begin alike. `companies` has the name on this sale and those it is compared with. Names that are equal but for the legal form or the class of the shares are one company, and all others are two |
@@ -711,7 +711,8 @@ Rules
   {document_id, shares, sold}`. Refused, `out_of_scope`: `split_around_loss_not_covered {document_id, date}`,
   `last_year_loss_in_some_new_shares_not_covered {document_id, date, shares, came}`, `share_source_not_covered`,
   `small_company_shares_not_covered`, `share_pay_from_abroad_not_covered`, `loss_replaced_in_ira_not_covered` and
-  `wash_sale_chain_not_covered {other}`. Without a sale of their own: `incentive_shares_kept_not_covered`,
+  `wash_sale_chain_not_covered {other}`; `days_of_an_earlier_year_not_covered {document_id}` where the days of shares sold in an earlier year count too
+  and the tax depends on them. Without a sale of their own: `incentive_shares_kept_not_covered`,
   `deferred_share_pay_not_covered`, `stay_under_a_year_not_covered`.
 
   Notes: `share_cost {document_id, printed, cost, paid, pay, added, on_return, each}` for every such sale (`added`: what an earlier wash sale put into
@@ -732,7 +733,9 @@ Rules
   a loss of the year before is in the sold shares: the days before it are on no paper here),
   `wash_sale_smaller_than_box_1g {document_id, amount, printed}`,
   `wash_sales_worked_out {documents, amount, printed}` (the wash sales are not those of box 1g, or a loss is in the cost of bought shares),
-  `bought_loss_without_wash_sale {documents, amount}`, `broker_loss_not_in_cost {document_id, other, amount}`. Steps: `share_cost`, `share_cost_adjustment`, `share_pay`, `share_part`.
+  `bought_loss_without_wash_sale {documents, amount}`, `broker_loss_not_in_cost {document_id, other, amount}`,
+  `broker_loss_taken_out {document_id, amount, cost}`, `adjusted_cost_below_box_1e {document_id, adjusted, printed}` (box 1e can have a loss that the
+  adjusted cost lacks), `days_of_an_earlier_year_missing {document_id}` (the days are not known, and the tax is the same with either term). Steps: `share_cost`, `share_cost_adjustment`, `share_pay`, `share_part`.
   A loss goes share by share into the new shares, with the days the old ones were held (`compute/wash_sales.py`). A sale whose shares then
   have two terms, or a gain beside a loss that does not count, stands on two rows of Form 8949.
 - **Those shares on the paper** (`share_pages.py`). Column (e) is the broker's cost with code B and the difference in (g) where the
