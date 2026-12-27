@@ -44,7 +44,7 @@ def test_the_cost_left_at_zero_is_found_and_explained(tmp_path):
 
     view = story.get("checkup")
     causes = [(d["form"], d["line"], r["params"]) for d in view["line_diffs"] for r in d["reasons"] if r["code"] == "share_cost_as_printed"]
-    assert causes == [("f1040", "7a", {"documents": [sale], "printed": "0.00", "cost": "12000.00", "pay": "12000.00"})]
+    assert causes == [("f1040", "7a", {"documents": [sale], "printed": "0.00", "cost": "12000.00", "pay": "12000.00", "added": "0.00"})]
     # 68,000 - 100 - 15,750 = 52,150: 5,578.50 + 22% x (52,175 - 48,475) = 6,392.50, rounded up; 9,033 - 6,393 = 2,640.
     assert view["totals"]["difference"] == "2640.00"
     notes = {n["code"]: n["params"] for n in view["computed"]["notes"]}
@@ -142,3 +142,41 @@ def test_zero_is_no_answer_about_a_split(tmp_path):
     story.settle(**said)
     refused = story.answer("share_split", "0", person=sale)
     assert refused.status_code == 422
+
+
+def test_two_names_that_begin_alike_are_asked_about(tmp_path):
+    """Bought shares of one company at a loss, and shares of another one from the employer. The question has both names as printed."""
+    story, first = started(tmp_path)
+    bought = {"1a": "50 sh Example Systematic Trading Co", "1b": "02/03/2025", "1c": "04/01/2025", "1d": "4000", "1e": "5000", "2_short_term": True, "12": True}
+    second = story.document(bought, kind="1099-B", payer="Example Broker")["id"]
+    said = dict(sold_employer_stock=True, adjusted_cost="12000", taxed_as_pay="12000", replacement_shares=[], share_source="rsu")
+    story.settle(**{**said, "share_source": None})
+    assert story.answer("share_source", "rsu", person=first).status_code == 200
+    assert story.answer("share_source", "own_money", person=second).status_code == 200
+    page = story.settle(**said, same_company=None)
+    [asked] = [q for q in page["questions"] if q["id"] == "same_company"]
+    assert (asked["control"], asked["state"], sorted(asked["companies"])) == ("yes_no", "open", ["Example Systematic Trading Co", "Example Systems"])
+    assert asked["person"] in (first, second)
+    assert story.answer("same_company", False, person=asked["person"]).status_code == 200
+    story.settle(**said)
+    done = story.get("checkup")["computed"]
+    notes = {n["code"]: n["params"] for n in done["notes"]}
+    assert notes["bought_loss_without_wash_sale"] == {"documents": [second], "amount": "1000.00"}
+
+
+def test_a_loss_of_the_year_before_in_the_cost(tmp_path):
+    story = Checkup(tmp_path)
+    story.say("us_status", "citizen")
+    story.household()
+    story.document({"1": "68000", "2": "6800", "3": "67280", "5": "67280"})
+    story.document({"1": "07/01/2024", "2": "12/31/2024", "3": "36", "4": "45", "5": "30.60", "6": "50", "8": "30.60",
+                    "corporation_name": "Example Systems"}, kind="3922", payer="Example Systems")
+    sale = story.document({"1a": "50 sh Example Systems", "1b": "12/31/2024", "1c": "07/10/2025", "1d": "2000", "1e": "1830", "2_short_term": True,
+                           "12": True}, kind="1099-B", payer="Example Broker")["id"]
+    said = dict(share_source="espp", share_split="1", taxed_as_pay="720", replacement_shares=[])
+    page = story.settle(**said, earlier_wash_sale=None)
+    [asked] = [q for q in page["questions"] if q["id"] == "earlier_wash_sale"]
+    assert (asked["control"], asked["person"], asked["state"]) == ("money", sale, "open")
+    story.settle(**said, earlier_wash_sale="300")
+    cost = next(n["params"] for n in story.get("checkup")["computed"]["notes"] if n["code"] == "share_cost")
+    assert (cost["cost"], cost["added"]) == ("2550.00", "300.00")

@@ -286,6 +286,8 @@ export type ReturnQuestion = {
   last?: string;
   /** Of these days, what the papers show and the calculator counts already. */
   on_papers?: ShareLot[];
+  /** Of `same_company`: the name on this sale, then those that begin alike, as printed. */
+  companies?: string[];
 };
 /** The returns with the choice and without it. `amounts` are those of all returns of the way together, null with `problems`. */
 export type JointWay = {

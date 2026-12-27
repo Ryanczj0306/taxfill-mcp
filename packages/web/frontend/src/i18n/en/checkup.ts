@@ -363,6 +363,12 @@ export const checkup = {
   "note.wash_sale_keep":
     "A loss of {amount} on {document_id} does not count now. It moves into the cost of {shares} other shares, and those count as held {days} days longer. Keep a note of it for the day you sell them.",
   "note.wash_sale_keep.no_days": "A loss of {amount} on {document_id} does not count now. It moves into the cost of {shares} other shares. Keep a note of it for the day you sell them.",
+  "note.wash_sales_worked_out":
+    "TaxFill works out the wash sales itself. The loss that does not count now is {amount} here, and box 1g has {printed} ({documents}). It is not lost: it is in the cost of the new shares.",
+  "note.bought_loss_without_wash_sale":
+    "A loss of {amount} on shares you bought yourself counts here ({documents}). If an employer also gives you shares of this company, part of it may not count now. The employer can have another name, as Google and Alphabet do. Then change the answer about how you got the shares.",
+  "note.broker_loss_not_in_cost":
+    "Box 1g of {other} shows a wash sale loss. By your answer, {amount} of it is not in the cost of the shares on {document_id}. If the broker did add it there, it counts twice here and the tax is too low. Compare the cost once more.",
   "note.wash_sale_smaller_than_box_1g":
     "Box 1g of {document_id} shows a wash sale loss of {printed}, and with the adjusted cost it is {amount}. A statement that explains the difference goes with the return. TaxFill writes it.",
   "note.care_provider_needed":

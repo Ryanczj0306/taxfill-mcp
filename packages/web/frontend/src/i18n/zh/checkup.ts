@@ -315,6 +315,9 @@ export const checkup: Record<keyof typeof english, string> = {
   "note.share_pay_rests_on_answer": "{document_id}上的期权股票，卖出价低于得到时的价值，所以这里算作工资的部分少了 {amount}。只有在 {first} 到 {last} 之间，除了文件上和你填写的以外，没有再得到同一家公司的股票时才是这样。",
   "note.wash_sale_keep": "{document_id}上有 {amount} 的亏损现在不能算。它转到另外 {shares} 股的成本里，这些股票的持有时间也多算 {days} 天。请记下来，以后卖出时会用到。",
   "note.wash_sale_keep.no_days": "{document_id}上有 {amount} 的亏损现在不能算。它转到另外 {shares} 股的成本里。请记下来，以后卖出时会用到。",
+  "note.wash_sales_worked_out": "洗售（Wash sale）由 TaxFill 重新计算。现在不能算的亏损，这里是 {amount}，第 1g 格写的是 {printed}（{documents}）。这笔亏损没有消失，它在新股票的成本里。",
+  "note.bought_loss_without_wash_sale": "你自己买的股票有 {amount} 的亏损，这里算进去了（{documents}）。如果雇主也给你这家公司的股票，其中一部分现在可能不能算。雇主的名字可能和公司不一样，比如 Google 和 Alphabet。这种情况下，请修改“怎么得到这些股票”的回答。",
+  "note.broker_loss_not_in_cost": "{other}的第 1g 格写着洗售（Wash sale）亏损。按你的回答，其中 {amount} 不在{document_id}上的股票成本里。如果券商其实加进去了，这里就算了两次，税会少算。请再核对一次成本。",
   "note.wash_sale_smaller_than_box_1g": "{document_id}的第 1g 格写的洗售（Wash sale）亏损是 {printed}，按调整后的成本是 {amount}。报税表后面要附一份说明，解释为什么不同，TaxFill 会写好。",
   "note.care_provider_needed":
     "照护抵免还需要照护者的姓名、地址和税号（Form 2441 第一部分）。缺少这些，国税局可以拒绝。",

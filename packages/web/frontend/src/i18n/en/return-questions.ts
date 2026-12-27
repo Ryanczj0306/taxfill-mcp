@@ -554,17 +554,17 @@ export const returnQuestions = {
     "In these cases the gain on the form is often too high or is taxed by other rules, and it has to be worked out by hand.",
   "q.sold_employer_stock.name": "Shares from the employer",
   "q.sold_employer_stock.prompt":
-    "Were any of the shares you sold from an employer, such as RSUs, an ESPP or stock options?",
+    "Did you sell shares of a company whose shares you also got from an employer, such as RSUs, an ESPP or stock options? Shares you bought yourself count too.",
   "q.sold_employer_stock.prompt.joint":
-    "Were any of the shares you or your spouse sold from an employer, such as RSUs, an ESPP or stock options?",
+    "Did you or your spouse sell shares of a company whose shares either of you also got from an employer, such as RSUs, an ESPP or stock options? Shares you bought yourselves count too.",
   "q.sold_employer_stock.help":
-    "An employer from earlier counts, and so does the parent company of an employer. After a no, the cost that the broker printed is used. If you bought the shares yourself and also get shares of the same company from an employer, answer yes.",
+    "An employer from earlier counts, and so does the parent company of an employer. The parent can have another name: people who work for Google get shares of Alphabet. After a no, the figures that the broker printed are used.",
   "q.sold_employer_stock.why": "Part of their value was taxed as pay. It belongs in the cost, and Form 1099-B leaves it out.",
   "q.share_source.name": "How you got the shares",
   "q.share_source.prompt": "How did you get the shares on {document}?",
   "q.share_source.help": "The first page of your stock plan account or your award letter says it. An employer from earlier or that of your spouse counts too, and so does a parent company.",
   "q.share_source.why": "It decides which part of their value was taxed as pay, and in which year.",
-  "q.share_source.option.own_money": "I bought them myself on the market",
+  "q.share_source.option.own_money": "I bought them myself on the market, and no employer gives me shares of this company",
   "q.share_source.option.own_money_beside_plan": "I bought them myself on the market, and I also get shares of this company from an employer",
   "q.share_source.option.rsu": "They vested (RSU)",
   "q.share_source.option.restricted_stock": "The company gave me shares that it could still take back (restricted stock award)",
@@ -575,7 +575,7 @@ export const returnQuestions = {
   "q.adjusted_cost.name": "Adjusted cost",
   "q.adjusted_cost.prompt": "What is the adjusted cost of the shares on {document}?",
   "q.adjusted_cost.help":
-    "Look at the broker’s extra pages after Form 1099-B, called “Supplemental Information”, “Stock Plan” or “Adjusted Cost Basis”. Enter the total for this sale. If you cannot find it, choose “I don’t know”. TaxFill does not add a loss that moved into these shares from a sale of last year (wash sale). The tax can then come out a little too high.",
+    "Look at the broker’s extra pages after Form 1099-B, called “Supplemental Information”, “Stock Plan” or “Adjusted Cost Basis”. Enter the total for this sale. If you cannot find it, choose “I don’t know”. TaxFill does not add a loss that moved into these shares from a sale in the year before {year} (wash sale). The tax can then come out a little too high.",
   "q.adjusted_cost.why": "Box 1e leaves out what was already taxed as pay. Without that part, the same money would be taxed twice.",
   "q.share_value.name": "Value of one share",
   "q.share_value.prompt": "What was one share worth on the day you got the shares on {document}?",
@@ -658,6 +658,16 @@ export const returnQuestions = {
   "q.wash_sale_in_cost.help":
     "Another sale of this company has a wash sale in box 1g. The broker adds such a loss to the cost of the new shares: to box 1e, and often to the adjusted cost too. If you bought the shares yourself, compare box 1e with what the confirmation of the purchase says you paid. If they came from an employer, compare the adjusted cost you entered with what the shares were worth on the day you got them. Enter how much higher the cost is, and 0 if it is the same.",
   "q.wash_sale_in_cost.why": "TaxFill works that loss out again and adds it to the cost itself. Counted twice, it would make the tax too low.",
+  "q.earlier_wash_sale.name": "Loss from a sale in the year before",
+  "q.earlier_wash_sale.prompt": "How much of the cost on {document} is a loss from a sale in the year before {year} (wash sale)?",
+  "q.earlier_wash_sale.help":
+    "Box 1e is higher than what you paid by the form of the plan. If you sold shares of this company at a loss shortly before or after you got these, the broker may have added that loss here. Box 1g of the Form 1099-B for the year before {year} shows it. Enter 0 if there was no such sale.",
+  "q.earlier_wash_sale.why": "That loss did not count in the year of the sale. It is part of the cost now, and without it the tax is too high.",
+  "q.same_company.name": "Same company",
+  "q.same_company.prompt": "The shares on {document} are of {company}. Is that the same company as {others}?",
+  "q.same_company.help":
+    "Forms often shorten a name or write it in another way. But two companies can also begin alike, such as American Airlines and American Express. If it is the same as one of those named, answer yes.",
+  "q.same_company.why": "New shares change what a loss counts for only if they are of the same company.",
   "q.incentive_shares_kept.name": "ISO shares you kept",
   "q.incentive_shares_kept.prompt":
     "On December 31, {year}, did you still own shares that you got in {year} with an incentive stock option (ISO)?",

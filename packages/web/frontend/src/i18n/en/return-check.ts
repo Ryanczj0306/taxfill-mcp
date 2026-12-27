@@ -301,6 +301,10 @@ export const returnCheck = {
     "By your answers you claim that a treaty leaves {amount} untaxed. The return does not have it. Whether to claim it is your decision.",
   "diff.share_cost_as_printed":
     "The return seems to use the cost that the broker printed, {printed} ({documents}). By your papers and answers it is {cost}, because {pay} of the value of these shares was taxed as pay. Without that part it is taxed once more as a gain.",
+  "diff.share_cost_as_printed.added":
+    "The return seems to use the cost that the broker printed, {printed} ({documents}). By your papers and answers it is {cost}. That has what was taxed as pay, and {added} of loss that moved in from another sale (wash sale).",
+  "diff.wash_sale_not_on_return":
+    "By your papers and answers, {amount} of the losses on shares does not count now, because other shares of the same company came around the sales (wash sale). The return seems to have {printed} of it ({documents}).",
   "diff.share_pay_not_on_return":
     "Pay of {amount} in shares ({documents}) is on no W-2, and the return leaves it out. It belongs on Schedule 1, line 8k.",
   "diff.seems": "This is what the amounts suggest: a line behind this one is not entered.",

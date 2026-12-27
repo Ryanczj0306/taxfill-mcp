@@ -8,6 +8,7 @@ import { returnQuestions as returnQuestionsEn } from "../src/i18n/en/return-ques
 import { formKey, lineName } from "../src/i18n/lines";
 import { zh } from "../src/i18n/zh";
 import { makeWords } from "../src/components/checkup/words";
+import { cause } from "../src/components/checkup/headline";
 import { translate, type MessageKey, type Params } from "../src/i18n";
 import fixture from "./checkup.fixture.json";
 
@@ -34,7 +35,7 @@ const EXTRA: Record<string, RegExp> = {
   // the pay days of a pay stub, behind its note; a form that shows no cost; a day that is not known, and a couple who did not choose
   note: /^pay_days(\.(passed|none))?$|^joint_return_not_(before\.open|open\.declined)$|^joint_return_can_be_changed_until\.date$|^share_cost\.(paid|pay|on_return|added|and|each|printed|no_cost)$|^share_pay_added\.paystub$|^wash_sale_keep\.no_days$/,
   problem: /^(document_box_missing|box_not_readable)\.[^.]+\.\w+$|\.(named|current|ytd)$|^first_year_choice_waits\.(open|late|open_late)$|^share_pay_not_on_w2\.paystub$/,
-  diff: /^(other|follows\.(unchecked|too)|age_or_blindness\.hint|child_credit_used|(state_tax_limit_reduced|itemized_over_state_tax_limit)\.half|seems)$/,
+  diff: /^(share_cost_as_printed\.added|other|follows\.(unchecked|too)|age_or_blindness\.hint|child_credit_used|(state_tax_limit_reduced|itemized_over_state_tax_limit)\.half|seems)$/,
 };
 
 test.each(Object.keys(codes))("every code of %s has a text that uses only what is sent with it", (area) => {
@@ -155,7 +156,7 @@ test("a question about a pay stub says which one", () => {
 });
 
 const OF_A_SALE = ["share_source", "share_price_paid", "adjusted_cost", "share_value", "share_count", "share_split", "taxed_as_pay", "plan_under_423",
-  "section_83b_copy", "grant_work_abroad", "small_company_shares", "loss_in_a_lot", "replacement_shares", "replacement_in_ira", "split_in_the_year", "split_day", "wash_sale_in_cost"];
+  "section_83b_copy", "grant_work_abroad", "small_company_shares", "loss_in_a_lot", "replacement_shares", "replacement_in_ira", "split_in_the_year", "split_day", "wash_sale_in_cost", "earlier_wash_sale", "same_company"];
 
 test("a question about one sale says which one, in its first words", () => {
   for (const id of OF_A_SALE) {
@@ -188,6 +189,14 @@ test("what a cost is made of names only the parts that there are, and what a sha
     const both = words.say("problem", { code: "facts_contradict", params: { document_id: "d", person: "d", boxes: ["1g"], questions: ["replacement_shares"] } });
     expect(both).toContain("1g");
     expect(both).toContain(t("q.replacement_shares.name"));
+    // The same of a cost on a return that was sent: a loss that moved in has its own words.
+    const printed = { documents: ["d"], printed: "3000.00", cost: "7360.00", pay: "3860.00" };
+    for (const [added, area, key] of [["0.00", "diff", "diff.share_cost_as_printed"], ["500.00", "diff", "diff.share_cost_as_printed.added"]] as const)
+      expect(words.say(area, { code: "share_cost_as_printed", params: { ...printed, added } })).toBe(words.fill(key, { ...printed, added }));
+    const line = { form: "f1040", line: "7a", as_filed: "0.00", recomputed: "-500.00", difference: "500.00", refs: [] };
+    const head = (added: string) => cause(words, { ...line, reasons: [{ code: "share_cost_as_printed", params: { ...printed, added } }] } as never);
+    expect(head("500.00")).toContain("$500");
+    expect(head("0.00")).not.toMatch(/\$0\b|wash|洗售/i);
     expect(words.say("note", { code: "wash_sale_keep", params: { document_id: "d", amount: "10.00", shares: "5", days: 0 } })).not.toMatch(/\b0\b/);
   }
 });
@@ -198,6 +207,7 @@ test("a question names only what the page knows", () => {
     student_wages_on_w2: ["document"],
     ...Object.fromEntries(OF_A_SALE.map((id) => [id, ["document"]])),
     taxed_as_pay: ["document", "from_year", "limit"],
+    same_company: ["document", "company", "others"],
     ...Object.fromEntries(["replacement_shares", "split_in_the_year", "split_day"].map((id) => [id, ["document", "first", "last"]])),
     loan_in_own_name: ["document"],
     student_arrival_in_time: ["from_year"],

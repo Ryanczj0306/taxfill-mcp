@@ -529,6 +529,12 @@ test("why the return of somebody with shares from an employer changes, in the wo
   const f = facts("zh", view("forms_compare"));
   expect(readingOf(f, "I sold shares that I received from my employer. The original return used the cost shown on Form 1099-B, $0. My cost is $12,000, of which $12,000 was taxed as pay. The attached statement explains it sale by sale."))
     .toBe(translate("zh", "aid.why.share_cost", { before: "$0", after: "$12,000", amount: "$12,000" }));
+  expect(readingOf(f, "I sold shares that I received from my employer. The original return used the cost shown on Form 1099-B, $0. My cost is $2,200, of which $1,800 was taxed as pay and $400 is the loss of another sale (wash sale, section 1091). The attached statement explains it sale by sale."))
+    .toBe(translate("zh", "aid.why.share_cost_moved", { before: "$0", after: "$2,200", amount: "$1,800", moved: "$400" }));
+  expect(readingOf(f, "Wash sales (section 1091): losses of $400 on shares are not allowed now, because I got other shares of the same company within 30 days before or after the sales. They are in the cost of those other shares. The original return has $0."))
+    .toBe(translate("zh", "aid.why.wash_sale", { before: "$0", amount: "$400" }));
+  expect(readingOf(f, "Wash sales (section 1091): no loss on my shares is disallowed. The original return has $400."))
+    .toBe(translate("zh", "aid.why.wash_sale_none", { before: "$400" }));
   expect(readingOf(f, "Pay of $900 from shares of an employer purchase or option plan is not on a Form W-2 and was left off the original return."))
     .toBe(translate("zh", "aid.why.share_pay", { amount: "$900" }));
   const longer = "Because of a wash sale, the time that shares sold before were held counts too (section 1223(3)).";

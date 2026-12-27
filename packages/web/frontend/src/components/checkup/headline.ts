@@ -56,6 +56,7 @@ export function cause(words: Words, diff: LineDiff, computed?: CheckupView["comp
   // A claim on the return that the answers do not make: they say no, or nothing yet.
   const key =
     usual && params.answered ? keyOr(`${usual}_answered`, usual)
+    : usual === "head.share_cost_as_printed" && !isZero(text(params.added) ?? "0") ? "head.share_cost_as_printed_added"
     : usual === "head.treaty_rate_not_claimed" && (params.percent == null || params.kind == null) ? "head.treaty_rate_not_claimed_some"
     : usual;
   const ready: Params = { was: words.amount(diff, diff.as_filed), now: words.amount(diff, diff.recomputed) };

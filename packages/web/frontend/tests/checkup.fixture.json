@@ -314,6 +314,15 @@
    "age_amount_while_married": [
     "amount"
    ],
+   "bought_loss_without_wash_sale": [
+    "amount",
+    "documents"
+   ],
+   "broker_loss_not_in_cost": [
+    "amount",
+    "document_id",
+    "other"
+   ],
    "capital_loss_left_for_next_year": [
     "long_term",
     "short_term"
@@ -628,6 +637,11 @@
     "document_id",
     "printed"
    ],
+   "wash_sales_worked_out": [
+    "amount",
+    "documents",
+    "printed"
+   ],
    "work_authorization_not_answered": [],
    "year_not_over_yet": [
     "until"
@@ -709,9 +723,7 @@
    "age_or_blindness": [
     "expected"
    ],
-   "amount_differs": [
-    "op"
-   ],
+   "amount_differs": [],
    "answers_differ": [
     "questions"
    ],
@@ -843,6 +855,7 @@
     "questions"
    ],
    "share_cost_as_printed": [
+    "added",
     "cost",
     "documents",
     "pay",
@@ -925,6 +938,11 @@
     "amount",
     "boxes",
     "documents"
+   ],
+   "wash_sale_not_on_return": [
+    "amount",
+    "documents",
+    "printed"
    ]
   },
   "fica": {
@@ -1608,6 +1626,12 @@
    "stored": true
   },
   {
+   "id": "earlier_wash_sale",
+   "control": "money",
+   "options": [],
+   "stored": true
+  },
+  {
    "id": "earned_over_half_support",
    "control": "yes_no",
    "options": [],
@@ -2239,6 +2263,12 @@
   },
   {
    "id": "sales_adjustments",
+   "control": "yes_no",
+   "options": [],
+   "stored": true
+  },
+  {
+   "id": "same_company",
    "control": "yes_no",
    "options": [],
    "stored": true

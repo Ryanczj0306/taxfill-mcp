@@ -111,6 +111,11 @@ export const reading = {
   "aid.why.child": "The child tax credit for {year} is {amount} for each child. The original return used {before}.",
   "aid.why.share_cost":
     "I sold shares that I received from my employer. The original return used the cost shown on Form 1099-B, {before}. My cost is {after}, of which {amount} was taxed as pay. The attached statement explains it sale by sale.",
+  "aid.why.share_cost_moved":
+    "I sold shares that I received from my employer. The original return used the cost shown on Form 1099-B, {before}. My cost is {after}, of which {amount} was taxed as pay and {moved} is the loss of another sale (wash sale, section 1091). The attached statement explains it sale by sale.",
+  "aid.why.wash_sale":
+    "Wash sales (section 1091): losses of {amount} on shares are not allowed now, because I got other shares of the same company within 30 days before or after the sales. They are in the cost of those other shares. The original return has {before}.",
+  "aid.why.wash_sale_none": "Wash sales (section 1091): no loss on my shares is disallowed. The original return has {before}.",
   "aid.why.share_pay":
     "Pay of {amount} from shares of an employer purchase or option plan is not on a Form W-2 and was left off the original return.",
   "aid.shares.about":

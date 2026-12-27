@@ -366,6 +366,10 @@ export const results = {
     "By your answers, a treaty leaves {amount} untaxed. Your return does not use it.",
   "head.share_cost_as_printed":
     "Your return uses the broker’s cost of {printed} for shares from your employer. With the part that was taxed as pay, the cost is {cost}: {documents}.",
+  "head.share_cost_as_printed_added":
+    "Your return uses the broker’s cost of {printed} for shares from your employer. With the part that was taxed as pay and a loss of {added} from another sale (wash sale), the cost is {cost}: {documents}.",
+  "head.wash_sale_not_on_return":
+    "Of the losses on shares, {amount} does not count now because of wash sales. Your return seems to have {printed} of it: {documents}.",
   "head.share_pay_not_on_return": "Your return leaves out {amount} of pay in shares that is on no W-2: {documents}.",
   "head.treaty_amount_differs":
     "The amount untaxed because of the treaty is {expected} by your answers. Your return has another.",

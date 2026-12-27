@@ -328,6 +328,7 @@ export function makeWords(t: T, locale: string, { id, year, documents, interview
       : note.code === "first_year_choice_waits" && note.params.day === null ? (note.params.by === null ? "open_late" : "open")
       : note.code === "first_year_choice_waits" && note.params.by === null ? "late"
       : note.code === "wash_sale_keep" && note.params.days === 0 ? "no_days"
+      : note.code === "share_cost_as_printed" && Number(note.params.added) > 0 ? "added"
       : note.params.paystub ? "paystub"
       : note.code === "joint_return_not_open" && list(note.params.reasons).length === 0 ? "declined" : undefined;
     if (area === "note" && note.code === "share_cost") return costOfShares(note.params);

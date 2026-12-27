@@ -739,7 +739,8 @@ test("every question the calculator can ask has complete words for each kind of 
     const words = makeWords(t as never, lang, { id: "r_1", year: 2025, documents: [{ id: "d_1", kind: "W-2", payer: "Example LLC", owner: "taxpayer" }, { id: "d_2", kind: "W-2", payer: "Sample Inc", owner: "taxpayer" }] });
     for (const id of ids)
       for (const person of ["taxpayer", "spouse", "dependent_1", "d_1"]) {
-        const { prompt, say: part } = sayQuestion(t as never, words, question({ id, person, year: 2025, documents: ["d_1", "d_2"], amount: "5200.00", first: "2025-05-04", last: "2025-07-03" }));
+        const { prompt, say: part } = sayQuestion(t as never, words, question({ id, person, year: 2025, documents: ["d_1", "d_2"], amount: "5200.00", first: "2025-05-04", last: "2025-07-03",
+          companies: ["Example Air", "Example Airlines"] }));
         for (const text of [prompt, part("help"), part("why")]) expect(text ?? "", `${lang} ${id} ${person}`).not.toMatch(/\{\w+\}/);
         expect(prompt).not.toBe(t("q.other.prompt", { id }));
       }

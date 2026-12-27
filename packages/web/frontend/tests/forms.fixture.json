@@ -1959,6 +1959,8 @@
  ],
  "calculator_notes": [
   "age_amount_while_married",
+  "bought_loss_without_wash_sale",
+  "broker_loss_not_in_cost",
   "capital_loss_left_for_next_year",
   "capital_loss_limit_while_married",
   "care_costs_left_out",
@@ -2084,6 +2086,7 @@
   "voluntary_plan_not_deducted",
   "wa_cares_not_deducted",
   "wash_sale_keep",
+  "wash_sales_worked_out",
   "year_not_over_yet"
  ],
  "stamp": [
