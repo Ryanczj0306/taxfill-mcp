@@ -513,6 +513,19 @@ def shares_from_the_employer():
     return given
 
 
+def lots_and_a_smaller_wash_sale():
+    """A total of many lots with code M, and a sale of 10 shares of which one was replaced. By the broker's cost of 20,000 the loss
+    was 400 and box 1g has 400; by the right cost of 20,100 it is 500, and a tenth of it does not count."""
+    given = common.facts(
+        common.w2("110000", "15000"), common.sale(-400, long=False, **{"1g": "400"}),
+        common.sale(3000, long=False, reported=False, **{"1b": "VARIOUS", "1c": "VARIOUS"}),
+        sales_adjustments=False, sold_employer_stock=True)
+    given.answers |= {f"{id_}.{name}": said for id_, cost, pay in (("d1", 20100, 100), ("d2", 23000, 23000)) for name, said in {
+        "share_source": "rsu", "adjusted_cost": D(cost), "taxed_as_pay": D(pay)}.items()}
+    given.answers |= {"d1.replacement_shares": D(1), "d1.replacement_in_ira": False, "d2.loss_in_a_lot": False}
+    return given
+
+
 def nonresident_overtime():  # Schedule 1-A beside Form 1040-NR
     return abroad.facts("Brazil", abroad.w2(b1="60000", b2="7000"), other_items=["overtime_pay"], qualified_overtime=D(4000),
                         ssn_valid_for_work=True)
@@ -530,7 +543,8 @@ RETURNS = {make.__name__: make for make in (
     one_can_be_claimed, small_account_abroad, three_children, small_wages, young_student, not_the_first_credit, surviving,
     short_and_long, sales_of_two_kinds, twelve_sales, another_rate, wages_and_dividends, scholar_again, dual_treaty_rate,
     card_after_the_year, bitcoin_by_a_broker, supported_by_several, not_every_one_a_dependent, child_released, lower_limits,
-    older_spouse, spouse_abroad_itemizes, real_estate_fund, shares_from_the_employer, nonresident_overtime, gift_from_abroad)}
+    older_spouse, spouse_abroad_itemizes, real_estate_fund, shares_from_the_employer,
+    lots_and_a_smaller_wash_sale, nonresident_overtime, gift_from_abroad)}
 
 
 # ── amended returns ──────────────────────────────────────────────────────────
@@ -1323,7 +1337,8 @@ SETTLED = {
     "care_provider_needed": "care_providers", "care_statement_needed": "care_persons_statement",
     "dependents_statement_needed": "dependents_statement", "form_2120_needed": "form_2120", "school_details_needed": "schools",
     "vehicle_number_needed": "vehicle_number", "dual_status_statement_withholding": "withholding_beside_25d",
-    "main_home_not_answered": "main_home_in_us"}
+    "main_home_not_answered": "main_home_in_us", "list_of_lots_needed": "list_of_lots",
+    "wash_sale_smaller_than_box_1g": "share_cost"}
 SETTLED_2026 = {
     "employer_number_needed": "employer_number", "tips_by_employer_needed": "tips_by_employer",
     "work_authorization_not_answered": "citizen_or_work_authorized"}

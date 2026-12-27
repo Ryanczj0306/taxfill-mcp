@@ -63,6 +63,8 @@ class Sale:
     off_w2: Decimal = _ZERO
     disallowed: Decimal = _ZERO
     many: bool = False
+    held: bool | None = None  # of a purchase plan: whether both holding periods were kept, where a paper says it
+    replaced: Decimal = _ZERO  # how many of the shares a wash sale is about
     inputs: tuple[Ref, ...] = ()
 
     @property
@@ -379,7 +381,8 @@ class _Reader:
             if counted is None:
                 return None
             pay = max(_ZERO, min(first - counted / split, proceeds / count - price))
-        return self.with_paper(d, p, _cents(price * count), _cents(pay * count), names)
+        found = self.with_paper(d, p, _cents(price * count), _cents(pay * count), names)
+        return found and replace(found, held=not early)
 
     def price_at_grant(self, p: FactDocument, first: Decimal, value: Decimal, price: Decimal) -> Decimal | None:
         """Box 8. "If the exercise price per share was fixed or determinable on the date shown in box 1, then box 8 will be
@@ -608,7 +611,7 @@ class _Reader:
                 taken = min(loss, max(_ZERO, (_number(self.papers(d, ISO)[0], "4") / (self.said(d, "share_split") or 1) * count
                                              - (money(d, "1d") or _ZERO)) * k / count))
             taken = _cents(taken)
-            by_id[d.id] = replace(s, disallowed=taken, inputs=(*s.inputs, *self.refs(d, "replacement_shares")))
+            by_id[d.id] = replace(s, disallowed=taken, replaced=k, inputs=(*s.inputs, *self.refs(d, "replacement_shares")))
             self.pass_on(d, k, taken, by_id)
         for s in by_id.values():
             printed_ = money(s.document, "1g")

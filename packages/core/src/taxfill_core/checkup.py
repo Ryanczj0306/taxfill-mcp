@@ -3596,7 +3596,7 @@ _WHY = {
     "state_tax_on_exempt_wages": "Of the state income tax of {state_tax}, I deduct the {expected} on wages that are taxed. The rest "
                                  "is on wages that are exempt by a treaty.",
     "share_cost_as_printed": "I sold shares that I received from my employer. The original return used the cost shown on Form 1099-B, "
-                             "{printed}. My cost is {cost}, of which {pay} was taxed as pay.",
+                             "{printed}. My cost is {cost}, of which {pay} was taxed as pay. The attached statement explains it sale by sale.",
     "share_pay_not_on_return": "Pay of {amount} from shares of an employer purchase or option plan is not on a Form W-2 and was left "
                                "off the original return.",
     "not_state_tax": "The original return deducted {amount} for {kinds} as state income tax. It is not deductible.",

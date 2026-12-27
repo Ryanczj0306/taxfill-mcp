@@ -52,16 +52,16 @@ from __future__ import annotations
 
 import functools
 import re
-from collections.abc import Callable
+from collections.abc import Callable, Iterable
 from datetime import date, timedelta
 from decimal import Decimal
 from fnmatch import fnmatchcase
 from itertools import groupby
 from typing import Any, Literal, NamedTuple
 
-from taxfill_core import calc, residency
-from taxfill_core.checkup import AmendmentDraft, _Filed, _relation  # private in core: a filed line, and the sum it prints
-from taxfill_core.compute import deductions, nonresident
+from taxfill_core import calc, residency, share_pages
+from taxfill_core.checkup import _WHY, AmendmentDraft, _Filed, _relation  # private in core: the sentences of Part II, a filed line, the sum it prints
+from taxfill_core.compute import deductions, employer_stock, nonresident
 from taxfill_core.compute import people as people_rules
 from taxfill_core.compute.common import RELATIONS
 from taxfill_core.compute.engine import money
@@ -128,6 +128,7 @@ BY_HAND_CODES = frozenset({
     "exempt_years_statement",    # {lines}, on a return by choice {people} too: the facts behind a "Yes" on Form 8843, line 8 or 12
     "competent_authority_letter",  # {}: a copy goes along
     "dependent_counts",          # {}: Form 1040-X, lines 25 and 27
+    "list_of_lots",              # {forms, boxes}: every lot behind a row with totals, a list for each letter of a box of Form 8949
     "form_w7",                   # {people}: an application for an ITIN, in front of the return; no pack of it
 })
 STATEMENT_CODES = frozenset({
@@ -138,6 +139,7 @@ STATEMENT_CODES = frozenset({
     "visits",             # {count}: Schedule OI, item G, after the eighth
     "status_changes",     # {count}: Schedule OI, item F
     "visa_types",         # {line}: Form 8843, line 7 or 11
+    "share_cost",         # {}: how the cost of shares from an employer was worked out; Form 8949, column (e), or Schedule NEC, line 16
     "foreign_accounts",   # {count}: Schedule B, line 7b
     "explanation",        # {}: Form 1040-X, Part II
     "deductions_by_period",  # {}: Form 1040, line 12e, of a dual-status year with a Schedule A (Form 1040-NR)
@@ -170,7 +172,7 @@ ON_PAPER = frozenset({
     "schedule_eic_needed", "care_provider_needed", "care_statement_needed", "dependents_statement_needed",
     "school_details_needed", "vehicle_number_needed", "dual_status_statement_withholding", "employer_number_needed",
     "tips_by_employer_needed", "work_authorization_not_answered",
-    "form_2120_needed",
+    "form_2120_needed", "list_of_lots_needed", "wash_sale_smaller_than_box_1g",
     "main_home_not_answered",  # the packet asks for the box, unless the day of the first entry has the answer
 })
 NEVER_CODES = frozenset({
@@ -500,6 +502,12 @@ ROOM: dict[int, dict[str, dict[str, tuple[float, int]]]] = {2025: {
 _SIZE = {2025: dict.fromkeys(ROOM[2025], 8), 2026: {**dict.fromkeys(ROOM[2026], 9), "f8949": 8}}  # points; a draft has 8 still
 
 # The official page behind a question, a page of our own, a job for the pen or a scope fact.
+_ON_SHARES = {  # the instructions of 2025 are the last ones
+    "i8949": ("Instructions for Form 8949 (2025)", "https://www.irs.gov/pub/irs-prior/i8949--2025.pdf"),
+    "reg83": ("26 CFR 1.83-4(b)(1)", "https://www.ecfr.gov/current/title-26/section-1.83-4"),
+    "reg421": ("26 CFR 1.421-2(b)(1)", "https://www.ecfr.gov/current/title-26/section-1.421-2"),
+    "reg6045": ("26 CFR 1.6045-1(d)(6)(ii)(A)", "https://www.ecfr.gov/current/title-26/section-1.6045-1"),
+}
 _DOCUMENTS = {2025: {
     "i1040": ("Instructions for Form 1040 (2025)", "https://www.irs.gov/pub/irs-prior/i1040gi--2025.pdf"),
     "i1040nr": ("Instructions for Form 1040-NR (2025)", "https://www.irs.gov/pub/irs-prior/i1040nr--2025.pdf"),
@@ -510,6 +518,7 @@ _DOCUMENTS = {2025: {
     "i1040x": ("Instructions for Form 1040-X (Rev. December 2025)", "https://www.irs.gov/pub/irs-pdf/i1040x.pdf"),
     "reg": ("26 CFR 301.7701(b)-4(c)(3)(v)(C)", "https://www.ecfr.gov/current/title-26/section-301.7701(b)-4"),
     "reg6013": ("26 CFR 1.6013-6(a)(4)", "https://www.ecfr.gov/current/title-26/section-1.6013-6"),
+    **_ON_SHARES,
 }, 2026: {
     "i1040": ("DRAFT Instructions for Form 1040 (2026), Nov 24, 2026", "https://www.irs.gov/pub/irs-dft/i1040gi--dft.pdf"),
     "i1040nr": ("DRAFT Instructions for Form 1040-NR (2026), Dec 10, 2026",
@@ -520,6 +529,7 @@ _DOCUMENTS = {2025: {
     "i8863": ("DRAFT Instructions for Form 8863 (2026), Sep 11, 2026", "https://www.irs.gov/pub/irs-dft/i8863--dft.pdf"),
     "reg": ("26 CFR 301.7701(b)-4(c)(3)(v)(C)", "https://www.ecfr.gov/current/title-26/section-301.7701(b)-4"),
     "reg6013": ("26 CFR 1.6013-6(a)(4)", "https://www.ecfr.gov/current/title-26/section-1.6013-6"),
+    **_ON_SHARES,
 }}
 _PAGES = {2025: {  # and those of Form 1040-X, which no other year has here
     "main_home_in_us": "i1040 13", "presidential_fund": "i1040 13", "separated_from_spouse": "i1040 44",
@@ -534,7 +544,7 @@ _PAGES = {2025: {  # and those of Form 1040-X, which no other year has here
                      "green_card_steps", "green_card_steps_explained"), "f8843 1"),
     "last_entry": "f8843 3", "citizenship": "f8843 1", "arrived_to_study_on": "p519 80", "treaty_claimed_before": "p519 82",
     "services_described": "i1040nr 18",
-    "joint_choice": "p519 12; p519 13; reg6013",
+    "joint_choice": "p519 12; p519 13; reg6013", "share_cost": "i8949 6; i8949 10; reg83; reg421; reg6045",
     "first_year_choice": "p519 11; reg", "treaty_wages": "i1040nr 18", "treaty_rates": "i1040nr 46",
     "status_changes": "i1040nr 45", "visa_types": "f8843 1", "foreign_accounts": "i1040sb 3", "explanation": "i1040x 7",
     "deductions_by_period": "p519 46",
@@ -553,7 +563,7 @@ _PAGES = {2025: {  # and those of Form 1040-X, which no other year has here
                      "green_card_steps", "green_card_steps_explained"), "f8843 1"),
     "last_entry": "f8843 3", "citizenship": "f8843 1", "arrived_to_study_on": "p519 80", "treaty_claimed_before": "p519 82",
     "services_described": "i1040nr 19",
-    "joint_choice": "p519 12; p519 13; reg6013",
+    "joint_choice": "p519 12; p519 13; reg6013", "share_cost": "i8949 6; i8949 10; reg83; reg421; reg6045",
     "first_year_choice": "p519 11; reg", "treaty_wages": "i1040nr 19", "treaty_rates": "i1040nr 51",
     "status_changes": "i1040nr 49", "visa_types": "f8843 1", "foreign_accounts": "i1040sb 3", "deductions_by_period": "p519 46",
     "not_a_trust": "i1040nr 50", "work_only_in_us": "i1040nr 50", "on_schedule_oi": "f8843 3",
@@ -713,6 +723,7 @@ _X_STEPS = {
     "21": ("subtract_not_below_zero", "19", "11"), "22": ("subtract", "21", "23"),
 }
 _METHODS = {"tax_table": "Table", "tax_schedule": "TCW", "capital_gain_worksheet": "QDCGTW"}  # Form 1040-X line 6 (p. 8)
+_ON_SHARE_COST = tuple(_WHY[code].partition("{")[0] for code in ("share_cost_as_printed", "share_pay_not_on_return"))
 _NEW_STATUS = "Changing the filing status"  # "In Part II of Form 1040-X, you should state" this (i1040x p. 6)
 # More reasons for Part II, after the examples of i1040x p. 10, by the lines of the return where there is more than before.
 _REASONS = {
@@ -864,6 +875,7 @@ class _Builder:
         self.pages: list[Statement] = []  # made in the order of the sheets they support, as they are attached (i1040 p. 67)
         self.notes: list[Note] = []
         self.explanation: str | None = None
+        self.share_rows = share_pages.rows(facts, computed)
         self.widowed = False  # a joint return with a spouse who died, on ``died_on`` once that day is known
         self.died_on: str | None = None
 
@@ -962,8 +974,10 @@ class _Builder:
         for name in self.rests(key, line):
             form, _, rest = name.partition(".")
             if name.startswith("@"):
+                # Behind the cost of shares stands a Form 3921 or 3922 too. Its boxes have the same numbers and mean something else:
+                # "@2", the day the shares came, is the one that is asked of it.
                 out += [Ref(document_id=d.id, box=name[1:]) for d in self.documents(key, line)
-                        if d.boxes.get(name[1:]) or name == "@payer"]
+                        if (d.boxes.get(name[1:]) or name == "@payer") and (d.kind in employer_stock.PAPERS) == (name == "@2")]
             elif (form := key if form == self.sheets[key].pack else form) in self.computed.forms:  # its own copy
                 (out if rest in self.computed.forms[form] else empty).append(Ref(form=form, line=rest))
             elif form == "" and rest in ABOUT_DOCUMENTS:  # an answer about the document behind the row
@@ -1121,7 +1135,7 @@ class _Builder:
             self.notes.append(found)
 
     def statement(self, code: str, title: str, *text: "str | tuple[str, str, str | Blank | None] | _Running",
-                  signed: bool = False, people: list[str] | None = None, **params: Any) -> None:
+                  signed: bool = False, people: list[str] | None = None, inputs: Iterable[Ref] = (), **params: Any) -> None:
         """A page of our own. A line of it is (name, what it is, the words). A personal detail comes at the export. A line
         without words, or with letters that the font lacks, is left to the pen, unless it waits for a question. ``people``:
         :attr:`Statement.people`."""
@@ -1146,7 +1160,7 @@ class _Builder:
             rests = rests.replace(f"{ME}.", f"{SPOUSE}.")
         self.pages.append(Statement(code=code, params=params, title=title, text=out, details=details, running=running,
                                     signed=signed and not self.planning, people=people or [], citations=_cite(self.year, code),
-                                    inputs=[Ref(question=name) for name in rests.split() if self.known(name)]))
+                                    inputs=[*inputs, *(Ref(question=name) for name in rests.split() if self.known(name))]))
 
     # the main forms
     def f1040(self, key: str) -> None:
@@ -1343,7 +1357,7 @@ class _Builder:
         """What the box named by the rule says on the document behind the row: a payer, the shares, a day."""
         source, text = self.source(key, line), ""
         if box := next((ref.box for ref in source.inputs), None):
-            found = self.documents(key, line)[0]
+            found = next(d for d in self.facts.documents if d.id == source.inputs[0].document_id)
             text = found.payer if box == "payer" else str(found.boxes[box])
         if day := read_day(text) if box in ("1b", "1c") else None:
             text = _full(day) if day[0].isdigit() else day
@@ -1382,12 +1396,33 @@ class _Builder:
                 if text:
                     self.put(key, line, text, _told(f"{ME}.foreign_account_countries"), page=page)
 
+    def shares(self) -> None:
+        """Beside the first form with a sale of shares from an employer: the page about the cost of all of them, and the lists that
+        the person adds, because only the totals of such a row were entered (Instructions for Form 8949 (2025), Exception 2)."""
+        if self.share_rows and not any(page.code == "share_cost" for page in self.pages):
+            text, inputs = share_pages.explanation(self.share_rows, self.facts, self.status == JOINT)
+            self.statement("share_cost", "Explanation of the Cost of Shares from an Employer", *text, inputs=inputs)
+            for row in self.share_rows:
+                if row.sale.many:
+                    self.hand("list_of_lots", forms=[self.sheets[row.sheet].pack], boxes=[row.box] if row.box else [])
+
     def sched_nec(self, key: str) -> None:
+        many = {row.line: row.sale.document for row in self.share_rows if row.sheet == key and row.sale.many}
         for line in [line for line in self.computed.forms.get(key, {}) if re.fullmatch(r"16\.row\d\.d", line)]:
             for column in "abc":
-                self.from_document(key, line[:-1] + column)
+                if (document := many.get(line[:-2])) is None:
+                    self.from_document(key, line[:-1] + column)
+                elif column != "a":  # as on Form 8949: a total of many lots has no day of its own
+                    self.sheets[key].cells.pop(line[:-1] + column, None)
+                    self.leave_empty(key, line[:-1] + column)
+                else:
+                    named = ", ".join(filter(None, (document.payer.strip(), "see attached statement")))
+                    fits = _fits(self.year, key, line[:-1] + column, named)
+                    self.put(key, line[:-1] + column, named if fits else _SEE_PAGE, self.source(key, line[:-1] + column))
+        self.shares()
 
     def f8949(self, key: str) -> None:
+        self.shares()
         for line in [line for line in self.computed.forms[key] if re.search(r"\.row\d+\.[dg]$", line)]:
             # A row for many lots names the broker and the list behind it, and has no days (i8949 p. 4, Exception 2).
             many = "M" in self.words(key).get(line[:-1] + "f", "") or line[:-1] + "a" in self.words(key)
@@ -1584,7 +1619,7 @@ class _Builder:
         # The last one: none of the lines on the front changes.
         words = [said or "\n".join(self.draft.explanation) or "The corrected return is attached."]
         # These drafts begin with the reason: "I was a nonresident alien for 2025", "My spouse and I choose under section 6013(h)".
-        if not said and not self.draft.switch and not self.choosing:
+        if not said and not self.draft.switch and not self.choosing and not self.shares_alone():
             if reason := self.ask("change_reason", X, "explanation", options=self.reasons()):
                 words, told = [reason, *words], [Ref(question=f"{ME}.change_reason")]
         if self.new_status() and _NEW_STATUS.casefold() not in " ".join(words).casefold():
@@ -1599,6 +1634,12 @@ class _Builder:
             self.statement("explanation", "Form 1040-X, Part II: Explanation of Changes", *text.split("\n"))
             text, page = _SEE_PAGE, "explanation"
         self.put(X, "explanation", text, source, page=page)
+
+    def shares_alone(self) -> bool:
+        """The draft names the cost of shares from an employer, or their pay, and nothing else: that is the whole reason."""
+        given = [text for text in self.draft.explanation if text not in self.draft.result.explanation_points
+                 and not text.startswith("Amending Form 1040-NR")]  # the draft adds the year to that one
+        return bool(given) and all(text.startswith(_ON_SHARE_COST) for text in given)
 
     def new_status(self) -> bool:
         before, now = (self.draft.result.inputs[each]["filing_status"] for each in ("original", "corrected"))

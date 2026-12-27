@@ -1070,6 +1070,8 @@ def everything():
     yield steps(with_papers(SINGLE.model_copy(update={"by_hand": [
         *SINGLE.by_hand, ByHand(code="write_words", at=[CellAt(sheet="f1040", line="1a")])]}), birth_date=date(2015, 1, 1)))
     yield steps(SINGLE.model_copy(update={"notes": [Note(code="form_3520_due")]}))
+    yield steps(SINGLE.model_copy(update={"by_hand": [
+        *SINGLE.by_hand, ByHand(code="list_of_lots", params={"forms": ["f8949"], "boxes": ["B"]})]}))
     yield steps(corrected("1040", AMENDED_NR.sheets))
     yield steps(SINGLE, stamp=["check_failed", "not_checked", "question_open", "by_hand_open"])
     more = [SINGLE.model_copy(update={"goal": goal}) for goal in ("compare", "estimate")]

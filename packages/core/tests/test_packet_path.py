@@ -40,7 +40,8 @@ MORE = ["care_and_more", "three_students", "not_the_first_credit", "high_income"
         "wages_and_dividends", "widowed", "spouse_abroad", "child_of_the_other_parent", "accounts_abroad",
         "paid_by_somebody_long", "scholar", "scholar_before", "two_residencies", "green_card", "dual_treaty_rate",
         "many_visits", "beyond_the_limits", "supported_by_several", "not_every_one_a_dependent", "child_released", "lower_limits",
-        "older_spouse", "spouse_abroad_itemizes", "real_estate_fund", "shares_from_the_employer", "nonresident_overtime",
+        "older_spouse", "spouse_abroad_itemizes", "real_estate_fund", "shares_from_the_employer", "lots_and_a_smaller_wash_sale",
+        "nonresident_overtime",
         "gift_from_abroad"]
 # Schedule 3 is as it was filed and stays out of the amended return (i1040x p. 1), so nothing here can hold line 31 against
 # it. The line is one of the items instead.

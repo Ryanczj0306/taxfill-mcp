@@ -38,6 +38,7 @@ from typing import Any
 
 from pydantic import BaseModel, ConfigDict, Field
 
+from taxfill_core import share_pages
 from taxfill_core.calc import _roll_7503
 from taxfill_core.checkup import (
     _I1040,
@@ -131,6 +132,7 @@ STEP_CODES: dict[str, tuple[str, ...]] = {
     "private_delivery": ("center", "url"),          # the listed services, to the center's street address; not with a check
     "state_return": ("amended", "url"),             # separate, to the state
     "efile_possible": ("form",),                    # with other software; TaxFill never files
+    "efile_lots": ("url",),                         # totals of many lots sent so: the list follows on paper with Form 8453
     "paper_only": ("why",),
     "efile_not_settled": ("form",),                 # with the statement of a couple's choice: no text says whether it can be sent so
     "amend_later_years": ("year",),                 # a choice made late: the returns already sent for the years after year too
@@ -263,6 +265,11 @@ _CITE_AMEND = _irs(
     'Form 1040-V"; "Don\'t attach your state tax return to your amended return"', "filing/file-an-amended-return")
 _CITE_PAYMENTS = _irs("IRS, Payments (updated 2026-10-13); EFTPS is closed to individuals (its page, updated 2026-12-18)",
                       "payments")
+_FORM_8453 = "https://www.irs.gov/forms-pubs/about-form-8453"
+_CITE_LOTS = _irs(
+    'Instructions for Form 8949 (2025), E-file, p. 5: "If you e-file your return but choose not to report each transaction on a '
+    'separate row on the electronic return, you must attach Form 8949 to Form 8453 ... and mail the forms to the IRS"; "one or more '
+    'statements ... instead of attaching Form 8949, if the statements are in a format similar"', "pub/irs-prior/i8949--2025.pdf")
 _CITE_WIRE = _irs("IRS, Foreign electronic payments (updated 2026-05-22): a wire from a foreign bank",
                   "individuals/international-taxpayers/foreign-electronic-payments-tax-type-codes")
 _CITE_LATE = _irs("IRS, Failure to file penalty (read 2026-12-22): 5% a month of the tax not paid on time, at most 25%; "
@@ -627,6 +634,7 @@ def _papers_behind_changes(packet: Packet) -> set[str]:
     if packet.filed is None or packet.facts is None or packet.computed is None:
         return set()
     papers, found = {d.id for d in packet.facts.documents if d.kind in ("W-2", "1042-S")}, set()
+    pay = share_pages.pay_papers(packet.facts, packet.computed)
     was, forms = _Filed(packet.filed, packet.year), packet.computed.forms
     main, first = ("f1040nr" if form == "1040-NR" else "f1040" for form in (packet.computed.form, packet.filed.form))
 
@@ -640,6 +648,8 @@ def _papers_behind_changes(packet: Packet) -> set[str]:
         for ref in forms[form][name].source.inputs:
             if ref.document_id in papers:
                 found.add(ref.document_id)
+            if name.endswith((".e", ".g")):  # the cost of shares from an employer holds pay: "<Form 1099-B>.adjusted_cost"
+                found |= pay.get(ref.document_id or (ref.question or "").partition(".")[0], set())
             node = (ref.form, ref.line)
             if ref.form in forms and ref.line in forms[ref.form] and node not in seen:
                 seen.add(node)
@@ -740,6 +750,8 @@ def _mail(c: _Case) -> Iterator[Step]:
                     form=c.lead.pack)
     else:
         yield _step("efile_possible", electronic, needed=False, form=c.lead.pack)
+        if any("f8949" in entry.params["forms"] for entry in c.packet.by_hand if entry.code == "list_of_lots"):
+            yield _step("efile_lots", _CITE_LOTS, needed=False, url=_FORM_8453)
 
 
 def _address(c: _Case) -> Iterator[Step]:
