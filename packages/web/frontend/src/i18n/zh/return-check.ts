@@ -756,4 +756,22 @@ export const returnCheck: Record<keyof typeof english, string> = {
   "formcheck.condition.joint_choice_closed":
     "这是夫妻合报的报税表，而你们当中至少有一位不是全年都是公民或税务居民。这种情况下，要作一项选择（税法第 6013 条）才能合报，而按你的回答，这里不能按有这项选择来算。{joint_reasons}",
   "formcheck.condition.joint_choice_not_settled": "这是夫妻合报的报税表，而你们当中至少有一位不是全年都是公民或税务居民。这种情况下，要作一项选择（税法第 6013 条）才能合报。{joint_reasons}",
+
+  // Interest from banks abroad
+  "credits.credit": "{day}：{amount}",
+  "credits.row": "第 {n} 笔",
+  "credits.day": "利息入账的日期",
+  "credits.amount": "这一天的税前利息（{currency}）",
+  "credits.zero": "这里不能填 0。没有利息的日子不用填。",
+  "credits.sum": "合计：{sum} {currency}。你填的全年利息是 {total} {currency}。两个数字要一样。",
+  "credits.sum_same": "合计：{sum} {currency}，和你填的全年利息 {total} {currency} 一样。",
+  "diff.foreign_interest_left_out": "国外银行的利息 {amount} 没有写在报税表上：{documents}。美国税务居民要申报全世界的利息，金额很少也要报。",
+  "amend.abroad_before_unknown": "请说明以前年度有没有漏报国外账户的利息，或者国税局有没有为此来信。",
+  "amend.abroad_before_not_covered": "TaxFill 在这种情况下不生成草稿。如果不止一年漏报了国外的利息，或者国税局已经为此来信，就有几种不同的处理办法，适合哪一种要由专业报税人士判断。请先咨询，再寄出任何材料。",
+  "history.abroad_before": "以前年度你已经是美国税务居民时，是不是也有国外账户，而当时没有申报利息？或者国税局有没有为此来信？",
+  "history.abroad_before_help": "可以看以前的报税表：Form 1040 第 2b 行和 Schedule B。",
+  "history.abroad_before_short": "以前年度漏报国外利息，或收到过来信",
+  "history.abroad_before.no": "都没有",
+  "history.abroad_before.yes": "有",
+  "history.abroad_before.not_sure": "不确定",
 };

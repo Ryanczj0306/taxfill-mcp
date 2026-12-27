@@ -61,6 +61,7 @@ FROM_VARIABLES = {
                     ["amount", "box", "document_id"]),
     **dict.fromkeys(("wa_cares_deducted", "new_york_insurance_deducted"), ["amount", "boxes", "documents"]),
     "not_state_tax": ["amount", "boxes", "documents", "kinds"],
+    **dict.fromkeys(("foreign_accounts_may_be_missing", "foreign_interest_looks_low", "foreign_interest_looks_high"), ["questions"]),
     "treaty_not_claimed": ["questions"], "fbar_not_decided": ["questions"], "work_visa": ["statuses"],
     "payment_interest_unknown": ["amount"],  # those of the note about the same payment
     "days_in_a_row": ["days", "needed"], "days_to_year_end": ["days", "needed", "window"],
@@ -78,8 +79,9 @@ SAID_IN = {
     "not_compared": ((), set()),
 }
 # The parameters that are neither an amount nor a word.
-NUMBERS = {"children", "count", "days", "limit_mb", "needed", "others", "page", "people", "percent", "shares", "sold", "usual", "window", "year"}
+NUMBERS = {"children", "count", "days", "limit_mb", "needed", "others", "page", "people", "percent", "rate", "shares", "sold", "usual", "window", "year"}
 WORDS = {
+    "accounts", "counted", "country", "currency", "foreign", "foreign_left", "not_counted", "provisional", "said", "since", "word",
     "about", "answered", "because", "box", "boxes", "by", "check", "counted_from", "date", "day", "document_id", "document_kind", "documents", "due", "extended", "filed", "filed_on", "first",
     "filing_status", "form", "forms", "half", "income_code", "item", "items", "kind", "kinds", "last", "last_day", "line", "lines", "names", "op", "other", "owner", "pages",
     "paid_on", "pay_days", "periods", "person", "persons", "places", "question", "questions", "reasons", "relation", "residency", "seems", "statuses", "until", "w2_code", "why"}

@@ -230,8 +230,7 @@ export const checkup = {
     "This return needs Schedule B, the list of interest and dividends. TaxFill does not work it out for this kind of return.",
   "problem.too_many_payers_not_covered":
     "There are more banks or funds than lines on Schedule B. TaxFill does not write the extra statement.",
-  "problem.foreign_account_income_not_covered":
-    "You have income from an account abroad that is not on a US form. A tax resident has to report it, and TaxFill does not work it out yet.",
+  "problem.foreign_account_income_not_covered": "By your answer, there is or may be more in your accounts abroad than bank deposits. Funds, wealth management products, shares and insurance have US tax rules of their own, often with Form 8621. TaxFill does not work them out, and as plain interest the figure would be wrong. Look up what it is in the app of the bank, or ask a tax professional.",
   "problem.foreign_trust_not_covered":
     "A trust outside the US can need extra forms, such as Form 3520, with high penalties for leaving them out. Ask a tax professional.",
   "problem.foreign_tax_credit_not_covered":
@@ -422,10 +421,8 @@ export const checkup = {
     "{person} counts for you here, although you answered that it cannot be you. {person} lived with you for more than half of the year. Nothing you answered gives {person} to the other parent or puts somebody else first. If {person} is on someone else’s return too, the IRS may ask both of you for proof.",
   "note.form_2120_needed":
     "Several of you support {person}, so the return needs Form 2120, which names the others. Keep the statements they signed. TaxFill does not make this form. {person} does not count for the filing status Head of household.",
-  "note.fbar_due":
-    "Your accounts outside the US came to more than $10,000. Send the FBAR (FinCEN Form 114) online, separately from the return. The return also asks for the country (Schedule B, line 7b).",
-  "note.form_8938_not_checked":
-    "With larger amounts abroad, Form 8938 can be due too. TaxFill does not check that. The limits are in the instructions for Form 8938.",
+  "note.fbar_due": "Your accounts outside the US came to more than $10,000. Send the FBAR (FinCEN Form 114) online, separately from the return. It is free, at bsaefiling.fincen.gov, and it is a report, not a tax. It is due on April 15 after the year; whoever misses that has until October 15 without asking. For each account it asks for the bank, its address, the account number and the highest value. The return also asks for the country (Schedule B, line 7b).",
+  "note.form_8938_not_checked": "With larger amounts abroad, Form 8938 can be due too. TaxFill can only check that for bank accounts, and only when all of them are entered here with their balances. The limits are in the instructions for Form 8938.",
   "note.foreign_tax_credit_not_claimed":
     "Your forms show foreign tax, and the figures do not use a credit for it, as you chose.",
   "note.foreign_tax_over_the_tax_is_lost":
@@ -651,4 +648,38 @@ export const checkup = {
   "note.foreign_accounts_not_divided":
     "Your answer about accounts abroad is for both of you, and it stands on each return here. No tax depends on it.",
   "op.own_share": "The part that belongs to one of you",
+
+  // Interest from banks abroad
+  "problem.foreign_interest_not_entered": "By your answers, there is interest from abroad that is not entered here. Add it on the documents page, with one entry for each account.",
+  "problem.foreign_entry_names_a_fund": "{document_id}: this looks like a fund or a wealth management product, not a bank deposit, because the name has “{word}” in it. Such products have US tax rules of their own, often with Form 8621, and TaxFill does not work them out. If it is a plain deposit, enter only the name of the bank.",
+  "problem.interest_credits_differ": "{document_id}: the days you entered do not add up to the interest of the entry, or one of them is in another year. Compare both with the list of the bank.",
+  "problem.deposit_before_residency_not_covered": "{document_id}: this long deposit began before you were a US tax resident. No official text settles how much of its interest is taxed then, so TaxFill shows no figure. Ask a tax professional.",
+  "problem.deposit_ended_early_not_covered": "{document_id}: a long deposit that ended early pays other interest than planned, and TaxFill does not work out the yearly parts then. Ask a tax professional.",
+  "problem.deposit_of_another_year": "{document_id}: this deposit did not run in the year of the return. Check its first and last day, or remove the entry.",
+  "problem.deposit_parts_not_declared": "{document_id}: a part of this interest belonged on your returns of the earlier years. What to do about them is a question for a tax professional, and it comes before this return.",
+  "problem.recurring_deposit_not_covered": "With a payment every month, each payment is a small deposit of its own. TaxFill does not work that out for deposits over more than one year. Ask a tax professional.",
+  "note.foreign_interest_counted": "{dollars} of interest is from {document_id} ({country}): {foreign} {currency}, divided by the average rate of the year, {rate}. A US tax resident declares interest from the whole world, also a small amount, and also when it is free of tax there.",
+  "note.foreign_interest_counted.dollars": "{dollars} of interest is from {document_id} ({country}). A US tax resident declares interest from the whole world, also a small amount, and also when it is free of tax there.",
+  "note.long_deposit_part": "The deposit at {document_id} ({country}) runs for more than one year and pays at the end. US tax law wants a part of the interest every year. The part for this year is {foreign} {currency}, or {dollars} at the average rate of {rate}, although the bank has not paid it yet. Later years take the other {foreign_left} {currency}. Keep this page for them.",
+  "note.long_deposit_part.last": "The deposit at {document_id} ({country}) ended this year. Earlier years took their parts of the interest. What is left for this year is {foreign} {currency}, or {dollars} at the average rate of {rate}.",
+  "note.long_deposit_part.dollars": "The deposit at {document_id} ({country}) runs for more than one year and pays at the end. US tax law wants a part of the interest every year. The part for this year is {dollars}, although the bank has not paid it yet. Later years take the other ${foreign_left}. Keep this page for them.",
+  "note.foreign_interest_in_two_parts": "{document_id}: you were a tax resident from {since} on. Interest credited from that day on counts: {counted}. Interest from before does not: {not_counted}. The amounts are in {currency}.",
+  "note.foreign_interest_in_two_parts.none": "{document_id}: you were a tax resident from {since} on. All of the interest was credited before, so none of it is taxed here: {not_counted}. The amounts are in {currency}.",
+  "note.foreign_interest_in_two_parts.all": "{document_id}: you were a tax resident from {since} on. All of the interest was credited from that day on and counts: {counted}. The amounts are in {currency}.",
+  "note.foreign_bank_tax_not_credited": "{document_id}: the bank took about {taken_off} of tax. This return does not use it. The credit for tax to another country needs Form 1116 here, which TaxFill does not fill in. At most about {at_most} could count, because the tax treaty limits that tax to {percent}%. You can claim the credit later with Form 1040-X, for up to ten years. The rest can only be asked back in the other country.",
+  "note.foreign_bank_tax_not_credited.no_limit": "{document_id}: the bank took about {taken_off} of tax. This return does not use it. The credit for tax to another country needs Form 1116 here, which TaxFill does not fill in. A tax treaty can limit how much of it counts. You can claim the credit later with Form 1040-X, for up to ten years.",
+  "note.foreign_tax_credit_needs_form_1116": "Your Forms 1099 show {amount} of foreign tax. It is not credited here: because you also have interest from a bank abroad, the credit needs Form 1116, which TaxFill does not fill in. You can claim it later with Form 1040-X, for up to ten years.",
+  "note.foreign_interest_not_taxed_here": "Interest from banks abroad is not taxed for a nonresident and is entered nowhere. A nonresident does not send an FBAR (FinCEN Form 114) for the year either.",
+  "note.foreign_accounts_may_be_missing": "It is not settled that all your accounts abroad are entered here with their highest balance. The tax rests on what is entered. Answer this for the reports about accounts abroad: {questions}.",
+  "note.foreign_interest_looks_low": "There was more than $10,000 in your accounts abroad, and hardly any interest is entered. Look once more for a deposit for more than one year, a deposit that renewed itself, or a fund. If one is missing, the tax here is too low. Open question: {questions}.",
+  "note.foreign_interest_looks_high": "The interest of an entry about a bank abroad is more than a tenth of its highest balance. Compare both with the list of the bank. Open question: {questions}.",
+  "note.foreign_money_changed": "If you changed more than about $5,000 of foreign money into dollars and its rate had risen since you got it, the gain can be taxable (when it is above $200 in one exchange). TaxFill does not work that out.",
+  "note.foreign_rates_provisional": "The average rates for {year} are not published yet. The interest from abroad is changed at the average of the Treasury rates known so far, and the balances at the last of them. The figures can still move a little.",
+  "note.fbar_accounts": "For {person}, the FBAR (FinCEN Form 114) takes the highest value of each account in the year, {total} together: {accounts}. The account numbers and the addresses of the banks are on your own papers.",
+  "note.fbar_not_due": "By the balances you entered, your accounts abroad together came to no more than {total}. That is not above $10,000, so no FBAR (FinCEN Form 114) is due. Schedule B still goes with the return, because there is an account abroad.",
+  "note.form_8938_due": "Your accounts abroad were worth {year_end} on December 31 and up to {highest} during the year. The limits are {limit_year_end} and {limit_any_day}, for people who live in the US. So Form 8938 has to go with the tax return. TaxFill does not make it, and without it the return is not whole. The FBAR is a report of its own and is due as well.",
+  "note.form_8938_due.open": "Your accounts abroad were worth up to {highest} during the year, more than the limit of {limit_any_day} for people who live in the US. So Form 8938 has to go with the tax return. TaxFill does not make it, and without it the return is not whole. The FBAR is a report of its own and is due as well.",
+  "note.form_8938_under_limits": "The bank accounts you entered came to {highest} at most. Form 8938 is due only above {limit_year_end} on December 31 or {limit_any_day} on any day, for people who live in the US. Shares, funds and insurance held abroad count for it too.",
+  "note.form_8938_year_end_missing": "Form 8938 can be due: it depends on what your accounts abroad held on December 31. The limit for that day is {limit_year_end}. Add the balance for: {documents}.",
+  "op.add_with_cents": "Added with cents, then rounded",
 } as const;

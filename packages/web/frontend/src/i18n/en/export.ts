@@ -482,4 +482,8 @@ export const exporting = {
   "report.how": "How the new amount is worked out",
   "report.from": "It rests on",
   "report.missing": "What is still missing",
+
+  // Interest from banks abroad
+  "by_hand.form_8938": "Fill in Form 8938 about your accounts abroad and put it in with number {sequence} at its upper right. TaxFill does not have this form. Without it the return is not whole.",
+  "step_value.leave_out.what.fbar": "the FBAR (FinCEN Form 114) about your accounts abroad, which is sent online to FinCEN",
 } as const;

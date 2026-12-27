@@ -448,4 +448,8 @@ export const exporting: Record<keyof typeof english, string> = {
   "report.how": "新的金额怎么算出来的",
   "report.from": "依据",
   "report.missing": "还缺什么",
+
+  // Interest from banks abroad
+  "by_hand.form_8938": "填写关于国外账户的 Form 8938，按它右上角的序号 {sequence} 放进去。TaxFill 没有这张表。少了它，报税表就不齐全。",
+  "step_value.leave_out.what.fbar": "关于国外账户的 FBAR（FinCEN Form 114），它要在网上提交给 FinCEN",
 };

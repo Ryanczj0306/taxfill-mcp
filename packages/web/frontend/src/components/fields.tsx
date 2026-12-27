@@ -20,6 +20,7 @@ export function MoneyInput({
   value,
   onValue,
   count = false,
+  dollars = !count,
   onBlur,
   className,
   ...props
@@ -28,11 +29,13 @@ export function MoneyInput({
   onValue: (value: string) => void;
   /** The line holds a number of children or steps: no dollar sign and no cents. */
   count?: boolean;
+  /** False: an amount in another currency. */
+  dollars?: boolean;
 } & Omit<ComponentProps<"input">, "value">) {
   const { t } = useI18n();
   return (
     <span className="relative block">
-      {!count && (
+      {dollars && (
         <span aria-hidden="true" className="pointer-events-none absolute inset-y-0 left-3 flex items-center text-muted">
           {t("money.sign")}
         </span>
@@ -51,7 +54,7 @@ export function MoneyInput({
           if (amount && printMoney(amount) !== value) onValue(printMoney(amount));
         }}
         {...props}
-        className={cn("pl-7 text-right text-lead tabular-nums placeholder:text-small placeholder:text-muted", className)}
+        className={cn(dollars && "pl-7", "text-right text-lead tabular-nums placeholder:text-small placeholder:text-muted", className)}
       />
     </span>
   );

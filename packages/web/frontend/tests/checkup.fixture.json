@@ -48,6 +48,20 @@
    "deferred_share_pay_not_covered": [],
    "dependents_not_covered": [],
    "dependents_of_a_dependent_not_covered": [],
+   "deposit_before_residency_not_covered": [
+    "document_id"
+   ],
+   "deposit_ended_early_not_covered": [
+    "document_id",
+    "person"
+   ],
+   "deposit_of_another_year": [
+    "document_id"
+   ],
+   "deposit_parts_not_declared": [
+    "document_id",
+    "person"
+   ],
    "dividend_adjustments_not_covered": [],
    "dividend_source_not_covered": [],
    "document_box_missing": [
@@ -91,7 +105,14 @@
    "first_year_choice_year_not_covered": [
     "year"
    ],
-   "foreign_account_income_not_covered": [],
+   "foreign_account_income_not_covered": [
+    "said"
+   ],
+   "foreign_entry_names_a_fund": [
+    "document_id",
+    "word"
+   ],
+   "foreign_interest_not_entered": [],
    "foreign_tax_credit_not_covered": [],
    "foreign_tax_on_pay_not_covered": [
     "person"
@@ -105,6 +126,9 @@
     "income_code"
    ],
    "interest_adjustments_not_covered": [],
+   "interest_credits_differ": [
+    "document_id"
+   ],
    "interest_not_covered": [
     "document_id"
    ],
@@ -197,6 +221,7 @@
     "person",
     "question"
    ],
+   "recurring_deposit_not_covered": [],
    "residency_not_covered": [
     "residency"
    ],
@@ -366,9 +391,17 @@
    "extension_payment_left_out": [
     "amount"
    ],
+   "fbar_accounts": [
+    "accounts",
+    "person",
+    "total"
+   ],
    "fbar_due": [],
    "fbar_not_decided": [
     "questions"
+   ],
+   "fbar_not_due": [
+    "total"
    ],
    "fbar_without_accounts_of": [
     "person"
@@ -390,11 +423,50 @@
    "foreign_accounts_left_out": [
     "person"
    ],
+   "foreign_accounts_may_be_missing": [
+    "questions"
+   ],
    "foreign_accounts_not_divided": [],
+   "foreign_bank_tax_not_credited": [
+    "at_most",
+    "document_id",
+    "percent",
+    "taken_off"
+   ],
    "foreign_income_not_taxed_here": [],
+   "foreign_interest_counted": [
+    "country",
+    "currency",
+    "document_id",
+    "dollars",
+    "foreign",
+    "provisional",
+    "rate"
+   ],
+   "foreign_interest_in_two_parts": [
+    "counted",
+    "currency",
+    "document_id",
+    "not_counted",
+    "since"
+   ],
+   "foreign_interest_looks_high": [
+    "questions"
+   ],
+   "foreign_interest_looks_low": [
+    "questions"
+   ],
+   "foreign_interest_not_taxed_here": [],
+   "foreign_money_changed": [],
    "foreign_pay_exclusion_not_checked": [],
    "foreign_pay_taken_as_before_the_move": [
     "person"
+   ],
+   "foreign_rates_provisional": [
+    "year"
+   ],
+   "foreign_tax_credit_needs_form_1116": [
+    "amount"
    ],
    "foreign_tax_credit_not_claimed": [],
    "foreign_tax_credit_not_for_nonresident": [],
@@ -410,7 +482,23 @@
     "price"
    ],
    "form_8843_goes_with_it": [],
+   "form_8938_due": [
+    "highest",
+    "limit_any_day",
+    "limit_year_end",
+    "year_end"
+   ],
    "form_8938_not_checked": [],
+   "form_8938_under_limits": [
+    "highest",
+    "limit_any_day",
+    "limit_year_end"
+   ],
+   "form_8938_year_end_missing": [
+    "documents",
+    "limit_any_day",
+    "limit_year_end"
+   ],
    "gains_not_from_us_sources": [],
    "gains_not_taxed_under_183_days": [],
    "gifts_without_itemizing": [],
@@ -451,6 +539,16 @@
    ],
    "list_of_lots_needed": [
     "document_id"
+   ],
+   "long_deposit_part": [
+    "country",
+    "currency",
+    "document_id",
+    "dollars",
+    "foreign",
+    "foreign_left",
+    "provisional",
+    "rate"
    ],
    "main_home_not_answered": [],
    "medicare_tax_limit_while_married": [
@@ -752,6 +850,10 @@
     "filed"
    ],
    "follows": [],
+   "foreign_interest_left_out": [
+    "amount",
+    "documents"
+   ],
    "foreign_pay_left_out": [
     "amount",
     "questions"
@@ -1176,6 +1278,10 @@
    "year_differs": []
   },
   "amend": {
+   "abroad_before_not_covered": [
+    "said"
+   ],
+   "abroad_before_unknown": [],
    "adjusted_columns_missing": [],
    "adjusted_return_not_covered": [],
    "already_changed": [],
@@ -1371,6 +1477,7 @@
   "multiply",
   "calculate",
   "sum_boxes",
+  "add_with_cents",
   "projected_from_paystub",
   "entered",
   "as_filed",
@@ -1568,6 +1675,22 @@
    "stored": true
   },
   {
+   "id": "deposit_earlier_years",
+   "control": "choice",
+   "options": [
+    "declared",
+    "not_declared",
+    "not_resident_then"
+   ],
+   "stored": true
+  },
+  {
+   "id": "deposit_ended_early",
+   "control": "yes_no",
+   "options": [],
+   "stored": true
+  },
+  {
    "id": "dividend_adjustments",
    "control": "yes_no",
    "options": [],
@@ -1691,10 +1814,27 @@
    "stored": true
   },
   {
+   "id": "foreign_account_products",
+   "control": "choice",
+   "options": [
+    "bank_interest",
+    "something_else",
+    "recurring_deposit",
+    "not_sure"
+   ],
+   "stored": true
+  },
+  {
    "id": "foreign_accounts",
    "control": "yes_no",
    "options": [],
    "stored": false
+  },
+  {
+   "id": "foreign_accounts_all_entered",
+   "control": "yes_no",
+   "options": [],
+   "stored": true
   },
   {
    "id": "foreign_accounts_over_10000",
@@ -1704,6 +1844,18 @@
   },
   {
    "id": "foreign_income_all_on_us_forms",
+   "control": "yes_no",
+   "options": [],
+   "stored": true
+  },
+  {
+   "id": "foreign_interest_checked",
+   "control": "yes_no",
+   "options": [],
+   "stored": true
+  },
+  {
+   "id": "foreign_interest_left_out",
    "control": "yes_no",
    "options": [],
    "stored": true
@@ -1822,6 +1974,12 @@
   {
    "id": "interest_adjustments",
    "control": "yes_no",
+   "options": [],
+   "stored": true
+  },
+  {
+   "id": "interest_credits",
+   "control": "credits",
    "options": [],
    "stored": true
   },
@@ -4902,6 +5060,8 @@
   "3921",
   "3922",
   "5498",
+  "Foreign bank deposit",
+  "Foreign bank interest",
   "W-2",
   "paystub"
  ],

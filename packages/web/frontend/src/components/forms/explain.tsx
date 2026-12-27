@@ -102,6 +102,12 @@ const NOTES_AT: Record<string, string[]> = {
   investment_tax_limit_after_living_apart: ["f8960.14", "f8960.17"],
   child_credit_income_too_high: ["f1040.19"],
   foreign_tax_credit_not_claimed: ["f1040.20"],
+  foreign_tax_credit_needs_form_1116: ["f1040.20"],
+  foreign_bank_tax_not_credited: ["f1040.20", "f1040.2b"],
+  foreign_interest_counted: ["f1040.2b", "sched_b.2", "sched_b.4"],
+  foreign_interest_in_two_parts: ["f1040.2b", "sched_b.2", "sched_b.4"],
+  long_deposit_part: ["f1040.2b", "sched_b.2", "sched_b.4"],
+  foreign_rates_provisional: ["f1040.2b"],
   schedules_not_changed: ["f1040x.1"],
   first_year_choice_late: [addressOf("first_year_choice", STATEMENT_LINE)],
 };

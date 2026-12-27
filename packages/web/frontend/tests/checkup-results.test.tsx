@@ -547,6 +547,9 @@ test("every code the engine can send becomes a sentence in both languages", () =
     income_code: "18", w2_code: "Q", year: 2025, op: "copy", places: "", limit: "40000.00",
     check: "1a", kind: "dividends", usual: 30, days: 86, needed: 90, window: 120, pay_days: 2,
     first: "2025-02-01", last: "2025-04-02", other: "d_2", shares: "10", sold: "6",
+    said: "not_sure", word: "NAV", currency: "CNY", country: "China", rate: "7.129", foreign: "4562.56", foreign_left: "1.00", provisional: false, since: "2025-10-01",
+    counted: [{ day: "2025-12-18", amount: "12600.00" }], not_counted: [{ day: "2025-06-18", amount: "12450.00" }], accounts: [{ document_id: "d_1", amount: 28580 }],
+    ...Object.fromEntries(["dollars", "taken_off", "at_most", "total", "highest", "year_end", "limit_year_end", "limit_any_day"].map((name) => [name, 1000])),
   };
   const documents: CheckupView["documents"] = [
     { id: "d_1", kind: "1099-B", payer: "Example Broker", owner: "taxpayer" },

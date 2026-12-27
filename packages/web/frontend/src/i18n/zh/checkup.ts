@@ -197,8 +197,7 @@ export const checkup: Record<keyof typeof english, string> = {
     "这份报税表需要 Schedule B，也就是利息和股息的清单。TaxFill 在这种报税表上不计算它。",
   "problem.too_many_payers_not_covered":
     "付款的银行或基金太多，Schedule B 上的行数不够。TaxFill 不生成需要另附的明细。",
-  "problem.foreign_account_income_not_covered":
-    "你有来自国外账户的收入，但没有对应的美国税表。税务居民必须申报这种收入，TaxFill 目前还不计算。",
+  "problem.foreign_account_income_not_covered": "按你的回答，你的国外账户里除了银行存款，还有或者可能还有别的产品。理财、基金、股票和保险在美国税法上另有规定，常常要填 Form 8621。TaxFill 不计算这些，如果当作普通利息来算，数字会是错的。请在银行 App 里查清楚是什么产品，或者咨询专业报税人士。",
   "problem.foreign_trust_not_covered":
     "涉及美国以外的信托，可能需要多交 Form 3520 等表，漏交的罚款很高。请咨询专业报税人士。",
   "problem.foreign_tax_credit_not_covered":
@@ -368,10 +367,8 @@ export const checkup: Record<keyof typeof english, string> = {
     "你回答说{person}不能算在你这边，但这里仍然算上了{person}：{person}有半年以上和你同住，按你的回答，另一位家长和其他人都不比你优先。如果别人的报税表上也有{person}，国税局（IRS）可能会要求你们双方提供证明。",
   "note.form_2120_needed":
     "{person}由你们几个人一起供养，所以报税时要附上 Form 2120，写明其他几个人是谁。他们签过字的声明要自己留好。TaxFill 不生成这张表。{person}不能让你用“户主”（Head of household）身份。",
-  "note.fbar_due":
-    "你在美国以外的账户合计超过了 1 万美元。需要另外在网上提交海外账户报告 FBAR（FinCEN Form 114）。报税表上也要写是哪个国家（Schedule B 第 7b 行）。",
-  "note.form_8938_not_checked":
-    "如果国外的资产更多，可能还要交 Form 8938。TaxFill 不检查这一点，具体限额见 Form 8938 的填表说明。",
+  "note.fbar_due": "你在美国以外的账户合计超过了 1 万美元。需要另外在网上提交海外账户报告 FBAR（FinCEN Form 114），网址是 bsaefiling.fincen.gov，免费。这只是申报，不是交税。截止日期是第二年的 4 月 15 日，错过的话自动延到 10 月 15 日，不用申请。每个账户要填银行名称和地址、账号，以及全年最高金额。报税表上也要写是哪个国家（Schedule B 第 7b 行）。",
+  "note.form_8938_not_checked": "如果国外的资产更多，可能还要交 Form 8938。TaxFill 只能检查银行账户，而且要在这里输入所有账户和余额。具体限额见 Form 8938 的填表说明。",
   "note.foreign_tax_credit_not_claimed": "你的税表上有外国税。按你的选择，这里的数字没有用外国税收抵免。",
   "note.foreign_tax_over_the_tax_is_lost":
     "外国税中有 {amount} 超过了美国的税，不会带来退税。用这种不填 Form 1116 的简便办法时，也不能留到别的年度用。",
@@ -561,4 +558,38 @@ export const checkup: Record<keyof typeof english, string> = {
   "note.foreign_accounts_left_out": "关于国外账户的问题，这里没有写（{person}）。这不影响税额。",
   "note.foreign_accounts_not_divided": "关于国外账户，你是替两个人一起回答的，这里两份报税表都用同一个回答。这不影响税额。",
   "op.own_share": "属于其中一位的部分",
+
+  // Interest from banks abroad
+  "problem.foreign_interest_not_entered": "按你的回答，还有国外的利息没有在这里填。请在文件页面添加，每个账户填一份。",
+  "problem.foreign_entry_names_a_fund": "{document_id}：名称里有“{word}”，看起来是基金或理财产品，不是银行存款。这类产品在美国税法上另有规定，常常要填 Form 8621，TaxFill 不计算。如果它是普通存款，请只填银行名称。",
+  "problem.interest_credits_differ": "{document_id}：你填的各次利息加起来，和这份文件上的利息不一样，或者有一次不在这一年。请对照银行的明细核对。",
+  "problem.deposit_before_residency_not_covered": "{document_id}：这笔长期存款在你成为美国税务居民之前就开始了。这种情况下有多少利息要交税，没有官方文件说清楚，所以 TaxFill 不给出数字。请咨询专业报税人士。",
+  "problem.deposit_ended_early_not_covered": "{document_id}：长期存款提前支取，利息就和原来说的不同，TaxFill 不计算这种情况下每年的部分。请咨询专业报税人士。",
+  "problem.deposit_of_another_year": "{document_id}：这笔存款的存期不包括报税的这一年。请核对起息日和到期日，或者删除这份文件。",
+  "problem.deposit_parts_not_declared": "{document_id}：这笔利息有一部分本来应该写在以前年度的报税表上。怎样补正要由专业报税人士判断，而且要先于这份报税表处理。",
+  "problem.recurring_deposit_not_covered": "每月存一笔的存款，每一笔都相当于一笔单独的小存款。总存期超过一年时，TaxFill 不计算。请咨询专业报税人士。",
+  "note.foreign_interest_counted": "{document_id}（{country}）的利息是 {dollars}：{foreign} {currency}，除以全年平均汇率 {rate}。美国税务居民要申报全世界的利息，金额很少也要报，当地免税也要报。",
+  "note.foreign_interest_counted.dollars": "{document_id}（{country}）的利息是 {dollars}。美国税务居民要申报全世界的利息，金额很少也要报，当地免税也要报。",
+  "note.long_deposit_part": "{document_id}（{country}）的这笔存款，存期超过一年，到期才付息。美国税法要求每年申报一部分利息。今年的部分是 {foreign} {currency}，按平均汇率 {rate} 折合 {dollars}，虽然银行还没有付。其余的 {foreign_left} {currency} 算在以后的年度，请保存这一页。",
+  "note.long_deposit_part.last": "{document_id}（{country}）的这笔存款今年到期。以前各年已经分到了一部分利息，留给今年的是 {foreign} {currency}，按平均汇率 {rate} 折合 {dollars}。",
+  "note.long_deposit_part.dollars": "{document_id}（{country}）的这笔存款，存期超过一年，到期才付息。美国税法要求每年申报一部分利息。今年的部分是 {dollars}，虽然银行还没有付。其余的 ${foreign_left} 算在以后的年度，请保存这一页。",
+  "note.foreign_interest_in_two_parts": "{document_id}：你从 {since} 起是税务居民。从这一天起入账的利息要算：{counted}。之前入账的不算：{not_counted}。金额的货币是 {currency}。",
+  "note.foreign_interest_in_two_parts.none": "{document_id}：你从 {since} 起是税务居民。利息都是在这之前入账的，所以都不用在这里交税：{not_counted}。金额的货币是 {currency}。",
+  "note.foreign_interest_in_two_parts.all": "{document_id}：你从 {since} 起是税务居民。利息都是从这一天起入账的，全部要算：{counted}。金额的货币是 {currency}。",
+  "note.foreign_bank_tax_not_credited": "{document_id}：银行扣下了约 {taken_off} 的税，这份报税表没有用它来抵税。在这里，抵免外国税需要 Form 1116，TaxFill 不填这张表。最多约 {at_most} 可能抵免，因为税收协定把这种税限制在 {percent}%。十年之内，你可以用 Form 1040-X 补申请抵免。其余部分只能向对方国家申请退回。",
+  "note.foreign_bank_tax_not_credited.no_limit": "{document_id}：银行扣下了约 {taken_off} 的税，这份报税表没有用它来抵税。在这里，抵免外国税需要 Form 1116，TaxFill 不填这张表。税收协定可能会限制能抵免的金额。十年之内，你可以用 Form 1040-X 补申请抵免。",
+  "note.foreign_tax_credit_needs_form_1116": "你的 1099 表上有 {amount} 的外国税，这里没有抵免：因为你还有国外银行的利息，抵免需要 Form 1116，TaxFill 不填这张表。十年之内，你可以用 Form 1040-X 补申请。",
+  "note.foreign_interest_not_taxed_here": "非税务居民不用为国外银行的利息在美国交税，也不用填在任何地方，这一年也不用提交 FBAR（FinCEN Form 114）。",
+  "note.foreign_accounts_may_be_missing": "还不能确定你所有的国外账户和最高余额都填在这里了。税额是按已经填的内容算的。为了判断要不要另外申报国外账户，请回答：{questions}。",
+  "note.foreign_interest_looks_low": "你的国外账户里有过超过 1 万美元，但填的利息很少。请再查一下：有没有一年以上的定期存款、自动转存的存款，或者理财、基金？如果漏了，这里算出的税就偏低。还没回答的问题：{questions}。",
+  "note.foreign_interest_looks_high": "有一份国外银行的利息超过了它最高余额的十分之一。请对照银行的明细，核对这两个金额。还没回答的问题：{questions}。",
+  "note.foreign_money_changed": "如果你把超过大约 5,000 美元的外币换成了美元，而这种货币在你得到之后升值了，汇兑收益可能要交税（单次超过 200 美元时）。TaxFill 不计算这一项。",
+  "note.foreign_rates_provisional": "{year} 年的平均汇率还没有公布。国外的利息先按财政部目前已公布汇率的平均数折算，余额按其中最近的一个折算。数字以后还可能有小的变化。",
+  "note.fbar_accounts": "{person}的 FBAR（FinCEN Form 114）要用到每个账户全年的最高金额，合计 {total}：{accounts}。账号和银行地址请看自己的资料。",
+  "note.fbar_not_due": "按你填的余额，你的国外账户合计最多是 {total}，没有超过 1 万美元，所以不用提交 FBAR（FinCEN Form 114）。但因为有国外账户，报税表还是要附上 Schedule B。",
+  "note.form_8938_due": "你的国外账户在 12 月 31 日合计 {year_end}，全年最高 {highest}。住在美国的人，限额分别是 {limit_year_end} 和 {limit_any_day}。所以报税表要附上 Form 8938。TaxFill 不生成这张表，少了它，报税表就不齐全。FBAR 是另一份申报，也要提交。",
+  "note.form_8938_due.open": "你的国外账户全年最高合计 {highest}，超过了住在美国的人的限额 {limit_any_day}。所以报税表要附上 Form 8938。TaxFill 不生成这张表，少了它，报税表就不齐全。FBAR 是另一份申报，也要提交。",
+  "note.form_8938_under_limits": "你填的银行账户合计最多 {highest}。住在美国的人，12 月 31 日超过 {limit_year_end}，或者任何一天超过 {limit_any_day}，才需要 Form 8938。在国外持有的股票、基金和保险也要算进去。",
+  "note.form_8938_year_end_missing": "可能需要 Form 8938，要看你的国外账户在 12 月 31 日有多少钱。这一天的限额是 {limit_year_end}。请补填这一天的余额：{documents}。",
+  "op.add_with_cents": "连同美分相加，再四舍五入",
 };

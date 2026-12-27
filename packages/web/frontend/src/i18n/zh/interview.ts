@@ -198,7 +198,7 @@ export const interview: Record<keyof typeof english, string> = {
   "q.extension.prompt.couple": "{year} 年的税，你（夫妻合报的话，也包括配偶）有没有申请过延期？申请时有没有一起交钱？",
   "q.prior_year_overpayment_applied.prompt.couple":
     "你（夫妻合报的话，也包括配偶）有没有把前一年的退税留作 {year} 年的税款，而没有领出来？",
-  "q.foreign_accounts.help": "包括银行、证券、养老等账户，也包括很少用的旧账户，以及你只有签字权的账户。",
+  "q.foreign_accounts.help": "包括银行、证券、养老等账户。很少用的旧账户、当年已经销户的账户、和别人共有的账户、你只有签字权的账户、在别人名下但钱是你的账户都算，支付宝、微信里的钱也算。",
   "q.foreign_accounts.why":
     "就算账户没有收入，也可能需要另外申报。其中一种叫 FBAR（FinCEN Form 114），适用于美国公民和税务居民：一年中任何时候，所有这类账户加起来超过 1 万美元，就要申报。你是否需要，要看税务居民身份的结论。漏报的罚款很重。",
   "q.itemizable_items.name": "可以扣除的支出",

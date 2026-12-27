@@ -301,6 +301,23 @@ test("the days of a pay stub are picked as days, and one of another year is poin
   expect(screen.queryByText(en["doc.other_year"])).toBeNull();
 });
 
+test("interest from a bank abroad is typed in its own currency, with the English name of the country", async () => {
+  await open("/returns/r_1/documents/new/Foreign%20bank%20interest");
+  await screen.findByRole("button", { name: en["doc.save"] });
+  const form = window.document.querySelector("form")!;
+  expect(form).not.toHaveTextContent("$ ");
+  await userEvent.type(screen.getByRole("textbox", { name: en["doc.payer.Foreign bank interest"] }), "Example Bank");
+  const country = screen.getByRole("combobox", { name: /Country or region/ });
+  expect(within(country).queryByRole("option", { name: "United States" })).toBeNull();
+  await userEvent.selectOptions(country, "CN");
+  await userEvent.selectOptions(screen.getByRole("combobox", { name: /Currency/ }), "CNY");
+  await userEvent.type(screen.getByRole("textbox", { name: /Interest credited/ }), "271.45");
+  await userEvent.click(screen.getByRole("button", { name: en["doc.save"] }));
+  await waitFor(() => expect(sent).toHaveLength(1));
+  expect(sent[0]!.body).toMatchObject({ kind: "Foreign bank interest", payer: "Example Bank", boxes: { country: "China", currency: "CNY", interest: "271.45" } });
+  await waitFor(() => expect(screen.getByRole("combobox", { name: /Country or region/ })).toHaveValue("CN"));
+});
+
 test("a pay stub that the W-2 has taken the place of says so in the list", async () => {
   fake.handle("POST", "/documents", { kind: "paystub", owner: "taxpayer", payer: "Example LLC", boxes: { pay_date: "2025-11-28" } });
   const handle = fake.handle.bind(fake);

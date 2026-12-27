@@ -208,4 +208,10 @@ export const conclusion = {
   "code.exception.nato_visa": "Days on a NATO visa, in some cases",
   "code.exception.us_territory_days": "Days in Puerto Rico, Guam and other territories, which are outside the US for this count",
   "code.exception.start_date_up_to_10_days": "Up to 10 days in the US with closer ties to another country, when the first day of residency is worked out",
+
+  // Interest from banks abroad
+  "code.amount_needs_commas": "Write this amount with its commas, for example 123,456,789. Nine digits in a row could be a tax ID, which TaxFill does not store.",
+  "code.currency_not_offered": "There is no rate here for this currency. Choose US dollar and enter the amounts in dollars.",
+  "code.country_not_readable": "Choose the country or region from the list. A bank in the US is not an account abroad.",
+  "code.day_not_readable": "This is not clear as a date. Choose the day.",
 } as const;

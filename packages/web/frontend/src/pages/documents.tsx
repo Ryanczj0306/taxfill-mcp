@@ -16,8 +16,9 @@ import { api, ApiError, type DocumentInput, type DocumentKind, type DocumentList
 import { today, w2Day } from "@/lib/days";
 import { draftOf, draftsIn, dropDraft, keepDraft, newDraft, type FormDraft } from "@/lib/document-drafts";
 import { formatDate, formatMoney, safeUrl } from "@/lib/format";
+import { printMoney } from "@/lib/money";
 import { hasStudent, isMarried, isWithoutWork } from "@/lib/interview";
-import { checklist, kindForYear, type Expected } from "@/lib/paper";
+import { checklist, isAbroad, kindForYear, type Expected } from "@/lib/paper";
 import { documentsPath, filedPath, questionsPath, Link, navigate, withBack, type Back } from "@/lib/router";
 import { saysNoPay } from "@/lib/return-questions";
 import { sentences } from "@/lib/text";
@@ -155,6 +156,8 @@ export function DocumentsPage({ id, doc, kind, back }: { id: string; doc?: strin
 function summaryOf(t: T, doc: TaxDocument): string | undefined {
   if (doc.kind === "paystub" && typeof doc.boxes.gross_ytd === "string")
     return t("answer.pair", { name: t("paystub.ytd", { name: t("paystub.gross") }), value: formatMoney(doc.boxes.gross_ytd) });
+  const abroad = isAbroad(doc.kind) ? (doc.boxes.interest ?? doc.boxes.interest_at_end) : undefined;
+  if (typeof abroad === "string") return t("doc.main_interest", { amount: printMoney(abroad), currency: String(doc.boxes.currency ?? "") }).trim();
   const box = MAIN_BOX[doc.kind];
   const amount = box !== undefined ? doc.boxes[box] : undefined;
   return typeof amount === "string" ? t("doc.main_amount", { box: box ?? "", amount: formatMoney(amount) }) : undefined;

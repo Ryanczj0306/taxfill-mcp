@@ -14,6 +14,7 @@
    "irs_changed": null,
    "irs_adjusted": null,
    "amended_before": null,
+   "abroad_before": null,
    "spouse_filed": null,
    "joint_statement": null,
    "fica_parts": {},
@@ -1109,6 +1110,7 @@
    "irs_changed": false,
    "irs_adjusted": null,
    "amended_before": false,
+   "abroad_before": null,
    "spouse_filed": null,
    "joint_statement": null,
    "fica_parts": {},
@@ -3245,7 +3247,9 @@
     "needed": true,
     "optional": false,
     "documents": [],
-    "on_papers": []
+    "on_papers": [],
+    "currency": null,
+    "total": null
    },
    {
     "id": "worked_outside_us",
@@ -3257,7 +3261,9 @@
     "needed": true,
     "optional": false,
     "documents": [],
-    "on_papers": []
+    "on_papers": [],
+    "currency": null,
+    "total": null
    },
    {
     "id": "treaty_exemption",
@@ -3273,6 +3279,8 @@
     "optional": true,
     "documents": [],
     "on_papers": [],
+    "currency": null,
+    "total": null,
     "treaty": {
      "country": "CN",
      "citations": [
@@ -3440,7 +3448,9 @@
     "needed": true,
     "optional": false,
     "documents": [],
-    "on_papers": []
+    "on_papers": [],
+    "currency": null,
+    "total": null
    },
    {
     "id": "worked_outside_us",
@@ -3452,7 +3462,9 @@
     "needed": true,
     "optional": false,
     "documents": [],
-    "on_papers": []
+    "on_papers": [],
+    "currency": null,
+    "total": null
    },
    {
     "id": "first_year_choice",
@@ -3464,7 +3476,9 @@
     "needed": false,
     "optional": true,
     "documents": [],
-    "on_papers": []
+    "on_papers": [],
+    "currency": null,
+    "total": null
    }
   ],
   "elsewhere": [],
@@ -3500,7 +3514,9 @@
     "needed": false,
     "optional": true,
     "documents": [],
-    "on_papers": []
+    "on_papers": [],
+    "currency": null,
+    "total": null
    },
    {
     "id": "blind",
@@ -3512,7 +3528,9 @@
     "needed": false,
     "optional": false,
     "documents": [],
-    "on_papers": []
+    "on_papers": [],
+    "currency": null,
+    "total": null
    },
    {
     "id": "claimed_as_dependent",
@@ -3524,7 +3542,9 @@
     "needed": false,
     "optional": false,
     "documents": [],
-    "on_papers": []
+    "on_papers": [],
+    "currency": null,
+    "total": null
    },
    {
     "id": "other_items",
@@ -3585,7 +3605,9 @@
     "needed": false,
     "optional": false,
     "documents": [],
-    "on_papers": []
+    "on_papers": [],
+    "currency": null,
+    "total": null
    }
   ],
   "elsewhere": [],
@@ -8835,6 +8857,8 @@
     "optional": false,
     "documents": [],
     "on_papers": [],
+    "currency": null,
+    "total": null,
     "note": "joint_return_needs_choice"
    },
    {
@@ -8850,7 +8874,9 @@
     "needed": false,
     "optional": true,
     "documents": [],
-    "on_papers": []
+    "on_papers": [],
+    "currency": null,
+    "total": null
    },
    {
     "id": "joint_choice",
@@ -8865,7 +8891,9 @@
     "needed": false,
     "optional": true,
     "documents": [],
-    "on_papers": []
+    "on_papers": [],
+    "currency": null,
+    "total": null
    },
    {
     "id": "blind",
@@ -8878,6 +8906,8 @@
     "optional": false,
     "documents": [],
     "on_papers": [],
+    "currency": null,
+    "total": null,
     "note": "for_the_comparison"
    },
    {
@@ -8891,6 +8921,8 @@
     "optional": false,
     "documents": [],
     "on_papers": [],
+    "currency": null,
+    "total": null,
     "note": "for_the_comparison"
    },
    {
@@ -8904,6 +8936,8 @@
     "optional": false,
     "documents": [],
     "on_papers": [],
+    "currency": null,
+    "total": null,
     "note": "for_the_comparison"
    },
    {
@@ -8917,6 +8951,8 @@
     "optional": false,
     "documents": [],
     "on_papers": [],
+    "currency": null,
+    "total": null,
     "note": "for_the_comparison"
    },
    {
@@ -8930,6 +8966,8 @@
     "optional": false,
     "documents": [],
     "on_papers": [],
+    "currency": null,
+    "total": null,
     "note": "for_the_comparison"
    },
    {
@@ -8943,6 +8981,8 @@
     "optional": false,
     "documents": [],
     "on_papers": [],
+    "currency": null,
+    "total": null,
     "note": "for_the_comparison"
    },
    {
@@ -8956,6 +8996,8 @@
     "optional": false,
     "documents": [],
     "on_papers": [],
+    "currency": null,
+    "total": null,
     "note": "for_the_comparison"
    },
    {
@@ -8969,6 +9011,8 @@
     "optional": false,
     "documents": [],
     "on_papers": [],
+    "currency": null,
+    "total": null,
     "note": "for_the_comparison"
    },
    {
@@ -8982,6 +9026,8 @@
     "optional": false,
     "documents": [],
     "on_papers": [],
+    "currency": null,
+    "total": null,
     "note": "for_the_comparison"
    },
    {
@@ -9044,6 +9090,8 @@
     "optional": false,
     "documents": [],
     "on_papers": [],
+    "currency": null,
+    "total": null,
     "note": "for_the_comparison"
    },
    {
@@ -9057,6 +9105,8 @@
     "optional": false,
     "documents": [],
     "on_papers": [],
+    "currency": null,
+    "total": null,
     "note": "for_the_comparison"
    }
   ],
@@ -9105,6 +9155,8 @@
     "optional": false,
     "documents": [],
     "on_papers": [],
+    "currency": null,
+    "total": null,
     "note": "joint_return_needs_choice"
    },
    {
@@ -9120,7 +9172,9 @@
     "needed": false,
     "optional": true,
     "documents": [],
-    "on_papers": []
+    "on_papers": [],
+    "currency": null,
+    "total": null
    },
    {
     "id": "joint_choice",
@@ -9135,7 +9189,9 @@
     "needed": false,
     "optional": true,
     "documents": [],
-    "on_papers": []
+    "on_papers": [],
+    "currency": null,
+    "total": null
    },
    {
     "id": "blind",
@@ -9147,7 +9203,9 @@
     "needed": false,
     "optional": false,
     "documents": [],
-    "on_papers": []
+    "on_papers": [],
+    "currency": null,
+    "total": null
    },
    {
     "id": "claimed_as_dependent",
@@ -9159,7 +9217,9 @@
     "needed": false,
     "optional": false,
     "documents": [],
-    "on_papers": []
+    "on_papers": [],
+    "currency": null,
+    "total": null
    },
    {
     "id": "blind",
@@ -9171,7 +9231,9 @@
     "needed": false,
     "optional": false,
     "documents": [],
-    "on_papers": []
+    "on_papers": [],
+    "currency": null,
+    "total": null
    },
    {
     "id": "claimed_as_dependent",
@@ -9183,7 +9245,9 @@
     "needed": false,
     "optional": false,
     "documents": [],
-    "on_papers": []
+    "on_papers": [],
+    "currency": null,
+    "total": null
    },
    {
     "id": "treaty_residence_abroad",
@@ -9195,7 +9259,9 @@
     "needed": false,
     "optional": false,
     "documents": [],
-    "on_papers": []
+    "on_papers": [],
+    "currency": null,
+    "total": null
    },
    {
     "id": "foreign_pay",
@@ -9207,7 +9273,9 @@
     "needed": false,
     "optional": false,
     "documents": [],
-    "on_papers": []
+    "on_papers": [],
+    "currency": null,
+    "total": null
    },
    {
     "id": "other_foreign_income",
@@ -9219,7 +9287,9 @@
     "needed": false,
     "optional": false,
     "documents": [],
-    "on_papers": []
+    "on_papers": [],
+    "currency": null,
+    "total": null
    },
    {
     "id": "foreign_pay",
@@ -9231,7 +9301,9 @@
     "needed": false,
     "optional": false,
     "documents": [],
-    "on_papers": []
+    "on_papers": [],
+    "currency": null,
+    "total": null
    },
    {
     "id": "other_foreign_income",
@@ -9243,7 +9315,9 @@
     "needed": false,
     "optional": false,
     "documents": [],
-    "on_papers": []
+    "on_papers": [],
+    "currency": null,
+    "total": null
    },
    {
     "id": "other_items",
@@ -9304,7 +9378,9 @@
     "needed": false,
     "optional": false,
     "documents": [],
-    "on_papers": []
+    "on_papers": [],
+    "currency": null,
+    "total": null
    },
    {
     "id": "spouse_no_income_not_filing",
@@ -9316,7 +9392,9 @@
     "needed": false,
     "optional": false,
     "documents": [],
-    "on_papers": []
+    "on_papers": [],
+    "currency": null,
+    "total": null
    }
   ],
   "elsewhere": [],
@@ -11466,6 +11544,8 @@
     "optional": false,
     "documents": [],
     "on_papers": [],
+    "currency": null,
+    "total": null,
     "variant": "own_child"
    },
    {
@@ -11479,6 +11559,8 @@
     "optional": false,
     "documents": [],
     "on_papers": [],
+    "currency": null,
+    "total": null,
     "amount": "5200.00"
    },
    {
@@ -11492,6 +11574,8 @@
     "optional": false,
     "documents": [],
     "on_papers": [],
+    "currency": null,
+    "total": null,
     "amount": "5200.00"
    },
    {
@@ -11504,7 +11588,9 @@
     "needed": false,
     "optional": false,
     "documents": [],
-    "on_papers": []
+    "on_papers": [],
+    "currency": null,
+    "total": null
    },
    {
     "id": "lived_with_you",
@@ -11516,7 +11602,9 @@
     "needed": false,
     "optional": false,
     "documents": [],
-    "on_papers": []
+    "on_papers": [],
+    "currency": null,
+    "total": null
    },
    {
     "id": "full_time_student",
@@ -11528,7 +11616,9 @@
     "needed": false,
     "optional": false,
     "documents": [],
-    "on_papers": []
+    "on_papers": [],
+    "currency": null,
+    "total": null
    },
    {
     "id": "permanently_disabled",
@@ -11540,7 +11630,9 @@
     "needed": false,
     "optional": false,
     "documents": [],
-    "on_papers": []
+    "on_papers": [],
+    "currency": null,
+    "total": null
    },
    {
     "id": "lived_with_you",
@@ -11552,7 +11644,9 @@
     "needed": false,
     "optional": false,
     "documents": [],
-    "on_papers": []
+    "on_papers": [],
+    "currency": null,
+    "total": null
    }
   ],
   "elsewhere": [],
@@ -11596,7 +11690,9 @@
     "needed": true,
     "optional": false,
     "documents": [],
-    "on_papers": []
+    "on_papers": [],
+    "currency": null,
+    "total": null
    },
    {
     "id": "any_w2",
@@ -11608,7 +11704,9 @@
     "needed": true,
     "optional": false,
     "documents": [],
-    "on_papers": []
+    "on_papers": [],
+    "currency": null,
+    "total": null
    },
    {
     "id": "claimed_as_dependent",
@@ -11620,7 +11718,9 @@
     "needed": true,
     "optional": false,
     "documents": [],
-    "on_papers": []
+    "on_papers": [],
+    "currency": null,
+    "total": null
    },
    {
     "id": "other_items",
@@ -11681,7 +11781,9 @@
     "needed": true,
     "optional": false,
     "documents": [],
-    "on_papers": []
+    "on_papers": [],
+    "currency": null,
+    "total": null
    },
    {
     "id": "main_home_in_us",
@@ -11693,7 +11795,9 @@
     "needed": false,
     "optional": true,
     "documents": [],
-    "on_papers": []
+    "on_papers": [],
+    "currency": null,
+    "total": null
    }
   ],
   "elsewhere": [],

@@ -774,11 +774,15 @@
   "start_date_up_to_10_days"
  ],
  "notes": [
+  "amount_needs_commas",
   "bad_date",
   "bad_day_count",
   "box_given_twice",
   "box_invalid",
   "box_not_stored",
+  "country_not_readable",
+  "currency_not_offered",
+  "day_not_readable",
   "document_damaged",
   "entry_after_tax_year",
   "exceptions_not_applied",
@@ -864,6 +868,8 @@
   "basis_reported_without_term",
   "loss_not_allowed",
   "form_8949_box_disagrees",
+  "balance_over_highest",
+  "days_in_wrong_order",
   "form_is_void",
   "engine_finding"
  ],
@@ -6115,6 +6121,150 @@
      "label": "Box 14 — Other information (code and amount; * or STMT: see the attached statement)",
      "type": "text",
      "required": false
+    }
+   ]
+  },
+  {
+   "kind": "Foreign bank interest",
+   "title": "Interest from a bank abroad",
+   "source_url": "https://www.irs.gov/individuals/international-taxpayers/yearly-average-currency-exchange-rates",
+   "owners": [
+    "taxpayer",
+    "spouse",
+    "joint"
+   ],
+   "more_boxes": false,
+   "currencies": [
+    "USD",
+    "CNY",
+    "INR",
+    "HKD",
+    "TWD",
+    "JPY",
+    "KRW",
+    "CAD",
+    "GBP",
+    "EUR",
+    "SGD",
+    "AUD",
+    "BRL",
+    "MXN",
+    "THB"
+   ],
+   "boxes": [
+    {
+     "key": "payer_name",
+     "label": "Name of the bank",
+     "type": "text",
+     "required": false
+    },
+    {
+     "key": "country",
+     "label": "Country or region of the account",
+     "type": "text",
+     "required": true
+    },
+    {
+     "key": "currency",
+     "label": "Currency of the account",
+     "type": "text",
+     "required": true
+    },
+    {
+     "key": "interest",
+     "label": "Interest credited in the year, before tax",
+     "type": "money",
+     "required": true
+    },
+    {
+     "key": "tax_withheld",
+     "label": "Tax the bank took off",
+     "type": "money",
+     "required": false
+    },
+    {
+     "key": "highest_balance",
+     "label": "Highest balance in the year",
+     "type": "money",
+     "required": true
+    },
+    {
+     "key": "balance_december_31",
+     "label": "Balance on December 31",
+     "type": "money",
+     "required": false
+    }
+   ]
+  },
+  {
+   "kind": "Foreign bank deposit",
+   "title": "Deposit abroad for more than one year, interest at the end",
+   "source_url": "https://www.irs.gov/individuals/international-taxpayers/yearly-average-currency-exchange-rates",
+   "owners": [
+    "taxpayer",
+    "spouse",
+    "joint"
+   ],
+   "more_boxes": false,
+   "currencies": [
+    "USD",
+    "CNY",
+    "INR",
+    "HKD",
+    "TWD",
+    "JPY",
+    "KRW",
+    "CAD",
+    "GBP",
+    "EUR",
+    "SGD",
+    "AUD",
+    "BRL",
+    "MXN",
+    "THB"
+   ],
+   "boxes": [
+    {
+     "key": "payer_name",
+     "label": "Name of the bank",
+     "type": "text",
+     "required": false
+    },
+    {
+     "key": "country",
+     "label": "Country or region of the account",
+     "type": "text",
+     "required": true
+    },
+    {
+     "key": "currency",
+     "label": "Currency of the account",
+     "type": "text",
+     "required": true
+    },
+    {
+     "key": "deposit_amount",
+     "label": "Amount paid in",
+     "type": "money",
+     "required": true
+    },
+    {
+     "key": "first_day",
+     "label": "First day",
+     "type": "text",
+     "required": true
+    },
+    {
+     "key": "last_day",
+     "label": "Last day",
+     "type": "text",
+     "required": true
+    },
+    {
+     "key": "interest_at_end",
+     "label": "Interest paid at the end, before tax",
+     "type": "money",
+     "required": true
     }
    ]
   }

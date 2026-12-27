@@ -2,10 +2,12 @@ import { keyOr, type MessageKey, type Params } from "@/i18n";
 import { formKey, lineName } from "@/i18n/lines";
 import type { Interview, Note } from "@/lib/api";
 import { statusName } from "@/lib/describe";
+import { printMoney } from "@/lib/money";
 import { formatCount, formatDate, formatMoney } from "@/lib/format";
 import { isMain, lineNumber } from "@/lib/filed";
+import { isAbroad } from "@/lib/paper";
 import { type Back, checkupPath, documentsPath, filedPath, identityPath, linesPath, questionsPath, withBack } from "@/lib/router";
-import { countryName } from "@/lib/places";
+import { countryName, localCountry } from "@/lib/places";
 import type { Because } from "@/lib/forms";
 import { questionText, sentences, type T } from "@/lib/text";
 import { whichSale, type Paper } from "./papers";
@@ -20,7 +22,11 @@ const list = (value: unknown): unknown[] => (Array.isArray(value) ? value : [val
 const DATES = new Set(["last_day", "counted_from", "test_met_on", "paid_on", "filed_on", "due", "joint_choice_until", "until", "extended", "date", "since", "day", "first", "last"]);
 const MONEY = new Set(["amount", "limit", "short_term", "long_term", "expected", "amount_limit", "exemption", "refund", "paid", "owed",
   "before", "after", "old", "full", "threshold", "over", "cut", "lowest", "standard", "itemized", "each", "on_return", "child_amount",
-  "other_amount", "used", "education_credit", "bill", "state_tax", "wages", "state_wages", "added", "adjusted", "cost", "pay", "price", "printed", "room", "value", "worked"]);
+  "other_amount", "used", "education_credit", "bill", "state_tax", "wages", "state_wages", "added", "adjusted", "cost", "pay", "price", "printed", "room", "value", "worked",
+  "dollars", "taken_off", "at_most", "total", "highest", "year_end", "limit_year_end", "limit_any_day"]);
+/** What a bank abroad added on one day, and what one account counts for a report. */
+type Credit = { day: string; amount: string };
+type Held = { document_id: string; amount: string | number };
 /** Names in a sentence before "and N more". */
 const SHOWN = 5;
 /** What the list of dependents says of each person. */
@@ -70,6 +76,11 @@ export function makeWords(t: T, locale: string, { id, year, documents, interview
     if (sale) return found.payer ? t("results.paper.sale", { kind, payer: found.payer, sale }) : t("results.paper.sale_alone", { kind, sale });
     return found.payer ? t("results.paper", { kind, payer: found.payer }) : kind;
   };
+  /** In a note about interest abroad the name of the bank is enough. */
+  const bank = (doc: unknown): string => {
+    const found = documents.find((d) => d.id === doc);
+    return found && isAbroad(found.kind) && found.payer ? found.payer : paper(doc);
+  };
   /** Who sent it, for a sentence about them. */
   const payer = (doc: unknown): string | undefined => documents.find((d) => d.id === doc)?.payer || undefined;
   /** A box by its number on the paper: "2_long_term" is box 2. Two have another number in one year: 14a of the W-2 was 14 before
@@ -79,6 +90,8 @@ export function makeWords(t: T, locale: string, { id, year, documents, interview
     const [, what = text, when] = /^(\w+)_(current|ytd)$/.exec(text) ?? [];
     const called = keyOr(`paystub.${what}`, "form.other");
     if (called !== "form.other") return when ? t(when === "ytd" ? "paystub.ytd" : "paystub.current", { name: t(called) }) : t(called);
+    const own = isAbroad(documents.find((d) => d.id === doc)?.kind ?? "") ? keyOr(`abroad_box.${text}`, "form.other") : "form.other";
+    if (own !== "form.other") return t(own);
     const number = /^\d+[a-z]?(?=_|$)/.exec(text)?.[0] ?? text.replaceAll("_", " ");
     const kind = documents.find((d) => d.id === doc)?.kind ?? "W-2";
     if (number === "11" && year >= 2026 && kind === "1099-G") return "12";
@@ -239,10 +252,10 @@ export function makeWords(t: T, locale: string, { id, year, documents, interview
       case "document":
       case "documents":
       case "other":
-        return names(paper);
+        return names(key.startsWith("note.") ? bank : paper);
       case "box":
       case "boxes":
-        return names(box);
+        return names((one) => box(one, all.document_id ?? list(all.documents)[0]));
       case "line":
         return number(value, all.form);
       case "lines":
@@ -285,6 +298,16 @@ export function makeWords(t: T, locale: string, { id, year, documents, interview
         return relation(value, all.form);
       case "difference":
         return size(String(value));
+      case "accounts":
+        return several((value as Held[]).map((held) => t("answer.pair", { name: bank(held.document_id), value: money(String(held.amount)) })));
+      case "counted":
+      case "not_counted":
+        return several((value as Credit[]).map((credit) => t("credits.credit", { day: day(credit.day), amount: printMoney(credit.amount) })));
+      case "foreign":
+      case "foreign_left":
+        return printMoney(String(value));
+      case "country":
+        return localCountry(locale, String(value));
       case "treaty":
       case "residence":
         return countryName(locale, value);
@@ -328,6 +351,12 @@ export function makeWords(t: T, locale: string, { id, year, documents, interview
       : note.code === "first_year_choice_waits" && note.params.day === null ? (note.params.by === null ? "open_late" : "open")
       : note.code === "first_year_choice_waits" && note.params.by === null ? "late"
       : note.code === "wash_sale_keep" && note.params.days === 0 ? "no_days"
+      : note.code === "long_deposit_part" && Number(note.params.foreign_left) === 0 ? "last"
+      : ["foreign_interest_counted", "long_deposit_part"].includes(note.code) && note.params.currency === "USD" ? "dollars"
+      : note.code === "foreign_bank_tax_not_credited" && note.params.at_most === null ? "no_limit"
+      : note.code === "foreign_interest_in_two_parts" && list(note.params.counted).length === 0 ? "none"
+      : note.code === "foreign_interest_in_two_parts" && list(note.params.not_counted).length === 0 ? "all"
+      : note.code === "form_8938_due" && note.params.year_end === null ? "open"
       : note.params.paystub ? "paystub"
       : note.code === "joint_return_not_open" && list(note.params.reasons).length === 0 ? "declined" : undefined;
     if (area === "note" && note.code === "share_cost") return costOfShares(note.params);
@@ -410,6 +439,7 @@ export function makeWords(t: T, locale: string, { id, year, documents, interview
   const problemLink = ({ code, params }: Pick<Problem, "code" | "params">) => {
     if (code.startsWith("residency")) return link("identity");
     if (code === "joint_statement_unknown") return link("history");
+    if (["foreign_interest_not_entered", "foreign_accounts_may_be_missing"].includes(code)) return link("documents");
     if (code === "item_not_covered") {
       // It may have been ticked by mistake. The question goes by its own words here: its name says little about a list.
       const at = listOf(params.item);
@@ -442,7 +472,7 @@ const PLACES: Record<Place, readonly string[]> = {
     "disaster_unknown", "payment_with_return_unknown",
     "refund_received_unknown", "refund_difference_unexplained", "refund_offset_unclear", "adjusted_figures_missing",
     "later_changes_unknown", "amended_before_unknown", "irs_change_unknown", "adjusted_columns_missing", "spouse_return_unknown",
-    "filed_just_after_due", "payment_date_impossible", "payment_interest_unknown", "first_year_choice_late",
+    "filed_just_after_due", "payment_date_impossible", "payment_interest_unknown", "abroad_before_unknown", "first_year_choice_late",
     "first_year_choice_may_be_late"],
   documents: ["documents_incomplete", "scholarship_above_tuition"],
   identity: ["fica_not_settled"],
@@ -453,7 +483,7 @@ const PLACES: Record<Place, readonly string[]> = {
 export const placeOf = (code: string): Place | undefined =>
   (Object.keys(PLACES) as Place[]).find((place) => PLACES[place].includes(code));
 /** Why there can be no draft, whatever a person adds. */
-const NO_DRAFT = new Set(["adjusted_return_not_covered", "already_changed", "applied_overpayment_over", "dual_status_not_covered",
+const NO_DRAFT = new Set(["abroad_before_not_covered", "adjusted_return_not_covered", "already_changed", "applied_overpayment_over", "dual_status_not_covered",
   "engine_refused", "extension_payment_differs", "joint_return_not_open", "joint_to_separate_not_covered", "nothing_to_correct",
   "only_a_reading", "return_not_covered", "spouse_return_left_out", "treaty_claim_left_out"]);
 export const rulesOut = (code: string) => NO_DRAFT.has(code);

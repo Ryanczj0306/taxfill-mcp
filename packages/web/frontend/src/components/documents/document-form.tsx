@@ -1,7 +1,7 @@
 import { CircleAlert } from "lucide-react";
 import { useRef, useState, type ComponentProps, type FormEvent } from "react";
 import { ErrorNote, useAfterDraw } from "@/components/common";
-import { Checkbox, Choices, DateInput, Field, Input, MoneyInput, More, Problem } from "@/components/fields";
+import { Checkbox, Choices, CountrySelect, DateInput, Field, Input, MoneyInput, More, Problem, Select } from "@/components/fields";
 import { SaveBar } from "@/components/save-bar";
 import { keyOr, useI18n } from "@/i18n";
 import { printedName } from "@/i18n/zh/printed";
@@ -9,7 +9,8 @@ import { ApiError, type BoxSpec, type DocumentInput, type DocumentKind, type Not
 import { readDay } from "@/lib/days";
 import type { FormDraft } from "@/lib/document-drafts";
 import { printMoney, readMoney } from "@/lib/money";
-import { boxNumber, isCodeAmount, isDayBox, layout, payerBox, splitCodeAmount, splitLabel } from "@/lib/paper";
+import { boxNumber, isAbroad, isCodeAmount, isDayBox, layout, payerBox, splitCodeAmount, splitLabel } from "@/lib/paper";
+import { COUNTRIES, englishCountry, localCountry } from "@/lib/places";
 import { noteText } from "@/lib/text";
 import { cn } from "@/lib/utils";
 
@@ -91,14 +92,14 @@ export const isChanged = (kind: DocumentKind, a: FormDraft, b: FormDraft) => dif
 
 /** What the other version of a document has where it differs from the form. */
 export function OtherVersion({ kind, draft, other }: { kind: DocumentKind; draft: FormDraft; other: FormDraft }) {
-  const { t, language } = useI18n();
+  const { t, language, locale } = useI18n();
   const rows = differences(kind, draft, other).map((key) => {
     const box = kind.boxes.find((b) => b.key === key);
     const value = key === "owner" ? other.owner && t(`doc.owner.${other.owner}`) : key === "payer" ? other.payer : other.boxes[key];
     return {
       key,
       name: box ? `${boxPlace(t, box)} ${boxName(box, language).main}`.trim() : t(key === "owner" ? "doc.owner" : payerLabel(kind.kind)),
-      value: typeof value === "boolean" || box?.type === "checkbox" ? t(value ? "yes" : "no") : value || t("doc.not_entered"),
+      value: typeof value === "boolean" || box?.type === "checkbox" ? t(value ? "yes" : "no") : (box?.key === "country" && value ? localCountry(locale, value) : value) || t("doc.not_entered"),
     };
   });
   if (rows.length === 0) return null;
@@ -254,7 +255,7 @@ export function DocumentForm({
         <div className="border-b border-field p-4">
           <Field
             label={t(payerLabel(kind.kind))}
-            hint={t("doc.payer_hint")}
+            hint={t(keyOr(`doc.payer_hint.${kind.kind}`, "doc.payer_hint"))}
             problem={payerProblem && noteText(t, payerProblem, locale)}
           >
             {(ids) => (
@@ -281,6 +282,7 @@ export function DocumentForm({
               <Box
                 key={box.key}
                 kind={kind.kind}
+                currencies={kind.currencies}
                 box={box}
                 value={draft.boxes[box.key]}
                 onChange={(value) => setBox(box.key, value)}
@@ -318,6 +320,8 @@ export function problemsOf(error: unknown): Note[] {
   return all[0]?.code === "invalid_request" ? [] : all.map((p) => ({ code: p.code, params: p.params ?? {} }));
 }
 
+const currencyName = (language: string, code: string) => new Intl.DisplayNames([language], { type: "currency" }).of(code) ?? code;
+
 type T = ReturnType<typeof useI18n>["t"];
 export const payerLabel = (kind: string) => keyOr(`doc.payer.${kind}`, "doc.payer");
 
@@ -346,6 +350,7 @@ function CheckNote({ check, day = false }: { check: TaxDocument["checks"][number
 
 function Box({
   kind,
+  currencies = [],
   box,
   value,
   onChange,
@@ -355,6 +360,7 @@ function Box({
   missing,
 }: {
   kind: string;
+  currencies?: string[];
   box: BoxSpec;
   value: string | boolean | undefined;
   onChange: (value: string | boolean) => void;
@@ -447,7 +453,23 @@ function Box({
         {isCodeAmount(kind, box.key) ? (
           <CodeAmount id={id} shared={shared} text={text} onChange={onChange} name={`${number ?? ""} ${main}`} />
         ) : box.type === "money" ? (
-          <MoneyInput {...shared} value={text} onValue={onChange} />
+          <MoneyInput {...shared} dollars={!isAbroad(kind)} value={text} onValue={onChange} />
+        ) : isAbroad(kind) && box.key === "country" ? (
+          <CountrySelect
+            {...shared}
+            without={["US"]}
+            value={COUNTRIES.find((code) => englishCountry(code) === text) ?? ""}
+            onChange={(event) => onChange(event.target.value && englishCountry(event.target.value))}
+          />
+        ) : isAbroad(kind) && box.key === "currency" ? (
+          <Select {...shared} value={text} onChange={(event) => onChange(event.target.value)}>
+            <option value="">{t("choose")}</option>
+            {currencies.map((code) => (
+              <option key={code} value={code}>
+                {t("doc.currency", { code, name: currencyName(language, code) })}
+              </option>
+            ))}
+          </Select>
         ) : isDayBox(kind, box.key) ? (
           <DateInput {...shared} value={text} onValue={onChange} className="max-w-48" />
         ) : (

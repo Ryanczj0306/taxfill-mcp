@@ -201,8 +201,7 @@ export const interview = {
     "Did you, or your spouse if you file together, ask for more time to file for {year}, and was anything paid with the request?",
   "q.prior_year_overpayment_applied.prompt.couple":
     "Did you, or your spouse if you file together, have a refund from the year before applied to {year} instead of paid out?",
-  "q.foreign_accounts.help":
-    "Bank, brokerage, retirement or similar, including an old account you hardly use or one you can only sign for.",
+  "q.foreign_accounts.help": "Bank, brokerage, retirement or similar. An old account you hardly use counts, and so do one you closed during the year, one you share, one you can only sign for, one in somebody else’s name with your money in it, and money in a payment app such as Alipay or WeChat.",
   "q.foreign_accounts.why":
     "Separate reports can be required even if the account earned nothing. One is the FBAR (FinCEN Form 114), for US citizens and residents whose accounts together were above $10,000 at any time in the year. Whether it applies to you depends on the residency result. The penalties for missing it are large.",
   "q.itemizable_items.name": "Deductible costs",

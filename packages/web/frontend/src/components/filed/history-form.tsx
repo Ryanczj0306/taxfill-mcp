@@ -377,6 +377,21 @@ export function HistoryForm({ id, year, record, onRecord, reload, back }: HalfPr
           )}
         </Card>
 
+        {(view?.line_diffs.some(({ reasons }) => reasons.some(({ code }) => code === "foreign_interest_left_out")) || draft.abroad_before !== null) && (
+          <Card>
+            <Asked label={t("history.abroad_before")} help={t("history.abroad_before_help")}>
+              {(labelledBy) => (
+                <Choices
+                  labelledBy={labelledBy}
+                  value={draft.abroad_before}
+                  onPick={(said) => set({ abroad_before: said as HistoryDraft["abroad_before"] })}
+                  options={(["no", "yes", "not_sure"] as const).map((said) => ({ value: said, text: t(`history.abroad_before.${said}`) }))}
+                />
+              )}
+            </Asked>
+          </Card>
+        )}
+
         {/* A joint return is the return of both. */}
         {((married && record.filed?.filing_status !== "married_filing_jointly") || draft.spouse_filed !== null) && <Card>{yesNo("spouse_filed", t("history.spouse_filed", { year }), t("history.spouse_filed_help"))}</Card>}
 
@@ -527,6 +542,9 @@ function OtherHistory({ draft, saved, year, due }: { draft: HistoryDraft; saved:
       ? ADJUSTED.map((name) => [t(`history.adjusted.${name}`), amount(theirs.irs_adjusted?.[name] ?? null)] as [string, string])
       : []),
     ...(differs("joint_statement") ? [[t("history.joint_statement_short"), yes(theirs.joint_statement)] as [string, string]] : []),
+    ...(differs("abroad_before")
+      ? [[t("history.abroad_before_short"), t(theirs.abroad_before ? `history.abroad_before.${theirs.abroad_before}` : "history.not_answered")] as [string, string]]
+      : []),
     ...(differs("spouse_filed") ? [[t("history.spouse_filed_short"), yes(theirs.spouse_filed)] as [string, string]] : []),
     ...(differs("fica_parts") || differs("fica_repaid") ? [[t("results.fica.title"), t("history.conflict.fica")] as [string, string]] : []),
   ];

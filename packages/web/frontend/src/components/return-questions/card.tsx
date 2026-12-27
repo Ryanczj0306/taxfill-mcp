@@ -4,18 +4,20 @@ import type { Words } from "@/components/checkup/words";
 import { Sources } from "@/components/common";
 import { Choices, CountrySelect, DateInput, Field, Input, MoneyInput, More, Problem } from "@/components/fields";
 import { ConflictNote, questionAnchor, UnknownNote } from "@/components/interview/question-card";
+import { CreditsEditor } from "@/components/return-questions/credits";
 import { ItemList } from "@/components/return-questions/item-list";
 import { LotsEditor } from "@/components/return-questions/lots";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { keyOr, useI18n, type MessageKey, type Params } from "@/i18n";
-import type { ApiError, ReturnQuestion, ReturnQuestions, ShareLot } from "@/lib/api";
+import type { ApiError, InterestCredit, ReturnQuestion, ReturnQuestions, ShareLot } from "@/lib/api";
 import { useCardFocus } from "@/lib/card-focus";
 import { today } from "@/lib/days";
 import { formatDate, formatMoney } from "@/lib/format";
+import { printMoney } from "@/lib/money";
 import { keyOf, type AnswerStore } from "@/lib/interview-store";
 import { countries, countryName } from "@/lib/places";
-import { amountProblem, canSkip, isElection, isReadable, type AmountsDraft, type ItemsDraft, type LotsDraft } from "@/lib/return-questions";
+import { amountProblem, canSkip, isElection, isReadable, type AmountsDraft, type CreditsDraft, type ItemsDraft, type LotsDraft } from "@/lib/return-questions";
 import { noteText, type T } from "@/lib/text";
 
 type Store = AnswerStore<ReturnQuestion, ReturnQuestions>;
@@ -219,6 +221,8 @@ export function describe(t: T, locale: string, { control, state, value }: Return
       return (value as ShareLot[]).length === 0
         ? t("lots.none")
         : (value as ShareLot[]).map(({ day, shares }) => t("lots.lot", { day: formatDate(day, locale), shares })).join(t("answer.separator"));
+    case "credits":
+      return (value as InterestCredit[]).map(({ day, amount }) => t("credits.credit", { day: formatDate(day, locale), amount: printMoney(amount) })).join(t("answer.separator"));
     case "country":
       return countryName(locale, value);
     case "items":
@@ -321,6 +325,15 @@ function ControlFor({
             <SaveList editing={editing} ready={isReadable(question, lots)} onSave={() => onChange({ ...lots, done: true }, true)} />
           )}
         </>
+      );
+    }
+    case "credits": {
+      const credits = draft as CreditsDraft;
+      return (
+        <div role="group" aria-labelledby={labelledBy} aria-describedby={about["aria-describedby"]}>
+          <CreditsEditor question={question} draft={credits} onChange={onChange} showProblems={showProblems} />
+          <SaveList editing={editing} ready={isReadable(question, credits)} onSave={() => onChange({ ...credits, done: true }, true)} />
+        </div>
       );
     }
     case "items": {

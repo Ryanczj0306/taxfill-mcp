@@ -328,7 +328,8 @@ export function Next({ words, view, reveal }: Props & { reveal: (id: string) => 
 
 /** What a note says has to go with the return, by the form's key. An account abroad belongs in Part III of Schedule B. */
 const GOES_WITH: Record<string, string> = {
-  form_8843_goes_with_it: "f8843", schedule_oi_open: "sched_oi", fbar_due: "sched_b", fbar_not_decided: "sched_b", form_8938_not_checked: "sched_b",
+  form_8843_goes_with_it: "f8843", schedule_oi_open: "sched_oi", fbar_due: "sched_b", fbar_not_decided: "sched_b", form_8938_not_checked: "sched_b", fbar_not_due: "sched_b", form_8938_due: "sched_b",
+  form_8938_under_limits: "sched_b", form_8938_year_end_missing: "sched_b",
 };
 /** The notes about the new figures, without those that stand under what could not be checked. */
 export const notesOf = (view: CheckupView) =>

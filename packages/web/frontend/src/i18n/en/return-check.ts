@@ -930,4 +930,22 @@ export const returnCheck = {
     "This is a joint return, and at least one of you was not a US citizen or tax resident for all of the year. Such a couple can file together only by a choice (section 6013), and by your answers TaxFill cannot count on it. {joint_reasons}",
   "formcheck.condition.joint_choice_not_settled":
     "This is a joint return, and at least one of you was not a US citizen or tax resident for all of the year. Such a couple can file together only by a choice (section 6013). {joint_reasons}",
+
+  // Interest from banks abroad
+  "credits.credit": "{day}: {amount}",
+  "credits.row": "Entry {n}",
+  "credits.day": "Day of the interest",
+  "credits.amount": "Interest that day, before tax ({currency})",
+  "credits.zero": "0 is not possible here. Leave out days without interest.",
+  "credits.sum": "Together: {sum} {currency}. The entry has {total} {currency} for the year. Both have to be the same.",
+  "credits.sum_same": "Together: {sum} {currency}, the same as the {total} {currency} of the entry.",
+  "diff.foreign_interest_left_out": "Interest of {amount} from a bank abroad is not on the return: {documents}. A US tax resident declares interest from the whole world, also small amounts.",
+  "amend.abroad_before_unknown": "Say whether interest from accounts abroad was left out in earlier years too, or whether the IRS wrote to you about it.",
+  "amend.abroad_before_not_covered": "TaxFill makes no draft here. When interest from abroad was missing in more than one year, or the IRS has written about it, there are several procedures, and which one fits is a question for a tax professional. Ask before you send anything.",
+  "history.abroad_before": "Did you have accounts abroad in earlier years too, as a US tax resident, with their interest left off your returns? Or did the IRS write to you about it?",
+  "history.abroad_before_help": "Your earlier returns show it: Form 1040, line 2b, and Schedule B.",
+  "history.abroad_before_short": "Interest from abroad left out in earlier years, or a letter about it",
+  "history.abroad_before.no": "No, neither",
+  "history.abroad_before.yes": "Yes",
+  "history.abroad_before.not_sure": "I do not know",
 } as const;

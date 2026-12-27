@@ -247,6 +247,7 @@ export type HistoryDraft = {
   columns: Record<string, string>;
   spouse_filed: boolean | null;
   joint_statement: boolean | null;
+  abroad_before: FilingHistory["abroad_before"];
   fica: Record<string, { social_security: string; medicare: string; repaid: string }>;
   base: string;
 };
@@ -273,6 +274,7 @@ export function historyDraft(history: FilingHistory): HistoryDraft {
     columns: Object.fromEntries(Object.entries(history.irs_adjusted?.columns ?? {}).map(([line, amount]) => [line, printMoney(amount)])),
     spouse_filed: history.spouse_filed,
     joint_statement: history.joint_statement,
+    abroad_before: history.abroad_before,
     fica: Object.fromEntries(
       [...documents].map((id) => [
         id,
@@ -343,6 +345,7 @@ export function toHistory(draft: HistoryDraft, days?: Span, notice?: Span): { hi
     amended_before: draft.amended_before,
     spouse_filed: draft.spouse_filed,
     joint_statement: draft.joint_statement,
+    abroad_before: draft.abroad_before,
     fica_parts: {},
     fica_repaid: {},
   };

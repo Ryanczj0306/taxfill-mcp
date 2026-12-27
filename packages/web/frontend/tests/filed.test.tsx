@@ -1044,6 +1044,25 @@ test("the statement of a joint return is asked for only where one was needed", a
   expect(lastPut().body).toMatchObject({ history: { joint_statement: true } });
 });
 
+test("earlier years are asked about only when interest from abroad was left out", async () => {
+  const name = { name: say("history.abroad_before") };
+  await open("/returns/r_1/filed/history");
+  await screen.findByRole("radiogroup", { name: say("history.extended") });
+  await act(async () => {});
+  expect(screen.queryByRole("radiogroup", name)).toBeNull();
+  const view = structuredClone(ROUTES.checkup_differences);
+  view.line_diffs[0]!.reasons = [{ code: "foreign_interest_left_out", params: { amount: "640.00", documents: [] }, caused_by: [] }];
+  filed.checkup = view;
+  go("/returns/r_1/filed");
+  await screen.findByRole("link", { name: say("filed.typed.action") });
+  go("/returns/r_1/filed/history");
+  const group = within(await screen.findByRole("radiogroup", name));
+  await userEvent.click(group.getByRole("radio", { name: say("history.abroad_before.no") }));
+  await userEvent.click(button("history.save"));
+  await screen.findByText(say("history.saved"), { selector: "p.font-semibold" });
+  expect(lastPut().body).toMatchObject({ history: { abroad_before: "no" } });
+});
+
 test("what was typed about a W-2 that is gone is not sent, and cannot stand in the way", async () => {
   const gone = "d_00000000000000ff";
   historyDrafts.keep("r_1", DRAFT, {
