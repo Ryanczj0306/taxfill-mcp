@@ -87,3 +87,7 @@ their own.
   pays counts as paid by the parent, and a stepchild who is no qualifying child brings no $500 credit (IRC 152(d)(5)(A)(ii)). The law says this for "the
   remarriage of a parent"; the app goes by it for a first marriage too. It does not ask whether the spouse is the parent of a stepchild from
   an earlier marriage. The return can then be $500 too high, never too low, and the note about the child says so. The refund estimate has the other figure in its range.
+- **The refund estimate, a child of whom it is not recorded where they lived.** It takes it that the child lived with the filer, and says so only where
+  the earned income credit hangs on it. If a stepchild, a foster child or a grandchild lived elsewhere, up to $2,200 for each is too much. The questionnaire asks for the home
+  (`lived_with_you`) of every child, so this is for who skips the question. A sentence or a wider range would change the estimate of
+  every family without that answer, so it waits for the end of the output freeze (KG8, April 15, 2027).
