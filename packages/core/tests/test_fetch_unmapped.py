@@ -681,12 +681,18 @@ def test_real_2025_blanks_pass_and_are_refused_for_2024(rel, title):
     _refused("wrong_year", inspect_unmapped_blank, data, tax_year=2024)
 
 
+@pytest.fixture
+def real_1040_of_2024():
+    return _pack_bytes("federal/2024/f1040")
+
+
 @pytest.mark.network
-def test_a_real_pack_blank_is_refused_by_rule_1_however_it_arrives(opener, cache, tmp_path):
+def test_a_real_pack_blank_is_refused_by_rule_1_however_it_arrives(real_1040_of_2024, opener, cache, tmp_path):
+    # The real blank comes first: `opener` stops every download from there on, also that of a blank not cached yet.
     # Phase K JK16 (2026-10-25): JK14's "a real 2024 blank in the namespace is refused for 2025" reached the
     # namespace through fetch_unmapped_blank, which now refuses every shipped pack's blank (ADR-0002 rule 1); the
     # wrong-year path is held offline by test_a_wrong_year_blank_already_in_the_namespace_is_refused.
-    data, url = _pack_bytes("federal/2024/f1040")
+    data, url = real_1040_of_2024
     fake = opener({url: [data], URL: [data]})
     err = _refused("shipped_pack", fetch_unmapped_blank, url, tax_year=2024, expected_title="1040", cache_dir=cache)
     assert "'f1040'" in str(err) and "source_url" in str(err) and fake.seen == []  # refused before any download
