@@ -1,7 +1,7 @@
 import { act, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import axe from "axe-core";
-import { beforeEach, expect, test, vi } from "vitest";
+import { beforeEach, expect, onTestFinished, test, vi } from "vitest";
 import { AppProvider } from "../src/app-context";
 import { penPlaces } from "../src/components/export/hand";
 import { makeWords } from "../src/components/checkup/words";
@@ -112,6 +112,13 @@ const h1 = () => screen.getByRole("heading", { level: 1 });
 const button = (key: MessageKey) => screen.getByRole("button", { name: en(key) });
 /** A confirmation counts only once the place has been on the screen for a moment. */
 const settle = () => act(() => new Promise((done) => setTimeout(done, 320)));
+/** The page's clock goes on only when it is told to: a slow computer takes longer than that moment from one line to the next. */
+const still = () => {
+  let now = performance.now();
+  const clock = vi.spyOn(performance, "now").mockImplementation(() => now);
+  onTestFinished(() => clock.mockRestore());
+  return () => void (now += 320);
+};
 const clean = async (container: HTMLElement, name: string) => {
   const { violations } = await axe.run(container, { rules: { region: { enabled: false } } });
   expect(violations.map((v) => `${name} ${v.id}: ${v.nodes[0]?.html}`)).toEqual([]);
@@ -287,10 +294,11 @@ test("the arrows go from place to place and confirm nothing, Escape goes to the 
 });
 
 test("a click meant for the place before does not confirm the next", async () => {
+  const later = still();
   await show("forms_compare", "f1040.1a");
   fireEvent.click(button("forms.match"));
   expect(sent).toEqual([]);
-  await settle();
+  later();
   fireEvent.click(button("forms.match"), { detail: 2 });
   expect(sent).toEqual([]);
   fireEvent.click(button("forms.match"), { detail: 1 });
@@ -336,13 +344,14 @@ test("something changed elsewhere: nothing is confirmed, and the page says that 
 });
 
 test("after new forms, another amount at the same place counts as just come", async () => {
+  const later = still();
   await show("forms_compare", "f1040.1a");
   confirm = () => {
     forms.cells.f1040!.find(({ line }) => line === "1a")!.value = "99999.00";
     forms.figures = "another";
     return refused("changed_elsewhere");
   };
-  await settle();
+  later();
   fireEvent.click(button("forms.match"));
   await screen.findByText("$99,999", { selector: "header p" });
   expect(document.activeElement).toContainElement(screen.getByText(en("forms.changed_elsewhere")));
