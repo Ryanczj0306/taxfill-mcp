@@ -172,8 +172,9 @@ mailing_addresses:
       address)
     url: https://www.marylandcomptroller.gov/content/dam/mdcomp/tax/instructions/2024/Resident-Booklet.pdf
 payment:
-  check_payee: Comptroller of Maryland ('Make checks payable to Comptroller of Maryland. Do not attach Form PV or
-    check/money order to Form 502. Place Form PV with attached check/money order on top of Form 502')
+  check_payee: Comptroller of Maryland (the resident booklet says for Form 502 'Make checks payable to Comptroller of
+    Maryland. Do not attach Form PV or check/money order to Form 502. Place Form PV with attached check/money order on
+    top of Form 502'; with any other Maryland return, such as Form 505 or Form 515, Form PV goes on top of that return)
   web_pay_url: https://interactive.marylandtaxes.gov/Individuals/Payment/
 deadlines:
   filing_due_date: '2025-04-15'

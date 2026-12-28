@@ -730,3 +730,13 @@ def test_a_last_four_digits_state_gets_its_own_memo_rule(state, form, year):
     check = next(p for p in r.payment if p.startswith("By check"))
     assert "last four digits" in check and "only its last four digits where" not in check, check
 
+
+@pytest.mark.parametrize("form", ["502", "505", "515"])
+@pytest.mark.parametrize("year", [2024, 2025])
+def test_marylands_voucher_goes_on_top_of_the_return_that_is_sent(form, year):
+    """"Place Form PV with attached check/money order on TOP of Form 505", and the same of Form 515 (their instructions of 2024 and
+    2025). The words about Form 502 are the resident booklet's."""
+    paid = _only([FilingManifestItem(jurisdiction="states/md", form=form, tax_year=year, bottom_line=-250)])
+    line, = [text for text in paid.payment if text.startswith("By check")]
+    assert 'payable to "Comptroller of Maryland" (the resident booklet says for Form 502 ' in line
+    assert "on top of Form 502'; with any other Maryland return, such as Form 505 or Form 515, Form PV goes on top of that return" in line

@@ -83,10 +83,3 @@ their own.
 - **A grandparent, a brother or sister, an aunt or uncle, or a foster parent** of a child whom one parent let the other claim by Form 8332 can still have
   Head of household and the earned income credit, if no parent comes first and nobody else has a higher income (AGI). The app asks for that only of a
   stepparent. For the others the answer that they cannot list the child ends it, and the child brings nothing. The tax can then be too high, never too low.
-
-## Known limits: the MCP tools and the CLI
-
-- **Maryland, a payment with Form 505 or 515, 2024 and 2025.** The mailing address of `file_and_pay` says that Form PV goes on top of the return. The line
-  about the check still quotes the resident booklet, "on top of Form 502", also for a nonresident, whose own form says "on TOP of Form 505" or "Form 515".
-  The quote is what that booklet prints, and no figure or address hangs on it, so it waits for the end of the output freeze (KG8, April 15, 2027):
-  `payment.check_payee` in `knowledge/states/md/2024.yaml` and `2025.yaml`. The web app does not show this line.
