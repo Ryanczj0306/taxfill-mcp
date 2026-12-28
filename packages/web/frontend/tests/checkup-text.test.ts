@@ -383,7 +383,7 @@ test("a person who is no dependent is told the rule behind the answer", () => {
     const words = makeWords((key, params) => translate(language, key, params), language, { id: "r_1", year: 2025, documents: [] });
     const said = (question: string) => words.packetNote({ code: "not_a_dependent", params: { person: "dependent_1", question } });
     expect(said("us_status")).toMatch(rule);
-    const all = ["us_status", "supports_self", "joint_return", "lived_all_year", "lived_with_you", "income_under_limit", "paid_most_support", "can_be_claimed"];
+    const all = ["us_status", "supports_self", "joint_return", "lived_all_year", "lived_with_you", "income_under_limit", "paid_most_support", "relation", "can_be_claimed"];
     for (const question of all) expect(said(question), question).toContain(translate(language, `dependents.rule.${question}` as never));
   }
 });

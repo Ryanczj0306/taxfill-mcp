@@ -1188,6 +1188,9 @@ person checks, signs and files.
     nobody else's, with an income under the limit and mostly supported by the filer: $425 back. While one of these is not recorded, the
     range holds that figure. The web app now works such a return out instead of refusing it, and intake no longer points a stepparent to
     Form 8332. A grandchild, a brother or sister, a niece or a nephew who lived elsewhere already had the $500 at most.
+    A married stepparent who files without the spouse does not get the $500 either: what they pay counts as paid by the child's parent
+    (IRC 152(d)(5)(A)(ii)). In the same example it is $75 owed, also for a grown stepchild, at home or elsewhere, and the range holds $425
+    for a spouse who is not the parent. For a couple whose filing status is not recorded, the separate return no longer has the child.
   What to do: if this is you, ask for the estimate again.
 - **The checkup of a return that was sent gives the right reason for a deduction.** It said that itemized deductions "come to more"
   also where they are less, for example $6,000 against a standard deduction of $23,625 that is not open because the spouse itemizes

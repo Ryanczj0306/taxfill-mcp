@@ -7753,6 +7753,13 @@ def estimate_refund(
                                        knowledge_dir=knowledge_dir, today=today)
         filer_open |= not low <= as_relatives.low <= as_relatives.high <= high
         low, high = min(low, as_relatives.low), max(high, as_relatives.high)
+    # A stepchild who counts for nothing on a separate return because the spouse is taken to be the parent: the same.
+    without_a_parent: RefundEstimate | None = None
+    if through_the_spouse := estimate_child_elsewhere.spouses_children(profile, year):
+        without_a_parent = estimate_refund(estimate_child_elsewhere.as_no_child_of_the_spouse(profile, through_the_spouse), year, entered,
+                                           knowledge_dir=knowledge_dir, today=today)
+        filer_open |= not low <= without_a_parent.low <= without_a_parent.high <= high
+        low, high = min(low, without_a_parent.low), max(high, without_a_parent.high)
     public_benefit_bracketed = any(r.public_benefit_open or r.public_benefit_possible for r in figures)
     # A fact that nobody recorded: of a nonresident's return (estimate_nra) or of any other (_OPEN_FACTS).
     facts_bracketed = filer_open or any(r.low < r.bottom - r.public_benefit_open or r.high > r.bottom + r.public_benefit_possible
@@ -7925,6 +7932,9 @@ def estimate_refund(
         range_notes.append(assumptions[-1])
     if as_relatives is not None and as_relatives.point != point:
         assumptions.append(estimate_child_elsewhere.open_note(list(away.values()), year, _phrase(as_relatives.point)))
+        range_notes.append(assumptions[-1])
+    if without_a_parent is not None and without_a_parent.point != point:
+        assumptions.append(estimate_child_elsewhere.spouse_note(len(through_the_spouse), _phrase(without_a_parent.point)))
         range_notes.append(assumptions[-1])
     if salt_comparison is not None:
         assumptions.append(salt_comparison.message)   # JW2a: never a silent standard deduction beside known state tax

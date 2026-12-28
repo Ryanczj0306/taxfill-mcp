@@ -838,6 +838,9 @@ Rules
   A stepchild on the return of the stepparent alone, or a foster child, who lived elsewhere: a qualifying relative at most (IRC 152(c)(1)(B);
   152(e) is for a parent). `can_be_claimed` comes first, with the variant `no_parent_elsewhere`, and only after a yes the income and the support.
   All yes: the credit for other dependents. An own child elsewhere, and a stepchild on a joint return, stay `child_elsewhere_not_covered`.
+  A married person's return without the spouse: a stepchild who is a relative at most, at home or elsewhere, is no dependent, and nothing more
+  is asked. What the stepparent pays counts as paid by the parent (IRC 152(d)(5)(A)(ii)). The note `not_a_dependent` then has the question
+  `relation`.
   A no to `paid_most_support` brings `multiple_support` (Form 2120): a yes makes the person a dependent who never
   counts for Head of household, with the note `form_2120_needed {person}`. The status Head of household and Qualifying surviving
   spouse follow from the same people and `paid_home_cost`. The two old profile answers about a home count as the whole test only in a profile that the questionnaire

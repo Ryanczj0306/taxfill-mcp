@@ -669,9 +669,9 @@ def people_on_list(profile: Profile, interview: Mapping[str, Any], year: int) ->
             for i, d in enumerate(_listed(profile), 1)]
 
 
-def _look(listed: list[Dependent], year: int, answers: Mapping[str, Any], ask: people.Ask) -> list[people.Person]:
+def _look(listed: list[Dependent], year: int, answers: Mapping[str, Any], ask: people.Ask, *, separate: bool = False) -> list[people.Person]:
     born = answers.get("taxpayer.birth_date")
-    return [people.look(year, f"dependent_{i}", d, [born] if born else [], ask, for_home=True, married=True)
+    return [people.look(year, f"dependent_{i}", d, [born] if born else [], ask, for_home=True, married=True, separate=separate)
             for i, d in enumerate(listed, 1)]
 
 
@@ -690,7 +690,7 @@ def _married_household(profile: Profile, interview: Mapping[str, Any], year: int
     elif (resident := ask("resident_all_year", "spouse")) is None:
         return None
     if not resident:
-        return people.keeps_home_for(_look(listed, year, answers, ask), ask)
+        return people.keeps_home_for(_look(listed, year, answers, ask, separate=True), ask)
     if _of_household(profile, "marital_status") == "widowed" and _of_household(profile, "spouse_death_year") == year:
         return False
     relation = {"child", "stepchild", "foster_child", None}
@@ -699,7 +699,7 @@ def _married_household(profile: Profile, interview: Mapping[str, Any], year: int
     apart = ask("apart_last_six_months", "taxpayer")
     if not apart:
         return apart
-    return people.keeps_home_for(_look(listed, year, answers, ask), ask, own_child=True)
+    return people.keeps_home_for(_look(listed, year, answers, ask, separate=True), ask, own_child=True)
 
 
 def _has_dependents(profile: Profile) -> bool:

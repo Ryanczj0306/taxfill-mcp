@@ -76,12 +76,13 @@ class Person:
 
 
 def look(year: int, key: str, row: Dependent, filers: Sequence[date], ask: Ask, *, for_home: bool = False,
-         joint: bool = False, married: bool = False, for_credit: bool = False) -> Person:
+         joint: bool = False, separate: bool = False, married: bool = False, for_credit: bool = False) -> Person:
     """``filers``: the birth dates of those whose return it is. ``for_home``: also what only a filing status hangs on, the
     tests of a child who is no citizen or resident. ``joint``: the return of a couple, on which a stepchild is the child of
-    one of the two. ``married``: ask of a child who cannot be a dependent whether they are married. ``for_credit``: the tests
-    of the earned income credit, for which a child need not be a dependent, and which has no support test ("determined without
-    regard to paragraph (1)(D)", IRC 32(c)(3)(A)). A birth date that is missing is asked by the caller."""
+    one of the two. ``separate``: the return of a married person without the spouse. ``married``: ask of a child who cannot
+    be a dependent whether they are married. ``for_credit``: the tests of the earned income credit, for which a child need
+    not be a dependent, and which has no support test ("determined without regard to paragraph (1)(D)", IRC 32(c)(3)(A)). A
+    birth date that is missing is asked by the caller."""
     p = Person(key, row)
 
     def say(question: str, person: str) -> Any:
@@ -94,11 +95,11 @@ def look(year: int, key: str, row: Dependent, filers: Sequence[date], ask: Ask, 
 
     if row.born is None or row.us_status is None:
         p.open = True
-    return _look(p, year, filers, say, for_home or for_credit, joint, married or for_credit, for_credit)
+    return _look(p, year, filers, say, for_home or for_credit, joint, separate, married or for_credit, for_credit)
 
 
-def _look(p: Person, year: int, filers: Sequence[date], ask: Ask, unlisted: bool, joint: bool, married: bool,
-          for_credit: bool) -> Person:
+def _look(p: Person, year: int, filers: Sequence[date], ask: Ask, unlisted: bool, joint: bool, separate: bool,
+          married: bool, for_credit: bool) -> Person:
     key, row = p.key, p.row
 
     def no(question: str) -> Person:
@@ -175,7 +176,7 @@ def _look(p: Person, year: int, filers: Sequence[date], ask: Ask, unlisted: bool
             # alone (IRC 152(e)(1)), and a stepparent or a foster parent is no parent (p. 21). Without a home in common only Step 4
             # is left. Its last test, "who wasn't a qualifying child of any taxpayer", comes first: with a parent at home it ends it.
             p.with_others, p.claim = True, "no_parent_elsewhere"
-            said = ask("can_be_claimed", key)
+            said = separate and relation == "stepchild" or ask("can_be_claimed", key)
             if said is None:
                 return p
             if not said:
@@ -185,6 +186,11 @@ def _look(p: Person, year: int, filers: Sequence[date], ask: Ask, unlisted: bool
         p.qualifying = False
         if p.dependent is False:  # no citizen or resident: only a child helps the filing status
             return p
+        if separate and relation == "stepchild":
+            # "In the case of the remarriage of a parent, support of a child received from the parent's spouse shall be treated as
+            # received from the parent" (IRC 152(d)(5)(A)(ii); Pub. 501 (2025), Remarried parent). So nothing the filer paid counts
+            # as theirs, and nobody has to be asked. That the spouse is the child's parent is taken from the word "stepchild".
+            return no("relation")
         for question, wanted in (  # Step 4, p. 19
                 *((() if relation in _RELATED else (("lived_all_year", True),)) if p.lived else ()),
                 ("income_under_limit", True), ("paid_most_support", True),

@@ -4,15 +4,21 @@ A qualifying child has "the same principal place of abode as the taxpayer for mo
 152(c)(1)(B)). Only the "noncustodial parent" is excused, with Form 8332 (152(e)(1) and (2)), and "parent" does not "include a stepparent
 or foster parent unless that person has adopted the individual" (Instructions for Form 1040 (2025), p. 21). What is left is the qualifying
 relative of 152(d): nobody's qualifying child, a gross income under the limit, and more than half of the support. That brings the credit
-for other dependents. The estimate counts it once all three are recorded; until then the range holds it."""
+for other dependents. The estimate counts it once all three are recorded; until then the range holds it.
+
+A married person's return without the spouse: "in the case of the remarriage of a parent, support of a child received from the parent's
+spouse shall be treated as received from the parent" (152(d)(5)(A)(ii)). So a stepchild who is a relative at most brings nothing there,
+and the range holds the credit for the case that the spouse is not the child's parent."""
 from __future__ import annotations
+
+from typing import Any
 
 from taxfill_core.compute.people import income_limit
 from taxfill_core.compute.years import ESTIMATE_YEARS, RETURN_YEARS
 from taxfill_core.estimate_family import Member, family, is_foster_child
 from taxfill_core.schemas.profile import Profile
 
-__all__ = ["as_nobody", "as_relatives", "open_children", "open_note", "settled_note"]
+__all__ = ["as_no_child_of_the_spouse", "as_nobody", "as_relatives", "open_children", "open_note", "settled_note", "spouse_note", "spouses_children"]
 
 
 def open_children(profile: Profile, year: int) -> dict[int, Member]:
@@ -30,7 +36,20 @@ def as_nobody(profile: Profile, children: dict[int, Member]) -> Profile:
     return _with(profile, {i: {"can_be_claimed": False} for i in children})
 
 
-def _with(profile: Profile, facts: dict[int, dict[str, bool]]) -> Profile:
+def spouses_children(profile: Profile, year: int) -> dict[int, Member]:
+    """The stepchildren who are left out only because the spouse is taken to be their parent."""
+    return {i: m for i, m in enumerate(family(profile, year)) if m.spouse_open}
+
+
+def as_no_child_of_the_spouse(profile: Profile, children: dict[int, Member]) -> Profile:
+    """The profile as if the spouse were no parent of theirs, with every test of a relative met. A foster child is held to the same
+    tests but that one, and stands in for them."""
+    met = dict.fromkeys(("placed_by_agency", "can_be_claimed", "income_under_limit"), True)
+    return _with(profile, {i: {"relationship": "foster child", **met, "paid_most_support": m.row.paid_most_support is not False}
+                           for i, m in children.items()})
+
+
+def _with(profile: Profile, facts: dict[int, dict[str, Any]]) -> Profile:
     household = profile.household
     assert household is not None
     listed = [d.model_copy(update=facts.get(i, {})) for i, d in enumerate(household.dependents)]
@@ -66,3 +85,12 @@ def open_note(members: list[Member], year: int, result: str) -> str:
             f"is as a rule that person's qualifying child. Not all of this is recorded (household.dependents, {names}), so this "
             f"estimate counts nothing for {'the child' if one else 'them'}. If all of it is so, it comes to {result}. The range holds "
             "that figure.")
+
+
+def spouse_note(count: int, result: str) -> str:
+    """``result``: the estimate if the spouse is not the parent, in words."""
+    who, them = ("your stepchild", "the child") if count == 1 else (f"{count} of your stepchildren", "each of them")
+    return (f"This estimate counts nothing for {who}: on a return without your spouse, what you pay for a stepchild counts as paid by the "
+            "spouse, the child's parent (IRC 152(d)(5)(A)(ii)). If your spouse is not the parent, the $500 credit for other dependents is "
+            f"possible where {them} is nobody's qualifying child, had an income under the limit and was mostly "
+            f"supported by you (IRC 152(d)(1)). Then the estimate comes to {result}. The range holds that figure.")

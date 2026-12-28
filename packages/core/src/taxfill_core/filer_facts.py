@@ -176,6 +176,7 @@ _WHY_NOT = {
     "income_under_limit": "their own income was not under the limit (income_under_limit, IRC 152(d)(1)(B))",
     "paid_most_support": "you did not pay for more than half of their support (paid_most_support, IRC 152(d)(1)(C))",
     "multiple_support": "you did not pay for more than half of their support, and no agreement for Form 2120 is recorded (paid_most_support)",
+    "relation": "what you pay for a stepchild counts as paid by your spouse, the child's parent (IRC 152(d)(5)(A)(ii))",
     "lived_all_year": "they did not live with you all year and are no relative (lived_all_year, IRC 152(d)(2)(H))",
 }
 
@@ -251,6 +252,16 @@ class FilerView:
         return tuple(i for i, m in enumerate(self.members) if m.claim_open)
 
     @property
+    def with_the_parent(self) -> tuple[int, ...]:
+        """The places of the stepchildren who count on the couple's joint return and not on a separate one of yours."""
+        return tuple(i for i, m in enumerate(self.members) if m.counts_with_the_parent)
+
+    @staticmethod
+    def _less(facts: FilerFacts, places: Sequence[int]) -> FilerFacts:
+        """The same without the dependents at these places too."""
+        return facts._replace(left_out=tuple(sorted({*facts.left_out, *places})))
+
+    @property
     def unsupported(self) -> tuple[int, ...]:
         """The places of the relatives and grown children whose income, or your part of whose support, is not recorded."""
         return tuple(i for i, m in enumerate(self.members) if m.income_open and not self._housemate_open(m))
@@ -302,7 +313,7 @@ class FilerView:
                   for d in household.dependents]
         view = replace(self, profile=self.profile.model_copy(update={
             "household": household.model_copy(update={"dependents": listed})}))
-        return view.facts(status)._replace(left_out=places, eic_children=facts.eic_children,
+        return view.facts(status)._replace(left_out=self._less(facts, places).left_out, eic_children=facts.eic_children,
                                            unnumbered_child=facts.unnumbered_child, separated=facts.separated)
 
     @property
@@ -358,7 +369,9 @@ class FilerView:
         ``open_too``: with everybody for whom _qualifies leaves it open."""
         filers = self.people if status == _JOINT else (self.people[spouse],)
         claim = NOBODY if status == _JOINT else self._claim(self.people[spouse])
-        facts = FilerFacts(claim=claim, blind=sum(_value(p, "blind") is True for p in filers),
+        # A couple whose status is open is read as filing jointly, and with one snapshot the separate return is yours alone.
+        left_out = () if status == _JOINT or spouse or self.income.spouse is not None else self.with_the_parent
+        facts = FilerFacts(claim=claim, left_out=left_out, blind=sum(_value(p, "blind") is True for p in filers),
                            home=poverty_line_of(homes(self.profile, self.year)), care_persons=self.care_persons,
                            immigrant=any(_value(p, "us_person") is False or _value(p, "lpr_start") for p in filers),
                            exempt_pay=0 if spouse else self.exempt_pay,
@@ -431,7 +444,7 @@ class FilerView:
         answered the worse way, and all of it the better way. (Spouses who lived apart are left to separated_note.)"""
         facts = self.facts(status)
         worse = self._as_foreign(status, self.maybe_foreign)._replace(
-            left_out=tuple(sorted({*self.away, *self.maybe_foreign, *self.unsupported})),
+            left_out=self._less(facts, (*self.away, *self.maybe_foreign, *self.unsupported)).left_out,
             wrong_age="eitc" in _amounts(point) and not facts.has_child(self.year) and (
             self.year == 2021 or any(_value(p, "dob") is None for p in self.people[:2 if status == _JOINT else 1])))
         worse = self._with_no_child(worse, status)
@@ -497,14 +510,14 @@ class FilerView:
                          f"{'32(d)(2)(B)' if apart else '32(c)(1)(A)(i)'})."
                          + " Where the child lived is not recorded (household.dependents, lived_with_you)." * (not known))
         if self.elsewhere:
-            without = price(facts._replace(left_out=self.away)).bottom
+            without = price(self._less(facts, self.away)).bottom
             text = [f"A child who did not live with you for more than half of {year} (lived_with_you) brings you no earned "
                     "income credit."] * (with_more(sum(bool(self.dependents[i].has_ssn) for i in self.elsewhere)) != point.bottom)
             if without != point.bottom:
                 text.append("The credit for a child who lived with the other parent is yours only if that parent signs Form "
                             f"8332 for {year} (IRC 152(e)). Without the form the estimate comes to {say(without)}. {_HELD}")
             notes += [" ".join(text)] * bool(text)
-        without = price(facts._replace(left_out=self.unsupported)).bottom
+        without = price(self._less(facts, self.unsupported)).bottom
         if without != point.bottom:
             one = len(self.unsupported) == 1
             limit = (getattr(self.credits, "qualifying_relative", None) or {}).get("gross_income_under")
@@ -544,7 +557,7 @@ class FilerView:
                 f"(household.dependents, is_us_citizen_national_or_resident). If not, {'that person brings' if one else 'they bring'} "
                 f"no credit for dependents (IRC 152(b)(3)), and the estimate can go down to {say(without)}.")
         numberless = tuple(i for i, d in enumerate(self.dependents) if d.has_ssn is False)
-        without = price(facts._replace(left_out=numberless)).bottom
+        without = price(self._less(facts, numberless)).bottom
         if without != point.bottom:
             one = len(numberless) == 1
             notes.append(
@@ -638,6 +651,13 @@ class FilerView:
             notes.append(
                 "Somebody else counted your child, but nothing recorded gives them the right to (who_comes_first: neither). The child "
                 "lived with you, so this estimate counts the child for you (IRC 152(c)(4)). The IRS can write to both of you about it.")
+        count = len(self.with_the_parent)
+        if count and self.income.spouse is None and _value(self.profile.household, "filing_status") is None:
+            who, them = ("Your stepchild counts", "the child") if count == 1 else (f"{count} of your stepchildren count", "them")
+            notes.append(
+                f"{who} here only on a joint return, because your spouse is the parent. A separate return of yours has no credit for {them}: "
+                "without a home in common Form 8332 counts only for a parent (IRC 152(c)(1)(B) and (e)), and what you pay for a stepchild "
+                "counts as paid by your spouse (IRC 152(d)(5)(A)(ii)).")
         if away := [m for m in self.members if m.dependent and m.relative_at_most and _age(m.row, self.year) < 17
                     and not m.row.only_resident_of_canada_or_mexico]:
             notes.append(settled_note(away, self.year))

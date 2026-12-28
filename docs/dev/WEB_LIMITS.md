@@ -83,3 +83,7 @@ their own.
 - **A grandparent, a brother or sister, an aunt or uncle, or a foster parent** of a child whom one parent let the other claim by Form 8332 can still have
   Head of household and the earned income credit, if no parent comes first and nobody else has a higher income (AGI). The app asks for that only of a
   stepparent. For the others the answer that they cannot list the child ends it, and the child brings nothing. The tax can then be too high, never too low.
+- **A stepchild on the return of a married person without the spouse.** The app takes it that the spouse is the child's parent. Then what the stepparent
+  pays counts as paid by the parent, and a stepchild who is no qualifying child brings no $500 credit (IRC 152(d)(5)(A)(ii)). The law says this for "the
+  remarriage of a parent"; the app goes by it for a first marriage too. It does not ask whether the spouse is the parent of a stepchild from
+  an earlier marriage. The return can then be $500 too high, never too low, and the note about the child says so. The refund estimate has the other figure in its range.

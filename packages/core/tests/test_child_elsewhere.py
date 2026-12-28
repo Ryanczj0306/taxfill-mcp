@@ -141,6 +141,78 @@ def test_an_own_child_elsewhere_is_still_not_worked_out(tmp_path):
     assert "child_elsewhere_not_covered" in [p.code for p in result.problems]
 
 
+# ── married, without the spouse on the return ────────────────────────────────
+# "In the case of the remarriage of a parent, support of a child received from the parent's spouse shall be treated as received from the
+# parent": IRC 152(d)(5)(A)(ii). The stepparent alone has not paid for more than half then. A separate return has the figures of a single one.
+AWAY, GROWN = {}, dict(age=25, lived_with_you=True, full_time_student=False, permanently_disabled=False)
+
+
+@YEARS
+@pytest.mark.parametrize("facts", [AWAY, GROWN, dict(age=30)])
+def test_what_a_stepparent_pays_counts_as_paid_by_the_parent(year, nothing, credit, facts):
+    lee = _lee("stepchild", year, can_be_claimed=True, **SUPPORTED, **facts)
+    est = _estimate(_filer("married_filing_separately", lee, spouse=_spouse()), year, **PAY)
+    assert (est.point, est.high) == (nothing, credit)
+    assert _says(est, "152(d)(5)(A)(ii)", "If your spouse is not the parent", f"a refund of about ${credit}", "The range holds that figure")
+    assert not _says(est, "counts the $500 credit")
+
+
+@pytest.mark.parametrize("no", [dict(can_be_claimed=False), dict(income_under_limit=False), dict(paid_most_support=False)])
+def test_with_another_no_nothing_hangs_on_whose_child_it_is(no):
+    lee = _lee("stepchild", **(dict(can_be_claimed=True) | SUPPORTED | no))
+    est = _estimate(_filer("married_filing_separately", lee, spouse=_spouse()), 2025, **PAY)
+    assert (est.point, est.high) == (-75, -75) and not _says(est, "If your spouse is not the parent")
+
+
+def test_a_recorded_yes_outweighs_a_form_that_says_nothing_about_a_grown_child():
+    lee = _lee("stepchild", age=30, can_be_claimed=True, released_to_other_parent=True, **SUPPORTED)
+    est = _estimate(_filer("married_filing_separately", lee, spouse=_spouse()), 2025, **PAY)
+    assert (est.point, est.high) == (-75, 425)
+
+
+def test_a_foster_child_of_a_married_person_has_no_such_rule():
+    lee = _lee("foster child", can_be_claimed=True, **SUPPORTED)
+    est = _estimate(_filer("married_filing_separately", lee, spouse=_spouse()), 2025, **PAY)
+    assert (est.point, est.high) == (425, 425)
+
+
+@pytest.mark.parametrize("year, head", [(2025, 3_175), (2026, 3_249)])
+def test_head_of_household_after_six_months_apart_through_another_child(year, head):
+    # The own child at home: 36,375 at 4,025 less 2,200. 2026: 35,850 at 3,951 less 2,200. The spouse is still the stepchild's parent.
+    kid = _lee("child", year, lived_with_you=True, can_be_claimed=True)
+    lee = _lee("stepchild", year, can_be_claimed=True, **SUPPORTED)
+    est = _estimate(_filer("head_of_household", kid, lee, spouse=_spouse(), apart_last_six_months=True, paid_home_cost=True), year, **PAY)
+    assert (est.point, est.high) == (head, head + 500)
+
+
+@pytest.mark.parametrize("year, separate, joint", [(2025, -75, 4_254), (2026, -23, 4_357)])
+def test_a_couple_without_a_status_has_the_child_on_the_joint_return_alone(year, separate, joint):
+    est = _estimate(_filer(None, _lee("stepchild", year, can_be_claimed=True), spouse=_spouse()), year, **PAY)
+    assert _figures(est) == (separate, joint, joint)
+    assert {c.status: c.bottom_line for c in est.comparison.candidates} == {
+        "married_filing_jointly": joint, "married_filing_separately": separate}
+    assert _says(est, "Your stepchild counts here only on a joint return", "152(d)(5)(A)(ii)")
+
+
+def _separate(year, facts, **says):
+    return person(row("stepchild", f"{year - facts.get('age', 10)}-05-05"), year=year, wages=60_000, withheld=5_000, marital="married",
+                  spouse="citizen", status="married_filing_separately",
+                  says={f"dependent_1.{q}": v for q, v in (dict(lived_with_you=False, can_be_claimed=True) | SUPPORTED | says).items()})
+
+
+@YEARS
+@pytest.mark.parametrize("facts, says", [(AWAY, {}), (GROWN, dict(lived_with_you=True)), (dict(age=30), {})])
+def test_the_separate_return_has_no_credit_and_asks_nothing_more(tmp_path, year, nothing, credit, facts, says):
+    done, back, _ = worked(tmp_path / "told", _separate(year, facts, **says))
+    assert (done.filing_status, back) == ("married_filing_separately", nothing)
+    assert ("not_a_dependent", {"person": "dependent_1", "question": "relation"}) in [(n.code, n.params) for n in done.notes]
+    given = _separate(year, facts, **says)
+    for question in ("can_be_claimed", *SUPPORTED):
+        del given[1]["return_answers"][f"dependent_1.{question}"]
+    _, back, seen = worked(tmp_path / "asked", given)
+    assert back == nothing and not {f"dependent_1.{q}" for q in ("can_be_claimed", *SUPPORTED)} & set(seen)
+
+
 def test_the_intake_does_not_send_a_stepparent_to_form_8332():
     def words(what):
         place = "household.dependents[0].can_be_claimed"

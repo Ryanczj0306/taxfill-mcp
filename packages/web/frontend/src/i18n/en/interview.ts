@@ -399,6 +399,7 @@ export const interview = {
   "dependents.rule.lived_with_you": "Somebody who is not a close relative counts only after living in your home for all of the year.",
   "dependents.rule.income_under_limit": "Somebody who does not count as your child under the rules on age and home counts only with an income below the limit for the year. What a disabled person earns in a sheltered workshop is left out.",
   "dependents.rule.paid_most_support": "Somebody who does not count as your child under the rules on age and home counts only if you paid for more than half of their support, or if several of you did and the others agreed in writing.",
+  "dependents.rule.relation": "A stepchild who does not count as your child under the rules on age and home counts only if you paid for more than half of their support. On a return without your spouse, what you paid counts as paid by your spouse, the child’s parent. If your spouse is not the child’s parent, a credit of $500 may still be possible. TaxFill does not work that out.",
   "dependents.rule.can_be_claimed": "By your answer you are not the one who can list this person: somebody else comes first, or one of the conditions named with that question is not met.",
   "dependents.why.birth_date": "Some rules and credits depend on this person’s age.",
   "dependents.us_status.us": "US citizen, US national or US tax resident",

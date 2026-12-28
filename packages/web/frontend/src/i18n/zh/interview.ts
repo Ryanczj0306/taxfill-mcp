@@ -393,6 +393,7 @@ export const interview: Record<keyof typeof english, string> = {
   "dependents.rule.lived_with_you": "不是近亲的人，要全年都住在你家里才算。",
   "dependents.rule.income_under_limit": "按年龄和住处的规定不能算作你的孩子的人，本人收入要低于当年的上限才算。残疾人在庇护工场（sheltered workshop）挣的钱不计入。",
   "dependents.rule.paid_most_support": "按年龄和住处的规定不能算作你的孩子的人，要由你负担一半以上的生活费才算；或者由你们几个人一起负担，并且其他人书面同意。",
+  "dependents.rule.relation": "按年龄和住处的规定不能算作你的孩子的继子女，要由你负担一半以上的生活费才算。你不和配偶合报时，你出的钱算作配偶出的，因为配偶是孩子的亲生父母或养父母。如果你的配偶不是孩子的父母，仍有可能拿到 500 美元的抵免，这一项 TaxFill 不计算。",
   "dependents.rule.can_be_claimed": "按你的回答，不能由你来报这个人：要么别人优先，要么不符合那个问题里说明的条件。",
   "dependents.why.birth_date": "有些规则和抵免要看这个人的年龄。",
   "dependents.us_status.us": "美国公民、美国国民或美国税务居民",
