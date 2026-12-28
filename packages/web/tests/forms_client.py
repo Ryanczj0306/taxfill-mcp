@@ -4,6 +4,7 @@ from __future__ import annotations
 from pathlib import Path
 from typing import Any
 
+import pytest
 from checkup_client import ABROAD, FROM_OCTOBER, GATE, SENT, W2, Checkup, a_couple, answer_rest
 
 SSN, ACCOUNT, STREET, PHONE, EMAIL = "999-88-4586", "0099417722", "77 Quagmire Row", "555-0142", "quillon@example.com"
@@ -37,7 +38,12 @@ class Forms(Checkup):
         super().__init__(root, client, kind, year)
 
     def forms(self, goal: str | None = None) -> dict:
-        return self.get(f"forms{f'?goal={goal}' if goal else ''}")
+        """Skipped where the official blanks are not cached, as on a new clone."""
+        path = f"forms{f'?goal={goal}' if goal else ''}"
+        response = self.send("GET", path)
+        if response.status_code == 422 and response.json()["error"]["code"] == "blank_needed":
+            pytest.skip(f"not cached: {response.json()['error']['params']['forms']}")
+        return self.get(path)
 
     def picture(self, view: dict, sheet: str, page: int = 1, **query: Any):
         query = {"goal": view["goal"], "figures": view["figures"], **query}

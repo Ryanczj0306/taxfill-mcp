@@ -70,6 +70,7 @@ def steps_of(story: Forms, goal: str = "file") -> dict[str, dict]:
 def test_a_bank_abroad_on_the_forms_and_the_report_beside_them(tmp_path):
     """4,562.56 / 7.129 = 640.00. 276,000 / 6.998 = 39,439.8, rounded up. Form 8938 begins above 50,000."""
     story = banks_abroad(tmp_path)
+    story.forms()  # skipped without the blanks
     # The report waits for no page of the return: nothing is checked yet.
     before = story.steps("file").json()
     assert before["stamp"] and [step["code"] for step in before["beside"]] == ["fbar"]
