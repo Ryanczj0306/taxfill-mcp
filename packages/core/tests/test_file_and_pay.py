@@ -739,4 +739,4 @@ def test_marylands_voucher_goes_on_top_of_the_return_that_is_sent(form, year):
     paid = _only([FilingManifestItem(jurisdiction="states/md", form=form, tax_year=year, bottom_line=-250)])
     line, = [text for text in paid.payment if text.startswith("By check")]
     assert 'payable to "Comptroller of Maryland" (the resident booklet says for Form 502 ' in line
-    assert "on top of Form 502'; with any other Maryland return, such as Form 505 or Form 515, Form PV goes on top of that return" in line
+    assert "on top of Form 502'; with Form 505 or Form 515, Form PV goes on top of that return" in line

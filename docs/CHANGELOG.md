@@ -844,7 +844,7 @@ person checks, signs and files.
   nonresident returns of Idaho (2023), Indiana, Louisiana and Rhode Island (2023 and 2024), Maryland (2024) and Kentucky's 740-NP-R
   (2023) now have theirs, each from its own papers.
   Maryland's Form PV with the payment goes on top of the return: the text named Form 502 also for Forms 505 and 515 (2023 to 2025).
-  The line about the check (2024 and 2025) now says that its quotation is the resident booklet's, and that Form PV goes on top of any other return as well.
+  The line about the check (2024 and 2025) now says that its quotation is the resident booklet's, and that with Form 505 or 515 Form PV goes on top of that return.
 - **A rehearsal fill of a final 2026 form no longer calls the form a draft.** Its stamp reads "REHEARSAL — PLANNING ONLY —
   NOT FOR FILING", and the warning says that the form is final and the year is open for planning only.
 - **The return calculator in core works tax year 2026, as an estimate.** `compute_return` works a whole Form 1040 or 1040-NR
