@@ -1181,6 +1181,13 @@ person checks, signs and files.
     credit for child care stays with the parent (IRC 21(e)(5)), and the sentence of the estimate about Form 8332 says so. For a couple
     apart for six months the range also holds the separate return: $428 owed, and $2,165 if the spouse itemizes. For a grandchild, a brother or sister, a niece or nephew or a foster child
     with nothing but such a form recorded, the estimate gives no earned income credit any more: a parent claims the child.
+  - *A stepchild who did not live with the stepparent*, on the return of the stepparent alone, *and a foster child who did not live with
+    the filer*: the estimate gave the child tax credit where it was recorded that the filer can claim the child. Without a home in common
+    for more than half of the year that credit is only a parent's, with Form 8332 (IRC 152(c)(1)(B) and (e)). With $60,000 of wages and
+    $5,000 withheld in 2025 it said $2,125 back; it is $75 owed. The $500 credit for other dependents counts where the child is recorded as
+    nobody else's, with an income under the limit and mostly supported by the filer: $425 back. While one of these is not recorded, the
+    range holds that figure. The web app now works such a return out instead of refusing it, and intake no longer points a stepparent to
+    Form 8332. A grandchild, a brother or sister, a niece or a nephew who lived elsewhere already had the $500 at most.
   What to do: if this is you, ask for the estimate again.
 - **The checkup of a return that was sent gives the right reason for a deduction.** It said that itemized deductions "come to more"
   also where they are less, for example $6,000 against a standard deduction of $23,625 that is not open because the spouse itemizes

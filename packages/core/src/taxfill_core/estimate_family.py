@@ -131,7 +131,27 @@ class Member:
 
     @property
     def dependent(self) -> bool:
-        return bool(self.seen.dependent) and not self.unborn
+        return bool(self.seen.dependent) and not self.unborn and not self.relative_open
+
+    @property
+    def relative_at_most(self) -> bool:
+        """A stepchild, on the return of the stepparent alone, or a foster child, of the age of a child, who lived elsewhere: no
+        qualifying child without a home in common (IRC 152(c)(1)(B)), and no parent for whom Form 8332 counts (152(e))."""
+        return self.seen.with_others and self.row.dob is not None
+
+    @property
+    def relative_unsaid(self) -> tuple[str, ...]:
+        """The tests of a qualifying relative that nobody recorded for such a child (IRC 152(d)(1)(B) to (D))."""
+        d = self.row
+        return tuple(name for name, open_ in (
+            ("can_be_claimed", d.can_be_claimed is None), ("income_under_limit", d.income_under_limit is None),
+            ("paid_most_support", d.paid_most_support is None and not d.multiple_support)) if open_)
+
+    @property
+    def relative_open(self) -> bool:
+        """Such a child counts only with all of them recorded: a child of this age as a rule lives with somebody whose qualifying
+        child they are. Until then the child brings nothing, and the range holds the other case."""
+        return self.relative_at_most and bool(self.seen.dependent) and not self.unborn and bool(self.relative_unsaid)
 
     @property
     def released(self) -> bool:
@@ -174,8 +194,10 @@ class Member:
 
     @property
     def of_credit_age(self) -> bool:
-        """The child tax credit needs a qualifying child: a grandchild or a sister who lived elsewhere is none."""
-        return can_be_a_child(self.row) and (self.row.lived_with_you is not False or is_own_child(self.row))
+        """The child tax credit needs a qualifying child: a grandchild or a sister who lived elsewhere is none, nor is a stepchild
+        or a foster child without a parent on the return."""
+        return can_be_a_child(self.row) and (
+            self.row.lived_with_you is not False or is_own_child(self.row) and not self.relative_at_most)
 
     @property
     def income_open(self) -> bool:

@@ -67,7 +67,7 @@ from typing import Annotated, Any, Literal, NamedTuple
 
 from pydantic import BaseModel, BeforeValidator, ConfigDict, Field, PrivateAttr, model_validator
 
-from taxfill_core import dual_status, estimate_stepparent, past_years, residency, residency_profile
+from taxfill_core import dual_status, estimate_child_elsewhere, estimate_stepparent, past_years, residency, residency_profile
 from taxfill_core.benefit_status import BenefitStatus, benefit_answer, benefit_people, benefit_view, refunded_part
 from taxfill_core.calc import (
     FICA_STATUS_CHANGE,
@@ -7736,14 +7736,23 @@ def estimate_refund(
         low, high = min(low, ended.low), max(high, ended.high)
     # A stepchild released by Form 8332, and nobody recorded whether a parent comes first: the range holds both cases.
     nobody_first: RefundEstimate | None = None
+    away = estimate_child_elsewhere.open_children(profile, year)
     if stepchildren := estimate_stepparent.open_places(profile, year):
-        nobody_first = estimate_refund(estimate_stepparent.as_nobody_first(profile, stepchildren), year, entered,
+        alone = estimate_child_elsewhere.as_nobody(profile, away) if away else profile
+        nobody_first = estimate_refund(estimate_stepparent.as_nobody_first(alone, stepchildren), year, entered,
                                        knowledge_dir=knowledge_dir, today=today)
         separate = _married_for_year(profile, year) and opens_head(profile, year) is False
         for other in (nobody_first, *(estimate_refund(unsaid, year, entered, knowledge_dir=knowledge_dir, today=today)
-                                      for unsaid in estimate_stepparent.without_the_status(profile, separate=separate))):
+                                      for unsaid in estimate_stepparent.without_the_status(alone, separate=separate))):
             filer_open |= not low <= other.low <= other.high <= high
             low, high = min(low, other.low), max(high, other.high)
+    # A stepchild or a foster child who lived elsewhere, and not every test of a qualifying relative is recorded: the same.
+    as_relatives: RefundEstimate | None = None
+    if away:
+        as_relatives = estimate_refund(estimate_child_elsewhere.as_relatives(profile, away), year, entered,
+                                       knowledge_dir=knowledge_dir, today=today)
+        filer_open |= not low <= as_relatives.low <= as_relatives.high <= high
+        low, high = min(low, as_relatives.low), max(high, as_relatives.high)
     public_benefit_bracketed = any(r.public_benefit_open or r.public_benefit_possible for r in figures)
     # A fact that nobody recorded: of a nonresident's return (estimate_nra) or of any other (_OPEN_FACTS).
     facts_bracketed = filer_open or any(r.low < r.bottom - r.public_benefit_open or r.high > r.bottom + r.public_benefit_possible
@@ -7913,6 +7922,9 @@ def estimate_refund(
         first = nobody_first.point if nobody_first.point != point else nobody_first.high
         assumptions.append(estimate_stepparent.note(len(stepchildren), year, _phrase(first) + (
             f" as {nobody_first.filing_status_used.replace('_', ' ')}" if first == nobody_first.point else "")))
+        range_notes.append(assumptions[-1])
+    if as_relatives is not None and as_relatives.point != point:
+        assumptions.append(estimate_child_elsewhere.open_note(list(away.values()), year, _phrase(as_relatives.point)))
         range_notes.append(assumptions[-1])
     if salt_comparison is not None:
         assumptions.append(salt_comparison.message)   # JW2a: never a silent standard deduction beside known state tax

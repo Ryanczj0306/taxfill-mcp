@@ -30,6 +30,7 @@ from typing import Any, NamedTuple
 
 from taxfill_core.calc import standard_deduction, tax_from_taxable_income, tax_with_preferential_rates
 from taxfill_core.compute.household import considered_age
+from taxfill_core.estimate_child_elsewhere import settled_note
 from taxfill_core.estimate_family import (
     Member,
     apart_with_a_child,
@@ -637,6 +638,9 @@ class FilerView:
             notes.append(
                 "Somebody else counted your child, but nothing recorded gives them the right to (who_comes_first: neither). The child "
                 "lived with you, so this estimate counts the child for you (IRC 152(c)(4)). The IRS can write to both of you about it.")
+        if away := [m for m in self.members if m.dependent and m.relative_at_most and _age(m.row, self.year) < 17
+                    and not m.row.only_resident_of_canada_or_mexico]:
+            notes.append(settled_note(away, self.year))
         if any(m.dependent and m.seen.shared for m in self.members):
             notes.append(
                 "Support shared under Form 2120 brings you the $500 credit for other dependents, and never head of household "

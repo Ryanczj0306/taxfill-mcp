@@ -739,6 +739,10 @@ def _dependent_test_questions(
                           f"Can you be the one who lists {name} as a dependent for {tax_year}?",
                           "Only one return can list the same person, and rules decide which.", f"household.dependents[{i}].can_be_claimed",
                           disambiguation=(
+                              f"Answer no if {name} is the qualifying child of somebody who has to file a return: of a parent, a "
+                              "grandparent or another close relative with whom they lived. Form 8332 counts only for a parent, not for a "
+                              "stepparent or a foster parent."
+                              if member.relative_at_most else
                               f"Yes if the parent with whom {name} lived signed Form 8332 for you, otherwise usually no."
                               if dep.lived_with_you is False and is_own_child(dep) else
                               "Answer no if they are the qualifying child of another person who has to file a return, of a parent in "

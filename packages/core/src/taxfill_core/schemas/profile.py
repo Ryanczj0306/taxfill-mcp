@@ -450,7 +450,9 @@ class Dependent(BaseModel):
             "Whether you can be the one who lists this person. Rules decide it, not who lists the person first: a parent "
             "with whom the child lived more nights comes first, after the same number of nights the one with the higher AGI, "
             "and any other relative only when no parent claims the child and their own AGI is higher (IRC 152(c)(4)). For your "
-            "child who lived elsewhere: True with the other parent's signed Form 8332."
+            "child who lived elsewhere: True with the other parent's signed Form 8332. That form counts for a parent only: for a "
+            "foster child, or a stepchild on your return without the child's parent, who lived elsewhere, True means that the "
+            "child is nobody's qualifying child (IRC 152(d)(1)(D))."
         ),
     )
     released_to_other_parent: bool | None = Field(

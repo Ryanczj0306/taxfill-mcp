@@ -69,6 +69,7 @@ class Person:
     claim: str = ""  # which rule decides who can claim: CLAIMS. The words of "can_be_claimed" follow it
     why: str = ""  # the question whose answer keeps the person from being a dependent
     elsewhere: bool = False  # an own child of the age who lived with somebody else
+    with_others: bool = False  # the same of a child of whom nobody on the return is a parent: a qualifying relative at most
     unlisted: bool = False  # no dependent, and a child of the filer all the same: for the home, or for the credit looked at
     open: bool = False  # a question about them is still open
     last: str = ""  # the last question that was answered
@@ -163,12 +164,23 @@ def _look(p: Person, year: int, filers: Sequence[date], ask: Ask, unlisted: bool
                     p.qualifying = False
                     return no(question)
             p.qualifying = True
-        elif of_age and relation in OWN_CHILD:  # parents who live apart have rules of their own (p. 20)
+        elif of_age and (relation == "child" or joint and relation == "stepchild"):  # parents who live apart have own rules (p. 20)
             p.qualifying, p.elsewhere, p.claim = False, True, "elsewhere"
             if p.dependent is None and (said := ask("can_be_claimed", key)) is not None:
                 p.dependent, p.taken = bool(said), not said
                 p.why = "" if said else f"{key}.can_be_claimed"
             return p
+        elif of_age and relation in OWN_CHILD:
+            # Form 8332 makes a child who lived elsewhere "the qualifying child or qualifying relative of the noncustodial parent"
+            # alone (IRC 152(e)(1)), and a stepparent or a foster parent is no parent (p. 21). Without a home in common only Step 4
+            # is left. Its last test, "who wasn't a qualifying child of any taxpayer", comes first: with a parent at home it ends it.
+            p.with_others, p.claim = True, "relative"
+            said = ask("can_be_claimed", key)
+            if said is None:
+                return p
+            if not said:
+                p.qualifying, p.taken = False, True
+                return no("can_be_claimed")
     if not p.qualifying:
         p.qualifying = False
         if p.dependent is False:  # no citizen or resident: only a child helps the filing status

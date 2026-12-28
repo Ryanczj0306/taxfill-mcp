@@ -835,6 +835,9 @@ Rules
   the form of an own child, but the cost of care does not count (IRC 21(e)(5)). Any other answer: the child brings nothing, because every
   parent who claims the child comes first, and then a higher AGI (IRC 152(c)(4)). Of a grandchild, a brother or sister or a foster child
   the no to `can_be_claimed` already ends it, and that question asks for the parents.
+  A stepchild on the return of the stepparent alone, or a foster child, who lived elsewhere: a qualifying relative at most (IRC 152(c)(1)(B);
+  152(e) is for a parent). `can_be_claimed` comes first, with the variant `relative`, and only after a yes the income and the support. All
+  yes: the credit for other dependents. An own child elsewhere, and a stepchild on a joint return, stay `child_elsewhere_not_covered`.
   A no to `paid_most_support` brings `multiple_support` (Form 2120): a yes makes the person a dependent who never
   counts for Head of household, with the note `form_2120_needed {person}`. The status Head of household and Qualifying surviving
   spouse follow from the same people and `paid_home_cost`. The two old profile answers about a home count as the whole test only in a profile that the questionnaire

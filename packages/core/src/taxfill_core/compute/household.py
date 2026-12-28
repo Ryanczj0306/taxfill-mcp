@@ -259,7 +259,8 @@ def _member(w: Work, p: people.Person, row: int) -> Member:
             m.credit = "credit_for_other_dependents"
     if m.credit != "child_tax_credit":
         m.decided_by = f"{person}." + (
-            "us_status" if not related else "birth_date" if age >= 17 or p.relation in _CHILDREN and not m.qualifying else
+            "us_status" if not related else "lived_with_you" if p.with_others and age < 17 else
+            "birth_date" if age >= 17 or p.relation in _CHILDREN and not m.qualifying else
             "relation" if not m.qualifying else "ssn_valid_for_work" if d.has_ssn else "has_ssn")
     return m
 
