@@ -122,7 +122,7 @@ test("every question has its words", () => {
 
 test("each rule about who can list a person has its own help, and none lets the first return decide", () => {
   for (const catalog of [texts, chinese])
-    for (const rule of ["own_child", "other_child", "elsewhere", "relative"]) {
+    for (const rule of ["own_child", "other_child", "elsewhere", "no_parent_elsewhere", "relative"]) {
       const help = catalog[`q.can_be_claimed.help.${rule}`]!;
       expect(help, rule).toMatch(/\{name\}/);
       expect(help, rule).not.toMatch(/^Answer no if someone else lists|^如果别人把/);

@@ -133,7 +133,7 @@ def test_the_return_asks_first_whose_child_it_is_and_in_the_words_for_a_relative
     result, _, ws = answered(tmp_path, _given("stepchild", 2025), stop=("can_be_claimed",))
     assert [p.params["question"] for p in result.problems if p.code == "question_open"] == ["can_be_claimed"]
     asked, = [q for q in return_questions(ws).questions if q.key == "dependent_1.can_be_claimed"]
-    assert asked.variant == "relative"
+    assert asked.variant == "no_parent_elsewhere"
 
 
 def test_an_own_child_elsewhere_is_still_not_worked_out(tmp_path):

@@ -22,8 +22,8 @@ __all__ = ["CLAIMS", "FIRST", "OWN_CHILD", "UNLISTED", "Ask", "Person", "income_
 Ask = Callable[[str, str], Any]  # (question, person): the answer, or None while it is open
 
 # Whose dependent somebody is where more than one person could say so (pp. 19-21): an own child at home, another child at home,
-# an own child who lived elsewhere, a qualifying relative.
-CLAIMS = ("own_child", "other_child", "elsewhere", "relative")
+# an own child who lived elsewhere, a stepchild or a foster child who did, a qualifying relative.
+CLAIMS = ("own_child", "other_child", "elsewhere", "no_parent_elsewhere", "relative")
 # The first two of a child who is nobody's dependent and still counts for one person alone: IRC 152(c)(4).
 UNLISTED = {"own_child": "own_child_unlisted", "other_child": "other_child_unlisted"}
 # After a no about an own child at home: "Children of divorced or separated parents" and "Qualifying child of more than one
@@ -174,7 +174,7 @@ def _look(p: Person, year: int, filers: Sequence[date], ask: Ask, unlisted: bool
             # Form 8332 makes a child who lived elsewhere "the qualifying child or qualifying relative of the noncustodial parent"
             # alone (IRC 152(e)(1)), and a stepparent or a foster parent is no parent (p. 21). Without a home in common only Step 4
             # is left. Its last test, "who wasn't a qualifying child of any taxpayer", comes first: with a parent at home it ends it.
-            p.with_others, p.claim = True, "relative"
+            p.with_others, p.claim = True, "no_parent_elsewhere"
             said = ask("can_be_claimed", key)
             if said is None:
                 return p
@@ -203,7 +203,7 @@ def _look(p: Person, year: int, filers: Sequence[date], ask: Ask, unlisted: bool
             return no("lived_with_you")
     # "The term 'parent' means a biological or adoptive parent": a stepparent alone comes after the child's own (p. 21).
     own = p.of_a_parent = relation == "child" or joint and relation == "stepchild"
-    p.claim = "relative" if not p.qualifying else "own_child" if own else "other_child"
+    p.claim = p.claim if p.with_others else "relative" if not p.qualifying else "own_child" if own else "other_child"
     if p.dependent is False:  # nobody can list this child, so no Form 8332 matters. Who comes first does: IRC 152(c)(4)
         p.claim = UNLISTED[p.claim]
         said = ask("can_be_claimed", key)

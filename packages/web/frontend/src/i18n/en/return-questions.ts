@@ -202,6 +202,8 @@ export const returnQuestions = {
     "A parent comes first if {name} lived with that parent for more than half of {year} and the parent lists {name}. If no such parent lists {name}, you can, when your income (AGI) is higher than that parent’s. It also has to be higher than that of any other relative with whom {name} lived for so long. Answer no if one parent let the other parent list {name} with Form 8332. If there is nobody else like that, answer yes.",
   "q.can_be_claimed.help.elsewhere":
     "Answer yes if the parent with whom {name} lived signed Form 8332 for you. Also answer yes if {name} lived for most of the year with nobody who files a US return, and you paid for more than half of {name}’s support. Otherwise answer no.",
+  "q.can_be_claimed.help.no_parent_elsewhere":
+    "Usually no. Answer no if {name} lived for more than half of {year} with a parent, a grandparent, a brother or sister, or an aunt or uncle who files a return, and not only to get withheld tax back: {name} then counts as that person’s child. Form 8332 does not change this, because it counts only for a parent, not for a stepparent or a foster parent. Answer yes if there is no such person. It does not decide anything that someone else listed {name}.",
   "q.can_be_claimed.help.relative":
     "Usually yes. Answer no if {name} counts as the child of someone else who files a return, and not only to get withheld tax back. That is someone under 19, a full-time student under 24, or a disabled person, who lives with a parent, a grandparent, a brother or sister, or an aunt or uncle. Also answer no if {name} files a joint return with a spouse. It does not decide anything that someone else listed {name}.",
   "q.can_be_claimed.why": "Only one return can list the same person.",

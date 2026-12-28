@@ -102,10 +102,10 @@ class ReturnQuestion(_Model):
         default=None, description="The first two: what the couple's residency means for the options of the filing status. The "
                                   "third: it was the status, and the answers about the home no longer fit. used_on_return: the "
                                   "return that was sent uses this treaty claim. The last: only ``compare_choice`` needs it.")
-    variant: Literal["until_death", "joint", "joint_choice", "only_taxpayer", "only_spouse", "with_form_w7", "own_child", "other_child", "elsewhere", "relative", "own_child_unlisted",
+    variant: Literal["until_death", "joint", "joint_choice", "only_taxpayer", "only_spouse", "with_form_w7", "own_child", "other_child", "elsewhere", "no_parent_elsewhere", "relative", "own_child_unlisted",
                      "other_child_unlisted", "not_a_parent", "with_amount", "paystub", "paystub_with_amount", "deposit", "ended", "both"] | None = Field(
         default=None, description="Other words: the spouse died in the year, or a joint return counts what both spouses have. "
-                                  "The next four, of a dependent: which rule says who can list the person (people.CLAIMS); "
+                                  "The next five, of a dependent: which rule says who can list the person (people.CLAIMS); "
                                   "own_child also where the home of a child decides about a surviving spouse. "
                                   "The two unlisted: a child who is nobody's dependent and still counts for one person. "
                                   "not_a_parent: a stepchild, on the return of the stepparent alone. "
