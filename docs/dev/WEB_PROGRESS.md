@@ -141,3 +141,8 @@ is invented. A phase starts only after the gate of the phase before it has passe
   about the 64th page that was opened in it one after another (somewhere from the 82nd to the 189th with a new browser context each time),
   with a plain Node server just as with TaxFill; no request reached the server any more. One page that loaded more than 6,000 times did not stop, and neither did a new browser for each start (144 and 197
   starts). So repeat tests in parts or with more workers. The Mac app keeps one page. Safari and the WebKit of macOS were not tried.
+- **2026-12-27, a last round of small points passed.** A form named with another year than the tax year gets no address of either year; the missing
+  mailing addresses of nonresident state returns of 2023 and 2024 were added from the states' own papers (Massachusetts, Colorado and Delaware
+  still open: their sites refuse scripts); no joint return is offered once the time after a separate one is over; a stepparent without the child's
+  parent on the return gets the benefits of the child only as far as the law gives them (IRC 152(c)(4), (d)(5) and (e), 21(e)(5)). Each correction
+  was worked by hand by somebody who had not made it, or, for the last few, by the one who settled the check.
