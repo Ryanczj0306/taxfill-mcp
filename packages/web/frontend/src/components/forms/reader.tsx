@@ -75,6 +75,12 @@ export function Reader({ f, stops, target, busy, error, back, mark, match, onCor
   const [wrong, setWrong] = useState<string>();
   /** The words of Part II that are being typed. */
   const [draft, setDraft] = useState<string>();
+  // Another place ends it. Not in an effect: that also ran when the window became wider or narrower, and after a quick first click.
+  const [draftAt, setDraftAt] = useState(at);
+  if (draftAt !== at) {
+    setDraftAt(at);
+    setDraft(undefined);
+  }
   const typing = draft !== undefined;
   const shown = useRef(0);
   const body = useRef<HTMLDivElement>(null);
@@ -82,7 +88,6 @@ export function Reader({ f, stops, target, busy, error, back, mark, match, onCor
   // Another amount at the same place is as new to the person as another place.
   useEffect(() => void (shown.current = performance.now()), [at, view.figures]);
   useEffect(() => {
-    setDraft(undefined);
     const row = wide && one && !single ? [...(body.current?.querySelectorAll<HTMLElement>("[data-line]") ?? [])].find(({ dataset }) => dataset.line === one.line) : undefined;
     if (row) row.scrollIntoView?.({ block: "nearest" });
     else body.current?.scrollTo?.({ top: 0 });

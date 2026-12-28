@@ -505,6 +505,29 @@ test("words that are being typed are not confirmed, and are not lost without a q
   expect((screen.getByRole("textbox", { hidden: true }) as HTMLTextAreaElement).value).toMatch(/More\.$/);
 });
 
+test("words that are being typed stay when the window becomes narrower or wider, and are gone at another place", async () => {
+  let wide = true;
+  const heard = new Set<() => void>();
+  vi.stubGlobal("matchMedia", () => ({
+    get matches() { return wide; },
+    addEventListener: (_: string, tell: () => void) => heard.add(tell),
+    removeEventListener: (_: string, tell: () => void) => heard.delete(tell),
+  }));
+  await show("forms_amend", "f1040x.explanation");
+  fireEvent.click(button("forms.part2.edit"));
+  await userEvent.type(screen.getByRole("textbox"), " More.");
+  for (const now of [false, true]) {
+    act(() => {
+      wide = now;
+      heard.forEach((tell) => tell());
+    });
+    expect((screen.getByRole("textbox") as HTMLTextAreaElement).value).toMatch(/More\.$/);
+  }
+  go("f1040x");
+  go("f1040x.explanation");
+  expect(screen.queryByRole("textbox")).toBeNull();
+});
+
 const facts = (language: Language, now: FormsView) => makeFacts(makeWords(say(language), language === "zh" ? "zh-CN" : "en", { id: "r_1", year: now.year, documents: [] }), now, []);
 
 test.each(LANGUAGES)("the lower limit of a married head of household is explained at its line when the tax is the same (%s)", (language) => {
