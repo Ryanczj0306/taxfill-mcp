@@ -2376,7 +2376,7 @@ result:     form, questions [{id, control "yes_no"|"money"|"choice"|"items", opt
   `renter`; New York `city`, `yonkers_work`, `retirement_414h`, `college_savings`. Only those that change something are asked.
 - A line is named as on the pack: "31", and "2b_B" for column B of line 2b. A source names an answer as "ca.use_tax".
 - Problem codes, `missing`: `state_question_open {question}`, `state_federal_first`, `state_w2_without_state {document_id}`,
-  `state_wages_missing {document_id}`, `state_local_tax_unclear {document_id}`, `state_amount_too_high {question, most}`.
+  `state_wages_missing {document_id}`, `state_local_tax_unclear {document_id}`, `state_414h_on_w2 {document_id}`, `state_amount_too_high {question, most}`.
 - Problem codes, `out_of_scope`: `state_not_covered`, `state_year_not_covered {year}`, `state_part_of_year_not_covered {role}`,
   `state_two_states_not_covered {states}`, `state_spouse_elsewhere`, `state_federal_not_covered`, `state_needs_form_1040`,
   `state_filing_status_not_covered {filing_status}`, `state_claimed_not_covered`, `state_income_not_covered {lines}`, `state_treaty_not_covered`,
@@ -2384,7 +2384,7 @@ result:     form, questions [{id, control "yes_no"|"money"|"choice"|"items", opt
   `state_city_changed`, `state_yonkers_work_not_covered`, `state_w2_of_another_state {document_id, state}`, `state_wages_differ {document_id}`;
   and `internal_check_failed`.
 - Note codes: `state_credits_left_out {credits}`, `state_underpayment_possible`, `state_it2_needed`, `state_quarters_by_hand {items}`,
-  `state_w2_says_nothing {document_id}`.
+  `state_w2_says_nothing {document_id}`, `state_local_tax_elsewhere {document_id}`.
 - The page is `#/returns/<id>/state` (`pages/states.tsx`). A choice is saved at once, an amount and a list with their button. The texts are in
   `i18n/{en,zh}/states.ts`; `tests/states-routes.fixture.json` has the server's own answers (`test_web_states_fixtures.py --write`).
 

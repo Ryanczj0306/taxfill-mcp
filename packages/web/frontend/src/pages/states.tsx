@@ -114,7 +114,7 @@ export function StatesPage({ id }: { id: string }) {
 /** Where a problem can be looked at or put right. */
 const FEDERAL = ["state_federal_first", "state_federal_not_covered", "state_income_not_covered", "state_itemized_not_covered", "state_treaty_not_covered",
   "state_needs_form_1040", "state_filing_status_not_covered"];
-const PAPERS = ["state_w2_of_another_state", "state_w2_without_state", "state_wages_missing", "state_wages_differ", "state_local_tax_unclear", "state_paystub_not_covered"];
+const PAPERS = ["state_w2_of_another_state", "state_w2_without_state", "state_wages_missing", "state_wages_differ", "state_local_tax_unclear", "state_414h_on_w2", "state_paystub_not_covered"];
 const RESIDENCE = ["state_part_of_year_not_covered", "state_two_states_not_covered"];
 
 function OneState({ id, view, entry, say, onView, onReload }: {

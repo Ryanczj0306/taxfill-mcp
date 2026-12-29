@@ -330,6 +330,28 @@ def test_other_refusals():
     assert codes(new_york(given(w2("NY", "50000", _19="5", _20="Elsewhere")))) == {"state_local_tax_unclear"}
 
 
+def test_what_the_w2_shows_against_the_answers():
+    for label in ("414H 2400", "NY SDI 31.20; 414(h) 2400"):
+        facts = given(w2("NY", "60000", "3000", _14a=label))
+        assert codes(new_york(facts)) == {"state_414h_on_w2"}
+        assert amounts(new_york(facts, retirement_414h="2400"))["21"] == 2400
+    assert new_york(given(w2("NY", "60000", "3000", _14a="NY SDI 31.20"))).computed
+    # Tax of a city somebody neither lives nor works in is credited, and said.
+    for place in ("NYC", "Yonkers Nonres"):
+        done = new_york(given(w2("NY", "60000", "3000", _19="250", _20=place)))
+        assert amounts(done)["76"] == 3250 and "state_local_tax_elsewhere" in {n.code for n in done.computed.notes}
+    at_home = new_york(given(w2("NY", "60000", "3000", _19="250", _20="NYC")), city="nyc")
+    assert "state_local_tax_elsewhere" not in {n.code for n in at_home.computed.notes}
+
+
+def test_the_real_property_credit_is_not_for_somebody_who_can_be_claimed():
+    # 2025 Instructions for Form IT-214, p. 1: "You could not be claimed as a dependent on another taxpayer's federal ... return."
+    for claimed in (False, True):
+        done = new_york(given(w2("NY", "12000"), claimed_as_dependent=claimed))
+        said = [c for n in done.computed.notes if n.code == "state_credits_left_out" for c in n.params["credits"]]
+        assert ("real_property" in said) is not claimed
+
+
 def test_every_figure_says_where_it_comes_from():
     facts = given(w2("NY", "150000", "9000", _19="4000", _20="NYC"), ("1099-INT", {"3": "400"}))
     for result in (new_york(facts, {"_2b": 400}, city="nyc", college_savings="500"),

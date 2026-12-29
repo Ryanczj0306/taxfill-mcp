@@ -67,7 +67,7 @@ export const states: Record<keyof typeof en, string> = {
   "st.q.renter": "你能申请加州的租房抵免（Renter’s credit）吗？",
   "st.q.renter.help": "以下条件都符合才选“是”：2025 年至少有半年在加州租房，而且是你主要的家；这处房产没有免交房产税；你没有和能把你报为受抚养人的人同住超过半年；你和配偶都没有享受自住房的房产税减免。",
   "st.q.city": "你住在纽约州的哪里？",
-  "st.q.city.help": "纽约市包括布朗克斯、布鲁克林、曼哈顿、皇后区和史泰登岛。如果你的家在别处，但在纽约市另有住处，而且一年里有 184 天或更多在市内，纽约市也可能把你算作居民，这时请选最后一项。",
+  "st.q.city.help": "纽约市包括布朗克斯、布鲁克林、曼哈顿、皇后区和史泰登岛。如果你的家在别处，但在纽约市另有住处，而且一年里有 184 天或更多在市内，纽约市也可能把你算作居民。在 Yonkers 有住处也可能这样。这时请选最后一项。",
   "st.q.city.nyc": "全年住在纽约市",
   "st.q.city.yonkers": "全年住在 Yonkers（扬克斯）",
   "st.q.city.neither": "全年住在纽约州的其他地方",
@@ -81,7 +81,7 @@ export const states: Record<keyof typeof en, string> = {
   "st.q.state_items.help": "TaxFill 不计算这些情况。只要有一项，这个州就不会显示数字。",
 
   "st.item.registered_partner": "你有登记的同居伴侣（Registered domestic partner）",
-  "st.item.other_state_tax": "其中一部分收入，别的州或外国也收了税",
+  "st.item.other_state_tax": "其中一部分收入，别的州或外国也收了税（基金代付的外国税不算）",
   "st.item.excluded_pay": "有一部分工资这个州不收税，比如某些军人、部落或病假工资",
   "st.item.stock_options": "你行使过股票期权，或者按加州的计划拿过股票",
   "st.item.health_savings": "你有健康储蓄账户（HSA）",
@@ -89,6 +89,7 @@ export const states: Record<keyof typeof en, string> = {
   "st.item.withheld_on_1099": "某张 1099 表上预扣了州税",
   "st.item.irc125": "W-2 上有纽约市或其机构的“IRC 125”“IRC125”或“flexible benefits”",
   "st.item.college_withdrawal": "你从纽约州的 529 账户取过钱",
+  "st.item.moving_expenses": "雇主付过或报销过你的搬家费用",
   "st.item.other_differences": "你知道州收入和联邦收入还有别的差别",
 
   "st.p.state_question_open": "还有一个问题没有回答。",
@@ -114,14 +115,16 @@ export const states: Record<keyof typeof en, string> = {
   "st.p.state_w2_without_state": "{document} 上有州工资或州税，但第 15 格是空的。",
   "st.p.state_wages_missing": "{document} 的第 16 格是空的，请填上州工资。",
   "st.p.state_wages_differ": "{document} 第 16 格的州工资和第 1 格不一样。州里对哪些收税，要看差别的原因，TaxFill 判断不了。",
+  "st.p.state_414h_on_w2": "{document} 第 14 格有 414(h) 的金额，但那个问题你填的是 0。请填上 W-2 上的金额。",
   "st.p.state_local_tax_unclear": "{document} 第 19 格有地方税，但第 20 格没有写明是 NYC 还是 Yonkers。",
   "st.p.state_amount_too_high": "来自美国政府债券的部分，超过了你全部的股息 {most}。",
   "st.p.internal_check_failed": "TaxFill 自己核对时，数字对不上，所以不显示。",
 
-  "st.n.state_credits_left_out": "你可能还可以申请：{credits}。TaxFill 不计算这些。它们只会让税变少或退税变多，报税前请看一看。",
+  "st.n.state_credits_left_out": "你可能还可以申请：{credits}。TaxFill 不计算这些，也可能还有别的。它们只会让税变少或退税变多，报税前请看一看。",
   "st.n.state_underpayment_possible": "要补交的金额较大。如果一年里预先交的税太少，州里可能会加收罚款。这里的数字不包括罚款。",
   "st.n.state_it2_needed": "纽约州要求用 Form IT-2 填写每份 W-2 的数字，不收 W-2 原件。TaxFill 不制作这张表。",
   "st.n.state_quarters_by_hand": "第 1 页的 {items} 项请自己填，它问的是你在 Yonkers 或纽约市有没有另外的住处。所在的县和学区也要填。",
+  "st.n.state_local_tax_elsewhere": "{document} 上有纽约市或 Yonkers 的地方税，但按你的回答，那里不应该向你收税。这笔钱已经算作交过的税。请核对你的回答和 W-2。",
   "st.n.state_w2_says_nothing": "{document} 上关于州的几格都是空的。如果原件上有内容，请补上。",
   "st.n.itemizing": "这里用的是标准扣除。如果你的房贷利息、房产税或捐款很多，州税表用分项扣除可能更划算，即使联邦没有用。",
 

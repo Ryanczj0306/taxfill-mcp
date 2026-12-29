@@ -19,7 +19,7 @@ __all__ = ["QUESTIONS", "brackets", "return_of", "tax"]
 
 F, CA, FED = "form540", "sched_ca_540", "f1040"
 ITEMS = ("registered_partner", "other_state_tax", "excluded_pay", "stock_options", "health_savings", "other_state_bonds",
-         "withheld_on_1099", "other_differences")
+         "withheld_on_1099", "moving_expenses", "other_differences")
 QUESTIONS: tuple[Question, ...] = (
     *COMMON,
     Question("health_coverage", "yes_no"),

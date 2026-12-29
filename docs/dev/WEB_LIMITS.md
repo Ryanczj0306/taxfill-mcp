@@ -52,7 +52,10 @@ The app says so and gives the reason. Nothing of it is guessed.
   the real property credit and New York City's elimination credit. The figure is then too high or the refund too low, never the other way.
 - **The standard deduction is always taken.** The app does not work out whether itemizing for the state alone would be better, and says so.
 - **What the person has to know:** the part of a fund's dividends that comes from the United States, use tax, and a contribution to a
-  public retirement plan (414(h)) are asked, not found on the papers. An answer of 0 where there is an amount changes the tax.
+  public retirement plan (414(h)) are asked, not found on the papers. An answer of 0 where there is an amount changes the tax;
+  only a 414(h) label in box 14 is noticed.
+- **New York above an income of $107,650:** the tax can be $1 apart from one worked with another way of rounding. The worksheets do not say
+  where to round.
 - **A penalty for paying too little during the year** is named where the amount owed is large enough, not worked out.
 - **The draft is not a file to send.** New York also wants Form IT-2, which the app does not make, and the county, the school district and the
   items about a second home stay empty.

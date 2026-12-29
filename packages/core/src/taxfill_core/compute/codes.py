@@ -147,6 +147,7 @@ REFUSED_FOR = {
 
 # What a state's return says (compute/states/). ``internal_check_failed`` is said there too.
 STATE_PROBLEM_CODES = frozenset({
+    "state_414h_on_w2",
     "state_amount_too_high", "state_city_changed", "state_claimed_not_covered", "state_federal_first", "state_federal_not_covered",
     "state_filing_status_not_covered", "state_health_penalty_not_covered", "state_income_not_covered", "state_item_not_covered",
     "state_itemized_not_covered", "state_local_tax_unclear", "state_needs_form_1040", "state_not_covered",
@@ -155,5 +156,5 @@ STATE_PROBLEM_CODES = frozenset({
     "state_wages_differ", "state_wages_missing", "state_year_not_covered", "state_yonkers_work_not_covered",
 })
 STATE_NOTE_CODES = frozenset({
-    "state_credits_left_out", "state_it2_needed", "state_quarters_by_hand", "state_underpayment_possible", "state_w2_says_nothing",
+    "state_credits_left_out", "state_it2_needed", "state_local_tax_elsewhere", "state_quarters_by_hand", "state_underpayment_possible", "state_w2_says_nothing",
 })

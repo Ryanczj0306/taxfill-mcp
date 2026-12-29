@@ -922,6 +922,7 @@
       "health_savings",
       "other_state_bonds",
       "withheld_on_1099",
+      "moving_expenses",
       "other_differences"
      ]
     }
@@ -973,12 +974,14 @@
       "other_state_bonds",
       "excluded_pay",
       "withheld_on_1099",
+      "moving_expenses",
       "other_differences"
      ]
     }
    ]
   },
   "problems": [
+   "state_414h_on_w2",
    "state_amount_too_high",
    "state_city_changed",
    "state_claimed_not_covered",
@@ -1008,6 +1011,7 @@
   "notes": [
    "state_credits_left_out",
    "state_it2_needed",
+   "state_local_tax_elsewhere",
    "state_quarters_by_hand",
    "state_underpayment_possible",
    "state_w2_says_nothing"

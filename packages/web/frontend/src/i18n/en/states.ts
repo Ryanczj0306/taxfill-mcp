@@ -67,7 +67,7 @@ export const states = {
   "st.q.renter": "Can you claim the California renter’s credit?",
   "st.q.renter.help": "Yes, if you paid rent for your main home in California for at least half of 2025, the property was not exempt from property tax, you did not live for more than half of the year with someone who could claim you as a dependent, and neither you nor your spouse had the homeowner’s property tax exemption.",
   "st.q.city": "Where in New York did you live?",
-  "st.q.city.help": "New York City is the Bronx, Brooklyn, Manhattan, Queens and Staten Island. If your home was elsewhere, but you kept a place in the city and spent 184 days or more there, the city can count you as a resident too: then choose the last answer.",
+  "st.q.city.help": "New York City is the Bronx, Brooklyn, Manhattan, Queens and Staten Island. If your home was elsewhere, but you kept a place in the city and spent 184 days or more there, the city can count you as a resident too. The same can hold for a place in Yonkers. Then choose the last answer.",
   "st.q.city.nyc": "In New York City all year",
   "st.q.city.yonkers": "In Yonkers all year",
   "st.q.city.neither": "Elsewhere in New York State all year",
@@ -81,7 +81,7 @@ export const states = {
   "st.q.state_items.help": "TaxFill does not work these out. If one applies, it shows no figure for this state.",
 
   "st.item.registered_partner": "You are in a registered domestic partnership",
-  "st.item.other_state_tax": "Another state or a foreign country also taxed some of this income",
+  "st.item.other_state_tax": "Another state or a foreign country also taxed some of this income. Foreign tax that a fund paid does not count here",
   "st.item.excluded_pay": "Some of your pay is not taxed by this state, such as certain military, tribal or sick pay",
   "st.item.stock_options": "You used stock options, or got shares under a California plan",
   "st.item.health_savings": "You have a health savings account (HSA)",
@@ -89,6 +89,7 @@ export const states = {
   "st.item.withheld_on_1099": "State tax was withheld on a Form 1099",
   "st.item.irc125": "A W-2 has “IRC 125”, “IRC125” or “flexible benefits” of New York City or its agencies",
   "st.item.college_withdrawal": "You took money out of a New York 529 account",
+  "st.item.moving_expenses": "Your employer paid for or paid back the costs of a move",
   "st.item.other_differences": "Another difference between state and federal income that you know of",
 
   // problems
@@ -115,15 +116,17 @@ export const states = {
   "st.p.state_w2_without_state": "{document} has state wages or tax, but box 15 is empty.",
   "st.p.state_wages_missing": "Box 16 of {document} is empty. Enter the state wages.",
   "st.p.state_wages_differ": "On {document} the state wages in box 16 differ from box 1. The reason decides what the state taxes, and TaxFill cannot tell it.",
+  "st.p.state_414h_on_w2": "Box 14 of {document} shows a 414(h) amount, but your answer to that question is 0. Enter the amount from the W-2.",
   "st.p.state_local_tax_unclear": "{document} has local tax in box 19, but box 20 does not say NYC or Yonkers.",
   "st.p.state_amount_too_high": "The part from US government obligations is more than all your dividends, {most}.",
   "st.p.internal_check_failed": "The figures did not add up in TaxFill’s own check, so none is shown.",
 
   // notes
-  "st.n.state_credits_left_out": "You may also have a right to: {credits}. TaxFill does not work these out. Each can only lower the tax or raise the refund, so look at them before you file.",
+  "st.n.state_credits_left_out": "You may also have a right to: {credits}. TaxFill does not work these out, and there may be others. Each can only lower the tax or raise the refund, so look at them before you file.",
   "st.n.state_underpayment_possible": "The amount you owe is large enough that the state may add a penalty for paying too little during the year. It is not in the figure.",
   "st.n.state_it2_needed": "New York wants Form IT-2 with the figures of every W-2, in place of the W-2 itself. TaxFill does not make it.",
   "st.n.state_quarters_by_hand": "On page 1 answer item {items} yourself: it asks about a second home in Yonkers or New York City. Also fill in your county and school district.",
+  "st.n.state_local_tax_elsewhere": "{document} has city tax of New York City or Yonkers, though by your answers you neither lived nor worked there in a way that is taxed. It is counted as paid. Check your answers and the W-2.",
   "st.n.state_w2_says_nothing": "{document} has nothing in the state boxes. If the paper has something there, enter it.",
   "st.n.itemizing": "The standard deduction is used. If you have high mortgage interest, property tax or gifts, itemizing for the state can be better, even without it on the federal return.",
 

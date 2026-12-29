@@ -2,6 +2,7 @@
 City and Yonkers. The figures are those of the 2025 instructions: knowledge/state_returns/ny_2025.yaml."""
 from __future__ import annotations
 
+import re
 from collections.abc import Mapping
 from datetime import date
 from decimal import ROUND_HALF_UP, Decimal
@@ -30,7 +31,7 @@ __all__ = ["QUESTIONS", "city_tax", "return_of", "state_tax"]
 
 F, FED = "it201", "f1040"
 ITEMS = ("other_state_tax", "irc125", "college_withdrawal", "other_state_bonds", "excluded_pay", "withheld_on_1099",
-         "other_differences")
+         "moving_expenses", "other_differences")
 QUESTIONS: tuple[Question, ...] = (
     *COMMON,
     Question("city", "choice", (), ("nyc", "yonkers", "neither", "changed")),
@@ -44,6 +45,8 @@ _BOX = {"single": "single", "married_filing_jointly": "mfj", "head_of_household"
 _LOCALITIES = {"NYC": "nyc", "NY CITY": "nyc", "NEW YORK CITY": "nyc", "NEW YORK": "nyc", "NYC RESIDENT": "nyc", "NYCRES": "nyc", "CITY NYC": "nyc",
                "YONKERS": "yonkers", "YONKERS CITY": "yonkers", "CITY OF YONKERS": "yonkers", "YON": "yonkers", "YONKERS RES": "yonkers",
                "YONKERS NONRES": "yonkers"}
+
+_PUBLIC = re.compile(r"414 ?\(?H", re.IGNORECASE)  # box 14: a contribution to a public retirement plan, line 21
 
 
 def _rows(rows: list, exceptions: Mapping[int, str] | None = None) -> tuple[Row, ...]:
@@ -132,6 +135,10 @@ def return_of(facts: ReturnFacts, federal: ComputedReturn, said: Mapping[str, An
         w.refuse("state_yonkers_work_not_covered")  # Form Y-203
     fund = w.fund_interest() or Decimal(0)
     public = (w.ask("retirement_414h") if w.w2s else None) or Decimal(0)
+    if w.said.get("retirement_414h") is not None and not public:
+        for d in w.w2s:
+            if any(_PUBLIC.search(str(v)) for k, v in d.boxes.items() if k.startswith("14")):
+                w.refuse("state_414h_on_w2", "missing", document_id=d.id)
     saved = w.ask("college_savings")
     use_tax, paid = w.ask("use_tax"), w.ask("paid_ahead")
     w.checklist()
@@ -249,6 +256,8 @@ def return_of(facts: ReturnFacts, federal: ComputedReturn, said: Mapping[str, An
     except OutOfScope as exc:
         return out.model_copy(update={"problems": exc.problems})
 
+    for document in dict.fromkeys(d for name, taxes in local.items() if name != city for d, _ in taxes):
+        w.notes.append(Note(code="state_local_tax_elsewhere", params={"document_id": document}))
     if credits := _left_out(w, city):
         w.notes.append(Note(code="state_credits_left_out", params={"credits": credits}))
     w.notes.append(Note(code="state_it2_needed"))
@@ -271,7 +280,7 @@ def _left_out(w: Work, city: str) -> list[str]:
         out += ["child", "child_care"]
     if any(d.kind == "1098-T" for d in w.facts.documents):
         out.append("tuition")
-    if income <= law["real_property_credit_income"]:
+    if income <= law["real_property_credit_income"] and not w.claimed:
         out.append("real_property")
     if city == "nyc" and w.dependents:
         limits = law["elimination_credit"]["joint" if w.status in ("married_filing_jointly", "qualifying_surviving_spouse") else "other"]

@@ -114,7 +114,7 @@ school_rate:                   # 0.171% up to a taxable income, then the printed
   head_of_household: [14400, 25]
   qualifying_surviving_spouse: [21600, 37]
 # Credits that need a form of their own and are only named. IT-270: thresholds by the number of dependents, and 5,000 above
-# them (Instructions for Form IT-270). IT-214: household gross income of 18,000 or less.
+# them (Instructions for Form IT-270). IT-214: federal adjusted gross income of 18,000 or less, and nobody can claim the person.
 elimination_credit:
   above: 5000
   joint: [36789, 46350, 54545, 61071, 68403, 75204, 91902]
