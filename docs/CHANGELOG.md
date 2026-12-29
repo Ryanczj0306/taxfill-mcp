@@ -776,6 +776,11 @@ person checks, signs and files.
   - A separate return that was sent with half of the interest of a joint account abroad is told that half can be right.
   - Where a sent return was on the wrong form, 1040-NR or 1040, Part II also names the cost of the shares and wash sales.
   - A sale in a year of two residencies still gets no figure, and the app now names that as the reason.
+- **The web app works out state tax for California and New York, 2025.** For people who lived there all year with only wages, interest and
+  dividends: Form 540 with Schedule CA, and Form IT-201 with the taxes of New York City and Yonkers. The page asks the few questions the state
+  has, names the source of every line, and makes a draft of the official forms to copy from, stamped on every page and without personal details.
+  Credits with a form of their own are named and not worked out. In every other case it gives the reason and no figure. The tax was
+  compared with every row of the official tables of California, New York State and New York City. The MCP tools do not change.
 - **The web app as a Mac app.** `desktop/build.py` puts `taxfill web`, a Python of its own and a small window into `TaxFill.app` and
   a disk image, for Apple silicon and macOS 13.3 or later. The app is signed ad hoc and not notarized, and no built copy is part of
   a release. The build flow for Windows is not verified: nobody has run it. A one-page guide in Chinese and English says how to
@@ -893,6 +898,8 @@ person checks, signs and files.
   asked for now (Schedule D lines 6 and 14).
 - **Form 8863 line 23 is printed only with an answer.** For a student below half-time the web app put "No" at "claimed for any 4
   prior tax years" without having asked. No figure changes.
+- **An amount with a comma in the wrong place is refused everywhere.** Schedule A, Form 8959, Form 8995 and the general reader of `calc` dropped
+  every comma, so "1.234,56" was read as 1.23456. They now refuse it, as the other operations did. One module reads amounts for all of them.
 - **Only income taxes and state funds are deducted as state income tax.** Until 2026-12-24 the web app's check of a filed 2025
   return deducted every label it knew in box 14 of a Form W-2, whatever the state, and all of box 19. It now goes by
   Publication 17, the Instructions for Schedule A, Rev. Rul. 2025-4 and what each state says. What was wrong, and for whom,
@@ -1224,8 +1231,8 @@ person checks, signs and files.
 ### Not in this release
 
 - **The web app covers federal returns for 2025, and for 2026 as an estimate, as far as its calculator does.** For another
-  situation it says why and gives no figure. Every page of a 2026 return is stamped as not for filing. No state return, no
-  e-file.
+  situation it says why and gives no figure. Every page of a 2026 return is stamped as not for filing. State tax only
+  for California and New York, 2025, as a draft to copy from. No e-file.
 - **No company returns.** Forms 1065, 1120, 1120-S and 5472 are not supported.
 - **No dual-status return beyond the TY2025 wage-only case.** `calc` `dual_status_return` prepares one kind: TY2025,
   U.S.-source W-2 wages only, single or married filing separately, itemized deductions, no credits or dependents. Any

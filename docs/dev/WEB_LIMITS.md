@@ -16,6 +16,9 @@ the end has the places where that does not work yet.
 - **Income:** pay on Forms W-2, interest and dividends, sales on Form 1099-B, shares from an employer, and interest from bank deposits abroad.
 - **Deductions and credits:** the standard deduction and the usual itemized ones, tips, overtime, car loan interest and the deduction for
   seniors, student loan interest, the credits for children, care, education and low pay, and the foreign tax credit without Form 1116.
+- **State tax, 2025:** California (Form 540 with Schedule CA) and New York (Form IT-201, with the taxes of New York City and Yonkers), for a
+  whole year of living there with nothing but wages, interest and dividends on Form 1040. The app gives the figure of every line and a draft
+  without personal details to copy from.
 - **Treaties:** the parts for students from China, Korea and India, Canada's $10,000, and lower rates on dividends and the like.
 
 ## What gets no figure
@@ -25,7 +28,9 @@ The app says so and gives the reason. Nothing of it is guessed.
 - Freelance or business income, rent, retirement and Social Security money, unemployment benefits, crypto, the sale of a home or land,
   partnerships and trusts, money put into a traditional IRA or an HSA, and insurance from the Marketplace.
 - Alternative minimum tax, a child's investment income (Form 8615), community property, and Forms 1116 and 2555.
-- State returns.
+- State returns of other states and years, and in California and New York: a part of the year, two states, a married person who files
+  separately, itemized deductions, income exempt by a treaty, state wages that differ from box 1, local tax without the name of the town,
+  work in Yonkers by somebody who lives elsewhere, months without health coverage in California, and the items the page lists.
 - **A sale of shares in a split year.** Forms such as 1099-B, 1099-G, 1098-E and 1042-S are worked out only in a year with one residency.
 - **Accounts abroad:** funds, wealth management products, shares and insurance. A deposit with a payment every month for more than a year, a long
   deposit that ended early, and one that began before the person was a tax resident.
@@ -40,6 +45,18 @@ The app says so and gives the reason. Nothing of it is guessed.
 - Add the broker's list of every sale where one Form 1099-B stands for many lots. The app knows only the totals.
 - Read Part II of Form 1040-X. Where only shares or interest from abroad was wrong, its text is ready. In any other case the app asks for words
   of one's own.
+
+## Known limits: state tax
+
+- **Credits with a form of their own are named, not worked out:** the earned income credits, the credits for children and child care, tuition,
+  the real property credit and New York City's elimination credit. The figure is then too high or the refund too low, never the other way.
+- **The standard deduction is always taken.** The app does not work out whether itemizing for the state alone would be better, and says so.
+- **What the person has to know:** the part of a fund's dividends that comes from the United States, use tax, and a contribution to a
+  public retirement plan (414(h)) are asked, not found on the papers. An answer of 0 where there is an amount changes the tax.
+- **A penalty for paying too little during the year** is named where the amount owed is large enough, not worked out.
+- **The draft is not a file to send.** New York also wants Form IT-2, which the app does not make, and the county, the school district and the
+  items about a second home stay empty.
+- The rules were tested against the whole official tax tables and with cases worked by hand. No real state return was used.
 
 ## Known limits: shares from an employer
 

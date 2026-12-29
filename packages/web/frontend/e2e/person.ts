@@ -34,10 +34,10 @@ export function person(page: Page, words: (typeof LANGUAGES)[number][1]) {
     nextStep: (key: MessageKey) => expect(page.getByRole("heading", { level: 2, name: t(key), exact: true })).toBeVisible(),
 
     /** Who the person is. */
-    async single(accountsAbroad = false) {
+    async single(accountsAbroad = false, state = "TX") {
       await go.pick("us_status", t("q.us_status.option.citizen"));
       await go.next("household");
-      await this.rest("Quillon Zyzzyva", "1995-03-01", "TX", "1040", accountsAbroad);
+      await this.rest("Quillon Zyzzyva", "1995-03-01", state, "1040", accountsAbroad);
     },
     async student() {
       await go.pick("us_status", t("q.us_status.option.neither"));

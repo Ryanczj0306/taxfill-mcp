@@ -8,6 +8,7 @@ import { interview } from "./zh/interview";
 import { jointChoice } from "./zh/joint-choice";
 import { lines } from "./zh/lines";
 import { overview } from "./zh/overview";
+import { states } from "./zh/states";
 import { places } from "./zh/places";
 import { reading } from "./zh/reading";
 import { results } from "./zh/results";
@@ -30,6 +31,7 @@ export const zh: Messages = {
   ...jointChoice,
   ...lines,
   ...overview,
+  ...states,
   ...places,
   ...returnCheck,
   ...results,

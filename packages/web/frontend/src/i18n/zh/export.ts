@@ -386,7 +386,7 @@ export const exporting: Record<keyof typeof english, string> = {
   "paper_step.envelope": "贴足邮票，并在信封角上写好你自己的地址。",
   "paper_step.proof_of_mailing": "请保留寄出日期的证明，比如挂号信（Registered Mail）或认证邮件（Certified Mail）的回执。以邮戳日期为准。",
   "paper_step.private_delivery": "如果用快递：只有 DHL、FedEx 和 UPS 的某些服务才算数，而且要用 {center} 国税局中心的街道地址。",
-  "paper_step.state_return": "州税报税表是另外一份，寄给州里，不要放进这个信封。TaxFill 不制作州税报税表。",
+  "paper_step.state_return": "州税报税表是另外一份，寄给州里，不要放进这个信封。加州和纽约州的草稿在“州税”页面，其他州 TaxFill 不制作。",
   "paper_step.efile_possible": "{form} 也能用其他软件在网上提交。TaxFill 不提交报税表。",
   "paper_step.efile_lots": "如果在网上提交，而带代码 M 的那几行只填了合计，就要把每一笔卖出的明细和 Form 8453 一起寄给国税局。",
   "paper_step.efile_not_settled": "请邮寄纸质的 {form}。附有两个人签名的声明时能不能在网上提交，TaxFill 查过的官方文件都没有写明。",

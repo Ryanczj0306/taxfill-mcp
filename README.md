@@ -6,7 +6,7 @@ English · [简体中文](README.zh-CN.md)
 
 ![Status: pre-release](https://img.shields.io/badge/status-pre--release-orange)
 ![CI](https://github.com/Ryanczj0306/taxfill-mcp/actions/workflows/ci.yml/badge.svg)
-![Tests: 27,222 passing](https://img.shields.io/badge/tests-27%2C222%20passing-brightgreen)
+![Tests: 27,339 passing](https://img.shields.io/badge/tests-27%2C339%20passing-brightgreen)
 ![License: MIT](https://img.shields.io/badge/license-MIT-green)
 
 > [!WARNING]
@@ -122,7 +122,8 @@ you to check. For a couple of whom at least one was not a tax resident all year,
 (section 6013) beside the returns without it, and leaves the choice to the two of them. It works out the cost of sold shares that
 came from an employer (RSUs, ESPP, options), and the interest from bank deposits abroad in dollars; what it refuses, and where its
 figures can still be wrong, is in [its limits](docs/dev/WEB_LIMITS.md). There is also a practice run on a
-made-up person. It leaves out state tax and sends nothing. It answers only on your own computer (127.0.0.1). The one-page
+made-up person. For 2025 it also works out the state tax of California and New York, for people who lived there all
+year with only wages, interest and dividends, and makes a draft to copy from. It leaves out all other state tax and sends nothing. It answers only on your own computer (127.0.0.1). The one-page
 [guide](docs/web-app/GUIDE.md) says how to use and remove it;
 how to build it: [browser](docs/USER_GUIDE.md#the-web-app-taxfill-web), [Mac app](desktop/README.md).
 

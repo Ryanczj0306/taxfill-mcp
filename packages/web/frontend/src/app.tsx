@@ -25,6 +25,7 @@ import { ReportPage } from "@/pages/report";
 import { ReturnPage, ReturnsPage } from "@/pages/returns";
 import { SettingsPage } from "@/pages/settings";
 import { MissingPage } from "@/pages/simple";
+import { StatesPage } from "@/pages/states";
 import { LostScreen, StartingScreen } from "@/pages/start";
 
 /** `opening` starts before React does, because a token works only once. */
@@ -141,6 +142,12 @@ function Page({ route }: { route: Route }) {
       return (
         <OnlyCheckup id={route.id} title={t("nav.calculation")} of="new">
           <CalculationPage key={route.id} id={route.id} />
+        </OnlyCheckup>
+      );
+    case "states":
+      return (
+        <OnlyCheckup id={route.id} title={t("nav.states")} of="new">
+          <StatesPage key={route.id} id={route.id} />
         </OnlyCheckup>
       );
     // A page of another goal is another one: its forms are others.

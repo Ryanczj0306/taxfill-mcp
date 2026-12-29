@@ -171,7 +171,7 @@ test("the overview of a new return leads from the figures to the forms to the pa
     const page = render(<App opening={openSession()} />);
     expect(await screen.findByRole("heading", { level: 2, name: say(key) })).toBeVisible();
     expect(screen.getAllByRole("heading", { level: 3 }).map((h) => h.textContent)).toEqual(
-      (["nav.identity", "nav.documents", "checkup.part.questions", "nav.calculation", "nav.forms", "nav.export"] as const).map((name) => say(name)),
+      (["nav.identity", "nav.documents", "checkup.part.questions", "nav.calculation", "nav.forms", "nav.export", "nav.states"] as const).map((name) => say(name)),
     );
     if (old) {
       expect(screen.getByText(say("return.next.again.body", { date: "Apr 1, 2026" }))).toBeVisible();

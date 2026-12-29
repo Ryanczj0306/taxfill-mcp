@@ -143,7 +143,7 @@ class Sheet:
     def face(self, form: str, name: str) -> Citation:
         """The line as the form itself prints it."""
         pack = self.pack(form)
-        title = pack.form if pack.form.startswith("Schedule") else f"Form {pack.form}"
+        title = pack.form if pack.form.startswith(("Schedule", "Form ")) else f"Form {pack.form}"
         return Citation(source=f"{title} {self.year}, line {self.number(form, name)}", url=pack.source_url)
 
     def _refs(self, inputs: Iterable[Ref]) -> list[Ref]:

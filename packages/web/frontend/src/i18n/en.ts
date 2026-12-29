@@ -7,6 +7,7 @@ import { interview } from "./en/interview";
 import { jointChoice } from "./en/joint-choice";
 import { lines } from "./en/lines";
 import { overview } from "./en/overview";
+import { states } from "./en/states";
 import { places } from "./en/places";
 import { reading } from "./en/reading";
 import { results } from "./en/results";
@@ -30,6 +31,7 @@ export const en = {
   ...jointChoice,
   ...lines,
   ...overview,
+  ...states,
   ...places,
   ...returnCheck,
   ...results,

@@ -5,6 +5,7 @@ import {
   Files,
   FileStack,
   History,
+  Landmark,
   ListChecks,
   House,
   Lock,
@@ -26,7 +27,7 @@ import { Dialog } from "@/components/ui/dialog";
 import { useI18n, type MessageKey } from "@/i18n";
 import type { Language } from "@/lib/api";
 import {
-  checkupPath, documentsPath, exportPath, figuresPath, filedPath, formsPath, identityPath, Link, questionsPath, type Route,
+  checkupPath, documentsPath, exportPath, figuresPath, filedPath, formsPath, identityPath, Link, questionsPath, statesPath, type Route,
 } from "@/lib/router";
 import { cn } from "@/lib/utils";
 
@@ -58,6 +59,7 @@ const checkupItems = (id: string): Item[] => [
 const newItems = (id: string, estimate: boolean): Item[] => [
   { to: questionsPath(id), page: "questions", text: "checkup.part.questions", icon: MessageCircleQuestion },
   { to: figuresPath(id), page: "figures", text: "nav.calculation", icon: Calculator },
+  { to: statesPath(id), page: "states", text: "nav.states", icon: Landmark },
   ...paperItems(id, estimate),
 ];
 

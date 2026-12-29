@@ -1,0 +1,27 @@
+# What only the calculator of a whole Form 540 reads (taxfill_core.compute.states.ca). No other tool shows this file, so it stays
+# outside knowledge/states/ while the output of the MCP tools is frozen (KG8). The rate brackets, the standard deduction and the
+# exemption credits are in knowledge/states/ca/2025.yaml and are read from there. Read 2026-12-28.
+state: CA
+tax_year: 2025
+form: form540
+sources:
+  booklet: {source: "2025 Personal Income Tax Booklet (Form 540 instructions)", url: "https://www.ftb.ca.gov/forms/2025/2025-540-booklet.html"}
+  deduction: {source: "2025 Personal Income Tax Booklet, line 18, p. 13", url: "https://www.ftb.ca.gov/forms/2025/2025-540-booklet.html"}
+  tax_table: {source: "2025 California Tax Table, pp. 69-74", url: "https://www.ftb.ca.gov/forms/2025/2025-540-taxtable.pdf"}
+  tax_schedule: {source: "2025 California Tax Rate Schedules, p. 75", url: "https://www.ftb.ca.gov/forms/2025/2025-540-booklet.html"}
+  exemptions: {source: "2025 Personal Income Tax Booklet, lines 7 to 11 and 32, pp. 12-14", url: "https://www.ftb.ca.gov/forms/2025/2025-540-booklet.html"}
+  renters: {source: "2025 Nonrefundable Renter's Credit Qualification Record, pp. 25-26", url: "https://www.ftb.ca.gov/forms/2025/2025-540-booklet.html"}
+  surtax: {source: "2025 Personal Income Tax Booklet, line 62, p. 16", url: "https://www.ftb.ca.gov/forms/2025/2025-540-booklet.html"}
+  withheld: {source: "2025 Personal Income Tax Booklet, lines 71 and 72, p. 16", url: "https://www.ftb.ca.gov/forms/2025/2025-540-booklet.html"}
+  use_tax: {source: "2025 Personal Income Tax Booklet, line 91, p. 17", url: "https://www.ftb.ca.gov/forms/2025/2025-540-booklet.html"}
+  us_interest: {source: "FTB Publication 1001 (2025) and Instructions for Schedule CA (540), Part I, line 2", url: "https://www.ftb.ca.gov/forms/2025/2025-1001-publication.pdf"}
+table_up_to: 100000            # "If your taxable income on line 19 is $100,000 or less, use the tax table"
+claimed_deduction: {earned_more: 450, least: 1350}   # the worksheet for dependents, p. 13, from line 2 of the federal one
+renters_credit:                # line 46; the income on line 17 may be exactly the limit
+  single: {limit: 53994, credit: 60}
+  married_filing_jointly: {limit: 107988, credit: 120}
+  head_of_household: {limit: 107988, credit: 120}
+  qualifying_surviving_spouse: {limit: 107988, credit: 120}
+surtax: {over: 1000000, rate: "0.01"}
+earned_income_credit_below: 32901   # "wage income earned in California ... of less than $32,901"
+penalty_from: 500                   # p. 2: "keep the amount you owe with your tax return under $500"

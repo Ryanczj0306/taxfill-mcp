@@ -26,6 +26,8 @@ export type Route =
   | { page: "amend"; id: string }
   /** The figures of a new return. */
   | { page: "figures"; id: string }
+  /** State tax of a new return. */
+  | { page: "states"; id: string }
   /** The filled forms; `cell` is "f1040.25a", one cell opened. Without a goal, that of the kind of return. */
   | { page: "forms"; id: string; cell?: string; goal?: Goal }
   /** The paper's own questions; `question` is "taxpayer.digital_assets": the question to go to. */
@@ -57,7 +59,7 @@ export function parseRoute(hash: string): Route {
 
 /** returns/<id>, returns/<id>/identity/<step>/<question>, returns/<id>/documents/<doc>, …/documents/new/<kind>,
  *  …/filed, …/filed/lines, …/filed/lines?lines=<form>.<line>,<schedule>,…, …/filed/history, …/questions/<question>, …/checkup,
- *  …/checkup/<form>.<line>, …/checkup/amend, …/calculation, …/forms/<sheet>.<line>, …/paper/<question>, …/export, …/export/steps,
+ *  …/checkup/<form>.<line>, …/checkup/amend, …/calculation, …/state, …/forms/<sheet>.<line>, …/paper/<question>, …/export, …/export/steps,
  *  …/report. Identity, Documents, the filed return, the questions and those of the paper take ?back=<page>, the pages of the
  *  forms ?goal=<goal>. */
 function returnRoute(parts: string[], asked: URLSearchParams): Route | undefined {
@@ -80,6 +82,7 @@ function returnRoute(parts: string[], asked: URLSearchParams): Route | undefined
   if (area === "checkup" && first === "amend" && names.length === 3) return { page: "amend", id };
   if (area === "checkup" && names.length <= 3) return { page: "checkup", id, line: first };
   if (area === "calculation" && names.length === 2) return { page: "figures", id };
+  if (area === "state" && names.length === 2) return { page: "states", id };
   if (area === "forms" && names.length <= 3) return { page: "forms", id, cell: first, goal };
   if (area === "paper" && names.length <= 3) return { page: "paper", id, question: first, goal, back };
   if (area === "export" && names.length === 2) return { page: "export", id, goal };
@@ -113,6 +116,7 @@ export const checkupPath = (id: string, line?: string) => path("returns", id, "c
 export const amendPath = (id: string) => path("returns", id, "checkup", "amend");
 const forGoal = (to: string, goal: Goal | undefined) => (goal ? `${to}?goal=${goal}` : to);
 export const figuresPath = (id: string) => path("returns", id, "calculation");
+export const statesPath = (id: string) => path("returns", id, "state");
 /** `cell` is "f1040.25a", or "treaty_wages.text" for a page of our own. */
 export const formsPath = (id: string, cell?: string, goal?: Goal) => forGoal(path("returns", id, "forms", cell), goal);
 export const paperPath = (id: string, question?: string, goal?: Goal) => forGoal(path("returns", id, "paper", question), goal);

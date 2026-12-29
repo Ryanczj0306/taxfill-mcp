@@ -9,6 +9,7 @@ import { ERROR_CODES } from "../src/lib/text";
 import { ACTIVITIES } from "../src/lib/visas";
 import type { DocumentKind } from "../src/lib/api";
 import backend from "./backend.fixture.json";
+import states from "./states-routes.fixture.json";
 
 // backend.fixture.json is every code the server can send; packages/web/tests/test_web_text_codes.py keeps it so. A
 // code without words here would reach a person as a general sentence.
@@ -220,4 +221,24 @@ test("the W-2 has the boxes of its year's paper", () => {
   expect(places(2025)).toEqual(["Box 14"]);
   expect(places(2026)).toEqual(["Box 14a", "Box 14b"]);
   expect(places(2025, ["14b"])).toEqual(["Box 14", "Box 14b"]); // typed before: shown, so that saving keeps it
+});
+
+test("everything a state's return can say has words", () => {
+  const { states } = backend;
+  expect(without([...states.problems, "internal_check_failed"].map((code) => `st.p.${code}`))).toEqual([]);
+  expect(without(states.notes.map((code) => `st.n.${code}`))).toEqual([]);
+  expect(without(states.ops.filter((op) => op !== "count").map((op) => `st.op.${op}`))).toEqual([]);
+  for (const [state, questions] of Object.entries(states.questions)) {
+    expect(without([`st.name.${state}`, ...questions.map((q) => `st.q.${q.id}`)])).toEqual([]);
+    expect(without(questions.flatMap((q) => q.options.map((name) => (q.id === "state_items" ? `st.item.${name}` : `st.q.${q.id}.${name}`))))).toEqual([]);
+  }
+  for (const [state, credits] of Object.entries(states.credits))
+    expect(without(credits.map((name) => `st.credit.${state.toLowerCase()}.${name}`))).toEqual([]);
+});
+
+test("every line of a state's form that is worked out has a name", () => {
+  const lines = Object.values(states).flatMap((view) =>
+    view.states.flatMap((s) => Object.entries(s.result?.computed?.forms ?? {}).flatMap(([form, all]) => all.map(({ line }) => `st.l.${form}.${line}`))));
+  expect(new Set(lines).size).toBeGreaterThan(60);
+  expect(without(lines)).toEqual([]);
 });

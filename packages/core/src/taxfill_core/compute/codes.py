@@ -1,7 +1,7 @@
 """Every code the calculator can say. Each needs a text; docs/dev/WEB_CONTRACT.md gives their params.
 
 A code that is not in these lists fails test_compute_codes.py, and so does a listed code nothing says."""
-__all__ = ["NOTE_CODES", "PROBLEM_CODES", "REFUSED_FOR"]
+__all__ = ["NOTE_CODES", "PROBLEM_CODES", "REFUSED_FOR", "STATE_NOTE_CODES", "STATE_PROBLEM_CODES"]
 
 PROBLEM_CODES = frozenset({
     "age_65_not_covered", "alternative_minimum_tax_not_covered", "alternative_minimum_tax_while_married", "answer_not_covered", "answer_not_readable",
@@ -144,3 +144,16 @@ REFUSED_FOR = {
     "long_deposit_not_entered": "taxpayer.foreign_account_products",
     "recurring_deposit_not_covered": "taxpayer.foreign_account_products",
 }
+
+# What a state's return says (compute/states/). ``internal_check_failed`` is said there too.
+STATE_PROBLEM_CODES = frozenset({
+    "state_amount_too_high", "state_city_changed", "state_claimed_not_covered", "state_federal_first", "state_federal_not_covered",
+    "state_filing_status_not_covered", "state_health_penalty_not_covered", "state_income_not_covered", "state_item_not_covered",
+    "state_itemized_not_covered", "state_local_tax_unclear", "state_needs_form_1040", "state_not_covered",
+    "state_part_of_year_not_covered", "state_paystub_not_covered", "state_question_open", "state_spouse_elsewhere",
+    "state_treaty_not_covered", "state_two_states_not_covered", "state_w2_of_another_state", "state_w2_without_state",
+    "state_wages_differ", "state_wages_missing", "state_year_not_covered", "state_yonkers_work_not_covered",
+})
+STATE_NOTE_CODES = frozenset({
+    "state_credits_left_out", "state_it2_needed", "state_quarters_by_hand", "state_underpayment_possible", "state_w2_says_nothing",
+})

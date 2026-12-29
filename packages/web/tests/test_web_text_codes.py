@@ -17,6 +17,9 @@ import pytest
 
 import taxfill_web
 from taxfill_core import entered_documents, intake, presence
+from taxfill_core.compute.codes import STATE_NOTE_CODES, STATE_PROBLEM_CODES
+from taxfill_core.compute.states import QUESTIONS as STATE_QUESTIONS
+from taxfill_core.compute.states import base, ca, ny
 from taxfill_web import conclusion, errors, questions
 from taxfill_web.countries import COUNTRIES
 
@@ -47,6 +50,12 @@ def codes() -> dict:
         "checks": list(entered_documents.CHECK_CODES),
         "required": sorted({*re.findall(r'RequiredDocument\(\s*kind="([^"]+)"', inspect.getsource(intake)),
                             *(kind for kind, _ in questions.MARKERS.values())}),
+        "states": {
+            "questions": {state: [{"id": q.id, "options": list(q.options)} for q in asked.values()] for state, asked in STATE_QUESTIONS.items()},
+            "problems": sorted(STATE_PROBLEM_CODES), "notes": sorted(STATE_NOTE_CODES), "ops": list(base.STATE_OPS),
+            "credits": {"CA": sorted({"earned_income", *re.findall(r'left\.append\("(\w+)"\)', inspect.getsource(ca))}),
+                        "NY": sorted({name for names in re.findall(r'out(?:\.append\(| \+= )(.+)', inspect.getsource(ny._left_out))
+                                      for name in re.findall(r'"(\w+)"', names)})}},
         "document_kinds": entered_documents.document_kinds(),
     }
 

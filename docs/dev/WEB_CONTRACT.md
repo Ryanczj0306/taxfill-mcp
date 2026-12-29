@@ -2343,6 +2343,51 @@ When the year's knowledge is no longer planning-only, 2026 moves to `RETURN_YEAR
 what it left out: the places that only a signed return has, the final instructions in place of the drafts in `_DOCUMENTS`
 and `_PAGES`, the letters of the forms that are drafts now (`_SIZE`, `ROOM`), and Form 1040-X.
 
+## State returns: California and New York, 2025
+
+For a new return of a person who lived in one of the two states all year and whose Form 1040 has only wages, interest and dividends. Everything
+else is refused with a code and no figure.
+
+- `taxfill_core/compute/states/`: `ca.py` (Form 540, Schedule CA) and `ny.py` (Form IT-201) start from the finished `ComputedReturn`
+  and never work out federal tax. `returns.py` says which states have a return (`state_scope`) and refuses what is not covered;
+  `answers.py` keeps the answers. The figures of the law are in `knowledge/state_returns/<state>_2025.yaml`, each with its official source.
+  No MCP tool reads that folder, so the frozen output (KG8) does not change.
+- The answers are in `states.json` of the return, apart from `interview.json`: an answer about a state makes no federal form out of date.
+- `state_pdf.draft_pdf`: the official blanks filled from the lines. Every page is stamped as a draft, and names, tax IDs, addresses,
+  dependents and bank details stay empty. There is no file to sign.
+
+| Route | Answer |
+|---|---|
+| `GET /api/returns/{id}/states` | `StatesView` |
+| `PUT /api/returns/{id}/state-answers` `{state, question, value, revision}` | `StatesView`; `value` null takes the answer away; 409 `changed_elsewhere`; 422 `question_not_available`, `answer_not_readable` |
+| `GET /api/returns/{id}/states/{state}/draft` | the PDF; 422 `nothing_to_export {problems}`, `blank_needed {forms}` |
+| `POST /api/blanks` `{state, forms, year}` | with `state` ("CA", "NY") the official blanks of that state, after the person said yes |
+
+All of them are for the kind `new` only (422 `kind_not_available`).
+
+```
+StatesView: revision, year, residence_known, due {date, passed} | null, documents {id: {kind, payer}},
+            states [{state, role, must_file, result | null}]
+result:     form, questions [{id, control "yes_no"|"money"|"choice"|"items", options, params, value}], problems [{code, kind, params}],
+            computed {outcome {kind, amount}, forms {form: [{line, amount, source}]}, notes [{code, params}]} | null
+```
+
+- Questions: both states `both_residents`, `us_dividends {most}`, `use_tax`, `paid_ahead`, `state_items`; California `health_coverage`,
+  `renter`; New York `city`, `yonkers_work`, `retirement_414h`, `college_savings`. Only those that change something are asked.
+- A line is named as on the pack: "31", and "2b_B" for column B of line 2b. A source names an answer as "ca.use_tax".
+- Problem codes, `missing`: `state_question_open {question}`, `state_federal_first`, `state_w2_without_state {document_id}`,
+  `state_wages_missing {document_id}`, `state_local_tax_unclear {document_id}`, `state_amount_too_high {question, most}`.
+- Problem codes, `out_of_scope`: `state_not_covered`, `state_year_not_covered {year}`, `state_part_of_year_not_covered {role}`,
+  `state_two_states_not_covered {states}`, `state_spouse_elsewhere`, `state_federal_not_covered`, `state_needs_form_1040`,
+  `state_filing_status_not_covered {filing_status}`, `state_claimed_not_covered`, `state_income_not_covered {lines}`, `state_treaty_not_covered`,
+  `state_itemized_not_covered`, `state_paystub_not_covered`, `state_health_penalty_not_covered`, `state_item_not_covered {item}`,
+  `state_city_changed`, `state_yonkers_work_not_covered`, `state_w2_of_another_state {document_id, state}`, `state_wages_differ {document_id}`;
+  and `internal_check_failed`.
+- Note codes: `state_credits_left_out {credits}`, `state_underpayment_possible`, `state_it2_needed`, `state_quarters_by_hand {items}`,
+  `state_w2_says_nothing {document_id}`.
+- The page is `#/returns/<id>/state` (`pages/states.tsx`). A choice is saved at once, an amount and a list with their button. The texts are in
+  `i18n/{en,zh}/states.ts`; `tests/states-routes.fixture.json` has the server's own answers (`test_web_states_fixtures.py --write`).
+
 ## P5: the desktop app
 
 A Mac app that a person without developer tools can open, use and remove. It is the same `taxfill web`: one Python service on

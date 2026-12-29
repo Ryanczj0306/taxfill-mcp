@@ -885,6 +885,171 @@
   "passport_id_page",
   "visa"
  ],
+ "states": {
+  "questions": {
+   "CA": [
+    {
+     "id": "both_residents",
+     "options": []
+    },
+    {
+     "id": "us_dividends",
+     "options": []
+    },
+    {
+     "id": "use_tax",
+     "options": []
+    },
+    {
+     "id": "paid_ahead",
+     "options": []
+    },
+    {
+     "id": "health_coverage",
+     "options": []
+    },
+    {
+     "id": "renter",
+     "options": []
+    },
+    {
+     "id": "state_items",
+     "options": [
+      "registered_partner",
+      "other_state_tax",
+      "excluded_pay",
+      "stock_options",
+      "health_savings",
+      "other_state_bonds",
+      "withheld_on_1099",
+      "other_differences"
+     ]
+    }
+   ],
+   "NY": [
+    {
+     "id": "both_residents",
+     "options": []
+    },
+    {
+     "id": "us_dividends",
+     "options": []
+    },
+    {
+     "id": "use_tax",
+     "options": []
+    },
+    {
+     "id": "paid_ahead",
+     "options": []
+    },
+    {
+     "id": "city",
+     "options": [
+      "nyc",
+      "yonkers",
+      "neither",
+      "changed"
+     ]
+    },
+    {
+     "id": "yonkers_work",
+     "options": []
+    },
+    {
+     "id": "retirement_414h",
+     "options": []
+    },
+    {
+     "id": "college_savings",
+     "options": []
+    },
+    {
+     "id": "state_items",
+     "options": [
+      "other_state_tax",
+      "irc125",
+      "college_withdrawal",
+      "other_state_bonds",
+      "excluded_pay",
+      "withheld_on_1099",
+      "other_differences"
+     ]
+    }
+   ]
+  },
+  "problems": [
+   "state_amount_too_high",
+   "state_city_changed",
+   "state_claimed_not_covered",
+   "state_federal_first",
+   "state_federal_not_covered",
+   "state_filing_status_not_covered",
+   "state_health_penalty_not_covered",
+   "state_income_not_covered",
+   "state_item_not_covered",
+   "state_itemized_not_covered",
+   "state_local_tax_unclear",
+   "state_needs_form_1040",
+   "state_not_covered",
+   "state_part_of_year_not_covered",
+   "state_paystub_not_covered",
+   "state_question_open",
+   "state_spouse_elsewhere",
+   "state_treaty_not_covered",
+   "state_two_states_not_covered",
+   "state_w2_of_another_state",
+   "state_w2_without_state",
+   "state_wages_differ",
+   "state_wages_missing",
+   "state_year_not_covered",
+   "state_yonkers_work_not_covered"
+  ],
+  "notes": [
+   "state_credits_left_out",
+   "state_it2_needed",
+   "state_quarters_by_hand",
+   "state_underpayment_possible",
+   "state_w2_says_nothing"
+  ],
+  "ops": [
+   "copy",
+   "add",
+   "subtract",
+   "subtract_not_below_zero",
+   "calculate",
+   "sum_boxes",
+   "entered",
+   "count",
+   "smaller_of",
+   "fixed_amount",
+   "tax_table",
+   "tax_schedule",
+   "standard_deduction",
+   "credit_phaseout",
+   "from_federal",
+   "tax_worksheet",
+   "surtax",
+   "household_credit",
+   "city_surcharge",
+   "school_credit",
+   "us_interest"
+  ],
+  "credits": {
+   "CA": [
+    "child_care",
+    "earned_income"
+   ],
+   "NY": [
+    "child",
+    "child_care",
+    "city_elimination",
+    "earned_income",
+    "real_property",
+    "tuition"
+   ]
+  }
+ },
  "document_kinds": [
   {
    "kind": "W-2",

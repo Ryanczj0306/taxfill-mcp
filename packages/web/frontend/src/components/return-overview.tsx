@@ -21,7 +21,7 @@ import { isWithoutWork, openStep, outcomeNow, RESULT, stepsNow, unsettling } fro
 import { keyOf, useInterview } from "@/lib/interview-store";
 import { checklist } from "@/lib/paper";
 import { afterSaving, bothChoose, isUndecided, openQuestions, saysNoPay, unknownAnswers } from "@/lib/return-questions";
-import { amendPath, checkupPath, documentsPath, exportPath, figuresPath, filedPath, formsPath, identityPath, Link, questionsPath, stepsPath } from "@/lib/router";
+import { amendPath, checkupPath, documentsPath, exportPath, figuresPath, filedPath, formsPath, identityPath, Link, questionsPath, statesPath, stepsPath } from "@/lib/router";
 
 const loadQuestions = afterSaving(api.returnQuestions);
 const loadResults = afterSaving(api.checkup);
@@ -151,6 +151,11 @@ export function ReturnProgress({ row: { id, kind, year, ...row } }: { row: Retur
               <>
                 <FormsRow id={id} estimate={estimate} comes={comes} {...forms} />
                 <ExportRow id={id} estimate={estimate} exported={exported} data={forms.data} />
+                {prepared && (
+                  <Row title={t("return.states")} to={statesPath(id)} action="return.states.open">
+                    <p className="text-small text-muted">{t("return.states.body")}</p>
+                  </Row>
+                )}
               </>
             )
           ) : (

@@ -14,8 +14,10 @@ from starlette.concurrency import run_in_threadpool
 from starlette.formparsers import MultiPartException, MultiPartParser
 
 from taxfill_core.checkup import due_days, known_facts
+from taxfill_core.compute.states import COVERED_YEARS, STATE_FORMS
 from taxfill_core.compute.years import RETURN_YEARS
 from taxfill_core.compute_return import likely_lines
+from taxfill_core.discovery import load_form_pack
 from taxfill_core.fetch import FetchError, OfflineFetchError, cached_blank_path, fetch_pack_blank
 from taxfill_core.filed_return import (
     FiledRecord,
@@ -101,6 +103,7 @@ class BlanksIn(BaseModel):
     model_config = ConfigDict(extra="forbid", strict=True)
     forms: list[str]
     year: int = RETURN_YEARS[-1]  # that of the return: each year has blanks of its own
+    state: str | None = None  # "CA": the forms are that state's
 
 
 def _shown(ws: Workspace, record: FiledRecord, request: Request) -> dict:
@@ -183,13 +186,18 @@ async def import_filed(row_id: str, request: Request) -> dict:
 
 @router.post("/api/blanks", status_code=204)
 async def get_blanks(body: BlanksIn, request: Request) -> Response:
-    """Download official IRS blanks. The page asks the person first; this is the app's only request to another computer."""
+    """Download official blanks of the IRS or of a state. The page asks the person first; this is the app's only request to
+    another computer."""
     of_packets = CELL_RULES.get(body.year, {})
-    if not (of_packets or body.year in RETURN_YEARS):
+    if not (of_packets or body.year in RETURN_YEARS) or (body.state is not None and body.year not in COVERED_YEARS):
         raise ApiError(422, "year_not_supported")
-    if not body.forms or not {*body.forms} <= {*READABLE_FORMS, *of_packets}:
+    if body.state is not None and body.state not in STATE_FORMS:
+        raise ApiError(422, "invalid_request", fields=["body.state"])
+    known = {*READABLE_FORMS, *of_packets} if body.state is None else {*STATE_FORMS[body.state]}
+    if not body.forms or not {*body.forms} <= known:
         raise ApiError(422, "invalid_request", fields=["body.forms"])
-    packs = [(form, federal_pack(form, body.year)) for form in dict.fromkeys(body.forms)]
+    packs = [(form, federal_pack(form, body.year) if body.state is None else
+              load_form_pack(form, body.year, f"states/{body.state.lower()}")) for form in dict.fromkeys(body.forms)]
 
     async def download() -> None:
         for _, pack in packs:

@@ -14,7 +14,7 @@ export const calculation: Record<keyof typeof english, string> = {
   "calc.due.return_passed": "报税的截止日期是 {date}，已经过了。之后仍然可以申请退税，但有期限。最后期限写在打印和寄出的步骤里。",
   "calc.wait_extension": "在截止日期之前提交 Form 4868，报税表可以晚一点交，但税还是要在截止日期之前交。表上算出的税要随它一起付清，“首年选择”（First-Year Choice）算不算数，可能要看这笔税有没有付。",
   "calc.basis": "按 {form} 计算，报税身份是“{status}”。",
-  "calc.federal": "这里只算联邦所得税，州税另算。",
+  "calc.federal": "这里只算联邦所得税，州税在另一页。",
   "calc.draft": "这是给你核对用的草稿，最后以国税局的决定为准。",
   "calc.paper": "报税表上还有 {count} 个问题要回答。它们不会改变金额。",
   "calc.paper_one": "报税表上还有 1 个问题要回答。它不会改变金额。",

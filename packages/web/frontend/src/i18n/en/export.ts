@@ -408,7 +408,7 @@ export const exporting = {
   "paper_step.proof_of_mailing": "Keep proof of the day you mailed it, such as the receipt for registered or certified mail. The postmark counts.",
   "paper_step.private_delivery":
     "By courier: only certain services of DHL, FedEx and UPS count, and they need the street address of the IRS center in {center}.",
-  "paper_step.state_return": "A state return is separate. It goes to the state and not into this envelope. TaxFill does not make it.",
+  "paper_step.state_return": "A state return is separate. It goes to the state and not into this envelope. A draft for California and New York is on the page “State tax”; TaxFill makes none for other states.",
   "paper_step.efile_possible": "{form} can also be filed electronically, with other software. TaxFill never files.",
   "paper_step.efile_lots":
     "If you file electronically with only the totals of the rows with code M, mail the lists of the sales to the IRS with Form 8453.",

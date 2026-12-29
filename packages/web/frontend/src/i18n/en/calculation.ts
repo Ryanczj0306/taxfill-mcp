@@ -13,7 +13,7 @@ export const calculation = {
   "calc.due.return_passed": "The return was due on {date}. A refund can still be claimed after that, but not forever. The steps for printing and mailing name the last day.",
   "calc.wait_extension": "Form 4868, sent by the due date, gives more time for the return. The tax is still due on that day: pay what the form shows with it, because the First-Year Choice can depend on that payment.",
   "calc.basis": "Worked out on {form}, filing status “{status}”.",
-  "calc.federal": "This is federal income tax only. State tax is separate.",
+  "calc.federal": "This is federal income tax only. State tax has a page of its own.",
   "calc.draft": "It is a draft for you to check. The IRS makes the final decision.",
   "calc.paper": "The forms still ask {count} questions. They change no amount.",
   "calc.paper_one": "The forms still ask 1 question. It changes no amount.",

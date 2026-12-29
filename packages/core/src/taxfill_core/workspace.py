@@ -9,6 +9,7 @@ without any account or cloud. Everything lives under one directory the user owns
       interview.json        the questionnaire's answers the profile has no field for (trips, "I don't know")
       filed.json            the return as it was filed, and what happened to it afterwards (filed_return.py)
       review.json           what the person has checked on the finished forms (return_review.py)
+      states.json           the answers that only a state's return asks (compute/states/answers.py)
       documents/            source docs the user provided (W-2s, 1099s, …)
       documents/entered/    box values the user typed in, one JSON file per document (entered_documents.py)
       drafts/               filled PDFs produced for review
@@ -79,6 +80,7 @@ INTERVIEW_SCHEMA = 1  # interview.json and documents/entered/*.json carry their 
 ENTERED_SCHEMA = 1
 FILED_SCHEMA = 1  # filed.json
 REVIEW_SCHEMA = 1  # review.json
+STATES_SCHEMA = 1  # states.json
 DEFAULT_RETURN = "default"
 _RETURN_ID = re.compile(r"[a-z0-9][a-z0-9_-]{0,63}")
 _ENTERED_ID = re.compile(r"d_[0-9a-f]{16}")
@@ -476,6 +478,8 @@ class Workspace:
     @property
     def review_path(self) -> Path: return self.root / "review.json"
     @property
+    def states_path(self) -> Path: return self.root / "states.json"
+    @property
     def drafts_dir(self) -> Path: return self.root / "drafts"
     @property
     def reconciliation_path(self) -> Path: return self.root / "RECONCILIATION.md"
@@ -487,7 +491,7 @@ class Workspace:
     def links(self) -> list[Path]:
         """The files of a person's answers, and the folders they are in, that are links. A purge removes a link and not
         what it leads to, so a program that promises to delete what it wrote uses none of them."""
-        own = [self.meta_path, self.profile_path, self.interview_path, self.filed_path, self.review_path, self.documents_dir,
+        own = [self.meta_path, self.profile_path, self.interview_path, self.filed_path, self.review_path, self.states_path, self.documents_dir,
                self.entered_dir, self.drafts_dir]
         return [p for p in (*own, *(self.entered_path(i) for i in self.entered_ids())) if p.is_symlink()]
 
@@ -601,6 +605,19 @@ class Workspace:
 
     def delete_review(self, *, now: str = "") -> bool:
         return self._delete_whole(self.review_path, now)
+
+    # what only a state's return asks (states.json). Apart from interview.json, so that an answer about a state does not make
+    # the finished federal forms look out of date.
+    def load_states(self) -> dict | None:
+        return self._load_whole(self.states_path, STATES_SCHEMA)
+
+    def states_revision(self) -> str:
+        """An opaque id of ``states.json`` as it is now; "" when there is none."""
+        return self._revision(self.states_path)
+
+    def save_states(self, data: dict, *, expected_revision: str, now: str = "") -> str:
+        """As :meth:`save_filed`."""
+        return self._save_whole(self.states_path, STATES_SCHEMA, data, "the answers about the state", expected_revision, now)
 
     # ── typed-in documents (documents/entered/; the rules are in entered_documents.py) ──
     def entered_path(self, doc_id: str) -> Path:

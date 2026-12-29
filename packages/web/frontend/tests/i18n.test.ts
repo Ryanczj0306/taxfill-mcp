@@ -27,7 +27,9 @@ test("no text is empty or left in the other language", () => {
     // A name and an amount, both filled in.
     "head.not_deducted.item",
     // A day and an amount, and the letters and the name of a currency.
-    "credits.credit", "doc.currency"]);
+    "credits.credit", "doc.currency",
+    // How a line came about, and what from.
+    "st.from"]);
   for (const key of keys) {
     expect(en[key].trim(), key).not.toBe("");
     // A form's short name is its official English one in both languages.

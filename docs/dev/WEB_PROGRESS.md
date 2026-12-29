@@ -146,3 +146,9 @@ is invented. A phase starts only after the gate of the phase before it has passe
   still open: their sites refuse scripts); no joint return is offered once the time after a separate one is over; a stepparent without the child's
   parent on the return gets the benefits of the child only as far as the law gives them (IRC 152(c)(4), (d)(5) and (e), 21(e)(5)). Each correction
   was worked by hand by somebody who had not made it, or, for the last few, by the one who settled the check.
+- **2026-12-29, state tax of California and New York for 2025.** Full-year residents with wages, interest and dividends only; everything else is
+  refused with a reason. Technical choices: the calculators read a finished federal return and work out nothing federal; the answers are in a file
+  of their own (`states.json`), so they make no federal form out of date; the law's figures are in `knowledge/state_returns/`, which no MCP tool
+  reads (KG8); there is a stamped draft and no file to sign. Every row of the official tax tables (California 1,001, New York State and New York City
+  1,302 each) was compared, and the hand cases stand beside the tests. The next states follow the same pattern: one module, one file of figures.
+- **Open from state tax:** the credits with forms of their own, itemized deductions, part-year and nonresident returns, Form IT-2, 2026.

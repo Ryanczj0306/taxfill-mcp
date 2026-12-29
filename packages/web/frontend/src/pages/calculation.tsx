@@ -14,7 +14,7 @@ import { useI18n } from "@/i18n";
 import { api, type Interview } from "@/lib/api";
 import { formsApi, type CalculationView } from "@/lib/forms";
 import { afterSaving } from "@/lib/return-questions";
-import { formsPath, Link, paperPath, stepsPath, withBack } from "@/lib/router";
+import { formsPath, Link, paperPath, statesPath, stepsPath, withBack } from "@/lib/router";
 import { Unsaved } from "@/pages/checkup";
 import { BackToReturn } from "@/pages/interview";
 
@@ -122,6 +122,7 @@ function Figures({ id, words, view, computed, joint }: {
         <p className="max-w-[42rem] text-small text-muted">
           {words.sentences([t("calc.basis", { form, status: words.status(computed.filing_status) }), t("calc.federal"), ...(estimate ? [] : [t("calc.draft")])])}
         </p>
+        <GoLink go={{ to: statesPath(id), text: t("return.states.open") }} />
       </section>
       {view.questions_open > 0 && !estimate && (
         <Section id="calculation-paper" title={t("paper.title")}>

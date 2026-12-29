@@ -16,7 +16,7 @@ from taxfill_web.history import History
 from taxfill_web.library import Library
 from taxfill_web.packets import Packets
 from taxfill_web.routes import app as app_routes
-from taxfill_web.routes import checkup, documents, filed, forms, history, interview, practice, returns, session, settings
+from taxfill_web.routes import checkup, documents, filed, forms, history, interview, practice, returns, session, settings, states
 from taxfill_web.security import SecurityMiddleware, Session
 from taxfill_web.store import Settings
 from taxfill_web.work import LongWork
@@ -83,7 +83,7 @@ def create_app(root: Path, token: str, *, port: int, static_dir: Path = STATIC_D
     app.state.library.clear_work()
     errors.install(app)
     app.add_middleware(SecurityMiddleware, session=app.state.session, port=port)
-    for area in (session, app_routes, returns, interview, documents, filed, checkup, forms, history, settings, practice):
+    for area in (session, app_routes, returns, interview, documents, filed, checkup, forms, states, history, settings, practice):
         app.include_router(area.router)
     api_routes = list(app.router.routes)
 

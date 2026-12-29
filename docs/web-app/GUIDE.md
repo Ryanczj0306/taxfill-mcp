@@ -59,6 +59,8 @@ information. The terminal way can leave downloads of pip in `~/Library/Caches/pi
 ## Supported
 
 - Federal returns for 2025, and estimates for 2026
+- State tax of California and New York for 2025: people who lived there all year and had only wages, interest and dividends. TaxFill gives
+  the amount and a draft to copy from
 - Tax residents, nonresidents, and years with both
 - Common pay, interest, dividends, sales of shares, scholarships
 - Sold shares from an employer (RSUs, ESPP, options) and interest from bank deposits abroad, with some exceptions
@@ -67,7 +69,7 @@ information. The terminal way can leave downloads of pip in `~/Library/Caches/pi
 
 ## Not supported
 
-- State returns
+- State tax of other states, a year with a move or with two states, itemized deductions for a state, and most state credits
 - Freelance work or a business, rent, crypto, the sale of a home, funds or shares abroad, and other less common cases. Where
   TaxFill sees one, it says so and gives no figure
 - The FBAR (accounts abroad) and Form 8938: TaxFill says when they are due, and you send or add them yourself
