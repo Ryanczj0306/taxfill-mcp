@@ -113,13 +113,13 @@ verify_form's recompute.
 
 from __future__ import annotations
 
-import re
-from decimal import Decimal, InvalidOperation
+from decimal import Decimal
 from pathlib import Path
 from typing import Any
 
 from pydantic import BaseModel, ConfigDict, Field
 
+from taxfill_core.amounts import fmt_dollars as _fmt, read_amount, whole_dollars as _dollars
 from taxfill_core.knowledge import Citation, FormLineError, form_line, form_line_entry, load_knowledge
 
 OP = "schedule_d"
@@ -149,9 +149,6 @@ _DIST_KEYS = frozenset({"amount", "source", "unrecaptured_1250", "section_1202",
 _CARRYOVER_KEYS = frozenset({"short_term", "long_term", "source"})
 _QDCG = "qualified_dividends_and_capital_gain"
 _SDTW = "schedule_d_tax_worksheet"
-# A string amount, after strip(): digits with optional comma thousands groups, a dot before cents, an optional leading
-# '-' and '$'. '1.234,56', '12,34.50', '1e3', '$ 1,234.56' and '(1,234)' do not match and are refused, never guessed.
-_AMOUNT_RE = re.compile(r"^-?\$?(?:[1-9][0-9]{0,2}(?:,[0-9]{3})+|[0-9]+)(?:\.[0-9]+)?$")
 # The Schedule D Tax Worksheet's heading, verbatim (irstxt/irs-prior_i1040sd--2025.txt:1073-1075; the same words in
 # irs-prior_i1040sd--2023.txt:1076-1078, irs-prior_i1040sd--2024.txt:1078-1080 and the 2026 draft,
 # irs-dft_i1040sd--dft.txt:1214-1216). The Form 4952 clause is on line 1074 of the 2025 extract.
@@ -232,30 +229,7 @@ def _refuse(text: str) -> ValueError:
 
 
 def _amount(value: Any, name: str) -> Decimal:
-    """A money input: an int, Decimal or finite float as it is, or a strictly formed string (``_AMOUNT_RE``)."""
-    if isinstance(value, bool) or value is None:
-        raise _refuse(f"{name} must be a number, got {value!r}.")
-    if isinstance(value, str):
-        text = value.strip()
-        if not _AMOUNT_RE.match(text):      # 'NaN' and 'Infinity' as text too: the same rule as form_8949 / schedule_b
-            raise _refuse(f"{name} is not a well-formed amount: '{value}' (digits, optional comma thousands groups, "
-                          f"a dot before cents, e.g. 1,234.56).")
-        number = Decimal(text.replace("$", "").replace(",", ""))
-    else:
-        try:
-            number = Decimal(str(value))
-        except (InvalidOperation, ValueError):
-            raise _refuse(f"{name} must be a number, got {value!r}.") from None
-    if not number.is_finite():
-        raise _refuse(f"{name} must be a finite number, got {value!r}.")
-    return number
-
-
-def _dollars(value: Decimal | int) -> int:
-    """IRS whole-dollar rounding: 50 cents or more rounds away from zero."""
-    from taxfill_core.verify import irs_round  # noqa: PLC0415
-
-    return irs_round(value)
+    return read_amount(value, name, _refuse, end=".")
 
 
 def _whole(value: Any, name: str) -> int:
@@ -282,10 +256,6 @@ def _same_year(entry: dict[str, Any], name: str, year: int, what: str) -> None:
     if int(str(stamped).strip()) != year:
         raise _refuse(f"{name} is a TY{int(str(stamped).strip())} {what} on a TY{year} Schedule D: pass the "
                       f"{year} pages and totals (calc op form_8949 for {year}).")
-
-
-def _fmt(n: int) -> str:
-    return f"-${-n:,}" if n < 0 else f"${n:,}"
 
 
 def _bool_or_none(value: Any, name: str) -> bool | None:

@@ -121,12 +121,13 @@ import calendar
 import re
 from collections import Counter
 from datetime import date, datetime
-from decimal import Decimal, InvalidOperation
+from decimal import Decimal
 from pathlib import Path
 from typing import Any, Literal
 
 from pydantic import BaseModel, ConfigDict, Field
 
+from taxfill_core.amounts import read_amount, whole_dollars as _dollars
 from taxfill_core.knowledge import Citation, load_knowledge
 
 FORM_KEY = "f8949"
@@ -268,11 +269,6 @@ _TX_KEYS = {"id", "source", "description", "date_acquired", "date_sold", "procee
             "exception_1", "holding_period_start", "holding_period_basis"}
 _REPORTED_ON = {"1099-B": "1099-B", "1099-DA": "1099-DA", "NONE": "none"}
 _ISO_DATE = re.compile(r"^\d{4}-\d{2}-\d{2}$")
-# An amount given as text: an optional minus and dollar sign, digits either plain or in comma groups of three, and a
-# dot before the cents. Anything else is refused, never re-read: "1.234,56" (a decimal comma), "12,34.50" (a broken
-# group), "1e3", "$ 1,234.56" and "(1,234)" each have a second reading, and stripping every comma would turn the
-# decimal-comma "12,34" (12.34) into 1,234.
-_AMOUNT_TEXT = re.compile(r"^-?\$?(?:[1-9][0-9]{0,2}(?:,[0-9]{3})+|[0-9]+)(?:\.[0-9]+)?$")
 _COLUMNS = ("a", "b", "c", "d", "e", "f", "g", "h")
 _MONEY_COLUMNS = ("d", "e", "g", "h")
 
@@ -350,29 +346,7 @@ def _refused(text: str) -> ValueError:
 
 
 def _amount(value: Any, name: str) -> Decimal:
-    """A number, or a string written the one way that cannot be misread (see ``_AMOUNT_TEXT``)."""
-    if isinstance(value, bool) or value is None:
-        raise _refused(f"{name} must be a number, got {value!r}.")
-    if isinstance(value, str):
-        text = value.strip()
-        if not _AMOUNT_TEXT.match(text):
-            raise _refused(f"{name} is not a well-formed amount: '{value}' (digits, optional comma thousands "
-                           f"groups, a dot before cents, e.g. 1,234.56).")
-        value = text.replace(",", "").replace("$", "")
-    try:
-        number = Decimal(str(value))
-    except (InvalidOperation, ValueError):
-        raise _refused(f"{name} must be a number, got {value!r}.") from None
-    if not number.is_finite():
-        raise _refused(f"{name} must be a finite number, got {value!r}.")
-    return number
-
-
-def _dollars(value: Decimal) -> int:
-    """IRS whole-dollar rounding: 50 cents or more rounds away from zero."""
-    from taxfill_core.verify import irs_round  # noqa: PLC0415
-
-    return irs_round(value)
+    return read_amount(value, name, _refused, end=".")
 
 
 def _money(value: Decimal | int) -> str:

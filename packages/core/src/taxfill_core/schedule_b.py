@@ -96,12 +96,13 @@ the Form 8815 computation (its result is line 3's input).
 from __future__ import annotations
 
 import re
-from decimal import Decimal, InvalidOperation
+from decimal import Decimal
 from pathlib import Path
 from typing import Any
 
 from pydantic import BaseModel, ConfigDict, Field
 
+from taxfill_core.amounts import fmt_dollars as _fmt, read_amount, whole_dollars as _dollars
 from taxfill_core.knowledge import Citation, FormLineError, form_line, load_knowledge
 
 OP = "schedule_b"
@@ -131,8 +132,6 @@ _PUB550_KINDS = ("savings_bond_previously_reported", "frozen_deposits")
 # bond premium), so the entry must name its line 1 payer and the per-payer cap always runs.
 _PER_BOND_KINDS = ("oid", "abp")
 _DIVIDEND_KINDS = {"nominee": "Nominee Distribution"}
-# A text amount: digits, optional comma thousands groups, an optional "$", a dot before the cents.
-_AMOUNT_RE = re.compile(r"^-?\$?(?:[1-9][0-9]{0,2}(?:,[0-9]{3})+|[0-9]+)(?:\.[0-9]+)?$")
 # Pub 550, How To Report Dividend Income, Qualified dividends (2025 edition, irs-prior_p550--2025.txt:2541-2548, right
 # column; the same words in --2024.txt:2591-2595 and --2023.txt:2448-2453).
 _PUB550_BOX_1B = "\"The amount in Form 1099-DIV, box 1b is already included in box 1a\""
@@ -254,23 +253,7 @@ def _refuse(text: str) -> ValueError:
 
 
 def _amount(value: Any, name: str) -> Decimal:
-    """A Decimal amount. A text amount must be well formed (``_AMOUNT_RE``): a comma only between thousands groups and
-    a dot only before the cents, so "1.234,56", "12,34.50" or "1e3" is never read as some other number."""
-    if isinstance(value, bool) or value is None:
-        raise ValueError(f"{name} must be a number, not {value!r}")
-    if isinstance(value, str):
-        text = value.strip()
-        if not _AMOUNT_RE.match(text):
-            raise ValueError(f"{name} is not a well-formed amount: '{value}' (digits, optional comma thousands groups, "
-                             f"a dot before cents, e.g. 1,234.56)")
-        return Decimal(text.replace(",", "").replace("$", ""))
-    try:
-        number = Decimal(str(value))
-    except (InvalidOperation, ValueError):
-        raise ValueError(f"{name} must be a number, got {value!r}") from None
-    if not number.is_finite():
-        raise ValueError(f"{name} must be a finite number, got {value!r}")
-    return number
+    return read_amount(value, name, not_a="not")
 
 
 def _positive_in(value: Any, name: str) -> Decimal:
@@ -280,17 +263,6 @@ def _positive_in(value: Any, name: str) -> Decimal:
         raise _refuse(f"{name} is {value!r}, a negative amount where the instructions give none (a subtraction is "
                       f"passed as the positive amount subtracted; a loss of interest is not entered on Schedule B).")
     return amount
-
-
-def _dollars(value: Decimal | int) -> int:
-    """IRS whole-dollar rounding: 50 cents or more rounds away from zero."""
-    from taxfill_core.verify import irs_round  # noqa: PLC0415
-
-    return irs_round(value)
-
-
-def _fmt(n: int) -> str:
-    return f"-${-n:,}" if n < 0 else f"${n:,}"
 
 
 def _cents(d: Decimal) -> str:

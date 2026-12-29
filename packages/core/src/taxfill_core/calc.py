@@ -169,6 +169,7 @@ from typing import Any, Literal
 import yaml
 from pydantic import BaseModel, ConfigDict, Field, SerializerFunctionWrapHandler, model_serializer
 
+from taxfill_core.amounts import AMOUNT_TEXT
 from taxfill_core.datadir import read_yaml
 from taxfill_core.knowledge import (
     FILING_STATUSES,
@@ -279,6 +280,10 @@ def _to_decimal(value: int | float | Decimal | str, name: str) -> Decimal:
         # not the 0.1000000000000000055... binary artifact.
         result = Decimal(str(value))
     elif isinstance(value, str):
+        if "," in value and not AMOUNT_TEXT.match(value.strip()):
+            # "1.234,56" or "12,34.50" would be read as some other number with its comma dropped
+            raise ValueError(f"{name} string {value!r} is not a well-formed amount — a comma goes only between thousands "
+                             f"groups and a dot only before cents, e.g. '25,300.00'")
         cleaned = value.replace(",", "").replace("$", "").strip()
         try:
             result = Decimal(cleaned)

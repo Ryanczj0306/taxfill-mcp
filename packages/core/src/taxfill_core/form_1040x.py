@@ -122,13 +122,12 @@ The result's ``lines`` go to fill_form(form="f1040x") with the name, address and
 
 from __future__ import annotations
 
-import re
-from decimal import Decimal, InvalidOperation
 from pathlib import Path
 from typing import Any
 
 from pydantic import BaseModel, ConfigDict, Field
 
+from taxfill_core.amounts import fmt_dollars as _fmt, read_amount
 from taxfill_core.knowledge import Citation, FormLineError, form_line, form_line_entry, load_knowledge
 
 OP = "form_1040x"
@@ -195,9 +194,6 @@ _LABELS = {
     "13": "Estimated tax payments, including amount applied from prior year's return",
     "14": "Earned income credit (EIC)", "15": "Refundable credits",
 }
-# A string amount, after strip(): digits with optional comma thousands groups, a dot before cents, an optional leading
-# '-' and '$' (the schedule_d / form_8949 rule). Anything else is refused, never guessed.
-_AMOUNT_RE = re.compile(r"^-?\$?(?:[1-9][0-9]{0,2}(?:,[0-9]{3})+|[0-9]+)(?:\.[0-9]+)?$")
 # i1040x p. 2, Resident and nonresident aliens, verbatim.
 _PAPER_PROCEDURE = (
     "\"If you are filing Form 1040-X on paper to amend Form 1040-NR, or to file the correct return, do the following. "
@@ -295,30 +291,12 @@ def _refuse(text: str) -> ValueError:
 
 def _whole(value: Any, name: str) -> int:
     """A money input in whole dollars: an int, an integral Decimal / float, or a strictly formed string."""
-    if isinstance(value, bool) or value is None:
-        raise _refuse(f"{name} must be a number, got {value!r}.")
-    if isinstance(value, str):
-        text = value.strip()
-        if not _AMOUNT_RE.match(text):
-            raise _refuse(f"{name} is not a well-formed amount: '{value}' (digits, optional comma thousands groups, "
-                          f"e.g. 1,234).")
-        number = Decimal(text.replace("$", "").replace(",", ""))
-    else:
-        try:
-            number = Decimal(str(value))
-        except (InvalidOperation, ValueError):
-            raise _refuse(f"{name} must be a number, got {value!r}.") from None
-    if not number.is_finite():
-        raise _refuse(f"{name} must be a finite number, got {value!r}.")
+    number = read_amount(value, name, _refuse, end=".", example="e.g. 1,234")
     if number != number.to_integral_value():
         raise _refuse(f"{name} = {value!r} has cents: this op takes the returns' lines in whole dollars (its "
                       f"convention), as the lines were entered on the return. Pass each line as filed, in whole "
                       f"dollars.")
     return int(number)
-
-
-def _fmt(n: int) -> str:
-    return f"-${-n:,}" if n < 0 else f"${n:,}"
 
 
 def _pack(year: int, form_key: str) -> Any:

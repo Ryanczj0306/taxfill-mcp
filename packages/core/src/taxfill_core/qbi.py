@@ -26,12 +26,13 @@ takes them as they are, and ``independent`` (the money lines) is what ``verify_f
 
 from __future__ import annotations
 
-from decimal import Decimal, InvalidOperation
+from decimal import Decimal
 from pathlib import Path
 from typing import Any
 
 from pydantic import BaseModel, ConfigDict, Field
 
+from taxfill_core.amounts import fmt_dollars as _fmt, read_amount, whole_dollars as _dollars
 from taxfill_core.knowledge import Citation, FormLineError, KnowledgePack, form_line, form_line_entry, load_knowledge
 
 FORM_KEY = "f8995"
@@ -94,26 +95,7 @@ class QbiDeductionResult(BaseModel):
 
 
 def _amount(value: Any, name: str) -> Decimal:
-    if isinstance(value, bool):
-        raise ValueError(f"{name} must be a number, not {value!r}")
-    try:
-        number = Decimal(str(value).replace(",", "").replace("$", "").strip())
-    except (InvalidOperation, ValueError):
-        raise ValueError(f"{name} must be a number, got {value!r}") from None
-    if not number.is_finite():
-        raise ValueError(f"{name} must be a finite number, got {value!r}")
-    return number
-
-
-def _dollars(value: Decimal) -> int:
-    """IRS whole-dollar rounding: 50 cents or more rounds away from zero."""
-    from taxfill_core.verify import irs_round  # noqa: PLC0415
-
-    return irs_round(value)
-
-
-def _fmt(n: int) -> str:
-    return f"-${-n:,}" if n < 0 else f"${n:,}"
+    return read_amount(value, name, not_a="not")
 
 
 def _pack_table(year: int) -> tuple[list[str], dict[str, dict[str, str]]]:

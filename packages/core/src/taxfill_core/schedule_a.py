@@ -62,12 +62,13 @@ and the election box are read from the sched_a pack itself, so ``lines`` are the
 from __future__ import annotations
 
 import re
-from decimal import Decimal, InvalidOperation
+from decimal import Decimal
 from pathlib import Path
 from typing import Any, NamedTuple
 
 from pydantic import BaseModel, ConfigDict, Field
 
+from taxfill_core.amounts import fmt_dollars as _fmt, read_amount, whole_dollars as _dollars
 from taxfill_core.knowledge import (
     Citation, FormLineEntry, KnowledgePack, ScheduleAParams, form_line, form_line_entry, load_knowledge,
 )
@@ -161,22 +162,7 @@ class ScheduleADeductionsResult(BaseModel):
 
 
 def _amount(value: Any, name: str) -> Decimal:
-    if isinstance(value, bool):
-        raise ValueError(f"{name} must be a number, not {value!r}")
-    try:
-        number = Decimal(str(value).replace(",", "").replace("$", "").strip())
-    except (InvalidOperation, ValueError):
-        raise ValueError(f"{name} must be a number, got {value!r}") from None
-    if not number.is_finite():
-        raise ValueError(f"{name} must be a finite number, got {value!r}")
-    return number
-
-
-def _dollars(value: Decimal | int) -> int:
-    """IRS whole-dollar rounding: 50 cents or more rounds away from zero."""
-    from taxfill_core.verify import irs_round  # noqa: PLC0415
-
-    return irs_round(value)
+    return read_amount(value, name, not_a="not")
 
 
 def _money_in(value: Any, name: str) -> int:
@@ -185,10 +171,6 @@ def _money_in(value: Any, name: str) -> int:
     if amount < 0:
         raise ValueError(f"{name} cannot be negative, got {value!r}")
     return amount
-
-
-def _fmt(n: int) -> str:
-    return f"-${-n:,}" if n < 0 else f"${n:,}"
 
 
 def salt_limit(block: dict[str, Any], magi: int, status: str) -> tuple[int, bool, list[str]]:
