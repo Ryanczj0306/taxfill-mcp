@@ -159,3 +159,7 @@ is invented. A phase starts only after the gate of the phase before it has passe
   link leads to the first part that still lacks something. No route and no figure changed.
 - **2026-12-31, countries and currencies are searched by typing** (`search-select.tsx`): the browser's own list cannot be searched in Chinese. Names in
   both languages, codes, pinyin for the common ones, and other names in use are found. China is called the same on every system.
+- **2026-12-31, a typed amount could vanish.** Two browser tests failed on GitHub (WebKit) with box 2 of a W-2 empty. It was the app, not the test: React hears of an
+  input twice and takes the value the second time; when an answer of the server drew the page in between, the old value was put back and nothing was
+  noticed. `keep-input.ts` holds the value until React has it, for fields, lists and ticks. 1,250 forms filled by a test while the page was loading lost 19
+  amounts before, 1,247 lost none after. The failure of the "FAMILY" test noted above may have been the same; that was not shown.
