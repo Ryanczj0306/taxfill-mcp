@@ -152,3 +152,10 @@ is invented. A phase starts only after the gate of the phase before it has passe
   reads (KG8); there is a stamped draft and no file to sign. Every row of the official tax tables (California 1,001, New York State and New York City
   1,302 each) was compared, and the hand cases stand beside the tests. The next states follow the same pattern: one module, one file of figures.
 - **Open from state tax:** the credits with forms of their own, itemized deductions, part-year and nonresident returns, Form IT-2, 2026.
+- **2026-12-31, the checkup comes first.** The owner found the app too much like any tax program, and agreed to put the check of a filed return
+  first. The home page begins with it; a new return, an estimate, an amendment and the practice run stand below. In a checkup, and an
+  amended return, the order is now: the return that was sent, what happened afterwards, the documents, the questions about the person, the
+  calculator's questions, the results. The overview, the menu and the links from page to page (`next-part.tsx`) follow the same order, and each
+  link leads to the first part that still lacks something. No route and no figure changed.
+- **2026-12-31, countries and currencies are searched by typing** (`search-select.tsx`): the browser's own list cannot be searched in Chinese. Names in
+  both languages, codes, pinyin for the common ones, and other names in use are found. China is called the same on every system.

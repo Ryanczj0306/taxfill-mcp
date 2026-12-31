@@ -1,5 +1,5 @@
 import { useState, type ReactNode } from "react";
-import { ArrowText, ErrorNote, LoadingText, PageHeader } from "@/components/common";
+import { ArrowText, BulletList, ErrorNote, LoadingText, PageHeader } from "@/components/common";
 import { checkupYear } from "@/components/only-checkup";
 import { CreateReturnDialog, ReturnButton, useCreateReturn } from "@/components/return-dialogs";
 import { EstimateBadge, ReturnList, ReturnListSkeleton } from "@/components/return-list";
@@ -61,14 +61,14 @@ export function HomePage() {
   const latest = checkupYear(app);
   // What can be worked out comes first. A year that is only open for the questions says so.
   const years = app.years.filter((y) => y.goal || y.status === "planning_only").sort((a, b) => Number(!a.goal) - Number(!b.goal) || b.year - a.year);
-  const start = (year: number, kind: ReturnKind) => {
+  const start = (year: number, kind: ReturnKind, primary = false) => {
     const title = t(`kind.${kind}`, { year });
     return (
       <ReturnButton
         year={year}
         kind={kind}
         creating={creating}
-        variant="outline"
+        variant={primary ? "primary" : "outline"}
         label={(there) => t(there ? "home.continue_label" : "home.start_label", { title })}
       >
         {(there) => t(there ? "home.continue" : "home.start")}
@@ -110,41 +110,48 @@ export function HomePage() {
           </Button>
         </section>
       )}
-      <div className="grid gap-4 md:grid-cols-2">
-        <section className={cn("grid items-center gap-6 rounded-2xl p-6 sm:grid-cols-[minmax(0,1fr)_auto] sm:p-8 md:col-span-2", last ? "border border-line bg-surface" : "bg-accent-soft")}>
-          <div className="max-w-[34rem]">
-            <h2 className="text-heading font-semibold">{t("home.practice.title")}</h2>
-            <p className="mt-2">{t("home.practice.body")}</p>
-            <Button asChild variant={last ? "outline" : "primary"} className="mt-5">
-              <Link to="/practice/1">
-                <ArrowText>{t("home.practice.action")}</ArrowText>
-              </Link>
-            </Button>
+      {latest !== undefined && (
+        <section className={cn("grid items-center gap-6 rounded-2xl p-6 sm:grid-cols-[minmax(0,1fr)_auto] sm:p-8", last ? "border border-line bg-surface" : "bg-accent-soft")}>
+          <div className="max-w-[38rem]">
+            <h2 className="text-heading font-semibold">{t("kind.checkup", { year: latest })}</h2>
+            <p className="mt-2">{t("home.checkup.body", { year: latest })}</p>
+            <div className="mt-3">
+              <BulletList items={(["form", "amount", "fica", "fix"] as const).map((what) => t(`home.checkup.${what}`))} />
+            </div>
+            <p className="mt-4 text-small">{t("home.checkup.ready")}</p>
+            <p className="mt-2 text-small text-muted">{t("home.checkup.private")}</p>
+            <div className="mt-5">{start(latest, "checkup", !last)}</div>
           </div>
           <div className="hidden w-56 sm:block">
             <PracticePicture />
           </div>
         </section>
-        {cards.slice(0, 1)}
+      )}
+      <h2 className="mt-12 mb-3 text-heading font-semibold">{t("home.more")}</h2>
+      <div className="grid gap-4 md:grid-cols-2">
+        <StartCard
+          title={t("home.practice.title")}
+          texts={[t("home.practice.body")]}
+          action={
+            <Button asChild variant="outline">
+              <Link to="/practice/1">
+                <ArrowText>{t("home.practice.action")}</ArrowText>
+              </Link>
+            </Button>
+          }
+        />
         {latest !== undefined && (
-          <>
-            <StartCard
-              title={t("kind.checkup", { year: latest })}
-              texts={[t("home.checkup.body", { year: latest }), t("home.checkup.ready")]}
-              action={start(latest, "checkup")}
-            />
-            <StartCard
-              title={t("home.amend.title")}
-              texts={[t("home.amend.body"), t("home.amend.ready")]}
-              action={
-                <Button variant="outline" aria-haspopup="dialog" onClick={() => setChoosing(true)}>
-                  {t("home.choose_year")}
-                </Button>
-              }
-            />
-          </>
+          <StartCard
+            title={t("home.amend.title")}
+            texts={[t("home.amend.body"), t("home.amend.ready")]}
+            action={
+              <Button variant="outline" aria-haspopup="dialog" onClick={() => setChoosing(true)}>
+                {t("home.choose_year")}
+              </Button>
+            }
+          />
         )}
-        {cards.slice(1)}
+        {cards}
       </div>
       <CreateReturnDialog open={choosing} onClose={() => setChoosing(false)} initialKind="amend" />
 

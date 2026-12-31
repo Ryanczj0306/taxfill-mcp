@@ -94,7 +94,7 @@ const next = (page: Page, step: "presence" | "household" | "states") =>
 test("a student answers, gets a form with reasons, and comes back to it", async ({ page, app, problems }) => {
   await page.goto(app.address);
   await page.getByRole("button", { name: "Start: 2025 checkup" }).click();
-  await page.getByRole("link", { name: en["return.next.identity.action"] }).click();
+  await page.getByRole("link", { name: en["return.identity.open"] }).click();
   await expect(h1(page)).toHaveText(en["step.status"]);
   const panel = page.getByRole("complementary", { name: en["conclusion.so_far"] });
   await expect(panel).toContainText(en["conclusion.undetermined.title"]);
@@ -136,7 +136,7 @@ test("a student answers, gets a form with reasons, and comes back to it", async 
     expect(await link.getAttribute("href")).toMatch(/^https:\/\/www\.(irs|uscis)\.gov\//);
   await page.getByRole("link", { name: "2025 checkup" }).click();
   await expect(page.getByText(en["conclusion.nonresident.title"])).toBeVisible();
-  await expect(page.getByRole("heading", { name: en["return.next.go_on.title"] })).toBeVisible();
+  await expect(page.getByRole("heading", { name: en["return.next.filed.title"] })).toBeVisible();
   forgiveRefusals(problems);
 });
 
@@ -144,7 +144,7 @@ test("an answer changed in another window keeps what is typed here", async ({ pa
   await page.goto(app.address);
   await page.getByRole("button", { name: "Start: 2025 checkup" }).click();
   await expect(h1(page)).toHaveText("2025 checkup");
-  await page.getByRole("link", { name: en["return.next.identity.action"] }).click();
+  await page.getByRole("link", { name: en["return.identity.open"] }).click();
   await page.getByRole("radio", { name: /Neither/ }).check();
   await expect(page.getByText(en["interview.save.saved"])).toBeVisible();
   await next(page, "presence");

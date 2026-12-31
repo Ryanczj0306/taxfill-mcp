@@ -1,5 +1,6 @@
 import type { MessageKey } from "@/i18n";
 import { keyOr } from "@/i18n";
+import { CHINA, OTHER_NAMES } from "@/i18n/zh/other-names";
 
 // The codes the profile takes for a state: the 50 states, DC, five territories, and ABROAD.
 export const STATES =
@@ -14,12 +15,19 @@ export const COUNTRIES =
     " ",
   );
 
+/** Some systems call China "China mainland". Here it has the same name everywhere. */
+function namesIn(locale: string): (code: string) => string {
+  const names = new Intl.DisplayNames([locale], { type: "region" });
+  return (code) => (code === "CN" && CHINA[locale.slice(0, 2)]) || (names.of(code) ?? code);
+}
 /** The name of a country in the page's language; one that is no code stays as it is. */
 export const countryName = (locale: string, code: unknown): string =>
-  COUNTRIES.includes(String(code)) ? (new Intl.DisplayNames([locale], { type: "region" }).of(String(code)) ?? String(code)) : String(code);
+  COUNTRIES.includes(String(code)) ? namesIn(locale)(String(code)) : String(code);
 /** The United States and its territories, where no account is one abroad (31 CFR 1010.350(d), 1010.100(hhh)). */
 export const IN_THE_US = ["AS", "GU", "MP", "PR", "UM", "US", "VI"];
-export function countries(locale: string): { code: string; name: string }[] {
-  const names = new Intl.DisplayNames([locale], { type: "region" });
-  return COUNTRIES.map((code) => ({ code, name: names.of(code) ?? code })).sort((a, b) => a.name.localeCompare(b.name, locale));
+/** Every country by its name in the page's language, found by its name in both. */
+export function countries(locale: string): { code: string; name: string; words: string[] }[] {
+  const [names, ...both] = [locale, "en", "zh-CN"].map(namesIn);
+  return COUNTRIES.map((code) => ({ code, name: names!(code), words: [...both.map((all) => all(code)), ...(OTHER_NAMES[code] ?? [])] }))
+    .sort((a, b) => a.name.localeCompare(b.name, locale));
 }

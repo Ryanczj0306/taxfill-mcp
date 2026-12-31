@@ -1,7 +1,9 @@
 import { CircleAlert } from "lucide-react";
 import { useRef, useState, type ComponentProps, type FormEvent } from "react";
 import { ErrorNote, useAfterDraw } from "@/components/common";
-import { Checkbox, Choices, CountrySelect, DateInput, Field, Input, MoneyInput, More, Problem, Select } from "@/components/fields";
+import { CountrySelect } from "@/components/country-select";
+import { SearchSelect } from "@/components/search-select";
+import { Checkbox, Choices, DateInput, Field, Input, MoneyInput, More, Problem } from "@/components/fields";
 import { SaveBar } from "@/components/save-bar";
 import { keyOr, useI18n } from "@/i18n";
 import { printedName } from "@/i18n/zh/printed";
@@ -479,17 +481,15 @@ function Box({
             {...shared}
             without={IN_THE_US}
             value={COUNTRIES.includes(text) ? text : ""}
-            onChange={(event) => onChange(event.target.value)}
+            onValue={onChange}
           />
         ) : isAbroad(kind) && box.key === "currency" ? (
-          <Select {...shared} value={text} onChange={(event) => onChange(event.target.value)}>
-            <option value="">{t("choose")}</option>
-            {currencies.map((code) => (
-              <option key={code} value={code}>
-                {t("doc.currency", { code, name: currencyName(language, code) })}
-              </option>
-            ))}
-          </Select>
+          <SearchSelect
+            {...shared}
+            value={text}
+            onValue={onChange}
+            options={currencies.map((code) => ({ code, name: t("doc.currency", { code, name: currencyName(language, code) }), words: [currencyName("en", code), currencyName("zh", code)] }))}
+          />
         ) : isDayBox(kind, box.key) ? (
           <DateInput {...shared} value={text} onValue={onChange} className="max-w-48" />
         ) : (

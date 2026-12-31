@@ -4,6 +4,7 @@ import { useApp, useIsEstimate } from "@/app-context";
 import { ErrorNote, LoadingText, PageHeader, UpLink, useAfterDraw, useWay, WayLink } from "@/components/common";
 import { DocumentForm, draftFrom, isChanged, OtherVersion } from "@/components/documents/document-form";
 import { More } from "@/components/fields";
+import { useNextPart } from "@/components/next-part";
 import { useIsCheckup, useIsPrepared } from "@/components/only-checkup";
 import { Alert } from "@/components/ui/alert";
 import { Badge } from "@/components/ui/badge";
@@ -184,11 +185,11 @@ function DocumentsList({
   const { t, locale } = useI18n();
   const to = useTo(id, back);
   const way = useWay(id, back);
+  const next = useNextPart(id, "documents");
   const estimate = useIsEstimate(id);
   const stubs = estimate && w2Comes(year) && !expected.idle;
   const [target, setTarget] = useState<TaxDocument>();
   const [, redraw] = useState(0);
-  const checkup = useIsCheckup(id);
   const prepared = useIsPrepared(id);
   const { documents } = list;
   const drafts = draftsIn(id);
@@ -332,9 +333,9 @@ function DocumentsList({
           </section>
         )}
         <Checklist to={to} list={list} kinds={kinds} expected={expected} year={year} stubs={stubs} />
-        {(checkup || prepared || back) && documents.length > 0 && (
+        {(prepared || back || next) && documents.length > 0 && (
           <p>
-            <WayLink way={prepared ? way(questionsPath(id), "checkup.part.questions") : way(filedPath(id), "checkup.part.filed")} />
+            <WayLink way={prepared ? way(questionsPath(id), "checkup.part.questions") : way(next?.to ?? filedPath(id), next?.part ?? "checkup.part.filed")} />
           </p>
         )}
       </div>
@@ -485,6 +486,7 @@ function Editor({
   const checkup = useIsCheckup(id);
   const to = useTo(id, back);
   const way = useWay(id, back);
+  const next = useNextPart(id, "documents");
   const after = useAfterDraw();
   // What was saved here last, until the list has it too.
   const [mine, setMine] = useState<TaxDocument>();
@@ -609,7 +611,7 @@ function Editor({
           saved={
             document && {
               text: t("doc.saved"),
-              way: checkup || back ? way(filedPath(id), "checkup.part.filed") : { to: documentsPath(id), text: t("doc.back_to_list") },
+              way: checkup || back ? way(next?.to ?? filedPath(id), next?.part ?? "checkup.part.filed") : { to: documentsPath(id), text: t("doc.back_to_list") },
               more: (
                 <Button asChild variant="outline">
                   <Link to={to("new")}>{t("doc.add_another")}</Link>

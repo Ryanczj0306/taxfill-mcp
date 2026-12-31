@@ -112,7 +112,7 @@ function Start({
             </Button>
           </Alert>
         )}
-        {filed ? (
+        {filed && (
           <Card className="space-y-4">
             <CardTitle>{filed.form && t(keyOr(`form.${formKey(filed.form)}`, "form.other"))}</CardTitle>
             <Entered record={record} />
@@ -125,23 +125,24 @@ function Start({
               </Button>
             </div>
           </Card>
-        ) : (
+        )}
+        <Card className="space-y-3">
+          <CardTitle>{t(filed ? "filed.import.again" : "filed.import.title")}</CardTitle>
+          <p>{t("filed.import.body", { year })}</p>
+          <p className="text-small text-muted">{t("filed.import.schedules")}</p>
+          <ImportPdf id={id} year={year} record={record} primary={!filed && !begun} />
+        </Card>
+        {!filed && (
           <Card className="space-y-3">
             <CardTitle>{t("filed.typed.title")}</CardTitle>
             <p>{t("filed.typed.how")}</p>
-            <Button asChild variant={begun ? "outline" : "primary"}>
+            <Button asChild variant="outline">
               <Link to={filedPath(id, "lines")}>
                 <ArrowText>{t("filed.typed.action")}</ArrowText>
               </Link>
             </Button>
           </Card>
         )}
-        <Card className="space-y-3">
-          <CardTitle>{t(filed ? "filed.import.again" : "filed.import.title")}</CardTitle>
-          <p>{t("filed.import.body", { year })}</p>
-          <p className="text-small text-muted">{t("filed.import.schedules")}</p>
-          <ImportPdf id={id} year={year} record={record} />
-        </Card>
         <Card className="space-y-3">
           <CardTitle>{t("history.title")}</CardTitle>
           <p>{t(answered ? "history.some" : "history.none")}</p>

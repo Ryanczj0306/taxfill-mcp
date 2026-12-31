@@ -1,6 +1,7 @@
 import { expect } from "@playwright/test";
 import type { MessageKey } from "../src/i18n/en";
 import { DETAILS, person, printed } from "./person";
+import { choose } from "./look";
 import { h1, storyTest as test } from "./real-server";
 import { LANGUAGES } from "./steps";
 
@@ -199,6 +200,44 @@ for (const [language, words, locale] of LANGUAGES) {
       expect(problems).toEqual([]);
     });
 
+    test("CHECK: the return that was sent comes first, and each page leads on to what is still missing", async ({ page, folder, servers, problems }) => {
+      const go = person(page, words);
+      const { t, main, link } = go;
+      await go.open(folder, servers);
+      await go.see("home");
+      await main.getByRole("button", { name: t("home.start_label", { title: t("kind.checkup", { year: 2025 }) }), exact: true }).click();
+      await go.nextStep("return.next.filed.title");
+      await go.see("check-overview");
+      await link("return.next.filed.action").click();
+      await go.see("check-filed");
+      await go.sent(SENT.mistaken, "2026-03-20", async () => {
+        await go.said("history.paid", "history.paid_none");
+        await page.getByLabel(t("history.refund")).fill("3125");
+      }, "nav.documents");
+      // The overview says the same as the pages.
+      await go.toOverview("checkup");
+      await go.nextStep("return.next.documents.title");
+      await expect(main).toContainText(t("return.next.documents.body.checkup"));
+      await link("return.documents.open").click();
+      await go.saveW2("Example LLC", W2.student);
+      await link("interview.next", { title: t("nav.identity") }).click();
+      await expect(h1(page)).toHaveText(t("step.status"));
+      await go.toOverview("checkup");
+      await go.nextStep("return.next.identity.title");
+      await link("return.next.identity.action").click();
+      await go.student();
+      await expect(main).toContainText(t("conclusion.nonresident.title", { year: 2025 }));
+      await expect(main.getByRole("heading", { name: t("interview.next", { title: t("checkup.part.questions") }) })).toBeVisible();
+      await go.see("check-identity");
+      await link("home.continue").click();
+      await go.answerAll({});
+      await page.getByRole("button", { name: t("interview.next", { title: t("checkup.part.results") }) }).click();
+      await expect(main).toContainText("$2,495");
+      await go.toOverview("checkup");
+      await go.nextStep("return.next.results.title");
+      expect(problems).toEqual([]);
+    });
+
     test("AMENDING: 6,200 on the return and 6,800 on the W-2", async ({ page, folder, servers, problems }) => {
       const go = person(page, words);
       const { t, main } = go;
@@ -345,7 +384,7 @@ for (const [language, words, locale] of LANGUAGES) {
       await go.open(folder, servers);
       await go.start("new");
       await go.pick("us_status", t("q.us_status.option.neither"));
-      await go.region("citizenship").getByRole("combobox").selectOption("IN");
+      await choose(go.region("citizenship").getByRole("combobox"), "IN");
       const visas = go.region("visa_periods");
       await visas.getByRole("button", { name: t("visa.path.h1b") }).click();
       await visas.getByRole("group", { name: t("visa.row", { n: 1 }) }).getByLabel(t("visa.start_date")).fill("2025-05-01");
@@ -422,7 +461,7 @@ for (const [language, words, locale] of LANGUAGES) {
         await expect(h1(page)).toHaveText(t(title, { year: 2025 }));
       };
       await go.pick("us_status", t("q.us_status.option.neither"));
-      await go.region("citizenship").getByRole("combobox").selectOption("BR");
+      await choose(go.region("citizenship").getByRole("combobox"), "BR");
       const visas = go.region("visa_periods");
       await visas.getByRole("button", { name: t("visa.path.f1"), exact: true }).click();
       await visas.getByRole("group", { name: t("visa.row", { n: 1 }) }).getByLabel(t("visa.start_date")).fill("2023-08-15");

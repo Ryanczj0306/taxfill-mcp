@@ -8,6 +8,7 @@ import { makeWords } from "@/components/checkup/words";
 import { ConclusionBody, OutcomeTitle } from "@/components/interview/conclusion-panel";
 import { questionAnchor, QuestionCard } from "@/components/interview/question-card";
 import { Form8843Note } from "@/components/form-8843";
+import { useNextPart } from "@/components/next-part";
 import { useIsCheckup } from "@/components/only-checkup";
 import { OutsideNote } from "@/components/outside";
 import { Alert } from "@/components/ui/alert";
@@ -323,6 +324,9 @@ function Result({ id, interview, stuck }: { id: string; interview: Interview; st
   const { t, locale } = useI18n();
   const checkup = useIsCheckup(id);
   const estimate = useIsEstimate(id);
+  const next = useNextPart(id, "identity");
+  // In a checkup the documents are usually in by now.
+  const further = next?.part === "nav.documents" ? undefined : next;
   const later = interview.handled_later.filter((code) => !(estimate && NOT_FOR_ESTIMATE.has(code)));
   const outcome = outcomeNow(interview, stuck);
   const unfinished = stepsNow(interview, stuck).filter((s) => s.state !== "done");
@@ -360,15 +364,25 @@ function Result({ id, interview, stuck }: { id: string; interview: Interview; st
           </ul>
         </Card>
       )}
-      <Card className="space-y-4">
-        <CardTitle>{t("interview.after.title")}</CardTitle>
-        <p>{t(estimate ? "interview.after.body.estimate" : "interview.after.body")}</p>
-        <Button asChild>
-          <Link to={documentsPath(id)}>
-            <ArrowText>{t("return.documents.open")}</ArrowText>
-          </Link>
-        </Button>
-      </Card>
+      {/* In a checkup it is first looked up what is still missing. */}
+      {(!checkup || next) && (
+        <Card className="space-y-4">
+          <CardTitle>{further ? t("interview.next", { title: t(further.part) }) : t("interview.after.title")}</CardTitle>
+          {!further && <p>{t(estimate ? "interview.after.body.estimate" : "interview.after.body")}</p>}
+          <div className="flex flex-wrap gap-3">
+            {further && (
+              <Button asChild>
+                <Link to={further.to}>
+                  <ArrowText>{t("home.continue")}</ArrowText>
+                </Link>
+              </Button>
+            )}
+            <Button asChild variant={further ? "outline" : "primary"}>
+              <Link to={documentsPath(id)}>{further ? t("return.documents.open") : <ArrowText>{t("return.documents.open")}</ArrowText>}</Link>
+            </Button>
+          </div>
+        </Card>
+      )}
       {/* A checkup needs no personal details, and what the calculator still asks has its own page there. */}
       {!checkup && interview.handled_later.length > 0 && (
         <Card className="space-y-3 bg-transparent">

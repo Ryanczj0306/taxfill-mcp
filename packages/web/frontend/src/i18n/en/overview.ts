@@ -4,6 +4,7 @@ export const overview = {
   "return.next": "Next step",
   "return.next.identity.title": "Find out which form to use",
   "return.next.identity.body": "First a few short steps about your visa, your days in the US and your family. Then come your documents. You can stop at any time and go on later.",
+  "return.next.identity.body.checkup": "Next come a few short steps about your visa, your days in the US and your family. They show which form you should have used. You can stop at any time and go on later.",
   "return.next.identity.action": "Start the questions",
   "return.next.go_on.title": "Go on with the questions",
   "return.next.go_on.body": "Next up: {step}. Everything you answered so far is saved.",
@@ -16,6 +17,7 @@ export const overview = {
   "return.next.finish_document.action": "Open documents",
   "return.next.documents.title": "Enter your first document",
   "return.next.documents.body": "The questions are answered as far as they go. Now copy the figures from your tax papers, starting with the W-2.",
+  "return.next.documents.body.checkup": "Your return is entered. Now copy the figures from your W-2 and other tax papers, to compare the return with them.",
   "return.next.documents.body.estimate":
     "The questions are answered as far as they go. Now copy the figures from your latest pay stub, and from any tax papers that are already there.",
   "return.next.documents.action": "Add a document",

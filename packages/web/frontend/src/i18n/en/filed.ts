@@ -192,8 +192,8 @@ export const filed = {
   "return.next.finish_history.body":
     "Your answers about payments and refunds are not saved yet. Closing TaxFill would lose them.",
   "return.next.finish_history.action": "Go to the answers",
-  "return.next.filed.title": "Enter the return you filed",
-  "return.next.filed.body": "Copy the main lines from your copy, or let TaxFill read the PDF.",
+  "return.next.filed.title": "Start with the return you sent",
+  "return.next.filed.body": "Choose its PDF and TaxFill reads it. Without a PDF, you can copy the main lines from your paper copy.",
   "return.next.filed.action": "Enter the return",
   "return.next.confirm.title": "Confirm the lines of your return",
   "return.next.confirm.body": "Lines read from a PDF count only after you have compared them with your copy.",

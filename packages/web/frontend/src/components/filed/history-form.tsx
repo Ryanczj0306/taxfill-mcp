@@ -7,6 +7,7 @@ import { makeWords } from "@/components/checkup/words";
 import { ErrorNote, PageHeader, Sources, useAfterDraw, useWay } from "@/components/common";
 import { Choices, DateField, Field, MoneyInput, Problem, RowCard } from "@/components/fields";
 import type { HalfProps } from "@/components/filed/lines-form";
+import { useNextPart } from "@/components/next-part";
 import { SaveBar } from "@/components/save-bar";
 import { Alert } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
@@ -51,6 +52,7 @@ export function HistoryForm({ id, year, record, onRecord, reload, back }: HalfPr
   const top = useRef<HTMLDivElement>(null);
   const after = useAfterDraw();
   const way = useWay(id, back);
+  const next = useNextPart(id, "filed");
   const { married, view, refresh } = useAbout(id);
   const words = useMemo(() => makeWords(t, locale, { id, year, documents: view?.documents ?? [] }), [locale, id, year, view]);
 
@@ -460,7 +462,7 @@ export function HistoryForm({ id, year, record, onRecord, reload, back }: HalfPr
               ? {
                   text: t("history.saved"),
                   // With new figures nothing is left to ask: the person came back from the results.
-                  way: view?.computed ? way(checkupPath(id), "checkup.part.results") : way(questionsPath(id), "checkup.part.questions"),
+                  way: view?.computed ? way(checkupPath(id), "checkup.part.results") : way(next?.to ?? questionsPath(id), next?.part ?? "checkup.part.questions"),
                 }
               : undefined
           }

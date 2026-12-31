@@ -168,7 +168,7 @@ const titles = () => screen.getAllByRole("heading", { level: 2 }).map((h) => h.t
 test("home has a card for each thing to start, and says before the start what has no figures yet", async () => {
   await open();
   await screen.findByRole("button", { name: "Start: 2025 return" });
-  expect(titles()).toEqual([en["home.practice.title"], "2025 return", "2025 checkup", en["home.amend.title"], "2026 return", en["home.recent"]]);
+  expect(titles()).toEqual(["2025 checkup", en["home.more"], en["home.practice.title"], en["home.amend.title"], "2025 return", "2026 return", en["home.recent"]]);
   expect(screen.getByText(say("home.new.no_figures", { year: 2026 }))).toBeVisible();
   expect(screen.getAllByText(en["home.new.ready"])).toHaveLength(1);
   expect(screen.getByText(en["home.checkup.ready"])).toBeVisible();
@@ -182,7 +182,7 @@ test("a year that can be estimated comes first, marked as an estimate", async ()
   ]);
   await open();
   await screen.findByRole("button", { name: "Start: 2026 return" });
-  expect(titles().slice(1, 5)).toEqual(["2026 return", "2025 checkup", en["home.amend.title"], "2025 return"]);
+  expect(titles().slice(0, 6)).toEqual(["2025 checkup", en["home.more"], en["home.practice.title"], en["home.amend.title"], "2026 return", "2025 return"]);
   expect(screen.getAllByText(en["badge.estimate"])).toHaveLength(1);
   expect(screen.queryByText(say("home.new.no_figures", { year: 2026 }))).toBeNull();
 });

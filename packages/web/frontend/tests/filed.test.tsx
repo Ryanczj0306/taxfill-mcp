@@ -175,7 +175,7 @@ test.each(LANGUAGES)("after every save the answer and the way on stand in the ba
   for (const name of ["One LLC", "Two LLC"]) {
     await userEvent.clear(payer);
     await userEvent.type(payer, name);
-    await saves("doc.save", "doc.saved", on("checkup.part.filed"), "filed");
+    await saves("doc.save", "doc.saved", on("nav.identity"), "identity");
   }
 });
 
@@ -1176,6 +1176,7 @@ test.each(LANGUAGES)("a split year in a checkup says what comes next, and an ear
 });
 
 test("the share of a W-2 to look up has its dates, and saving it leads to where something is left to do", async () => {
+  answerAll();
   const view = ROUTES.checkup_differences;
   const share = {
     code: "split_needed", params: { periods: [{ start: "2025-01-01", end: "2025-09-30" }] }, document_id: view.documents[0]!.id, at_most: "6426.00", repaid: "0.00",
@@ -1221,11 +1222,13 @@ test("from the documents a checkup leads on to the filed return", async () => {
 test.each([["checkup", 2025], ["new", 2026]] as const)("in a %s return of %i, what comes later is listed only where forms will be filled", async (kind, year) => {
   rows = [{ ...rows[0]!, kind, year }];
   await open("/returns/r_1/identity/result");
-  await screen.findByRole("heading", { name: say("interview.after.title") });
+  await screen.findByRole("heading", { name: kind === "checkup" ? say("interview.next", { title: say("checkup.part.filed") }) : say("interview.after.title") });
   expect(screen.queryByRole("heading", { name: say("later.title") }) === null).toBe(kind === "checkup");
   go("/returns/r_1/documents");
   await screen.findByRole("heading", { name: say("doc.entered") });
-  expect(screen.queryByRole("link", { name: say("interview.next", { title: say("checkup.part.filed") }) }) !== null).toBe(kind === "checkup");
+  const next = { name: say("interview.next", { title: say("checkup.part.filed") }) };
+  if (kind === "checkup") expect(await screen.findByRole("link", next)).toBeVisible();
+  else expect(screen.queryByRole("link", next)).toBeNull();
 });
 
 test("a corrected line can be below zero, a corrected total cannot, and each says so in its own words", async () => {
@@ -1278,6 +1281,28 @@ test("for another kind of return these pages say they are not part of it", async
   await open("/returns/r_1/filed/lines");
   await heading("checkup.not_here.title");
   expect(screen.getAllByRole("link", { name: say("nav.calculation") })[0]).toHaveAttribute("href", "#/calculation");
+});
+
+test("a checkup asks for the return that was sent, then the documents, then the questions", async () => {
+  const papers = fake.documents;
+  fake.answers.clear();
+  fake.documents = [];
+  await open("/returns/r_1");
+  const next = async (key: MessageKey) => {
+    go("/settings");
+    await heading("settings.title");
+    go("/returns/r_1");
+    await screen.findByRole("heading", { level: 2, name: say(key) });
+  };
+  await screen.findByRole("heading", { level: 2, name: say("return.next.filed.title") });
+  const parts = screen.getAllByRole("heading", { level: 3 }).map((h) => h.textContent);
+  expect(parts.slice(0, 3)).toEqual((["checkup.part.filed", "nav.documents", "nav.identity"] as const).map((key) => say(key)));
+  filed.change({ filed: ROUTES.filed.filed, history: ROUTES.filed.history });
+  await next("return.next.documents.title");
+  expect(screen.getByText(say("return.next.documents.body.checkup"))).toBeVisible();
+  fake.documents = papers;
+  await next("return.next.identity.title");
+  expect(screen.getByText(say("return.next.identity.body.checkup"))).toBeVisible();
 });
 
 test("the overview has six parts and leads on from one to the next", async () => {

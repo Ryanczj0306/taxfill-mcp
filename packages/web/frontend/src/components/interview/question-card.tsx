@@ -1,6 +1,7 @@
 import { CircleHelp } from "lucide-react";
 import { useId, type ReactNode } from "react";
-import { Checkbox, Choices, CountrySelect, DateInput, Input, More, Problem } from "@/components/fields";
+import { CountrySelect } from "@/components/country-select";
+import { Checkbox, Choices, DateInput, Input, More, Problem } from "@/components/fields";
 import { DependentsEditor, FormsEditor, StatesEditor } from "@/components/interview/list-editors";
 import { PresenceEditor } from "@/components/interview/presence-editor";
 import { VisaEditor } from "@/components/interview/visa-editor";
@@ -250,7 +251,7 @@ function ControlFor(props: {
       );
     }
     case "country":
-      return <CountrySelect value={draft as string} onChange={(event) => onChange(event.target.value, true)} className="max-w-96" {...input} />;
+      return <CountrySelect value={draft as string} onValue={(code) => onChange(code, true)} className="max-w-96" {...input} />;
     case "visa_periods":
       return <VisaEditor {...list} draft={draft as VisaRow[]} />;
     case "presence":

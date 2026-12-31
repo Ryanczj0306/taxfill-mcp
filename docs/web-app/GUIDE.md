@@ -2,8 +2,8 @@
 
 ## What it is, and what it is not
 
-TaxFill helps you prepare a U.S. federal tax return, or check one that you have already sent. It runs on your own computer, in
-Chinese and English, without an account. It goes on the internet only to download official blank forms, and it asks you first.
+TaxFill checks a U.S. federal tax return that you have already sent, and can also help you prepare a new one. It is made above all for
+international students and people on work visas. It runs on your own computer, in Chinese and English, without an account. It goes on the internet only to download official blank forms, and it asks you first.
 
 TaxFill is not a tax adviser, and nothing in it is tax advice. It never sends (e-files) or signs a return: you check it, sign
 it and mail it. It is still in development and has not been released.
@@ -31,14 +31,23 @@ have not yet tried them with a downloaded copy.
 `python3 -m venv ~/taxfill-app` and `~/taxfill-app/bin/pip install taxfill_*.whl` once. After that, `~/taxfill-app/bin/taxfill web`
 opens TaxFill in your browser each time. Press Ctrl+C in the terminal to stop it.
 
-## The four things on the home page
+## Begin with the checkup
 
-1. **2026 return:** for now an estimate only, from your latest pay stub.
-2. **2025 checkup:** compares the return you sent with your tax papers.
-3. **Amend an earlier return:** shows what changes and fills in Form 1040-X. For now 2025 only.
-4. **2025 return:** from your papers and answers to forms that you print, sign and mail.
+At the top of the home page is the **2025 checkup**. It compares the return you sent with your tax papers. After each step, the page
+says what comes next:
 
-New to this? Begin with the practice run above them. The person in it is made up, and nothing is saved.
+1. **Bring in the return:** choose its PDF, or copy its main lines. Then say what happened afterwards: payments, a refund, letters
+   from the IRS.
+2. **Enter your W-2** and other tax papers.
+3. **Answer the questions** about your visa, your days in the US and your family. They decide between Form 1040 and Form 1040-NR.
+4. **See the results:** what is different, by how much, and why. If something has to be corrected, TaxFill fills in Form 1040-X.
+
+Further down the home page:
+
+- **Practice run:** the person in it is made up, and nothing is saved. A good first stop.
+- **Amend an earlier return:** for when you know what was wrong. It fills in Form 1040-X. For now 2025 only.
+- **2026 return:** for now an estimate only, from your latest pay stub.
+- **2025 return:** from your papers and answers to forms that you print, sign and mail.
 
 ## Your data
 

@@ -1,3 +1,4 @@
+import { CountrySelect } from "@/components/country-select";
 import { useId, useState, type ReactNode } from "react";
 import { Choices, Field, Input, More, Select, Suggestion } from "@/components/fields";
 import { Alert } from "@/components/ui/alert";
@@ -5,10 +6,11 @@ import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { keyOr, useI18n, type MessageKey } from "@/i18n";
 import type { FormsView } from "@/lib/forms";
-import { countries } from "@/lib/places";
 import type { T } from "@/lib/text";
 import { cn } from "@/lib/utils";
 import { ADDRESS_STATES, addressState, BANK, isAsked, splitName, type Typed, type Where } from "./typed";
+
+const HOME = ["US"];
 
 export const detailId = (name: string) => `detail-${name}`;
 export const detailName = (name: string): MessageKey => keyOr(`detail.${name.split(".").at(-1)}`, "detail.first");
@@ -47,7 +49,7 @@ type Props = {
 
 /** The personal details, in groups. Every one may stay empty. */
 export function Details({ view, typed, onType, where, onWhere, wrong }: Props) {
-  const { t, locale } = useI18n();
+  const { t } = useI18n();
   const asked = view.personal.filter((name) => isAsked(name, where));
   const people = [...new Set(asked.map(ownerOf))].filter(isPerson);
   const field = (name: string) => (
@@ -92,22 +94,16 @@ export function Details({ view, typed, onType, where, onWhere, wrong }: Props) {
             {of("address").map((name) =>
               name === "address.state" || name === "address.foreign_country" ? (
                 <Field key={name} id={detailId(name)} label={t(detailName(name))} problem={wrong[name] && t(wrong[name])}>
-                  {(ids) => (
+                  {(ids) => name === "address.foreign_country" ? (
+                    <CountrySelect {...ids} without={HOME} value={typed[name] ?? ""} onValue={(code) => onType({ [name]: code })} />
+                  ) : (
                     <Select {...ids} autoComplete="off" value={typed[name] ?? ""} onChange={(event) => onType({ [name]: event.target.value })}>
                       <option value="">{t("export.choose")}</option>
-                      {name === "address.state"
-                        ? ADDRESS_STATES.map((code) => (
-                            <option key={code} value={code}>
-                              {addressState(t, code)}
-                            </option>
-                          ))
-                        : countries(locale)
-                            .filter(({ code }) => code !== "US")
-                            .map(({ code, name: country }) => (
-                              <option key={code} value={code}>
-                                {country}
-                              </option>
-                            ))}
+                      {ADDRESS_STATES.map((code) => (
+                        <option key={code} value={code}>
+                          {addressState(t, code)}
+                        </option>
+                      ))}
                     </Select>
                   )}
                 </Field>

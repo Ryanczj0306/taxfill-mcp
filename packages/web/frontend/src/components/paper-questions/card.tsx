@@ -2,7 +2,8 @@ import { CircleCheck, Plus } from "lucide-react";
 import { useId, type ReactNode } from "react";
 import type { Words } from "@/components/checkup/words";
 import { Sources } from "@/components/common";
-import { Checkbox, Choices, CountrySelect, DateInput, Field, Input, More, Problem, RowCard, Select, Suggestion } from "@/components/fields";
+import { CountrySelect } from "@/components/country-select";
+import { Checkbox, Choices, DateInput, Field, Input, More, Problem, RowCard, Select, Suggestion } from "@/components/fields";
 import { ConflictNote, questionAnchor } from "@/components/interview/question-card";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -14,6 +15,8 @@ import { keyOf } from "@/lib/interview-store";
 import { emptyRow, fixedRows, rowProblem, toValue, UNFIT, type PaperItem, type PaperStore, type Row, type RowsDraft } from "@/lib/paper-questions";
 import { countryName } from "@/lib/places";
 import { noteText, type T } from "@/lib/text";
+
+const NOT_FOREIGN = ["US", "UM"];
 
 type Column = PaperItem["columns"][number];
 /** What the paper's own English phrases say. They are printed as they stand, so they are not translated in place. */
@@ -229,7 +232,7 @@ function One({ column, value, onValue, locale, ...ids }: {
       return <DateInput value={value} onValue={onValue} {...ids} />;
     case "country":
       // The forms ask for foreign countries here.
-      return <CountrySelect without={["US", "UM"]} value={value} onChange={(event) => onValue(event.target.value)} {...ids} />;
+      return <CountrySelect without={NOT_FOREIGN} value={value} onValue={onValue} {...ids} />;
     case "choice":
       return (
         <Select value={value} onChange={(event) => onValue(event.target.value)} {...ids}>

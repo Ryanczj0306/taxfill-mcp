@@ -88,23 +88,28 @@ export function ReturnProgress({ row: { id, kind, year, ...row } }: { row: Retur
     );
   const stuck = store.stuck();
   const noPay = saysNoPay(questions.data);
-  const first = nextStep(id, interview, documents, stuck);
+  const first = nextStep(id, interview, documents, stuck, checked);
+  // A checkup begins with the return that was sent. What is typed and not saved comes before it.
+  const sent = checked && !first.what.startsWith("finish") ? nextOnFiled(id, filed.data) : undefined;
   // Without any paper the way to figures, or to a return that is not needed, leads through what is still asked.
   const own: Next = first.what === "documents" && prepared && noPay && asks(questions.data) ? { what: "questions", to: questionsPath(id) } : first;
-  const further = own.what === "look" || own.what === "done";
+  const further = !sent && (own.what === "look" || own.what === "done");
   const estimate = isEstimate(app, { kind, year });
   // A couple who can still choose a joint return finds the figures of it on the same page.
   const undecided = questions.data !== undefined && isUndecided(questions.data);
   const outside = !undecided && (prepared ? isOutside(figures.data) : checked && isOutside(results.data)) && !own.what.startsWith("finish");
   const next: Next = outside ? { what: needsOnly8843(figures.data) ? "only_8843" : "outside", to: prepared ? figuresPath(id) : checkupPath(id) }
-    : further && checked ? nextInCheckup(id, filed.data, questions.data, kind === "amend" ? { forms: forms.data } : undefined)
+    : sent ? sent
+    : further && checked ? nextInCheckup(id, questions.data, kind === "amend" ? { forms: forms.data } : undefined)
     : further && prepared ? nextInNew(id, questions.data, forms.data, estimate) : own;
   // The forms are read again with every answer, the list of returns is not.
   const exported = forms.data ? forms.data.exported : row.exported ? { at: row.exported, outdated: row.outdated } : null;
   const idle = isWithoutWork(interview) || noPay;
   const ahead = figures.data?.pay_ahead;
   const body =
-    next.what === "documents" && idle ? "return.next.documents.body.idle"
+    checked && next.what === "documents" ? "return.next.documents.body.checkup"
+    : checked && next.what === "identity" ? "return.next.identity.body.checkup"
+    : next.what === "documents" && idle ? "return.next.documents.body.idle"
     : estimate && next.what === "documents" ? "return.next.documents.body.estimate"
     : next.what === "changed" && forms.data?.progress.changed === 1 ? "return.next.changed.body.one"
     : next.what === "mail" && forms.data && lacks8938(forms.data) ? "return.next.mail.body.8938"
@@ -140,9 +145,10 @@ export function ReturnProgress({ row: { id, kind, year, ...row } }: { row: Retur
       <section>
         <h2 className="mb-3 text-heading font-semibold">{t("return.progress")}</h2>
         <ol className="divide-y divide-line rounded-2xl border border-line bg-surface [counter-reset:step]">
-          <IdentityRow id={id} interview={interview} stuck={stuck} />
-          <DocumentsRow id={id} documents={documents} error={documentsError} idle={idle} asked={interview.questions.some((q) => q.state !== "open")} />
           {checked && <FiledRow id={id} {...filed} />}
+          {!checked && <IdentityRow id={id} interview={interview} stuck={stuck} />}
+          <DocumentsRow id={id} documents={documents} error={documentsError} idle={idle} asked={interview.questions.some((q) => q.state !== "open")} />
+          {checked && <IdentityRow id={id} interview={interview} stuck={stuck} />}
           {(checked || prepared) && <QuestionsRow id={id} early={documents?.documents.length === 0} {...questions} />}
           {checked && (kind === "amend" ? <AmendedRow id={id} {...results} /> : <ResultsRow id={id} {...results} />)}
           {prepared && <FiguresRow id={id} {...figures} />}
@@ -180,13 +186,17 @@ type OwnStep = "finish" | "finish_document" | "identity" | "go_on" | "documents"
 type CheckupStep = "finish_filed" | "finish_history" | "filed" | "confirm" | "history" | "questions" | "results";
 type FormsStep = "outside" | "only_8843" | "again" | "calculation" | "amended" | "changed" | "forms" | "export" | "too_early" | "mail" | "later";
 type Next = { what: OwnStep | CheckupStep | FormsStep; to: string; step?: string };
-export function nextStep(id: string, interview: Interview, list: DocumentList | undefined, stuck: Question[] = []): Next {
+/** `papersFirst`: the documents come before the questions, as in a checkup. */
+export function nextStep(id: string, interview: Interview, list: DocumentList | undefined, stuck: Question[] = [], papersFirst = false): Next {
   const step = openStep(interview);
+  const none: Next | undefined = list?.documents.length === 0 ? { what: "documents", to: documentsPath(id, "new") } : undefined;
   if (stuck[0]) return { what: "finish", to: identityPath(id, stuck[0].step, keyOf(stuck[0])), step: stuck[0].step };
+  if (papersFirst && draftsIn(id).length > 0) return { what: "finish_document", to: documentsPath(id) };
+  if (papersFirst && none) return none;
   if (interview.questions.every((q) => q.state === "open")) return { what: "identity", to: identityPath(id, step) };
   if (step !== undefined) return { what: "go_on", to: identityPath(id, step), step };
   if (draftsIn(id).length > 0) return { what: "finish_document", to: documentsPath(id) };
-  if (list?.documents.length === 0) return { what: "documents", to: documentsPath(id, "new") };
+  if (none) return none;
   if (list?.documents.some((d) => d.missing.length > 0 || d.checks.length > 0)) return { what: "look", to: documentsPath(id) };
   return { what: "done", to: identityPath(id, RESULT) };
 }
@@ -212,14 +222,16 @@ export const nextInNew = (id: string, sheet: ReturnQuestions | undefined, forms:
   return estimate && next.what === "export" ? { what: "later", to: stepsPath(id) } : next;
 };
 
-/** Of a checkup, once the answers and documents are in: the filed return, what happened to it, and what the calculator still
- *  asks. `amend`: the return is about the amended one, not the comparison. */
-export function nextInCheckup(id: string, record: FiledRecord | undefined, sheet: ReturnQuestions | undefined, amend?: { forms?: FormsView }): Next {
+/** Of a checkup, before all else: the filed return and what happened to it. */
+export function nextOnFiled(id: string, record: FiledRecord | undefined): Next | undefined {
   if (filedDrafts.get(id, DRAFT)) return { what: "finish_filed", to: filedPath(id, "lines") };
   if (!record?.filed) return { what: "filed", to: filedPath(id) };
   if (record.filed.to_confirm.length > 0) return { what: "confirm", to: filedPath(id, "lines") };
   if (historyDrafts.get(id, DRAFT)) return { what: "finish_history", to: filedPath(id, "history") };
   if (!isAnswered(record.history)) return { what: "history", to: filedPath(id, "history") };
+}
+/** And once the answers and documents are in too: what the calculator still asks, and the results. `amend`: the return is about the amended one, not the comparison. */
+export function nextInCheckup(id: string, sheet: ReturnQuestions | undefined, amend?: { forms?: FormsView }): Next {
   if (asks(sheet)) return { what: "questions", to: questionsPath(id) };
   return amend ? nextOnPaper(id, amend.forms, { what: "amended", to: amendPath(id) }) : { what: "results", to: checkupPath(id) };
 }

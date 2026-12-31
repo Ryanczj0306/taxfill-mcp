@@ -1,5 +1,6 @@
 import { expect } from "@playwright/test";
 import { DETAILS, person, printed } from "./person";
+import { choose } from "./look";
 import { h1, storyTest as test } from "./real-server";
 import { LANGUAGES } from "./steps";
 
@@ -38,8 +39,8 @@ for (const [language, words, locale] of LANGUAGES) {
       await page.getByRole("link", { name: t("doc.add"), exact: true }).click();
       await page.locator('a[href$="/documents/new/Foreign%20bank%20interest"]').first().click();
       await page.getByLabel(t("doc.payer.Foreign bank interest"), { exact: true }).fill(BANK);
-      await main.locator('select[id$="country"]').selectOption("CN");
-      await main.locator('select[id$="currency"]').selectOption("CNY");
+      await choose(main.locator('input[id$="country"]'), "CN");
+      await choose(main.locator('input[id$="currency"]'), "CNY");
       await main.locator('input[id$="interest"]').fill("4,562.56");
       await main.locator('input[id$="highest_balance"]').fill("276,000");
       // The dollars stand beside what is typed, so a slip of the decimal point shows at once.

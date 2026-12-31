@@ -1,5 +1,6 @@
 import { expect, type Page } from "@playwright/test";
 import type { MessageKey } from "../src/i18n/en";
+import { choose } from "./look";
 import { h1, kept, readPages, storyTest as test } from "./real-server";
 import { LANGUAGES, steps } from "./steps";
 
@@ -143,7 +144,7 @@ for (const [language, words, locale] of LANGUAGES) {
       await go.see("estimate-home");
       await go.start();
       await go.visas("f1_opt", ["2022-08-20", "2026-06-15"], ["2026-06-14"]);
-      await go.region("citizenship").getByRole("combobox").selectOption("BR");
+      await choose(go.region("citizenship").getByRole("combobox"), "BR");
       await go.next("presence");
       await go.stayedSince("2022-08-20");
       await go.next("household");
@@ -227,7 +228,7 @@ for (const [language, words, locale] of LANGUAGES) {
       const first = await go.open(folder, servers, TODAY);
       await go.start();
       await go.visas("f1_h1b", ["2022-08-10", "2026-06-15", "2026-10-01"], ["2026-06-14", "2026-09-30"]);
-      await go.region("citizenship").getByRole("combobox").selectOption("BR");
+      await choose(go.region("citizenship").getByRole("combobox"), "BR");
       await go.next("presence");
       await go.stayedSince("2022-08-10");
       await go.next("household");
@@ -272,7 +273,7 @@ for (const [language, words, locale] of LANGUAGES) {
       await go.open(folder, servers, TODAY);
       await go.start();
       await go.visas("h1b", ["2019-10-01"], []);
-      await region("citizenship").getByRole("combobox").selectOption("IN");
+      await choose(region("citizenship").getByRole("combobox"), "IN");
       await go.next("presence");
       await go.stayedSince("2019-10-01");
       await go.next("household");

@@ -2,7 +2,8 @@ import { CircleAlert, CircleCheck } from "lucide-react";
 import { useId, type ReactNode } from "react";
 import type { Words } from "@/components/checkup/words";
 import { Sources } from "@/components/common";
-import { Choices, CountrySelect, DateInput, Field, Input, MoneyInput, More, Problem } from "@/components/fields";
+import { CountrySelect } from "@/components/country-select";
+import { Choices, DateInput, Field, Input, MoneyInput, More, Problem } from "@/components/fields";
 import { ConflictNote, questionAnchor, UnknownNote } from "@/components/interview/question-card";
 import { CreditsEditor } from "@/components/return-questions/credits";
 import { ItemList } from "@/components/return-questions/item-list";
@@ -317,7 +318,7 @@ function ControlFor({
         </span>
       );
     case "country":
-      return <CountrySelect id={inputId} value={draft as string} onChange={(event) => onChange(event.target.value, true)} className="max-w-96" {...about} />;
+      return <CountrySelect id={inputId} value={draft as string} onValue={(code) => onChange(code, true)} className="max-w-96" {...about} />;
     case "lots": {
       const lots = draft as LotsDraft;
       return (

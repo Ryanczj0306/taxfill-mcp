@@ -48,9 +48,9 @@ const paperItems = (id: string, estimate = false): Item[] => [
     ? { to: exportPath(id), page: "export", text: "nav.export.estimate", icon: Download }
     : { to: exportPath(id), page: "export", text: "nav.export", icon: Printer },
 ];
+const filedItem = (id: string): Item => ({ to: filedPath(id), page: "filed", text: "checkup.part.filed", icon: FileCheck });
 /** What a checkup has in place of Calculation while the menu is inside it. */
 const checkupItems = (id: string): Item[] => [
-  { to: filedPath(id), page: "filed", text: "checkup.part.filed", icon: FileCheck },
   { to: questionsPath(id), page: "questions", text: "checkup.part.questions", icon: MessageCircleQuestion },
   { to: checkupPath(id), page: "checkup", text: "checkup.part.results", icon: ListChecks },
   ...paperItems(id),
@@ -96,7 +96,9 @@ function NavList({ route, onPick }: { route: Route; onPick?: () => void }) {
     id === undefined ? to : page === "identity" ? identityPath(id) : page === "documents" ? documentsPath(id) : to;
   const row = returns.rows?.find((r) => r.id === id);
   const parts = row && (canCheck(app, row) ? checkupItems(row.id) : canPrepare(app, row) ? newItems(row.id, isEstimate(app, row)) : undefined);
-  const items = ITEMS.flatMap((item) => (item.page === "calculation" && parts ? parts : [item]));
+  const checkup = row && canCheck(app, row);
+  // In a checkup the return that was sent comes first, as on its overview.
+  const items = ITEMS.flatMap((item) => (item.page === "calculation" && parts ? parts : checkup && item.page === "documents" ? [filedItem(row.id), item] : [item]));
   return (
     <nav aria-label={t("nav.label")}>
       <ul className="space-y-0.5">

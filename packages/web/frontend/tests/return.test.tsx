@@ -310,9 +310,11 @@ test("interest from a bank abroad is typed in its own currency, with a country o
   expect(form).not.toHaveTextContent("$ ");
   await userEvent.type(screen.getByRole("textbox", { name: en["doc.payer.Foreign bank interest"] }), "Example Bank");
   const country = screen.getByRole("combobox", { name: /Country or region/ });
-  for (const name of ["United States", "Puerto Rico"]) expect(within(country).queryByRole("option", { name })).toBeNull();
-  await userEvent.selectOptions(country, "CN");
-  await userEvent.selectOptions(screen.getByRole("combobox", { name: /Currency/ }), "CNY");
+  await userEvent.click(country);
+  expect(screen.getAllByRole("option").length).toBeGreaterThan(200);
+  for (const name of ["United States", "Puerto Rico"]) expect(screen.queryByRole("option", { name })).toBeNull();
+  await userEvent.type(country, "chin{Enter}");
+  await userEvent.type(screen.getByRole("combobox", { name: /Currency/ }), "cny{Enter}");
   // 100,000 yuan are 14,027 dollars of interest, but 14,290 dollars of a balance.
   const interest = screen.getByRole("textbox", { name: /Interest credited/ });
   await userEvent.type(interest, "100000");
@@ -325,7 +327,7 @@ test("interest from a bank abroad is typed in its own currency, with a country o
   await userEvent.click(screen.getByRole("button", { name: en["doc.save"] }));
   await waitFor(() => expect(sent).toHaveLength(1));
   expect(sent[0]!.body).toMatchObject({ kind: "Foreign bank interest", payer: "Example Bank", boxes: { country: "CN", currency: "CNY", interest: "271.45" } });
-  await waitFor(() => expect(screen.getByRole("combobox", { name: /Country or region/ })).toHaveValue("CN"));
+  await waitFor(() => expect(screen.getByRole("combobox", { name: /Country or region/ })).toHaveValue("China"));
 });
 
 test("beside the interest of a long deposit stands what it pays a year, so the interest of one year is seen to be too little", async () => {

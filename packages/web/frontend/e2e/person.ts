@@ -1,5 +1,6 @@
 import { expect, type Page } from "@playwright/test";
 import type { MessageKey } from "../src/i18n/en";
+import { choose } from "./look";
 import { h1, kept, readPages, type App } from "./real-server";
 import { LANGUAGES, steps } from "./steps";
 
@@ -24,7 +25,9 @@ export function person(page: Page, words: (typeof LANGUAGES)[number][1]) {
         await page.getByRole("dialog").getByRole("button", { name: t("create.submit") }).click();
       }
       await expect(h1(page)).toHaveText(title);
-      await link("return.next.identity.action").click();
+      if (kind === "new") return void (await link("return.next.identity.action").click());
+      await this.nextStep("return.next.filed.title");
+      await link("return.identity.open").click();
     },
     async toOverview(kind: "new" | "checkup" | "amend") {
       await link(`kind.${kind}`, { year: 2025 }).click();
@@ -41,7 +44,7 @@ export function person(page: Page, words: (typeof LANGUAGES)[number][1]) {
     },
     async student() {
       await go.pick("us_status", t("q.us_status.option.neither"));
-      await go.region("citizenship").getByRole("combobox").selectOption("BR");
+      await choose(go.region("citizenship").getByRole("combobox"), "BR");
       const visas = go.region("visa_periods");
       await visas.getByRole("button", { name: t("visa.path.f1_opt") }).click();
       const period = (n: number) => visas.getByRole("group", { name: t("visa.row", { n }) });
@@ -84,7 +87,7 @@ export function person(page: Page, words: (typeof LANGUAGES)[number][1]) {
       await expect(main).toContainText(t(head, { amount }));
     },
     /** The return that was sent, line by line, and what happened to it. */
-    async sent(lines: Record<string, number>, filedOn: string, more: () => Promise<void>) {
+    async sent(lines: Record<string, number>, filedOn: string, more: () => Promise<void>, next: MessageKey = "checkup.part.questions") {
       await link("filed.typed.action").click();
       await page.getByRole("radio", { name: t("form.f1040") }).check();
       await page.getByRole("radio", { name: t("q.filing_status.option.single"), exact: true }).check();
@@ -98,7 +101,7 @@ export function person(page: Page, words: (typeof LANGUAGES)[number][1]) {
       await this.said("history.irs_changed", "no");
       await this.said("history.amended_before", "no");
       await page.getByRole("button", { name: t("history.save") }).click();
-      await main.getByRole("link", { name: t("interview.next", { title: t("checkup.part.questions") }) }).click();
+      await main.getByRole("link", { name: t("interview.next", { title: t(next) }) }).click();
     },
     said: (key: MessageKey, answer: MessageKey) =>
       page.getByRole("radiogroup", { name: t(key), exact: true }).getByRole("radio", { name: t(answer), exact: true }).check(),

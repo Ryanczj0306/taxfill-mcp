@@ -3,6 +3,7 @@ import { join } from "node:path";
 import { expect, type Locator, type Page } from "@playwright/test";
 import type { MessageKey } from "../src/i18n/en";
 import { REFUSED } from "./engines";
+import { choose } from "./look";
 import { h1, printForm, storyTest as test, taxfill } from "./real-server";
 import { LANGUAGES, steps } from "./steps";
 
@@ -82,7 +83,7 @@ function checkup(page: Page, words: (typeof LANGUAGES)[number][1]) {
     async start() {
       await page.getByRole("button", { name: t("home.start_label", { title: t("kind.checkup", { year: 2025 }) }) }).click();
       await expect(h1(page)).toHaveText(title);
-      await page.getByRole("link", { name: t("return.next.identity.action") }).click();
+      await page.getByRole("link", { name: t("return.identity.open") }).click();
       await expect(h1(page)).toHaveText(t("step.status"));
     },
     /** The link that leads on from what was just saved. */
@@ -159,7 +160,13 @@ for (const [language, words, locale] of LANGUAGES) {
 
       // What happened afterwards is half typed when the server is killed. The page says that the program is gone, and it is
       // the click that finds out: nothing the page asked for by itself is still on its way.
-      const asked = Promise.all(["/interview", "/checkup"].map((end) => page.waitForResponse((response) => response.url().endsWith(end))));
+      // The questions are read twice: for the form, and for where it leads on to.
+      const reads = ["/interview", "/interview", "/checkup", "/filed", "/documents"];
+      const asked = page.waitForResponse((response) => {
+        const i = reads.findIndex((end) => response.url().endsWith(end));
+        if (i >= 0) reads.splice(i, 1);
+        return reads.length === 0;
+      });
       await go.onTo("history.title");
       await page.getByLabel(t("history.filed_on")).fill("2026-03-20");
       await go.answered("history.extended", "no");
@@ -318,7 +325,7 @@ for (const [language, words, locale] of LANGUAGES) {
 
       await go.start();
       await go.pick("us_status", t("q.us_status.option.neither"));
-      await region("citizenship").getByRole("combobox").selectOption("IN");
+      await choose(region("citizenship").getByRole("combobox"), "IN");
       const visas = region("visa_periods");
       await visas.getByRole("button", { name: t("visa.path.h1b") }).click();
       await visas.getByRole("group", { name: t("visa.row", { n: 1 }) }).getByLabel(t("visa.start_date")).fill("2021-10-01");

@@ -2,7 +2,7 @@ import { expect, type Page } from "@playwright/test";
 import { en, type MessageKey } from "../src/i18n/en";
 import { zh } from "../src/i18n/zh";
 import { formatDate } from "../src/lib/format";
-import { look } from "./look";
+import { choose, look } from "./look";
 import { h1, start, type App } from "./real-server";
 
 export const LANGUAGES = [["zh", zh, "zh-CN"], ["en", en, "en-US"]] as const;
@@ -89,7 +89,7 @@ export function steps(page: Page, words: Words, year = 2025) {
     /** F-1 from August 20, 2021, OPT, STEM OPT, and H-1B from October 1, 2025. Citizen of China. */
     async studentThenWorker() {
       await pick("us_status", t("q.us_status.option.neither"));
-      await region("citizenship").getByRole("combobox").selectOption("CN");
+      await choose(region("citizenship").getByRole("combobox"), "CN");
       const visas = region("visa_periods");
       await visas.getByRole("button", { name: t("visa.path.f1_stem_h1b") }).click();
       const period = (n: number) => visas.getByRole("group", { name: t("visa.row", { n }) });
@@ -186,7 +186,7 @@ export function steps(page: Page, words: Words, year = 2025) {
         const fields = card.getByRole("textbox");
         const list = card.getByRole("button", { name: t("questions.save_list") });
         if (answer !== "none" && (await choice.count())) await choice.first().check();
-        else if (answer !== "none" && (await card.getByRole("combobox").count())) await card.getByRole("combobox").first().selectOption(answer!);
+        else if (answer !== "none" && (await card.getByRole("combobox").count())) await choose(card.getByRole("combobox").first(), answer!);
         else if (answer !== "none" && (await fields.count())) for (const field of await fields.all()) await field.fill(answer ?? text);
         else await card.getByRole("checkbox", answer && answer !== "none" ? { name: answer } : {}).first().check();
         if (await list.count()) await list.click();

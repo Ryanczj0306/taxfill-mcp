@@ -105,8 +105,8 @@ export const en = {
   "error.forbidden": "TaxFill refused the request because it did not come from its own page. Close it and start TaxFill again.",
   "error.too_large": "That is larger than TaxFill accepts.",
 
-  "home.title": "What would you like to do?",
-  "home.intro": "Pick one to begin. If you have never seen a US tax return, the practice run is a good first stop.",
+  "home.title": "Check the tax return you already filed",
+  "home.intro": "Made above all for international students and people on work visas. It does not matter whether you used TurboTax, Sprintax or a preparer.",
   "home.go_on": "Go on with: {title}",
   "home.practice.title": "Practice run",
   "home.practice.body":
@@ -119,9 +119,14 @@ export const en = {
   "home.new.ready": "Have ready: your W-2 and other tax papers and, if you are not a US citizen, your visa and travel dates. You can stop at any time and go on later.",
   "home.new.no_figures": "TaxFill cannot work out an amount for {year} yet. You can already see whether you count as a tax resident, and gather your documents.",
   "home.amend.ready": "Have ready: a copy of the return you sent, your tax papers for that year, and any letter from the IRS.",
-  "home.checkup.body": "Check the {year} return you already filed. Did you use the form that fits you? Did you pay too much or too little?",
-  "home.checkup.ready":
-    "Have ready: your W-2, the return, your travel dates, and any letter from the IRS. You can stop at any time and go on later.",
+  "home.checkup.body": "Bring in the {year} return you sent and your W-2, answer some questions, and see:",
+  "home.checkup.ready": "Have ready: the return you sent (best as a PDF), your W-2, your visa and travel dates, and any letter from the IRS. You can stop at any time and go on later.",
+  "home.checkup.form": "Whether you used the right form: Form 1040 or Form 1040-NR, from your visa and your days in the US",
+  "home.checkup.amount": "Whether you paid too much or too little: line by line, with the difference and the official rule behind it",
+  "home.checkup.fica": "Whether Social Security tax was taken from your pay by mistake while you were a student",
+  "home.checkup.fix": "What to do about a mistake: a filled-in Form 1040-X to check, print and mail",
+  "home.checkup.private": "Your files stay on this computer. There is no account to open.",
+  "home.more": "Other things you can do",
   "home.amend.title": "Amend an earlier return",
   "home.amend.body": "Was something wrong or missing on a return you sent? See what changes, and get Form 1040-X with the forms behind it to check, print and mail.",
   "home.start": "Start",
